@@ -140,10 +140,13 @@ service's hosted models. Calls to any other provider of your own are refused
 while a budget is on. Budgets count **points**, the team's own measure of
 cost: CNY 1 is 1,000 points at the reference rates. With your own provider key,
 the provider still bills you directly. Where the server sends email, a budget
-can also warn admins or the member as it nears its cap. **Usage** lists measured
-and automatically estimated calls by member and model and exports them as CSV.
-Serving exceptions are metered automatically; the rare record with no usable
-evidence stays with the service operator rather than becoming your work.
+can also warn admins or the member as it nears its cap. **Usage** opens on the
+period at a glance: the team budget used and left, the totals, each day's points,
+and who and which models spent them, each member against their own limits. Below
+it lists measured and automatically estimated calls by member and model and
+exports them as CSV. Serving exceptions are metered automatically; the rare
+record with no usable evidence stays with the service operator rather than
+becoming your work.
 
 ## 6. Recommend what members share
 
