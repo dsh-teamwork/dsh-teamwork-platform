@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-11-27
+> **Status:** Current · **Updated:** 2026-11-28
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -339,9 +339,21 @@ touching the channel. A follow's opening snapshot is held to 256 KiB
 (`SNAPSHOT_BYTES`, `newestRecords`), since nothing on the screen can show
 until it has crossed the relay: a tool's output is shortened first, then the
 oldest records go whole and it says `hasMore`; what the member and the agent
-said is shortened only in a newest record that alone does not fit. The clients read the history before a snapshot with
+said is shortened only in a newest record that alone does not fit. The current
+`todos` projection and a live `todo/write` are whole-list state, not transcript
+output, so fitting a frame never shortens their task strings. The clients read the history before a snapshot with
 `session/page` (`beforeSeq`, 50 messages, as DSH's own opening window), from
 the member's "Show earlier messages".
+
+A follow opening's `projections.values.todos` is the agent session's current
+whole task list, even when its originating call is outside the loaded history
+window. `packages/relay-client` carries it as `SessionState.todos`, replaces it
+on each live `todo/write`, clears it on `turn/start`, keeps it on `turn/end` and
+leaves it alone when older history is prepended; a replacement snapshot after a
+reconnect is authoritative. The web console and phone draw the same read-only,
+initially collapsed task Dock above the composer, or nothing for null, an empty
+list or a DSH that does not report the projection. It has no server-side store
+or polling route of its own and adds no task content to the phone's offline cache.
 
 A client keeps its follows when its socket, the channel or the computer goes
 away for now (`packages/relay-client`, `dsh-sessions.ts`): each says it is closed,

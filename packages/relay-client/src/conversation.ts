@@ -5,7 +5,7 @@
  * The question tool is not a step: its card asks the member directly.
  */
 
-import type { ConversationItem, ToolStatus } from './types';
+import type { ConversationItem, TodoItem, ToolStatus } from './types';
 
 export type Tool = Extract<ConversationItem, { kind: 'tool' }>;
 type Deliverable = Extract<ConversationItem, { kind: 'deliverable' }>;
@@ -23,6 +23,13 @@ export type Row =
 
 /** Tools whose work the member answers on a card instead of reading about. */
 const ASKING = new Set(['ask_user_question']);
+
+/** Counts for the native task Dock's done, active and pending summary segments. */
+export function todoCounts(todos: readonly TodoItem[]): { done: number; active: number; pending: number } {
+  const done = todos.filter((item) => item.status === 'completed').length;
+  const active = todos.filter((item) => item.status === 'in_progress').length;
+  return { done, active, pending: todos.length - done - active };
+}
 
 /** DSH removes provider signatures before presenting reasoning, including partial streamed tags. */
 export function visibleReasoning(text: string): string {

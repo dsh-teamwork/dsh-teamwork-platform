@@ -33,7 +33,7 @@ import {
   type Waiting,
 } from './dsh';
 import { deletedResult, historyResult, taskResult, tasksOf } from './schedule';
-import { applySessionEvent } from './session';
+import { applySessionEvent, EMPTY_SESSION } from './session';
 import { RelayError, type Answer, type Measure, type Pending, type RelayClient, type RelayErrorCode, type SessionEvent, type SessionState } from './types';
 
 /** How a computer's DSH is reached: the relay's channel, or an edition's server. */
@@ -371,7 +371,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         computerId,
         sessionId,
         streamId: '',
-        state: { status: 'idle', items: [], pending: null, closed: null, earlier: null },
+        state: { ...EMPTY_SESSION },
         streams: newStreams(),
         emit: onEvent,
       };

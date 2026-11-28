@@ -161,6 +161,12 @@ export type FileDiff =
 
 export type ToolStatus = 'running' | 'done' | 'failed' | 'denied' | 'stopped';
 
+/** One entry in DSH's current, whole-list-replaced `todos` session projection. */
+export interface TodoItem {
+  content: string;
+  status: 'pending' | 'in_progress' | 'completed';
+}
+
 export interface FileTarget { path: string; line?: number }
 
 export interface ToolDetail {
@@ -224,6 +230,8 @@ export interface SessionState<Closed = RelayErrorCode> {
   status: SessionStatus;
   items: ConversationItem[];
   pending: Pending | null;
+  /** The agent's current task list; null before its first write and when a new turn clears it. */
+  todos: TodoItem[] | null;
   /** Set once the stream has ended for good; the screen says why. */
   closed: Closed | null;
   /** The event older history is read before (`RelayClient.older`), or null when the items begin at the session's start. */
@@ -237,7 +245,9 @@ export type SessionChange =
   /** Streamed text appended to an assistant item. */
   | { type: 'delta'; id: string; text: string; reasoning?: true; turn?: number }
   | { type: 'discard-draft'; id: string }
-  | { type: 'status'; status: SessionStatus };
+  | { type: 'status'; status: SessionStatus }
+  /** The current whole task list, never a per-item patch. */
+  | { type: 'todos'; todos: TodoItem[] | null };
 
 /** What `follow` delivers, in order. `applySessionEvent` (session.ts) folds them into a `SessionState`. */
 export type SessionEvent =

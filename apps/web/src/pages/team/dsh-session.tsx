@@ -66,6 +66,7 @@ import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState 
 import { SessionMarkdown } from './session-markdown';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
+import { TodoPanel } from './dsh-todos';
 
 /** What the session parts speak to: a computer's sessions and its PIN. */
 export type SessionClient = Pick<
@@ -732,6 +733,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks }: { c
           }} />
         )}
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+        <TodoPanel todos={state.todos} />
         <Composer
           busy={busy || running || !!state.pending || (!id && sent !== '')}
           rows={hero ? 3 : 2}

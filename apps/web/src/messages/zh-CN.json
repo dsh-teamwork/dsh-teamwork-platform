@@ -1138,6 +1138,19 @@
       "promptPlaceholder": "给智能体发消息",
       "send": "发送",
       "stop": "停止",
+      "todo": {
+        "title": "任务",
+        "progress": {
+          "done": "{done} 已完成",
+          "active": "{active} 进行中",
+          "pending": "{pending} 待处理"
+        },
+        "status": {
+          "completed": "已完成",
+          "in_progress": "进行中",
+          "pending": "待处理"
+        }
+      },
       "browse": {
         "workbook": {
           "title": "工作簿预览",
