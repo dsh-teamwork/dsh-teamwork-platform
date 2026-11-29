@@ -11,6 +11,7 @@ export * from './conversation';
 export * from './dsh';
 export * from './dsh-sessions';
 export * from './frame-batch';
+export * from './goal';
 export * from './links';
 export * from './live';
 export * from './pin';

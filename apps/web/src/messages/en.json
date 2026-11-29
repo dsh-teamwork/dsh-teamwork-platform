@@ -1151,6 +1151,30 @@
           "pending": "Pending"
         }
       },
+      "goal": {
+        "phase": {
+          "active": "Ongoing Goal",
+          "inactive": "Inactive Goal",
+          "paused": "Paused Goal",
+          "blocked": "Blocked Goal"
+        },
+        "objective": "Goal objective",
+        "actions": {
+          "save": "Save goal",
+          "cancel": "Cancel edit",
+          "pause": "Pause goal",
+          "resume": "Resume goal",
+          "edit": "Edit goal",
+          "clear": "Clear goal"
+        },
+        "errors": {
+          "stale": "This goal changed elsewhere. Review the new value and try again.",
+          "missing": "This goal is no longer current.",
+          "invalid": "DSH refused this goal change.",
+          "unsupported": "Update the Teamwork plugin on this computer to manage goals.",
+          "unavailable": "The goal could not be changed."
+        }
+      },
       "browse": {
         "workbook": {
           "title": "Workbook preview",
@@ -1204,6 +1228,17 @@
         "add": "Add files",
         "remove": "Remove {name}",
         "progress": "Uploading {name} · {percent}%"
+      },
+      "attachments": {
+        "image": "Image attachment",
+        "open": "Open {name}",
+        "loading": "Loading attachment…",
+        "download": "Download",
+        "retry": "Retry",
+        "failed": "Couldn’t read this attachment. Check the connection and try again.",
+        "needsPlugin": "Update DSH Teamwork on this computer to read message attachments.",
+        "tooLarge": "Attachments larger than 16 MiB cannot be previewed here.",
+        "unsupported": "This kind of file cannot be previewed here. Download it to open it on your device."
       },
       "pin": {
         "set": {

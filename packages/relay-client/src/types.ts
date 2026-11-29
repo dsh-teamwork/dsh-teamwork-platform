@@ -3,6 +3,7 @@
  * `RelayClient`; its implementation (`live.ts`) carries the frames in docs/tech/relay.md ("Frames") and reads DSH's
  * Remote API into these shapes (`dsh.ts`). They are the clients', not the wire's.
  */
+import type { GoalActivationSnapshot, GoalProjection, GoalRef, GoalView } from './goal';
 import type { AutomationTask, Reminder, TaskHistory, TaskInput, TaskPatch } from './schedule';
 import type { Identity } from './secure-channel';
 
@@ -187,10 +188,19 @@ export interface ToolResult {
   artifact?: PublishedArtifact;
 }
 
+/** One durable attachment a user message carries, with the facts the store verifies when reading it. */
+export type ConversationAttachment =
+  | { kind: 'file'; attachmentId: string; name: string; bytes: number }
+  | {
+    kind: 'image'; attachmentId: string; name: string; bytes: number;
+    mediaType: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif'; width: number; height: number;
+    originalDimensions?: { width: number; height: number };
+  };
+
 export type ConversationItem =
   /** The member's turn; one an automation task delivered carries its `reminders`, and `text` is their instructions. */
-  | { kind: 'user'; id: string; text: string; attachments?: { attachmentId: string; name: string; bytes: number }[]; reminders?: Reminder[] }
-  | { kind: 'assistant'; id: string; text: string; reasoning?: string; turn?: number; streaming?: true; interrupted?: true }
+  | { kind: 'user'; id: string; text: string; createdAt?: string; attachments?: ConversationAttachment[]; reminders?: Reminder[] }
+  | { kind: 'assistant'; id: string; text: string; createdAt?: string; reasoning?: string; turn?: number; streaming?: true; interrupted?: true }
   | { kind: 'deliverable'; id: string; turn: number; file: FileTarget; description?: string }
   /** DSH summarised what a turn changed (`workspace/changes`); `seq` asks the computer for it (`turnChanges`). */
   | { kind: 'changes'; id: string; turn: number; seq: number }
@@ -232,6 +242,10 @@ export interface SessionState<Closed = RelayErrorCode> {
   pending: Pending | null;
   /** The agent's current task list; null before its first write and when a new turn clears it. */
   todos: TodoItem[] | null;
+  /** The session's durable goal projection, or null before creation and after a clear. */
+  goal: GoalProjection | null;
+  /** Process-local continuation activation, matched to the goal by id and revision. */
+  goalActivation: GoalActivationSnapshot;
   /** Set once the stream has ended for good; the screen says why. */
   closed: Closed | null;
   /** The event older history is read before (`RelayClient.older`), or null when the items begin at the session's start. */
@@ -247,7 +261,11 @@ export type SessionChange =
   | { type: 'discard-draft'; id: string }
   | { type: 'status'; status: SessionStatus }
   /** The current whole task list, never a per-item patch. */
-  | { type: 'todos'; todos: TodoItem[] | null };
+  | { type: 'todos'; todos: TodoItem[] | null }
+  /** The whole durable goal value after a mutation, admitted round or clear. */
+  | { type: 'goal'; goal: GoalProjection | null }
+  /** A process-local activation edge addressed to one exact goal revision. */
+  | { type: 'goal-activation'; activation: GoalActivationSnapshot };
 
 /** What `follow` delivers, in order. `applySessionEvent` (session.ts) folds them into a `SessionState`. */
 export type SessionEvent =
@@ -427,6 +445,8 @@ export interface RelayClient {
    * `preview_unsupported`; `signal` stops asking for further ranges.
    */
   readDocument(computerId: string, sessionId: string, path: string, signal?: AbortSignal): Promise<DocumentBytes>;
+  /** Reads a message's immutable attachment from the computer in verified 128 KiB ranges; `signal` stops further ranges. */
+  readAttachment(computerId: string, sessionId: string, attachment: ConversationAttachment, signal?: AbortSignal): Promise<Uint8Array>;
   /** Switches an idle session's permission preset (one of `configuration`'s `permissions`), and returns the one now in force. */
   selectPermission(computerId: string, sessionId: string, preset: string): Promise<string>;
   /** Stops the agent's current turn; what it already did stays. */
@@ -445,6 +465,16 @@ export interface RelayClient {
   watchSessions(computerId: string, onChange: () => void): () => void;
   /** Follows one session: a snapshot, then every change, a reply's text as it is written. Returns a function that stops following. */
   follow(computerId: string, sessionId: string, onEvent: (event: SessionEvent) => void): () => void;
+  /** Reads the live goal, including its process-local activation; null when no goal is current. */
+  getGoal(computerId: string, sessionId: string): Promise<GoalView | null>;
+  /** Replaces a goal objective using the exact current CAS ref. */
+  editGoal(computerId: string, sessionId: string, ref: GoalRef, objective: string): Promise<void>;
+  /** Pauses an active goal and disarms automatic continuation. */
+  pauseGoal(computerId: string, sessionId: string, ref: GoalRef): Promise<void>;
+  /** Resumes and arms a paused, blocked or active-but-disarmed goal. */
+  resumeGoal(computerId: string, sessionId: string, ref: GoalRef): Promise<void>;
+  /** Clears the current goal while retaining its durable history. */
+  clearGoal(computerId: string, sessionId: string, ref: GoalRef): Promise<void>;
   /**
    * Reads the history before a followed session's oldest item (its `earlier`), delivered to its followers as an
    * `older` event. Does nothing when the session is not followed or begins at its start.

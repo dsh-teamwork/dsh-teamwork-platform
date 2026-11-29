@@ -18,8 +18,9 @@
  */
 
 import { toolKey, visibleReasoning } from './conversation';
+import { goalEventOf, goalProjectionOf } from './goal';
 import { remindersOf } from './schedule';
-import type { ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
+import type { ConversationAttachment, ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -252,42 +253,67 @@ export function toolArtifact(call: Extract<ConversationItem, { kind: 'tool' }>, 
   }
 }
 
+/** A durable message's event time, kept as an ISO string in the client's conversation shape. */
+function messageCreatedAt(event: unknown): string | undefined {
+  if (!isObject(event) || typeof event.time !== 'number') return undefined;
+  const date = new Date(event.time);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
+}
+
 /**
  * What one committed session event means to the screen, given the state so
  * far (a tool result needs the call it answers). Most events mean nothing.
  */
-export function eventsOf(event: unknown, state: Pick<SessionState, 'items'>): SessionChange[] {
+export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Partial<Pick<SessionState, 'goal'>>): SessionChange[] {
   if (!isObject(event) || typeof event.type !== 'string') return [];
   const data = isObject(event.data) ? event.data : {};
   const id = `seq-${String(event.seq)}`;
+  const createdAt = messageCreatedAt(event);
   switch (event.type) {
+    case 'goal/change': {
+      const goal = goalEventOf(event, state.goal ?? null);
+      return goal === undefined ? [] : [{ type: 'goal', goal }];
+    }
     case 'user/message': {
       const source = isObject(data.source) ? data.source.kind : undefined;
+      if (source === 'goal') {
+        const goal = goalEventOf(event, state.goal ?? null);
+        return goal === undefined ? [] : [{ type: 'goal', goal }];
+      }
       if (source === 'schedule') {
         // An automation task's delivery is the member's own instruction, sent for them; DSH's change notices are the agent's.
         const reminders = remindersOf(text(data.content));
-        return reminders.length ? [{ type: 'item', item: { kind: 'user', id, text: reminders.map((each) => each.prompt).join('\n\n'), reminders } }] : [];
+        return reminders.length ? [{ type: 'item', item: { kind: 'user', id, text: reminders.map((each) => each.prompt).join('\n\n'), reminders, ...(createdAt ? { createdAt } : {}) } }] : [];
       }
       if (source !== 'user') return [];
       const said = text(data.content);
       const attachments = Array.isArray(data.content)
-        ? data.content.flatMap((part) => {
+        ? data.content.flatMap<ConversationAttachment>((part) => {
             if (!isObject(part) || !['file', 'image'].includes(String(part.type)) || !isObject(part.attachment))
               return [];
             const file = part.attachment;
-            return typeof file.attachmentId === 'string' && typeof file.bytes === 'number'
-              ? [
-                  {
-                    attachmentId: file.attachmentId,
-                    name: typeof file.name === 'string' ? file.name : '',
-                    bytes: file.bytes,
-                  },
-                ]
+            if (typeof file.attachmentId !== 'string' || typeof file.bytes !== 'number') return [];
+            const shared = {
+              attachmentId: file.attachmentId,
+              name: typeof file.name === 'string' ? file.name : '',
+              bytes: file.bytes,
+            };
+            if (part.type === 'file') return [{ kind: 'file' as const, ...shared }];
+            const image = isObject(file.originalDimensions) ? file.originalDimensions : undefined;
+            return ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(String(file.mediaType)) &&
+                typeof file.width === 'number' && typeof file.height === 'number'
+              ? [{
+                kind: 'image' as const, ...shared,
+                mediaType: file.mediaType as 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif',
+                width: file.width, height: file.height,
+                ...(image && typeof image.width === 'number' && typeof image.height === 'number'
+                  ? { originalDimensions: { width: image.width, height: image.height } } : {}),
+              }]
               : [];
           })
         : [];
       return said || attachments.length
-        ? [{ type: 'item', item: { kind: 'user', id, text: said, ...(attachments.length ? { attachments } : {}) } }]
+        ? [{ type: 'item', item: { kind: 'user', id, text: said, ...(createdAt ? { createdAt } : {}), ...(attachments.length ? { attachments } : {}) } }]
         : [];
     }
     case 'assistant/message': {
@@ -299,6 +325,7 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'>): Se
       const step = typeof data.turn === 'number' && typeof data.step === 'number' ? replyId(data.turn, data.step) : id;
       return said || reasoning.trim() ? [{ type: 'item', item: {
         kind: 'assistant', id: step, text: said,
+        ...(createdAt ? { createdAt } : {}),
         ...(reasoning.trim() ? { reasoning, turn } : {}),
         ...(data.interrupted === true ? { interrupted: true } : {}),
       } }] : [];
@@ -422,7 +449,7 @@ export function streamEventsOf(frame: unknown, streams: Streams): SessionChange[
  */
 export function historyOf(frame: unknown): Pick<SessionState, 'items' | 'status' | 'earlier'> {
   const records = isObject(frame) && Array.isArray(frame.records) ? frame.records : [];
-  let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
+  let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, goal: null, goalActivation: {}, closed: null, earlier: null };
   for (const record of records) {
     const event = isObject(record) ? record.event : undefined;
     for (const change of eventsOf(event, state)) state = applyChange(state, change);
@@ -436,7 +463,10 @@ export function historyOf(frame: unknown): Pick<SessionState, 'items' | 'status'
 export function snapshotOf(frame: unknown, streams = newStreams()): SessionState {
   const values = isObject(frame) && isObject(frame.projections) && isObject(frame.projections.values) ? frame.projections.values : {};
   // The projection is the current session-tail value; records are only the loaded conversation window.
-  let state: SessionState = { ...historyOf(frame), pending: null, todos: todoListOf(values.todos) ?? null, closed: null };
+  let state: SessionState = {
+    ...historyOf(frame), pending: null, todos: todoListOf(values.todos) ?? null,
+    goal: goalProjectionOf(values.goal) ?? null, goalActivation: {}, closed: null,
+  };
   streams.attempts.clear();
   const baseline = isObject(frame) && isObject(frame.assistantStream) ? frame.assistantStream : null;
   const active = isObject(baseline?.activeAttempt) ? baseline.activeAttempt : null;
@@ -474,6 +504,14 @@ export function applyChange<S extends SessionState<unknown>>(state: S, change: S
       return { ...state, status: change.status as SessionStatus };
     case 'todos':
       return { ...state, todos: change.todos };
+    case 'goal': {
+      const current = change.goal?.goal;
+      const goalActivation = current && state.goalActivation.id === current.id && state.goalActivation.revision === current.revision
+        ? state.goalActivation : {};
+      return { ...state, goal: change.goal, goalActivation };
+    }
+    case 'goal-activation':
+      return { ...state, goalActivation: change.activation };
     case 'item': {
       const at = state.items.findIndex((i) => i.id === change.item.id);
       if (at === -1) return { ...state, items: [...state.items, change.item] };

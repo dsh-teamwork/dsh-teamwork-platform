@@ -343,7 +343,8 @@ said is shortened only in a newest record that alone does not fit. The current
 `todos` projection and a live `todo/write` are whole-list state, not transcript
 output, so fitting a frame never shortens their task strings. The clients read the history before a snapshot with
 `session/page` (`beforeSeq`, 50 messages, as DSH's own opening window), from
-the member's "Show earlier messages".
+the member's "Show earlier messages". A durable user or assistant item keeps its
+event's `time` as an ISO `createdAt`, in live events, snapshots and older pages.
 
 A follow opening's `projections.values.todos` is the agent session's current
 whole task list, even when its originating call is outside the loaded history
@@ -354,6 +355,18 @@ reconnect is authoritative. The web console and phone draw the same read-only,
 initially collapsed task Dock above the composer, or nothing for null, an empty
 list or a DSH that does not report the projection. It has no server-side store
 or polling route of its own and adds no task content to the phone's offline cache.
+
+The same opening carries `projections.values.goal` as `SessionState.goal`.
+Whole `goal/change` events replace it, admitted goal-sourced messages advance
+its round counter, and a clear tombstone hides it. Automatic-continuation
+activation is process-local, so it is not inferred from the durable `active`
+phase: `goal/activation-changed` on `$events` and a follow-up `goals/get` read
+supply `SessionState.goalActivation`, always matched to the exact goal id and
+revision. A newer projection or activation edge invalidates an older read. The
+web console and phone draw native DSH's second Dock after Tasks, with inline
+objective editing, clear, and pause or resume. Those mutations call `goals/edit`,
+`goals/pause`, `goals/resume` and `goals/clear` with the projected `{ id,
+revision }` as their CAS guard; completed and cleared goals render nothing.
 
 A client keeps its follows when its socket, the channel or the computer goes
 away for now (`packages/relay-client`, `dsh-sessions.ts`): each says it is closed,
@@ -400,11 +413,12 @@ use, so DSH sees each phone as a separate client.
     `session/state`, `session/page`, `session/cancel`, `session/modelCatalog`,
     `teamwork/configuration`, `teamwork/selectModel`, `teamwork/selectPermission`,
     `teamwork/listFiles`, `teamwork/searchFiles`, `teamwork/readFile`, `teamwork/readDocument`,
-    `teamwork/statFile`, `teamwork/changes`, `teamwork/changeDiff`,
+    `teamwork/readAttachment`, `teamwork/statFile`, `teamwork/changes`, `teamwork/changeDiff`,
     `userQuestions/answer`, `$events/result`, and the list's actions:
     `session/rename`, `workspace/pinSession`, `workspace/unpinSession`,
-    `workspace/archiveSession`, `workspace/unarchiveSession`; and a
-    computer's automation tasks, `schedule/catalog`, `schedule/history`,
+    `workspace/archiveSession`, `workspace/unarchiveSession`; the current goal's
+    `goals/get`, `goals/edit`, `goals/pause`, `goals/resume` and `goals/clear`;
+    and a computer's automation tasks, `schedule/catalog`, `schedule/history`,
     `schedule/create`, `schedule/edit` and `schedule/run`
     ([automation-tasks.md](automation-tasks.md), ADR 0066);
   - streams: `session/follow`, `$events`.
@@ -567,6 +581,23 @@ DSH 0.2.2-rc.1 owns storage through authenticated
 that exact Session. A prompt uses `{ type: 'file', receiptId }` parts alongside
 text. The relay never keeps file objects, and upload never chooses a destination
 workspace path (the hosted edition's ADR 0016).
+
+### Reading a message's attachments
+
+A committed user message retains each complete durable reference, including an
+image's media type and dimensions. `teamwork/readAttachment` takes `{ sessionId,
+attachment, offset }`; after native session admission, the plugin asks DSH's own
+attachment service to read and verify that immutable reference and answers 128
+KiB of base64 with its `size` and `offset`. The shared client reassembles and
+checks every range before a screen sees the bytes. The latest object, at most
+16 MiB, is cached on the computer so its later ranges do not repeat the full
+read; a larger one answers `document_too_large`. No storage path crosses the
+bridge, and a plugin without this method answers `configuration_unsupported`.
+
+The web console and phone draw image attachments in the message and open them
+full size. Text, PDF and workbook files open in a viewer, and the browser can
+Download every readable attachment. Other phone files say when they have no
+in-app preview. Nothing is written to the DSH attachment store or workspace.
 
 ### Transfer contract
 

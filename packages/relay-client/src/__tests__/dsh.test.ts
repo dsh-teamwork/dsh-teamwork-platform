@@ -64,6 +64,19 @@ describe('reading DSH', () => {
     expect(state.status).toBe('idle');
   });
 
+  it('keeps durable user and assistant message times', () => {
+    const time = 1794560444251;
+    const createdAt = '2026-11-13T09:00:44.251Z';
+    const user = eventsOf({ type: 'user/message', seq: 9, time, data: {
+      source: { kind: 'user' }, content: [{ type: 'text', text: 'Deploy?' }],
+    } }, { items: [] });
+    const assistant = eventsOf({ type: 'assistant/message', seq: 16, time, data: {
+      turn: 1, step: 1, message: { content: [{ type: 'text', text: 'Done' }] },
+    } }, { items: [] });
+    expect(user).toEqual([{ type: 'item', item: { kind: 'user', id: 'seq-9', text: 'Deploy?', createdAt } }]);
+    expect(assistant).toEqual([{ type: 'item', item: { kind: 'assistant', id: 'assistant-1-1', text: 'Done', createdAt } }]);
+  });
+
   it('says where older history begins only when the window does not reach the session’s start', () => {
     const said = (seq: number) => ({ type: 'event', event: { type: 'user/message', seq, data: { source: { kind: 'user' }, content: [{ type: 'text', text: `m${seq}` }] } } });
     expect(historyOf({ records: [said(7), said(9)], hasMore: true })).toMatchObject({ earlier: 7, items: [{ id: 'seq-7' }, { id: 'seq-9' }] });
@@ -75,7 +88,7 @@ describe('reading DSH', () => {
   });
 
   it('folds live events into the same conversation the snapshot shows', () => {
-    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
+    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, goal: null, goalActivation: {}, closed: null, earlier: null };
     const statuses: string[] = [];
     for (const event of fixture.followEvents) {
       for (const change of eventsOf(event, state)) {
@@ -120,7 +133,7 @@ describe('reading DSH', () => {
   });
 
   it('shows a reply as it is written, and the committed reply replaces it rather than repeating it', () => {
-    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
+    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, goal: null, goalActivation: {}, closed: null, earlier: null };
     const streams = newStreams();
     const replies: string[] = [];
     for (const frame of fixture.followWithStream) {
@@ -231,10 +244,24 @@ it('keeps file-only desktop messages visible in history', () => {
         kind: 'user',
         id: 'seq-3',
         text: '',
-        attachments: [{ attachmentId: 'hash', name: 'report.pdf', bytes: 42 }],
+        attachments: [{ kind: 'file', attachmentId: 'hash', name: 'report.pdf', bytes: 42 }],
       },
     },
   ]);
+});
+
+it('keeps the complete image reference needed to read a desktop upload', () => {
+  const attachment = {
+    attachmentId: 'sha256:image', name: 'photo.jpg', bytes: 4200, mediaType: 'image/jpeg', width: 1200, height: 800,
+    originalDimensions: { width: 2400, height: 1600 },
+  };
+  const events = eventsOf({ type: 'user/message', seq: 4, data: {
+    source: { kind: 'user' }, content: [{ type: 'image', attachment }],
+  } }, { items: [] });
+  expect(events).toEqual([{ type: 'item', item: { kind: 'user', id: 'seq-4', text: '', attachments: [{ kind: 'image', ...attachment }] } }]);
+  expect(eventsOf({ type: 'user/message', seq: 5, data: {
+    source: { kind: 'user' }, content: [{ type: 'image', attachment: { ...attachment, width: undefined } }],
+  } }, { items: [] })).toEqual([]);
 });
 
 it("notes a turn's changes by their sequence, which the phone's rows leave out", () => {
@@ -270,7 +297,7 @@ describe('an artifact the agent published', () => {
     data: { message: { role: 'tool', toolCallId: 'c1', isError, content: [] }, meta, name },
   });
   const run = (events: unknown[]) => {
-    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
+    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, goal: null, goalActivation: {}, closed: null, earlier: null };
     for (const event of events) for (const change of eventsOf(event, state)) state = applyChange(state, change);
     return state.items;
   };

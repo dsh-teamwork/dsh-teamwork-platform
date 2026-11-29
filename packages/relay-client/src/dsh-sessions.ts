@@ -32,6 +32,7 @@ import {
   type Streams,
   type Waiting,
 } from './dsh';
+import { goalActivationEventOf, goalViewOf, type GoalActivationSnapshot, type GoalRef } from './goal';
 import { deletedResult, historyResult, taskResult, tasksOf } from './schedule';
 import { applySessionEvent, EMPTY_SESSION } from './session';
 import { RelayError, type Answer, type Measure, type Pending, type RelayClient, type RelayErrorCode, type SessionEvent, type SessionState } from './types';
@@ -52,6 +53,11 @@ export type DshSessions = Pick<
   | 'listSessions'
   | 'watchSessions'
   | 'follow'
+  | 'getGoal'
+  | 'editGoal'
+  | 'pauseGoal'
+  | 'resumeGoal'
+  | 'clearGoal'
   | 'older'
   | 'createSession'
   | 'configuration'
@@ -61,6 +67,7 @@ export type DshSessions = Pick<
   | 'searchFiles'
   | 'readFile'
   | 'readDocument'
+  | 'readAttachment'
   | 'statFile'
   | 'turnChanges'
   | 'changeDiff'
@@ -127,6 +134,9 @@ const DSH_ERRORS: Record<string, RelayErrorCode> = {
   'teamwork/not_text': 'not_text', 'session/title-invalid': 'invalid_request', 'workspace/session-active': 'busy', 'workspace/not-found': 'not_found',
   // A cloud computer's server: an answer to a question no page of that computer still holds.
   'teamwork/stale': 'stale',
+  'GOAL_STALE_REVISION': 'stale', 'GOAL_NOT_FOUND': 'not_found', 'GOAL_AGENT_NOT_LIVE': 'unavailable',
+  'GOAL_ALREADY_EXISTS': 'invalid_request', 'GOAL_INVALID_OBJECTIVE': 'invalid_request', 'GOAL_INVALID_MAX_ROUNDS': 'invalid_request',
+  'GOAL_INVALID_BLOCK_REASON': 'invalid_request', 'GOAL_INVALID_EDIT': 'invalid_request', 'GOAL_INVALID_TRANSITION': 'invalid_request',
   'schedule/input-invalid': 'schedule_invalid', 'schedule/target-archived': 'target_archived',
 };
 
@@ -149,6 +159,8 @@ interface Follow {
   streamId: string;
   state: SessionState;
   streams: Streams;
+  /** Invalidates an activation read when a projection, event or reconnect supersedes it. */
+  goalRead: number;
   opening?: object;
   emit: (event: SessionEvent) => void;
 }
@@ -192,6 +204,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
   }
   /** A follow's stream ended: for good unless `reason` is one that passes. */
   function interrupted(follow: Follow, reason: RelayErrorCode) {
+    follow.goalRead++;
     if (follow.streamId && follow.streamId !== 'opening') link.close(follow.computerId, follow.streamId, false);
     follow.streamId = '';
     follow.opening = undefined;
@@ -223,9 +236,12 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         const value = body.value as Record<string, unknown> | undefined;
         if (value?.type === 'snapshot') {
           retries = 0;
+          follow.goalRead++;
           follow.state = { ...snapshotOf(value, follow.streams), pending: pendingFor(computerId, sessionId) };
           measure('snapshot', Date.now() - asked);
-          return follow.emit({ type: 'snapshot', state: follow.state });
+          follow.emit({ type: 'snapshot', state: follow.state });
+          readGoalActivation(follow);
+          return;
         }
         const changes =
           value?.type === 'event'
@@ -241,6 +257,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
           }
           follow.state = applySessionEvent(follow.state, change);
           follow.emit(change);
+          if (change.type === 'goal') readGoalActivation(follow);
         }
       });
       if (follows.has(follow) && follow.opening === opening) follow.streamId = streamId;
@@ -270,6 +287,35 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     }
   }
 
+  async function getGoal(computerId: string, sessionId: string) {
+    const value = goalViewOf(await call(computerId, 'goals/get', { agentId: sessionId }));
+    if (value === undefined) throw new RelayError('unavailable');
+    return value;
+  }
+
+  function publishGoalActivation(follow: Follow, activation: GoalActivationSnapshot) {
+    const event: SessionEvent = { type: 'goal-activation', activation };
+    follow.state = applySessionEvent(follow.state, event);
+    follow.emit(event);
+  }
+
+  /** Read process-local activation only for the exact active goal revision that asked for it. */
+  function readGoalActivation(follow: Follow) {
+    const projected = follow.state.goal;
+    if (projected?.goal.phase !== 'active') return;
+    const ref: GoalRef = projected.goal;
+    const read = ++follow.goalRead;
+    void getGoal(follow.computerId, follow.sessionId).then((goal) => {
+      if (read !== follow.goalRead || !follows.has(follow)) return;
+      const current = follow.state.goal?.goal;
+      if (!current || current.id !== ref.id || current.revision !== ref.revision) return;
+      if (!goal || goal.id !== ref.id || goal.revision !== ref.revision || goal.phase !== 'active') return;
+      publishGoalActivation(follow, { id: goal.id, revision: goal.revision, activation: goal.activation });
+    }, () => {
+      // An older plugin, or a session that went away, leaves activation unknown; edit and clear remain available.
+    });
+  }
+
   /** One `$events` stream per computer, opened by its first follower and kept while its link lives. */
   async function watchEvents(computerId: string) {
     if (events.has(computerId)) return;
@@ -292,8 +338,20 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         isReady();
       } else if (value.type === 'emit' && value.event === 'api-session/status' && Array.isArray(value.args)) {
         const [sessionId, running] = value.args as [unknown, unknown];
-        if (typeof sessionId === 'string') tellFollowers(computerId, sessionId, { type: 'status', status: running === true ? 'running' : 'idle' });
+        if (typeof sessionId === 'string') {
+          tellFollowers(computerId, sessionId, { type: 'status', status: running === true ? 'running' : 'idle' });
+          for (const follow of follows) if (follow.computerId === computerId && follow.sessionId === sessionId) readGoalActivation(follow);
+        }
         sessionsChanged(computerId);
+      } else if (value.type === 'emit' && value.event === 'goal/activation-changed' && Array.isArray(value.args)) {
+        const changed = goalActivationEventOf(value.args[0]);
+        if (!changed) return;
+        for (const follow of follows) {
+          if (follow.computerId !== computerId || follow.sessionId !== changed.sessionId) continue;
+          // A live activation edge wins over any read already in flight.
+          follow.goalRead++;
+          publishGoalActivation(follow, changed.activation);
+        }
       } else if (value.type === 'emit' && value.event === 'schedule/changed') {
         taskWatchers.get(computerId)?.forEach((onChange) => onChange());
       } else if (value.type === 'waterfall') {
@@ -373,6 +431,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         streamId: '',
         state: { ...EMPTY_SESSION },
         streams: newStreams(),
+        goalRead: 0,
         emit: onEvent,
       };
       follows.add(follow);
@@ -393,6 +452,24 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       // Another read got there first: the items it read stay as they are.
       if (followed!.state.earlier !== before) return;
       tellFollowers(computerId, sessionId, { type: 'older', items: page.items, earlier: page.earlier });
+    },
+
+    getGoal,
+
+    async editGoal(computerId, sessionId, ref, objective) {
+      await call(computerId, 'goals/edit', { agentId: sessionId, ref, request: { objective } });
+    },
+
+    async pauseGoal(computerId, sessionId, ref) {
+      await call(computerId, 'goals/pause', { agentId: sessionId, ref });
+    },
+
+    async resumeGoal(computerId, sessionId, ref) {
+      await call(computerId, 'goals/resume', { agentId: sessionId, ref });
+    },
+
+    async clearGoal(computerId, sessionId, ref) {
+      await call(computerId, 'goals/clear', { agentId: sessionId, ref });
     },
 
     async createSession(computerId, choice = {}) {
@@ -456,6 +533,33 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         offset += data.length;
       } while (offset < result.length);
       return { bytes: result, missingFonts };
+    },
+    async readAttachment(computerId, sessionId, attachment, signal) {
+      const chunkSize = 128 * 1024;
+      const schema = z.object({
+        size: z.number().int().nonnegative().max(16 * 1024 * 1024),
+        offset: z.number().int().nonnegative(),
+        data: z.string().max(Math.ceil(chunkSize / 3) * 4),
+      });
+      let result: Uint8Array | undefined;
+      let offset = 0;
+      do {
+        signal?.throwIfAborted();
+        const answer = schema.safeParse(await call(computerId, 'teamwork/readAttachment', {
+          request: { sessionId, attachment, offset },
+        }));
+        signal?.throwIfAborted();
+        if (!answer.success) throw new RelayError('unavailable');
+        const chunk = answer.data;
+        result ??= new Uint8Array(chunk.size);
+        if (chunk.offset !== offset || chunk.size !== attachment.bytes || chunk.size !== result.length) throw new RelayError('unavailable');
+        let data: Uint8Array;
+        try { data = unbase64(chunk.data); } catch { throw new RelayError('unavailable'); }
+        if (data.length !== Math.min(chunkSize, result.length - offset)) throw new RelayError('unavailable');
+        result.set(data, offset);
+        offset += data.length;
+      } while (offset < result.length);
+      return result!;
     },
     async readFile(computerId, sessionId, path, page) {
       return z.object({

@@ -431,7 +431,7 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
     await link.ready;
     const id = nextId();
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => fail(id, 'unavailable'), method === 'teamwork/readDocument' ? 75_000 : CALL_TIMEOUT_MS);
+      const timer = setTimeout(() => fail(id, 'unavailable'), method === 'teamwork/readDocument' || method === 'teamwork/readAttachment' ? 75_000 : CALL_TIMEOUT_MS);
       calls.set(id, { pairingId, at: Date.now(), resolve, reject, timer });
       void sendSecure(pairingId, { t: 'call', pairingId, id, method, body: { args } }).catch(() => fail(id, 'unavailable'));
     });
@@ -580,6 +580,11 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
     listSessions: sessions.listSessions,
     watchSessions: sessions.watchSessions,
     follow: sessions.follow,
+    getGoal: sessions.getGoal,
+    editGoal: sessions.editGoal,
+    pauseGoal: sessions.pauseGoal,
+    resumeGoal: sessions.resumeGoal,
+    clearGoal: sessions.clearGoal,
     older: sessions.older,
     createSession: sessions.createSession,
     configuration: sessions.configuration,
@@ -589,6 +594,7 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
     searchFiles: sessions.searchFiles,
     readFile: sessions.readFile,
     readDocument: sessions.readDocument,
+    readAttachment: sessions.readAttachment,
     statFile: sessions.statFile,
     turnChanges: sessions.turnChanges,
     changeDiff: sessions.changeDiff,

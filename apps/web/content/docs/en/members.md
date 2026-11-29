@@ -142,6 +142,14 @@ agent works, stays when the turn ends and clears when the next turn starts. The
 phone app shows the same list. These are the agent's session tasks, not the
 computer's scheduled **Automation tasks**.
 
+A current long-running goal appears as the next Dock, labelled ongoing,
+inactive, paused or blocked. Its buttons edit the objective inline, clear the
+goal, and pause or resume automatic continuation. A blocked goal's explanation
+is available from the strip; completed goals leave it. The phone app offers the
+same actions. Every change uses the goal's current revision, so a change made
+elsewhere is refused rather than overwritten. Creating a goal still uses DSH's
+`/goal` command or the agent.
+
 Above the sessions are the search box, which finds one by its title or its
 workspace, the view options beside it, and **New session**. By default the
 sessions are grouped as in DSH's own sidebar: each workspace in DSH's order with

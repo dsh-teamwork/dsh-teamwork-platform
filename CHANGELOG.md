@@ -5,6 +5,30 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-28 — Conversation messages retain their event time
+
+- **What:** User and assistant `ConversationItem`s carry their durable DSH event time as an optional ISO `createdAt`, through live events, history pages and assistant display rows.
+- **Why:** Clients can show when a message was actually sent or answered rather than when it happened to be opened.
+- **Breaking:** None; older records and streaming drafts without a time omit the field.
+- **Upgrade:** Nothing beyond deploying clients that use the field.
+- **Refs:** `packages/relay-client/src/types.ts`, `packages/relay-client/src/dsh.ts`, `packages/relay-client/src/conversation.ts`, [Relay and pairing](docs/tech/relay.md).
+
+## 2026-11-28 — DSH message attachments can be read remotely
+
+- **What:** The shared session model retains complete image references, and `readAttachment` reassembles verified 128 KiB ranges from the plugin's new session-admitted `teamwork/readAttachment` call. The web console draws images inline, opens text, PDF and workbook attachments, and downloads any readable file; the companion phone app follows the same contract.
+- **Why:** Attachments uploaded in desktop DSH previously appeared only as a name and size, with no way to see their content away from the computer.
+- **Breaking:** None; a computer with an older plugin tells the member to update it. Reads are limited to 16 MiB.
+- **Upgrade:** Deploy the web console and update the companion plugin on each computer when its next release ships.
+- **Refs:** `packages/relay-client/src/dsh.ts`, `packages/relay-client/src/dsh-sessions.ts`, `apps/web/src/pages/team/session-attachments.tsx`, `docs/tech/relay.md`, `dsh-teamwork` `src/phone-files.ts`.
+
+## 2026-11-28 — The console manages the session's native goal
+
+- **What:** A followed session carries DSH's `goal` projection, whole goal mutations, admitted rounds and exact-revision process-local activation. The web console draws the native goal Dock after Tasks and supports inline objective editing, clear, pause and resume through CAS-protected Goal Remote calls.
+- **Why:** Members can see and control a long-running goal without returning to the desktop or mistaking a durable active phase for armed continuation.
+- **Breaking:** None; a DSH or plugin without Goal support leaves activation unknown and can refuse the actions.
+- **Upgrade:** Deploy the web console; the companion plugin Goal calls ship with its next release.
+- **Refs:** `packages/relay-client/src/goal.ts`, `packages/relay-client/src/dsh-sessions.ts`, `apps/web/src/pages/team/dsh-goal.tsx`, `docs/tech/relay.md`, `dsh-teamwork` `src/bridge.ts`.
+
 ## 2026-11-28 — The console shows the agent's current task list
 
 - **What:** A followed session carries DSH's native `todos` projection and live `todo/write` replacements in `SessionState`. The web console draws the same read-only, collapsible task Dock as native DSH above the composer, clears it at the next turn and keeps it through completion and history paging. Snapshot fitting preserves task strings while shortening transcript content.
