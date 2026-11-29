@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-29 — Workspace new-session actions reveal on hover
+
+- **What:** Workspace rows now carry the group marker used by the Session action stylesheet, so the trailing new-session button actually appears on hover and keyboard focus; a component test pins the marker.
+- **Why:** The action and its workspaceId flow shipped, but the row only matched the folder's named hover group, leaving the button hidden on desktop.
+- **Breaking:** None.
+- **Upgrade:** Deploy the Web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/dsh-session-list.test.tsx`.
+
 ## 2026-11-29 — Workspace rows open new Sessions
 
 - **What:** Every real Workspace in My DSH and Cloud DSH has a trailing new-session action. It opens a draft addressed by native `workspaceId`, preserving preset, model, permission and attachment choices; an explicit directory choice overrides it, and Ungrouped has no action.

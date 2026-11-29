@@ -104,6 +104,8 @@ describe('the native-shaped Web session list', () => {
     await renderList([summary('s1')], 's1');
     const create = container.querySelector<HTMLAnchorElement>('a[aria-label="New session in w"]')!;
     expect(create.getAttribute('href')).toBe('/base?workspace=w&workspaceName=w');
+    // The row must match `.group:hover > .session-row-actions`; the named folder group alone does not reveal it.
+    expect(create.parentElement?.className.split(/\s+/)).toContain('group');
 
     const loose = summary('s2');
     loose.marks!.workspace = null;
