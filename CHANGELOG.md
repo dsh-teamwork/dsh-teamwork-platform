@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-28 — The console shows the agent's current task list
+
+- **What:** A followed session carries DSH's native `todos` projection and live `todo/write` replacements in `SessionState`. The web console draws the same read-only, collapsible task Dock as native DSH above the composer, clears it at the next turn and keeps it through completion and history paging. Snapshot fitting preserves task strings while shortening transcript content.
+- **Why:** A member can follow the agent's plan and progress from My DSH without reconstructing state from tool cards or opening the desktop.
+- **Breaking:** None; a DSH without the projection shows no Dock.
+- **Upgrade:** Deploy the web console; the companion plugin transport update ships with its next release.
+- **Refs:** `packages/relay-client/src/dsh.ts`, `packages/relay-client/src/types.ts`, `apps/web/src/pages/team/dsh-todos.tsx`, `docs/tech/relay.md`, `dsh-teamwork` `src/bridge.ts`.
+
 ## 2026-11-28 — The demo notice shares the team list's read
 
 - **What:** The teams-page notice receives the already-loaded team list as a prop instead of issuing a second independent read, so its visibility follows the same load state as the team cards.

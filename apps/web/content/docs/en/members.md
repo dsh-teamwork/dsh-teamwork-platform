@@ -135,6 +135,13 @@ model and effort while it is not working, for that session alone. The
 paperclip at the left of the box adds files (text, code, logs, CSV, JSON or PDF; up to
 five, 20 MB each), sent with the message, or on their own.
 
+When the agent keeps a todo list, a **Tasks** dock above the message box shows
+its completed, in-progress and pending counts. It starts collapsed; select its
+header to read the current items in order. The list is read only, updates as the
+agent works, stays when the turn ends and clears when the next turn starts. The
+phone app shows the same list. These are the agent's session tasks, not the
+computer's scheduled **Automation tasks**.
+
 Above the sessions are the search box, which finds one by its title or its
 workspace, the view options beside it, and **New session**. By default the
 sessions are grouped as in DSH's own sidebar: each workspace in DSH's order with

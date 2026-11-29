@@ -19,10 +19,23 @@
 
 import { toolKey, visibleReasoning } from './conversation';
 import { remindersOf } from './schedule';
-import type { ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, SessionState, SessionStatus, SessionSummary, SessionWorkspace, ToolResult } from './types';
+import type { ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
+const TODO_STATUSES = new Set(['pending', 'in_progress', 'completed']);
+
+/** A complete native todo array, or undefined when the wire value is not one. */
+function todoListOf(value: unknown): TodoItem[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const todos: TodoItem[] = [];
+  for (const item of value) {
+    if (!isObject(item) || typeof item.content !== 'string' || typeof item.status !== 'string' || !TODO_STATUSES.has(item.status)) return undefined;
+    todos.push({ content: item.content, status: item.status as TodoItem['status'] });
+  }
+  return todos;
+}
+
 const text = (content: unknown, type = 'text') =>
   Array.isArray(content)
     ? content
@@ -336,8 +349,12 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'>): Se
       const artifact = toolArtifact(settled, result);
       return [{ type: 'item', item: settled }, ...(artifact ? [{ type: 'item' as const, item: artifact }] : [])];
     }
+    case 'todo/write': {
+      const todos = todoListOf(data.todos);
+      return todos === undefined ? [] : [{ type: 'todos', todos }];
+    }
     case 'turn/start':
-      return [{ type: 'status', status: 'running' }];
+      return [{ type: 'status', status: 'running' }, { type: 'todos', todos: null }];
     case 'turn/end': {
       const reason = isObject(data.reason) ? data.reason : {};
       const failure = reason.kind === 'error' && isObject(reason.error) ? reason.error : null;
@@ -405,7 +422,7 @@ export function streamEventsOf(frame: unknown, streams: Streams): SessionChange[
  */
 export function historyOf(frame: unknown): Pick<SessionState, 'items' | 'status' | 'earlier'> {
   const records = isObject(frame) && Array.isArray(frame.records) ? frame.records : [];
-  let state: SessionState = { status: 'idle', items: [], pending: null, closed: null, earlier: null };
+  let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
   for (const record of records) {
     const event = isObject(record) ? record.event : undefined;
     for (const change of eventsOf(event, state)) state = applyChange(state, change);
@@ -417,7 +434,9 @@ export function historyOf(frame: unknown): Pick<SessionState, 'items' | 'status'
 
 /** A follow's opening snapshot, folded into the state the screen starts from. */
 export function snapshotOf(frame: unknown, streams = newStreams()): SessionState {
-  let state: SessionState = { ...historyOf(frame), pending: null, closed: null };
+  const values = isObject(frame) && isObject(frame.projections) && isObject(frame.projections.values) ? frame.projections.values : {};
+  // The projection is the current session-tail value; records are only the loaded conversation window.
+  let state: SessionState = { ...historyOf(frame), pending: null, todos: todoListOf(values.todos) ?? null, closed: null };
   streams.attempts.clear();
   const baseline = isObject(frame) && isObject(frame.assistantStream) ? frame.assistantStream : null;
   const active = isObject(baseline?.activeAttempt) ? baseline.activeAttempt : null;
@@ -453,6 +472,8 @@ export function applyChange<S extends SessionState<unknown>>(state: S, change: S
   switch (change.type) {
     case 'status':
       return { ...state, status: change.status as SessionStatus };
+    case 'todos':
+      return { ...state, todos: change.todos };
     case 'item': {
       const at = state.items.findIndex((i) => i.id === change.item.id);
       if (at === -1) return { ...state, items: [...state.items, change.item] };

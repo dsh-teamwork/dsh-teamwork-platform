@@ -22,7 +22,7 @@ import {
   streamEventsOf,
   waitingOf,
 } from '../dsh';
-import { rowsOf } from '../conversation';
+import { rowsOf, todoCounts } from '../conversation';
 import { applySessionEvent } from '../session';
 import type { SessionState, SessionSummary } from '../types';
 
@@ -75,7 +75,7 @@ describe('reading DSH', () => {
   });
 
   it('folds live events into the same conversation the snapshot shows', () => {
-    let state: SessionState = { status: 'idle', items: [], pending: null, closed: null, earlier: null };
+    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
     const statuses: string[] = [];
     for (const event of fixture.followEvents) {
       for (const change of eventsOf(event, state)) {
@@ -120,7 +120,7 @@ describe('reading DSH', () => {
   });
 
   it('shows a reply as it is written, and the committed reply replaces it rather than repeating it', () => {
-    let state: SessionState = { status: 'idle', items: [], pending: null, closed: null, earlier: null };
+    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
     const streams = newStreams();
     const replies: string[] = [];
     for (const frame of fixture.followWithStream) {
@@ -160,6 +160,55 @@ describe('reading DSH', () => {
     } } }] }, streams);
     expect(recovered.items).toEqual([{ kind: 'assistant', id: 'assistant-2-1', interrupted: true, text: 'Stopped' }]);
     expect(streams.attempts.size).toBe(0);
+  });
+});
+
+describe('the current session task list', () => {
+  const initial = [
+    { content: 'Read the release guide', status: 'completed' },
+    { content: 'Build iOS', status: 'in_progress' },
+    { content: 'Build Android', status: 'in_progress' },
+    { content: 'Submit both', status: 'pending' },
+  ] satisfies SessionState['todos'];
+  const nextTodo = [{ content: 'A fresh snapshot', status: 'completed' }];
+  const write = (todos: unknown, seq = 10) => ({ type: 'todo/write', seq, data: { todos } });
+  const snapshot = (todos: unknown, records: unknown[] = []) => snapshotOf({
+    records, hasMore: true, projections: { asOfSeq: 20, values: { todos } },
+  });
+
+  it('takes the current value from the projection, not from the loaded history window', () => {
+    expect(snapshot(initial).todos).toEqual(initial);
+    expect(snapshot(initial, [{ event: write([{ content: 'An old list', status: 'pending' }], 2) }]).todos).toEqual(initial);
+    expect(snapshotOf({ records: [{ event: write(initial) }], hasMore: true }).todos).toBeNull();
+    expect(snapshot(null).todos).toBeNull();
+    expect(snapshot([]).todos).toEqual([]);
+    expect(snapshot({ unknown: true }).todos).toBeNull();
+    expect(todoCounts(snapshot(initial).todos!)).toEqual({ done: 1, active: 2, pending: 1 });
+  });
+
+  it('replaces the whole list, keeps it at turn end and history paging, and clears it at the next turn', () => {
+    let state = snapshot(initial);
+    const next = [{ content: 'Verify the release', status: 'in_progress' }];
+    for (const change of eventsOf(write(next), state)) state = applyChange(state, change);
+    expect(state.todos).toEqual(next);
+    // A malformed update is not a partial list and cannot damage the last valid value.
+    for (const change of eventsOf(write([{ content: 'Invalid', status: 'doing' }]), state)) state = applyChange(state, change);
+    expect(state.todos).toEqual(next);
+    for (const change of eventsOf({ type: 'turn/end', seq: 11, data: { turn: 1, reason: { kind: 'completed' } } }, state)) state = applyChange(state, change);
+    expect(state.todos).toEqual(next);
+    state = applySessionEvent(state, { type: 'older', items: [], earlier: null });
+    expect(state.todos).toEqual(next);
+    for (const change of eventsOf({ type: 'turn/start', seq: 12, data: { turn: 2 } }, state)) state = applyChange(state, change);
+    expect(state.status).toBe('running');
+    expect(state.todos).toBeNull();
+  });
+
+  it('ignores a malformed null live value and restores the authoritative list on a replacement snapshot', () => {
+    let state = snapshot(initial);
+    for (const change of eventsOf(write(null), state)) state = applyChange(state, change);
+    expect(state.todos).toEqual(initial);
+    state = applySessionEvent(state, { type: 'snapshot', state: snapshot(nextTodo) });
+    expect(state.todos).toEqual(nextTodo);
   });
 });
 
@@ -221,7 +270,7 @@ describe('an artifact the agent published', () => {
     data: { message: { role: 'tool', toolCallId: 'c1', isError, content: [] }, meta, name },
   });
   const run = (events: unknown[]) => {
-    let state: SessionState = { status: 'idle', items: [], pending: null, closed: null, earlier: null };
+    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
     for (const event of events) for (const change of eventsOf(event, state)) state = applyChange(state, change);
     return state.items;
   };

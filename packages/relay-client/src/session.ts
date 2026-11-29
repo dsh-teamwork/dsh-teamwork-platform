@@ -1,7 +1,7 @@
 import { applyChange, settleTool, toolArtifact } from './dsh';
 import type { ConversationItem, SessionEvent, SessionState } from './types';
 
-export const EMPTY_SESSION: SessionState = { status: 'idle', items: [], pending: null, closed: null, earlier: null };
+export const EMPTY_SESSION: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
 
 /** Folds one `follow` event into the state a session screen draws. Pure, so a reducer can use it. */
 export function applySessionEvent(state: SessionState, event: SessionEvent): SessionState {

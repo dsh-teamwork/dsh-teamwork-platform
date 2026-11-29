@@ -1138,6 +1138,19 @@
       "promptPlaceholder": "Message the agent",
       "send": "Send",
       "stop": "Stop",
+      "todo": {
+        "title": "Tasks",
+        "progress": {
+          "done": "{done} completed",
+          "active": "{active} in progress",
+          "pending": "{pending} pending"
+        },
+        "status": {
+          "completed": "Completed",
+          "in_progress": "In progress",
+          "pending": "Pending"
+        }
+      },
       "browse": {
         "workbook": {
           "title": "Workbook preview",
