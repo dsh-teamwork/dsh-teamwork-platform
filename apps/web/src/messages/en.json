@@ -1113,6 +1113,7 @@
       "waiting": "Waiting on you",
       "untitled": "Untitled session",
       "running": "Running",
+      "completed": "Completed",
       "newTitle": "What should it do?",
       "newHint": "A new session on {name}, end-to-end encrypted between this browser and the machine.",
       "firstPlaceholder": "Describe the task. You can keep sending messages once it starts.",

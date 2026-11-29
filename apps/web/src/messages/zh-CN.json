@@ -1113,6 +1113,7 @@
       "waiting": "等待你处理",
       "untitled": "未命名会话",
       "running": "运行中",
+      "completed": "已完成",
       "newTitle": "要它做什么？",
       "newHint": "{name} 上的新会话，在这个浏览器和那台机器之间端到端加密。",
       "firstPlaceholder": "描述任务。开始后还可以继续发消息。",

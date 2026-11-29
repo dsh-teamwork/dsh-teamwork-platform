@@ -62,6 +62,7 @@ import { cn } from '@/lib/utils';
 import { useTeam } from './layout';
 import { ChangesReview, FileView, FilesPage, type FileTarget } from './session-files';
 import { openTab, setOpen } from './session-sidebar-state';
+import { acknowledgeCompletion, reconcileCompletionUnread, runningStates } from './session-completion';
 import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState } from './session-sidebar';
 import { SessionMarkdown } from './session-markdown';
 import { SessionAttachments } from './session-attachments';
@@ -158,17 +159,25 @@ export function DshColumns({ header, list, children }: { header: ReactNode; list
  * One computer's sessions and PIN lock as its DSH reports them, followed while `computerId` is open (a pairing id;
  * none is "", and then nothing is read). `locked` is whether the PIN gate stands before everything else.
  */
-export function useComputer(computerId: string) {
+export function useComputer(computerId: string, openSessionId = '') {
   const word = useRelayError();
   const relay = useSessionClient();
   const [sessions, setSessions] = useState<SessionSummary[] | null>(null);
+  const [completionUnread, setCompletionUnread] = useState<ReadonlySet<string>>(new Set());
+  const sessionStatuses = useRef<ReadonlyMap<string, boolean> | null>(null);
+  const openedSession = useRef(openSessionId);
+  openedSession.current = openSessionId;
   const [pin, setPin] = useState<PinState | undefined>();
   const [failed, setFailed] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!computerId) return;
     try {
-      setSessions(await relay.listSessions(computerId));
+      const items = await relay.listSessions(computerId);
+      const previous = sessionStatuses.current;
+      sessionStatuses.current = runningStates(items);
+      setCompletionUnread((unread) => reconcileCompletionUnread(unread, previous, items, openedSession.current));
+      setSessions(items);
       setFailed(null);
     } catch (error) {
       // Locked: the PIN gate says so.
@@ -178,7 +187,13 @@ export function useComputer(computerId: string) {
   }, [relay, computerId]);
 
   useEffect(() => {
+    if (openSessionId) setCompletionUnread((unread) => acknowledgeCompletion(unread, openSessionId));
+  }, [openSessionId]);
+
+  useEffect(() => {
     setSessions(null);
+    setCompletionUnread(new Set());
+    sessionStatuses.current = null;
     setPin(undefined);
     setFailed(null);
     if (!computerId) return;
@@ -191,7 +206,7 @@ export function useComputer(computerId: string) {
     return () => { unwatch(); unpin(); };
   }, [relay, computerId, reload]);
 
-  return { sessions, pin, failed, reload, locked: computerId !== '' && pinPrompt(pin, false) !== null };
+  return { sessions, completionUnread, pin, failed, reload, locked: computerId !== '' && pinPrompt(pin, false) !== null };
 }
 
 /**
@@ -204,14 +219,14 @@ export function useComputer(computerId: string) {
  * Each row has DSH's own actions that fit a browser (pin, rename, copy its id, archive), once the computer's plugin
  * marks its list (`SessionSummary.marks`); an older one offers only the copy.
  */
-type SessionListProps = { computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; sessionId: string; onPick: () => void };
+type SessionListProps = { computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
 export function SessionList(props: SessionListProps) {
   const { me } = useTeam();
   const storageKey = 'dsh.session-view:' + JSON.stringify([me, props.base, props.computerId]);
   return <ComputerSessionList key={storageKey} storageKey={storageKey} {...props} />;
 }
 
-function ComputerSessionList({ computerId, base, unavailable, sessions, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
+function ComputerSessionList({ computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
   const t = useTranslations('team.dsh');
   const [view, setView] = useState(() => {
     try { return readSessionView(localStorage.getItem(storageKey)); } catch { return readSessionView(null); }
@@ -223,7 +238,7 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, sessionI
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const visible = useMemo(() => visibleSessionGroups(orderedSessionGroups(sessions ?? [], view), view.filter, sessionId), [sessions, view, sessionId]);
   const listed = visible.flatMap((group) => group.sessions);
-  const item = (s: SessionSummary) => <SessionRow key={s.id} computerId={computerId} base={base} session={s} open={s.id === sessionId} onPick={onPick} />;
+  const item = (s: SessionSummary) => <SessionRow key={s.id} computerId={computerId} base={base} session={s} completed={completionUnread.has(s.id)} open={s.id === sessionId} onPick={onPick} />;
   const options = [
     { key: 'filter', label: 'filterBy', values: archiveFilters },
     { key: 'grouping', label: 'groupBy', values: sessionGroupings },
@@ -320,7 +335,7 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, sessionI
  * One session in the column: its title, a pin when pinned, and when it last changed, or "Running"; the menu at its
  * end, and in place of the title a box to rename it. Each action goes to the computer, whose list is read again.
  */
-function SessionRow({ computerId, base, session: s, open, onPick }: { computerId: string; base: string; session: SessionSummary; open: boolean; onPick: () => void }) {
+function SessionRow({ computerId, base, session: s, completed, open, onPick }: { computerId: string; base: string; session: SessionSummary; completed: boolean; open: boolean; onPick: () => void }) {
   const t = useTranslations('team.dsh');
   const tc = useTranslations('common');
   const format = useFormatter();
@@ -386,6 +401,7 @@ function SessionRow({ computerId, base, session: s, open, onPick }: { computerId
         className="flex min-w-0 flex-1 items-center gap-2 after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
       >
         {s.pending && <Dot className="bg-signal" label={t('waiting')} />}
+        {completed && !s.pending && s.status === 'idle' && !s.marks?.archived && <Dot className="bg-success" label={t('completed')} />}
         {s.marks?.pinned && <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-label={t('actions.pinned')} />}
         <span className="min-w-0 flex-1 truncate">{title}</span>
         <span className={cn('shrink-0 text-xs font-normal text-muted-foreground', s.status === 'running' && !s.pending && 'session-running-label')}>

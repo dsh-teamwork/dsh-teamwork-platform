@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-29 — The console marks background session completions unread
+
+- **What:** My DSH watches the running states this browser actually observed and draws native DSH's green completion dot when a background session becomes idle. The currently open session never gains one; opening a row acknowledges it, and a new run or removed session clears it. Initial list loads do not mark historical idle sessions.
+- **Why:** A member can notice an agent's finished work before opening its session, with the same meaning as native DSH rather than confusing completion with Running or waiting for approval.
+- **Breaking:** None; the reminder is local to the browser and is not persisted or synchronized.
+- **Upgrade:** Deploy the web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/my-dsh.tsx`, `apps/web/src/pages/team/session-completion.ts`.
+
 ## 2026-11-28 — Conversation messages retain their event time
 
 - **What:** User and assistant `ConversationItem`s carry their durable DSH event time as an optional ISO `createdAt`, through live events, history pages and assistant display rows.
