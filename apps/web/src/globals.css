@@ -714,15 +714,24 @@ body:has(.tide-story) {
 .session-markdown-table th { background: var(--muted); }
 .session-markdown-table th:not([align]) { text-align: start; }
 
-@keyframes session-running-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.72; }
+/* Native Session rows: resting time/pin yield to actions only for a hover-capable pointer or keyboard focus. */
+.session-row-resting { display: inline-flex; }
+.session-row-actions { display: inline-flex; }
+@media (hover: hover) {
+  .session-row-actions { display: none; }
+  .session-row:hover .session-row-actions,
+  .session-row:focus-within .session-row-actions,
+  .group:hover > .session-row-actions,
+  .group:focus-within > .session-row-actions,
+  [data-menu-open] .session-row-actions { display: inline-flex; }
+  .session-row:hover .session-row-resting,
+  .session-row:focus-within .session-row-resting,
+  .session-row[data-menu-open] .session-row-resting { display: none; }
+  .session-row[data-menu-open] { background: var(--accent); }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .session-running-label {
-    animation: session-running-pulse 3s ease-in-out infinite;
-  }
+@media (hover: none) {
+  /* Compact pending labels stay; only update timestamps disappear. */
+  .session-row-timestamp { display: none; }
 }
 
 /* A session's right sidebar (src/pages/team/session-sidebar.tsx), drawn as DSH's own (ui-dockkit). */

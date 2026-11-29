@@ -104,7 +104,7 @@ function workspaceOf(value: unknown): SessionWorkspace | null {
 
 /** One group of a computer's sessions as DSH's sidebar shows it: a workspace's, or Ungrouped's with `workspace` null. */
 export interface SessionGroup {
-  workspace: { id: string; title: string } | null;
+  workspace: { id: string; title: string; index: number; ancestors?: SessionWorkspace['ancestors'] } | null;
   sessions: SessionSummary[];
 }
 
@@ -139,7 +139,7 @@ export function sessionGroups(sessions: readonly SessionSummary[], archived = fa
   const groups: SessionGroup[] = [...workspaces.values()]
     .sort((a, b) => a.workspace.index - b.workspace.index)
     .map(({ workspace, sessions: members }) => ({
-      workspace: { id: workspace.id, title: workspace.title },
+      workspace: { id: workspace.id, title: workspace.title, index: workspace.index, ...(workspace.ancestors?.length ? { ancestors: workspace.ancestors } : {}) },
       sessions: pinnedFirst(members.sort((a, b) => a.marks!.workspace!.position - b.marks!.workspace!.position)),
     }));
   if (ungrouped.length > 0) groups.push({ workspace: null, sessions: pinnedFirst(ungrouped.sort(newestFirst)) });
@@ -147,14 +147,14 @@ export function sessionGroups(sessions: readonly SessionSummary[], archived = fa
 }
 
 /**
- * DSH's sidebar search without its matches inside conversations: the sessions whose title or workspace title holds
- * `query`, ignoring case, newest change first, archived ones only with `archived`.
+ * DSH's immediate sidebar search without its matches inside conversations: title, workspace title or Session id,
+ * ignoring case, newest change first, archived ones only with `archived`.
  */
 export function searchSessions(sessions: readonly SessionSummary[], query: string, archived = false): SessionSummary[] {
   const needle = query.trim().toLocaleLowerCase();
   return sessions
     .filter((s) => archived || !s.marks?.archived)
-    .filter((s) => `${s.title}\n${s.marks?.workspace?.title ?? ''}`.toLocaleLowerCase().includes(needle))
+    .filter((s) => `${s.title}\n${s.marks?.workspace?.title ?? ''}\n${s.id}`.toLocaleLowerCase().includes(needle))
     .sort(newestFirst);
 }
 

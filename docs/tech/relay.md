@@ -409,7 +409,7 @@ use, so DSH sees each phone as a separate client.
   answers with a stream `error` frame. `item`, `end` and `cancel` frames are
   accepted only for a stream this pairing opened and DSH has not ended.
 - **The list:**
-  - calls: `session/list`, `session/create`, `session/prompt`,
+  - calls: `session/list`, `session/search`, `session/create`, `session/prompt`,
     `session/state`, `session/page`, `session/cancel`, `session/modelCatalog`,
     `teamwork/configuration`, `teamwork/selectModel`, `teamwork/selectPermission`,
     `teamwork/listFiles`, `teamwork/searchFiles`, `teamwork/readFile`, `teamwork/readDocument`,
@@ -421,7 +421,7 @@ use, so DSH sees each phone as a separate client.
     and a computer's automation tasks, `schedule/catalog`, `schedule/history`,
     `schedule/create`, `schedule/edit` and `schedule/run`
     ([automation-tasks.md](automation-tasks.md), ADR 0066);
-  - streams: `session/follow`, `$events`.
+  - streams: `session/follow`, `workspace/follow`, `$events`.
 - **Tests:** `tests/bridge.test.ts` in the plugin holds the list, and drives
   the bridge with a method off it, a stream off it, and frames for a stream
   the pairing did not open, expecting each refused.
@@ -458,6 +458,14 @@ after those waiting on the member; the web console groups them as DSH's
 sidebar does (`sessionGroups`); both hide archived ones until asked for, and an
 older plugin's list, unmarked, offers only the copy. The pin and archive land
 in that DSH's one registry, seen at its keyboard too. Forking a session and opening it in another app stay on the desktop.
+
+**Native search and Workspace state:** `session/search` takes `{ request: { query } }`, a non-blank
+500-code-unit bound, and answers DSH's ranked `{ items: [{ sessionId, snippet }], hasMore }` without activating an
+Agent. `workspace/follow` streams DSH's `baseline`, `replace`, `upsert`, `remove`, `order`, `archived` and `pinned`
+frames. The relay client retains one projection per watched computer, including empty Workspaces and their full
+`sessionIds`, and reconnects it with the Session follows. An older plugin's refused stream returns null, so the list
+marks above remain the fallback; an aborted content search cannot replace a newer query even though unary relay calls
+have no cancel frame.
 
 **A session's permission preset** (DSH's read-only, workspace write and full
 access, or whatever presets that DSH composes) is `teamwork/configuration`'s
@@ -780,16 +788,19 @@ to reach a DSH, beside, in the hosted edition, Cloud DSH.
   own out the same way (`TeamPage.subnav`).
 - **The column beside the sidebar is the open computer's**: its name,
   online or offline, operating system, whether this browser is paired with it,
-  and a settings button, which opens its settings page;
-  under them a new session, a search of titles and workspace titles, and the
-  sessions, grouped as DSH's own sidebar groups them (`sessionGroups` in
-  `packages/relay-client`, after `@deepseek-ai/dsh-client-ui-workspace`): each
-  workspace in DSH's order with its sessions in its own order, then
-  Ungrouped, newest first, pinned ones first in every group, each group
-  folding away under its name; archived ones are hidden until "Archived",
-  then shown in their groups. Until the computer answers, the column says why
-  it lists nothing (offline, not paired, PIN, connecting). Each session's menu
-  pins, renames, copies its id and archives it ("The allow-list" above).
+  and a settings button, which opens its settings page. Below, New Session and
+  the native-shaped browser show the latest-prompt order by default, pinned
+  Sessions first, then Ungrouped. Workspaces fold with their state kept per
+  computer; each shows five Sessions plus current/running/waiting/completed
+  rows, then Show more/less. Search matches title, Workspace and id immediately
+  and adds native content snippets; opening a hit exits search, expands its
+  ancestors and scrolls its row into view. The registry follows
+  `workspace/follow`, including empty Workspaces and live pin/archive changes;
+  an older plugin uses the list marks. Archived rows follow the selected filter,
+  except the open one. Right-click and More share pin, rename, copy and archive;
+  double-click renames in a dialog. Desktop collapses to a 56px rail, while a
+  narrow screen opens an accessible modal drawer. Until the computer answers,
+  the column says why it lists nothing (offline, not paired, PIN, connecting).
   The alarm clock left of the settings button opens the computer's DSH
   Schedule in the right column ([automation-tasks.md](automation-tasks.md)).
 - **The right column** follows the computer's state, one at a time, and only

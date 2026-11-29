@@ -5,7 +5,7 @@
  * bring another, a server that reaches a computer itself, and the same screens then read it.
  *
  * - A unary call answers with its value, or rejects with a `RelayError`.
- * - A stream (`session/follow`, `$events`) delivers DSH's own mux frames (`item`, `error`, `end`) until it ends or is
+ * - A stream (`session/follow`, `workspace/follow`, `$events`) delivers DSH's own mux frames (`item`, `error`, `end`) until it ends or is
  *   closed.
  * - The link says when a computer's streams ended (`ended`), so its follows close and, for a reason that passes,
  *   open again.
@@ -35,7 +35,7 @@ import {
 import { goalActivationEventOf, goalViewOf, type GoalActivationSnapshot, type GoalRef } from './goal';
 import { deletedResult, historyResult, taskResult, tasksOf } from './schedule';
 import { applySessionEvent, EMPTY_SESSION } from './session';
-import { RelayError, type Answer, type Measure, type Pending, type RelayClient, type RelayErrorCode, type SessionEvent, type SessionState } from './types';
+import { RelayError, type Answer, type Measure, type Pending, type RelayClient, type RelayErrorCode, type SessionContentSearch, type SessionEvent, type SessionState, type WorkspaceProjection } from './types';
 
 /** How a computer's DSH is reached: the relay's channel, or an edition's server. */
 export interface DshLink {
@@ -52,6 +52,8 @@ export type DshSessions = Pick<
   RelayClient,
   | 'listSessions'
   | 'watchSessions'
+  | 'searchSessions'
+  | 'watchWorkspaces'
   | 'follow'
   | 'getGoal'
   | 'editGoal'
@@ -109,6 +111,63 @@ const FolderSchema = z.object({
   entries: z.object({ name: z.string(), kind: z.enum(['file', 'directory']), bytes: z.number().optional() }).array(),
   truncated: z.boolean(),
 });
+
+const SessionSearchSchema = z.object({
+  items: z.object({ sessionId: z.string(), snippet: z.string() }).array(),
+  hasMore: z.boolean(),
+});
+const WorkspaceEntrySchema = z.object({
+  workspaceId: z.string(), path: z.string(), title: z.string(), sessionIds: z.string().array(),
+  createdAt: z.string(), updatedAt: z.string(),
+});
+const WorkspaceBaselineSchema = z.object({
+  items: WorkspaceEntrySchema.array(), archivedSessionIds: z.string().array(), pinnedSessionIds: z.string().array(),
+});
+const WorkspaceFrameSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('baseline'), value: WorkspaceBaselineSchema }),
+  z.object({ type: z.literal('replace'), value: WorkspaceBaselineSchema }),
+  z.object({ type: z.literal('upsert'), workspace: WorkspaceEntrySchema }),
+  z.object({ type: z.literal('remove'), workspaceId: z.string() }),
+  z.object({ type: z.literal('order'), workspaceIds: z.string().array() }),
+  z.object({ type: z.literal('archived'), archivedSessionIds: z.string().array() }),
+  z.object({ type: z.literal('pinned'), pinnedSessionIds: z.string().array() }),
+]);
+
+function workspaceBaseline(value: z.infer<typeof WorkspaceBaselineSchema>): WorkspaceProjection {
+  return {
+    items: value.items.map(({ workspaceId, ...workspace }) => ({ id: workspaceId, ...workspace })),
+    pinned: value.pinnedSessionIds,
+    archived: value.archivedSessionIds,
+  };
+}
+
+/** Apply one validated native Workspace frame; increments before a baseline are ignored. */
+export function applyWorkspaceFrame(current: WorkspaceProjection | null, input: unknown): WorkspaceProjection | null {
+  const frame = WorkspaceFrameSchema.parse(input);
+  if (frame.type === 'baseline' || frame.type === 'replace') return workspaceBaseline(frame.value);
+  if (!current) return null;
+  switch (frame.type) {
+    case 'upsert': {
+      const { workspaceId: id, ...rest } = frame.workspace;
+      const workspace = { id, ...rest };
+      const items = current.items.some((item) => item.id === workspace.id)
+        ? current.items.map((item) => item.id === workspace.id ? workspace : item)
+        : [...current.items, workspace];
+      return { ...current, items };
+    }
+    case 'remove':
+      return { ...current, items: current.items.filter((item) => item.id !== frame.workspaceId) };
+    case 'order': {
+      const rank = new Map(frame.workspaceIds.map((id, index) => [id, index]));
+      return { ...current, items: [...current.items].sort((a, b) =>
+        (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER)) };
+    }
+    case 'archived':
+      return { ...current, archived: frame.archivedSessionIds };
+    case 'pinned':
+      return { ...current, pinned: frame.pinnedSessionIds };
+  }
+}
 
 /** How many deliveries one read of a task's history asks for. */
 const TASK_HISTORY_PAGE = 20;
@@ -175,6 +234,14 @@ interface Events {
   answered: Map<string, string[]>;
 }
 
+interface WorkspaceWatch {
+  streamId: string;
+  opening?: object;
+  projection: WorkspaceProjection | null;
+  unsupported: boolean;
+  watchers: Set<(projection: WorkspaceProjection | null) => void>;
+}
+
 export function createDshSessions(link: DshLink, options: { locale: () => string; nextId: () => string; measure?: Measure }): DshSessions {
   const measure = options.measure ?? (() => {});
   /** When the member last sent a message in each session (`computerId sessionId`), until the agent's answer begins. */
@@ -185,6 +252,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
   /** Lists watching a computer's sessions, by computer id. */
   const listWatchers = new Map<string, Set<() => void>>();
   const sessionsChanged = (computerId: string) => listWatchers.get(computerId)?.forEach((onChange) => onChange());
+  const workspaceWatches = new Map<string, WorkspaceWatch>();
   /** Lists watching a computer's automation tasks, by computer id; DSH says `schedule/changed` on `$events`. */
   const taskWatchers = new Map<string, Set<() => void>>();
 
@@ -194,12 +262,74 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
    */
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let retries = 0;
+
+  function workspaceRetryNeeded(watch: WorkspaceWatch): boolean {
+    return watch.watchers.size > 0 && !watch.unsupported && watch.streamId === '';
+  }
+
+  /** Open one shared native Workspace projection for every watcher of this computer. */
+  function openWorkspace(computerId: string, watch: WorkspaceWatch) {
+    if (!workspaceRetryNeeded(watch)) return;
+    const opening = {};
+    watch.opening = opening;
+    watch.streamId = 'opening';
+    void link.open(computerId, 'workspace/follow', {}, (body) => {
+      if (workspaceWatches.get(computerId) !== watch || watch.opening !== opening) return;
+      if (body.type === 'error' || body.type === 'end') {
+        watch.streamId = '';
+        watch.opening = undefined;
+        const code = body.type === 'error' && typeof body.error === 'object' && body.error
+          ? String((body.error as Record<string, unknown>).code ?? '') : '';
+        if (['method_not_allowed', 'stream_not_allowed', 'configuration_unsupported'].includes(code)) {
+          watch.unsupported = true;
+          watch.projection = null;
+          watch.watchers.forEach((onChange) => onChange(null));
+        } else retryLater();
+        return;
+      }
+      if (body.type !== 'item') return;
+      try {
+        const next = applyWorkspaceFrame(watch.projection, body.value);
+        if (!next) return;
+        watch.projection = next;
+        retries = 0;
+        watch.watchers.forEach((onChange) => onChange(next));
+      } catch {
+        // An unknown frame is not a projection; close it and retain the old list-marks fallback.
+        if (watch.streamId && watch.streamId !== 'opening') link.close(computerId, watch.streamId, true);
+        watch.streamId = '';
+        watch.opening = undefined;
+        watch.unsupported = true;
+        watch.projection = null;
+        watch.watchers.forEach((onChange) => onChange(null));
+      }
+    }).then((streamId) => {
+      if (workspaceWatches.get(computerId) !== watch || watch.opening !== opening) {
+        link.close(computerId, streamId, true);
+        return;
+      }
+      watch.streamId = streamId;
+    }, (error) => {
+      if (workspaceWatches.get(computerId) !== watch || watch.opening !== opening) return;
+      watch.streamId = '';
+      watch.opening = undefined;
+      if (error instanceof RelayError && error.code === 'configuration_unsupported') {
+        watch.unsupported = true;
+        watch.projection = null;
+        watch.watchers.forEach((onChange) => onChange(null));
+      } else retryLater();
+    });
+  }
+
   function retryLater() {
-    if (retryTimer || ![...follows].some((follow) => !follow.streamId)) return;
+    const needed = [...follows].some((follow) => !follow.streamId)
+      || [...workspaceWatches.values()].some(workspaceRetryNeeded);
+    if (retryTimer || !needed) return;
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       retries++;
       for (const follow of follows) if (!follow.streamId) void open(follow);
+      for (const [computerId, watch] of workspaceWatches) if (workspaceRetryNeeded(watch)) openWorkspace(computerId, watch);
     }, RETRY_MS[Math.min(retries, RETRY_MS.length - 1)]);
   }
   /** A follow's stream ended: for good unless `reason` is one that passes. */
@@ -343,6 +473,8 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
           for (const follow of follows) if (follow.computerId === computerId && follow.sessionId === sessionId) readGoalActivation(follow);
         }
         sessionsChanged(computerId);
+      } else if (value.type === 'emit' && ['api-session/added', 'api-session/activity', 'api-session/removed'].includes(String(value.event))) {
+        sessionsChanged(computerId);
       } else if (value.type === 'emit' && value.event === 'goal/activation-changed' && Array.isArray(value.args)) {
         const changed = goalActivationEventOf(value.args[0]);
         if (!changed) return;
@@ -377,17 +509,28 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     }
   }
 
+  function interruptWorkspace(computerId: string) {
+    const watch = workspaceWatches.get(computerId);
+    if (!watch || watch.unsupported) return;
+    if (watch.streamId && watch.streamId !== 'opening') link.close(computerId, watch.streamId, false);
+    watch.streamId = '';
+    watch.opening = undefined;
+    retryLater();
+  }
+
   return {
     ended(computerId, reason) {
       const gone = events.get(computerId);
       if (gone?.streamId) link.close(computerId, gone.streamId, false);
       events.delete(computerId);
       for (const follow of [...follows]) if (follow.computerId === computerId && follow.streamId) interrupted(follow, reason);
+      interruptWorkspace(computerId);
     },
 
     endedAll() {
       events.clear();
       for (const follow of [...follows]) interrupted(follow, 'unavailable');
+      for (const computerId of workspaceWatches.keys()) interruptWorkspace(computerId);
     },
 
     reset() {
@@ -398,6 +541,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       events.clear();
       listWatchers.clear();
       taskWatchers.clear();
+      workspaceWatches.clear();
     },
 
     async listSessions(computerId) {
@@ -422,6 +566,31 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       if (!watchers) listWatchers.set(computerId, (watchers = new Set()));
       watchers.add(onChange);
       return () => void watchers.delete(onChange);
+    },
+
+    async searchSessions(computerId, query, signal): Promise<SessionContentSearch> {
+      signal?.throwIfAborted();
+      const result = SessionSearchSchema.parse(await call(computerId, 'session/search', { request: { query } }));
+      // Unary relay calls have no cancel frame; an aborted search still cannot replace a newer one.
+      signal?.throwIfAborted();
+      return result;
+    },
+
+    watchWorkspaces(computerId, onChange) {
+      let watch = workspaceWatches.get(computerId);
+      if (!watch) {
+        watch = { streamId: '', projection: null, unsupported: false, watchers: new Set() };
+        workspaceWatches.set(computerId, watch);
+      }
+      watch.watchers.add(onChange);
+      onChange(watch.projection);
+      if (workspaceRetryNeeded(watch)) openWorkspace(computerId, watch);
+      return () => {
+        watch.watchers.delete(onChange);
+        if (watch.watchers.size) return;
+        if (watch.streamId && watch.streamId !== 'opening') link.close(computerId, watch.streamId, true);
+        workspaceWatches.delete(computerId);
+      };
     },
 
     follow(computerId, sessionId, onEvent) {

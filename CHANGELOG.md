@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-29 — The Web session browser follows native DSH
+
+- **What:** My DSH and Cloud DSH now use native recency by default (migrating the old saved default), persistent Workspace folds, child-before-parent trees, five-row attention-aware watermarks, native row geometry and compact statuses, expandable title/Workspace/id search with debounced native content hits, search-result reveal, right-click and quick actions, modal rename, a desktop rail and an accessible phone drawer. The relay client follows `workspace/follow`, including empty Workspaces and live pin/archive changes, and the plugin admits that stream plus validated `session/search`; older plugins retain list-mark and local-search fallbacks.
+- **Why:** The Web list had similar controls but differed from native DSH in ordering, grouping, search, status presentation and everyday actions.
+- **Breaking:** None; the open archived Session remains readable, and running Sessions still must stop before archive.
+- **Upgrade:** Deploy the Web console and update the companion plugin when its next release ships. Older plugins keep reduced search and Workspace behavior.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/dsh-session-list.test.tsx`, `packages/relay-client/src/session-view.ts`, `packages/relay-client/src/dsh-sessions.ts`, `docs/tech/relay.md`, `dsh-teamwork` `src/bridge.ts`.
+
 ## 2026-11-29 — The console marks background session completions unread
 
 - **What:** My DSH watches the running states this browser actually observed and draws native DSH's green completion dot when a background session becomes idle. The currently open session never gains one; opening a row acknowledges it, and a new run or removed session clears it. Initial list loads do not mark historical idle sessions.

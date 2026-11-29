@@ -150,22 +150,26 @@ same actions. Every change uses the goal's current revision, so a change made
 elsewhere is refused rather than overwritten. Creating a goal still uses DSH's
 `/goal` command or the agent.
 
-Above the sessions are the search box, which finds one by its title or its
-workspace, the view options beside it, and **New session**. By default the
-sessions are grouped as in DSH's own sidebar: each workspace in DSH's order with
-its sessions in the order DSH shows them, then **Ungrouped**, newest first, with
-pinned ones first in every group; a group's name folds it away. The view
-options show archived sessions too, or only them; group by workspace, as a
-workspace tree with each workspace under the registered folders that hold it,
-or in one list; and order by DSH's own order or by the latest change. They are
-kept for each computer in this browser. Grouping by workspace needs a current
-DSH Teamwork plugin on that computer; with an older one every session is under
-**Ungrouped**. The **⋯** at the end of a session pins it,
-renames it, copies its ID or archives it, as in DSH's own sidebar, and both
+**New session** sits above the native-shaped session browser. Its search expands
+from the toolbar (Ctrl/⌘+K), matching a title, workspace or session ID at once,
+then adding ranked conversation-content matches with snippets. Opening a result
+returns to the tree, expands its workspaces and scrolls to it. Sessions use
+latest-prompt order by default, with pinned ones first and **Ungrouped** last.
+The view options show archived sessions too, or only them; group by workspace,
+as a workspace tree, or in one list; and order by DSH's own order or the latest
+change. View choices and explicit folds are kept for each computer in this
+browser. A group shows five sessions, plus any current, running, waiting or
+completed-unread session, and **Show more/less** reveals or resets the rest.
+Empty workspaces appear when a current plugin follows DSH's workspace registry;
+an older plugin falls back to the marks on its session list and local search.
+
+Right-click a session or use **⋯** to pin, rename, copy its ID or archive it;
+double-clicking its title opens the rename dialog too. Both DSH and the browser
 show the change. Archived sessions are hidden by default, except the one that
-is open; a running session can be archived once it stops. The menu needs a current
-DSH Teamwork plugin on that computer; with an older one it offers only the
-copy. In the phone app, press and hold a session for the same menu.
+is open; a running session can be archived once it stops. These mutations need
+a current DSH Teamwork plugin; an older one offers only copy. On desktop the
+session column folds to a rail; on a narrow screen it opens as a drawer. In the
+phone app, press and hold a session for the same mutation menu.
 
 The alarm clock left of the computer's settings button opens its
 **Automation tasks**, the instructions that computer sends on its own: once at a time you pick, every few minutes, every
