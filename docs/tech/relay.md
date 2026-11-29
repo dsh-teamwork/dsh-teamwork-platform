@@ -796,10 +796,13 @@ to reach a DSH, beside, in the hosted edition, Cloud DSH.
   and adds native content snippets; opening a hit exits search, expands its
   ancestors and scrolls its row into view. The registry follows
   `workspace/follow`, including empty Workspaces and live pin/archive changes;
-  an older plugin uses the list marks. Archived rows follow the selected filter,
+  an older plugin uses the list marks. A real Workspace's trailing + opens a
+  draft addressed by its native `workspaceId`; `session/create` uses that id
+  directly, including an attachment draft, unless the member picks another
+  directory. Ungrouped has no Workspace action. Archived rows follow the selected filter,
   except the open one. Right-click and More share pin, rename, copy and archive;
-  double-click renames in a dialog. Desktop collapses to a 56px rail, while a
-  narrow screen opens an accessible modal drawer. Until the computer answers,
+  double-click renames in a dialog. Desktop keeps a fixed 280px Session column,
+  while a narrow screen opens an accessible modal drawer. Until the computer answers,
   the column says why it lists nothing (offline, not paired, PIN, connecting).
   The alarm clock left of the settings button opens the computer's DSH
   Schedule in the right column ([automation-tasks.md](automation-tasks.md)).

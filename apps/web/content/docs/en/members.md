@@ -103,7 +103,9 @@ A new session waits in the middle of the page, laid out as in DSH: above the
 message box, the computer's folders and presets (a team preset included; one
 the computer cannot run yet says why), and in its bottom row the model, before
 its first message; leave them as they are for the computer's defaults. Once
-the first message is sent, the session opens in place.
+the first message is sent, the session opens in place. On desktop, the composer
+extends 16px beyond the text column on each side, as DSH's does; narrow screens
+keep the page's safe gutter.
 The folder starts as this team's default workspace on that computer, which
 you set in DSH's Teamwork panel under **My teams**.
 A session's sidebar, laid out and used as DSH's own, opens at the right from
@@ -150,7 +152,9 @@ same actions. Every change uses the goal's current revision, so a change made
 elsewhere is refused rather than overwritten. Creating a goal still uses DSH's
 `/goal` command or the agent.
 
-**New session** sits above the native-shaped session browser. Its search expands
+**New session** sits above the native-shaped session browser. A workspace's
+trailing **+** opens a new draft in that workspace, before its first message;
+you can still choose its preset, model, permission and files. Its search expands
 from the toolbar (Ctrl/⌘+K), matching a title, workspace or session ID at once,
 then adding ranked conversation-content matches with snippets. Opening a result
 returns to the tree, expands its workspaces and scrolls to it. Sessions use
@@ -167,8 +171,8 @@ Right-click a session or use **⋯** to pin, rename, copy its ID or archive it;
 double-clicking its title opens the rename dialog too. Both DSH and the browser
 show the change. Archived sessions are hidden by default, except the one that
 is open; a running session can be archived once it stops. These mutations need
-a current DSH Teamwork plugin; an older one offers only copy. On desktop the
-session column folds to a rail; on a narrow screen it opens as a drawer. In the
+a current DSH Teamwork plugin; an older one offers only copy. The desktop
+session column keeps its fixed width; on a narrow screen it opens as a drawer. In the
 phone app, press and hold a session for the same mutation menu.
 
 The alarm clock left of the computer's settings button opens its
