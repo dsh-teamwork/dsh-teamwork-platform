@@ -555,7 +555,7 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
                   const newHere = group.workspace ? `${base}?${new URLSearchParams({ workspace: group.workspace.id, workspaceName: group.workspace.title })}` : '';
                   const node = (
                     <div key={key} className="mt-1 flex flex-col gap-0.5 first:mt-0">
-                      <div style={{ paddingInlineStart: `calc(0.625rem + ${group.depth * 12}px)` }} className={cn(row, 'group/workspace gap-0 text-sm')}>
+                      <div style={{ paddingInlineStart: `calc(0.625rem + ${group.depth * 12}px)` }} className={cn(row, 'group group/workspace gap-0 text-sm')}>
                         <button type="button" onClick={() => fold(key, open)} aria-expanded={open} title={t(open ? 'collapse' : 'expand', { name })}
                           className="flex min-w-0 flex-1 items-center rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                           <span className="relative grid size-4 shrink-0 place-items-center text-muted-foreground">
