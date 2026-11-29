@@ -10,6 +10,8 @@ export const ModelSelectionSchema = z.object({
 export type ModelSelection = z.infer<typeof ModelSelectionSchema>;
 export interface SessionOptions {
   cwd?: string;
+  /** A native Workspace registry id; when present, Session creation uses it instead of cwd or a team default. */
+  workspaceId?: string;
   /**
    * The team a new session is started for: it lands in that team's default workspace on the computer
    * (`teamDirectories`) unless `cwd` names another folder.

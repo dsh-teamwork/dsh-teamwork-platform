@@ -6,10 +6,10 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, PanelLeftClose, PanelLeftOpen, Plus, Search, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, Plus, Search, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
@@ -111,7 +111,7 @@ export function Dot({ className, label }: { className: string; label?: string })
   return <span className={cn('size-1.5 shrink-0 rounded-full', className)} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} />;
 }
 
-const SessionColumnContext = createContext({ collapsed: false, expand: () => {}, searchRequest: 0, requestSearch: () => {} });
+const SessionColumnContext = createContext({ open: () => {}, searchRequest: 0 });
 
 function useNarrowColumns() {
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
@@ -127,25 +127,17 @@ function useNarrowColumns() {
 
 /**
  * The columns beside the sidebar: the open computer and its native-shaped Session browser on the left, conversation
- * on the right. Desktop can collapse to a 56px rail; below 768px the same list is a modal drawer.
+ * on the right. Desktop keeps a fixed 280px Session column; below 768px the same list is a modal drawer.
  */
 export function DshColumns({ header, list, children }: { header: ReactNode; list: (onPick: () => void) => ReactNode; children: ReactNode }) {
   const t = useTranslations('team.dsh');
   const narrow = useNarrowColumns();
   const [menu, setMenu] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const aside = useRef<HTMLElement>(null);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [room, setRoom] = useState(0);
-  useEffect(() => {
-    const media = window.matchMedia('(min-width: 768px) and (max-width: 1023px)');
-    const fold = () => { if (media.matches) setCollapsed(true); };
-    fold();
-    media.addEventListener('change', fold);
-    return () => media.removeEventListener('change', fold);
-  }, []);
   useEffect(() => {
     const measure = () => {
       if (!row.current) return;
@@ -157,11 +149,10 @@ export function DshColumns({ header, list, children }: { header: ReactNode; list
     if (aside.current) observer.observe(aside.current);
     measure();
     return () => observer.disconnect();
-  }, [narrow, collapsed]);
+  }, [narrow]);
   const [searchRequest, setSearchRequest] = useState(0);
-  const expand = useCallback(() => { setCollapsed(false); setMenu(true); }, []);
+  const open = useCallback(() => setMenu(true), []);
   const requestSearch = useCallback(() => {
-    setCollapsed(false);
     setMenu(true);
     setSearchRequest((request) => request + 1);
   }, []);
@@ -174,26 +165,15 @@ export function DshColumns({ header, list, children }: { header: ReactNode; list
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
   }, [requestSearch]);
-  const columnContext = useMemo(() => ({ collapsed, expand, searchRequest, requestSearch }), [collapsed, expand, searchRequest, requestSearch]);
+  const columnContext = useMemo(() => ({ open, searchRequest }), [open, searchRequest]);
   const listContent = list(() => setMenu(false));
-  const collapseButton = (open: boolean) => (
-    <Button
-      type="button" variant="ghost" size="icon" className="size-8 shrink-0"
-      aria-label={t(open ? 'expandSessions' : 'collapseSessions')} title={t(open ? 'expandSessions' : 'collapseSessions')}
-      onClick={() => setCollapsed(!open)}
-    >
-      {open ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-    </Button>
-  );
   return (
     <SessionColumnContext.Provider value={columnContext}>
       <Dialog.Root open={menu} onOpenChange={setMenu}>
         <div ref={row} className="flex min-w-0 flex-1 flex-col md:flex-row">
           {!narrow && (
-            <aside ref={aside} className={cn('flex flex-col gap-3 border-r px-3 py-4 md:sticky md:top-0 md:h-dvh md:w-[280px] md:shrink-0', collapsed && 'md:w-14 md:px-2')}>
-              <div className={cn('flex items-start gap-2.5 px-1', collapsed && 'justify-center px-0')}>
-                {collapsed ? collapseButton(true) : <><div className="min-w-0 flex-1">{header}</div>{collapseButton(false)}</>}
-              </div>
+            <aside ref={aside} className="flex flex-col gap-3 border-r px-3 py-4 md:sticky md:top-0 md:h-dvh md:w-[280px] md:shrink-0">
+              <div className="flex items-start gap-2.5 px-1"><div className="min-w-0 flex-1">{header}</div></div>
               <div className="flex min-h-0 flex-1 flex-col gap-0.5 text-sm">{listContent}</div>
             </aside>
           )}
@@ -342,7 +322,7 @@ function sanitizeSearchQuery(value: string): string {
 function ComputerSessionList({ computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
   const t = useTranslations('team.dsh');
   const relay = useSessionClient();
-  const { collapsed, expand, searchRequest } = useContext(SessionColumnContext);
+  const { open, searchRequest } = useContext(SessionColumnContext);
   const workspaceProjection = useWorkspaceProjection(computerId);
   const [view, setView] = useState(() => {
     try { return readSessionView(localStorage.getItem(storageKey)); } catch { return readSessionView(null); }
@@ -462,10 +442,10 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
   const currentRemote = remote.query === normalizedQuery ? remote : { status: 'loading' as const, content: { items: [], hasMore: false } };
   const found = normalizedQuery ? mergedSessionSearch(listed, normalizedQuery, currentRemote.content, 20) : null;
   const searchPending = !!normalizedQuery && currentRemote.status === 'loading';
-  const openSearch = useCallback(() => { expand(); setSearchOpen(true); }, [expand]);
+  const openSearch = useCallback(() => { open(); setSearchOpen(true); }, [open]);
   useEffect(() => {
-    if (searchOpen && !collapsed) searchInput.current?.focus({ preventScroll: true });
-  }, [searchOpen, collapsed]);
+    if (searchOpen) searchInput.current?.focus({ preventScroll: true });
+  }, [searchOpen]);
   useEffect(() => {
     if (!searchOpen) return;
     const outside = (event: MouseEvent) => {
@@ -476,15 +456,12 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
     document.addEventListener('click', outside);
     return () => document.removeEventListener('click', outside);
   }, [searchOpen, query]);
-  const newSession = (rail = false) => {
-    const content = <><Plus className="size-4" aria-hidden />{!rail && t('newSession')}</>;
-    if (unavailable) return (
-      <Button type="button" variant="outline" disabled title={rail ? t('newSession') : undefined} aria-label={rail ? t('newSession') : undefined}
-        className={rail ? 'size-9 rounded-xl' : 'h-[38px] w-full rounded-xl'}>{content}</Button>
-    );
+  const newSession = () => {
+    const content = <><Plus className="size-4" aria-hidden />{t('newSession')}</>;
+    if (unavailable) return <Button type="button" variant="outline" disabled className="h-[38px] w-full rounded-xl">{content}</Button>;
     return (
-      <Button asChild variant="outline" className={rail ? 'size-9 rounded-xl' : 'h-[38px] w-full rounded-xl'}>
-        <Link to={base} onClick={onPick} aria-current={sessionId ? undefined : 'page'} title={rail ? t('newSession') : undefined} aria-label={rail ? t('newSession') : undefined}>{content}</Link>
+      <Button asChild variant="outline" className="h-[38px] w-full rounded-xl">
+        <Link to={base} onClick={onPick} aria-current={sessionId ? undefined : 'page'}>{content}</Link>
       </Button>
     );
   };
@@ -515,15 +492,7 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
   );
 
   return (
-    <>
-      <div className={cn(collapsed ? 'hidden md:flex' : 'hidden', 'flex-col items-center gap-3')}>
-        {newSession(true)}
-        <Button type="button" variant="ghost" size="icon" className="size-9 rounded-xl" disabled={!!unavailable}
-          aria-label={t('search')} aria-keyshortcuts="Meta+K Control+K" title={t('search')} onClick={openSearch}>
-          <Search className="size-4" />
-        </Button>
-      </div>
-      <div className={cn('flex min-h-0 flex-1 flex-col gap-2', collapsed && 'md:hidden')}>
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
         {newSession()}
         <div className="flex h-9 items-center gap-1 text-muted-foreground">
           {!searchOpen && <span className="mr-auto max-w-[45%] truncate text-sm">{t(view.grouping === 'flat' ? 'sessions' : 'workspaces')}</span>}
@@ -583,17 +552,25 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
                   const watermark = Math.max(baseline, watermarks[key] ?? 0);
                   const shown = group.sessions.slice(0, watermark);
                   const hidden = group.sessions.length - shown.length;
+                  const newHere = group.workspace ? `${base}?${new URLSearchParams({ workspace: group.workspace.id, workspaceName: group.workspace.title })}` : '';
                   const node = (
                     <div key={key} className="mt-1 flex flex-col gap-0.5 first:mt-0">
-                      <button type="button" onClick={() => fold(key, open)} aria-expanded={open} title={t(open ? 'collapse' : 'expand', { name })}
-                        style={{ paddingInlineStart: `calc(0.625rem + ${group.depth * 12}px)` }}
-                        className={cn(row, 'group/workspace gap-0 text-sm')}>
-                        <span className="relative grid size-4 shrink-0 place-items-center text-muted-foreground">
-                          {open ? <FolderOpen className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} /> : <FolderClosed className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} />}
-                          <ChevronRight className={cn('hidden size-3.5 transition-transform motion-reduce:transition-none group-hover/workspace:inline', open && 'rotate-90')} aria-hidden />
-                        </span>
-                        <span className="ml-1.5 min-w-0 flex-1 truncate text-left">{name}</span>
-                      </button>
+                      <div style={{ paddingInlineStart: `calc(0.625rem + ${group.depth * 12}px)` }} className={cn(row, 'group/workspace gap-0 text-sm')}>
+                        <button type="button" onClick={() => fold(key, open)} aria-expanded={open} title={t(open ? 'collapse' : 'expand', { name })}
+                          className="flex min-w-0 flex-1 items-center rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                          <span className="relative grid size-4 shrink-0 place-items-center text-muted-foreground">
+                            {open ? <FolderOpen className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} /> : <FolderClosed className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} />}
+                            <ChevronRight className={cn('hidden size-3.5 transition-transform motion-reduce:transition-none group-hover/workspace:inline', open && 'rotate-90')} aria-hidden />
+                          </span>
+                          <span className="ml-1.5 min-w-0 flex-1 truncate text-left">{name}</span>
+                        </button>
+                        {group.workspace && !unavailable && (
+                          <Link to={newHere} onClick={onPick} aria-label={t('newInWorkspace', { name })} title={t('newInWorkspace', { name })}
+                            className="session-row-actions relative z-10 -my-1 size-6 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                            <Plus className="size-3.5" />
+                          </Link>
+                        )}
+                      </div>
                       {open && children}
                       {open && shown.map((session) => item(session, group.depth))}
                       {open && hidden > 0 && (
@@ -625,8 +602,7 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
             </>
           )}
         </nav>
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -921,6 +897,9 @@ export function Presence({ online, label }: { online: boolean; label?: string })
  * (another session, or a new one again) opens a fresh view.
  */
 export function Conversation({ computerId, sessionId, title, name, started, tasks }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string }) {
+  const [search] = useSearchParams();
+  const workspaceId = sessionId ? null : search.get('workspace');
+  const workspace = workspaceId ? { id: workspaceId, title: search.get('workspaceName') || workspaceId } : undefined;
   const [born, setBorn] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [last, setLast] = useState(sessionId);
@@ -940,6 +919,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
       title={title}
       name={name}
       tasks={tasks}
+      workspace={workspace}
       started={(id) => {
         setBorn(id);
         started(id);
@@ -953,7 +933,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ computerId, sessionId, title, name, started, tasks }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string }) {
+function SessionView({ computerId, sessionId, title, name, started, tasks, workspace }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; workspace?: { id: string; title: string } }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -970,6 +950,11 @@ function SessionView({ computerId, sessionId, title, name, started, tasks }: { c
   const [sent, setSent] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const retargetFiles = files.retarget;
+  useEffect(() => {
+    // Switching the requested Workspace before the first message rebinds any provisional attachment target.
+    if (!id) retargetFiles();
+  }, [id, workspace?.id, retargetFiles]);
   // The session's right sidebar, kept per session in this browser, as DSH keeps its own.
   const [sidebar, changeSidebar] = useSidebarState(id ? `${computerId}.${id}` : null);
   // A file the conversation names opens in a tab of the sidebar, where the computer's plugin can read it.
@@ -1026,7 +1011,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks }: { c
   async function start(text: string) {
     setSent(text || files.files.map((file) => file.name).join(', '));
     const ok = await act(async () => {
-      const chosen = { cwd: options.cwd, agentPreset: options.agentPreset, teamId: team.id };
+      const chosen = { cwd: options.cwd, workspaceId: options.cwd ? undefined : workspace?.id, agentPreset: options.agentPreset, teamId: team.id };
       // Files need their session before their bytes move; a retry after a failed upload reuses it.
       const created = files.files.length ? await files.target(chosen) : await relay.createSession(computerId, chosen);
       if (options.model) await relay.selectModel(computerId, created.id, options.model);
@@ -1037,7 +1022,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks }: { c
         permissions: read.permissions && { ...read.permissions, current: options.permission ?? read.permissions.defaultPreset },
         current: {
           sessionId: created.id,
-          cwd: options.cwd ?? defaultDirectory(read.directories, read.teamDirectories, team.id) ?? '',
+          cwd: options.cwd ?? (workspace ? '' : defaultDirectory(read.directories, read.teamDirectories, team.id) ?? ''),
           agentPreset: options.agentPreset ?? read.presets.find((item) => item.isDefault)?.id ?? null,
           model: options.model ?? null,
           started: true,
@@ -1185,7 +1170,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks }: { c
           </section>
         )}
         {!id && config && (
-          <StartSettings config={config} disabled={sent !== ''} value={options} onChange={(next) => {
+          <StartSettings config={config} disabled={sent !== ''} value={options} workspace={workspace} onChange={(next) => {
             // Another folder or preset is another session: files sent to the old one are sent again.
             if (next.cwd !== options.cwd || next.agentPreset !== options.agentPreset) files.retarget();
             setOptions(next);
@@ -1265,11 +1250,12 @@ function useConfiguration(computerId: string, sessionId: string) {
  * Above a new session's composer, as DSH places them: the folder it starts in (this team's default workspace on the
  * computer unless another is picked) and its preset, both fixed once it starts.
  */
-function StartSettings({ config, disabled, value, onChange }: { config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void }) {
+function StartSettings({ config, disabled, value, onChange, workspace }: { config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { id: string; title: string } }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh.settings');
   const word = useRelayError();
   const cwd = value.cwd ?? defaultDirectory(config.directories, config.teamDirectories, team.id) ?? '';
+  const requested = value.cwd ? undefined : workspace;
   const fallback = config.presets.find((item) => item.isDefault);
   const presets = [
     { value: '', label: [t('desktopDefault'), fallback?.name].filter(Boolean).join(' · '), icon: fallback && <PresetAvatar avatar={fallback.avatar} name={fallback.name} className="size-4" /> },
@@ -1284,10 +1270,13 @@ function StartSettings({ config, disabled, value, onChange }: { config: SessionC
   return (
     // The preset wraps under the folder when both do not fit, and a name longer than the row is cut short.
     <div className="flex flex-wrap items-center gap-0.5">
-      {config.directories.length > 0 && (
-        <Select label={t('workspace')} value={cwd} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
-          options={config.directories.map((item) => ({ value: item.path, label: item.name, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }))}
-          change={(path) => onChange({ ...value, cwd: path })} />
+      {(config.directories.length > 0 || requested) && (
+        <Select label={t('workspace')} value={requested?.id ?? cwd} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
+          options={[
+            ...(requested ? [{ value: requested.id, label: requested.title, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
+            ...config.directories.map((item) => ({ value: item.path, label: item.name, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
+          ]}
+          change={(path) => onChange({ ...value, cwd: path === requested?.id ? undefined : path })} />
       )}
       <Select label={t('preset')} value={value.agentPreset ?? ''} options={presets} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
         change={(id) => onChange({ ...value, agentPreset: id || undefined, model: undefined })} />
@@ -1576,18 +1565,18 @@ function useFiles(computerId: string) {
     choose(files.filter((file) => file.id !== id));
   }
 
+  const retarget = useCallback(() => {
+    draft.current.target = undefined;
+    draft.current.uploaded.clear();
+  }, []);
+
   return {
-    files, limits, progress, failed, add, remove,
+    files, limits, progress, failed, add, remove, retarget,
     preview: (file: PickedFile) => imageMediaType(file.name) ? blobs.current.get(file.id) : undefined,
     /** A new session's own: made once, with the files' folder and preset, and kept for a retry. */
     target: (options: SessionOptions) => {
       draft.current.options = options;
       return ensureFileTarget(relay, computerId, draft.current);
-    },
-    /** The session a new draft made is left behind when its folder or preset changes. */
-    retarget: () => {
-      draft.current.target = undefined;
-      draft.current.uploaded.clear();
     },
     async send(sessionId: string, text: string) {
       setFailed(null);
@@ -1666,7 +1655,7 @@ function FileCards({ files, disabled }: { files: Files; disabled: boolean }) {
  * the left with `tools` (the permission preset) and `children` (the model) with the round Send, or Stop while `stop` is offered, on the right. Enter sends,
  * Shift+Enter breaks the line; `send` says whether to clear it.
  */
-function Composer({ busy, rows, placeholder, send, files, stop, tools, children }: {
+export function Composer({ busy, rows, placeholder, send, files, stop, tools, children }: {
   busy: boolean;
   rows: number;
   placeholder: string;
@@ -1686,6 +1675,8 @@ function Composer({ busy, rows, placeholder, send, files, stop, tools, children 
   };
   return (
     <form
+      // Native ConversationRoot allows the card 32px beyond its text column: one 16px step per side on desktop.
+      className="md:-mx-4"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();

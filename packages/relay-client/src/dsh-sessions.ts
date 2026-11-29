@@ -642,6 +642,14 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     async createSession(computerId, choice = {}) {
+      if (choice.workspaceId) {
+        const created = (await call(computerId, 'session/create', {
+          request: { workspaceId: choice.workspaceId, ...(choice.agentPreset ? { agentPreset: choice.agentPreset } : {}) },
+        })) as { sessionId?: unknown } | null;
+        if (typeof created?.sessionId !== 'string') throw new RelayError('unavailable');
+        // The following configuration read supplies the canonical cwd; no directory is guessed from an id.
+        return { id: created.sessionId, directory: '' };
+      }
       const sessions = await call(computerId, 'session/list', { _request: {} });
       const offered = (await call(computerId, 'teamwork/configuration', { request: {} }).catch(() => null)) as { directories?: unknown; teamDirectories?: unknown } | null;
       const directories = startableDirectories(sessions, Array.isArray(offered?.directories) ? offered.directories.filter((path): path is string => typeof path === 'string') : []);

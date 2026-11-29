@@ -5,6 +5,30 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-29 — Workspace rows open new Sessions
+
+- **What:** Every real Workspace in My DSH and Cloud DSH has a trailing new-session action. It opens a draft addressed by native `workspaceId`, preserving preset, model, permission and attachment choices; an explicit directory choice overrides it, and Ungrouped has no action.
+- **Why:** Starting beside an existing Workspace should not silently use the team's default directory or create an empty Session before the member is ready.
+- **Breaking:** None.
+- **Upgrade:** Deploy the Web console; the existing plugin and Cloud session/create forwarding carry the native id unchanged.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `packages/relay-client/src/dsh-sessions.ts`, `packages/relay-client/src/session-config.ts`.
+
+## 2026-11-29 — The Web Session column no longer collapses
+
+- **What:** The desktop Session column keeps its fixed 280px width; its top-right collapse button, 56px rail, automatic folding and rail-only actions are removed. Workspace folds and the narrow-screen modal drawer remain.
+- **Why:** The page should keep its sessions visible rather than adding a second collapsible navigation surface.
+- **Breaking:** None.
+- **Upgrade:** Deploy the Web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/dsh-session-list.test.tsx`.
+
+## 2026-11-29 — The Web composer follows native horizontal clearance
+
+- **What:** On desktop the My DSH and Cloud DSH composer extends 16px beyond the conversation's text column on each side, matching native ConversationRoot's content-width-plus-32px rule; narrow screens retain the page gutter.
+- **Why:** The Web input card was aligned to the ordinary content width instead of native DSH's slightly wider composer.
+- **Breaking:** None.
+- **Upgrade:** Deploy the Web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/dsh-session-list.test.tsx`.
+
 ## 2026-11-29 — The Web session browser follows native DSH
 
 - **What:** My DSH and Cloud DSH now use native recency by default (migrating the old saved default), persistent Workspace folds, child-before-parent trees, five-row attention-aware watermarks, native row geometry and compact statuses, expandable title/Workspace/id search with debounced native content hits, search-result reveal, right-click and quick actions, modal rename, a desktop rail and an accessible phone drawer. The relay client follows `workspace/follow`, including empty Workspaces and live pin/archive changes, and the plugin admits that stream plus validated `session/search`; older plugins retain list-mark and local-search fallbacks.

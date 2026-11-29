@@ -21,6 +21,7 @@ function fakeLink() {
       if (method === '$events/result' || method === 'session/cancel') return {};
       if (method === 'session/rename') return { title: 'Release notes', seq: 4 };
       if (method === 'session/search') return { items: [{ sessionId: 's1', snippet: 'Fix it now' }], hasMore: false };
+      if (method === 'session/create') return { sessionId: 'created' };
       if (method === 'teamwork/selectPermission') return { current: 'read-only' };
       if (method === 'teamwork/listFiles') return { path: '', entries: [{ name: 'src', kind: 'directory' }], truncated: false };
       if (method === 'teamwork/readFile') return { path: 'a.md', text: 'hi', bytes: 2, truncated: false };
@@ -322,6 +323,13 @@ describe('a computer\'s sessions over any link', () => {
     expect((await sessions.readFile('c', 's1', 'a.md')).text).toBe('hi');
     expect(() => bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/not_text' } } })).toThrow(new RelayError('not_text'));
     unwatch();
+  });
+
+  it('creates a Session in an explicit native Workspace without guessing a directory', async () => {
+    const { link, calls } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    await expect(sessions.createSession('cloud', { workspaceId: 'w1', agentPreset: 'reviewer' })).resolves.toEqual({ id: 'created', directory: '' });
+    expect(calls).toEqual([{ computerId: 'cloud', method: 'session/create', args: { request: { workspaceId: 'w1', agentPreset: 'reviewer' } } }]);
   });
 
   it('searches native content with the exact request and fences an aborted answer', async () => {

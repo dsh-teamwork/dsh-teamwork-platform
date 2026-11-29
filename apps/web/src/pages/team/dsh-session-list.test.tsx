@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'use-intl';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SessionSummary, WorkspaceProjection } from '@dsh-teamwork/relay-client';
+import { configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
 import messages from '@/messages/en.json';
-import { DshColumns, SessionClientContext, SessionList, type SessionClient } from './dsh-session';
+import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, type SessionClient } from './dsh-session';
 
 vi.mock('./layout', () => ({ useTeam: () => ({ me: 'member', team: { id: 'team' } }) }));
 
@@ -98,6 +98,17 @@ describe('the native-shaped Web session list', () => {
     expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({ w: false });
     await click(group('w'));
     expect(group('w').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('opens a new draft from a Workspace’s trailing action, never from Ungrouped', async () => {
+    await renderList([summary('s1')], 's1');
+    const create = container.querySelector<HTMLAnchorElement>('a[aria-label="New session in w"]')!;
+    expect(create.getAttribute('href')).toBe('/base?workspace=w&workspaceName=w');
+
+    const loose = summary('s2');
+    loose.marks!.workspace = null;
+    await renderList([loose], 's2');
+    expect(container.querySelector('a[aria-label="New session in w"]')).toBeNull();
   });
 
   it('renders child Workspaces before their parent’s own sessions', async () => {
@@ -193,15 +204,14 @@ describe('the native-shaped Web session list', () => {
     expect(relay.renameSession).toHaveBeenCalledWith('computer', 's1', 's1');
   });
 
-  it('collapses the desktop session column to its native rail', async () => {
+  it('keeps a fixed desktop Session column without a collapse control', async () => {
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages}>
         <DshColumns header={<span>Computer</span>} list={() => <span>Sessions</span>}><span>Conversation</span></DshColumns>
       </IntlProvider>,
     ));
-    await click([...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.getAttribute('aria-label') === 'Collapse session list')!);
-    expect(container.querySelector('aside')?.className).toContain('md:w-14');
-    expect([...container.querySelectorAll('button')].some((button) => button.getAttribute('aria-label') === 'Expand session list')).toBe(true);
+    expect(container.querySelector('aside')?.className).toContain('md:w-[280px]');
+    expect([...container.querySelectorAll('button')].some((button) => ['Collapse session list', 'Expand session list'].includes(button.getAttribute('aria-label') ?? ''))).toBe(false);
   });
 
   it('uses an accessible drawer on a narrow screen and closes it after navigation', async () => {
@@ -229,5 +239,49 @@ describe('the native-shaped Web session list', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('keeps the requested Workspace visible and uses its id for the first prompt', async () => {
+    const config = configurationOf(
+      { items: [] },
+      { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
+      { presets: [], directories: [], teamDirectories: {}, permissions: null, files: false, current: null },
+    );
+    relay.configuration = vi.fn(async () => config);
+    relay.uploadCapabilities = vi.fn(async () => null);
+    relay.createSession = vi.fn(async () => ({ id: 'created', directory: '' }));
+    relay.prompt = vi.fn(async () => {});
+    relay.follow = vi.fn(() => () => {});
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}>
+        <MemoryRouter initialEntries={['/base?workspace=w&workspaceName=Workspace']}>
+          <SessionClientContext.Provider value={relay}>
+            <Conversation computerId="computer" sessionId="" title="" name="Computer" started={() => {}} />
+          </SessionClientContext.Provider>
+        </MemoryRouter>
+      </IntlProvider>,
+    ));
+    await act(async () => {});
+    expect(container.textContent).toContain('Workspace');
+    const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    await act(async () => { setter.call(input, 'Hello'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Send"]')!);
+    expect(relay.createSession).toHaveBeenCalledWith('computer', { cwd: undefined, workspaceId: 'w', agentPreset: undefined, teamId: 'team' });
+    expect(relay.prompt).toHaveBeenCalledWith('computer', 'created', 'Hello');
+  });
+
+  it('extends the desktop composer by native DSH’s 16px step on each side only', async () => {
+    const files: ComponentProps<typeof Composer>['files'] = {
+      files: [], limits: null, progress: null, failed: null,
+      add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
+      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
+    };
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}>
+        <Composer busy={false} rows={2} placeholder="Message" files={files} send={vi.fn(async () => true)} />
+      </IntlProvider>,
+    ));
+    expect(container.querySelector('form')?.className).toContain('md:-mx-4');
   });
 });
