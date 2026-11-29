@@ -18,6 +18,7 @@
  */
 
 import { toolKey, visibleReasoning } from './conversation';
+import { goalEventOf, goalProjectionOf } from './goal';
 import { remindersOf } from './schedule';
 import type { ConversationAttachment, ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
 
@@ -263,14 +264,22 @@ function messageCreatedAt(event: unknown): string | undefined {
  * What one committed session event means to the screen, given the state so
  * far (a tool result needs the call it answers). Most events mean nothing.
  */
-export function eventsOf(event: unknown, state: Pick<SessionState, 'items'>): SessionChange[] {
+export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Partial<Pick<SessionState, 'goal'>>): SessionChange[] {
   if (!isObject(event) || typeof event.type !== 'string') return [];
   const data = isObject(event.data) ? event.data : {};
   const id = `seq-${String(event.seq)}`;
   const createdAt = messageCreatedAt(event);
   switch (event.type) {
+    case 'goal/change': {
+      const goal = goalEventOf(event, state.goal ?? null);
+      return goal === undefined ? [] : [{ type: 'goal', goal }];
+    }
     case 'user/message': {
       const source = isObject(data.source) ? data.source.kind : undefined;
+      if (source === 'goal') {
+        const goal = goalEventOf(event, state.goal ?? null);
+        return goal === undefined ? [] : [{ type: 'goal', goal }];
+      }
       if (source === 'schedule') {
         // An automation task's delivery is the member's own instruction, sent for them; DSH's change notices are the agent's.
         const reminders = remindersOf(text(data.content));
@@ -440,7 +449,7 @@ export function streamEventsOf(frame: unknown, streams: Streams): SessionChange[
  */
 export function historyOf(frame: unknown): Pick<SessionState, 'items' | 'status' | 'earlier'> {
   const records = isObject(frame) && Array.isArray(frame.records) ? frame.records : [];
-  let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
+  let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, goal: null, goalActivation: {}, closed: null, earlier: null };
   for (const record of records) {
     const event = isObject(record) ? record.event : undefined;
     for (const change of eventsOf(event, state)) state = applyChange(state, change);
@@ -454,7 +463,10 @@ export function historyOf(frame: unknown): Pick<SessionState, 'items' | 'status'
 export function snapshotOf(frame: unknown, streams = newStreams()): SessionState {
   const values = isObject(frame) && isObject(frame.projections) && isObject(frame.projections.values) ? frame.projections.values : {};
   // The projection is the current session-tail value; records are only the loaded conversation window.
-  let state: SessionState = { ...historyOf(frame), pending: null, todos: todoListOf(values.todos) ?? null, closed: null };
+  let state: SessionState = {
+    ...historyOf(frame), pending: null, todos: todoListOf(values.todos) ?? null,
+    goal: goalProjectionOf(values.goal) ?? null, goalActivation: {}, closed: null,
+  };
   streams.attempts.clear();
   const baseline = isObject(frame) && isObject(frame.assistantStream) ? frame.assistantStream : null;
   const active = isObject(baseline?.activeAttempt) ? baseline.activeAttempt : null;
@@ -492,6 +504,14 @@ export function applyChange<S extends SessionState<unknown>>(state: S, change: S
       return { ...state, status: change.status as SessionStatus };
     case 'todos':
       return { ...state, todos: change.todos };
+    case 'goal': {
+      const current = change.goal?.goal;
+      const goalActivation = current && state.goalActivation.id === current.id && state.goalActivation.revision === current.revision
+        ? state.goalActivation : {};
+      return { ...state, goal: change.goal, goalActivation };
+    }
+    case 'goal-activation':
+      return { ...state, goalActivation: change.activation };
     case 'item': {
       const at = state.items.findIndex((i) => i.id === change.item.id);
       if (at === -1) return { ...state, items: [...state.items, change.item] };

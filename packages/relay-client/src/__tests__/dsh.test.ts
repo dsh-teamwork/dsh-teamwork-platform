@@ -88,7 +88,7 @@ describe('reading DSH', () => {
   });
 
   it('folds live events into the same conversation the snapshot shows', () => {
-    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
+    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, goal: null, goalActivation: {}, closed: null, earlier: null };
     const statuses: string[] = [];
     for (const event of fixture.followEvents) {
       for (const change of eventsOf(event, state)) {
@@ -133,7 +133,7 @@ describe('reading DSH', () => {
   });
 
   it('shows a reply as it is written, and the committed reply replaces it rather than repeating it', () => {
-    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
+    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, goal: null, goalActivation: {}, closed: null, earlier: null };
     const streams = newStreams();
     const replies: string[] = [];
     for (const frame of fixture.followWithStream) {
@@ -297,7 +297,7 @@ describe('an artifact the agent published', () => {
     data: { message: { role: 'tool', toolCallId: 'c1', isError, content: [] }, meta, name },
   });
   const run = (events: unknown[]) => {
-    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, closed: null, earlier: null };
+    let state: SessionState = { status: 'idle', items: [], pending: null, todos: null, goal: null, goalActivation: {}, closed: null, earlier: null };
     for (const event of events) for (const change of eventsOf(event, state)) state = applyChange(state, change);
     return state.items;
   };

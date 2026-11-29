@@ -66,6 +66,61 @@ describe('a computer\'s sessions over any link', () => {
     stop();
   });
 
+  it('uses native goal RPC arguments and lets live activation events win over an older read', async () => {
+    const { link, opened } = fakeLink();
+    const goal = { id: 'goal-1', revision: 1, objective: 'Ship it', phase: 'active', maxGoalRounds: 4 };
+    const view = { ...goal, roundsStarted: 0, createdAt: 1, updatedAt: 1, activation: 'armed' };
+    let deferReads = false;
+    const pendingReads: Array<(value: unknown) => void> = [];
+    const calls: Array<{ method: string; args: unknown }> = [];
+    const sessions = createDshSessions({
+      ...link,
+      async call(computerId, method, args) {
+        calls.push({ method, args });
+        if (method === 'goals/get') {
+          if (deferReads) return new Promise((resolve) => { pendingReads.push(resolve); });
+          return view;
+        }
+        if (method.startsWith('goals/')) return {};
+        return link.call(computerId, method, args);
+      },
+    }, { locale: () => 'en', nextId: () => 'id' });
+
+    expect(await sessions.getGoal('cloud', 's1')).toMatchObject({ id: 'goal-1', activation: 'armed' });
+    const ref = { id: 'goal-1', revision: 1 };
+    await sessions.editGoal('cloud', 's1', ref, 'Ship and verify');
+    await sessions.pauseGoal('cloud', 's1', ref);
+    await sessions.resumeGoal('cloud', 's1', ref);
+    await sessions.clearGoal('cloud', 's1', ref);
+    expect(calls.slice(1).map((call) => [call.method, call.args])).toEqual([
+      ['goals/edit', { agentId: 's1', ref, request: { objective: 'Ship and verify' } }],
+      ['goals/pause', { agentId: 's1', ref }],
+      ['goals/resume', { agentId: 's1', ref }],
+      ['goals/clear', { agentId: 's1', ref }],
+    ]);
+
+    const seen: SessionEvent[] = [];
+    deferReads = true;
+    const stop = sessions.follow('cloud', 's1', (event) => seen.push(event));
+    await tick();
+    const follow = opened.find((entry) => entry.endpoint === 'session/follow')!;
+    follow.onBody({ type: 'item', streamId: follow.streamId, value: {
+      type: 'snapshot', cursor: 0, hasMore: false, records: [],
+      projections: { asOfSeq: 0, values: { goal: { goal, roundsStarted: 0, createdAt: 1, updatedAt: 1 } } },
+    } });
+    const events = opened.find((entry) => entry.endpoint === '$events')!;
+    events.onBody({ type: 'item', streamId: events.streamId, value: {
+      type: 'emit', event: 'goal/activation-changed',
+      args: [{ sessionId: 's1', goal: { id: 'goal-1', revision: 1, activation: 'disarmed' } }],
+    } });
+    expect(seen.at(-1)).toEqual({ type: 'goal-activation', activation: { id: 'goal-1', revision: 1, activation: 'disarmed' } });
+    // A later activation edge invalidates the read that started from the opening snapshot.
+    pendingReads[0]!(view);
+    await tick();
+    expect(seen.at(-1)).toEqual({ type: 'goal-activation', activation: { id: 'goal-1', revision: 1, activation: 'disarmed' } });
+    stop();
+  });
+
   it('closes a follow when the link drops the computer, and opens it again after a wait', async () => {
     vi.useFakeTimers();
     const { link, opened, closed } = fakeLink();

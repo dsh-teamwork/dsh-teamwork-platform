@@ -1151,6 +1151,30 @@
           "pending": "待处理"
         }
       },
+      "goal": {
+        "phase": {
+          "active": "进行中的目标",
+          "inactive": "待继续的目标",
+          "paused": "已暂停的目标",
+          "blocked": "受阻的目标"
+        },
+        "objective": "目标内容",
+        "actions": {
+          "save": "保存目标",
+          "cancel": "取消编辑",
+          "pause": "暂停目标",
+          "resume": "恢复目标",
+          "edit": "编辑目标",
+          "clear": "清除目标"
+        },
+        "errors": {
+          "stale": "目标已在其他地方更新，请核对新内容后重试。",
+          "missing": "这个目标已不存在。",
+          "invalid": "DSH 拒绝了这次目标修改。",
+          "unsupported": "请更新这台电脑上的 Teamwork 插件以管理目标。",
+          "unavailable": "目标修改失败。"
+        }
+      },
       "browse": {
         "workbook": {
           "title": "工作簿预览",
