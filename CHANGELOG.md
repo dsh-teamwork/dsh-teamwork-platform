@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-29 — Session search stays open after its opening click
+
+- **What:** The expanding Session search suppresses outside-click handling for 300ms after its trigger opens, as native DSH does; later outside clicks still close an empty search. A regression test covers both the trailing event and normal close.
+- **Why:** The opening click could finish its native event path at document after the trigger had been replaced, immediately closing the input and looking like a no-op.
+- **Breaking:** None.
+- **Upgrade:** Deploy the Web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/dsh-session-list.test.tsx`.
+
 ## 2026-11-29 — Workspace new-session actions reveal on hover
 
 - **What:** Workspace rows now carry the group marker used by the Session action stylesheet, so the trailing new-session button actually appears on hover and keyboard focus; a component test pins the marker.

@@ -442,13 +442,20 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
   const currentRemote = remote.query === normalizedQuery ? remote : { status: 'loading' as const, content: { items: [], hasMore: false } };
   const found = normalizedQuery ? mergedSessionSearch(listed, normalizedQuery, currentRemote.content, 20) : null;
   const searchPending = !!normalizedQuery && currentRemote.status === 'loading';
-  const openSearch = useCallback(() => { open(); setSearchOpen(true); }, [open]);
+  const searchOpenedAt = useRef(Number.NEGATIVE_INFINITY);
+  const openSearch = useCallback(() => {
+    searchOpenedAt.current = performance.now();
+    open();
+    setSearchOpen(true);
+  }, [open]);
   useEffect(() => {
     if (searchOpen) searchInput.current?.focus({ preventScroll: true });
   }, [searchOpen]);
   useEffect(() => {
     if (!searchOpen) return;
     const outside = (event: MouseEvent) => {
+      // The opening click's native path ends at document after the trigger has already been replaced by the input.
+      if (event.timeStamp - searchOpenedAt.current < 300) return;
       if (event.target instanceof Node && searchRoot.current?.contains(event.target)) return;
       searchInput.current?.blur();
       if (!query.trim()) setSearchOpen(false);
