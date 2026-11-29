@@ -231,10 +231,24 @@ it('keeps file-only desktop messages visible in history', () => {
         kind: 'user',
         id: 'seq-3',
         text: '',
-        attachments: [{ attachmentId: 'hash', name: 'report.pdf', bytes: 42 }],
+        attachments: [{ kind: 'file', attachmentId: 'hash', name: 'report.pdf', bytes: 42 }],
       },
     },
   ]);
+});
+
+it('keeps the complete image reference needed to read a desktop upload', () => {
+  const attachment = {
+    attachmentId: 'sha256:image', name: 'photo.jpg', bytes: 4200, mediaType: 'image/jpeg', width: 1200, height: 800,
+    originalDimensions: { width: 2400, height: 1600 },
+  };
+  const events = eventsOf({ type: 'user/message', seq: 4, data: {
+    source: { kind: 'user' }, content: [{ type: 'image', attachment }],
+  } }, { items: [] });
+  expect(events).toEqual([{ type: 'item', item: { kind: 'user', id: 'seq-4', text: '', attachments: [{ kind: 'image', ...attachment }] } }]);
+  expect(eventsOf({ type: 'user/message', seq: 5, data: {
+    source: { kind: 'user' }, content: [{ type: 'image', attachment: { ...attachment, width: undefined } }],
+  } }, { items: [] })).toEqual([]);
 });
 
 it("notes a turn's changes by their sequence, which the phone's rows leave out", () => {

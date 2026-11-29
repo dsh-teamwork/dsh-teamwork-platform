@@ -64,6 +64,7 @@ import { ChangesReview, FileView, FilesPage, type FileTarget } from './session-f
 import { openTab, setOpen } from './session-sidebar-state';
 import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState } from './session-sidebar';
 import { SessionMarkdown } from './session-markdown';
+import { SessionAttachments } from './session-attachments';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { TodoPanel } from './dsh-todos';
@@ -73,7 +74,7 @@ export type SessionClient = Pick<
   RelayClient,
   | 'listSessions' | 'watchSessions' | 'follow' | 'older' | 'createSession' | 'configuration' | 'selectModel'
   | 'uploadCapabilities' | 'startUpload' | 'uploadChunk' | 'finishUpload' | 'cancelUpload' | 'cancel' | 'prompt' | 'answer'
-  | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'statFile' | 'turnChanges' | 'changeDiff'
+  | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
   | 'watchPin' | 'unlock' | 'setPin'
   | 'listTasks' | 'watchTasks' | 'createTask' | 'updateTask' | 'deleteTask' | 'runTask' | 'taskHistory'
 >;
@@ -623,17 +624,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks }: { c
             const row = entry.row;
             return row.kind === 'user' ? (
               <div key={row.id} className="ml-auto flex max-w-[85%] flex-col items-end gap-1.5">
-                {row.attachments?.length ? (
-                  <ul className="flex flex-wrap justify-end gap-2">
-                    {row.attachments.map((file) => (
-                      <li key={file.attachmentId} className="flex max-w-60 items-center gap-2 rounded-md border px-2 py-1 text-xs">
-                        <FileText className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                        <span className="truncate" title={file.name}>{file.name}</span>
-                        <span className="shrink-0 text-muted-foreground">{fileSize(file.bytes)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
+                {!!row.attachments?.length && <SessionAttachments client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
                 {row.reminders?.map((reminder) => (
                   <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
                 ))}

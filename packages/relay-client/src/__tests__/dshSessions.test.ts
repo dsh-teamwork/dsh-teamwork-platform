@@ -208,6 +208,28 @@ describe('a computer\'s sessions over any link', () => {
     await expect(sessions.readDocument('cloud', 's1', 'empty.pdf')).rejects.toMatchObject({ code: 'document_empty' });
   });
 
+  it('reads immutable attachments in bounded ranges and rejects an inconsistent answer', async () => {
+    const full = new Uint8Array(128 * 1024 + 5).fill(7);
+    const attachment = { kind: 'file' as const, attachmentId: 'sha256:file', name: 'notes.txt', bytes: full.length };
+    const call = vi.fn<DshLink['call']>(async (_computer, method, args) => {
+      expect(method).toBe('teamwork/readAttachment');
+      const request = (args as { request: { offset: number; attachment: unknown } }).request;
+      expect(request.attachment).toEqual(attachment);
+      return { offset: request.offset, size: full.length, data: base64(full.subarray(request.offset, request.offset + 128 * 1024)) };
+    });
+    const sessions = createDshSessions({ ...fakeLink().link, call }, { locale: () => 'en', nextId: () => 'id' });
+    expect(await sessions.readAttachment('c', 's1', attachment)).toEqual(full);
+    expect(call).toHaveBeenCalledTimes(2);
+
+    call.mockResolvedValueOnce({ offset: 0, size: full.length, data: base64(full.subarray(0, 128 * 1024)) });
+    call.mockResolvedValueOnce({ offset: 1, size: full.length, data: base64(full.subarray(128 * 1024)) });
+    await expect(sessions.readAttachment('c', 's1', attachment)).rejects.toMatchObject({ code: 'unavailable' });
+
+    const empty = { ...attachment, bytes: 0 };
+    call.mockResolvedValueOnce({ offset: 0, size: 0, data: '' });
+    expect(await sessions.readAttachment('c', 's1', empty)).toEqual(new Uint8Array());
+  });
+
   it('reads a bridge answer as its value or the refusal it means', () => {
     expect(bridgeValue(200, { result: { ok: true, value: 7 } })).toBe(7);
     expect(() => bridgeValue(200, { result: { ok: false, error: { code: 'session/agent-busy' } } })).toThrow(new RelayError('busy'));

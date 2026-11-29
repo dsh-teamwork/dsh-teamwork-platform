@@ -1205,6 +1205,17 @@
         "remove": "Remove {name}",
         "progress": "Uploading {name} · {percent}%"
       },
+      "attachments": {
+        "image": "Image attachment",
+        "open": "Open {name}",
+        "loading": "Loading attachment…",
+        "download": "Download",
+        "retry": "Retry",
+        "failed": "Couldn’t read this attachment. Check the connection and try again.",
+        "needsPlugin": "Update DSH Teamwork on this computer to read message attachments.",
+        "tooLarge": "Attachments larger than 16 MiB cannot be previewed here.",
+        "unsupported": "This kind of file cannot be previewed here. Download it to open it on your device."
+      },
       "pin": {
         "set": {
           "title": "Set your PIN",

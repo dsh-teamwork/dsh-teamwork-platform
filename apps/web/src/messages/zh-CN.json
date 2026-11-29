@@ -1205,6 +1205,17 @@
         "remove": "移除 {name}",
         "progress": "正在上传 {name} · {percent}%"
       },
+      "attachments": {
+        "image": "图片附件",
+        "open": "打开 {name}",
+        "loading": "正在加载附件…",
+        "download": "下载",
+        "retry": "重试",
+        "failed": "无法读取这个附件。请检查连接后重试。",
+        "needsPlugin": "请更新这台电脑上的 DSH Teamwork，才能读取消息附件。",
+        "tooLarge": "超过 16 MiB 的附件无法在这里预览。",
+        "unsupported": "这类文件无法在这里预览，请下载后在设备上打开。"
+      },
       "pin": {
         "set": {
           "title": "设置你的 PIN",

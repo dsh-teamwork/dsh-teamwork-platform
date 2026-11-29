@@ -19,7 +19,7 @@
 
 import { toolKey, visibleReasoning } from './conversation';
 import { remindersOf } from './schedule';
-import type { ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
+import type { ConversationAttachment, ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -271,18 +271,27 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'>): Se
       if (source !== 'user') return [];
       const said = text(data.content);
       const attachments = Array.isArray(data.content)
-        ? data.content.flatMap((part) => {
+        ? data.content.flatMap<ConversationAttachment>((part) => {
             if (!isObject(part) || !['file', 'image'].includes(String(part.type)) || !isObject(part.attachment))
               return [];
             const file = part.attachment;
-            return typeof file.attachmentId === 'string' && typeof file.bytes === 'number'
-              ? [
-                  {
-                    attachmentId: file.attachmentId,
-                    name: typeof file.name === 'string' ? file.name : '',
-                    bytes: file.bytes,
-                  },
-                ]
+            if (typeof file.attachmentId !== 'string' || typeof file.bytes !== 'number') return [];
+            const shared = {
+              attachmentId: file.attachmentId,
+              name: typeof file.name === 'string' ? file.name : '',
+              bytes: file.bytes,
+            };
+            if (part.type === 'file') return [{ kind: 'file' as const, ...shared }];
+            const image = isObject(file.originalDimensions) ? file.originalDimensions : undefined;
+            return ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(String(file.mediaType)) &&
+                typeof file.width === 'number' && typeof file.height === 'number'
+              ? [{
+                kind: 'image' as const, ...shared,
+                mediaType: file.mediaType as 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif',
+                width: file.width, height: file.height,
+                ...(image && typeof image.width === 'number' && typeof image.height === 'number'
+                  ? { originalDimensions: { width: image.width, height: image.height } } : {}),
+              }]
               : [];
           })
         : [];

@@ -400,7 +400,7 @@ use, so DSH sees each phone as a separate client.
     `session/state`, `session/page`, `session/cancel`, `session/modelCatalog`,
     `teamwork/configuration`, `teamwork/selectModel`, `teamwork/selectPermission`,
     `teamwork/listFiles`, `teamwork/searchFiles`, `teamwork/readFile`, `teamwork/readDocument`,
-    `teamwork/statFile`, `teamwork/changes`, `teamwork/changeDiff`,
+    `teamwork/readAttachment`, `teamwork/statFile`, `teamwork/changes`, `teamwork/changeDiff`,
     `userQuestions/answer`, `$events/result`, and the list's actions:
     `session/rename`, `workspace/pinSession`, `workspace/unpinSession`,
     `workspace/archiveSession`, `workspace/unarchiveSession`; and a
@@ -567,6 +567,24 @@ DSH 0.2.2-rc.1 owns storage through authenticated
 that exact Session. A prompt uses `{ type: 'file', receiptId }` parts alongside
 text. The relay never keeps file objects, and upload never chooses a destination
 workspace path (the hosted edition's ADR 0016).
+
+### Reading a message's attachments
+
+A committed user message retains each complete durable reference, including an
+image's media type and dimensions. `teamwork/readAttachment` takes `{ sessionId,
+attachment, offset }`; after native session admission, the plugin asks DSH's own
+attachment service to read and verify that immutable reference and answers 128
+KiB of base64 with its `size` and `offset`. The shared client reassembles and
+checks every range before a screen sees the bytes. The latest object, at most
+16 MiB, is cached on the computer so its later ranges do not repeat the full
+read; a larger one answers `document_too_large`. No storage path crosses the
+bridge, and a plugin without this method answers `configuration_unsupported`.
+
+The web console and phone draw image attachments in the message and open them
+full size. Text, PDF and workbook files open in a viewer; the browser can
+Download every readable attachment, while the phone's Share / Save writes a
+private cache copy for the operating system's share sheet and removes it after
+the sheet closes. Nothing is written to the DSH attachment store or workspace.
 
 ### Transfer contract
 

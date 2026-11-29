@@ -61,6 +61,7 @@ export type DshSessions = Pick<
   | 'searchFiles'
   | 'readFile'
   | 'readDocument'
+  | 'readAttachment'
   | 'statFile'
   | 'turnChanges'
   | 'changeDiff'
@@ -456,6 +457,33 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         offset += data.length;
       } while (offset < result.length);
       return { bytes: result, missingFonts };
+    },
+    async readAttachment(computerId, sessionId, attachment, signal) {
+      const chunkSize = 128 * 1024;
+      const schema = z.object({
+        size: z.number().int().nonnegative().max(16 * 1024 * 1024),
+        offset: z.number().int().nonnegative(),
+        data: z.string().max(Math.ceil(chunkSize / 3) * 4),
+      });
+      let result: Uint8Array | undefined;
+      let offset = 0;
+      do {
+        signal?.throwIfAborted();
+        const answer = schema.safeParse(await call(computerId, 'teamwork/readAttachment', {
+          request: { sessionId, attachment, offset },
+        }));
+        signal?.throwIfAborted();
+        if (!answer.success) throw new RelayError('unavailable');
+        const chunk = answer.data;
+        result ??= new Uint8Array(chunk.size);
+        if (chunk.offset !== offset || chunk.size !== attachment.bytes || chunk.size !== result.length) throw new RelayError('unavailable');
+        let data: Uint8Array;
+        try { data = unbase64(chunk.data); } catch { throw new RelayError('unavailable'); }
+        if (data.length !== Math.min(chunkSize, result.length - offset)) throw new RelayError('unavailable');
+        result.set(data, offset);
+        offset += data.length;
+      } while (offset < result.length);
+      return result!;
     },
     async readFile(computerId, sessionId, path, page) {
       return z.object({

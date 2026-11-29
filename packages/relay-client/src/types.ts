@@ -187,9 +187,18 @@ export interface ToolResult {
   artifact?: PublishedArtifact;
 }
 
+/** One durable attachment a user message carries, with the facts the store verifies when reading it. */
+export type ConversationAttachment =
+  | { kind: 'file'; attachmentId: string; name: string; bytes: number }
+  | {
+    kind: 'image'; attachmentId: string; name: string; bytes: number;
+    mediaType: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif'; width: number; height: number;
+    originalDimensions?: { width: number; height: number };
+  };
+
 export type ConversationItem =
   /** The member's turn; one an automation task delivered carries its `reminders`, and `text` is their instructions. */
-  | { kind: 'user'; id: string; text: string; attachments?: { attachmentId: string; name: string; bytes: number }[]; reminders?: Reminder[] }
+  | { kind: 'user'; id: string; text: string; attachments?: ConversationAttachment[]; reminders?: Reminder[] }
   | { kind: 'assistant'; id: string; text: string; reasoning?: string; turn?: number; streaming?: true; interrupted?: true }
   | { kind: 'deliverable'; id: string; turn: number; file: FileTarget; description?: string }
   /** DSH summarised what a turn changed (`workspace/changes`); `seq` asks the computer for it (`turnChanges`). */
@@ -427,6 +436,8 @@ export interface RelayClient {
    * `preview_unsupported`; `signal` stops asking for further ranges.
    */
   readDocument(computerId: string, sessionId: string, path: string, signal?: AbortSignal): Promise<DocumentBytes>;
+  /** Reads a message's immutable attachment from the computer in verified 128 KiB ranges; `signal` stops further ranges. */
+  readAttachment(computerId: string, sessionId: string, attachment: ConversationAttachment, signal?: AbortSignal): Promise<Uint8Array>;
   /** Switches an idle session's permission preset (one of `configuration`'s `permissions`), and returns the one now in force. */
   selectPermission(computerId: string, sessionId: string, preset: string): Promise<string>;
   /** Stops the agent's current turn; what it already did stays. */

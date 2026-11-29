@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-28 — DSH message attachments can be read remotely
+
+- **What:** The shared session model retains complete image references, and `readAttachment` reassembles verified 128 KiB ranges from the plugin's new session-admitted `teamwork/readAttachment` call. The web console draws images inline, opens text, PDF and workbook attachments, and downloads any readable file; the companion phone app follows the same contract.
+- **Why:** Attachments uploaded in desktop DSH previously appeared only as a name and size, with no way to see their content away from the computer.
+- **Breaking:** None; a computer with an older plugin tells the member to update it. Reads are limited to 16 MiB.
+- **Upgrade:** Deploy the web console and update the companion plugin on each computer when its next release ships.
+- **Refs:** `packages/relay-client/src/dsh.ts`, `packages/relay-client/src/dsh-sessions.ts`, `apps/web/src/pages/team/session-attachments.tsx`, `docs/tech/relay.md`, `dsh-teamwork` `src/phone-files.ts`.
+
 ## 2026-11-28 — The console shows the agent's current task list
 
 - **What:** A followed session carries DSH's native `todos` projection and live `todo/write` replacements in `SessionState`. The web console draws the same read-only, collapsible task Dock as native DSH above the composer, clears it at the next turn and keeps it through completion and history paging. Snapshot fitting preserves task strings while shortening transcript content.
