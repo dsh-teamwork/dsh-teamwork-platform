@@ -581,10 +581,9 @@ read; a larger one answers `document_too_large`. No storage path crosses the
 bridge, and a plugin without this method answers `configuration_unsupported`.
 
 The web console and phone draw image attachments in the message and open them
-full size. Text, PDF and workbook files open in a viewer; the browser can
-Download every readable attachment, while the phone's Share / Save writes a
-private cache copy for the operating system's share sheet and removes it after
-the sheet closes. Nothing is written to the DSH attachment store or workspace.
+full size. Text, PDF and workbook files open in a viewer, and the browser can
+Download every readable attachment. Other phone files say when they have no
+in-app preview. Nothing is written to the DSH attachment store or workspace.
 
 ### Transfer contract
 
