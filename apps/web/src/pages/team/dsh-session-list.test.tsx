@@ -163,6 +163,20 @@ describe('the native-shaped Web session list', () => {
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
+  it('keeps search open through the opening click’s trailing document event', async () => {
+    await renderList([summary('s1')], 's1');
+    await click([...container.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === 'Search sessions')!);
+    expect(container.querySelector('input[aria-label="Search sessions"]')).not.toBeNull();
+    const trailing = new MouseEvent('click', { bubbles: true });
+    Object.defineProperty(trailing, 'timeStamp', { value: performance.now() });
+    await act(async () => { document.dispatchEvent(trailing); });
+    expect(container.querySelector('input[aria-label="Search sessions"]')).not.toBeNull();
+    const outside = new MouseEvent('click', { bubbles: true });
+    Object.defineProperty(outside, 'timeStamp', { value: performance.now() + 301 });
+    await act(async () => { document.dispatchEvent(outside); });
+    expect(container.querySelector('input[aria-label="Search sessions"]')).toBeNull();
+  });
+
   it('aborts a superseded content search and ignores its late answer', async () => {
     let resolveOld!: (value: { items: { sessionId: string; snippet: string }[]; hasMore: boolean }) => void;
     let oldSignal: AbortSignal | undefined;
