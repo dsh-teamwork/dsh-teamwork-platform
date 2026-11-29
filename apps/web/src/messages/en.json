@@ -1151,6 +1151,30 @@
           "pending": "Pending"
         }
       },
+      "goal": {
+        "phase": {
+          "active": "Ongoing Goal",
+          "inactive": "Inactive Goal",
+          "paused": "Paused Goal",
+          "blocked": "Blocked Goal"
+        },
+        "objective": "Goal objective",
+        "actions": {
+          "save": "Save goal",
+          "cancel": "Cancel edit",
+          "pause": "Pause goal",
+          "resume": "Resume goal",
+          "edit": "Edit goal",
+          "clear": "Clear goal"
+        },
+        "errors": {
+          "stale": "This goal changed elsewhere. Review the new value and try again.",
+          "missing": "This goal is no longer current.",
+          "invalid": "DSH refused this goal change.",
+          "unsupported": "Update the Teamwork plugin on this computer to manage goals.",
+          "unavailable": "The goal could not be changed."
+        }
+      },
       "browse": {
         "workbook": {
           "title": "Workbook preview",

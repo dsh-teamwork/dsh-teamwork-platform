@@ -66,12 +66,14 @@ import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState 
 import { SessionMarkdown } from './session-markdown';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
+import { GoalDock } from './dsh-goal';
 import { TodoPanel } from './dsh-todos';
 
 /** What the session parts speak to: a computer's sessions and its PIN. */
 export type SessionClient = Pick<
   RelayClient,
   | 'listSessions' | 'watchSessions' | 'follow' | 'older' | 'createSession' | 'configuration' | 'selectModel'
+  | 'getGoal' | 'editGoal' | 'pauseGoal' | 'resumeGoal' | 'clearGoal'
   | 'uploadCapabilities' | 'startUpload' | 'uploadChunk' | 'finishUpload' | 'cancelUpload' | 'cancel' | 'prompt' | 'answer'
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'statFile' | 'turnChanges' | 'changeDiff'
   | 'watchPin' | 'unlock' | 'setPin'
@@ -734,6 +736,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks }: { c
         )}
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
         <TodoPanel todos={state.todos} />
+        {id && <GoalDock computerId={computerId} sessionId={id} goal={state.goal} activation={state.goalActivation} client={relay} />}
         <Composer
           busy={busy || running || !!state.pending || (!id && sent !== '')}
           rows={hero ? 3 : 2}

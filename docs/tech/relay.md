@@ -355,6 +355,18 @@ initially collapsed task Dock above the composer, or nothing for null, an empty
 list or a DSH that does not report the projection. It has no server-side store
 or polling route of its own and adds no task content to the phone's offline cache.
 
+The same opening carries `projections.values.goal` as `SessionState.goal`.
+Whole `goal/change` events replace it, admitted goal-sourced messages advance
+its round counter, and a clear tombstone hides it. Automatic-continuation
+activation is process-local, so it is not inferred from the durable `active`
+phase: `goal/activation-changed` on `$events` and a follow-up `goals/get` read
+supply `SessionState.goalActivation`, always matched to the exact goal id and
+revision. A newer projection or activation edge invalidates an older read. The
+web console and phone draw native DSH's second Dock after Tasks, with inline
+objective editing, clear, and pause or resume. Those mutations call `goals/edit`,
+`goals/pause`, `goals/resume` and `goals/clear` with the projected `{ id,
+revision }` as their CAS guard; completed and cleared goals render nothing.
+
 A client keeps its follows when its socket, the channel or the computer goes
 away for now (`packages/relay-client`, `dsh-sessions.ts`): each says it is closed,
 tries again after 1, 2, 4, 8 and 15 seconds and then every 30, and opens with
@@ -403,8 +415,9 @@ use, so DSH sees each phone as a separate client.
     `teamwork/statFile`, `teamwork/changes`, `teamwork/changeDiff`,
     `userQuestions/answer`, `$events/result`, and the list's actions:
     `session/rename`, `workspace/pinSession`, `workspace/unpinSession`,
-    `workspace/archiveSession`, `workspace/unarchiveSession`; and a
-    computer's automation tasks, `schedule/catalog`, `schedule/history`,
+    `workspace/archiveSession`, `workspace/unarchiveSession`; the current goal's
+    `goals/get`, `goals/edit`, `goals/pause`, `goals/resume` and `goals/clear`;
+    and a computer's automation tasks, `schedule/catalog`, `schedule/history`,
     `schedule/create`, `schedule/edit` and `schedule/run`
     ([automation-tasks.md](automation-tasks.md), ADR 0066);
   - streams: `session/follow`, `$events`.

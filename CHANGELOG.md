@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-28 — The console manages the session's native goal
+
+- **What:** A followed session carries DSH's `goal` projection, whole goal mutations, admitted rounds and exact-revision process-local activation. The web console draws the native goal Dock after Tasks and supports inline objective editing, clear, pause and resume through CAS-protected Goal Remote calls.
+- **Why:** Members can see and control a long-running goal without returning to the desktop or mistaking a durable active phase for armed continuation.
+- **Breaking:** None; a DSH or plugin without Goal support leaves activation unknown and can refuse the actions.
+- **Upgrade:** Deploy the web console; the companion plugin Goal calls ship with its next release.
+- **Refs:** `packages/relay-client/src/goal.ts`, `packages/relay-client/src/dsh-sessions.ts`, `apps/web/src/pages/team/dsh-goal.tsx`, `docs/tech/relay.md`, `dsh-teamwork` `src/bridge.ts`.
+
 ## 2026-11-28 — The console shows the agent's current task list
 
 - **What:** A followed session carries DSH's native `todos` projection and live `todo/write` replacements in `SessionState`. The web console draws the same read-only, collapsible task Dock as native DSH above the composer, clears it at the next turn and keeps it through completion and history paging. Snapshot fitting preserves task strings while shortening transcript content.
