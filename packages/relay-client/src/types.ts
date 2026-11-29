@@ -105,6 +105,29 @@ export interface SessionSummary {
   marks: { pinned: boolean; archived: boolean; workspace: SessionWorkspace | null } | null;
 }
 
+/** One registered DSH workspace from `workspace/follow`, including members that have not reached `session/list` yet. */
+export interface WorkspaceRegistryEntry {
+  id: string;
+  title: string;
+  path: string;
+  sessionIds: readonly string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The complete Workspace registry projection; unlike list marks, it also accounts for empty Workspaces. */
+export interface WorkspaceProjection {
+  items: readonly WorkspaceRegistryEntry[];
+  pinned: readonly string[];
+  archived: readonly string[];
+}
+
+/** One native `session/search` content hit and the bounded answer that carries it. */
+export interface SessionContentSearch {
+  items: readonly { sessionId: string; snippet: string }[];
+  hasMore: boolean;
+}
+
 /** A folder of a session's working directory (the plugin's `src/phone-files.ts`); paths are relative, with `/`. */
 export interface FolderListing {
   path: string;
@@ -463,6 +486,13 @@ export interface RelayClient {
    * Returns a function that stops the calls.
    */
   watchSessions(computerId: string, onChange: () => void): () => void;
+  /** Searches native Session content; abort fences a superseded answer even on a link without unary cancellation. */
+  searchSessions(computerId: string, query: string, signal?: AbortSignal): Promise<SessionContentSearch>;
+  /**
+   * Follows DSH's Workspace registry, including empty Workspaces and live pin/archive changes. Null means the plugin
+   * does not offer `workspace/follow`; callers then use the marks on `session/list`.
+   */
+  watchWorkspaces(computerId: string, onChange: (projection: WorkspaceProjection | null) => void): () => void;
   /** Follows one session: a snapshot, then every change, a reply's text as it is written. Returns a function that stops following. */
   follow(computerId: string, sessionId: string, onEvent: (event: SessionEvent) => void): () => void;
   /** Reads the live goal, including its process-local activation; null when no goal is current. */

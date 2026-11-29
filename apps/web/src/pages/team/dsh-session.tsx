@@ -6,12 +6,12 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, Plus, Search, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, PanelLeftClose, PanelLeftOpen, Plus, Search, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DropdownMenu } from 'radix-ui';
+import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
-import { useFormatter, useTranslations } from 'use-intl';
+import { useTranslations } from 'use-intl';
 
 import {
   applySessionEvent,
@@ -33,9 +33,13 @@ import {
   pinPrompt,
   RelayError,
   rowsOf,
-  searchSessions,
   archiveFilters, sessionGroupings, workspaceRows, sessionSorts, visibleSessionGroups, orderedSessionGroups, readSessionView,
+  mergedSessionSearch, requiredSessionWatermark, sessionTimeBucket,
+  SESSION_WATERMARK_BASE,
   type SessionView,
+  type SessionContentSearch,
+  type SessionSearchRow as SessionSearchRowData,
+  type WorkspaceProjection,
   visibleConversationRows,
   type ModelSelection,
   type PinState,
@@ -53,6 +57,7 @@ import { PresetAvatar } from '@/components/preset-avatar';
 import { ProviderMark } from '@/components/provider-mark';
 import { Button } from '@/components/ui/button';
 import { CodePrompt, CodeSlots } from '@/components/ui/code-entry';
+import { Dialog as DialogRoot, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -74,7 +79,7 @@ import { TodoPanel } from './dsh-todos';
 /** What the session parts speak to: a computer's sessions and its PIN. */
 export type SessionClient = Pick<
   RelayClient,
-  | 'listSessions' | 'watchSessions' | 'follow' | 'older' | 'createSession' | 'configuration' | 'selectModel'
+  | 'listSessions' | 'watchSessions' | 'searchSessions' | 'watchWorkspaces' | 'follow' | 'older' | 'createSession' | 'configuration' | 'selectModel'
   | 'getGoal' | 'editGoal' | 'pauseGoal' | 'resumeGoal' | 'clearGoal'
   | 'uploadCapabilities' | 'startUpload' | 'uploadChunk' | 'finishUpload' | 'cancelUpload' | 'cancel' | 'prompt' | 'answer'
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
@@ -98,60 +103,143 @@ export function useRelayError() {
   return (error: unknown) => t(error instanceof RelayError && WORDED.has(error.code) ? error.code : 'unavailable');
 }
 
-/** A row in the column, and the selected one: a grey fill and the navy bar, as in the console's sidebar (docs/design.md, "Component rules"). */
-export const row = 'relative flex items-center rounded-md px-2.5 py-1.5 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
-export const selected = 'bg-secondary before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand';
+/** Native Workspace/Session row geometry: 32px, a full-width hit area and a quiet selected fill. */
+export const row = 'relative flex items-center rounded-xl px-2.5 py-1.5 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
+export const selected = 'bg-accent';
 
 export function Dot({ className, label }: { className: string; label?: string }) {
   return <span className={cn('size-1.5 shrink-0 rounded-full', className)} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} />;
 }
 
+const SessionColumnContext = createContext({ collapsed: false, expand: () => {}, searchRequest: 0, requestSearch: () => {} });
+
+function useNarrowColumns() {
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const change = () => setNarrow(media.matches);
+    change();
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
+  return narrow;
+}
+
 /**
- * The columns beside the sidebar: `header` (the open computer, or the page's title) and `list` (its sessions) on the
- * left, the conversation or the computer's state on the right. On a narrow screen the list folds under a button.
+ * The columns beside the sidebar: the open computer and its native-shaped Session browser on the left, conversation
+ * on the right. Desktop can collapse to a 56px rail; below 768px the same list is a modal drawer.
  */
 export function DshColumns({ header, list, children }: { header: ReactNode; list: (onPick: () => void) => ReactNode; children: ReactNode }) {
   const t = useTranslations('team.dsh');
+  const narrow = useNarrowColumns();
   const [menu, setMenu] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const aside = useRef<HTMLElement>(null);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
-  // The room the conversation and a session's sidebar share: the row, less the column of sessions beside it.
   const [room, setRoom] = useState(0);
   useEffect(() => {
+    const media = window.matchMedia('(min-width: 768px) and (max-width: 1023px)');
+    const fold = () => { if (media.matches) setCollapsed(true); };
+    fold();
+    media.addEventListener('change', fold);
+    return () => media.removeEventListener('change', fold);
+  }, []);
+  useEffect(() => {
     const measure = () => {
-      if (!row.current || !aside.current) return;
-      const beside = getComputedStyle(row.current).flexDirection === 'row' ? aside.current.offsetWidth : 0;
+      if (!row.current) return;
+      const beside = !narrow && aside.current ? aside.current.offsetWidth : 0;
       setRoom(row.current.clientWidth - beside);
     };
     const observer = new ResizeObserver(measure);
     if (row.current) observer.observe(row.current);
+    if (aside.current) observer.observe(aside.current);
     measure();
     return () => observer.disconnect();
+  }, [narrow, collapsed]);
+  const [searchRequest, setSearchRequest] = useState(0);
+  const expand = useCallback(() => { setCollapsed(false); setMenu(true); }, []);
+  const requestSearch = useCallback(() => {
+    setCollapsed(false);
+    setMenu(true);
+    setSearchRequest((request) => request + 1);
   }, []);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      requestSearch();
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [requestSearch]);
+  const columnContext = useMemo(() => ({ collapsed, expand, searchRequest, requestSearch }), [collapsed, expand, searchRequest, requestSearch]);
+  const listContent = list(() => setMenu(false));
+  const collapseButton = (open: boolean) => (
+    <Button
+      type="button" variant="ghost" size="icon" className="size-8 shrink-0"
+      aria-label={t(open ? 'expandSessions' : 'collapseSessions')} title={t(open ? 'expandSessions' : 'collapseSessions')}
+      onClick={() => setCollapsed(!open)}
+    >
+      {open ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+    </Button>
+  );
   return (
-    <div ref={row} className="flex min-w-0 flex-1 flex-col md:flex-row">
-      <aside ref={aside} className="flex flex-col gap-3 border-b px-4 py-4 md:sticky md:top-0 md:h-dvh md:w-72 md:shrink-0 md:border-r md:border-b-0 md:px-3">
-        <div className="flex items-start gap-2.5 md:px-1">
-          <div className="min-w-0 flex-1">{header}</div>
-          <Button type="button" variant="outline" size="sm" className="md:hidden" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            <MessagesSquare className="size-4" aria-hidden />
-            {t('sessions')}
-            <ChevronDown className={cn('size-4 transition-transform', menu && 'rotate-180')} aria-hidden />
-          </Button>
+    <SessionColumnContext.Provider value={columnContext}>
+      <Dialog.Root open={menu} onOpenChange={setMenu}>
+        <div ref={row} className="flex min-w-0 flex-1 flex-col md:flex-row">
+          {!narrow && (
+            <aside ref={aside} className={cn('flex flex-col gap-3 border-r px-3 py-4 md:sticky md:top-0 md:h-dvh md:w-[280px] md:shrink-0', collapsed && 'md:w-14 md:px-2')}>
+              <div className={cn('flex items-start gap-2.5 px-1', collapsed && 'justify-center px-0')}>
+                {collapsed ? collapseButton(true) : <><div className="min-w-0 flex-1">{header}</div>{collapseButton(false)}</>}
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col gap-0.5 text-sm">{listContent}</div>
+            </aside>
+          )}
+          {narrow && (
+            <div className="flex items-start gap-2.5 border-b px-4 py-4 md:hidden">
+              <div className="min-w-0 flex-1">{header}</div>
+              <Dialog.Trigger asChild>
+                <Button ref={opener} type="button" variant="outline" size="sm" aria-expanded={menu}>
+                  <MessagesSquare className="size-4" aria-hidden />
+                  {t('sessions')}
+                  <ChevronDown className="size-4" aria-hidden />
+                </Button>
+              </Dialog.Trigger>
+            </div>
+          )}
+          {narrow && (
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/30 md:hidden" />
+              <Dialog.Content
+                aria-describedby={undefined}
+                onCloseAutoFocus={(event) => { event.preventDefault(); opener.current?.focus(); }}
+                className="fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col gap-3 bg-muted px-3 py-4 md:hidden"
+              >
+                <Dialog.Title className="sr-only">{t('sessions')}</Dialog.Title>
+                <div className="flex items-start gap-2.5 px-1">
+                  <div className="min-w-0 flex-1">{header}</div>
+                  <Dialog.Close asChild>
+                    <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label={t('closeSessions')}>
+                      <X className="size-4" />
+                    </Button>
+                  </Dialog.Close>
+                </div>
+                <div className="flex min-h-0 flex-1 flex-col gap-0.5 text-sm">{listContent}</div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          )}
+          <SidebarSlotContext.Provider value={{ slot, room }}>
+            <div className="flex min-w-0 flex-1">
+              <section className="mx-auto flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-5 px-4 pt-6 md:px-8 md:pt-6">{children}</section>
+            </div>
+            {/* A session's sidebar is drawn beside the conversation, which moves over for it. */}
+            <div ref={setSlot} className="contents" />
+          </SidebarSlotContext.Provider>
         </div>
-        <div className={cn(menu ? 'flex' : 'hidden', 'min-h-0 flex-1 flex-col gap-0.5 text-sm md:flex')}>
-          {list(() => setMenu(false))}
-        </div>
-      </aside>
-      <SidebarSlotContext.Provider value={{ slot, room }}>
-        <div className="flex min-w-0 flex-1">
-          <section className="mx-auto flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-5 px-4 pt-6 md:px-8 md:pt-6">{children}</section>
-        </div>
-        {/* A session's sidebar (session-sidebar.tsx) is drawn here, beside the conversation, which moves over for it. */}
-        <div ref={setSlot} className="contents" />
-      </SidebarSlotContext.Provider>
-    </div>
+      </Dialog.Root>
+    </SessionColumnContext.Provider>
   );
 }
 
@@ -210,14 +298,11 @@ export function useComputer(computerId: string, openSessionId = '') {
 }
 
 /**
- * A computer's sessions in the column: a search and the view options, a new session, then the sessions as the view
- * options arrange them (`SessionView`: by default each workspace in DSH's order, then Ungrouped, pinned first in each),
- * each group folding away under its name; while searching, the matches in one list instead. The options are kept per
- * member and computer in this browser. Archived sessions follow the archive filter, except that the open one stays
- * listed. `unavailable` says why none
- * can be listed yet (the computer offline, not paired, locked), and nothing can be started or searched meanwhile.
- * Each row has DSH's own actions that fit a browser (pin, rename, copy its id, archive), once the computer's plugin
- * marks its list (`SessionSummary.marks`); an older one offers only the copy.
+ * The native-shaped Session browser: New Session, an expanding search and view options, then the Workspace tree or
+ * flat list. Recency is the default order; view and explicit group expansion persist per member and computer. Groups
+ * show five Sessions plus attention-bearing rows, with Show more/less. Search combines title/Workspace/id with native
+ * content hits and reveals its target after opening. A live `workspace/follow` projection includes empty Workspaces;
+ * older plugins fall back to `session/list` marks and local search. `unavailable` explains why no list can be read.
  */
 type SessionListProps = { computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
 export function SessionList(props: SessionListProps) {
@@ -226,124 +311,435 @@ export function SessionList(props: SessionListProps) {
   return <ComputerSessionList key={storageKey} storageKey={storageKey} {...props} />;
 }
 
+function readGroupExpansion(raw: string | null): Record<string, boolean> {
+  try {
+    const saved: unknown = raw ? JSON.parse(raw) : null;
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+    return Object.fromEntries(Object.entries(saved).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'));
+  } catch {
+    return {};
+  }
+}
+
+function useWorkspaceProjection(computerId: string): WorkspaceProjection | null {
+  const relay = useSessionClient();
+  const [state, setState] = useState<{ relay: SessionClient; computerId: string; projection: WorkspaceProjection | null } | null>(null);
+  useEffect(() => {
+    if (!computerId) return;
+    return relay.watchWorkspaces(computerId, (projection) => setState({ relay, computerId, projection }));
+  }, [relay, computerId]);
+  return state?.relay === relay && state.computerId === computerId ? state.projection : null;
+}
+
+function sanitizeSearchQuery(value: string): string {
+  const clean = value.replaceAll('\0', '');
+  if (clean.length <= 500) return clean;
+  const last = clean.charCodeAt(499);
+  const next = clean.charCodeAt(500);
+  return clean.slice(0, last >= 0xD800 && last <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF ? 499 : 500);
+}
+
 function ComputerSessionList({ computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
   const t = useTranslations('team.dsh');
+  const relay = useSessionClient();
+  const { collapsed, expand, searchRequest } = useContext(SessionColumnContext);
+  const workspaceProjection = useWorkspaceProjection(computerId);
   const [view, setView] = useState(() => {
     try { return readSessionView(localStorage.getItem(storageKey)); } catch { return readSessionView(null); }
+  });
+  const [expansion, setExpansion] = useState<Record<string, boolean>>(() => {
+    try { return readGroupExpansion(localStorage.getItem(`${storageKey}:groups`)); } catch { return {}; }
   });
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(view)); } catch { /* Storage is optional in a private tab. */ }
   }, [view, storageKey]);
+  useEffect(() => {
+    try { localStorage.setItem(`${storageKey}:groups`, JSON.stringify(expansion)); } catch { /* Storage is optional. */ }
+  }, [expansion, storageKey]);
   const [query, setQuery] = useState('');
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
-  const visible = useMemo(() => visibleSessionGroups(orderedSessionGroups(sessions ?? [], view), view.filter, sessionId), [sessions, view, sessionId]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [lastSearchRequest, setLastSearchRequest] = useState(0);
+  if (searchRequest !== lastSearchRequest) {
+    setLastSearchRequest(searchRequest);
+    setSearchOpen(true);
+  }
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchRoot = useRef<HTMLDivElement>(null);
+  const [revealSessionId, setRevealSessionId] = useState('');
+  const [watermarks, setWatermarks] = useState<Record<string, number>>({});
+  const visible = useMemo(
+    () => visibleSessionGroups(orderedSessionGroups(sessions ?? [], view, workspaceProjection), view.filter, sessionId),
+    [sessions, view, sessionId, workspaceProjection],
+  );
   const listed = visible.flatMap((group) => group.sessions);
-  const item = (s: SessionSummary) => <SessionRow key={s.id} computerId={computerId} base={base} session={s} completed={completionUnread.has(s.id)} open={s.id === sessionId} onPick={onPick} />;
+  const currentGroup = visible.find((group) => group.sessions.some((session) => session.id === sessionId));
+  const currentKey = currentGroup?.workspace?.id ?? (currentGroup ? '' : undefined);
+  const defaultOpen = useMemo(() => new Set(view.grouping === 'workspaceTree'
+    ? visible.flatMap((group) => group.workspace?.ancestors?.map((ancestor) => ancestor.id) ?? [])
+    : []), [visible, view.grouping]);
+  const isOpen = (group: (typeof visible)[number]) => {
+    const key = group.workspace?.id ?? '';
+    return expansion[key] ?? (key === currentKey || defaultOpen.has(key));
+  };
+  const folded = new Set(visible.flatMap((group) => isOpen(group) ? [] : [group.workspace?.id ?? '']));
+  const rows = workspaceRows(visible, view.grouping, folded, view.filter !== 'only');
+  useEffect(() => {
+    let live = true;
+    queueMicrotask(() => {
+      if (!live) return;
+      setWatermarks((was) => {
+        let changed = false;
+        const next = { ...was };
+        for (const group of visible) {
+          const key = group.workspace?.id ?? '';
+          const required = requiredSessionWatermark(group.sessions, sessionId, completionUnread);
+          if (required > (next[key] ?? 0)) { next[key] = required; changed = true; }
+        }
+        return changed ? next : was;
+      });
+    });
+    return () => { live = false; };
+  }, [visible, sessionId, completionUnread]);
+
+  const item = (session: SessionSummary, depth = 0) => (
+    <SessionRow
+      key={session.id} computerId={computerId} base={base} session={session} depth={depth}
+      completed={completionUnread.has(session.id)} open={session.id === sessionId} onPick={onPick}
+      reveal={session.id === revealSessionId} onRevealed={() => setRevealSessionId('')}
+    />
+  );
   const options = [
-    { key: 'filter', label: 'filterBy', values: archiveFilters },
     { key: 'grouping', label: 'groupBy', values: sessionGroupings },
     { key: 'sort', label: 'orderBy', values: sessionSorts },
+    { key: 'filter', label: 'filterBy', values: archiveFilters },
   ] as const;
-  const fold = (key: string) => setFolded((was) => {
-    const next = new Set(was);
-    if (!next.delete(key)) next.add(key);
-    return next;
+  const fold = (key: string, open: boolean) => {
+    setExpansion((was) => ({ ...was, [key]: !open }));
+    if (!open) return;
+    const branch = new Set(visible.flatMap((group) =>
+      group.workspace?.id === key || group.workspace?.ancestors?.some((ancestor) => ancestor.id === key) ? [group.workspace.id] : []));
+    setWatermarks((was) => Object.fromEntries(Object.entries(was).filter(([id]) => !branch.has(id))));
+  };
+  const openSearchResult = (session: SessionSummary) => {
+    const group = visible.find((candidate) => candidate.sessions.some((row) => row.id === session.id));
+    if (group) {
+      const key = group.workspace?.id ?? '';
+      const ancestors = group.workspace?.ancestors ?? [];
+      setExpansion((was) => ({ ...was, ...Object.fromEntries([...ancestors.map((ancestor) => ancestor.id), key].map((id) => [id, true])) }));
+      const position = group.sessions.findIndex((row) => row.id === session.id) + 1;
+      if (position) setWatermarks((was) => ({ ...was, [key]: Math.max(was[key] ?? 0, position) }));
+    }
+    setRevealSessionId(session.id);
+    setQuery('');
+    setSearchOpen(false);
+    onPick();
+  };
+
+  const normalizedQuery = query.trim();
+  const [remote, setRemote] = useState<{ query: string; status: 'idle' | 'loading' | 'ready' | 'error'; content: SessionContentSearch }>({
+    query: '', status: 'idle', content: { items: [], hasMore: false },
   });
-  const found = query.trim() ? searchSessions(listed, query, true) : null;
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex items-center gap-0.5">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('search')} aria-label={t('search')} disabled={!!unavailable} className="h-8 pl-8 text-sm" />
-        </div>
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger asChild>
-            <Button type="button" size="icon" variant="ghost" className="size-8" disabled={!!unavailable} aria-label={t('viewOptions')} title={t('viewOptions')}>
-              <SlidersHorizontal className="size-4" />
-            </Button>
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content align="end" sideOffset={4} className="z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto rounded-lg border bg-card p-1 text-card-foreground shadow-lg">
-              {options.map((option, index) => (
-                <DropdownMenu.RadioGroup key={option.key} value={view[option.key]} aria-label={t(option.label)}
-                  onValueChange={(value) => setView({ ...view, [option.key]: value })}>
-                  {index > 0 && <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />}
-                  <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">{t(option.label)}</DropdownMenu.Label>
-                  {option.values.map((value) => (
-                    <DropdownMenu.RadioItem key={value} value={value} className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent">
-                      {t(value)}<DropdownMenu.ItemIndicator><Check className="size-4" /></DropdownMenu.ItemIndicator>
-                    </DropdownMenu.RadioItem>
-                  ))}
-                </DropdownMenu.RadioGroup>
-              ))}
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
-      </div>
-      {unavailable ? (
-        <Button type="button" size="sm" disabled>
-          <Plus className="size-4" aria-hidden />
-          {t('newSession')}
-        </Button>
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      setRemote({
+        query: normalizedQuery,
+        status: !normalizedQuery || unavailable ? 'idle' : 'loading',
+        content: { items: [], hasMore: false },
+      });
+    });
+    if (!normalizedQuery || unavailable) return () => controller.abort();
+    const timer = setTimeout(() => {
+      relay.searchSessions(computerId, normalizedQuery, controller.signal).then((content) => {
+        if (!controller.signal.aborted) setRemote({ query: normalizedQuery, status: 'ready', content });
+      }).catch(() => {
+        if (!controller.signal.aborted) setRemote({ query: normalizedQuery, status: 'error', content: { items: [], hasMore: false } });
+      });
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [relay, computerId, normalizedQuery, unavailable]);
+  const currentRemote = remote.query === normalizedQuery ? remote : { status: 'loading' as const, content: { items: [], hasMore: false } };
+  const found = normalizedQuery ? mergedSessionSearch(listed, normalizedQuery, currentRemote.content, 20) : null;
+  const searchPending = !!normalizedQuery && currentRemote.status === 'loading';
+  const openSearch = useCallback(() => { expand(); setSearchOpen(true); }, [expand]);
+  useEffect(() => {
+    if (searchOpen && !collapsed) searchInput.current?.focus({ preventScroll: true });
+  }, [searchOpen, collapsed]);
+  useEffect(() => {
+    if (!searchOpen) return;
+    const outside = (event: MouseEvent) => {
+      if (event.target instanceof Node && searchRoot.current?.contains(event.target)) return;
+      searchInput.current?.blur();
+      if (!query.trim()) setSearchOpen(false);
+    };
+    document.addEventListener('click', outside);
+    return () => document.removeEventListener('click', outside);
+  }, [searchOpen, query]);
+  const newSession = (rail = false) => {
+    const content = <><Plus className="size-4" aria-hidden />{!rail && t('newSession')}</>;
+    if (unavailable) return (
+      <Button type="button" variant="outline" disabled title={rail ? t('newSession') : undefined} aria-label={rail ? t('newSession') : undefined}
+        className={rail ? 'size-9 rounded-xl' : 'h-[38px] w-full rounded-xl'}>{content}</Button>
+    );
+    return (
+      <Button asChild variant="outline" className={rail ? 'size-9 rounded-xl' : 'h-[38px] w-full rounded-xl'}>
+        <Link to={base} onClick={onPick} aria-current={sessionId ? undefined : 'page'} title={rail ? t('newSession') : undefined} aria-label={rail ? t('newSession') : undefined}>{content}</Link>
+      </Button>
+    );
+  };
+  const search = (
+    <div ref={searchRoot} className={cn('relative min-w-0', searchOpen ? 'flex-1' : 'ml-auto')}>
+      {searchOpen ? (
+        <>
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            ref={searchInput} type="text" value={query} disabled={!!unavailable} maxLength={500}
+            onChange={(event) => { setQuery(sanitizeSearchQuery(event.target.value)); setRevealSessionId(''); }}
+            onKeyDown={(event) => { if (event.key === 'Escape') { setQuery(''); setSearchOpen(false); } }}
+            placeholder={t('search')} aria-label={t('search')}
+            className="h-8 rounded-lg pr-8 pl-8 text-[13px] [@media(pointer:coarse)]:text-base"
+          />
+          <button type="button" aria-label={t('clearSearch')} title={t('clearSearch')} onClick={() => { setQuery(''); setSearchOpen(false); }}
+            className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            <X className="size-3.5" />
+          </button>
+        </>
       ) : (
-        <Button asChild size="sm">
-          <Link to={base} onClick={onPick} aria-current={sessionId ? undefined : 'page'}>
-            <Plus className="size-4" aria-hidden />
-            {t('newSession')}
-          </Link>
+        <Button type="button" size="icon" variant="ghost" className="size-8" disabled={!!unavailable}
+          aria-label={t('search')} aria-keyshortcuts="Meta+K Control+K" aria-expanded={false} title={t('search')} onClick={openSearch}>
+          <Search className="size-4" />
         </Button>
       )}
-      <nav aria-label={t('sessions')} className="scrollbar-quiet -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-2">
-        {unavailable ? (
-          <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p>
-        ) : found ? (
-          found.length === 0 ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{t('noMatches')}</p> : found.map(item)
-        ) : (
-          <>
-            {sessions !== null && listed.length === 0 && <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{t(view.filter === 'only' ? 'noArchived' : 'noSessions')}</p>}
-            {workspaceRows(visible, view.grouping, folded).map((group) => {
-              if (view.grouping === 'flat') return <div key="flat">{group.sessions.map(item)}</div>;
-              const key = group.workspace?.id ?? '';
-              const name = group.workspace?.title ?? t('ungrouped');
-              const open = !folded.has(key);
-              return (
-                <div key={key} style={{ marginInlineStart: Math.min(group.depth, 8) * 12 }} className={cn('flex flex-col gap-0.5', group.depth > 0 && 'border-s ps-1')}>
-                  <button
-                    type="button"
-                    onClick={() => fold(key)}
-                    aria-expanded={open}
-                    title={t(open ? 'collapse' : 'expand', { name })}
-                    className={cn(row, 'mt-1 gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground')}
-                  >
-                    <ChevronRight className={cn('size-3.5 shrink-0 transition-transform motion-reduce:transition-none', open && 'rotate-90')} aria-hidden />
-                    <span className="min-w-0 truncate">{name}</span>
-                    <span className="ml-auto shrink-0 tabular-nums">{group.sessions.length}</span>
-                  </button>
-                  {open && group.sessions.map(item)}
-                </div>
-              );
-            })}
-          </>
-        )}
-      </nav>
+    </div>
+  );
+
+  return (
+    <>
+      <div className={cn(collapsed ? 'hidden md:flex' : 'hidden', 'flex-col items-center gap-3')}>
+        {newSession(true)}
+        <Button type="button" variant="ghost" size="icon" className="size-9 rounded-xl" disabled={!!unavailable}
+          aria-label={t('search')} aria-keyshortcuts="Meta+K Control+K" title={t('search')} onClick={openSearch}>
+          <Search className="size-4" />
+        </Button>
+      </div>
+      <div className={cn('flex min-h-0 flex-1 flex-col gap-2', collapsed && 'md:hidden')}>
+        {newSession()}
+        <div className="flex h-9 items-center gap-1 text-muted-foreground">
+          {!searchOpen && <span className="mr-auto max-w-[45%] truncate text-sm">{t(view.grouping === 'flat' ? 'sessions' : 'workspaces')}</span>}
+          {search}
+          {!searchOpen && (
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <Button type="button" size="icon" variant="ghost" className="size-8" disabled={!!unavailable} aria-label={t('viewOptions')} title={t('viewOptions')}>
+                  <SlidersHorizontal className="size-4" />
+                </Button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content align="end" sideOffset={4} className="z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[200px] overflow-y-auto rounded-lg border bg-card p-1 text-card-foreground shadow-lg">
+                  {options.map((option, index) => (
+                    <DropdownMenu.RadioGroup key={option.key} value={view[option.key]} aria-label={t(option.label)} onValueChange={(value) => setView({ ...view, [option.key]: value })}>
+                      {index > 0 && <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />}
+                      <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">{t(option.label)}</DropdownMenu.Label>
+                      {option.values.map((value) => (
+                        <DropdownMenu.RadioItem key={value} value={value} className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent">
+                          {t(value)}<DropdownMenu.ItemIndicator><Check className="size-4" /></DropdownMenu.ItemIndicator>
+                        </DropdownMenu.RadioItem>
+                      ))}
+                    </DropdownMenu.RadioGroup>
+                  ))}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          )}
+        </div>
+        <nav aria-label={t('sessions')} className="scrollbar-quiet -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-4">
+          {unavailable ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p> : found ? (
+            <>
+              {found.items.map((result) => <SearchResultRow key={result.session.id} computerId={computerId} base={base} result={result} open={result.session.id === sessionId} completed={completionUnread.has(result.session.id)} onOpen={() => openSearchResult(result.session)} />)}
+              {searchPending && <SearchSkeleton count={found.items.length ? 1 : 2} />}
+              {!searchPending && found.items.length === 0 && <p className="px-3 py-4 text-[13px] text-muted-foreground">{t('noMatches')}</p>}
+              {found.hasMore && <p className="px-3 py-2.5 text-xs text-muted-foreground">{t('searchHasMore', { count: 20 })}</p>}
+            </>
+          ) : (
+            <>
+              {sessions !== null && visible.length === 0 && <EmptySessions archived={view.filter === 'only'} onViewOthers={() => setView({ ...view, filter: 'hide' })} />}
+              {view.grouping === 'flat' ? rows.map((group) => group.sessions.map((session) => item(session))) : (() => {
+                const renderOne = (index: number): { node: ReactNode; next: number } => {
+                  const group = rows[index]!;
+                  const key = group.workspace?.id ?? '';
+                  const name = group.workspace?.title ?? t('ungrouped');
+                  const open = isOpen(group);
+                  const active = key === currentKey || currentGroup?.workspace?.ancestors?.some((ancestor) => ancestor.id === key);
+                  const children: ReactNode[] = [];
+                  let next = index + 1;
+                  while (next < rows.length && rows[next]!.depth > group.depth) {
+                    const child = renderOne(next);
+                    children.push(child.node);
+                    next = child.next;
+                  }
+                  const required = requiredSessionWatermark(group.sessions, sessionId, completionUnread);
+                  const baseline = Math.max(SESSION_WATERMARK_BASE, required);
+                  const watermark = Math.max(baseline, watermarks[key] ?? 0);
+                  const shown = group.sessions.slice(0, watermark);
+                  const hidden = group.sessions.length - shown.length;
+                  const node = (
+                    <div key={key} className="mt-1 flex flex-col gap-0.5 first:mt-0">
+                      <button type="button" onClick={() => fold(key, open)} aria-expanded={open} title={t(open ? 'collapse' : 'expand', { name })}
+                        style={{ paddingInlineStart: `calc(0.625rem + ${group.depth * 12}px)` }}
+                        className={cn(row, 'group/workspace gap-0 text-sm')}>
+                        <span className="relative grid size-4 shrink-0 place-items-center text-muted-foreground">
+                          {open ? <FolderOpen className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} /> : <FolderClosed className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} />}
+                          <ChevronRight className={cn('hidden size-3.5 transition-transform motion-reduce:transition-none group-hover/workspace:inline', open && 'rotate-90')} aria-hidden />
+                        </span>
+                        <span className="ml-1.5 min-w-0 flex-1 truncate text-left">{name}</span>
+                      </button>
+                      {open && children}
+                      {open && shown.map((session) => item(session, group.depth))}
+                      {open && hidden > 0 && (
+                        <button type="button" className="h-7 rounded-md text-left text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          style={{ paddingInlineStart: `calc(${group.depth * 12}px + 32px)` }}
+                          onClick={() => setWatermarks((was) => ({ ...was, [key]: hidden <= SESSION_WATERMARK_BASE ? Number.POSITIVE_INFINITY : watermark + SESSION_WATERMARK_BASE }))}>
+                          {t('showMore', { count: hidden })}
+                        </button>
+                      )}
+                      {open && baseline < group.sessions.length && hidden === 0 && (
+                        <button type="button" className="h-7 rounded-md text-left text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          style={{ paddingInlineStart: `calc(${group.depth * 12}px + 32px)` }}
+                          onClick={() => setWatermarks((was) => { const next = { ...was }; delete next[key]; return next; })}>
+                          {t('showLess')}
+                        </button>
+                      )}
+                    </div>
+                  );
+                  return { node, next };
+                };
+                const tree: ReactNode[] = [];
+                for (let index = 0; index < rows.length;) {
+                  const rendered = renderOne(index);
+                  tree.push(rendered.node);
+                  index = rendered.next;
+                }
+                return tree;
+              })()}
+            </>
+          )}
+        </nav>
+      </div>
+    </>
+  );
+}
+
+function EmptySessions({ archived, onViewOthers }: { archived: boolean; onViewOthers: () => void }) {
+  const t = useTranslations('team.dsh');
+  return (
+    <div className="mt-20 flex flex-col items-center gap-2 px-3 text-center text-[13px] text-muted-foreground">
+      {archived ? <Archive className="mb-1 size-6" /> : <MessagesSquare className="mb-1 size-6" />}
+      <p>{t(archived ? 'noArchived' : 'noSessions')}</p>
+      {archived && <button type="button" className="text-brand hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" onClick={onViewOthers}>{t('viewOthers')}</button>}
+    </div>
+  );
+}
+
+function SearchSkeleton({ count }: { count: number }) {
+  const t = useTranslations('team.dsh');
+  return (
+    <div role="status" aria-label={t('searching')}>
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="flex min-h-12 animate-pulse items-start gap-1.5 px-2.5 py-1.5 motion-reduce:animate-none" aria-hidden>
+          <span className="size-4 rounded-full bg-muted" />
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className="h-4 w-2/3 rounded-sm bg-muted" />
+            <span className="h-3 w-[90%] rounded-sm bg-muted" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Native two-line search result: title/status, then Workspace and an optional content snippet. */
+function SearchResultRow({ computerId, base, result, open, completed, onOpen }: {
+  computerId: string;
+  base: string;
+  result: SessionSearchRowData;
+  open: boolean;
+  completed: boolean;
+  onOpen: () => void;
+}) {
+  const t = useTranslations('team.dsh');
+  const relay = useSessionClient();
+  const word = useRelayError();
+  const [busy, setBusy] = useState(false);
+  const session = result.session;
+  const title = session.title || t('untitled');
+  const archived = session.marks?.archived === true;
+  const restore = async () => {
+    setBusy(true);
+    try { await relay.archiveSession(computerId, session.id, false); }
+    catch (error) { toast.error(word(error)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className={cn('group relative min-h-12 rounded-xl hover:bg-accent', open && 'bg-accent')} data-menu-open={busy || undefined}>
+      <Link to={`${base}/${session.id}`} onClick={onOpen} aria-current={open ? 'page' : undefined}
+        className="block px-2.5 py-1 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">
+        <span className="flex min-w-0 items-center">
+          <span className="grid size-4 shrink-0 place-items-center">
+            {!archived && session.pending ? <Dot className="bg-signal" label={t(session.pending.kind === 'approval' ? 'waitingApproval' : 'waitingAnswer')} />
+              : !archived && session.status === 'running' ? <Loader className="size-3.5 animate-spin text-info motion-reduce:animate-none" role="img" aria-label={t('running')} />
+                : !archived && completed && <Dot className="bg-success" label={t('completed')} />}
+          </span>
+          <span className={cn('mx-1.5 min-w-0 flex-1 truncate text-sm leading-5', archived && 'text-muted-foreground')}>{title}</span>
+        </span>
+        <span className="ml-[22px] flex min-w-0 items-center gap-1.5 text-xs leading-[17px]">
+          <span className="max-w-[40%] shrink-0 truncate text-muted-foreground">{session.marks?.workspace?.title || t('ungrouped')}</span>
+          {result.snippet !== undefined && <span className="min-w-0 flex-1 truncate text-muted-foreground">{result.snippet}</span>}
+        </span>
+      </Link>
+      {archived && session.marks && (
+        <button type="button" disabled={busy} aria-label={t('actions.unarchive')} title={t('actions.unarchive')} onClick={(event) => { event.stopPropagation(); void restore(); }}
+          className="session-row-actions absolute top-1 right-1 z-10 size-6 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+          <ArchiveRestore className="size-3.5" />
+        </button>
+      )}
     </div>
   );
 }
 
 /**
- * One session in the column: its title, a pin when pinned, and when it last changed, or "Running"; the menu at its
- * end, and in place of the title a box to rename it. Each action goes to the computer, whose list is read again.
+ * One native-shaped Session row: fixed status cell, title, compact time and trailing pin. Hover/focus swaps the resting
+ * metadata for More and quick actions; right-click and More share the same operations. Rename is a modal and also opens
+ * by double-clicking the title.
  */
-function SessionRow({ computerId, base, session: s, completed, open, onPick }: { computerId: string; base: string; session: SessionSummary; completed: boolean; open: boolean; onPick: () => void }) {
+function SessionRow({ computerId, base, session: s, completed, open, onPick, depth, reveal, onRevealed }: {
+  computerId: string;
+  base: string;
+  session: SessionSummary;
+  completed: boolean;
+  open: boolean;
+  onPick: () => void;
+  depth: number;
+  reveal: boolean;
+  onRevealed: () => void;
+}) {
   const t = useTranslations('team.dsh');
   const tc = useTranslations('common');
-  const format = useFormatter();
   const word = useRelayError();
   const relay = useSessionClient();
   const [renaming, setRenaming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [contextOpen, setContextOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
   const title = s.title || t('untitled');
+  const archived = s.marks?.archived === true;
+  const menuOpen = contextOpen || dropdownOpen;
+  useEffect(() => {
+    if (!reveal) return;
+    rowRef.current?.scrollIntoView?.({ block: 'nearest' });
+    onRevealed();
+  }, [reveal, onRevealed]);
 
   async function act(run: () => Promise<unknown>) {
     setBusy(true);
@@ -366,90 +762,144 @@ function SessionRow({ computerId, base, session: s, completed, open, onPick }: {
     }
   }
 
-  if (renaming) {
-    const save = async (value: string) => {
-      const next = value.trim();
-      if (!next || next === s.title) return setRenaming(false);
-      if (await act(() => relay.renameSession(computerId, s.id, next))) setRenaming(false);
-    };
-    return (
-      <form className="px-1 py-0.5" onSubmit={(event) => { event.preventDefault(); void save(new FormData(event.currentTarget).get('title') as string); }}>
-        <Input
-          name="title"
-          aria-label={t('actions.title')}
-          defaultValue={s.title}
-          autoFocus
-          maxLength={500}
-          disabled={busy}
-          className="h-8 text-sm"
-          onFocus={(event) => event.currentTarget.select()}
-          onKeyDown={(event) => { if (event.key === 'Escape') setRenaming(false); }}
-          onBlur={(event) => void save(event.currentTarget.value)}
-        />
-      </form>
-    );
-  }
-
   const item = 'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none data-[disabled]:text-muted-foreground data-[highlighted]:bg-accent [&_svg]:size-4 [&_svg]:text-muted-foreground';
+  const menuItems = (context: boolean) => {
+    const Item = context ? ContextMenu.Item : DropdownMenu.Item;
+    const Separator = context ? ContextMenu.Separator : DropdownMenu.Separator;
+    return (
+      <>
+        {s.marks && !archived && (
+          <Item className={item} onSelect={() => void act(() => relay.pinSession(computerId, s.id, !s.marks!.pinned))}>
+            {s.marks.pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
+            {t(s.marks.pinned ? 'actions.unpin' : 'actions.pin')}
+          </Item>
+        )}
+        {s.marks && <Item className={item} onSelect={() => setRenaming(true)}><PencilLine aria-hidden />{t('actions.rename')}</Item>}
+        <Item className={item} onSelect={() => void copyId()}><Copy aria-hidden />{t('actions.copyId')}</Item>
+        {s.marks && (
+          <>
+            <Separator className="-mx-1 my-1 h-px bg-border" />
+            {/* Running work still follows the existing Web boundary: stop it in the Session before archiving. */}
+            <Item className={item} disabled={s.status === 'running' && !archived} onSelect={() => void act(() => relay.archiveSession(computerId, s.id, !archived))}>
+              {archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+              {t(archived ? 'actions.unarchive' : 'actions.archive')}
+            </Item>
+          </>
+        )}
+      </>
+    );
+  };
+  const quickButton = 'relative z-10 -my-1 grid size-6 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50';
+  const pendingLabel = s.pending ? t(s.pending.kind === 'approval' ? 'pendingApproval' : 'pendingAnswer') : null;
+  const time = sessionTimeBucket(s.updatedAt, Date.now());
   return (
-    <div className={cn(row, 'group gap-2', open && cn(selected, 'font-medium'), s.marks?.archived && 'text-muted-foreground')}>
-      <Link
-        to={`${base}/${s.id}`}
-        onClick={onPick}
-        title={s.directory}
-        aria-current={open ? 'page' : undefined}
-        className="flex min-w-0 flex-1 items-center gap-2 after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-      >
-        {s.pending && <Dot className="bg-signal" label={t('waiting')} />}
-        {completed && !s.pending && s.status === 'idle' && !s.marks?.archived && <Dot className="bg-success" label={t('completed')} />}
-        {s.marks?.pinned && <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-label={t('actions.pinned')} />}
-        <span className="min-w-0 flex-1 truncate">{title}</span>
-        <span className={cn('shrink-0 text-xs font-normal text-muted-foreground', s.status === 'running' && !s.pending && 'session-running-label')}>
-          {s.status === 'running' ? t('running') : format.relativeTime(new Date(s.updatedAt), new Date())}
-        </span>
-      </Link>
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger
-          disabled={busy}
-          aria-label={t('actions.menu', { title })}
-          title={t('actions.menu', { title })}
-          className="relative -mr-1 flex shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-background md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:data-[state=open]:opacity-100"
-        >
-          <Ellipsis className="size-4" aria-hidden />
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content align="start" sideOffset={4} className="z-50 min-w-44 rounded-lg border bg-card p-1 text-card-foreground shadow-lg">
-            {s.marks && !s.marks.archived && (
-              <DropdownMenu.Item className={item} onSelect={() => void act(() => relay.pinSession(computerId, s.id, !s.marks!.pinned))}>
-                {s.marks.pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
-                {t(s.marks.pinned ? 'actions.unpin' : 'actions.pin')}
-              </DropdownMenu.Item>
-            )}
-            {s.marks && (
-              <DropdownMenu.Item className={item} onSelect={() => setRenaming(true)}>
-                <PencilLine aria-hidden />
-                {t('actions.rename')}
-              </DropdownMenu.Item>
-            )}
-            <DropdownMenu.Item className={item} onSelect={() => void copyId()}>
-              <Copy aria-hidden />
-              {t('actions.copyId')}
-            </DropdownMenu.Item>
-            {s.marks && (
-              <>
-                <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-border" />
-                {/* DSH refuses to archive a running session, as its own sidebar asks first: stop it, then archive it. */}
-                <DropdownMenu.Item className={item} disabled={s.status === 'running' && !s.marks.archived}
-                  onSelect={() => void act(() => relay.archiveSession(computerId, s.id, !s.marks!.archived))}>
-                  {s.marks.archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-                  {t(s.marks.archived ? 'actions.unarchive' : 'actions.archive')}
-                </DropdownMenu.Item>
-              </>
-            )}
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
-    </div>
+    <>
+      <ContextMenu.Root onOpenChange={setContextOpen}>
+        <ContextMenu.Trigger asChild>
+          <div
+            ref={rowRef} data-menu-open={menuOpen || undefined}
+            className={cn(row, 'session-row group gap-0', open && selected, archived && 'text-muted-foreground')}
+            style={{ paddingInlineStart: `calc(0.625rem + ${depth * 12}px)` }}
+          >
+            <Link
+              to={`${base}/${s.id}`} onClick={onPick} title={title} aria-current={open ? 'page' : undefined}
+              onDoubleClick={(event) => {
+                if (!s.marks) return;
+                event.preventDefault();
+                event.stopPropagation();
+                setRenaming(true);
+              }}
+              className="flex min-w-0 flex-1 items-center after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              <span className="grid size-4 shrink-0 place-items-center">
+                {!archived && s.pending ? <Dot className="bg-signal" label={t(s.pending.kind === 'approval' ? 'waitingApproval' : 'waitingAnswer')} />
+                  : !archived && s.status === 'running' ? <Loader className="size-3.5 animate-spin text-info motion-reduce:animate-none" role="img" aria-label={t('running')} />
+                    : !archived && completed && <Dot className="bg-success" label={t('completed')} />}
+              </span>
+              <span className="mx-1.5 min-w-0 flex-1 truncate text-sm leading-5">{title}</span>
+              <span className="session-row-resting shrink-0 items-center gap-1.5 text-muted-foreground">
+                <span aria-hidden={pendingLabel ? true : undefined} className={cn('text-[10px] leading-4', !pendingLabel && 'session-row-timestamp')}>
+                  {pendingLabel ?? t(`time.${time.unit}`, { n: time.n })}
+                </span>
+                {s.marks?.pinned && !archived && <span role="img" aria-label={t('actions.pinned')} title={t('actions.pinned')} className="grid size-4 place-items-center"><Pin className="size-3.5" /></span>}
+              </span>
+            </Link>
+            <span className="session-row-actions relative z-10 shrink-0 items-center gap-[5px]" onClick={(event) => event.stopPropagation()}>
+              <DropdownMenu.Root onOpenChange={setDropdownOpen}>
+                <DropdownMenu.Trigger disabled={busy} aria-label={t('actions.menu', { title })} title={t('actions.menu', { title })} className={quickButton}>
+                  <Ellipsis className="size-4" aria-hidden />
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content align="start" sideOffset={4} className="z-50 min-w-44 rounded-lg border bg-card p-1 text-card-foreground shadow-lg">{menuItems(false)}</DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+              {s.marks && !archived && (
+                <button type="button" disabled={busy} aria-label={t(s.marks.pinned ? 'actions.unpin' : 'actions.pin')} title={t(s.marks.pinned ? 'actions.unpin' : 'actions.pin')}
+                  className={quickButton} onClick={() => void act(() => relay.pinSession(computerId, s.id, !s.marks!.pinned))}>
+                  {s.marks.pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+                </button>
+              )}
+              {s.marks && (
+                <button type="button" disabled={busy || (s.status === 'running' && !archived)} aria-label={t(archived ? 'actions.unarchive' : 'actions.archive')} title={t(archived ? 'actions.unarchive' : 'actions.archive')}
+                  className={quickButton} onClick={() => void act(() => relay.archiveSession(computerId, s.id, !archived))}>
+                  {archived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
+                </button>
+              )}
+            </span>
+          </div>
+        </ContextMenu.Trigger>
+        <ContextMenu.Portal>
+          <ContextMenu.Content className="z-50 min-w-44 rounded-lg border bg-card p-1 text-card-foreground shadow-lg">{menuItems(true)}</ContextMenu.Content>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
+      {renaming && <RenameSessionDialog computerId={computerId} session={s} onClose={() => setRenaming(false)} />}
+    </>
+  );
+}
+
+/** Native rename dialog: unchanged titles still submit, IME Enter never submits, failures stay with the draft. */
+function RenameSessionDialog({ computerId, session, onClose }: { computerId: string; session: SessionSummary; onClose: () => void }) {
+  const t = useTranslations('team.dsh');
+  const word = useRelayError();
+  const relay = useSessionClient();
+  const [draft, setDraft] = useState(session.title);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const composing = useRef(false);
+  const save = async () => {
+    const title = draft.trim();
+    if (!title || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await relay.renameSession(computerId, session.id, title);
+      onClose();
+    } catch (reason) {
+      setError(word(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <DialogRoot open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
+      <DialogContent className="max-w-sm" aria-describedby={undefined} onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}>
+        <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="flex flex-col gap-4">
+          <DialogHeader><DialogTitle>{t('renameTitle')}</DialogTitle><DialogDescription className="sr-only">{t('renameDescription', { title: session.title || t('untitled') })}</DialogDescription></DialogHeader>
+          <Input
+            value={draft} onChange={(event) => { setDraft(event.target.value); setError(''); }} autoFocus maxLength={500} disabled={busy}
+            aria-label={t('actions.title')} onFocus={(event) => event.currentTarget.select()}
+            onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (!composing.current) void save(); } }}
+            className="h-11 rounded-lg text-sm [@media(pointer:coarse)]:text-base"
+          />
+          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('renameCancel')}</Button>
+            <Button type="submit" disabled={busy || !draft.trim()}>{t('actions.rename')}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </DialogRoot>
   );
 }
 

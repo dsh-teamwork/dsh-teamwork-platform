@@ -3,7 +3,7 @@
  * the link's, the state the screens follow is the module's, and a link that drops a computer's streams retries them.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bridgeValue, createDshSessions, RETRY_MS, type DshLink } from '../dsh-sessions';
+import { applyWorkspaceFrame, bridgeValue, createDshSessions, RETRY_MS, type DshLink } from '../dsh-sessions';
 import { RelayError, type SessionEvent } from '../types';
 import { applySessionEvent, EMPTY_SESSION } from '../session';
 import { base64 } from '../secure-channel';
@@ -20,6 +20,7 @@ function fakeLink() {
       if (method === 'session/list') return { items: [{ sessionId: 's1', cwd: '/home/user/work', running: false, updatedAt: 1, projections: { values: { title: 'Fix it' } } }] };
       if (method === '$events/result' || method === 'session/cancel') return {};
       if (method === 'session/rename') return { title: 'Release notes', seq: 4 };
+      if (method === 'session/search') return { items: [{ sessionId: 's1', snippet: 'Fix it now' }], hasMore: false };
       if (method === 'teamwork/selectPermission') return { current: 'read-only' };
       if (method === 'teamwork/listFiles') return { path: '', entries: [{ name: 'src', kind: 'directory' }], truncated: false };
       if (method === 'teamwork/readFile') return { path: 'a.md', text: 'hi', bytes: 2, truncated: false };
@@ -321,5 +322,51 @@ describe('a computer\'s sessions over any link', () => {
     expect((await sessions.readFile('c', 's1', 'a.md')).text).toBe('hi');
     expect(() => bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/not_text' } } })).toThrow(new RelayError('not_text'));
     unwatch();
+  });
+
+  it('searches native content with the exact request and fences an aborted answer', async () => {
+    const { link, calls } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    await expect(sessions.searchSessions('cloud', 'release')).resolves.toEqual({ items: [{ sessionId: 's1', snippet: 'Fix it now' }], hasMore: false });
+    expect(calls.at(-1)).toEqual({ computerId: 'cloud', method: 'session/search', args: { request: { query: 'release' } } });
+    const controller = new AbortController();
+    controller.abort();
+    await expect(sessions.searchSessions('cloud', 'old', controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('applies Workspace baselines and ordered increments, including empty Workspaces', () => {
+    const workspace = (workspaceId: string, sessionIds: string[] = []) => ({
+      workspaceId, path: `/work/${workspaceId}`, title: workspaceId, sessionIds, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+    });
+    const baseline = applyWorkspaceFrame(null, { type: 'baseline', value: {
+      items: [workspace('w1', ['s1']), workspace('empty')], archivedSessionIds: [], pinnedSessionIds: [],
+    } })!;
+    expect(baseline.items.map((item) => [item.id, item.sessionIds])).toEqual([['w1', ['s1']], ['empty', []]]);
+    const reordered = applyWorkspaceFrame(baseline, { type: 'order', workspaceIds: ['empty', 'w1'] })!;
+    expect(reordered.items.map((item) => item.id)).toEqual(['empty', 'w1']);
+    const changed = applyWorkspaceFrame(reordered, { type: 'upsert', workspace: { ...workspace('w1', ['s2', 's1']), title: 'Renamed' } })!;
+    expect(changed.items[1]).toMatchObject({ id: 'w1', title: 'Renamed', sessionIds: ['s2', 's1'] });
+    const marked = applyWorkspaceFrame(changed, { type: 'archived', archivedSessionIds: ['s2'] })!;
+    expect(marked.archived).toEqual(['s2']);
+    expect(applyWorkspaceFrame(marked, { type: 'pinned', pinnedSessionIds: ['s1'] })?.pinned).toEqual(['s1']);
+    expect(applyWorkspaceFrame(marked, { type: 'remove', workspaceId: 'empty' })?.items.map((item) => item.id)).toEqual(['w1']);
+    expect(applyWorkspaceFrame(null, { type: 'remove', workspaceId: 'w1' })).toBeNull();
+  });
+
+  it('follows one Workspace stream per computer and falls back when the plugin does not allow it', async () => {
+    const { link, opened, closed } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const seen: unknown[] = [];
+    const unwatch = sessions.watchWorkspaces('cloud', (projection) => seen.push(projection));
+    await tick();
+    expect(opened.filter((stream) => stream.endpoint === 'workspace/follow')).toHaveLength(1);
+    const stream = opened.find((entry) => entry.endpoint === 'workspace/follow')!;
+    const value = { items: [], archivedSessionIds: [], pinnedSessionIds: [] };
+    stream.onBody({ type: 'item', value: { type: 'baseline', value } });
+    expect(seen.at(-1)).toEqual({ items: [], pinned: [], archived: [] });
+    stream.onBody({ type: 'error', error: { code: 'stream_not_allowed' } });
+    expect(seen.at(-1)).toBeNull();
+    unwatch();
+    expect(closed).not.toContainEqual({ streamId: stream.streamId, cancel: true });
   });
 });

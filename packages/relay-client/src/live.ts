@@ -579,6 +579,8 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
     taskHistory: sessions.taskHistory,
     listSessions: sessions.listSessions,
     watchSessions: sessions.watchSessions,
+    searchSessions: sessions.searchSessions,
+    watchWorkspaces: sessions.watchWorkspaces,
     follow: sessions.follow,
     getGoal: sessions.getGoal,
     editGoal: sessions.editGoal,
