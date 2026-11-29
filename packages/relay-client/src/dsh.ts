@@ -252,6 +252,13 @@ export function toolArtifact(call: Extract<ConversationItem, { kind: 'tool' }>, 
   }
 }
 
+/** A durable message's event time, kept as an ISO string in the client's conversation shape. */
+function messageCreatedAt(event: unknown): string | undefined {
+  if (!isObject(event) || typeof event.time !== 'number') return undefined;
+  const date = new Date(event.time);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
+}
+
 /**
  * What one committed session event means to the screen, given the state so
  * far (a tool result needs the call it answers). Most events mean nothing.
@@ -260,13 +267,14 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'>): Se
   if (!isObject(event) || typeof event.type !== 'string') return [];
   const data = isObject(event.data) ? event.data : {};
   const id = `seq-${String(event.seq)}`;
+  const createdAt = messageCreatedAt(event);
   switch (event.type) {
     case 'user/message': {
       const source = isObject(data.source) ? data.source.kind : undefined;
       if (source === 'schedule') {
         // An automation task's delivery is the member's own instruction, sent for them; DSH's change notices are the agent's.
         const reminders = remindersOf(text(data.content));
-        return reminders.length ? [{ type: 'item', item: { kind: 'user', id, text: reminders.map((each) => each.prompt).join('\n\n'), reminders } }] : [];
+        return reminders.length ? [{ type: 'item', item: { kind: 'user', id, text: reminders.map((each) => each.prompt).join('\n\n'), reminders, ...(createdAt ? { createdAt } : {}) } }] : [];
       }
       if (source !== 'user') return [];
       const said = text(data.content);
@@ -296,7 +304,7 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'>): Se
           })
         : [];
       return said || attachments.length
-        ? [{ type: 'item', item: { kind: 'user', id, text: said, ...(attachments.length ? { attachments } : {}) } }]
+        ? [{ type: 'item', item: { kind: 'user', id, text: said, ...(createdAt ? { createdAt } : {}), ...(attachments.length ? { attachments } : {}) } }]
         : [];
     }
     case 'assistant/message': {
@@ -308,6 +316,7 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'>): Se
       const step = typeof data.turn === 'number' && typeof data.step === 'number' ? replyId(data.turn, data.step) : id;
       return said || reasoning.trim() ? [{ type: 'item', item: {
         kind: 'assistant', id: step, text: said,
+        ...(createdAt ? { createdAt } : {}),
         ...(reasoning.trim() ? { reasoning, turn } : {}),
         ...(data.interrupted === true ? { interrupted: true } : {}),
       } }] : [];

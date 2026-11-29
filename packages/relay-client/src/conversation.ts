@@ -89,6 +89,7 @@ export function rowsOf(items: readonly ConversationItem[]): Row[] {
         if (item.text.trim()) {
           rows.push({
             kind: 'assistant', id: item.id, text: item.text,
+            ...(item.createdAt ? { createdAt: item.createdAt } : {}),
             ...(item.streaming ? { streaming: true } : {}),
             ...(item.interrupted ? { interrupted: true } : {}),
           });

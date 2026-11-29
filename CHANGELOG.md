@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-28 — Conversation messages retain their event time
+
+- **What:** User and assistant `ConversationItem`s carry their durable DSH event time as an optional ISO `createdAt`, through live events, history pages and assistant display rows.
+- **Why:** Clients can show when a message was actually sent or answered rather than when it happened to be opened.
+- **Breaking:** None; older records and streaming drafts without a time omit the field.
+- **Upgrade:** Nothing beyond deploying clients that use the field.
+- **Refs:** `packages/relay-client/src/types.ts`, `packages/relay-client/src/dsh.ts`, `packages/relay-client/src/conversation.ts`, [Relay and pairing](docs/tech/relay.md).
+
 ## 2026-11-28 — DSH message attachments can be read remotely
 
 - **What:** The shared session model retains complete image references, and `readAttachment` reassembles verified 128 KiB ranges from the plugin's new session-admitted `teamwork/readAttachment` call. The web console draws images inline, opens text, PDF and workbook attachments, and downloads any readable file; the companion phone app follows the same contract.

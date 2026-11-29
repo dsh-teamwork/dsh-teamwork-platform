@@ -64,6 +64,19 @@ describe('reading DSH', () => {
     expect(state.status).toBe('idle');
   });
 
+  it('keeps durable user and assistant message times', () => {
+    const time = 1794560444251;
+    const createdAt = '2026-11-13T09:00:44.251Z';
+    const user = eventsOf({ type: 'user/message', seq: 9, time, data: {
+      source: { kind: 'user' }, content: [{ type: 'text', text: 'Deploy?' }],
+    } }, { items: [] });
+    const assistant = eventsOf({ type: 'assistant/message', seq: 16, time, data: {
+      turn: 1, step: 1, message: { content: [{ type: 'text', text: 'Done' }] },
+    } }, { items: [] });
+    expect(user).toEqual([{ type: 'item', item: { kind: 'user', id: 'seq-9', text: 'Deploy?', createdAt } }]);
+    expect(assistant).toEqual([{ type: 'item', item: { kind: 'assistant', id: 'assistant-1-1', text: 'Done', createdAt } }]);
+  });
+
   it('says where older history begins only when the window does not reach the session’s start', () => {
     const said = (seq: number) => ({ type: 'event', event: { type: 'user/message', seq, data: { source: { kind: 'user' }, content: [{ type: 'text', text: `m${seq}` }] } } });
     expect(historyOf({ records: [said(7), said(9)], hasMore: true })).toMatchObject({ earlier: 7, items: [{ id: 'seq-7' }, { id: 'seq-9' }] });

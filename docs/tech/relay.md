@@ -343,7 +343,8 @@ said is shortened only in a newest record that alone does not fit. The current
 `todos` projection and a live `todo/write` are whole-list state, not transcript
 output, so fitting a frame never shortens their task strings. The clients read the history before a snapshot with
 `session/page` (`beforeSeq`, 50 messages, as DSH's own opening window), from
-the member's "Show earlier messages".
+the member's "Show earlier messages". A durable user or assistant item keeps its
+event's `time` as an ISO `createdAt`, in live events, snapshots and older pages.
 
 A follow opening's `projections.values.todos` is the agent session's current
 whole task list, even when its originating call is outside the loaded history

@@ -198,8 +198,8 @@ export type ConversationAttachment =
 
 export type ConversationItem =
   /** The member's turn; one an automation task delivered carries its `reminders`, and `text` is their instructions. */
-  | { kind: 'user'; id: string; text: string; attachments?: ConversationAttachment[]; reminders?: Reminder[] }
-  | { kind: 'assistant'; id: string; text: string; reasoning?: string; turn?: number; streaming?: true; interrupted?: true }
+  | { kind: 'user'; id: string; text: string; createdAt?: string; attachments?: ConversationAttachment[]; reminders?: Reminder[] }
+  | { kind: 'assistant'; id: string; text: string; createdAt?: string; reasoning?: string; turn?: number; streaming?: true; interrupted?: true }
   | { kind: 'deliverable'; id: string; turn: number; file: FileTarget; description?: string }
   /** DSH summarised what a turn changed (`workspace/changes`); `seq` asks the computer for it (`turnChanges`). */
   | { kind: 'changes'; id: string; turn: number; seq: number }

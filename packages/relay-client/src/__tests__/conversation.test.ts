@@ -19,6 +19,12 @@ describe('laying out a conversation', () => {
     expect(rows[3]).toMatchObject({ status: 'running' });
   });
 
+  it('keeps a reply’s time when removing its reasoning from the display row', () => {
+    const createdAt = '2026-11-13T09:00:44.251Z';
+    const row = rowsOf([{ kind: 'assistant', id: 'r', text: 'done', createdAt, reasoning: 'thinking' }]).find((item) => item.kind === 'assistant');
+    expect(row).toMatchObject({ kind: 'assistant', createdAt });
+  });
+
   it('says the agent is thinking only while it runs with nothing being written or run', () => {
     const user = rowsOf([{ kind: 'user', id: 'u', text: 'go' }]);
     expect(isThinking(user, true)).toBe(true);
