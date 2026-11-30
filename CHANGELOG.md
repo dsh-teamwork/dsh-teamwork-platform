@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-29 — The dev command selects the management app by service role
+
+- **What:** `pnpm dev` keeps the shared `/manage` app for the combined role. With `SERVICE_ROLE=manage`, it selects the outermost management app through the workspace dependency graph, so an edition's management console and Go role agree.
+- **Why:** A closed operator frontend previously ran the shared console even when the server was started in management mode.
+- **Breaking:** None.
+- **Upgrade:** Nothing; restart the development command.
+- **Refs:** `scripts/dev.mjs`.
+
 ## 2026-11-29 — Model output capability is not a request default
 
 - **What:** A synced model's `maxTokens` now only sizes its output capability and validates an explicit request cap. The Teamwork plugin no longer makes it DSH's request default, and the gateway and usage bounds leave an omitted cap off the upstream body. Budgeted and funded calls reserve the route's full output capability when uncapped, or the explicit lower cap when present.
