@@ -20,7 +20,7 @@ The community administrator can use the configured Google, email-code or local p
 
 ## Capabilities and boundary
 
-The overview counts all users, seven-day registrations and teams. Users can be searched by email/name and their display names corrected. Teams can be searched by name, exact ID or member email; the detail lists paginated membership. System diagnostics show the service role, database dialect and boolean configuration states, never credentials, connection strings or provider keys.
+The overview counts all users, seven-day registrations and teams. Users can be searched by email/name and their display names corrected. Teams can be searched by name, exact ID or member email; the detail lists paginated membership. System diagnostics show the service role, database dialect and boolean configuration states, never credentials, connection strings or provider keys. The same page lets the current administrator choose English or Simplified Chinese through the existing locale API, which writes the profile and browser cookie. In the sidebar, theme selection sits above the profile divider on desktop and in the mobile drawer.
 
 `GET /api/admin/activity` returns read-time account and team totals, creations, and aggregate model usage for an inclusive range of 1–93 UTC dates ending no later than today. An omitted `to` defaults to today and an omitted `from` defaults to `to`. Model rows are grouped by routing and model, with metered resources excluded.
 

@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Deploy the server and Web console together. No migration. Maintenance automatically recovers legacy pending rows that already contain supplier tokens; records without evidence stay operator-only. The management report names the signal `budgetOverruns` instead of `budgetSuspensions`.
 - **Refs:** [ADR 0076](docs/adr/0076-usage-exceptions-settle-automatically.md), [Usage points and budgets](docs/tech/usage-budgets.md), `server/internal/usage/observe.go`, `server/internal/usage/settlement.go`, `apps/web/src/pages/team/usage.tsx`.
 
+## 2026-11-30 — Web sessions gain native conversation views and navigation
+
+- **What:** The Web conversation now has a full-width 76px header with Chat and Trajectory views, an adaptive independent scrollport, tail following, Back to bottom, older-page anchoring and a Turn rail with previews. Chat adds message copy/time actions, continuation after failure, code copying, image previews and Standard/Verbose/Final-answer work modes. Workspace and agent-preset labels use registered workspace titles and localized native preset names; a new session can choose any synced team's default workspace, which also selects that team for creation and clears a manually requested Workspace. The composer keeps per-Session drafts, grows to 14 lines, accepts pasted/dropped files, supports double-Escape stop and offers Queue or Steer delivery while running, including attachments.
+- **Why:** The session page previously covered the basic message loop but lacked the native reading, recovery, navigation and running-input workflows that make a long DSH session practical.
+- **Breaking:** None; ordinary prompts still queue by default, and earlier plugin and mobile callers keep their existing request shape.
+- **Upgrade:** Deploy the Web console; the existing plugin bridge already forwards Queue/Steer modes, so no server migration or plugin change is required.
+- **Refs:** [Relay and pairing](docs/tech/relay.md), `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/session-scroll.ts`, `apps/web/src/pages/team/session-trajectory.tsx`, `apps/web/src/pages/team/session-turn-rail.tsx`, `packages/relay-client/src/types.ts`.
+
 ## 2026-11-30 — Presets publish safely from any signed-in session
 
 - **What:** The plugin prepares persona-only native presets without dropping custom plugin behavior and publishes complete presets from any signed-in session, using membership-checked team selection and host approval. Publication returns the version and console link and attempts sync, reporting sync failure separately. The console exports portable preset JSON, opens imports in the complete editor and retains server field issues for correction.
@@ -20,6 +28,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None. Management tools stay bound to the active team, and publication still requires host approval and server authorization.
 - **Upgrade:** Deploy the Web console and update the companion plugin when its next release ships; no server migration.
 - **Refs:** [Team assistant and shared resources](docs/tech/team-assistant.md), `apps/web/src/pages/team/library-upload.tsx`, `apps/web/src/pages/team/presets.tsx`, `dsh-teamwork` `src/assistant-tools.ts` and `src/index.ts`.
+
+## 2026-11-30 — Management adds language settings and a clearer profile footer
+
+- **What:** System now offers the current administrator English or Simplified Chinese through the existing locale API, writing both the account profile and browser cookie before reload. The shared sidebar places theme selection above the profile divider on desktop and in the mobile drawer.
+- **Why:** Operators can change console language without editing a profile or browser settings, while theme controls no longer sit inside the account/sign-out row.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/manage/src/pages/system.tsx`, `apps/manage/src/components/layout/sidebar.tsx`, `server/internal/httpapi/locale.go`.
 
 ## 2026-11-30 — Management navigation supports edition task groups
 

@@ -1,6 +1,9 @@
 import { useTitle } from '../lib/session';
-import type { ReactNode } from 'react';
-import { t } from '../lib/copy';
+import { useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
+import { isLocale, LOCALES, LOCALE_NAMES, type Locale } from '@dsh-teamwork/shared';
+import { currentLocale, t } from '../lib/copy';
+import { api } from '../lib/api-client';
 import { Link, useParams } from 'react-router';
 import { useApi } from '../lib/use-api';
 import { useQueryParams } from '../lib/use-query-params';
@@ -11,7 +14,10 @@ import {
   BUTTON_SM,
   PaginationBar,
   TableShell,
+  Panel,
+  SectionHeading,
 } from '../components/console';
+import { Select } from '../components/ui/select';
 
 type Team = { id: string; name: string; createdAt: string };
 type Page = { teams: Team[]; total: number; page: number; totalPages: number };
@@ -138,6 +144,38 @@ export function TeamPage({ actions }: TeamActions) {
     </div>
   );
 }
+function LanguageSetting() {
+  const [locale, setLocale] = useState<Locale>(currentLocale);
+  const [pending, setPending] = useState(false);
+
+  async function change(value: string) {
+    if (!isLocale(value) || value === locale || pending) return;
+    const previous = locale;
+    setLocale(value);
+    setPending(true);
+    try {
+      await api.post('/api/locale', { locale: value });
+      // The choice is in the profile and the non-HttpOnly locale cookie. Reload
+      // so the console's module-level copy and every public page use it together.
+      window.location.reload();
+    } catch (error) {
+      setLocale(previous);
+      toast.error(`${t('couldNotUpdate')}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <Panel className="mb-6 max-w-xl">
+    <SectionHeading>{t('language')}</SectionHeading>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="max-w-md text-sm text-muted-foreground">{t('languageSettingHelp')}</p>
+      <Select label={t('language')} value={locale} disabled={pending}
+        options={LOCALES.map(value => ({ value, label: LOCALE_NAMES[value] }))} change={value => void change(value)} />
+    </div>
+  </Panel>;
+}
+
 export function SystemPage() {
   useTitle(t('system'));
   const { data, error } = useApi<{
@@ -155,6 +193,7 @@ export function SystemPage() {
         description={t('configurationStatusSecretsAreNeverReturned')}
       />
       <ErrorBanner error={error} />
+      <LanguageSetting />
       {data && (
         <dl className="max-w-xl divide-y rounded-xl border p-5">
           {Object.entries(data).map(([key, value]) => (

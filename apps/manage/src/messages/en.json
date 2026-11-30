@@ -173,5 +173,6 @@
   "opsIncomplete": "Incomplete cost data",
   "opsOpenCommercial": "Open commercial metrics",
   "opsOverviewBasis": "Activity means successful model calls, not site visits. Top-ups are cash inflows rather than recognized revenue; consumption spread is not net profit. Missing or incomplete measures remain distinct from zero.",
-  "opsOverviewCommunityBasis": "Activity means successful model calls, not site visits. Missing or incomplete measures remain distinct from zero. Commercial and edition-specific resources are omitted when their data is not present."
+  "opsOverviewCommunityBasis": "Activity means successful model calls, not site visits. Missing or incomplete measures remain distinct from zero. Commercial and edition-specific resources are omitted when their data is not present.",
+  "languageSettingHelp": "Choose the console language. Your choice is saved to this account and remembered in this browser."
 }

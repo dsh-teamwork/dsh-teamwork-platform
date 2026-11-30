@@ -13,4 +13,5 @@ const locale = matchLocale([
   preference,
   ...(globalThis.navigator?.languages ?? []),
 ]);
+export const currentLocale = locale;
 export const t = (key: keyof typeof en) => (locale === 'zh-CN' ? zh : en)[key];
