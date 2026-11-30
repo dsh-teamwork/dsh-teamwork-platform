@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Management navigation supports edition task groups
+
+- **What:** Editions add whole navigation groups before System rather than flat items under Customers. Saved-view links keep their active state and can preserve selected query filters such as an operations date range.
+- **Why:** A management console can expose operational views without duplicating them as in-page tabs or mixing every module into one flat list.
+- **Breaking:** None; the shared mount and its edition caller change together.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/manage/src/components/layout/nav.ts`, `apps/manage/src/app.tsx`.
+
 ## 2026-11-29 — Team card shortcuts stay inside their rounded border
 
 - **What:** The `/teams` card clips its shortcut navigation to the card's rounded border, keeping hover backgrounds inside the bottom corners.

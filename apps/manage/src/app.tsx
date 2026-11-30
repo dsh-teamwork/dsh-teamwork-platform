@@ -1,6 +1,6 @@
 import './globals.css';
 import { TeamsPage, TeamPage, SystemPage } from './pages/system';
-import { configureNavigation, type NavItem } from './components/layout/nav';
+import { configureNavigation, type NavGroup } from './components/layout/nav';
 import { configureBase } from './lib/base';
 import type { RouteObject } from 'react-router';
 
@@ -48,17 +48,17 @@ export function mountAdmin({
   base = '/manage',
   googleOnly = false,
   extraRoutes = [],
-  extraNav = [],
+  extraNavGroups = [],
   teamActions,
 }: {
   base?: string;
   googleOnly?: boolean;
   extraRoutes?: RouteObject[];
-  extraNav?: NavItem[];
+  extraNavGroups?: NavGroup[];
   teamActions?: (team: { id: string; name: string }) => ReactNode;
 } = {}) {
   configureBase(base, googleOnly);
-  configureNavigation(extraNav);
+  configureNavigation(extraNavGroups);
   const router = createBrowserRouter(
     [
       { path: '/login', element: <LoginPage /> },

@@ -14,6 +14,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Preset filters. An entry with a query is a saved view of its page. */
   query?: Record<string, string>;
+  /** Current filters the link deliberately keeps, such as an operations date range. */
+  preserveQuery?: readonly string[];
 }
 
 export interface NavGroup {
@@ -21,12 +23,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-/**
- * The console's module map, grouped by operator intent rather than by table:
- * somebody arrives wanting to "see how things are" or "look up a customer",
- * and the group names that. Add a page to a group, never to a flat list.
- */
-export const NAV_GROUPS: NavGroup[] = [
+const BASE_NAV_GROUPS: NavGroup[] = [
   {
     label: t('overview'),
     items: [{ href: '/', label: t('dashboard'), icon: LayoutDashboard }],
@@ -36,21 +33,39 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/users', label: t('users'), icon: Users },
       { href: '/teams', label: t('teams'), icon: Building2 },
-      { href: '/system', label: t('system'), icon: Settings },
     ],
+  },
+  {
+    label: t('system'),
+    items: [{ href: '/system', label: t('system'), icon: Settings }],
   },
 ];
 
-/** The full href for a nav entry, including its preset filters. */
-export function navHref(item: NavItem): string {
-  if (!item.query) return item.href;
-  return `${item.href}?${new URLSearchParams(item.query).toString()}`;
+/**
+ * The console's module map, grouped by operator intent rather than by table:
+ * somebody arrives wanting to "see how things are" or "look up a customer".
+ * An edition adds whole groups before System, not a flat list under Customers.
+ */
+export let NAV_GROUPS: NavGroup[] = BASE_NAV_GROUPS;
+let ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
+
+export function configureNavigation(groups: NavGroup[] = []) {
+  const base = BASE_NAV_GROUPS.map((group) => ({ ...group, items: [...group.items] }));
+  NAV_GROUPS = groups.length
+    ? [...base.slice(0, -1), ...groups, base[base.length - 1]]
+    : base;
+  ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 }
 
-let ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
-export function configureNavigation(extra: NavItem[]) {
-  NAV_GROUPS[1].items.push(...extra);
-  ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
+/** The full href for a nav entry, including its preset and deliberately retained filters. */
+export function navHref(item: NavItem, current?: URLSearchParams): string {
+  const query = new URLSearchParams(item.query);
+  for (const key of item.preserveQuery ?? []) {
+    const value = current?.get(key);
+    if (value !== null && value !== undefined) query.set(key, value);
+  }
+  const encoded = query.toString();
+  return encoded ? `${item.href}?${encoded}` : item.href;
 }
 
 /**
@@ -58,6 +73,7 @@ export function configureNavigation(extra: NavItem[]) {
  * lit: the longest path match wins (so a nested route does not also light its
  * parent, and `/` lights only on `/`), and an entry with preset filters beats
  * the bare entry for the same path when every one of its params is present.
+ * A bare default view stays active when no saved view's query matches.
  */
 export function isNavItemActive(
   item: NavItem,

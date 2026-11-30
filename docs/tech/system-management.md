@@ -1,6 +1,6 @@
 # System management
 
-> **Status:** Current · **Updated:** 2026-11-26
+> **Status:** Current · **Updated:** 2026-11-30
 
 Platform owns instance administration; editions extend its guarded API and shared console instead of maintaining a second user-management implementation.
 
@@ -34,4 +34,4 @@ Account suspension, individual session/token revocation, team lifecycle writes a
 
 The role is a server boundary, not merely a navigation flag. Tests exercise both forbidden surfaces with valid credentials, ordinary administrator authentication, key precedence, CSRF, search and pagination.
 
-`mountAdmin` accepts `teamActions(team)` to place edition-owned navigation beside each team and in its detail header. The community default adds no action; the shared directory owns search and membership rendering.
+`mountAdmin` accepts `teamActions(team)` to place edition-owned navigation beside each team and in its detail header. `extraNavGroups` adds whole task groups before System; an item's `query` defines a saved view and `preserveQuery` names current filters such as `from`/`to` that its link retains. The base groups are Overview, Customers and System. The community default adds no edition group; the shared directory owns search and membership rendering.

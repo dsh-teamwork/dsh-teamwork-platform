@@ -25,7 +25,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             return (
               <Link
                 key={item.label}
-                to={navHref(item)}
+                to={navHref(item, searchParams)}
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
