@@ -17,7 +17,10 @@ package download and host-approved assistant tools. Its panel's Plugins tab
 also lists readable profile-installed bundles and offers Share to Teamwork:
 the host resolves the package by name and version, prepares an exact preview
 without uploading, publishes after the member's confirmation and attempts a
-sync. Browser requests never carry a local directory. Closed editions reuse
+sync. Browser requests never carry a local directory. The Presets tab follows
+the same pattern: its local list contains only user-authored native presets,
+not DSH built-ins or `team:` registrations. Persona-only conversions can be
+shared after an exact preview; custom compositions retain a diagnostic. Closed editions reuse
 these features through their merged community server.
 
 Team creation writes the team, founding membership, built-in assistant and its

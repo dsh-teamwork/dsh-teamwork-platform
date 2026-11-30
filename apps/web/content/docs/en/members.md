@@ -85,6 +85,11 @@ subprocess, and uploads nothing until you confirm the exact archive preview.
 Publishing is followed by a sync attempt; installation remains a separate
 confirmation on each computer.
 
+The Presets tab lists **Local presets** with the same preview and confirmation
+flow. It excludes DSH's built-in modes and synchronized team presets. Native
+presets with a persona-only change can be shared; custom compositions show
+their conversion diagnostic.
+
 ## Ask the team assistant
 
 Every team has an assistant preset. Start a session with it and ask about the

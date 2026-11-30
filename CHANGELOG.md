@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Deploy the Web console; no server or plugin change.
 - **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/dsh-session-list.test.tsx`.
 
+## 2026-11-30 — Teamwork manages local presets like local plugins
+
+- **What:** The panel's Presets tab lists user-authored native presets, excluding DSH built-ins and synchronized team presets. Persona-only presets can be shared after an exact preview; custom compositions retain their conversion diagnostic. Plugins installed from Teamwork's verified archive cache show their source and no longer offer publication back to the team.
+- **Why:** Presets and plugins now have consistent local management without duplicate share actions or silently dropping custom preset capabilities.
+- **Breaking:** None. Native presets and DSH's preset registry are unchanged.
+- **Upgrade:** Update the companion plugin when its next release ships and deploy the Web console's updated documentation. No server migration.
+- **Refs:** [Team assistant and shared resources](docs/tech/team-assistant.md), `dsh-teamwork` `src/index.ts`, `src/panel.ts`, `src/web/TeamworkPanel.tsx` and `src/assistant-tools.ts`.
+
 ## 2026-11-30 — Conversation composer stays pinned outside the scrollport
 
 - **What:** The conversation now uses a fixed Header, an independent message scrollport that fills the remaining height, and a separate composer footer outside that scrollport. Back-to-bottom and Turn-rail positioning use the remaining message band directly.
