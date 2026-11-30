@@ -202,7 +202,7 @@ running time ([ADR 0036](../adr/0036-edition-meters.md)), through
 | --- | --- |
 | `GET/PUT /model-rates/{configId}` | Read/edit revisioned reference rates; admins write |
 | `GET /usage` | Paginated user/config/time-filtered request history |
-| `GET /usage/stats` | Same authorization; a period of at most 92 days (30 by default): totals, every day in the caller's IANA zone, and each model's and meter's points, for My usage |
+| `GET /usage/stats` | Same authorization; a period of at most 92 days (30 by default): totals, every day in the caller's IANA zone, each model's and meter's points, and each member's (only the reader's when the read is one member's), for My usage and the admin's Usage dashboard |
 | `GET /usage/export` | Same authorization/filtering, formula-safe CSV, maximum 10,000 rows; excess fails without partial output |
 | `GET/PUT /budgets` | Applicable policies/current windows; admin revision-checked writes |
 | `GET /budgets/notices` | Latest notification delivery states, own recipient records for members |
