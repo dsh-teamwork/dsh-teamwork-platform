@@ -1,6 +1,6 @@
 import type { ConversationItem } from '@dsh-teamwork/relay-client';
 
-/** One known Turn in the loaded conversation, used by Chat's rail and Trajectory's ledger. */
+/** One known Turn in the loaded conversation, used by Chat's navigation rail. */
 export interface TurnEntry {
   turn: number;
   /** The Chat row that opens this Turn. */

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Web sessions keep only the Chat view
+
+- **What:** The Trajectory tab, event ledger, view preference and dedicated messages are removed. The session header keeps its full-width 76px layout, normal conversation, Work details and Turn navigation; the Teamwork plugin has no Trajectory code to remove.
+- **Why:** The product only needs the normal conversation, not a second activity-inspection mode.
+- **Breaking:** The Trajectory view and `dsh-teamwork:session-view` preference are no longer used; existing Sessions and message history are unchanged.
+- **Upgrade:** Deploy the Web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/messages/en.json`, `apps/web/src/messages/zh-CN.json`.
+
 ## 2026-11-30 — Usage exceptions settle automatically without team review
 
 - **What:** Interrupted responses with valid supplier Token reports now settle as automatic estimates. Missing or invalid reports use a conservative local estimate from the actual request JSON and received output text, reasoning and tool arguments, without retaining conversation content. Estimates settle team budgets and edition funding atomically. Team usage-resolution routes, controls, summary queues and overrun suspensions are removed; only records with no usable evidence remain pending, visible to operators rather than team admins.
@@ -15,11 +23,11 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-11-30 — Web sessions gain native conversation views and navigation
 
-- **What:** The Web conversation now has a full-width 76px header with Chat and Trajectory views, an adaptive independent scrollport, tail following, Back to bottom, older-page anchoring and a Turn rail with previews. Chat adds message copy/time actions, continuation after failure, code copying, image previews and Standard/Verbose/Final-answer work modes. Workspace and agent-preset labels use registered workspace titles and localized native preset names; a new session can choose any synced team's default workspace, which also selects that team for creation and clears a manually requested Workspace. The composer keeps per-Session drafts, grows to 14 lines, accepts pasted/dropped files, supports double-Escape stop and offers Queue or Steer delivery while running, including attachments.
+- **What:** The Web conversation now has a full-width 76px header, an adaptive independent scrollport, tail following, Back to bottom, older-page anchoring and a Turn rail with previews. Chat adds message copy/time actions, continuation after failure, code copying, image previews and Standard/Verbose/Final-answer work modes. Workspace and agent-preset labels use registered workspace titles and localized native preset names; a new session can choose any synced team's default workspace, which also selects that team for creation and clears a manually requested Workspace. The composer keeps per-Session drafts, grows to 14 lines, accepts pasted/dropped files, supports double-Escape stop and offers Queue or Steer delivery while running, including attachments.
 - **Why:** The session page previously covered the basic message loop but lacked the native reading, recovery, navigation and running-input workflows that make a long DSH session practical.
 - **Breaking:** None; ordinary prompts still queue by default, and earlier plugin and mobile callers keep their existing request shape.
 - **Upgrade:** Deploy the Web console; the existing plugin bridge already forwards Queue/Steer modes, so no server migration or plugin change is required.
-- **Refs:** [Relay and pairing](docs/tech/relay.md), `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/session-scroll.ts`, `apps/web/src/pages/team/session-trajectory.tsx`, `apps/web/src/pages/team/session-turn-rail.tsx`, `packages/relay-client/src/types.ts`.
+- **Refs:** [Relay and pairing](docs/tech/relay.md), `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/session-scroll.ts`, `apps/web/src/pages/team/session-turn-rail.tsx`, `packages/relay-client/src/types.ts`.
 
 ## 2026-11-30 — Presets publish safely from any signed-in session
 

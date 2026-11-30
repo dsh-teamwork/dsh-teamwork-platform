@@ -290,12 +290,9 @@ describe('the native-shaped Web session list', () => {
     expect(header.parentElement?.className).toContain('overflow-hidden');
     expect(frame.className).toContain('relative');
     expect(frame.querySelector('.session-conversation-scroll > section.session-content')).not.toBeNull();
-    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Chat');
-    const trajectory = container.querySelector('[role="tab"][aria-selected="false"]')!;
-    expect(trajectory.textContent).toBe('Trajectory');
-    await click(trajectory);
-    expect(localStorage.getItem('dsh-teamwork:session-view')).toBe('trajectory');
-    expect(container.querySelector('input[aria-label="Search session records"]')).not.toBeNull();
+    expect(container.querySelector('[role="tab"]')).toBeNull();
+    expect(container.querySelector('.session-chat-flow')).not.toBeNull();
+    expect(container.querySelector('input[aria-label="Search session records"]')).toBeNull();
   });
 
   it('shows Back to bottom when the reader leaves the tail and restores following on click', async () => {

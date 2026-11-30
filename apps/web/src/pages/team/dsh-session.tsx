@@ -81,7 +81,6 @@ import { MessageActions } from './session-message-actions';
 import { useConversationScroll } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
 import { turnsOf } from './session-turns';
-import { SessionTrajectory } from './session-trajectory';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
@@ -1014,7 +1013,6 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   });
   const running = state.status === 'running';
   const hero = !id && !sent;
-  const [view, setView] = useState<'chat' | 'trajectory'>(() => localStorage.getItem('dsh-teamwork:session-view') === 'trajectory' ? 'trajectory' : 'chat');
   const [workMode, setWorkMode] = useState<'standard' | 'verbose' | 'final'>(() => {
     const saved = localStorage.getItem('dsh-teamwork:work-mode');
     return saved === 'verbose' || saved === 'final' ? saved : 'standard';
@@ -1023,10 +1021,9 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   const scroll = useConversationScroll(sessionKey);
   const turns = useMemo(() => turnsOf(state.items), [state.items]);
   const turnAnchors = useMemo(() => new Map(turns.map((turn) => [turn.anchorId, turn.turn] as const)), [turns]);
-  useEffect(() => localStorage.setItem('dsh-teamwork:session-view', view), [view]);
   useEffect(() => localStorage.setItem('dsh-teamwork:work-mode', workMode), [workMode]);
   const refreshConversation = scroll.refresh;
-  useLayoutEffect(() => { refreshConversation(); }, [state.items, view, workMode, refreshConversation]);
+  useLayoutEffect(() => { refreshConversation(); }, [state.items, workMode, refreshConversation]);
 
   async function act(run: () => Promise<void>) {
     setBusy(true);
@@ -1087,7 +1084,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   return (
     <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
       {!hero && (
-        <header className="flex h-[76px] shrink-0 flex-col border-b-[0.5px] border-border bg-background px-5 pt-2.5 md:px-7">
+        <header className="flex h-[76px] shrink-0 flex-col justify-center border-b-[0.5px] border-border bg-background px-5 md:px-7">
           <div className="flex h-[30px] shrink-0 items-center gap-3">
             <h2 title={id ? title : t('newTitle')} className="min-w-0 shrink truncate text-base font-medium">{id ? title : t('newTitle')}</h2>
             {current && (
@@ -1100,25 +1097,12 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
               </p>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2">
+              <Select label={t('thinkingWorkDetails')} value={workMode} change={(mode) => setWorkMode(mode as typeof workMode)}
+                options={[{ value: 'standard', label: t('workStandard') }, { value: 'verbose', label: t('workVerbose') }, { value: 'final', label: t('workFinal') }]}
+                className="h-7 w-auto max-w-40 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />
               {id && tasks && <SessionTasks computerId={computerId} tasks={taskList} items={state.items} sessionId={id} base={tasks} />}
               {id && !sidebar.open && <SidebarOpenButton onOpen={() => changeSidebar((s) => setOpen(s, true))} />}
             </div>
-          </div>
-          <div className="mt-auto flex h-[25px] items-end gap-5">
-            <div role="tablist" aria-label={t('conversationViews')} className="flex items-end gap-5">
-              {(['chat', 'trajectory'] as const).map((name) => (
-                <button key={name} type="button" role="tab" aria-selected={view === name} aria-controls={`session-view-${name}`}
-                  className={cn('relative box-content h-4 pb-[9px] text-sm text-muted-foreground after:absolute after:inset-x-[-10px] after:bottom-[-1px] after:h-0.5 after:rounded-full hover:text-foreground', view === name && 'text-brand after:bg-brand')}
-                  onClick={() => { setView(name); scroll.tail(); }}>
-                  {t(name === 'chat' ? 'viewChat' : 'viewTrajectory')}
-                </button>
-              ))}
-            </div>
-            {view === 'chat' && (
-              <Select label={t('thinkingWorkDetails')} value={workMode} change={(mode) => setWorkMode(mode as typeof workMode)}
-                options={[{ value: 'standard', label: t('workStandard') }, { value: 'verbose', label: t('workVerbose') }, { value: 'final', label: t('workFinal') }]}
-                className="ml-auto h-6 w-auto max-w-40 gap-1 border-transparent bg-transparent px-1.5 text-[11px] shadow-none hover:bg-accent" />
-            )}
           </div>
         </header>
       )}
@@ -1131,9 +1115,8 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
                 {t('earlier')}
               </Button>
             )}
-            {!hero && view === 'trajectory' && <div id="session-view-trajectory" role="tabpanel"><SessionTrajectory items={state.items} openFile={openFile} /></div>}
-            {!hero && view === 'chat' && (
-              <div id="session-view-chat" role="tabpanel" className="session-chat-flow flex flex-col text-sm">
+            {!hero && (
+              <div className="session-chat-flow flex flex-col text-sm">
             {rows.length === 0 && sent && (
               <p className="ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{sent}</p>
             )}
@@ -1296,7 +1279,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
             <ArrowDown aria-hidden />
           </button>
         )}
-        {!hero && view === 'chat' && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
+        {!hero && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
       </div>
     </div>
   );
