@@ -762,12 +762,12 @@ body:has(.tide-story) {
 }
 .session-composer {
   overflow-anchor: none;
-  background: linear-gradient(180deg, transparent 0, var(--background) 36px);
+  background: var(--background);
 }
 .session-to-bottom {
   position: absolute;
   right: max(1rem, calc((100% - 920px) / 2));
-  bottom: calc(var(--session-composer-height, 160px) + 1rem);
+  bottom: 1rem;
   z-index: 30;
   display: grid;
   place-items: center;
@@ -785,11 +785,11 @@ body:has(.tide-story) {
 /* A fixed-pitch Turn rail outside the transcript, with its band bounded above the live composer. */
 .session-turn-rail {
   position: absolute;
-  top: calc((100% - var(--session-composer-height, 160px)) / 2);
+  top: 50%;
   right: 0.75rem;
   z-index: 25;
   width: 1.75rem;
-  max-height: min(420px, max(0px, calc(100% - var(--session-composer-height, 160px) - 64px)));
+  max-height: min(420px, max(0px, calc(100% - 64px)));
   transform: translateY(-50%);
 }
 .session-turn-rail-scroll { max-height: inherit; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }

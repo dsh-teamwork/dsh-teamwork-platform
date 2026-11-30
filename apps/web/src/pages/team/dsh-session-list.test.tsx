@@ -291,7 +291,12 @@ describe('the native-shaped Web session list', () => {
     expect(header.className).not.toContain('max-w-4xl');
     expect(header.parentElement?.className).toContain('overflow-hidden');
     expect(frame.className).toContain('relative');
-    expect(frame.querySelector('.session-conversation-scroll > section.session-content')).not.toBeNull();
+    const scroller = frame.querySelector('.session-conversation-scroll')!;
+    expect(scroller.querySelector(':scope > section.session-content')).not.toBeNull();
+    expect(scroller.className).toContain('absolute');
+    const composer = container.querySelector('.session-composer');
+    expect(frame.contains(composer)).toBe(false);
+    expect(composer?.className).toContain('shrink-0');
     expect(container.querySelector('[role="tab"]')).toBeNull();
     expect(container.querySelector('.session-chat-flow')).not.toBeNull();
     expect(container.querySelector('input[aria-label="Search session records"]')).toBeNull();

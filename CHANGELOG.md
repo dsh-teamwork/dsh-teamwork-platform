@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Conversation composer stays pinned outside the scrollport
+
+- **What:** The conversation now uses a fixed Header, an independent message scrollport that fills the remaining height, and a separate composer footer outside that scrollport. Back-to-bottom and Turn-rail positioning use the remaining message band directly.
+- **Why:** Mixing the sticky composer and transcript in one scroll container broke mouse-wheel and trackpad scrolling and let the composer move with the page.
+- **Breaking:** None; sending, attachments, draft persistence and tail following are unchanged.
+- **Upgrade:** Deploy the Web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/session-scroll.ts`, `apps/web/src/globals.css`.
+
 ## 2026-11-30 — Session headers keep workspace metadata on a second row
 
 - **What:** The session title and actions stay on the first row, with the registered workspace and localized Agent preset on the second. The Work details mode selector, its state, stored preference and Standard/Verbose/Final-answer choices are removed; completed work always uses the standard folding behavior.

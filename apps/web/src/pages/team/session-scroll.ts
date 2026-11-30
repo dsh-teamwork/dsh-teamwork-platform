@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 const BOTTOM_ROOM = 32;
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,11 +8,10 @@ function scrollTo(element: HTMLElement, top: number, smooth = false) {
   else element.scrollTop = top;
 }
 
-/** Owns the conversation scrollport: tail following, Turn jumps, prepend anchoring and the composer clearance. */
+/** Owns the conversation scrollport: tail following, Turn jumps and older-page anchoring. */
 export function useConversationScroll(sessionKey: string) {
   const frame = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const composer = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -32,17 +31,6 @@ export function useConversationScroll(sessionKey: string) {
     setActiveTurn(null);
     tail();
   }, [sessionKey, tail]);
-
-  useEffect(() => {
-    const seat = composer.current;
-    const band = frame.current;
-    if (!seat || !band || typeof ResizeObserver === 'undefined') return;
-    const measure = () => band.style.setProperty('--session-composer-height', `${seat.offsetHeight}px`);
-    const observer = new ResizeObserver(measure);
-    observer.observe(seat);
-    measure();
-    return () => observer.disconnect();
-  }, []);
 
   const onScroll = useCallback(() => {
     const element = scroller.current;
@@ -101,5 +89,5 @@ export function useConversationScroll(sessionKey: string) {
     }
   }, [loadingOlder]);
 
-  return { frame, scroller, composer, following, activeTurn, loadingOlder, tail, onScroll, refresh, scrollToTurn, older };
+  return { frame, scroller, following, activeTurn, loadingOlder, tail, onScroll, refresh, scrollToTurn, older };
 }

@@ -1072,6 +1072,69 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
 
   const shownRows = visibleConversationRows(rows, isWorkOpen);
 
+  const composerNode = (
+        <div className={cn('flex flex-col gap-1', hero ? 'my-auto pb-[10vh]' : 'session-composer session-content z-20 mx-auto shrink-0 pt-2 pb-4')}>
+          {hero && (
+            <section className="flex flex-col items-center gap-2 pb-2 text-center">
+              <Server className="size-8 text-muted-foreground" aria-hidden />
+              <h2 className="text-2xl font-semibold tracking-tight">{t('newTitle')}</h2>
+              <p className="text-sm text-muted-foreground">{t('newHint', { name })}</p>
+          </section>
+        )}
+        {!id && config && (
+          <StartSettings config={config} disabled={sent !== ''} value={options} workspace={workspace} sessions={sessions} onChange={(next) => {
+            // Another folder or preset is another session: files sent to the old one are sent again.
+            if (next.cwd !== options.cwd || next.teamId !== options.teamId || next.agentPreset !== options.agentPreset) files.retarget();
+            setOptions(next);
+          }} />
+        )}
+        {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+        <TodoPanel todos={state.todos} />
+        {id && <GoalDock computerId={computerId} sessionId={id} goal={state.goal} activation={state.goalActivation} client={relay} />}
+        <Composer
+          key={sessionKey}
+          busy={busy || !!state.pending || (!id && sent !== '')}
+          rows={hero ? 3 : 2}
+          draftKey={sessionKey}
+          placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
+          files={files}
+          stop={running ? { run: () => void act(() => relay.cancel(computerId, id)), disabled: busy } : undefined}
+          tools={config && (
+            <PermissionSettings
+              computerId={computerId}
+              sessionId={id}
+              config={config}
+              setConfig={setConfig}
+              disabled={busy || running || !!state.pending || (!id && sent !== '')}
+              value={options.permission}
+              onChange={(preset) => setOptions({ ...options, permission: preset })}
+            />
+          )}
+          send={(message, mode) => {
+            scroll.tail(true);
+            if (!id) return start(message);
+            return act(async () => {
+              if (files.files.length) await files.send(id, message, mode);
+              else await relay.prompt(computerId, id, message, undefined, mode);
+              if (running && mode === 'queue') toast.success(t('queueAccepted'));
+            });
+          }}
+        >
+          {config && (
+            <ModelSettings
+              computerId={computerId}
+              sessionId={id}
+              config={config}
+              setConfig={setConfig}
+              disabled={busy || running || !!state.pending || (!id && sent !== '')}
+              value={options}
+              onChange={setOptions}
+            />
+          )}
+        </Composer>
+      </div>
+  );
+
   return (
     <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
       {!hero && (
@@ -1095,7 +1158,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
         </header>
       )}
       <div ref={scroll.frame} className="@container relative flex min-h-0 flex-1 flex-col">
-        <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll min-h-0 flex-1 overflow-y-auto">
+        <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll absolute inset-0 overflow-y-auto">
           <section className="session-content mx-auto flex min-h-full min-w-0 flex-col gap-5 py-5">
             {notice}
             {!hero && state.earlier !== null && (
@@ -1199,67 +1262,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
             }}
           />
         )}
-        {/* One composer in both places, so what is typed survives the move from the centre to the foot. */}
-        <div ref={scroll.composer} className={cn('flex flex-col gap-1', hero ? 'my-auto pb-[10vh]' : 'session-composer sticky bottom-0 z-20 mt-auto pt-2 pb-4')}>
-          {hero && (
-            <section className="flex flex-col items-center gap-2 pb-2 text-center">
-              <Server className="size-8 text-muted-foreground" aria-hidden />
-              <h2 className="text-2xl font-semibold tracking-tight">{t('newTitle')}</h2>
-              <p className="text-sm text-muted-foreground">{t('newHint', { name })}</p>
-          </section>
-        )}
-        {!id && config && (
-          <StartSettings config={config} disabled={sent !== ''} value={options} workspace={workspace} sessions={sessions} onChange={(next) => {
-            // Another folder or preset is another session: files sent to the old one are sent again.
-            if (next.cwd !== options.cwd || next.teamId !== options.teamId || next.agentPreset !== options.agentPreset) files.retarget();
-            setOptions(next);
-          }} />
-        )}
-        {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
-        <TodoPanel todos={state.todos} />
-        {id && <GoalDock computerId={computerId} sessionId={id} goal={state.goal} activation={state.goalActivation} client={relay} />}
-        <Composer
-          key={sessionKey}
-          busy={busy || !!state.pending || (!id && sent !== '')}
-          rows={hero ? 3 : 2}
-          draftKey={sessionKey}
-          placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
-          files={files}
-          stop={running ? { run: () => void act(() => relay.cancel(computerId, id)), disabled: busy } : undefined}
-          tools={config && (
-            <PermissionSettings
-              computerId={computerId}
-              sessionId={id}
-              config={config}
-              setConfig={setConfig}
-              disabled={busy || running || !!state.pending || (!id && sent !== '')}
-              value={options.permission}
-              onChange={(preset) => setOptions({ ...options, permission: preset })}
-            />
-          )}
-          send={(message, mode) => {
-            scroll.tail(true);
-            if (!id) return start(message);
-            return act(async () => {
-              if (files.files.length) await files.send(id, message, mode);
-              else await relay.prompt(computerId, id, message, undefined, mode);
-              if (running && mode === 'queue') toast.success(t('queueAccepted'));
-            });
-          }}
-        >
-          {config && (
-            <ModelSettings
-              computerId={computerId}
-              sessionId={id}
-              config={config}
-              setConfig={setConfig}
-              disabled={busy || running || !!state.pending || (!id && sent !== '')}
-              value={options}
-              onChange={setOptions}
-            />
-          )}
-        </Composer>
-      </div>
+{hero && composerNode}
           </section>
         </div>
         {!hero && !scroll.following && (
@@ -1269,6 +1272,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
         )}
         {!hero && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
       </div>
+      {!hero && composerNode}
     </div>
   );
 }
