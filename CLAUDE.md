@@ -262,9 +262,10 @@ the management console, run `pnpm dev` and open `http://localhost:3800`:
 the edition's outermost Go server runs with `DEV_VITE=1` and takes the
 console's index, its modules and the public pages from the web Vite on :3810
 and `/manage` from the management Vite on :3811, so the API, the session and
-`APP_URL` are one origin as in production (ADR 0041). With `SERVICE_ROLE=manage`,
-the same command selects the outermost management app instead of always using
-the shared one; that app serves at the root its edition declares. Go sources, SQL
+`APP_URL` are one origin as in production (ADR 0041). Every role selects the
+outermost management app. The script supplies its local base as `/manage/` except
+for `SERVICE_ROLE=manage`, where it is `/`; the edition decides whether combined
+development mounts its own console. Go sources, SQL
 migrations and embedded JSON files restart the server; the Vite servers update
 the page themselves. Without `DEV_VITE` the server embeds the web app its
 build last copied in (`server/scripts/embed.mjs`), so `pnpm build` before

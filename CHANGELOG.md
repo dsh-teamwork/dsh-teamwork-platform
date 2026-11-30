@@ -5,9 +5,9 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
-## 2026-11-29 — The dev command selects the management app by service role
+## 2026-11-29 — The dev command composes the edition management console
 
-- **What:** `pnpm dev` keeps the shared `/manage` app for the combined role. With `SERVICE_ROLE=manage`, it selects the outermost management app through the workspace dependency graph, so an edition's management console and Go role agree.
+- **What:** `pnpm dev` selects the outermost management app through the workspace dependency graph in every role and supplies its local base: `/manage/` for combined/user development and `/` for `SERVICE_ROLE=manage`. An edition's management frontend, Go role and mount path can therefore agree.
 - **Why:** A closed operator frontend previously ran the shared console even when the server was started in management mode.
 - **Breaking:** None.
 - **Upgrade:** Nothing; restart the development command.
