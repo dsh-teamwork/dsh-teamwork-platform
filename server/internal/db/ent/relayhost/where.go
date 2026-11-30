@@ -99,6 +99,11 @@ func LastSeenAt(v time.Time) predicate.RelayHost {
 	return predicate.RelayHost(sql.FieldEQ(FieldLastSeenAt, v))
 }
 
+// PresenceExpiresAt applies equality check predicate on the "presence_expires_at" field. It's identical to PresenceExpiresAtEQ.
+func PresenceExpiresAt(v time.Time) predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldEQ(FieldPresenceExpiresAt, v))
+}
+
 // GrantID applies equality check predicate on the "grant_id" field. It's identical to GrantIDEQ.
 func GrantID(v string) predicate.RelayHost {
 	return predicate.RelayHost(sql.FieldEQ(FieldGrantID, v))
@@ -547,6 +552,56 @@ func LastSeenAtLT(v time.Time) predicate.RelayHost {
 // LastSeenAtLTE applies the LTE predicate on the "last_seen_at" field.
 func LastSeenAtLTE(v time.Time) predicate.RelayHost {
 	return predicate.RelayHost(sql.FieldLTE(FieldLastSeenAt, v))
+}
+
+// PresenceExpiresAtEQ applies the EQ predicate on the "presence_expires_at" field.
+func PresenceExpiresAtEQ(v time.Time) predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldEQ(FieldPresenceExpiresAt, v))
+}
+
+// PresenceExpiresAtNEQ applies the NEQ predicate on the "presence_expires_at" field.
+func PresenceExpiresAtNEQ(v time.Time) predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldNEQ(FieldPresenceExpiresAt, v))
+}
+
+// PresenceExpiresAtIn applies the In predicate on the "presence_expires_at" field.
+func PresenceExpiresAtIn(vs ...time.Time) predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldIn(FieldPresenceExpiresAt, vs...))
+}
+
+// PresenceExpiresAtNotIn applies the NotIn predicate on the "presence_expires_at" field.
+func PresenceExpiresAtNotIn(vs ...time.Time) predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldNotIn(FieldPresenceExpiresAt, vs...))
+}
+
+// PresenceExpiresAtGT applies the GT predicate on the "presence_expires_at" field.
+func PresenceExpiresAtGT(v time.Time) predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldGT(FieldPresenceExpiresAt, v))
+}
+
+// PresenceExpiresAtGTE applies the GTE predicate on the "presence_expires_at" field.
+func PresenceExpiresAtGTE(v time.Time) predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldGTE(FieldPresenceExpiresAt, v))
+}
+
+// PresenceExpiresAtLT applies the LT predicate on the "presence_expires_at" field.
+func PresenceExpiresAtLT(v time.Time) predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldLT(FieldPresenceExpiresAt, v))
+}
+
+// PresenceExpiresAtLTE applies the LTE predicate on the "presence_expires_at" field.
+func PresenceExpiresAtLTE(v time.Time) predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldLTE(FieldPresenceExpiresAt, v))
+}
+
+// PresenceExpiresAtIsNil applies the IsNil predicate on the "presence_expires_at" field.
+func PresenceExpiresAtIsNil() predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldIsNull(FieldPresenceExpiresAt))
+}
+
+// PresenceExpiresAtNotNil applies the NotNil predicate on the "presence_expires_at" field.
+func PresenceExpiresAtNotNil() predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldNotNull(FieldPresenceExpiresAt))
 }
 
 // GrantIDEQ applies the EQ predicate on the "grant_id" field.

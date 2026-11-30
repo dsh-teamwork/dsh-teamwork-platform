@@ -101,6 +101,45 @@ func TestGatewayForwardsOnlyThePublishedEfforts(t *testing.T) {
 	})
 }
 
+// A model's output capability limits explicit requests without becoming their default.
+func TestGatewayOutputCapabilityIsNotARequestDefault(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{allowPrivate: true})
+		u := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { answerJSON(w, `{"choices":[]}`) })
+		admin := e.admin("a@x.io")
+		teamID := newTeam(t, admin, "Team")
+		must(t, admin.post("/api/teams/"+teamID+"/providers", map[string]string{"name": "stub", "baseUrl": u.URL, "apiKey": "sk-team"}), 201)
+		modelID := must(t, admin.post("/api/teams/"+teamID+"/configs", map[string]any{
+			"kind": "model", "name": "Kimi", "data": map[string]any{
+				"provider": "stub", "model": "kimi-k3.1-pro", "contextWindow": 1048576, "maxTokens": 1048576,
+			},
+		}), 201)["id"].(string)
+		price(t, admin, teamID, modelID)
+		p := e.pluginFor(admin)
+		ask := func(maxTokens any) response {
+			body := map[string]any{"model": modelID, "messages": []any{map[string]string{"role": "user", "content": "hi"}}}
+			if maxTokens != nil {
+				body["max_tokens"] = maxTokens
+			}
+			return p.post("/api/llm/chat/completions", body)
+		}
+
+		must(t, ask(nil), 200)
+		if u.hits() != 1 || strings.Contains(string(u.bodies[0]), `"max_tokens"`) || strings.Contains(string(u.bodies[0]), `"max_completion_tokens"`) {
+			t.Fatalf("the model capability became a request default: %s", u.bodies[0])
+		}
+		must(t, ask(65536), 200)
+		if u.hits() != 2 || !strings.Contains(string(u.bodies[1]), `"max_tokens":65536`) {
+			t.Fatalf("an explicit output cap was not forwarded: %s", u.bodies[1])
+		}
+		before := u.hits()
+		refused(t, "an output above the model's capability", ask(1048577), 400, "max_tokens_exceeds_context")
+		if u.hits() != before {
+			t.Fatal("a refused output cap reached the provider")
+		}
+	})
+}
+
 // An upstream failure is answered with a code, never with its body.
 func TestGatewayUpstreamFailures(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {

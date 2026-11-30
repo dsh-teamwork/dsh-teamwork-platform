@@ -74,6 +74,10 @@ type Tx struct {
 	RateWindow *RateWindowClient
 	// RelayHost is the client for interacting with the RelayHost builders.
 	RelayHost *RelayHostClient
+	// RelayHostCollection is the client for interacting with the RelayHostCollection builders.
+	RelayHostCollection *RelayHostCollectionClient
+	// RelayHostDay is the client for interacting with the RelayHostDay builders.
+	RelayHostDay *RelayHostDayClient
 	// RelayPairing is the client for interacting with the RelayPairing builders.
 	RelayPairing *RelayPairingClient
 	// RelayPairingOffer is the client for interacting with the RelayPairingOffer builders.
@@ -253,6 +257,8 @@ func (tx *Tx) init() {
 	tx.PluginPackage = NewPluginPackageClient(tx.config)
 	tx.RateWindow = NewRateWindowClient(tx.config)
 	tx.RelayHost = NewRelayHostClient(tx.config)
+	tx.RelayHostCollection = NewRelayHostCollectionClient(tx.config)
+	tx.RelayHostDay = NewRelayHostDayClient(tx.config)
 	tx.RelayPairing = NewRelayPairingClient(tx.config)
 	tx.RelayPairingOffer = NewRelayPairingOfferClient(tx.config)
 	tx.ResourceSubmission = NewResourceSubmissionClient(tx.config)

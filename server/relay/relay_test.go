@@ -67,6 +67,9 @@ func eachWith(t *testing.T, push bool, f func(t *testing.T, w *world)) {
 				}
 			}
 			w.r = newRelay(h, 200*time.Millisecond)
+			if err := w.r.startHostActivity(); err != nil {
+				return nil, err
+			}
 			if err := h.SubscribeTeams(w.r.accountDeleted); err != nil {
 				return nil, err
 			}

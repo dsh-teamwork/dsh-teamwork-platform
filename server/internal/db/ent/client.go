@@ -45,6 +45,8 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/ratewindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostcollection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostday"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
@@ -123,6 +125,10 @@ type Client struct {
 	RateWindow *RateWindowClient
 	// RelayHost is the client for interacting with the RelayHost builders.
 	RelayHost *RelayHostClient
+	// RelayHostCollection is the client for interacting with the RelayHostCollection builders.
+	RelayHostCollection *RelayHostCollectionClient
+	// RelayHostDay is the client for interacting with the RelayHostDay builders.
+	RelayHostDay *RelayHostDayClient
 	// RelayPairing is the client for interacting with the RelayPairing builders.
 	RelayPairing *RelayPairingClient
 	// RelayPairingOffer is the client for interacting with the RelayPairingOffer builders.
@@ -182,6 +188,8 @@ func (c *Client) init() {
 	c.PluginPackage = NewPluginPackageClient(c.config)
 	c.RateWindow = NewRateWindowClient(c.config)
 	c.RelayHost = NewRelayHostClient(c.config)
+	c.RelayHostCollection = NewRelayHostCollectionClient(c.config)
+	c.RelayHostDay = NewRelayHostDayClient(c.config)
 	c.RelayPairing = NewRelayPairingClient(c.config)
 	c.RelayPairingOffer = NewRelayPairingOfferClient(c.config)
 	c.ResourceSubmission = NewResourceSubmissionClient(c.config)
@@ -313,6 +321,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		PluginPackage:        NewPluginPackageClient(cfg),
 		RateWindow:           NewRateWindowClient(cfg),
 		RelayHost:            NewRelayHostClient(cfg),
+		RelayHostCollection:  NewRelayHostCollectionClient(cfg),
+		RelayHostDay:         NewRelayHostDayClient(cfg),
 		RelayPairing:         NewRelayPairingClient(cfg),
 		RelayPairingOffer:    NewRelayPairingOfferClient(cfg),
 		ResourceSubmission:   NewResourceSubmissionClient(cfg),
@@ -371,6 +381,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		PluginPackage:        NewPluginPackageClient(cfg),
 		RateWindow:           NewRateWindowClient(cfg),
 		RelayHost:            NewRelayHostClient(cfg),
+		RelayHostCollection:  NewRelayHostCollectionClient(cfg),
+		RelayHostDay:         NewRelayHostDayClient(cfg),
 		RelayPairing:         NewRelayPairingClient(cfg),
 		RelayPairingOffer:    NewRelayPairingOfferClient(cfg),
 		ResourceSubmission:   NewResourceSubmissionClient(cfg),
@@ -416,9 +428,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
 		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
 		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
-		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayPairing,
-		c.RelayPairingOffer, c.ResourceSubmission, c.Team, c.TeamConfig,
-		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
+		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
+		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
+		c.Team, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
+		c.VerificationCode,
 	} {
 		n.Use(hooks...)
 	}
@@ -435,9 +448,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
 		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
 		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
-		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayPairing,
-		c.RelayPairingOffer, c.ResourceSubmission, c.Team, c.TeamConfig,
-		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
+		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
+		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
+		c.Team, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
+		c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -506,6 +520,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.RateWindow.mutate(ctx, m)
 	case *RelayHostMutation:
 		return c.RelayHost.mutate(ctx, m)
+	case *RelayHostCollectionMutation:
+		return c.RelayHostCollection.mutate(ctx, m)
+	case *RelayHostDayMutation:
+		return c.RelayHostDay.mutate(ctx, m)
 	case *RelayPairingMutation:
 		return c.RelayPairing.mutate(ctx, m)
 	case *RelayPairingOfferMutation:
@@ -4615,6 +4633,272 @@ func (c *RelayHostClient) mutate(ctx context.Context, m *RelayHostMutation) (Val
 	}
 }
 
+// RelayHostCollectionClient is a client for the RelayHostCollection schema.
+type RelayHostCollectionClient struct {
+	config
+}
+
+// NewRelayHostCollectionClient returns a client for the RelayHostCollection from the given config.
+func NewRelayHostCollectionClient(c config) *RelayHostCollectionClient {
+	return &RelayHostCollectionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `relayhostcollection.Hooks(f(g(h())))`.
+func (c *RelayHostCollectionClient) Use(hooks ...Hook) {
+	c.hooks.RelayHostCollection = append(c.hooks.RelayHostCollection, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `relayhostcollection.Intercept(f(g(h())))`.
+func (c *RelayHostCollectionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RelayHostCollection = append(c.inters.RelayHostCollection, interceptors...)
+}
+
+// Create returns a builder for creating a RelayHostCollection entity.
+func (c *RelayHostCollectionClient) Create() *RelayHostCollectionCreate {
+	mutation := newRelayHostCollectionMutation(c.config, OpCreate)
+	return &RelayHostCollectionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RelayHostCollection entities.
+func (c *RelayHostCollectionClient) CreateBulk(builders ...*RelayHostCollectionCreate) *RelayHostCollectionCreateBulk {
+	return &RelayHostCollectionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RelayHostCollectionClient) MapCreateBulk(slice any, setFunc func(*RelayHostCollectionCreate, int)) *RelayHostCollectionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RelayHostCollectionCreateBulk{err: fmt.Errorf("calling to RelayHostCollectionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RelayHostCollectionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RelayHostCollectionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RelayHostCollection.
+func (c *RelayHostCollectionClient) Update() *RelayHostCollectionUpdate {
+	mutation := newRelayHostCollectionMutation(c.config, OpUpdate)
+	return &RelayHostCollectionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RelayHostCollectionClient) UpdateOne(_m *RelayHostCollection) *RelayHostCollectionUpdateOne {
+	mutation := newRelayHostCollectionMutation(c.config, OpUpdateOne, withRelayHostCollection(_m))
+	return &RelayHostCollectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RelayHostCollectionClient) UpdateOneID(id string) *RelayHostCollectionUpdateOne {
+	mutation := newRelayHostCollectionMutation(c.config, OpUpdateOne, withRelayHostCollectionID(id))
+	return &RelayHostCollectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RelayHostCollection.
+func (c *RelayHostCollectionClient) Delete() *RelayHostCollectionDelete {
+	mutation := newRelayHostCollectionMutation(c.config, OpDelete)
+	return &RelayHostCollectionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RelayHostCollectionClient) DeleteOne(_m *RelayHostCollection) *RelayHostCollectionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RelayHostCollectionClient) DeleteOneID(id string) *RelayHostCollectionDeleteOne {
+	builder := c.Delete().Where(relayhostcollection.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RelayHostCollectionDeleteOne{builder}
+}
+
+// Query returns a query builder for RelayHostCollection.
+func (c *RelayHostCollectionClient) Query() *RelayHostCollectionQuery {
+	return &RelayHostCollectionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRelayHostCollection},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RelayHostCollection entity by its id.
+func (c *RelayHostCollectionClient) Get(ctx context.Context, id string) (*RelayHostCollection, error) {
+	return c.Query().Where(relayhostcollection.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RelayHostCollectionClient) GetX(ctx context.Context, id string) *RelayHostCollection {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RelayHostCollectionClient) Hooks() []Hook {
+	return c.hooks.RelayHostCollection
+}
+
+// Interceptors returns the client interceptors.
+func (c *RelayHostCollectionClient) Interceptors() []Interceptor {
+	return c.inters.RelayHostCollection
+}
+
+func (c *RelayHostCollectionClient) mutate(ctx context.Context, m *RelayHostCollectionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RelayHostCollectionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RelayHostCollectionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RelayHostCollectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RelayHostCollectionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RelayHostCollection mutation op: %q", m.Op())
+	}
+}
+
+// RelayHostDayClient is a client for the RelayHostDay schema.
+type RelayHostDayClient struct {
+	config
+}
+
+// NewRelayHostDayClient returns a client for the RelayHostDay from the given config.
+func NewRelayHostDayClient(c config) *RelayHostDayClient {
+	return &RelayHostDayClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `relayhostday.Hooks(f(g(h())))`.
+func (c *RelayHostDayClient) Use(hooks ...Hook) {
+	c.hooks.RelayHostDay = append(c.hooks.RelayHostDay, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `relayhostday.Intercept(f(g(h())))`.
+func (c *RelayHostDayClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RelayHostDay = append(c.inters.RelayHostDay, interceptors...)
+}
+
+// Create returns a builder for creating a RelayHostDay entity.
+func (c *RelayHostDayClient) Create() *RelayHostDayCreate {
+	mutation := newRelayHostDayMutation(c.config, OpCreate)
+	return &RelayHostDayCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RelayHostDay entities.
+func (c *RelayHostDayClient) CreateBulk(builders ...*RelayHostDayCreate) *RelayHostDayCreateBulk {
+	return &RelayHostDayCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RelayHostDayClient) MapCreateBulk(slice any, setFunc func(*RelayHostDayCreate, int)) *RelayHostDayCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RelayHostDayCreateBulk{err: fmt.Errorf("calling to RelayHostDayClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RelayHostDayCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RelayHostDayCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RelayHostDay.
+func (c *RelayHostDayClient) Update() *RelayHostDayUpdate {
+	mutation := newRelayHostDayMutation(c.config, OpUpdate)
+	return &RelayHostDayUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RelayHostDayClient) UpdateOne(_m *RelayHostDay) *RelayHostDayUpdateOne {
+	mutation := newRelayHostDayMutation(c.config, OpUpdateOne, withRelayHostDay(_m))
+	return &RelayHostDayUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RelayHostDayClient) UpdateOneID(id string) *RelayHostDayUpdateOne {
+	mutation := newRelayHostDayMutation(c.config, OpUpdateOne, withRelayHostDayID(id))
+	return &RelayHostDayUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RelayHostDay.
+func (c *RelayHostDayClient) Delete() *RelayHostDayDelete {
+	mutation := newRelayHostDayMutation(c.config, OpDelete)
+	return &RelayHostDayDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RelayHostDayClient) DeleteOne(_m *RelayHostDay) *RelayHostDayDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RelayHostDayClient) DeleteOneID(id string) *RelayHostDayDeleteOne {
+	builder := c.Delete().Where(relayhostday.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RelayHostDayDeleteOne{builder}
+}
+
+// Query returns a query builder for RelayHostDay.
+func (c *RelayHostDayClient) Query() *RelayHostDayQuery {
+	return &RelayHostDayQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRelayHostDay},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RelayHostDay entity by its id.
+func (c *RelayHostDayClient) Get(ctx context.Context, id string) (*RelayHostDay, error) {
+	return c.Query().Where(relayhostday.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RelayHostDayClient) GetX(ctx context.Context, id string) *RelayHostDay {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RelayHostDayClient) Hooks() []Hook {
+	return c.hooks.RelayHostDay
+}
+
+// Interceptors returns the client interceptors.
+func (c *RelayHostDayClient) Interceptors() []Interceptor {
+	return c.inters.RelayHostDay
+}
+
+func (c *RelayHostDayClient) mutate(ctx context.Context, m *RelayHostDayMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RelayHostDayCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RelayHostDayUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RelayHostDayUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RelayHostDayDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RelayHostDay mutation op: %q", m.Op())
+	}
+}
+
 // RelayPairingClient is a client for the RelayPairing schema.
 type RelayPairingClient struct {
 	config
@@ -5981,8 +6265,9 @@ type (
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
-		RelayHost, RelayPairing, RelayPairingOffer, ResourceSubmission, Team,
-		TeamConfig, TeamProvider, UsageRequest, User, VerificationCode []ent.Hook
+		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
+		ResourceSubmission, Team, TeamConfig, TeamProvider, UsageRequest, User,
+		VerificationCode []ent.Hook
 	}
 	inters struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetExclusion,
@@ -5991,8 +6276,8 @@ type (
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
-		RelayHost, RelayPairing, RelayPairingOffer, ResourceSubmission, Team,
-		TeamConfig, TeamProvider, UsageRequest, User,
+		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
+		ResourceSubmission, Team, TeamConfig, TeamProvider, UsageRequest, User,
 		VerificationCode []ent.Interceptor
 	}
 )

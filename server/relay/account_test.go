@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostday"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 )
 
@@ -43,6 +44,9 @@ func TestDeletedAccountLeavesNoComputersOrPhones(t *testing.T) {
 		}
 		if n := w.r.db.RelayPairingOffer.Query().CountX(ctx); n != 0 {
 			t.Fatalf("%d pairing codes remain", n)
+		}
+		if n := w.r.db.RelayHostDay.Query().Where(relayhostday.HostIDIn(ada)).CountX(ctx); n != 0 {
+			t.Fatalf("%d daily activity rows remain for the deleted account", n)
 		}
 		if n := w.r.db.RelayPairing.Query().Where(relaypairing.HostID(bob)).CountX(ctx); n != 1 {
 			t.Fatalf("another member's pairing went too: %d", n)

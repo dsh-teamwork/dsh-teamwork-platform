@@ -139,6 +139,26 @@ func (_u *RelayHostUpdate) SetNillableLastSeenAt(v *time.Time) *RelayHostUpdate 
 	return _u
 }
 
+// SetPresenceExpiresAt sets the "presence_expires_at" field.
+func (_u *RelayHostUpdate) SetPresenceExpiresAt(v time.Time) *RelayHostUpdate {
+	_u.mutation.SetPresenceExpiresAt(v)
+	return _u
+}
+
+// SetNillablePresenceExpiresAt sets the "presence_expires_at" field if the given value is not nil.
+func (_u *RelayHostUpdate) SetNillablePresenceExpiresAt(v *time.Time) *RelayHostUpdate {
+	if v != nil {
+		_u.SetPresenceExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearPresenceExpiresAt clears the value of the "presence_expires_at" field.
+func (_u *RelayHostUpdate) ClearPresenceExpiresAt() *RelayHostUpdate {
+	_u.mutation.ClearPresenceExpiresAt()
+	return _u
+}
+
 // SetGrantID sets the "grant_id" field.
 func (_u *RelayHostUpdate) SetGrantID(v string) *RelayHostUpdate {
 	_u.mutation.SetGrantID(v)
@@ -276,6 +296,12 @@ func (_u *RelayHostUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.LastSeenAt(); ok {
 		_spec.SetField(relayhost.FieldLastSeenAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.PresenceExpiresAt(); ok {
+		_spec.SetField(relayhost.FieldPresenceExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.PresenceExpiresAtCleared() {
+		_spec.ClearField(relayhost.FieldPresenceExpiresAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.GrantID(); ok {
 		_spec.SetField(relayhost.FieldGrantID, field.TypeString, value)
 	}
@@ -411,6 +437,26 @@ func (_u *RelayHostUpdateOne) SetNillableLastSeenAt(v *time.Time) *RelayHostUpda
 	if v != nil {
 		_u.SetLastSeenAt(*v)
 	}
+	return _u
+}
+
+// SetPresenceExpiresAt sets the "presence_expires_at" field.
+func (_u *RelayHostUpdateOne) SetPresenceExpiresAt(v time.Time) *RelayHostUpdateOne {
+	_u.mutation.SetPresenceExpiresAt(v)
+	return _u
+}
+
+// SetNillablePresenceExpiresAt sets the "presence_expires_at" field if the given value is not nil.
+func (_u *RelayHostUpdateOne) SetNillablePresenceExpiresAt(v *time.Time) *RelayHostUpdateOne {
+	if v != nil {
+		_u.SetPresenceExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearPresenceExpiresAt clears the value of the "presence_expires_at" field.
+func (_u *RelayHostUpdateOne) ClearPresenceExpiresAt() *RelayHostUpdateOne {
+	_u.mutation.ClearPresenceExpiresAt()
 	return _u
 }
 
@@ -580,6 +626,12 @@ func (_u *RelayHostUpdateOne) sqlSave(ctx context.Context) (_node *RelayHost, er
 	}
 	if value, ok := _u.mutation.LastSeenAt(); ok {
 		_spec.SetField(relayhost.FieldLastSeenAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.PresenceExpiresAt(); ok {
+		_spec.SetField(relayhost.FieldPresenceExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.PresenceExpiresAtCleared() {
+		_spec.ClearField(relayhost.FieldPresenceExpiresAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.GrantID(); ok {
 		_spec.SetField(relayhost.FieldGrantID, field.TypeString, value)

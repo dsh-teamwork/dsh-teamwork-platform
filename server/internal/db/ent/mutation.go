@@ -43,6 +43,8 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/ratewindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostcollection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostday"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
@@ -93,6 +95,8 @@ const (
 	TypePluginPackage        = "PluginPackage"
 	TypeRateWindow           = "RateWindow"
 	TypeRelayHost            = "RelayHost"
+	TypeRelayHostCollection  = "RelayHostCollection"
+	TypeRelayHostDay         = "RelayHostDay"
 	TypeRelayPairing         = "RelayPairing"
 	TypeRelayPairingOffer    = "RelayPairingOffer"
 	TypeResourceSubmission   = "ResourceSubmission"
@@ -22572,22 +22576,23 @@ func (m *RateWindowMutation) ResetEdge(name string) error {
 // RelayHostMutation represents an operation that mutates the RelayHost nodes in the graph.
 type RelayHostMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *string
-	created_at     *time.Time
-	user_id        *string
-	client_id      *string
-	name           *string
-	dsh_version    *string
-	os             *relayhost.Os
-	plugin_version *string
-	last_seen_at   *time.Time
-	grant_id       *string
-	clearedFields  map[string]struct{}
-	done           bool
-	oldValue       func(context.Context) (*RelayHost, error)
-	predicates     []predicate.RelayHost
+	op                  Op
+	typ                 string
+	id                  *string
+	created_at          *time.Time
+	user_id             *string
+	client_id           *string
+	name                *string
+	dsh_version         *string
+	os                  *relayhost.Os
+	plugin_version      *string
+	last_seen_at        *time.Time
+	presence_expires_at *time.Time
+	grant_id            *string
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*RelayHost, error)
+	predicates          []predicate.RelayHost
 }
 
 var _ ent.Mutation = (*RelayHostMutation)(nil)
@@ -23008,6 +23013,55 @@ func (m *RelayHostMutation) ResetLastSeenAt() {
 	m.last_seen_at = nil
 }
 
+// SetPresenceExpiresAt sets the "presence_expires_at" field.
+func (m *RelayHostMutation) SetPresenceExpiresAt(t time.Time) {
+	m.presence_expires_at = &t
+}
+
+// PresenceExpiresAt returns the value of the "presence_expires_at" field in the mutation.
+func (m *RelayHostMutation) PresenceExpiresAt() (r time.Time, exists bool) {
+	v := m.presence_expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPresenceExpiresAt returns the old "presence_expires_at" field's value of the RelayHost entity.
+// If the RelayHost object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostMutation) OldPresenceExpiresAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPresenceExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPresenceExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPresenceExpiresAt: %w", err)
+	}
+	return oldValue.PresenceExpiresAt, nil
+}
+
+// ClearPresenceExpiresAt clears the value of the "presence_expires_at" field.
+func (m *RelayHostMutation) ClearPresenceExpiresAt() {
+	m.presence_expires_at = nil
+	m.clearedFields[relayhost.FieldPresenceExpiresAt] = struct{}{}
+}
+
+// PresenceExpiresAtCleared returns if the "presence_expires_at" field was cleared in this mutation.
+func (m *RelayHostMutation) PresenceExpiresAtCleared() bool {
+	_, ok := m.clearedFields[relayhost.FieldPresenceExpiresAt]
+	return ok
+}
+
+// ResetPresenceExpiresAt resets all changes to the "presence_expires_at" field.
+func (m *RelayHostMutation) ResetPresenceExpiresAt() {
+	m.presence_expires_at = nil
+	delete(m.clearedFields, relayhost.FieldPresenceExpiresAt)
+}
+
 // SetGrantID sets the "grant_id" field.
 func (m *RelayHostMutation) SetGrantID(s string) {
 	m.grant_id = &s
@@ -23091,7 +23145,7 @@ func (m *RelayHostMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RelayHostMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, relayhost.FieldCreatedAt)
 	}
@@ -23115,6 +23169,9 @@ func (m *RelayHostMutation) Fields() []string {
 	}
 	if m.last_seen_at != nil {
 		fields = append(fields, relayhost.FieldLastSeenAt)
+	}
+	if m.presence_expires_at != nil {
+		fields = append(fields, relayhost.FieldPresenceExpiresAt)
 	}
 	if m.grant_id != nil {
 		fields = append(fields, relayhost.FieldGrantID)
@@ -23143,6 +23200,8 @@ func (m *RelayHostMutation) Field(name string) (ent.Value, bool) {
 		return m.PluginVersion()
 	case relayhost.FieldLastSeenAt:
 		return m.LastSeenAt()
+	case relayhost.FieldPresenceExpiresAt:
+		return m.PresenceExpiresAt()
 	case relayhost.FieldGrantID:
 		return m.GrantID()
 	}
@@ -23170,6 +23229,8 @@ func (m *RelayHostMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldPluginVersion(ctx)
 	case relayhost.FieldLastSeenAt:
 		return m.OldLastSeenAt(ctx)
+	case relayhost.FieldPresenceExpiresAt:
+		return m.OldPresenceExpiresAt(ctx)
 	case relayhost.FieldGrantID:
 		return m.OldGrantID(ctx)
 	}
@@ -23237,6 +23298,13 @@ func (m *RelayHostMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetLastSeenAt(v)
 		return nil
+	case relayhost.FieldPresenceExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPresenceExpiresAt(v)
+		return nil
 	case relayhost.FieldGrantID:
 		v, ok := value.(string)
 		if !ok {
@@ -23280,6 +23348,9 @@ func (m *RelayHostMutation) ClearedFields() []string {
 	if m.FieldCleared(relayhost.FieldPluginVersion) {
 		fields = append(fields, relayhost.FieldPluginVersion)
 	}
+	if m.FieldCleared(relayhost.FieldPresenceExpiresAt) {
+		fields = append(fields, relayhost.FieldPresenceExpiresAt)
+	}
 	if m.FieldCleared(relayhost.FieldGrantID) {
 		fields = append(fields, relayhost.FieldGrantID)
 	}
@@ -23302,6 +23373,9 @@ func (m *RelayHostMutation) ClearField(name string) error {
 		return nil
 	case relayhost.FieldPluginVersion:
 		m.ClearPluginVersion()
+		return nil
+	case relayhost.FieldPresenceExpiresAt:
+		m.ClearPresenceExpiresAt()
 		return nil
 	case relayhost.FieldGrantID:
 		m.ClearGrantID()
@@ -23337,6 +23411,9 @@ func (m *RelayHostMutation) ResetField(name string) error {
 		return nil
 	case relayhost.FieldLastSeenAt:
 		m.ResetLastSeenAt()
+		return nil
+	case relayhost.FieldPresenceExpiresAt:
+		m.ResetPresenceExpiresAt()
 		return nil
 	case relayhost.FieldGrantID:
 		m.ResetGrantID()
@@ -23391,6 +23468,1089 @@ func (m *RelayHostMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *RelayHostMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown RelayHost edge %s", name)
+}
+
+// RelayHostCollectionMutation represents an operation that mutates the RelayHostCollection nodes in the graph.
+type RelayHostCollectionMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*RelayHostCollection, error)
+	predicates    []predicate.RelayHostCollection
+}
+
+var _ ent.Mutation = (*RelayHostCollectionMutation)(nil)
+
+// relayhostcollectionOption allows management of the mutation configuration using functional options.
+type relayhostcollectionOption func(*RelayHostCollectionMutation)
+
+// newRelayHostCollectionMutation creates new mutation for the RelayHostCollection entity.
+func newRelayHostCollectionMutation(c config, op Op, opts ...relayhostcollectionOption) *RelayHostCollectionMutation {
+	m := &RelayHostCollectionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeRelayHostCollection,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withRelayHostCollectionID sets the ID field of the mutation.
+func withRelayHostCollectionID(id string) relayhostcollectionOption {
+	return func(m *RelayHostCollectionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *RelayHostCollection
+		)
+		m.oldValue = func(ctx context.Context) (*RelayHostCollection, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().RelayHostCollection.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withRelayHostCollection sets the old RelayHostCollection of the mutation.
+func withRelayHostCollection(node *RelayHostCollection) relayhostcollectionOption {
+	return func(m *RelayHostCollectionMutation) {
+		m.oldValue = func(context.Context) (*RelayHostCollection, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m RelayHostCollectionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m RelayHostCollectionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of RelayHostCollection entities.
+func (m *RelayHostCollectionMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *RelayHostCollectionMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *RelayHostCollectionMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().RelayHostCollection.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *RelayHostCollectionMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *RelayHostCollectionMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the RelayHostCollection entity.
+// If the RelayHostCollection object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostCollectionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *RelayHostCollectionMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// Where appends a list predicates to the RelayHostCollectionMutation builder.
+func (m *RelayHostCollectionMutation) Where(ps ...predicate.RelayHostCollection) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the RelayHostCollectionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *RelayHostCollectionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.RelayHostCollection, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *RelayHostCollectionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *RelayHostCollectionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (RelayHostCollection).
+func (m *RelayHostCollectionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *RelayHostCollectionMutation) Fields() []string {
+	fields := make([]string, 0, 1)
+	if m.created_at != nil {
+		fields = append(fields, relayhostcollection.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *RelayHostCollectionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case relayhostcollection.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *RelayHostCollectionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case relayhostcollection.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown RelayHostCollection field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *RelayHostCollectionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case relayhostcollection.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown RelayHostCollection field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *RelayHostCollectionMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *RelayHostCollectionMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *RelayHostCollectionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown RelayHostCollection numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *RelayHostCollectionMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *RelayHostCollectionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *RelayHostCollectionMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown RelayHostCollection nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *RelayHostCollectionMutation) ResetField(name string) error {
+	switch name {
+	case relayhostcollection.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown RelayHostCollection field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *RelayHostCollectionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *RelayHostCollectionMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *RelayHostCollectionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *RelayHostCollectionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *RelayHostCollectionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *RelayHostCollectionMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *RelayHostCollectionMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown RelayHostCollection unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *RelayHostCollectionMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown RelayHostCollection edge %s", name)
+}
+
+// RelayHostDayMutation represents an operation that mutates the RelayHostDay nodes in the graph.
+type RelayHostDayMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *string
+	created_at     *time.Time
+	host_id        *string
+	day            *time.Time
+	first_seen_at  *time.Time
+	last_seen_at   *time.Time
+	dsh_version    *string
+	plugin_version *string
+	os             *relayhostday.Os
+	clearedFields  map[string]struct{}
+	done           bool
+	oldValue       func(context.Context) (*RelayHostDay, error)
+	predicates     []predicate.RelayHostDay
+}
+
+var _ ent.Mutation = (*RelayHostDayMutation)(nil)
+
+// relayhostdayOption allows management of the mutation configuration using functional options.
+type relayhostdayOption func(*RelayHostDayMutation)
+
+// newRelayHostDayMutation creates new mutation for the RelayHostDay entity.
+func newRelayHostDayMutation(c config, op Op, opts ...relayhostdayOption) *RelayHostDayMutation {
+	m := &RelayHostDayMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeRelayHostDay,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withRelayHostDayID sets the ID field of the mutation.
+func withRelayHostDayID(id string) relayhostdayOption {
+	return func(m *RelayHostDayMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *RelayHostDay
+		)
+		m.oldValue = func(ctx context.Context) (*RelayHostDay, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().RelayHostDay.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withRelayHostDay sets the old RelayHostDay of the mutation.
+func withRelayHostDay(node *RelayHostDay) relayhostdayOption {
+	return func(m *RelayHostDayMutation) {
+		m.oldValue = func(context.Context) (*RelayHostDay, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m RelayHostDayMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m RelayHostDayMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of RelayHostDay entities.
+func (m *RelayHostDayMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *RelayHostDayMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *RelayHostDayMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().RelayHostDay.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *RelayHostDayMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *RelayHostDayMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the RelayHostDay entity.
+// If the RelayHostDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostDayMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *RelayHostDayMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetHostID sets the "host_id" field.
+func (m *RelayHostDayMutation) SetHostID(s string) {
+	m.host_id = &s
+}
+
+// HostID returns the value of the "host_id" field in the mutation.
+func (m *RelayHostDayMutation) HostID() (r string, exists bool) {
+	v := m.host_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHostID returns the old "host_id" field's value of the RelayHostDay entity.
+// If the RelayHostDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostDayMutation) OldHostID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHostID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHostID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHostID: %w", err)
+	}
+	return oldValue.HostID, nil
+}
+
+// ResetHostID resets all changes to the "host_id" field.
+func (m *RelayHostDayMutation) ResetHostID() {
+	m.host_id = nil
+}
+
+// SetDay sets the "day" field.
+func (m *RelayHostDayMutation) SetDay(t time.Time) {
+	m.day = &t
+}
+
+// Day returns the value of the "day" field in the mutation.
+func (m *RelayHostDayMutation) Day() (r time.Time, exists bool) {
+	v := m.day
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDay returns the old "day" field's value of the RelayHostDay entity.
+// If the RelayHostDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostDayMutation) OldDay(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDay is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDay requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDay: %w", err)
+	}
+	return oldValue.Day, nil
+}
+
+// ResetDay resets all changes to the "day" field.
+func (m *RelayHostDayMutation) ResetDay() {
+	m.day = nil
+}
+
+// SetFirstSeenAt sets the "first_seen_at" field.
+func (m *RelayHostDayMutation) SetFirstSeenAt(t time.Time) {
+	m.first_seen_at = &t
+}
+
+// FirstSeenAt returns the value of the "first_seen_at" field in the mutation.
+func (m *RelayHostDayMutation) FirstSeenAt() (r time.Time, exists bool) {
+	v := m.first_seen_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirstSeenAt returns the old "first_seen_at" field's value of the RelayHostDay entity.
+// If the RelayHostDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostDayMutation) OldFirstSeenAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirstSeenAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirstSeenAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirstSeenAt: %w", err)
+	}
+	return oldValue.FirstSeenAt, nil
+}
+
+// ResetFirstSeenAt resets all changes to the "first_seen_at" field.
+func (m *RelayHostDayMutation) ResetFirstSeenAt() {
+	m.first_seen_at = nil
+}
+
+// SetLastSeenAt sets the "last_seen_at" field.
+func (m *RelayHostDayMutation) SetLastSeenAt(t time.Time) {
+	m.last_seen_at = &t
+}
+
+// LastSeenAt returns the value of the "last_seen_at" field in the mutation.
+func (m *RelayHostDayMutation) LastSeenAt() (r time.Time, exists bool) {
+	v := m.last_seen_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastSeenAt returns the old "last_seen_at" field's value of the RelayHostDay entity.
+// If the RelayHostDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostDayMutation) OldLastSeenAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastSeenAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastSeenAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastSeenAt: %w", err)
+	}
+	return oldValue.LastSeenAt, nil
+}
+
+// ResetLastSeenAt resets all changes to the "last_seen_at" field.
+func (m *RelayHostDayMutation) ResetLastSeenAt() {
+	m.last_seen_at = nil
+}
+
+// SetDshVersion sets the "dsh_version" field.
+func (m *RelayHostDayMutation) SetDshVersion(s string) {
+	m.dsh_version = &s
+}
+
+// DshVersion returns the value of the "dsh_version" field in the mutation.
+func (m *RelayHostDayMutation) DshVersion() (r string, exists bool) {
+	v := m.dsh_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDshVersion returns the old "dsh_version" field's value of the RelayHostDay entity.
+// If the RelayHostDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostDayMutation) OldDshVersion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDshVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDshVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDshVersion: %w", err)
+	}
+	return oldValue.DshVersion, nil
+}
+
+// ResetDshVersion resets all changes to the "dsh_version" field.
+func (m *RelayHostDayMutation) ResetDshVersion() {
+	m.dsh_version = nil
+}
+
+// SetPluginVersion sets the "plugin_version" field.
+func (m *RelayHostDayMutation) SetPluginVersion(s string) {
+	m.plugin_version = &s
+}
+
+// PluginVersion returns the value of the "plugin_version" field in the mutation.
+func (m *RelayHostDayMutation) PluginVersion() (r string, exists bool) {
+	v := m.plugin_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPluginVersion returns the old "plugin_version" field's value of the RelayHostDay entity.
+// If the RelayHostDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostDayMutation) OldPluginVersion(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPluginVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPluginVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPluginVersion: %w", err)
+	}
+	return oldValue.PluginVersion, nil
+}
+
+// ClearPluginVersion clears the value of the "plugin_version" field.
+func (m *RelayHostDayMutation) ClearPluginVersion() {
+	m.plugin_version = nil
+	m.clearedFields[relayhostday.FieldPluginVersion] = struct{}{}
+}
+
+// PluginVersionCleared returns if the "plugin_version" field was cleared in this mutation.
+func (m *RelayHostDayMutation) PluginVersionCleared() bool {
+	_, ok := m.clearedFields[relayhostday.FieldPluginVersion]
+	return ok
+}
+
+// ResetPluginVersion resets all changes to the "plugin_version" field.
+func (m *RelayHostDayMutation) ResetPluginVersion() {
+	m.plugin_version = nil
+	delete(m.clearedFields, relayhostday.FieldPluginVersion)
+}
+
+// SetOs sets the "os" field.
+func (m *RelayHostDayMutation) SetOs(r relayhostday.Os) {
+	m.os = &r
+}
+
+// Os returns the value of the "os" field in the mutation.
+func (m *RelayHostDayMutation) Os() (r relayhostday.Os, exists bool) {
+	v := m.os
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOs returns the old "os" field's value of the RelayHostDay entity.
+// If the RelayHostDay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostDayMutation) OldOs(ctx context.Context) (v *relayhostday.Os, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOs: %w", err)
+	}
+	return oldValue.Os, nil
+}
+
+// ClearOs clears the value of the "os" field.
+func (m *RelayHostDayMutation) ClearOs() {
+	m.os = nil
+	m.clearedFields[relayhostday.FieldOs] = struct{}{}
+}
+
+// OsCleared returns if the "os" field was cleared in this mutation.
+func (m *RelayHostDayMutation) OsCleared() bool {
+	_, ok := m.clearedFields[relayhostday.FieldOs]
+	return ok
+}
+
+// ResetOs resets all changes to the "os" field.
+func (m *RelayHostDayMutation) ResetOs() {
+	m.os = nil
+	delete(m.clearedFields, relayhostday.FieldOs)
+}
+
+// Where appends a list predicates to the RelayHostDayMutation builder.
+func (m *RelayHostDayMutation) Where(ps ...predicate.RelayHostDay) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the RelayHostDayMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *RelayHostDayMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.RelayHostDay, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *RelayHostDayMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *RelayHostDayMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (RelayHostDay).
+func (m *RelayHostDayMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *RelayHostDayMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.created_at != nil {
+		fields = append(fields, relayhostday.FieldCreatedAt)
+	}
+	if m.host_id != nil {
+		fields = append(fields, relayhostday.FieldHostID)
+	}
+	if m.day != nil {
+		fields = append(fields, relayhostday.FieldDay)
+	}
+	if m.first_seen_at != nil {
+		fields = append(fields, relayhostday.FieldFirstSeenAt)
+	}
+	if m.last_seen_at != nil {
+		fields = append(fields, relayhostday.FieldLastSeenAt)
+	}
+	if m.dsh_version != nil {
+		fields = append(fields, relayhostday.FieldDshVersion)
+	}
+	if m.plugin_version != nil {
+		fields = append(fields, relayhostday.FieldPluginVersion)
+	}
+	if m.os != nil {
+		fields = append(fields, relayhostday.FieldOs)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *RelayHostDayMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case relayhostday.FieldCreatedAt:
+		return m.CreatedAt()
+	case relayhostday.FieldHostID:
+		return m.HostID()
+	case relayhostday.FieldDay:
+		return m.Day()
+	case relayhostday.FieldFirstSeenAt:
+		return m.FirstSeenAt()
+	case relayhostday.FieldLastSeenAt:
+		return m.LastSeenAt()
+	case relayhostday.FieldDshVersion:
+		return m.DshVersion()
+	case relayhostday.FieldPluginVersion:
+		return m.PluginVersion()
+	case relayhostday.FieldOs:
+		return m.Os()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *RelayHostDayMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case relayhostday.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case relayhostday.FieldHostID:
+		return m.OldHostID(ctx)
+	case relayhostday.FieldDay:
+		return m.OldDay(ctx)
+	case relayhostday.FieldFirstSeenAt:
+		return m.OldFirstSeenAt(ctx)
+	case relayhostday.FieldLastSeenAt:
+		return m.OldLastSeenAt(ctx)
+	case relayhostday.FieldDshVersion:
+		return m.OldDshVersion(ctx)
+	case relayhostday.FieldPluginVersion:
+		return m.OldPluginVersion(ctx)
+	case relayhostday.FieldOs:
+		return m.OldOs(ctx)
+	}
+	return nil, fmt.Errorf("unknown RelayHostDay field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *RelayHostDayMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case relayhostday.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case relayhostday.FieldHostID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHostID(v)
+		return nil
+	case relayhostday.FieldDay:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDay(v)
+		return nil
+	case relayhostday.FieldFirstSeenAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirstSeenAt(v)
+		return nil
+	case relayhostday.FieldLastSeenAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastSeenAt(v)
+		return nil
+	case relayhostday.FieldDshVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDshVersion(v)
+		return nil
+	case relayhostday.FieldPluginVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPluginVersion(v)
+		return nil
+	case relayhostday.FieldOs:
+		v, ok := value.(relayhostday.Os)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown RelayHostDay field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *RelayHostDayMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *RelayHostDayMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *RelayHostDayMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown RelayHostDay numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *RelayHostDayMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(relayhostday.FieldPluginVersion) {
+		fields = append(fields, relayhostday.FieldPluginVersion)
+	}
+	if m.FieldCleared(relayhostday.FieldOs) {
+		fields = append(fields, relayhostday.FieldOs)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *RelayHostDayMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *RelayHostDayMutation) ClearField(name string) error {
+	switch name {
+	case relayhostday.FieldPluginVersion:
+		m.ClearPluginVersion()
+		return nil
+	case relayhostday.FieldOs:
+		m.ClearOs()
+		return nil
+	}
+	return fmt.Errorf("unknown RelayHostDay nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *RelayHostDayMutation) ResetField(name string) error {
+	switch name {
+	case relayhostday.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case relayhostday.FieldHostID:
+		m.ResetHostID()
+		return nil
+	case relayhostday.FieldDay:
+		m.ResetDay()
+		return nil
+	case relayhostday.FieldFirstSeenAt:
+		m.ResetFirstSeenAt()
+		return nil
+	case relayhostday.FieldLastSeenAt:
+		m.ResetLastSeenAt()
+		return nil
+	case relayhostday.FieldDshVersion:
+		m.ResetDshVersion()
+		return nil
+	case relayhostday.FieldPluginVersion:
+		m.ResetPluginVersion()
+		return nil
+	case relayhostday.FieldOs:
+		m.ResetOs()
+		return nil
+	}
+	return fmt.Errorf("unknown RelayHostDay field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *RelayHostDayMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *RelayHostDayMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *RelayHostDayMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *RelayHostDayMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *RelayHostDayMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *RelayHostDayMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *RelayHostDayMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown RelayHostDay unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *RelayHostDayMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown RelayHostDay edge %s", name)
 }
 
 // RelayPairingMutation represents an operation that mutates the RelayPairing nodes in the graph.

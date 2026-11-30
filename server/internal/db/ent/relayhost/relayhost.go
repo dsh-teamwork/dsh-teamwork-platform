@@ -30,6 +30,8 @@ const (
 	FieldPluginVersion = "plugin_version"
 	// FieldLastSeenAt holds the string denoting the last_seen_at field in the database.
 	FieldLastSeenAt = "last_seen_at"
+	// FieldPresenceExpiresAt holds the string denoting the presence_expires_at field in the database.
+	FieldPresenceExpiresAt = "presence_expires_at"
 	// FieldGrantID holds the string denoting the grant_id field in the database.
 	FieldGrantID = "grant_id"
 	// Table holds the table name of the relayhost in the database.
@@ -47,6 +49,7 @@ var Columns = []string{
 	FieldOs,
 	FieldPluginVersion,
 	FieldLastSeenAt,
+	FieldPresenceExpiresAt,
 	FieldGrantID,
 }
 
@@ -151,6 +154,11 @@ func ByPluginVersion(opts ...sql.OrderTermOption) OrderOption {
 // ByLastSeenAt orders the results by the last_seen_at field.
 func ByLastSeenAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastSeenAt, opts...).ToFunc()
+}
+
+// ByPresenceExpiresAt orders the results by the presence_expires_at field.
+func ByPresenceExpiresAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPresenceExpiresAt, opts...).ToFunc()
 }
 
 // ByGrantID orders the results by the grant_id field.

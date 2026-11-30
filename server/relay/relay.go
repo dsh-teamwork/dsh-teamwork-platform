@@ -46,6 +46,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostday"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 )
@@ -68,6 +69,9 @@ func Extension(pingEvery time.Duration) edition.Extension {
 				return nil, nil
 			}
 			r := newRelay(h, pingEvery)
+			if err := r.startHostActivity(); err != nil {
+				return nil, err
+			}
 			if err := h.SubscribeTeams(r.accountDeleted); err != nil {
 				return nil, err
 			}
@@ -92,11 +96,12 @@ type relay struct {
 
 	handlers sync.WaitGroup // one per open socket, until its handler returns
 
-	mu       sync.Mutex
-	hosts    map[string]*socket     // connected hosts, by host id
-	attached map[string]*attachment // pairings a phone socket is using, by pairing id
-	revoked  map[string]bool        // pairings revoked since this process started
-	attempts map[string]struct {
+	mu        sync.Mutex
+	prunedDay string                 // last UTC day host activity was pruned
+	hosts     map[string]*socket     // connected hosts, by host id
+	attached  map[string]*attachment // pairings a phone socket is using, by pairing id
+	revoked   map[string]bool        // pairings revoked since this process started
+	attempts  map[string]struct {
 		at    time.Time
 		count int
 	}
@@ -205,6 +210,8 @@ type socket struct {
 	ctx context.Context
 	// token is what the socket proved itself with, once its hello passed.
 	token atomic.Value // string
+	// hostID is set once a plugin hello has recorded its computer.
+	hostID atomic.Value // string
 	// cookie is a browser's upgrade request, kept to re-open its session at
 	// each ping, when that, not a token, admitted it.
 	cookie atomic.Value // *http.Request
@@ -366,6 +373,9 @@ func (r *relay) keepAlive(s *socket) {
 				s.c.Close(closeUnauthorized, "not a member")
 				return
 			}
+			if hostID, _ := s.hostID.Load().(string); hostID != "" {
+				r.refreshPresence(hostID)
+			}
 		}
 	}
 }
@@ -428,6 +438,7 @@ func (r *relay) acceptPlugin(w http.ResponseWriter, req *http.Request) {
 		s.c.Close(websocket.StatusInternalError, "internal")
 		return
 	}
+	s.hostID.Store(hostID)
 	r.mu.Lock()
 	stale := r.hosts[hostID]
 	r.hosts[hostID] = s
@@ -486,14 +497,23 @@ func (r *relay) recordHost(ctx context.Context, userID, grant string, h hello) (
 	now := time.Now().UTC()
 	for try := 0; ; try++ {
 		existing, err := r.db.RelayHost.Query().Where(relayhost.UserID(userID), relayhost.ClientID(h.clientID)).Only(ctx)
-		if err == nil {
-			return existing.ID, existing.Name, r.db.RelayHost.UpdateOne(existing).SetDshVersion(h.dshVersion).SetNillableOs(h.os).SetNillablePluginVersion(h.pluginVersion).SetLastSeenAt(now).SetNillableGrantID(nonEmpty(grant)).Exec(ctx)
-		}
-		if !ent.IsNotFound(err) {
+		if err != nil && !ent.IsNotFound(err) {
 			return "", "", err
 		}
-		created, err := r.db.RelayHost.Create().SetUserID(userID).SetClientID(h.clientID).SetName(h.name).
-			SetDshVersion(h.dshVersion).SetNillableOs(h.os).SetNillablePluginVersion(h.pluginVersion).SetLastSeenAt(now).SetNillableGrantID(nonEmpty(grant)).SetCreatedAt(now).Save(ctx)
+		hostID, name := "", ""
+		if err == nil {
+			hostID, name = existing.ID, existing.Name
+			err = r.db.RelayHost.UpdateOne(existing).SetDshVersion(h.dshVersion).SetNillableOs(h.os).SetNillablePluginVersion(h.pluginVersion).
+				SetLastSeenAt(now).SetPresenceExpiresAt(r.presenceExpiry(now)).SetNillableGrantID(nonEmpty(grant)).Exec(ctx)
+		} else {
+			var created *ent.RelayHost
+			created, err = r.db.RelayHost.Create().SetUserID(userID).SetClientID(h.clientID).SetName(h.name).
+				SetDshVersion(h.dshVersion).SetNillableOs(h.os).SetNillablePluginVersion(h.pluginVersion).SetLastSeenAt(now).
+				SetPresenceExpiresAt(r.presenceExpiry(now)).SetNillableGrantID(nonEmpty(grant)).SetCreatedAt(now).Save(ctx)
+			if err == nil {
+				hostID, name = created.ID, created.Name
+			}
+		}
 		// Two sockets of one computer racing: the loser reads the winner's row.
 		if ent.IsConstraintError(err) && try == 0 {
 			continue
@@ -501,7 +521,10 @@ func (r *relay) recordHost(ctx context.Context, userID, grant string, h hello) (
 		if err != nil {
 			return "", "", err
 		}
-		return created.ID, created.Name, nil
+		if err := r.recordHostDay(ctx, hostID, h, now); err != nil {
+			return "", "", err
+		}
+		return hostID, name, nil
 	}
 }
 
@@ -529,7 +552,8 @@ func (r *relay) hostLeft(userID, hostID string, s *socket) {
 	for _, o := range told {
 		o.phone.send(map[string]string{"t": "offline", "pairingId": o.pairingID})
 	}
-	if err := r.db.RelayHost.UpdateOneID(hostID).SetLastSeenAt(time.Now().UTC()).Exec(context.Background()); err != nil && !ent.IsNotFound(err) {
+	now := time.Now().UTC()
+	if err := r.db.RelayHost.UpdateOneID(hostID).SetLastSeenAt(now).SetPresenceExpiresAt(now).Exec(context.Background()); err != nil && !ent.IsNotFound(err) {
 		slog.Error("relay: could not record a host leaving", "error", err)
 	}
 	r.presence(userID, hostID)
@@ -1105,6 +1129,9 @@ func (r *relay) deleteHost(w http.ResponseWriter, req *http.Request) {
 		_, err = tx.PluginGrant.Delete().Where(plugingrant.ID(*h.GrantID), plugingrant.UserID(userID)).Exec(ctx)
 	}
 	if err == nil {
+		_, err = tx.RelayHostDay.Delete().Where(relayhostday.HostID(id)).Exec(ctx)
+	}
+	if err == nil {
 		err = tx.RelayHost.DeleteOneID(id).Exec(ctx)
 	}
 	if err == nil {
@@ -1224,6 +1251,9 @@ func (r *relay) accountDeleted(ctx context.Context, tx edition.SQLExecutor, chan
 		return err
 	}
 	if _, err := c.RelayPairingOffer.Delete().Where(relaypairingoffer.HostIDIn(hosts...)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := c.RelayHostDay.Delete().Where(relayhostday.HostIDIn(hosts...)).Exec(ctx); err != nil {
 		return err
 	}
 	_, err = c.RelayHost.Delete().Where(relayhost.UserID(change.UserID)).Exec(ctx)

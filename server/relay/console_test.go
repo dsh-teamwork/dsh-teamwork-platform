@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostday"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 )
@@ -180,7 +181,8 @@ func TestConsoleDeletesAComputer(t *testing.T) {
 		}
 		if w.r.db.RelayHost.Query().Where(relayhost.ID(pc)).ExistX(w.r.ctx) ||
 			w.r.db.RelayPairing.Query().Where(relaypairing.HostID(pc)).ExistX(w.r.ctx) ||
-			w.r.db.RelayPairingOffer.Query().Where(relaypairingoffer.HostID(pc)).ExistX(w.r.ctx) {
+			w.r.db.RelayPairingOffer.Query().Where(relaypairingoffer.HostID(pc)).ExistX(w.r.ctx) ||
+			w.r.db.RelayHostDay.Query().Where(relayhostday.HostID(pc)).ExistX(w.r.ctx) {
 			t.Fatal("rows of the deleted computer are left behind")
 		}
 		_, listed := w.console(w.adaID, "GET", "/relay/hosts", "", false)

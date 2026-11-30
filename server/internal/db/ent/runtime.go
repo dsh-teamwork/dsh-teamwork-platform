@@ -35,6 +35,8 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/ratewindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostcollection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostday"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
@@ -1624,7 +1626,7 @@ func init() {
 	// relayhost.PluginVersionValidator is a validator for the "plugin_version" field. It is called by the builders before save.
 	relayhost.PluginVersionValidator = relayhostDescPluginVersion.Validators[0].(func(string) error)
 	// relayhostDescGrantID is the schema descriptor for grant_id field.
-	relayhostDescGrantID := relayhostFields[7].Descriptor()
+	relayhostDescGrantID := relayhostFields[8].Descriptor()
 	// relayhost.GrantIDValidator is a validator for the "grant_id" field. It is called by the builders before save.
 	relayhost.GrantIDValidator = relayhostDescGrantID.Validators[0].(func(string) error)
 	// relayhostDescID is the schema descriptor for id field.
@@ -1634,6 +1636,90 @@ func init() {
 	// relayhost.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	relayhost.IDValidator = func() func(string) error {
 		validators := relayhostDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	relayhostcollectionMixin := schema.RelayHostCollection{}.Mixin()
+	relayhostcollectionMixinFields0 := relayhostcollectionMixin[0].Fields()
+	_ = relayhostcollectionMixinFields0
+	relayhostcollectionFields := schema.RelayHostCollection{}.Fields()
+	_ = relayhostcollectionFields
+	// relayhostcollectionDescCreatedAt is the schema descriptor for created_at field.
+	relayhostcollectionDescCreatedAt := relayhostcollectionMixinFields0[1].Descriptor()
+	// relayhostcollection.DefaultCreatedAt holds the default value on creation for the created_at field.
+	relayhostcollection.DefaultCreatedAt = relayhostcollectionDescCreatedAt.Default.(func() time.Time)
+	// relayhostcollectionDescID is the schema descriptor for id field.
+	relayhostcollectionDescID := relayhostcollectionMixinFields0[0].Descriptor()
+	// relayhostcollection.DefaultID holds the default value on creation for the id field.
+	relayhostcollection.DefaultID = relayhostcollectionDescID.Default.(func() string)
+	// relayhostcollection.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	relayhostcollection.IDValidator = func() func(string) error {
+		validators := relayhostcollectionDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	relayhostdayMixin := schema.RelayHostDay{}.Mixin()
+	relayhostdayMixinFields0 := relayhostdayMixin[0].Fields()
+	_ = relayhostdayMixinFields0
+	relayhostdayFields := schema.RelayHostDay{}.Fields()
+	_ = relayhostdayFields
+	// relayhostdayDescCreatedAt is the schema descriptor for created_at field.
+	relayhostdayDescCreatedAt := relayhostdayMixinFields0[1].Descriptor()
+	// relayhostday.DefaultCreatedAt holds the default value on creation for the created_at field.
+	relayhostday.DefaultCreatedAt = relayhostdayDescCreatedAt.Default.(func() time.Time)
+	// relayhostdayDescHostID is the schema descriptor for host_id field.
+	relayhostdayDescHostID := relayhostdayFields[0].Descriptor()
+	// relayhostday.HostIDValidator is a validator for the "host_id" field. It is called by the builders before save.
+	relayhostday.HostIDValidator = func() func(string) error {
+		validators := relayhostdayDescHostID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(host_id string) error {
+			for _, fn := range fns {
+				if err := fn(host_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// relayhostdayDescDshVersion is the schema descriptor for dsh_version field.
+	relayhostdayDescDshVersion := relayhostdayFields[4].Descriptor()
+	// relayhostday.DshVersionValidator is a validator for the "dsh_version" field. It is called by the builders before save.
+	relayhostday.DshVersionValidator = relayhostdayDescDshVersion.Validators[0].(func(string) error)
+	// relayhostdayDescPluginVersion is the schema descriptor for plugin_version field.
+	relayhostdayDescPluginVersion := relayhostdayFields[5].Descriptor()
+	// relayhostday.PluginVersionValidator is a validator for the "plugin_version" field. It is called by the builders before save.
+	relayhostday.PluginVersionValidator = relayhostdayDescPluginVersion.Validators[0].(func(string) error)
+	// relayhostdayDescID is the schema descriptor for id field.
+	relayhostdayDescID := relayhostdayMixinFields0[0].Descriptor()
+	// relayhostday.DefaultID holds the default value on creation for the id field.
+	relayhostday.DefaultID = relayhostdayDescID.Default.(func() string)
+	// relayhostday.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	relayhostday.IDValidator = func() func(string) error {
+		validators := relayhostdayDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

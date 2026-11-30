@@ -853,6 +853,7 @@ var (
 		{Name: "os", Type: field.TypeEnum, Nullable: true, Enums: []string{"macos", "windows", "linux"}},
 		{Name: "plugin_version", Type: field.TypeString, Nullable: true, Size: 160},
 		{Name: "last_seen_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "presence_expires_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "grant_id", Type: field.TypeString, Nullable: true, Size: 32},
 	}
 	// RelayHostsTable holds the schema information for the "relay_hosts" table.
@@ -865,6 +866,57 @@ var (
 				Name:    "relay_hosts_user_client",
 				Unique:  true,
 				Columns: []*schema.Column{RelayHostsColumns[2], RelayHostsColumns[3]},
+			},
+			{
+				Name:    "relay_hosts_presence",
+				Unique:  false,
+				Columns: []*schema.Column{RelayHostsColumns[9]},
+			},
+		},
+	}
+	// RelayHostCollectionsColumns holds the columns for the "relay_host_collections" table.
+	RelayHostCollectionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+	}
+	// RelayHostCollectionsTable holds the schema information for the "relay_host_collections" table.
+	RelayHostCollectionsTable = &schema.Table{
+		Name:       "relay_host_collections",
+		Columns:    RelayHostCollectionsColumns,
+		PrimaryKey: []*schema.Column{RelayHostCollectionsColumns[0]},
+	}
+	// RelayHostDaysColumns holds the columns for the "relay_host_days" table.
+	RelayHostDaysColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "host_id", Type: field.TypeString, Size: 32},
+		{Name: "day", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "first_seen_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "last_seen_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "dsh_version", Type: field.TypeString, Size: 160},
+		{Name: "plugin_version", Type: field.TypeString, Nullable: true, Size: 160},
+		{Name: "os", Type: field.TypeEnum, Nullable: true, Enums: []string{"macos", "windows", "linux"}},
+	}
+	// RelayHostDaysTable holds the schema information for the "relay_host_days" table.
+	RelayHostDaysTable = &schema.Table{
+		Name:       "relay_host_days",
+		Columns:    RelayHostDaysColumns,
+		PrimaryKey: []*schema.Column{RelayHostDaysColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "relay_host_days_day_host",
+				Unique:  true,
+				Columns: []*schema.Column{RelayHostDaysColumns[3], RelayHostDaysColumns[2]},
+			},
+			{
+				Name:    "relay_host_days_host",
+				Unique:  false,
+				Columns: []*schema.Column{RelayHostDaysColumns[2]},
+			},
+			{
+				Name:    "relay_host_days_day",
+				Unique:  false,
+				Columns: []*schema.Column{RelayHostDaysColumns[3]},
 			},
 		},
 	}
@@ -1173,6 +1225,8 @@ var (
 		PluginPackagesTable,
 		RateWindowsTable,
 		RelayHostsTable,
+		RelayHostCollectionsTable,
+		RelayHostDaysTable,
 		RelayPairingsTable,
 		RelayPairingOffersTable,
 		ResourceSubmissionsTable,
@@ -1309,6 +1363,14 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	RelayHostsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	RelayHostCollectionsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	RelayHostDaysTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

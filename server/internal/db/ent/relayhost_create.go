@@ -95,6 +95,20 @@ func (_c *RelayHostCreate) SetLastSeenAt(v time.Time) *RelayHostCreate {
 	return _c
 }
 
+// SetPresenceExpiresAt sets the "presence_expires_at" field.
+func (_c *RelayHostCreate) SetPresenceExpiresAt(v time.Time) *RelayHostCreate {
+	_c.mutation.SetPresenceExpiresAt(v)
+	return _c
+}
+
+// SetNillablePresenceExpiresAt sets the "presence_expires_at" field if the given value is not nil.
+func (_c *RelayHostCreate) SetNillablePresenceExpiresAt(v *time.Time) *RelayHostCreate {
+	if v != nil {
+		_c.SetPresenceExpiresAt(*v)
+	}
+	return _c
+}
+
 // SetGrantID sets the "grant_id" field.
 func (_c *RelayHostCreate) SetGrantID(v string) *RelayHostCreate {
 	_c.mutation.SetGrantID(v)
@@ -296,6 +310,10 @@ func (_c *RelayHostCreate) createSpec() (*RelayHost, *sqlgraph.CreateSpec) {
 		_spec.SetField(relayhost.FieldLastSeenAt, field.TypeTime, value)
 		_node.LastSeenAt = value
 	}
+	if value, ok := _c.mutation.PresenceExpiresAt(); ok {
+		_spec.SetField(relayhost.FieldPresenceExpiresAt, field.TypeTime, value)
+		_node.PresenceExpiresAt = &value
+	}
 	if value, ok := _c.mutation.GrantID(); ok {
 		_spec.SetField(relayhost.FieldGrantID, field.TypeString, value)
 		_node.GrantID = &value
@@ -445,6 +463,24 @@ func (u *RelayHostUpsert) SetLastSeenAt(v time.Time) *RelayHostUpsert {
 // UpdateLastSeenAt sets the "last_seen_at" field to the value that was provided on create.
 func (u *RelayHostUpsert) UpdateLastSeenAt() *RelayHostUpsert {
 	u.SetExcluded(relayhost.FieldLastSeenAt)
+	return u
+}
+
+// SetPresenceExpiresAt sets the "presence_expires_at" field.
+func (u *RelayHostUpsert) SetPresenceExpiresAt(v time.Time) *RelayHostUpsert {
+	u.Set(relayhost.FieldPresenceExpiresAt, v)
+	return u
+}
+
+// UpdatePresenceExpiresAt sets the "presence_expires_at" field to the value that was provided on create.
+func (u *RelayHostUpsert) UpdatePresenceExpiresAt() *RelayHostUpsert {
+	u.SetExcluded(relayhost.FieldPresenceExpiresAt)
+	return u
+}
+
+// ClearPresenceExpiresAt clears the value of the "presence_expires_at" field.
+func (u *RelayHostUpsert) ClearPresenceExpiresAt() *RelayHostUpsert {
+	u.SetNull(relayhost.FieldPresenceExpiresAt)
 	return u
 }
 
@@ -626,6 +662,27 @@ func (u *RelayHostUpsertOne) SetLastSeenAt(v time.Time) *RelayHostUpsertOne {
 func (u *RelayHostUpsertOne) UpdateLastSeenAt() *RelayHostUpsertOne {
 	return u.Update(func(s *RelayHostUpsert) {
 		s.UpdateLastSeenAt()
+	})
+}
+
+// SetPresenceExpiresAt sets the "presence_expires_at" field.
+func (u *RelayHostUpsertOne) SetPresenceExpiresAt(v time.Time) *RelayHostUpsertOne {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.SetPresenceExpiresAt(v)
+	})
+}
+
+// UpdatePresenceExpiresAt sets the "presence_expires_at" field to the value that was provided on create.
+func (u *RelayHostUpsertOne) UpdatePresenceExpiresAt() *RelayHostUpsertOne {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.UpdatePresenceExpiresAt()
+	})
+}
+
+// ClearPresenceExpiresAt clears the value of the "presence_expires_at" field.
+func (u *RelayHostUpsertOne) ClearPresenceExpiresAt() *RelayHostUpsertOne {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.ClearPresenceExpiresAt()
 	})
 }
 
@@ -977,6 +1034,27 @@ func (u *RelayHostUpsertBulk) SetLastSeenAt(v time.Time) *RelayHostUpsertBulk {
 func (u *RelayHostUpsertBulk) UpdateLastSeenAt() *RelayHostUpsertBulk {
 	return u.Update(func(s *RelayHostUpsert) {
 		s.UpdateLastSeenAt()
+	})
+}
+
+// SetPresenceExpiresAt sets the "presence_expires_at" field.
+func (u *RelayHostUpsertBulk) SetPresenceExpiresAt(v time.Time) *RelayHostUpsertBulk {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.SetPresenceExpiresAt(v)
+	})
+}
+
+// UpdatePresenceExpiresAt sets the "presence_expires_at" field to the value that was provided on create.
+func (u *RelayHostUpsertBulk) UpdatePresenceExpiresAt() *RelayHostUpsertBulk {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.UpdatePresenceExpiresAt()
+	})
+}
+
+// ClearPresenceExpiresAt clears the value of the "presence_expires_at" field.
+func (u *RelayHostUpsertBulk) ClearPresenceExpiresAt() *RelayHostUpsertBulk {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.ClearPresenceExpiresAt()
 	})
 }
 

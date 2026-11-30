@@ -37,7 +37,7 @@ func TestPluginSlice(t *testing.T) {
 		plain := p.post("/api/llm/chat/completions", map[string]any{"model": modelID, "messages": []any{map[string]string{"role": "user", "content": "hi"}}, "user": "drop", "base_url": "http://evil"})
 		answers = append(answers, plain.body)
 		must(t, plain, 200)
-		if !bytes.Contains(s.last, []byte(`"max_tokens":4096`)) || bytes.Contains(s.last, []byte("drop")) || bytes.Contains(s.last, []byte("evil")) || !bytes.Contains(s.last, []byte(`"model":"stub-model"`)) {
+		if bytes.Contains(s.last, []byte(`"max_tokens"`)) || bytes.Contains(s.last, []byte("drop")) || bytes.Contains(s.last, []byte("evil")) || !bytes.Contains(s.last, []byte(`"model":"stub-model"`)) {
 			t.Fatalf("upstream body: %s", s.last)
 		}
 

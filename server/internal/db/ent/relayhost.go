@@ -33,6 +33,8 @@ type RelayHost struct {
 	PluginVersion *string `json:"plugin_version,omitempty"`
 	// LastSeenAt holds the value of the "last_seen_at" field.
 	LastSeenAt time.Time `json:"last_seen_at,omitempty"`
+	// PresenceExpiresAt holds the value of the "presence_expires_at" field.
+	PresenceExpiresAt *time.Time `json:"presence_expires_at,omitempty"`
 	// GrantID holds the value of the "grant_id" field.
 	GrantID      *string `json:"grant_id,omitempty"`
 	selectValues sql.SelectValues
@@ -45,7 +47,7 @@ func (*RelayHost) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case relayhost.FieldID, relayhost.FieldUserID, relayhost.FieldClientID, relayhost.FieldName, relayhost.FieldDshVersion, relayhost.FieldOs, relayhost.FieldPluginVersion, relayhost.FieldGrantID:
 			values[i] = new(sql.NullString)
-		case relayhost.FieldCreatedAt, relayhost.FieldLastSeenAt:
+		case relayhost.FieldCreatedAt, relayhost.FieldLastSeenAt, relayhost.FieldPresenceExpiresAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -118,6 +120,13 @@ func (_m *RelayHost) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.LastSeenAt = value.Time
 			}
+		case relayhost.FieldPresenceExpiresAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field presence_expires_at", values[i])
+			} else if value.Valid {
+				_m.PresenceExpiresAt = new(time.Time)
+				*_m.PresenceExpiresAt = value.Time
+			}
 		case relayhost.FieldGrantID:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field grant_id", values[i])
@@ -188,6 +197,11 @@ func (_m *RelayHost) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("last_seen_at=")
 	builder.WriteString(_m.LastSeenAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.PresenceExpiresAt; v != nil {
+		builder.WriteString("presence_expires_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	if v := _m.GrantID; v != nil {
 		builder.WriteString("grant_id=")

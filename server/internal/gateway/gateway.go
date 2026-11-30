@@ -181,9 +181,6 @@ func (g *Gateway) Completions(w http.ResponseWriter, r *http.Request, who Caller
 			return tooMany
 		}
 	}
-	if t.maxTokens > 0 && !hasMax && !hasMaxC {
-		fields["max_tokens"], _ = json.Marshal(t.maxTokens)
-	}
 	// An effort is one the admin (or the hosted catalogue) published for this
 	// model; omitting it leaves the provider's default.
 	if raw, ok := fields["reasoning_effort"]; ok {

@@ -41,8 +41,8 @@ func TestBudgetGatewayConcurrentReservationsAndPolicyEdits(t *testing.T) {
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 				return nil, err
 			}
-			if r.URL.Host != "api.deepseek.com" || body["max_tokens"] != float64(20) || body["max_completion_tokens"] != nil {
-				return nil, fmt.Errorf("unbounded or wrong upstream: %s %+v", r.URL, body)
+			if r.URL.Host != "api.deepseek.com" || body["max_tokens"] != nil || body["max_completion_tokens"] != nil {
+				return nil, fmt.Errorf("an unrequested output cap reached upstream: %s %+v", r.URL, body)
 			}
 			hits.Add(1)
 			select {

@@ -369,6 +369,30 @@ func (f RelayHostFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RelayHostMutation", m)
 }
 
+// The RelayHostCollectionFunc type is an adapter to allow the use of ordinary
+// function as RelayHostCollection mutator.
+type RelayHostCollectionFunc func(context.Context, *ent.RelayHostCollectionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RelayHostCollectionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RelayHostCollectionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RelayHostCollectionMutation", m)
+}
+
+// The RelayHostDayFunc type is an adapter to allow the use of ordinary
+// function as RelayHostDay mutator.
+type RelayHostDayFunc func(context.Context, *ent.RelayHostDayMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RelayHostDayFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RelayHostDayMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RelayHostDayMutation", m)
+}
+
 // The RelayPairingFunc type is an adapter to allow the use of ordinary
 // function as RelayPairing mutator.
 type RelayPairingFunc func(context.Context, *ent.RelayPairingMutation) (ent.Value, error)

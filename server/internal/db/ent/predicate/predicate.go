@@ -96,6 +96,12 @@ type RateWindow func(*sql.Selector)
 // RelayHost is the predicate function for relayhost builders.
 type RelayHost func(*sql.Selector)
 
+// RelayHostCollection is the predicate function for relayhostcollection builders.
+type RelayHostCollection func(*sql.Selector)
+
+// RelayHostDay is the predicate function for relayhostday builders.
+type RelayHostDay func(*sql.Selector)
+
 // RelayPairing is the predicate function for relaypairing builders.
 type RelayPairing func(*sql.Selector)
 

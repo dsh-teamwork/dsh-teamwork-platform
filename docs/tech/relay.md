@@ -87,6 +87,14 @@ needing no call elsewhere on a connection.
   beside the computer's name. The phone's list also carries `hostLastSeenAt`,
   the host's `last_seen_at`, so it can say how long an offline computer has
   been away.
+- **Operator presence and daily activity** are shared through the database, not
+  an internal call to the member process ([ADR 0074](../adr/0074-relay-presence-and-daily-host-activity.md)).
+  `presence_expires_at` is set on connection and refreshed by the existing
+  keepalive; a clean current-socket departure expires it and a crash expires
+  when the lease ends. One host-day row per computer and UTC day records an
+  accepted connection and its latest reported versions. A collection marker
+  separates pre-collection days from real empty days. Aggregate Host reads
+  expose counts and version labels, never account, host or machine identities.
 - **The app** signs in through the website the way the plugin does ([ADR 0001](../adr/0001-plugin-sign-in.md)):
   PKCE and a code. It receives its own Bearer, with `via` naming the app. The
   token says who the person is. On its own it reaches no computer.
@@ -158,7 +166,7 @@ The plugin atomically writes its seed and account/server-scoped trust roster to
 The tables:
 
 - `relay_hosts`: `id`, `user_id`, `client_id`, `name`, `dsh_version`, `os`,
-  `last_seen_at`, `created_at`. `name` is the one the computer announced on its
+  `last_seen_at`, `presence_expires_at`, `created_at`. `name` is the one the computer announced on its
   first connection, or the one its owner gave it in the console or on a confirmed paired phone
   (`PATCH /relay/hosts/{id}`); a later announcement does not change it.
 - `relay_pairing_offers`: `code_hash`, `host_id`, `expires_at`,
@@ -166,6 +174,11 @@ The tables:
 - `relay_pairings`: `id`, `user_id`, `host_id`, `device_name`,
   `device_key_hash`, `push_token`, `push_locale`, `confirmed_at`, `revoked_at`,
   `last_used_at`, `created_at`.
+- `relay_host_days`: one `(day, host_id)` row with first/last connection and the
+  latest DSH version, plugin version and OS reported that day. Identifiable rows
+  age out after 93 days and are deleted with the host or account.
+- `relay_host_collections`: one `current` row whose creation marks the start of
+  daily collection; it holds no member or device identity.
 
 Each refers to an account by its id alone, with no foreign key.
 Deleting an account ([ADR 0039](../adr/0039-deleting-an-account.md)) removes its hosts,

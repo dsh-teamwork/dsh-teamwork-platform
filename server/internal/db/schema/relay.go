@@ -52,11 +52,51 @@ func (RelayHost) Fields() []ent.Field {
 		field.Enum("os").Values("macos", "windows", "linux").Optional().Nillable(),
 		field.String("plugin_version").Optional().Nillable().MaxLen(runes(40)),
 		field.Time("last_seen_at").SchemaType(mysqlTime),
+		relayAt("presence_expires_at"),
 		field.String("grant_id").Optional().Nillable().MaxLen(32),
 	}
 }
 func (RelayHost) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("user_id", "client_id").Unique().StorageKey("relay_hosts_user_client")}
+	return []ent.Index{
+		index.Fields("user_id", "client_id").Unique().StorageKey("relay_hosts_user_client"),
+		index.Fields("presence_expires_at").StorageKey("relay_hosts_presence"),
+	}
+}
+
+// RelayHostDay is one computer's activity in one UTC day. It lets an operator
+// count distinct active computers without keeping connection events. The relay
+// replaces the latest versions on each connection and removes the rows with the
+// host or account; old rows are pruned after the reporting window.
+type RelayHostDay struct{ ent.Schema }
+
+func (RelayHostDay) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+func (RelayHostDay) Fields() []ent.Field {
+	return []ent.Field{
+		relayRef("host_id"),
+		field.Time("day").SchemaType(mysqlTime).Immutable(),
+		field.Time("first_seen_at").SchemaType(mysqlTime).Immutable(),
+		field.Time("last_seen_at").SchemaType(mysqlTime),
+		field.String("dsh_version").MaxLen(runes(40)),
+		field.String("plugin_version").Optional().Nillable().MaxLen(runes(40)),
+		field.Enum("os").Values("macos", "windows", "linux").Optional().Nillable(),
+	}
+}
+func (RelayHostDay) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("day", "host_id").Unique().StorageKey("relay_host_days_day_host"),
+		index.Fields("host_id").StorageKey("relay_host_days_host"),
+		index.Fields("day").StorageKey("relay_host_days_day"),
+	}
+}
+
+// RelayHostCollection's one row, id "current", records when daily host
+// collection first mounted. Before that day a missing activity row means not
+// collected; after it, a day with no rows is a real zero.
+type RelayHostCollection struct{ ent.Schema }
+
+func (RelayHostCollection) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+func (RelayHostCollection) Fields() []ent.Field {
+	return []ent.Field{}
 }
 
 // RelayPairingOffer is a single-use pairing code a host asked for, shown in

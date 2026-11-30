@@ -158,7 +158,11 @@ type Host struct {
 	// Activity aggregates accounts and model calls without exposing open tables.
 	Activity         func(context.Context, ActivityWindow) (any, error)
 	ActivityInsights func(context.Context, ActivityWindow) (ActivityInsights, error)
-	Env              func(string) string
+	// TokenReport and DSHReport expose aggregate-only reads without lending an
+	// edition the open usage or relay tables.
+	TokenReport func(context.Context, ActivityWindow, TokenReportFilter) (TokenActivityReport, error)
+	DSHReport   func(context.Context, ActivityWindow) (DSHActivityReport, error)
+	Env         func(string) string
 	// Seal keeps one of this extension's own secrets (a supplier's key) at
 	// rest under PROVIDER_KEYS_SECRET, bound to the extension and the name it
 	// gives, so a sealed value stored under another name no longer opens.

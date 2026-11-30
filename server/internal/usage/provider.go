@@ -38,9 +38,9 @@ func DeepSeekBounds(base, model string, payload map[string]json.RawMessage) (Tok
 }
 
 // RouteBounds holds a text and function-call request to a route's trusted
-// bounds: maxInput tokens in, and the output it asks for, at most maxOutput
-// and 8,192 when it asks for none. It rewrites the request to send that output
-// bound, and refuses anything it could not price.
+// bounds: maxInput tokens in, and at most maxOutput tokens out. An explicit
+// output cap is forwarded and sizes that part of the hold; an omitted one stays
+// omitted from the wire and reserves the route's full output capability.
 func RouteBounds(payload map[string]json.RawMessage, maxInput, maxOutput int64) (Tokens, error) {
 	return RouteBoundsWithVision(payload, maxInput, maxOutput, false)
 }
@@ -56,12 +56,12 @@ func RouteBoundsWithVision(payload map[string]json.RawMessage, maxInput, maxOutp
 			return unsupported()
 		}
 	}
-	if _, a := payload["max_tokens"]; a {
-		if _, b := payload["max_completion_tokens"]; b {
-			return unsupported()
-		}
+	_, hasMaxTokens := payload["max_tokens"]
+	_, hasMaxCompletionTokens := payload["max_completion_tokens"]
+	if hasMaxTokens && hasMaxCompletionTokens {
+		return unsupported()
 	}
-	output := min(8192, maxOutput)
+	output := maxOutput
 	for _, key := range []string{"max_tokens", "max_completion_tokens"} {
 		if raw, ok := payload[key]; ok {
 			if json.Unmarshal(raw, &output) != nil || output < 1 || output > maxOutput {

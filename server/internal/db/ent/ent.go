@@ -42,6 +42,8 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/ratewindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostcollection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostday"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
@@ -141,6 +143,8 @@ func checkColumn(t, c string) error {
 			pluginpackage.Table:        pluginpackage.ValidColumn,
 			ratewindow.Table:           ratewindow.ValidColumn,
 			relayhost.Table:            relayhost.ValidColumn,
+			relayhostcollection.Table:  relayhostcollection.ValidColumn,
+			relayhostday.Table:         relayhostday.ValidColumn,
 			relaypairing.Table:         relaypairing.ValidColumn,
 			relaypairingoffer.Table:    relaypairingoffer.ValidColumn,
 			resourcesubmission.Table:   resourcesubmission.ValidColumn,

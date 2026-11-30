@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-29 — Aggregate relay presence, daily host activity and token reports
+
+- **What:** The relay persists an expiring host-presence lease and one versioned activity row per host/UTC day, with a collection start marker and 93-day identifiable history. New open Host capabilities return aggregate personal-DSH reports and daily/route/model token reports without exposing open tables or individual identities; existing admin responses are unchanged.
+- **Why:** An isolated management process can report live and historical device operations without reading process-local sockets, and an edition can build token trends without one request per day.
+- **Breaking:** None.
+- **Upgrade:** The binary applies the relay activity migration on SQLite, Postgres and MySQL. Daily activity starts at deployment; earlier activity is reported as not collected. Connected hosts add one presence write per keepalive interval.
+- **Refs:** [ADR 0074](docs/adr/0074-relay-presence-and-daily-host-activity.md), `server/relay/activity.go`, `server/manage/token_report.go`, `server/manage/dsh_report.go`.
+
 ## 2026-11-29 — Session search stays open after its opening click
 
 - **What:** The expanding Session search suppresses outside-click handling for 300ms after its trigger opens, as native DSH does; later outside clicks still close an empty search. A regression test covers both the trailing event and normal close.

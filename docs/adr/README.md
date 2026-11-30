@@ -64,6 +64,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0071 — Devices that trust each other reconnect in one trip](0071-devices-that-trust-each-other-reconnect-in-one-trip.md) — pinned channels skip commitments; an unlock outlives its channel.
 - [0072 — Encryption records cross the relay as binary](0072-encryption-records-cross-the-relay-as-binary.md) — a small header and the raw record, passed on unchanged.
 - [0073 — Seeded team resets use content generations](0073-seeded-team-resets-use-content-generations.md) — restore member content in place and fence late commits.
+- [0074 — Relay presence and daily host activity](0074-relay-presence-and-daily-host-activity.md) — shared presence leases and retained daily host aggregates cross the management boundary.
 
 The template:
 

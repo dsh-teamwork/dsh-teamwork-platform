@@ -281,6 +281,8 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		Users:   NewUsers(client), Env: env,
 		Activity:            manage.Activity(client),
 		ActivityInsights:    manage.ActivityInsights(client),
+		TokenReport:         manage.TokenReport(client),
+		DSHReport:           manage.DSHReport(client),
 		WithTeamTx:          meter.WithTeamTx,
 		ResolveFundingUsage: meter.ResolveFunding,
 		TeamExists: func(ctx context.Context, id string) (bool, error) {
