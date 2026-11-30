@@ -38,7 +38,7 @@ func ParseActivityWindow(from, to string, now time.Time) (ActivityWindow, string
 // ActivityInsights holds the open aggregates needed by a daily report.
 type ActivityInsights struct {
 	Collaboration, Reliability map[string]any
-	BudgetSuspensions          int
+	BudgetOverruns             int
 	Coverage                   map[string]string
 }
 

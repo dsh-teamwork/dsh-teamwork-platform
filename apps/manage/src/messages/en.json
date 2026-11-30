@@ -159,7 +159,7 @@
   "opsEstimatedRequests": "Operator-estimated requests",
   "opsServerSpan": "Server span",
   "opsServerSpanBasis": "Server span is admission-to-settlement duration, not upstream latency or time to first token.",
-  "opsBudgetSuspensions": "Budget route suspensions",
+  "opsBudgetOverruns": "Budget route overruns",
   "opsErrorsByCode": "Errors by code",
   "opsNoErrors": "No model errors on this date.",
   "cloudTitle": "Cloud DSH",

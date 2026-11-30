@@ -111,7 +111,6 @@ function WindowStatus({ window }: { window: Window }) {
   const format = useFormatter();
   return <div className="border-t pt-3 text-xs text-muted-foreground">
     <p>{t('reset', { at: format.dateTime(new Date(window.endsAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
-    {(window.unpriced > 0 || window.unbounded > 0) && <p className="mt-2 text-foreground">{t('unknownUsage')}</p>}
   </div>;
 }
 

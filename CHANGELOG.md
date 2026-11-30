@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Usage exceptions settle automatically without team review
+
+- **What:** Interrupted responses with valid supplier Token reports now settle as automatic estimates. Missing or invalid reports use a conservative local estimate from the actual request JSON and received output text, reasoning and tool arguments, without retaining conversation content. Estimates settle team budgets and edition funding atomically. Team usage-resolution routes, controls, summary queues and overrun suspensions are removed; only records with no usable evidence remain pending, visible to operators rather than team admins.
+- **Why:** Routine LLM serving exceptions created more reconciliation work than team admins could reasonably perform and retained budget holds even when the gateway had enough evidence to meter the call.
+- **Breaking:** `POST /api/teams/{teamId}/usage/{requestId}/resolve` and the TeamSummary `unresolved` and `overruns` fields are removed. Team usage lists, statistics, summaries and exports omit pending and legacy unpriced records. Overrun signals no longer suspend a route. Local estimates can differ from supplier tokenization and are labelled as estimates.
+- **Upgrade:** Deploy the server and Web console together. No migration. Maintenance automatically recovers legacy pending rows that already contain supplier tokens; records without evidence stay operator-only. The management report names the signal `budgetOverruns` instead of `budgetSuspensions`.
+- **Refs:** [ADR 0076](docs/adr/0076-usage-exceptions-settle-automatically.md), [Usage points and budgets](docs/tech/usage-budgets.md), `server/internal/usage/observe.go`, `server/internal/usage/settlement.go`, `apps/web/src/pages/team/usage.tsx`.
+
 ## 2026-11-30 — Presets publish safely from any signed-in session
 
 - **What:** The plugin prepares persona-only native presets without dropping custom plugin behavior and publishes complete presets from any signed-in session, using membership-checked team selection and host approval. Publication returns the version and console link and attempts sync, reporting sync failure separately. The console exports portable preset JSON, opens imports in the complete editor and retains server field issues for correction.

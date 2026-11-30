@@ -53,7 +53,7 @@ func getOperationsOverview(a *api, w http.ResponseWriter, r *http.Request, _ act
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"activity": activity, "partial": window.End.After(now), "collaboration": insights.Collaboration,
-		"reliability": insights.Reliability, "budgets": map[string]int{"budgetSuspensions": insights.BudgetSuspensions},
+		"reliability": insights.Reliability, "budgets": map[string]int{"budgetOverruns": insights.BudgetOverruns},
 		"coverage": insights.Coverage,
 	})
 	return nil

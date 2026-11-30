@@ -110,7 +110,7 @@ func TestBudgetGatewayConcurrentReservationsAndPolicyEdits(t *testing.T) {
 	})
 }
 
-func TestBudgetPermissionsReconciliationNoticesAndExport(t *testing.T) {
+func TestBudgetPermissionsAutomaticUsageNoticesAndExport(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		ctx := context.Background()
 		e := start(t, d, options{allowPrivate: true})
@@ -146,15 +146,12 @@ func TestBudgetPermissionsReconciliationNoticesAndExport(t *testing.T) {
 		missing.Store(false)
 		must(t, call(e.pluginFor(admin), modelID, false), 200)
 		request := d.Client.UsageRequest.Query().Where(usagerequest.UserID(memberID)).OnlyX(ctx)
-		resolution := map[string]any{"reason": "Supplier report confirmed zero consumption", "tokens": map[string]int{"input": 0, "cacheRead": 0, "cacheWrite": 0, "output": 0, "reasoning": 0}, "points": "0"}
-		refused(t, "member resolution", member.post(path+"/usage/"+request.ID+"/resolve", resolution), 403, "admin_required")
-		otherTeam := newTeam(t, admin, "Other")
-		refused(t, "cross-team resolution", admin.post("/api/teams/"+otherTeam+"/usage/"+request.ID+"/resolve", resolution), 404, "usage_not_found")
-		for _, body := range []map[string]any{{"reason": "Missing token evidence must not imply zero"}, {"reason": "Null token evidence must not imply zero", "tokens": nil}} {
-			refused(t, "missing resolution evidence", admin.post(path+"/usage/"+request.ID+"/resolve", body), 400, "invalid_request")
+		if request.State != usagerequest.StateEstimated || request.InputTokens == nil || *request.InputTokens == 0 || request.OutputTokens == nil || request.PointUnits == nil {
+			t.Fatalf("missing supplier usage was not estimated locally: %+v", request)
 		}
-		must(t, admin.post(path+"/usage/"+request.ID+"/resolve", resolution), 204)
-		refused(t, "duplicate resolution", admin.post(path+"/usage/"+request.ID+"/resolve", resolution), 409, "usage_already_resolved")
+		resolution := map[string]any{"reason": "No team reconciliation remains", "tokens": map[string]int{"input": 0, "cacheRead": 0, "cacheWrite": 0, "output": 0, "reasoning": 0}, "points": "0"}
+		refused(t, "member resolution route removed", member.post(path+"/usage/"+request.ID+"/resolve", resolution), 404, "not_found")
+		refused(t, "admin resolution route removed", admin.post(path+"/usage/"+request.ID+"/resolve", resolution), 404, "not_found")
 		// A member cannot inspect another member's per-person window or policy.
 		must(t, admin.send("PUT", path+"/budgets", budgetBody("member", "", "100", 0)), 400)
 		policy := d.Client.BudgetPolicy.Query().OnlyX(ctx)
@@ -179,7 +176,7 @@ func TestBudgetPermissionsReconciliationNoticesAndExport(t *testing.T) {
 		if strings.HasPrefix(memberID, "-") {
 			exportedMemberID = "'" + memberID
 		}
-		if len(records) != 2 || records[1][3] != exportedMemberID || !strings.HasPrefix(records[1][6], "' \t=") || records[1][14] != "0" {
+		if len(records) != 2 || records[1][3] != exportedMemberID || !strings.HasPrefix(records[1][6], "' \t=") || records[1][7] != "estimated" || records[1][14] == "" {
 			t.Fatalf("unsafe or unscoped export: %+v", records)
 		}
 		refused(t, "outside export", outsider.get(path+"/usage/export"), 404, "team_not_found")
@@ -194,6 +191,6 @@ func TestBudgetPermissionsReconciliationNoticesAndExport(t *testing.T) {
 		refused(t, "member retry", member.post(path+"/budgets/notices/"+notice.ID+"/retry", map[string]any{}), 403, "admin_required")
 		must(t, admin.post(path+"/budgets/notices/"+notice.ID+"/retry", map[string]any{}), 204)
 		refused(t, "duplicate notice retry", admin.post(path+"/budgets/notices/"+notice.ID+"/retry", map[string]any{}), 409, "notice_not_failed")
-		refused(t, "cross-team notice", admin.post("/api/teams/"+otherTeam+"/budgets/notices/"+notice.ID+"/retry", map[string]any{}), 404, "notice_not_found")
+		refused(t, "cross-team notice", admin.post("/api/teams/"+newTeam(t, admin, "Other")+"/budgets/notices/"+notice.ID+"/retry", map[string]any{}), 404, "notice_not_found")
 	})
 }

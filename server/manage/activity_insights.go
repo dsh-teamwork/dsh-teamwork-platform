@@ -120,13 +120,13 @@ func activityInsights(ctx context.Context, db *ent.Client, window edition.Activi
 			retained++
 		}
 	}
-	var suspensions []struct {
+	var overruns []struct {
 		TeamID   string `json:"team_id"`
 		Provider string `json:"provider"`
 		Model    string `json:"model"`
 	}
 	if err := db.UsageRequest.Query().Where(usagerequest.MeterEQ(""), usagerequest.ErrorCodeIn("usage_bound_exceeded", "usage_amount_overflow")).
-		GroupBy(usagerequest.FieldTeamID, usagerequest.FieldProvider, usagerequest.FieldModel).Scan(ctx, &suspensions); err != nil {
+		GroupBy(usagerequest.FieldTeamID, usagerequest.FieldProvider, usagerequest.FieldModel).Scan(ctx, &overruns); err != nil {
 		return edition.ActivityInsights{}, err
 	}
 
@@ -164,7 +164,7 @@ func activityInsights(ctx context.Context, db *ent.Client, window edition.Activi
 			"serverSpanMs": map[string]any{"samples": len(spans), "p50": p50, "p95": p95},
 			"errors":       map[string]any{"byCode": counts[:limit], "other": otherErrors},
 		},
-		BudgetSuspensions: len(suspensions),
-		Coverage:          coverage,
+		BudgetOverruns: len(overruns),
+		Coverage:       coverage,
 	}, nil
 }

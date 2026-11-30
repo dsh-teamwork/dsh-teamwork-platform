@@ -182,14 +182,17 @@ func (s *Service) Begin(ctx context.Context, call Call) (*ent.UsageRequest, erro
 	return s.admit(ctx, call)
 }
 
-// Finish is idempotent. Incomplete or unmeasurable responses remain pending,
-// including a transport error after an upstream may have accepted the request.
+// Finish is idempotent. A valid supplier report is used even when the response
+// was interrupted; without one, the observer's local request/output estimate is
+// settled instead. Only a request with neither kind of evidence stays pending
+// for the operator, never for a team administrator.
 func (s *Service) Finish(ctx context.Context, request *ent.UsageRequest, observation Observation, code string) error {
 	return s.settle(ctx, request, observation, code)
 }
 
-// EntryView is the stable JSON surface; nil points mean unpriced or pending,
-// not zero. Internal rates and provider credentials are never returned.
+// EntryView is the stable JSON surface; nil points mean a call is still
+// running, not zero. Internal rates, provider credentials and unresolved
+// operator-only records are never returned.
 type EntryView struct {
 	ID         string     `json:"id"`
 	UserID     string     `json:"userId"`
@@ -216,7 +219,10 @@ type Filter struct {
 }
 
 func (s *Service) query(f Filter) *ent.UsageRequestQuery {
-	q := s.DB.UsageRequest.Query().Where(usagerequest.TeamID(f.TeamID))
+	// Pending and legacy unpriced rows are operational evidence, not a work
+	// queue or a usage-detail requirement for team admins or members.
+	q := s.DB.UsageRequest.Query().Where(usagerequest.TeamID(f.TeamID),
+		usagerequest.StateNotIn(usagerequest.StatePending, usagerequest.StateUnpriced))
 	if f.UserID != "" {
 		q.Where(usagerequest.UserID(f.UserID))
 	}

@@ -91,7 +91,7 @@ export function TeamLayout() {
 /** Whether the team overview has items that need the administrator's attention. */
 function waiting(summary?: Schemas['TeamSummary']) {
   if (!summary) return { overview: false };
-  const any = summary.unpricedModels.length > 0 || summary.overruns > 0 || summary.nearLimit.length > 0 || summary.unresolved > 0 || summary.failedNotices > 0;
+  const any = summary.unpricedModels.length > 0 || summary.nearLimit.length > 0 || summary.failedNotices > 0;
   return { overview: any };
 }
 

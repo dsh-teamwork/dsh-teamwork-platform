@@ -8,38 +8,35 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
-func TestResolutionKeepsEvidenceAndRebuildableCounters(t *testing.T) {
+func TestAutomaticEstimateKeepsEvidenceAndRebuildableCounters(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		ctx := context.Background()
 		s := &Service{DB: d.Client}
 		call := referenceCall("member", 100, 100)
 		setTestRate(t, s, call)
-		if _, err := s.SetPolicy(ctx, "team", "admin", testPolicy("team", "", "0.2")); err != nil {
+		if _, err := s.SetPolicy(ctx, "team", "admin", testPolicy("team", "", "1")); err != nil {
 			t.Fatal(err)
 		}
 		r, err := s.Begin(ctx, call)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := s.Finish(ctx, r, Observation{}, "client_disconnected"); err != nil {
+		estimate := Tokens{Input: 10, Output: 5}
+		if err := s.Finish(ctx, r, Observation{Estimate: estimate, HasEstimate: true}, "client_disconnected"); err != nil {
 			t.Fatal(err)
 		}
-		in := ResolutionInput{Reason: "Supplier confirmed no generation for this request", Tokens: Tokens{}}
-		if err := s.Resolve(ctx, "team", "admin", r.ID, in); err != nil {
-			t.Fatal(err)
-		}
-		wantCode(t, s.Resolve(ctx, "team", "admin", r.ID, in), "usage_already_resolved")
 		resolved := d.Client.UsageRequest.GetX(ctx, r.ID)
-		if resolved.State != "estimated" || resolved.PointUnits == nil || *resolved.PointUnits != 0 {
-			t.Fatalf("resolution: %+v", resolved)
+		if resolved.State != usagerequest.StateEstimated || resolved.PointUnits == nil || *resolved.PointUnits != 15_000_000 || resolved.ErrorCode != "client_disconnected" {
+			t.Fatalf("automatic estimate: %+v", resolved)
 		}
-		before := d.Client.BudgetEvent.Query().Where(budgetevent.ActionKey("resolution:" + r.ID)).OnlyX(ctx)
-		var evidence struct{ Before struct{ State string } }
-		if json.Unmarshal(before.Data, &evidence) != nil || evidence.Before.State != "pending" {
-			t.Fatal("prior evidence was not preserved")
+		before := d.Client.BudgetEvent.Query().Where(budgetevent.ActionKey("automatic-estimate:" + r.ID)).OnlyX(ctx)
+		var evidence struct{ Source string }
+		if json.Unmarshal(before.Data, &evidence) != nil || evidence.Source != "local" {
+			t.Fatal("automatic estimate evidence was not preserved")
 		}
 		if err := s.Finish(ctx, r, Observation{Known: true, Complete: true, Tokens: Tokens{Input: 10}}, ""); err != nil {
 			t.Fatal(err)
@@ -48,8 +45,8 @@ func TestResolutionKeepsEvidenceAndRebuildableCounters(t *testing.T) {
 			t.Fatal("late actual evidence lost")
 		}
 		w := d.Client.BudgetWindow.Query().OnlyX(ctx)
-		if w.ReservedUnits != 0 || w.SpentUnits != 0 {
-			t.Fatalf("late report silently changed resolution: %+v", w)
+		if w.ReservedUnits != 0 || w.SpentUnits != 15_000_000 || w.SpentInput != 10 || w.SpentOutput != 5 {
+			t.Fatalf("late report silently changed the estimate: %+v", w)
 		}
 		var sum CounterDelta
 		for _, event := range d.Client.BudgetEvent.Query().Where(budgetevent.WindowID(w.ID)).AllX(ctx) {
@@ -70,7 +67,7 @@ func TestResolutionKeepsEvidenceAndRebuildableCounters(t *testing.T) {
 			t.Fatalf("counter rebuild mismatch: %+v %+v", sum, w)
 		}
 		if _, err := s.Begin(ctx, call); err != nil {
-			t.Fatalf("manual release did not restore availability: %v", err)
+			t.Fatalf("automatic settlement did not restore availability: %v", err)
 		}
 	})
 }
@@ -103,7 +100,7 @@ func TestWindowTransitionAndLostRequestDoNotReleaseOldHolds(t *testing.T) {
 			t.Fatal(err)
 		}
 		w := d.Client.BudgetWindow.Query().OnlyX(ctx)
-		if w.ReservedUnits != 200_000_000 || d.Client.UsageRequest.GetX(ctx, old.ID).State != "pending" {
+		if w.ReservedUnits != 200_000_000 || d.Client.UsageRequest.GetX(ctx, old.ID).State != usagerequest.StatePending {
 			t.Fatal("expired process erased a hold")
 		}
 		if _, err := s.Begin(ctx, call); err != nil {
@@ -124,7 +121,7 @@ func TestWindowTransitionAndLostRequestDoNotReleaseOldHolds(t *testing.T) {
 	})
 }
 
-func TestUnexpectedBoundOverrunSuspendsTheProviderRoute(t *testing.T) {
+func TestUnexpectedBoundOverrunDoesNotSuspendTheProviderRoute(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		ctx := context.Background()
 		s := &Service{DB: d.Client}
@@ -140,13 +137,51 @@ func TestUnexpectedBoundOverrunSuspendsTheProviderRoute(t *testing.T) {
 		if err := s.Finish(ctx, r, Observation{Known: true, Complete: true, Tokens: Tokens{Input: 201}}, ""); err != nil {
 			t.Fatal(err)
 		}
-		_, err = s.Begin(ctx, call)
-		wantCode(t, err, "budget_route_suspended")
-		if err := s.Resolve(ctx, "team", "admin", r.ID, ResolutionInput{Reason: "Supplier route reviewed and its bound corrected"}); err != nil {
-			t.Fatal(err)
+		if got := d.Client.UsageRequest.GetX(ctx, r.ID); got.ErrorCode != "usage_bound_exceeded" {
+			t.Fatalf("overrun evidence: %+v", got)
 		}
 		if _, err := s.Begin(ctx, call); err != nil {
-			t.Fatalf("review did not restore route: %v", err)
+			t.Fatalf("an overrun became an administrator review blocker: %v", err)
+		}
+	})
+}
+
+func TestPendingRecordsStayOutOfTeamViewsAndKnownEvidenceRecovers(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		ctx := context.Background()
+		s := &Service{DB: d.Client}
+		call := referenceCall("member", 100, 100)
+		setTestRate(t, s, call)
+		lost, err := s.Begin(ctx, call)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Finish(ctx, lost, Observation{}, "request_lost"); err != nil {
+			t.Fatal(err)
+		}
+		page, err := s.List(ctx, Filter{TeamID: "team", Page: 1, Size: 10})
+		if err != nil || page.Total != 0 {
+			t.Fatalf("operator-only record reached the team: %+v %v", page, err)
+		}
+		known, err := s.Begin(ctx, call)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tokens := Tokens{Input: 20, Output: 5}
+		if err := s.Finish(ctx, known, Observation{Known: true, Tokens: tokens}, "upstream_interrupted"); err != nil {
+			t.Fatal(err)
+		}
+		// Simulate a pre-automation row that still has its supplier evidence.
+		d.Client.UsageRequest.UpdateOneID(known.ID).SetState(usagerequest.StatePending).ExecX(ctx)
+		if err := s.MarkLost(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if got := d.Client.UsageRequest.GetX(ctx, known.ID); got.State != usagerequest.StateEstimated {
+			t.Fatalf("known pending evidence was not recovered: %+v", got)
+		}
+		page, err = s.List(ctx, Filter{TeamID: "team", Page: 1, Size: 10})
+		if err != nil || page.Total != 1 || page.Entries[0].ID != known.ID {
+			t.Fatalf("recovered estimate is not visible: %+v %v", page, err)
 		}
 	})
 }

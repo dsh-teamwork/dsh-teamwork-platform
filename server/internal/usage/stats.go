@@ -24,8 +24,8 @@ type Stats struct {
 }
 
 // StatsTotals counts model calls; points also sum what edition meters spent,
-// as the team summary's do. Unpriced is the calls whose points are not known
-// yet (still running, pending, or recorded unpriced), which points leaves out.
+// as the team summary's do. Unpriced is the calls still running whose points
+// are not known yet. Pending and legacy unpriced rows stay operator-only.
 type StatsTotals struct {
 	Calls      int    `json:"calls"`
 	Points     string `json:"points"`

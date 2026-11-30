@@ -8,7 +8,7 @@ import (
 const deepSeekUsage = `{"prompt_tokens":2000,"completion_tokens":1000,"total_tokens":3000,"prompt_cache_hit_tokens":1000,"prompt_cache_miss_tokens":1000,"completion_tokens_details":{"reasoning_tokens":400}}`
 
 func observe(body string, stream, eof bool, step int) Observation {
-	o := NewObserver(stream)
+	o := NewObserver(stream, 0)
 	for i := 0; i < len(body); i += step {
 		o.Write([]byte(body[i:min(i+step, len(body))]))
 	}
@@ -87,6 +87,22 @@ func TestConflictingUsageCannotReplaceTheFirstTotal(t *testing.T) {
 	body := "data: {\"usage\":" + deepSeekUsage + "}\n\ndata: {\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1}}\n\ndata: [DONE]\n\n"
 	if r := observe(body, true, true, 1); !r.Invalid || r.Known {
 		t.Fatalf("conflicting totals: %+v", r)
+	}
+}
+
+func TestLocalEstimateUsesRequestAndGeneratedText(t *testing.T) {
+	payload := []byte(`{"model":"x","messages":[{"role":"user","content":"\u4f60\u597d"}]}`)
+	o := NewObserver(true, EstimateRequestTokens(payload))
+	body := "data: {\"choices\":[{\"delta\":{\"content\":\"\\u4f60\\u597d\"}}]}\n\n" +
+		"data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"abc\",\"tool_calls\":[{\"function\":{\"arguments\":\"{\\\"x\\\":1}\"}}]}}]}\n\n" +
+		"data: [DONE]\n\n"
+	o.Write([]byte(body))
+	r := o.Finish(false)
+	if r.Known || r.Complete || r.Invalid || !r.HasEstimate || r.Estimate.Input != EstimateRequestTokens(payload) || r.Estimate.Output != 7 {
+		t.Fatalf("local request/output estimate: %+v", r)
+	}
+	if len(o.data) != 0 || len(o.line) != 0 {
+		t.Fatal("response content was retained")
 	}
 }
 

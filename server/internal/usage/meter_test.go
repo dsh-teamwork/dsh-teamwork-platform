@@ -130,7 +130,7 @@ func TestMeteredUsageSharesTheMemberBudgetAndSettlesWithItsFunding(t *testing.T)
 			t.Fatalf("listed meter %+v", shown)
 		}
 
-		// Another extension cannot settle it, and an administrator cannot estimate it.
+		// Another extension cannot settle it.
 		other, err := s.RegisterMeters("other", []edition.Meter{{Name: "other.thing", Unit: "second", Labels: vm.Labels, UnitLabels: vm.UnitLabels}}, &meterFunding{})
 		if err != nil {
 			t.Fatal(err)
@@ -138,8 +138,6 @@ func TestMeteredUsageSharesTheMemberBudgetAndSettlesWithItsFunding(t *testing.T)
 		if err := other.Settle(ctx, second, 1, 1); err == nil {
 			t.Fatal("another extension settled the meter")
 		}
-		err = s.Resolve(ctx, "team", "admin", second, ResolutionInput{Reason: "Trying to estimate a metered entry", Tokens: Tokens{}})
-		wantCode(t, err, "usage_meter_owned")
 	})
 }
 

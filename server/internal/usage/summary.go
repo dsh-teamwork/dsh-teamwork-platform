@@ -24,12 +24,8 @@ type Summary struct {
 	Calls int `json:"calls"`
 	// Points spent in the period: priced model calls and edition meters.
 	Points string `json:"points"`
-	// Unpriced calls in the period: Points leaves them out, so it can undercount.
+	// Calls still running whose points are not known yet.
 	Unpriced int `json:"unpriced"`
-	// Calls an admin has to resolve before they count (always 0 for a member).
-	Unresolved int `json:"unresolved"`
-	// Overruns is the calls past their admitted bound that stop budgeted calls on their route until reviewed.
-	Overruns int `json:"overruns"`
 	// Budget mail that could not be delivered (always 0 for a member).
 	FailedNotices int         `json:"failedNotices"`
 	NearLimit     []LimitView `json:"nearLimit"`
@@ -54,9 +50,8 @@ func (s *Service) Summary(ctx context.Context, teamID, userID string, admin bool
 	}
 	out := Summary{Since: f.Since.Format(time.RFC3339Nano), NearLimit: []LimitView{}, UnpricedModels: []string{}}
 	var err error
-	// Calls, unpriced and unresolved count model calls only: an edition's metered
-	// row (ADR 0036) is no call, and only its edition settles it. Points count
-	// everything the period spent, meters included.
+	// Calls count model calls only: an edition's metered row (ADR 0036) is no
+	// call. Points count everything the period spent, meters included.
 	calls := func(q *ent.UsageRequestQuery) *ent.UsageRequestQuery { return q.Where(usagerequest.Meter("")) }
 	if out.Calls, err = calls(s.query(f)).Count(ctx); err != nil {
 		return out, err
@@ -72,23 +67,10 @@ func (s *Service) Summary(ctx context.Context, teamID, userID string, admin bool
 		units = sum[0].Sum.Int64
 	}
 	out.Points = FormatPoints(units)
-	if out.Unpriced, err = calls(s.query(f)).Where(usagerequest.StateIn(usagerequest.StateUnpriced, usagerequest.StatePending)).Count(ctx); err != nil {
+	if out.Unpriced, err = calls(s.query(f)).Where(usagerequest.StateEQ(usagerequest.StateRunning), usagerequest.PointUnitsIsNil()).Count(ctx); err != nil {
 		return out, err
 	}
 	if admin {
-		// The same calls the usage page offers to resolve, whenever they were made.
-		// Overruns stop budgeted calls on their provider and model until reviewed, by the condition admission
-		// checks; the rest of what an admin resolves is calls whose usage is not known yet.
-		overrun := usagerequest.ErrorCodeIn(overrunCodes...)
-		if out.Overruns, err = calls(s.query(Filter{TeamID: teamID})).Where(overrun).Count(ctx); err != nil {
-			return out, err
-		}
-		out.Unresolved, err = calls(s.query(Filter{TeamID: teamID})).Where(
-			usagerequest.StateIn(usagerequest.StateUnpriced, usagerequest.StatePending), usagerequest.Not(overrun),
-		).Count(ctx)
-		if err != nil {
-			return out, err
-		}
 		if out.UnpricedModels, err = s.UnpricedModels(ctx, teamID); err != nil {
 			return out, err
 		}

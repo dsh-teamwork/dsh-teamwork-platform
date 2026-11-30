@@ -65,25 +65,6 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *Server) resolveUsage(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
-	if err != nil {
-		return err
-	}
-	teamID := r.PathValue("teamId")
-	if _, err := s.Team.RequireMembership(r.Context(), c.user.ID, teamID, true); err != nil {
-		return err
-	}
-	var in usage.ResolutionInput
-	if err := decode(r, &in); err != nil {
-		return err
-	}
-	if err := s.Usage.Resolve(r.Context(), teamID, c.user.ID, r.PathValue("requestId"), in); err != nil {
-		return err
-	}
-	return noContent(w)
-}
-
 func (s *Server) listBudgetNotices(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requireUser(r)
 	if err != nil {

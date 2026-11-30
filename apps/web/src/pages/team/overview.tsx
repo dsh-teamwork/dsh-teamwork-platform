@@ -14,7 +14,7 @@
  */
 
 import { formatPoints } from '@dsh-teamwork/shared';
-import { ArrowRight, CircleCheck, CircleSlash, Gauge, MailWarning, ReceiptText, Tag } from 'lucide-react';
+import { ArrowRight, CircleCheck, Gauge, MailWarning, Tag } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
@@ -151,10 +151,6 @@ function Waiting({ scope, summary, base }: { scope: Scope; summary?: Summary; ba
   if (summary.unpricedModels.length > 0) {
     items.push({ key: 'unpriced', icon: <Tag className="size-4" aria-hidden />, text: t('unpricedModels', { count: summary.unpricedModels.length }), href: `${base}/models` });
   }
-  // Then overruns, which stop budgeted calls on their model until reviewed.
-  if (summary.overruns > 0) {
-    items.push({ key: 'overruns', icon: <CircleSlash className="size-4" aria-hidden />, text: t('overruns', { count: summary.overruns }), href: `${base}/usage` });
-  }
   for (const limit of summary.nearLimit) {
     items.push({
       key: `limit-${limit.scope}-${limit.subjectId}-${limit.period}`,
@@ -162,9 +158,6 @@ function Waiting({ scope, summary, base }: { scope: Scope; summary?: Summary; ba
       text: t(limit.threshold >= 100 ? 'limitReached' : 'limitNear', { who: who(limit), threshold: limit.threshold, period: limit.period }),
       href: admin ? `${base}/budgets` : undefined,
     });
-  }
-  if (summary.unresolved > 0) {
-    items.push({ key: 'unresolved', icon: <ReceiptText className="size-4" aria-hidden />, text: t('unresolved', { count: summary.unresolved }), href: `${base}/usage` });
   }
   if (summary.failedNotices > 0) {
     items.push({ key: 'notices', icon: <MailWarning className="size-4" aria-hidden />, text: t('notices', { count: summary.failedNotices }), href: `${base}/budgets` });

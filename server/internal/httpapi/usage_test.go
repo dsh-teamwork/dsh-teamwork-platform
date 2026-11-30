@@ -57,26 +57,26 @@ func TestUsagePricesJSONStreamsAndUncertainResponses(t *testing.T) {
 			t.Fatalf("truncated stream failed: %d %s", r.status, r.body)
 		}
 		v := must(t, admin.get(path+"/usage"), 200)
-		var measured, pending int
+		var measured, estimated int
 		for _, row := range v["entries"].([]any) {
 			entry := row.(map[string]any)
 			switch entry["state"] {
 			case "settled":
 				measured++
-				if entry["points"] != "10.2" || entry["output"] != float64(1000) || entry["reasoning"] != float64(400) {
-					t.Fatalf("cache/reasoning double counted: %+v", entry)
-				}
-			case "pending":
-				pending++
-				if entry["points"] != nil {
-					t.Fatalf("interrupted response charged: %+v", entry)
+			case "estimated":
+				estimated++
+				if entry["code"] != "usage_report_incomplete" {
+					t.Fatalf("estimate reason was not retained: %+v", entry)
 				}
 			default:
 				t.Fatalf("a priced model's call left %s: %+v", entry["state"], entry)
 			}
+			if entry["points"] != "10.2" || entry["output"] != float64(1000) || entry["reasoning"] != float64(400) {
+				t.Fatalf("cache/reasoning double counted: %+v", entry)
+			}
 		}
-		if measured != 3 || pending != 1 {
-			t.Fatalf("measured=%d pending=%d: %+v", measured, pending, v)
+		if measured != 3 || estimated != 1 {
+			t.Fatalf("measured=%d estimated=%d: %+v", measured, estimated, v)
 		}
 		refused(t, "stale rate form", admin.send("PUT", ratePath, rateBody(0, "99")), 409, "rate_changed")
 		refused(t, "excess rate precision", admin.send("PUT", ratePath, rateBody(1, "0.0000001")), 400, "invalid_request")

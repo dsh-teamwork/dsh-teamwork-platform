@@ -247,7 +247,15 @@ func (g *Gateway) Completions(w http.ResponseWriter, r *http.Request, who Caller
 		}
 		return wire.E(http.StatusServiceUnavailable, "usage_unavailable")
 	}
-	observer := usage.NewObserver(stream)
+	// The route's own fields go in after the caller's were checked and priced.
+	if quote != nil {
+		for k, v := range quote.Body {
+			payload[k] = v
+		}
+	}
+	adaptToUpstream(base, payload)
+	out, _ := json.Marshal(payload)
+	observer := usage.NewObserver(stream, usage.EstimateRequestTokens(out))
 	eof, failure := false, "upstream_unavailable"
 	defer func() {
 		settle, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
@@ -257,14 +265,6 @@ func (g *Gateway) Completions(w http.ResponseWriter, r *http.Request, who Caller
 		}
 	}()
 
-	// The route's own fields go in after the caller's were checked and priced.
-	if quote != nil {
-		for k, v := range quote.Body {
-			payload[k] = v
-		}
-	}
-	adaptToUpstream(base, payload)
-	out, _ := json.Marshal(payload)
 	upstreamCtx, cancelUpstream := context.WithDeadline(ctx, *tracked.DeadlineAt)
 	defer cancelUpstream()
 	req, err := http.NewRequestWithContext(upstreamCtx, http.MethodPost, base+"/chat/completions", bytes.NewReader(out))

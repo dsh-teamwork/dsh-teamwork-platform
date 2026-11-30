@@ -15,13 +15,12 @@ import { download, type Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
-import { UsageResolution } from './usage-resolution';
 
 type Entry = Schemas['UsageEntry'];
 type Page = { entries: Entry[]; total: number; page: number; size: number };
 
 export function TeamUsagePage() {
-  const { team, reloadTeamSummary } = useTeam();
+  const { team } = useTeam();
   const t = useTranslations('usage');
   const word = useTeamError();
   const format = useFormatter();
@@ -29,7 +28,6 @@ export function TeamUsagePage() {
   // A metered entry (ADR 0036) names what it measured in its registering edition's words.
   const what = (row: Entry) => !row.meter ? row.model
     : `${row.meter.labels[locale] ?? row.meter.name}${row.meter.quantity === null ? '' : ` · ${format.number(row.meter.quantity)} ${row.meter.unitLabels[locale] ?? row.meter.unit}`}`;
-  const [resolving, setResolving] = useState<Entry | null>(null);
   const [exporting, setExporting] = useState(false);
   const [params, setParams] = useSearchParams();
   const period = params.get('period') ?? 'month';
@@ -61,18 +59,16 @@ export function TeamUsagePage() {
     {!!usage.error && <p role="alert" className="text-sm text-destructive">{word(usage.error)}</p>}
     <Card className="overflow-hidden">
       {!usage.data ? !usage.error && <p className="p-6 text-sm text-muted-foreground">{t('loading')}</p> : usage.data.entries.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">{t('empty')}</p> : <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-sm">
-        <thead className="border-b bg-muted text-xs text-muted-foreground"><tr>{(['when', 'member', 'model', 'input', 'cacheRead', 'output', 'points', 'status'] as const).map((key) => <th key={key} className="px-4 py-3 font-medium">{t(key)}</th>)}<th className="px-4 py-3">{t('manage')}</th></tr></thead>
+        <thead className="border-b bg-muted text-xs text-muted-foreground"><tr>{(['when', 'member', 'model', 'input', 'cacheRead', 'output', 'points', 'status'] as const).map((key) => <th key={key} className="px-4 py-3 font-medium">{t(key)}</th>)}</tr></thead>
         <tbody>{usage.data.entries.map((row) => <tr key={row.id} className="border-b last:border-0">
           <td className="whitespace-nowrap px-4 py-3">{format.dateTime(new Date(row.createdAt), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
           <td className="px-4 py-3">{names.get(row.userId) ?? t('formerMember')}</td><td className="px-4 py-3 font-medium"><span className="flex items-center gap-2">{!row.meter && <ProviderMark hints={[row.model, row.provider]} name={row.model} />}{what(row)}</span></td>
           <td className="px-4 py-3 tabular-nums">{row.input ?? '—'}</td><td className="px-4 py-3 tabular-nums">{row.cacheRead ?? '—'}</td><td className="px-4 py-3 tabular-nums">{row.output ?? '—'}</td>
           <td className="px-4 py-3 tabular-nums">{row.points !== null ? formatPoints(row.points, locale) : '—'}</td><td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{t(`states.${row.state}`)}</td>
-          <td className="px-4 py-3 text-right">{!row.meter && (row.state === 'pending' || row.state === 'unpriced' || row.code === 'usage_bound_exceeded') && <Button variant="ghost" size="sm" onClick={() => setResolving(row)}>{t(row.code === 'usage_bound_exceeded' ? 'reviewRoute' : 'resolve')}</Button>}</td>
         </tr>)}</tbody>
       </table></div>}
     </Card>
     <p className="text-xs text-muted-foreground">{t('accountingHint')}</p>
     {usage.data && <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground"><span>{t('count', { count: usage.data.total })}</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => update('page', String(page - 1))}>{t('previous')}</Button><Button variant="outline" size="sm" disabled={page * usage.data.size >= usage.data.total} onClick={() => update('page', String(page + 1))}>{t('next')}</Button></div></div>}
-    {resolving && <UsageResolution teamId={team.id} entry={resolving} reload={() => Promise.all([usage.reload(), reloadTeamSummary()])} close={() => setResolving(null)} />}
   </>;
 }

@@ -1,6 +1,6 @@
 # Usage points and team budgets
 
-> **Status:** Current — community metering, budgets, optional atomic model funding and edition meters · **Updated:** 2026-11-29
+> **Status:** Current — community metering, budgets, optional atomic model funding and edition meters · **Updated:** 2026-11-30
 
 Community instances measure model usage and enforce team/member/provider
 reference budgets without a hosted account, payment service or subscription
@@ -137,26 +137,39 @@ require a new review before continuing to claim a hard bound.
 
 ## Settlement and recovery
 
-The gateway forwards provider bytes while a bounded observer extracts usage.
-Trust final JSON, or SSE with transport EOF that ends with `[DONE]` or on its
-usage frame (MiniMax sends no `[DONE]`); a frame after the usage leaves it
-incomplete. Settle
-once in a short transaction and release unused reservations. Duplicate final
-reports cannot spend twice. Invalid, incomplete, cancelled, missing or
-unpriceable-overflow results remain pending with their holds retained.
+The gateway forwards provider bytes while a bounded observer extracts usage and
+counts generated text without retaining conversation content. Trust final JSON,
+or SSE with transport EOF that ends with `[DONE]` or on its usage frame (MiniMax
+sends no `[DONE]`); a frame after the usage leaves it incomplete. A complete,
+valid report settles as measured usage. Valid supplier tokens from an
+interrupted or otherwise incomplete response settle as an automatic estimate
+instead of becoming a team administrator's work item.
+
+When no valid supplier report exists, the observer supplies a conservative local
+estimate from the actual request JSON and the generated text, reasoning and tool
+arguments received before the failure. The heuristic charges one token per three
+UTF-8 bytes, rounded up, plus one for a nonempty input or output; it is not a
+provider tokenizer and deliberately overestimates ordinary ASCII. Estimated
+input is uncached. Automatic estimates use the call's immutable rates, settle
+its public reservations and any edition funding in the same transaction, release
+unused holds, and retain the estimate source and transport/observation code. A
+late complete supplier report is separate evidence and does not silently replace
+an estimate.
 
 Each call has a persisted 15-minute deadline. A maintenance loop every 30 seconds
-marks overdue running calls pending after a grace period. It never redispatches
-an ambiguous request or releases a hold merely because the process disappeared.
-A reliable late final report can settle a pending call.
+marks overdue running calls pending after a grace period and automatically
+recovers legacy pending model rows that already hold supplier tokens. It never
+redispatches an ambiguous request or releases a hold merely because the process
+disappeared. A request with neither supplier evidence nor a local estimate stays
+pending for operator analysis and is omitted from every team usage, stats,
+summary and export read. An edition may offer an operator-only funded recovery;
+there is no team usage-resolution route or console.
 
-Admins can explicitly reconcile pending/unpriced BYOK records with validated
-tokens, optional points and a reason. Preserve the original record and actor
-before marking the projection estimated. Late actual usage after manual
-resolution is retained as separate evidence, without silently replacing the
-estimate. An observed maximum overrun records actual consumption and suspends
-further hard-budget calls for that provider/model until reviewed. This changes
-reference budgets, not supplier invoices or hosted monetary balances.
+An observed maximum overrun records actual consumption and the
+`usage_bound_exceeded` signal for operations, but does not suspend the route or
+ask a team administrator to review it. Unpriceable arithmetic overflow remains
+an operator-only pending record. These rules change reference budgets and hosted
+settlement, never the supplier's own invoice.
 
 ## Edition meters
 
@@ -179,7 +192,7 @@ running time ([ADR 0036](../adr/0036-edition-meters.md)), through
   flagged `usage_bound_exceeded`.
 - **Recovery is the model call's:** an unsettled hold past its time is marked
   pending with its points still held, and only the owning edition settles
-  it. An administrator's resolution refuses it (`usage_meter_owned`).
+  it. Model-request operator recovery refuses it (`usage_meter_owned`).
 - **Usage and its export show the row** by the meter's labels and quantity
   (`meter` in `UsageEntry`; `meter`, `quantity` and `unit` columns in CSV).
 
@@ -191,11 +204,10 @@ running time ([ADR 0036](../adr/0036-edition-meters.md)), through
 | `GET /usage` | Paginated user/config/time-filtered request history |
 | `GET /usage/stats` | Same authorization; a period of at most 92 days (30 by default): totals, every day in the caller's IANA zone, and each model's and meter's points, for My usage |
 | `GET /usage/export` | Same authorization/filtering, formula-safe CSV, maximum 10,000 rows; excess fails without partial output |
-| `POST /usage/{requestId}/resolve` | Admin's reasoned estimate or bound-violation review |
 | `GET/PUT /budgets` | Applicable policies/current windows; admin revision-checked writes |
 | `GET /budgets/notices` | Latest notification delivery states, own recipient records for members |
 | `POST /budgets/notices/{noticeId}/retry` | Admin retries a failed notice after cooldown |
-| `GET /summary` | The home's and the team overview's counts: last 30 days' calls and points, unresolved calls, failed notices, windows past a notice threshold, the caller's quota summary and pending reviews; `scope=team` for an admin |
+| `GET /summary` | The home's and the team overview's counts: last 30 days' calls and points, failed notices, windows past a notice threshold, the caller's quota summary and pending reviews; `scope=team` for an admin |
 
 Members see their own calls, per-person policies/windows and notification rows;
 shared team/provider limits remain visible. Admins inspect the whole team.
@@ -212,15 +224,14 @@ Companion clients load this independently of configuration sync, clear it on
 team/account/server changes and never use it as an admission authorization.
 The team summary (`GET /summary`, `usage.Service.Summary`) is what the console's
 home and team overview open with (ADR 0049). By default it is the caller's own,
-an admin's included: their own calls and the windows that apply to them, with
-zero for what only an admin resolves. With `scope=team`, which needs an admin,
-it counts the team's calls, unresolved calls and overruns (from any time, kept
-apart: an overrun suspends budgeted calls on its route), failed notices and
-every window past a notice threshold. Its thresholds are the
-notices' (80, 95 and 100 % of a point cap), so the overview and the mail agree.
-Points sum what the period spent, edition meters included; calls, `unpriced`
-and `unresolved` count model calls only, since a metered row is settled by its
-edition (ADR 0036). `unpriced` says how many calls the points leave out.
+an admin's included: their own calls and the windows that apply to them. With
+`scope=team`, which needs an admin, it counts the team's calls, failed notices
+and every window past a notice threshold. Its thresholds are the notices'
+(80, 95 and 100 % of a point cap), so the overview and the mail agree. Points
+sum what the period spent, edition meters included; calls and `unpriced` count
+model calls only, since a metered row is settled by its edition (ADR 0036).
+`unpriced` says how many calls are still running without points. Pending and
+legacy unpriced rows are excluded everywhere team usage is read.
 Outsiders retain team-not-found behavior. Typed failures report exhaustion,
 unconfirmed usage, missing prices, unsupported bounds and accounting failures;
 limit errors include scope/reset time. CSV retains stable user/model ids and

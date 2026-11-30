@@ -56,7 +56,7 @@ export type DailyReport = {
     serverSpanMs: { samples: number; p50: number | null; p95: number | null };
     errors: { byCode: { code: string; count: number }[]; other: number };
   };
-  budgets: { budgetSuspensions: number };
+  budgets: { budgetOverruns: number };
   cloud?: { byState: Record<string, number>; errored: number };
   search?: { searches: number; failed: number; accounts: number };
   coverage: Record<string, string>;

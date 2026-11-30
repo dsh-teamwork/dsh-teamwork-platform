@@ -45,7 +45,7 @@ export function OverviewMetrics({ date, endpoint = '/api/admin/activity/overview
         </Panel>
       </div>
       <Panel>
-        <SectionHeading aside={`${t('opsBudgetSuspensions')}: ${numberValue(data.budgets.budgetSuspensions)}`}>{t('opsErrorsByCode')}</SectionHeading>
+        <SectionHeading aside={`${t('opsBudgetOverruns')}: ${numberValue(data.budgets.budgetOverruns)}`}>{t('opsErrorsByCode')}</SectionHeading>
         {data.reliability.errors.byCode.length === 0 ? <p className="text-sm text-muted-foreground">{t('opsNoErrors')}</p> : <TableShell><table className="w-full text-left text-sm"><tbody>
           {data.reliability.errors.byCode.map(row => <tr key={row.code} className="border-t first:border-t-0"><td className="p-3 font-mono text-xs">{row.code}</td><td className="w-24 p-3 text-right tabular-nums">{numberValue(row.count)}</td></tr>)}
           {data.reliability.errors.other > 0 && <tr className="border-t"><td className="p-3 text-muted-foreground">{t('opsOther')}</td><td className="p-3 text-right tabular-nums">{numberValue(data.reliability.errors.other)}</td></tr>}

@@ -838,24 +838,6 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/usage/{requestId}/resolve:
-    parameters:
-      - { name: teamId, in: path, required: true, schema: { type: string } }
-      - { name: requestId, in: path, required: true, schema: { type: string } }
-    post:
-      summary: An admin records an explicit BYOK usage estimate with retained evidence
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/UsageResolution' }
-      responses:
-        '204': { description: Resolved once; prior evidence and actor are preserved }
-        '400': { $ref: '#/components/responses/Error' }
-        '401': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
   /teams/{teamId}/model-rates/{configId}:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -924,7 +906,7 @@ paths:
         - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
       responses:
         '200':
-          description: Scoped usage; null points mean unpriced or unsettled
+          description: Scoped usage; null points mean the call is still running. Unresolved operator-only records are omitted.
           content:
             application/json:
               schema:
@@ -2391,21 +2373,6 @@ components:
         createdAt: { type: string, format: date-time }
         nextAt: { type: string, format: date-time }
         code: { type: string }
-    UsageResolution:
-      type: object
-      required: [reason, tokens, points]
-      properties:
-        reason: { type: string, minLength: 8, maxLength: 500 }
-        points: { type: string, nullable: true }
-        tokens:
-          type: object
-          required: [input, cacheRead, cacheWrite, output, reasoning]
-          properties:
-            input: { type: integer, minimum: 0 }
-            cacheRead: { type: integer, minimum: 0 }
-            cacheWrite: { type: integer, minimum: 0 }
-            output: { type: integer, minimum: 0 }
-            reasoning: { type: integer, minimum: 0 }
     BudgetPolicyInput:
       type: object
       required: [scope, subjectId, period, timezone, revision, enabled, notify, points, input, output, total]
@@ -2433,14 +2400,12 @@ components:
             inheritsDefault: { type: boolean }
     TeamSummary:
       type: object
-      required: [since, calls, points, unpriced, unresolved, overruns, failedNotices, nearLimit, unpricedModels, budget]
+      required: [since, calls, points, unpriced, failedNotices, nearLimit, unpricedModels, budget]
       properties:
         since: { type: string, format: date-time, description: "Start of the counted period, 30 days back" }
         calls: { type: integer, minimum: 0, description: "Model calls in the period, in the scope asked for" }
         points: { type: string, description: "Reference points spent in the period: priced model calls and edition meters" }
-        unpriced: { type: integer, minimum: 0, description: "Calls in the period without a price yet, which points leaves out" }
-        unresolved: { type: integer, minimum: 0, description: "Model calls whose usage is not known yet, from any time, that an admin may resolve; overruns excluded; 0 outside scope=team. Metered rows are settled by their edition" }
-        overruns: { type: integer, minimum: 0, description: "Model calls past their admitted bound, from any time, which stop budgeted calls on their provider and model until an admin reviews them; 0 outside scope=team" }
+        unpriced: { type: integer, minimum: 0, description: "Calls still running whose points are not known yet" }
         failedNotices: { type: integer, minimum: 0, description: "Budget mail that could not be delivered; 0 outside scope=team" }
         nearLimit:
           type: array
@@ -2471,7 +2436,7 @@ components:
           properties:
             calls: { type: integer, minimum: 0, description: Model calls; edition meters are no calls }
             points: { type: string, description: "Points spent: priced model calls and edition meters" }
-            unpriced: { type: integer, minimum: 0, description: "Calls whose points are not known yet, which points leaves out" }
+            unpriced: { type: integer, minimum: 0, description: "Calls still running whose points are not known yet" }
             input: { type: integer, minimum: 0, description: "Input tokens, cache reads and writes included" }
             cacheRead: { type: integer, minimum: 0 }
             cacheWrite: { type: integer, minimum: 0 }
@@ -2560,7 +2525,7 @@ components:
         configId: { type: string }
         provider: { type: string }
         model: { type: string }
-        state: { type: string, enum: [running, settled, unpriced, pending, failed, estimated] }
+        state: { type: string, enum: [running, settled, failed, estimated] }
         code: { type: string }
         createdAt: { type: string, format: date-time }
         finishedAt: { type: string, nullable: true, format: date-time }

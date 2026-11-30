@@ -48,6 +48,28 @@ func (s *Service) MarkLost(ctx context.Context) error {
 			return err
 		}
 	}
+
+	// Older pending rows may already carry a valid supplier report. Recover
+	// those automatically too; rows without any usage evidence stay visible to
+	// the operator rather than becoming a team administrator's work item.
+	pending, err := s.DB.UsageRequest.Query().Where(usagerequest.StateEQ(usagerequest.StatePending), usagerequest.MeterEQ(""),
+		usagerequest.InputTokensNotNil(), usagerequest.OutputTokensNotNil()).Limit(100).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range pending {
+		value := func(n *int64) int64 {
+			if n == nil {
+				return 0
+			}
+			return *n
+		}
+		observation := Observation{Known: true, Tokens: Tokens{Input: *row.InputTokens, Output: *row.OutputTokens,
+			CacheRead: value(row.CacheReadTokens), CacheWrite: value(row.CacheWriteTokens), Reasoning: value(row.ReasoningTokens)}}
+		if err := s.Finish(ctx, row, observation, row.ErrorCode); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

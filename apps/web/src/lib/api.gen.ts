@@ -2021,55 +2021,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/usage/{requestId}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                requestId: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** An admin records an explicit BYOK usage estimate with retained evidence */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    requestId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["UsageResolution"];
-                };
-            };
-            responses: {
-                /** @description Resolved once; prior evidence and actor are preserved */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                400: components["responses"]["Error"];
-                401: components["responses"]["Error"];
-                403: components["responses"]["Error"];
-                404: components["responses"]["Error"];
-                409: components["responses"]["Error"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/teams/{teamId}/model-rates/{configId}": {
         parameters: {
             query?: never;
@@ -2223,7 +2174,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Scoped usage; null points mean unpriced or unsettled */
+                /** @description Scoped usage; null points mean the call is still running. Unresolved operator-only records are omitted. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -5260,17 +5211,6 @@ export interface components {
             nextAt: string;
             code: string;
         };
-        UsageResolution: {
-            reason: string;
-            points: string | null;
-            tokens: {
-                input: number;
-                cacheRead: number;
-                cacheWrite: number;
-                output: number;
-                reasoning: number;
-            };
-        };
         BudgetPolicyInput: {
             /** @enum {string} */
             scope: "team" | "member" | "default_member" | "provider";
@@ -5304,12 +5244,8 @@ export interface components {
             calls: number;
             /** @description Reference points spent in the period: priced model calls and edition meters */
             points: string;
-            /** @description Calls in the period without a price yet, which points leaves out */
+            /** @description Calls still running whose points are not known yet */
             unpriced: number;
-            /** @description Model calls whose usage is not known yet, from any time, that an admin may resolve; overruns excluded; 0 outside scope=team. Metered rows are settled by their edition */
-            unresolved: number;
-            /** @description Model calls past their admitted bound, from any time, which stop budgeted calls on their provider and model until an admin reviews them; 0 outside scope=team */
-            overruns: number;
             /** @description Budget mail that could not be delivered; 0 outside scope=team */
             failedNotices: number;
             /** @description Open budget windows at or past a notice threshold; outside scope=team, the team's, the providers' and the caller's own */
@@ -5337,7 +5273,7 @@ export interface components {
                 calls: number;
                 /** @description Points spent: priced model calls and edition meters */
                 points: string;
-                /** @description Calls whose points are not known yet, which points leaves out */
+                /** @description Calls still running whose points are not known yet */
                 unpriced: number;
                 /** @description Input tokens, cache reads and writes included */
                 input: number;
@@ -5430,7 +5366,7 @@ export interface components {
             provider: string;
             model: string;
             /** @enum {string} */
-            state: "running" | "settled" | "unpriced" | "pending" | "failed" | "estimated";
+            state: "running" | "settled" | "failed" | "estimated";
             code: string;
             /** Format: date-time */
             createdAt: string;

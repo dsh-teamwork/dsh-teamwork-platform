@@ -56,8 +56,9 @@ type FundingSettlement struct {
 
 // ModelFunding participates in the public admission/settlement transaction.
 // Quote performs no financial mutation. Reserve and Settle do no network I/O;
-// errors roll back public counters and extension changes together. Missing or
-// ambiguous usage never invokes Settle and never releases a monetary hold.
+// errors roll back public counters and extension changes together. Automatic
+// estimates invoke Settle with Estimated and no UpstreamCost; only requests
+// with neither supplier evidence nor a local estimate retain a monetary hold.
 type ModelFunding interface {
 	Quote(context.Context, ModelReference) (FundingQuote, error)
 	Reserve(context.Context, SQLExecutor, FundingAdmission) error

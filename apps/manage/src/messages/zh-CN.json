@@ -159,7 +159,7 @@
   "opsEstimatedRequests": "运营人工估算请求",
   "opsServerSpan": "服务端耗时",
   "opsServerSpanBasis": "服务端耗时是从接入到结算的时长，不是上游延迟或首 Token 时间。",
-  "opsBudgetSuspensions": "预算路由暂停数",
+  "opsBudgetOverruns": "预算路由超限数",
   "opsErrorsByCode": "按错误码分布",
   "opsNoErrors": "当日没有模型错误。",
   "cloudTitle": "Cloud DSH",

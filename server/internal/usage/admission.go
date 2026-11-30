@@ -14,7 +14,6 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetpolicy"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -68,10 +67,6 @@ func fits(limit *int64, spent, reserved, requested int64) bool {
 	available := *limit - requested
 	return spent <= available && reserved <= available-spent
 }
-
-// overrunCodes mark a call whose measured use passed what was admitted, or could not be priced: until an admin
-// reviews it, budgeted calls on its provider and model are refused (budget_route_suspended).
-var overrunCodes = []string{"usage_bound_exceeded", "usage_amount_overflow"}
 
 func limitError(code string, p *ent.BudgetPolicy, w *ent.BudgetWindow) error {
 	e := wire.E(http.StatusForbidden, code)
@@ -135,13 +130,6 @@ func (s *Service) admit(ctx context.Context, call Call) (*ent.UsageRequest, erro
 		needBound = needBound || p.Enabled
 	}
 	if needBound {
-		suspended, e := db.UsageRequest.Query().Where(usagerequest.TeamID(call.TeamID), usagerequest.Provider(call.Provider), usagerequest.Model(call.Model), usagerequest.ErrorCodeIn(overrunCodes...)).Exist(ctx)
-		if e != nil {
-			return nil, e
-		}
-		if suspended {
-			return nil, wire.E(http.StatusForbidden, "budget_route_suspended")
-		}
 		if call.Bounds == nil {
 			return nil, wire.E(http.StatusForbidden, "budget_bound_unavailable")
 		}

@@ -38,29 +38,56 @@ func (s *Service) settle(ctx context.Context, request *ent.UsageRequest, observa
 		}
 		return tx.Commit()
 	}
-	if current.State != usagerequest.StateRunning && !(current.State == usagerequest.StatePending && observation.Known && observation.Complete && !observation.Invalid) {
+
+	known := observation.Known && !observation.Invalid
+	localEstimate := !known && observation.HasEstimate && observation.Estimate.Valid()
+	if current.State != usagerequest.StateRunning && !(current.State == usagerequest.StatePending && (known || localEstimate)) {
 		return nil
 	}
+
+	tokens := Tokens{}
+	estimated := false
+	estimateSource := ""
+	switch {
+	case known:
+		tokens = observation.Tokens
+		if !observation.Complete {
+			estimated, estimateSource = true, "provider"
+		}
+	case localEstimate:
+		tokens, estimated, estimateSource = observation.Estimate, true, "local"
+	}
+	measurable := known || localEstimate
 	state := usagerequest.StatePending
 	var units *int64
-	if observation.Known && observation.Complete && !observation.Invalid {
+	if measurable {
 		state = usagerequest.StateUnpriced
 		if current.RateID != "" {
 			var rates Rates
 			if err := json.Unmarshal(current.Rates, &rates); err != nil {
 				return errors.New("invalid stored rate snapshot")
 			}
-			amount, err := rates.Cost(observation.Tokens)
+			amount, err := rates.Cost(tokens)
 			if err != nil {
 				state, code = usagerequest.StatePending, "usage_amount_overflow"
 			} else {
 				units, state = &amount, usagerequest.StateSettled
+				if estimated {
+					state = usagerequest.StateEstimated
+				}
 			}
 		}
 	}
-	if state == usagerequest.StateSettled || state == usagerequest.StateUnpriced {
+	if state == usagerequest.StateEstimated && code == "" {
+		if known {
+			code = "usage_report_incomplete"
+		} else {
+			code = "usage_report_missing"
+		}
+	}
+	if state == usagerequest.StateSettled || state == usagerequest.StateEstimated || state == usagerequest.StateUnpriced {
 		if current.AdmittedInput != nil && current.AdmittedOutput != nil &&
-			(observation.Tokens.Input > *current.AdmittedInput || observation.Tokens.Output > *current.AdmittedOutput ||
+			(tokens.Input > *current.AdmittedInput || tokens.Output > *current.AdmittedOutput ||
 				units != nil && current.AdmittedUnits != nil && *units > *current.AdmittedUnits) {
 			code = "usage_bound_exceeded"
 		}
@@ -69,8 +96,16 @@ func (s *Service) settle(ctx context.Context, request *ent.UsageRequest, observa
 			if p == nil || units == nil {
 				return errors.New("funding participant unavailable for settlement")
 			}
+			upstreamCost := observation.Cost
+			settlement := edition.FundingSettlement{RequestID: current.ID, TeamID: current.TeamID, Units: *units, Tokens: tokens, UpstreamCost: upstreamCost}
+			if state == usagerequest.StateEstimated {
+				settlement.UpstreamCost = ""
+				settlement.Estimated = true
+				settlement.ActorID = "system/inference"
+				settlement.Reason = "Settle automatically estimated usage at the admitted retail version"
+			}
 			if err := Participate(db, current.TeamID, current.RouteOwner, func(tx edition.SQLExecutor) error {
-				return p.Settle(ctx, tx, edition.FundingSettlement{RequestID: current.ID, TeamID: current.TeamID, Units: *units, Tokens: observation.Tokens, UpstreamCost: observation.Cost})
+				return p.Settle(ctx, tx, settlement)
 			}); err != nil {
 				return err
 			}
@@ -80,20 +115,26 @@ func (s *Service) settle(ctx context.Context, request *ent.UsageRequest, observa
 			return err
 		}
 		for _, held := range reservations {
-			if !held.Unbounded && (observation.Tokens.Input > held.InputTokens || observation.Tokens.Output > held.OutputTokens ||
+			if !held.Unbounded && (tokens.Input > held.InputTokens || tokens.Output > held.OutputTokens ||
 				units != nil && *units > held.PointUnits) {
 				code = "usage_bound_exceeded"
 			}
-			if err := settleWindow(ctx, db, current, held, observation.Tokens, units, s.now()); err != nil {
+			if err := settleWindow(ctx, db, current, held, tokens, units, s.now()); err != nil {
 				return err
 			}
 		}
 	}
+	if state == usagerequest.StateEstimated {
+		data, _ := json.Marshal(map[string]any{"source": estimateSource, "code": code, "tokens": tokens, "providerComplete": observation.Complete})
+		if err := db.BudgetEvent.Create().SetTeamID(current.TeamID).SetRequestID(current.ID).SetKind("resolve").
+			SetActionKey("automatic-estimate:" + current.ID).SetData(data).OnConflictColumns("action_key").Ignore().Exec(ctx); err != nil {
+			return err
+		}
+	}
 	b := db.UsageRequest.Update().Where(usagerequest.ID(current.ID), usagerequest.StateIn(usagerequest.StateRunning, usagerequest.StatePending)).
 		SetState(state).SetFinishedAt(s.now()).SetErrorCode(code).SetProviderRequestID(observation.ID).SetNillablePointUnits(units)
-	if observation.Known && !observation.Invalid {
-		t := observation.Tokens
-		b.SetInputTokens(t.Input).SetCacheReadTokens(t.CacheRead).SetCacheWriteTokens(t.CacheWrite).SetOutputTokens(t.Output).SetReasoningTokens(t.Reasoning)
+	if measurable {
+		b.SetInputTokens(tokens.Input).SetCacheReadTokens(tokens.CacheRead).SetCacheWriteTokens(tokens.CacheWrite).SetOutputTokens(tokens.Output).SetReasoningTokens(tokens.Reasoning)
 	}
 	changed, err := b.Save(ctx)
 	if err != nil {

@@ -13,7 +13,7 @@ import (
 
 // The summary is the caller's own by default, an admin's included: their own
 // calls and submissions, and the limits that apply to them. scope=team is the
-// team's calls, reviews, unresolved usage and budgets, for its admin alone.
+// team's calls, reviews and budgets, for its admin alone.
 func TestTeamSummaryIsScopedToTheCaller(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		ctx := context.Background()
@@ -30,17 +30,16 @@ func TestTeamSummaryIsScopedToTheCaller(t *testing.T) {
 			t.Fatalf("a new team's summary: %+v", empty)
 		}
 
-		// One priced call each, 10.2 points apiece; then the member's is left for an admin to resolve.
+		// One priced call each, 10.2 points apiece; an automatic estimate remains visible.
 		must(t, call(e.pluginFor(admin), modelID, false), 200)
 		must(t, call(e.pluginFor(member), modelID, false), 200)
-		d.Client.UsageRequest.Update().Where(usagerequest.UserID(memberID)).SetState(usagerequest.StatePending).ExecX(ctx)
-		// And a settled call that measured past its admitted bound: an overrun, kept apart from the calls to resolve.
+		d.Client.UsageRequest.Update().Where(usagerequest.UserID(memberID)).SetState(usagerequest.StateEstimated).ExecX(ctx)
+		// A legacy unresolved record is operator-only, not a team work item.
 		d.Client.UsageRequest.Create().SetTeamID(teamID).SetUserID(memberID).SetSubmittedConfigID(modelID).SetConfigID(modelID).
 			SetProvider("stub").SetModel("other-model").SetStream(false).SetState(usagerequest.StatePending).
 			SetErrorCode("usage_amount_overflow").SetCreatedAt(time.Now().AddDate(0, -2, 0)).ExecX(ctx)
 
-		// An edition's metered hold that is still open (ADR 0036): its points count, but it is no model call
-		// and only its edition settles it, so it is neither a call nor something for an admin to resolve.
+		// An edition's unresolved metered hold (ADR 0036) also stays out of team views.
 		units := int64(5_000_000_000)
 		d.Client.UsageRequest.Create().SetTeamID(teamID).SetUserID(memberID).SetSubmittedConfigID("").SetConfigID("").
 			SetProvider("").SetModel("").SetStream(false).SetMeter("sandbox").SetState(usagerequest.StatePending).SetPointUnits(units).ExecX(ctx)
@@ -57,9 +56,14 @@ func TestTeamSummaryIsScopedToTheCaller(t *testing.T) {
 			SetStartsAt(start).SetEndsAt(start.AddDate(0, 1, 0)).SetSpentUnits(90_000_000_000).ExecX(ctx)
 
 		got := must(t, admin.get(path+"/summary?scope=team"), 200)
-		if got["calls"] != float64(2) || got["points"] != "25.4" || got["unpriced"] != float64(1) || got["unresolved"] != float64(1) || got["overruns"] != float64(1) ||
-			got["failedNotices"] != float64(0) {
+		if got["calls"] != float64(2) || got["points"] != "20.4" || got["unpriced"] != float64(0) || got["failedNotices"] != float64(0) {
 			t.Fatalf("admin summary: %+v", got)
+		}
+		if _, ok := got["unresolved"]; ok {
+			t.Fatal("team summary retained an unresolved work queue")
+		}
+		if _, ok := got["overruns"]; ok {
+			t.Fatal("team summary retained an overrun review queue")
 		}
 		near := got["nearLimit"].([]any)
 		if len(near) != 1 {
@@ -70,17 +74,16 @@ func TestTeamSummaryIsScopedToTheCaller(t *testing.T) {
 		}
 
 		mine := must(t, member.get(path+"/summary"), 200)
-		if mine["calls"] != float64(1) || mine["points"] != "15.2" || mine["unresolved"] != float64(0) || mine["overruns"] != float64(0) ||
-			len(mine["nearLimit"].([]any)) != 1 {
+		if mine["calls"] != float64(1) || mine["points"] != "10.2" || len(mine["nearLimit"].([]any)) != 1 {
 			t.Fatalf("member summary: %+v", mine)
 		}
 		if b := mine["budget"].(map[string]any); b["state"] != "known" {
 			t.Fatalf("member budget: %+v", b)
 		}
 
-		// The workspace's home shows an admin their own: one priced call, nothing of theirs to review or resolve.
+		// The workspace's home shows an admin their own: one priced call.
 		own := must(t, admin.get(path+"/summary"), 200)
-		if own["calls"] != float64(1) || own["points"] != "10.2" || own["unresolved"] != float64(0) ||
+		if own["calls"] != float64(1) || own["points"] != "10.2" ||
 			own["failedNotices"] != float64(0) || len(own["nearLimit"].([]any)) != 1 {
 			t.Fatalf("admin's own summary: %+v", own)
 		}
