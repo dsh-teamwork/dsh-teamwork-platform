@@ -357,6 +357,9 @@ describe('the native-shaped Web session list', () => {
       </IntlProvider>,
     ));
     await act(async () => {});
+    expect(container.querySelector('section h2')?.textContent).toBe('Computer');
+    expect(container.textContent).toContain('Describe a task and start a new session on this DSH.');
+    expect(container.querySelector('svg.lucide-laptop')).not.toBeNull();
     expect(container.querySelector('button[aria-label="Workspace"]')?.textContent).toContain('Native project');
     expect(container.querySelector('button[aria-label="Preset"]')?.textContent).toContain('Standard mode');
   });
@@ -423,7 +426,7 @@ describe('the native-shaped Web session list', () => {
     expect(relay.prompt).toHaveBeenCalledWith('computer', 'created', 'Hello');
   });
 
-  it('extends the desktop composer by native DSH’s 16px step on each side only', async () => {
+  it('extends the composer by native DSH’s 16px step only when its container has room', async () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
@@ -434,7 +437,7 @@ describe('the native-shaped Web session list', () => {
         <Composer busy={false} rows={2} placeholder="Message" files={files} send={vi.fn(async () => true)} />
       </IntlProvider>,
     ));
-    expect(container.querySelector('form')?.className).toContain('md:-mx-4');
+    expect(container.querySelector('form')?.className).toContain('@min-[1024px]:-mx-4');
   });
 
   it('restores a Session draft, queues it while running and stops on a double Escape', async () => {

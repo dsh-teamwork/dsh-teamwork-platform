@@ -1155,7 +1155,7 @@
       "running": "进行中",
       "completed": "已完成",
       "newTitle": "要它做什么？",
-      "newHint": "{name} 上的新会话，在这个浏览器和那台机器之间端到端加密。",
+      "heroSubtitle": "描述一个任务，在这台 DSH 上开始新的会话。",
       "firstPlaceholder": "描述任务。开始后还可以继续发消息。",
       "steps": "{count} 个步骤",
       "earlier": "显示更早的消息",

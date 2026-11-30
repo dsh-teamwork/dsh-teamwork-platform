@@ -6,7 +6,7 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, Plus, Search, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, Users, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, Users, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -914,7 +914,7 @@ export function Presence({ online, label }: { online: boolean; label?: string })
  * address catches up with it, so its first message is not drawn a second time; any other change of `sessionId`
  * (another session, or a new one again) opens a fresh view.
  */
-export function Conversation({ computerId, sessionId, title, name, started, tasks, notice, sessions }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null }) {
+export function Conversation({ computerId, sessionId, title, name, started, tasks, notice, sessions, icon }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon }) {
   const [search] = useSearchParams();
   const workspaceId = sessionId ? null : search.get('workspace');
   const workspace = workspaceId ? { id: workspaceId, title: search.get('workspaceName') || workspaceId } : undefined;
@@ -939,6 +939,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
       tasks={tasks}
       notice={notice}
       sessions={sessions}
+      icon={icon}
       workspace={workspace}
       started={(id) => {
         setBorn(id);
@@ -953,7 +954,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ computerId, sessionId, title, name, started, tasks, notice, sessions, workspace }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; workspace?: { id: string; title: string } }) {
+function SessionView({ computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string } }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -1075,10 +1076,10 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   const composerNode = (
         <div className={cn('flex flex-col gap-1', hero ? 'my-auto pb-[10vh]' : 'session-composer session-content z-20 mx-auto shrink-0 pt-2 pb-4')}>
           {hero && (
-            <section className="flex flex-col items-center gap-2 pb-2 text-center">
-              <Server className="size-8 text-muted-foreground" aria-hidden />
-              <h2 className="text-2xl font-semibold tracking-tight">{t('newTitle')}</h2>
-              <p className="text-sm text-muted-foreground">{t('newHint', { name })}</p>
+            <section className="flex flex-col items-center gap-3 pb-8 text-center md:pb-10">
+              <HeroIcon className="size-10 text-muted-foreground" aria-hidden />
+              <h2 className="text-2xl font-semibold tracking-tight">{name}</h2>
+              <p className="text-sm text-muted-foreground">{t('heroSubtitle')}</p>
           </section>
         )}
         {!id && config && (
@@ -1781,7 +1782,7 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   return (
     <form
       // Native ConversationRoot allows the card 32px beyond its text column: one 16px step per side on desktop.
-      className="md:-mx-4"
+      className="@min-[1024px]:-mx-4"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();

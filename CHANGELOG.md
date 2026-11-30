@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — New-session Hero matches each DSH and composer keeps its gutters
+
+- **What:** The new-session Hero uses the sidebar's Laptop or Cloud icon, the DSH host name and an independent subtitle, with 32–40px before the workspace controls. The composer now extends 16px per side only when the conversation container is at least 1024px wide, preserving left/right space when the right sidebar is open.
+- **Why:** My DSH and Cloud DSH should share the same recognizable identity and clear composer spacing instead of a generic icon, repeated title and squeezed input card.
+- **Breaking:** None; session creation and all selectors are unchanged.
+- **Upgrade:** Deploy the Web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/dsh-session-list.test.tsx`.
+
 ## 2026-11-30 — Conversation composer stays pinned outside the scrollport
 
 - **What:** The conversation now uses a fixed Header, an independent message scrollport that fills the remaining height, and a separate composer footer outside that scrollport. Back-to-bottom and Turn-rail positioning use the remaining message band directly.
