@@ -23,7 +23,7 @@ server, and never holds a provider key.
 | Part | Where it runs | What it does |
 | --- | --- | --- |
 | Teamwork plugin | Each member's DSH | Signs in, syncs the team's resources, sends team-model calls to the server |
-| Team console | This website | Models, presets, plugins, review, history, usage, budgets and members |
+| Team console | This website | Models, presets, plugins, recommendations, history, usage, budgets and members |
 | Server | The hosted service, or your own | Keeps provider keys, checks membership on every call, records usage |
 
 ## What stays where

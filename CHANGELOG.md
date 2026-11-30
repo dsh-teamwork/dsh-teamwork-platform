@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Deploy the Web console; no server or plugin change.
 - **Refs:** `apps/web/src/pages/teams.tsx`.
 
+## 2026-11-29 — Local plugins can be shared from the Teamwork panel
+
+- **What:** The Teamwork panel lists readable profile-installed plugins and offers Share to Teamwork, with an exact local archive preview, one publication confirmation and a post-publication sync attempt. Local packing uses npm packlist semantics in process rather than an npm subprocess. The Web upload dialog preserves descriptions on updates, supports admin updates to team-owned private plugins, retains an uploaded archive for publication retries, reports inspection/upload/publication stages and names local archive failures. Assistant publication now reports whether its sync succeeded.
+- **Why:** Sharing an installed plugin no longer depends on entering a team assistant session or finding npm and spawning it under a Desktop sandbox, and update failures no longer erase metadata or repeat an upload.
+- **Breaking:** None. Publication still never installs a plugin on another computer.
+- **Upgrade:** Deploy the Web console and update the companion plugin when its next release ships. The plugin installs its new pinned packlist dependencies; no server migration.
+- **Refs:** [Team assistant and shared resources](docs/tech/team-assistant.md), `apps/web/src/pages/team/library-upload.tsx`, `apps/web/src/lib/plugin-archive.ts`, `dsh-teamwork` `src/local-share.ts`, `src/panel.ts`, `src/index.ts` and `src/web/TeamworkPanel.tsx`.
+
 ## 2026-11-29 — The dev command composes the edition management console
 
 - **What:** `pnpm dev` selects the outermost management app through the workspace dependency graph in every role and supplies its local base: `/manage/` for combined/user development and `/` for `SERVICE_ROLE=manage`. An edition's management frontend, Go role and mount path can therefore agree.

@@ -15,7 +15,7 @@ How documents are laid out, named and kept is the "Documentation" section of
 - [System management](tech/system-management.md) — instance administration, service roles, authentication boundaries and edition composition.
 
 - [Architecture](tech/architecture.md) — components, data model, the team API, both sign-in flows and the model gateway.
-- [Team assistant](tech/team-assistant.md) — default assistant, reviewed plugin/preset sharing, publication history and recovery.
+- [Team assistant](tech/team-assistant.md) — direct preset/plugin sharing, local publication, version history and recovery.
 - [Relay and pairing](tech/relay.md) — how a phone or browser reaches a DSH: pairing, frames, encryption, push.
 - [Automation tasks](tech/automation-tasks.md) — managing a computer's DSH Schedule tasks from the web and the phone.
 - [Artifacts](tech/artifacts.md) — what agents publish from sessions: storage, sharing, sandboxed viewing and the order of work.

@@ -70,6 +70,13 @@ own DSH. Open it to see how many people use it, publish a new version, or
 withdraw it; whoever already uses a withdrawn item keeps it. What you keep for
 yourself can stay local.
 
+In DSH, the Teamwork panel's Plugins tab also lists **Local plugins**. Choose
+**Share to Teamwork** beside a readable installed version. Preparation follows
+npm's package-file rules in process, without npm, lifecycle scripts or a
+subprocess, and uploads nothing until you confirm the exact archive preview.
+Publishing is followed by a sync attempt; installation remains a separate
+confirmation on each computer.
+
 ## Ask the team assistant
 
 Every team has an assistant preset. Start a session with it and ask about the

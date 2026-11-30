@@ -12,10 +12,11 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api, uploadPackage, type Schemas, type TeamConfig } from '@/lib/api';
-import { inspectPluginArchive, type PluginPreview } from '@/lib/plugin-archive';
+import { inspectPluginArchive, PluginArchiveError, type PluginPreview } from '@/lib/plugin-archive';
 import { cn } from '@/lib/utils';
 
 type Proposal = Schemas['ConfigInput'];
+type PluginConfig = Extract<TeamConfig, { kind: 'plugin' }>;
 type Reload = () => Promise<unknown>;
 
 /** A file picked by click or dropped on the box. */
@@ -131,14 +132,35 @@ export function PresetDialog({ teamId, target, reload, onClose }: { teamId: stri
 export function PluginDialog({ teamId, configs, initialTarget, reload, onClose }: { teamId: string; configs: TeamConfig[]; initialTarget?: string; reload: Reload; onClose: () => void }) {
   const t = useTranslations('team.library.upload');
   const { pending, run } = useMutation(reload);
+  const initial = configs.find((c): c is PluginConfig => c.id === initialTarget && c.kind === 'plugin');
   const [plugin, setPlugin] = useState<{ file: File; preview: PluginPreview } | null>(null);
-  const [target, setTarget] = useState(initialTarget ?? '');
-  const [note, setNote] = useState('');
-  const [invalid, setInvalid] = useState(false);
-  const plugins = configs.filter((c) => c.kind === 'plugin');
+  const [target, setTarget] = useState(initial?.id ?? '');
+  const [name, setName] = useState(initial?.name ?? '');
+  const [note, setNote] = useState(initial?.kind === 'plugin' ? initial.data.description : '');
+  const [invalid, setInvalid] = useState<PluginArchiveError | null>(null);
+  const [uploaded, setUploaded] = useState<Schemas['PluginPackage'] | null>(null);
+  const [stage, setStage] = useState<'inspecting' | 'uploading' | 'publishing' | null>(null);
+  const plugins = configs.filter((c): c is PluginConfig => c.kind === 'plugin');
+  const existing = plugins.find((c) => c.id === target);
+  const targetMissing = !!initialTarget && !existing;
+  const busy = pending || stage !== null;
+
+  const resetPreview = () => {
+    setPlugin(null);
+    setUploaded(null);
+    setInvalid(null);
+    setName(existing?.name ?? '');
+    setNote(existing?.data.description ?? '');
+  };
+  const changeTarget = (id: string) => {
+    const next = plugins.find((c) => c.id === id);
+    setTarget(id);
+    setName(next?.name ?? plugin?.preview.package ?? '');
+    setNote(next?.data.description ?? '');
+  };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{initialTarget ? t('uploadVersion') : t('uploadPlugin')}</DialogTitle>
@@ -147,14 +169,20 @@ export function PluginDialog({ teamId, configs, initialTarget, reload, onClose }
         {!plugin ? (
           <DropZone
             accept=".tgz,.gz"
-            label={t('dropPlugin')}
+            label={t(stage === 'inspecting' ? 'inspecting' : 'dropPlugin')}
             hint={t('pluginLimit')}
             pick={async (file) => {
+              setStage('inspecting');
+              setInvalid(null);
               try {
-                setPlugin({ file, preview: await inspectPluginArchive(file) });
-                setInvalid(false);
-              } catch {
-                setInvalid(true);
+                const preview = await inspectPluginArchive(file);
+                setPlugin({ file, preview });
+                setUploaded(null);
+                if (!existing) setName(preview.package);
+              } catch (error) {
+                setInvalid(error instanceof PluginArchiveError ? error : new PluginArchiveError('invalid'));
+              } finally {
+                setStage(null);
               }
             }}
           />
@@ -164,6 +192,7 @@ export function PluginDialog({ teamId, configs, initialTarget, reload, onClose }
               <p className="font-medium">
                 {plugin.preview.package} <span className="text-muted-foreground">@ {plugin.preview.version}</span>
               </p>
+              <p className="mt-1 text-xs text-muted-foreground">{t('archiveSize', { size: (plugin.preview.size / 1048576).toFixed(2) })}</p>
               <p className="mt-1 font-mono text-xs break-all text-muted-foreground">SHA-256 {plugin.preview.sha256}</p>
               <details className="mt-2">
                 <summary className="text-xs text-muted-foreground hover:text-foreground">{t('includedFiles', { count: plugin.preview.files.length })}</summary>
@@ -176,34 +205,39 @@ export function PluginDialog({ teamId, configs, initialTarget, reload, onClose }
               label={t('target')}
               value={target}
               options={[{ value: '', label: t('newPlugin') }, ...plugins.map((c) => ({ value: c.id, label: `${c.name} · v${c.version}` }))]}
-              change={setTarget}
+              change={changeTarget}
               className="w-full"
             />
+            <Label htmlFor="plugin-name">{t('resourceName')}</Label>
+            <Input id="plugin-name" value={name} maxLength={120} disabled={!!existing} onChange={(e) => setName(e.target.value)} />
             <Label htmlFor="plugin-note">{t('assetDescription')}</Label>
             <Textarea id="plugin-note" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
         )}
         {invalid && (
           <p role="alert" className="text-sm text-destructive">
-            {t('invalidArchive')}
+            {t(`archive_${invalid.problem}`, { file: invalid.file ?? '' })}
           </p>
         )}
+        {targetMissing && <p role="alert" className="text-sm text-destructive">{t('targetUnavailable')}</p>}
         <DialogFooter>
-          {plugin && <Button variant="outline" disabled={pending} onClick={() => { setPlugin(null); setInvalid(false); }}>{t('replaceFile')}</Button>}
-          <Button variant="outline" disabled={pending} onClick={onClose}>
+          {plugin && <Button variant="outline" disabled={busy} onClick={resetPreview}>{t('replaceFile')}</Button>}
+          <Button variant="outline" disabled={busy} onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button
-            disabled={pending || !plugin}
+            disabled={busy || !plugin || !name.trim() || targetMissing}
             onClick={async () => {
               if (!plugin) return;
-              const existing = plugins.find((c) => c.id === target);
+              setStage('uploading');
               const ok = await run(async () => {
-                const pkg = await uploadPackage<Schemas['PluginPackage']>(teamId, plugin.file);
+                const pkg = uploaded ?? await uploadPackage<Schemas['PluginPackage']>(teamId, plugin.file);
                 if (pkg.sha256 !== plugin.preview.sha256) throw Error('Package mismatch');
+                setUploaded(pkg);
+                setStage('publishing');
                 const config = {
                   kind: 'plugin',
-                  name: existing?.name ?? plugin.preview.package,
+                  name: existing?.name ?? name.trim(),
                   data: { package: pkg.package, version: pkg.version, packageId: pkg.id, sha256: pkg.sha256, description: note },
                 };
                 return api(existing ? `teams/${teamId}/configs/${existing.id}` : `teams/${teamId}/configs`, {
@@ -211,10 +245,11 @@ export function PluginDialog({ teamId, configs, initialTarget, reload, onClose }
                   body: { ...config, memberAsset: true, ...(existing ? { version: existing.version } : {}) },
                 });
               }, t('published'));
+              setStage(null);
               if (ok) onClose();
             }}
           >
-            {t('publish')}
+            {stage === 'uploading' ? t('uploading') : stage === 'publishing' ? t('publishing') : t('publish')}
           </Button>
         </DialogFooter>
       </DialogContent>

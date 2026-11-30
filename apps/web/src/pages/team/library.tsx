@@ -302,7 +302,7 @@ export function TeamLibraryPage() {
       {uploading?.kind === 'plugin' && (
         <PluginDialog
           teamId={team.id}
-          configs={live.filter((i) => i.assetOwnerId === me)}
+          configs={live.filter((i) => i.assetOwnerId === me || (admin && !i.assetOwnerId))}
           initialTarget={uploading.target?.id}
           reload={reload}
           onClose={() => setUploading(null)}

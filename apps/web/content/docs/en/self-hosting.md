@@ -4,7 +4,7 @@ description: Start the open-source community edition, point members' DSH at it, 
 ---
 
 The community edition is open source under Apache-2.0: teams, models, presets,
-plugins, the assistant, review and history, usage and budgets, the gateway,
+plugins, the assistant, recommendations and history, usage and budgets, the gateway,
 and the relay. The hosted service's prepaid models are not
 part of it. The DSH Teamwork phone app connects to your own server as
 installed: on its sign-in screen, choose **Use another server** and enter the

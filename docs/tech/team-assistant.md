@@ -1,6 +1,6 @@
 # Team assistant and shared resources
 
-> **Status:** Current · **Updated:** 2026-11-25
+> **Status:** Current · **Updated:** 2026-11-29
 
 New teams receive a Teamwork assistant. Members publish presets and plugins
 directly to their team's catalog, which the console calls **Presets and
@@ -13,7 +13,11 @@ at one version. Immutable publication history backs both.
 The community server owns authorization, submissions, publication history and
 private packages. The console's Presets and plugins page (`apps/web/src/pages/team/library.tsx`) lists, adds, publishes and recommends; administrators also edit the team's own items there and open the version history from it.
 The DSH plugin owns local inspection, package preparation, authenticated
-package download and host-approved assistant tools. Closed editions reuse
+package download and host-approved assistant tools. Its panel's Plugins tab
+also lists readable profile-installed bundles and offers Share to Teamwork:
+the host resolves the package by name and version, prepares an exact preview
+without uploading, publishes after the member's confirmation and attempts a
+sync. Browser requests never carry a local directory. Closed editions reuse
 these features through their merged community server.
 
 Team creation writes the team, founding membership, built-in assistant and its
@@ -208,11 +212,14 @@ object at `<packageId>.tgz`, including uploads made after the upgrade. Stop
 writes while preparing those copies and retain the scoped objects.
 
 Limits are 10 MiB compressed, 64 MiB expanded and 2000 archive entries. Local
-previews inspect actual packed bytes before upload. The server independently
-checks tar/gzip integrity, package identity, version, duplicate or unsafe paths,
-links/special files, sensitive filenames and recognizable private-key/token
-patterns. Archive inspection never executes plugin code. Local previews refuse tar
-extensions they cannot interpret; server checks use the effective entry paths. A secret scan
+previews inspect actual packed bytes before upload. The host packer applies
+npm's packlist rules in process, without npm, lifecycle scripts or any
+subprocess, and reads standard tar extensions. Browser previews refuse tar
+extensions they cannot interpret. The server independently checks tar/gzip
+integrity, package identity, version, duplicate or unsafe paths, links/special
+files, sensitive filenames and recognizable private-key/token patterns. Archive
+inspection never executes plugin code. Server checks use the effective entry
+paths. A secret scan
 reduces accidental exposure; it cannot certify arbitrary source code safe.
 
 Uploads use bounded streams, private temporary files and atomic finalization.

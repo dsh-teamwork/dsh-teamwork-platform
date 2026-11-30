@@ -25,9 +25,11 @@ test('local preview inspects the exact archive and refuses private content befor
   expect(preview.package).toBe('test-plugin');
   expect(preview.files).toContain('package/index.js');
   expect(preview.sha256).toMatch(/^[a-f0-9]{64}$/);
-  await expect(inspectPluginArchive(archive(['package/.env', 'SECRET=value']))).rejects.toThrow();
+  await expect(inspectPluginArchive(archive(['package/.env', 'SECRET=value']))).rejects.toMatchObject({ problem: 'sensitive_file', file: 'package/.env' });
   await expect(
     inspectPluginArchive(archive(['package/key.txt', '-----BEGIN PRIVATE KEY-----'])),
-  ).rejects.toThrow();
-  await expect(inspectPluginArchive(archive(['package/../outside', 'bad']))).rejects.toThrow();
+  ).rejects.toMatchObject({ problem: 'credential', file: 'package/key.txt' });
+  await expect(inspectPluginArchive(archive(['package/../outside', 'bad']))).rejects.toMatchObject({ problem: 'unsafe_path', file: 'package/../outside' });
+  await expect(inspectPluginArchive(archive(['package/id_rsa_backup', 'private']))).rejects.toMatchObject({ problem: 'sensitive_file' });
+  await expect(inspectPluginArchive(archive(['package/name..test.js', 'export {};']))).resolves.toMatchObject({ files: expect.arrayContaining(['package/name..test.js']) });
 });
