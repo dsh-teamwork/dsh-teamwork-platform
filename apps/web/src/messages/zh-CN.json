@@ -2034,7 +2034,7 @@
       "teamToday": "团队预算 · 今日",
       "teamMonth": "团队预算 · 本月",
       "members": "按成员",
-      "membersHint": "谁花了这段时间的积分；设了个人额度的成员，进度条是本期额度的使用情况。",
+      "membersHint": "谁花了这段时间的积分；设了个人额度的成员，每条进度条分别显示对应日／月额度的使用情况。",
       "models": "按模型",
       "modelsHint": "积分花在了哪些团队模型和计量项上。",
       "pointsShare": "{points} 积分 · {share}",

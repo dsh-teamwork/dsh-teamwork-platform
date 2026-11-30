@@ -42,17 +42,23 @@ export function TeamUsagePage() {
   const [params, setParams] = useSearchParams();
   const period = params.get('period') ?? 'month';
   const member = params.get('userId') ?? '';
-  const [anchor] = useState(() => Date.now());
+  const [anchor, setAnchor] = useState(() => Date.now());
+  const until = new Date(anchor).toISOString();
   const since = new Date(anchor - ({ day: 1, week: 7, month: 30 }[period] ?? 30) * 86400000).toISOString();
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const query = new URLSearchParams({ since, page: String(page), size: '50' });
+  const query = new URLSearchParams({ since, until, page: String(page), size: '50' });
   if (member) query.set('userId', member);
   const usage = useApi<Page>(`teams/${team.id}/usage?${query}`);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  const scope = new URLSearchParams({ since, until: new Date(anchor).toISOString(), timezone: zone });
+  const scope = new URLSearchParams({ since, until, timezone: zone });
   if (member) scope.set('userId', member);
   const stats = useApi<Stats>(`teams/${team.id}/usage/stats?${scope}`);
   const budgets = useApi<Budgets>(`teams/${team.id}/budgets`);
+  const refresh = () => {
+    // The new anchor rereads usage and stats; budgets has no period in its path.
+    setAnchor((current) => Math.max(Date.now(), current + 1));
+    void budgets.reload();
+  };
   const update = (key: string, value: string) => setParams((current) => {
     const next = new URLSearchParams(current);
     if (value) next.set(key, value); else next.delete(key);
@@ -66,13 +72,14 @@ export function TeamUsagePage() {
       const filters = new URLSearchParams(query);
       filters.delete('page'); filters.delete('size');
       void download(`teams/${team.id}/usage/export?${filters}`, 'teamwork-usage.csv').catch((error: unknown) => toast.error(word(error))).finally(() => setExporting(false));
-    }}><Download />{t('export')}</Button><Button variant="outline" onClick={() => void Promise.all([usage.reload(), stats.reload(), budgets.reload()])}><RefreshCw />{t('refresh')}</Button></div>} />
+    }}><Download />{t('export')}</Button><Button variant="outline" onClick={refresh}><RefreshCw />{t('refresh')}</Button></div>} />
     <div className="flex flex-wrap gap-2">
       <Select label={t('period')} value={period} options={(['day', 'week', 'month'] as const).map((value) => ({ value, label: t(`periods.${value}`) }))} change={(v) => update('period', v)} />
       <Select label={t('member')} value={member} options={[{ value: '', label: t('allMembers') }, ...team.members.map((m) => ({ value: m.userId, label: m.email || m.userId }))]} change={(v) => update('userId', v)} />
     </div>
     {!!stats.error && <p role="alert" className="text-sm text-destructive">{word(stats.error)}</p>}
-    {stats.data ? <UsageDashboard stats={stats.data} budgets={budgets.data} /> : !stats.error && <section aria-busy="true" className="h-64 rounded-lg border" />}
+    {!!budgets.error && <p role="alert" className="text-sm text-destructive">{word(budgets.error)}</p>}
+    {stats.data && (budgets.data || budgets.error) ? <UsageDashboard stats={stats.data} budgets={budgets.data} /> : !stats.error && !budgets.error && <section aria-busy="true" className="h-64 rounded-lg border" />}
     <h2 className="pt-2 text-base font-semibold">{t('calls')}</h2>
     {!!usage.error && <p role="alert" className="text-sm text-destructive">{word(usage.error)}</p>}
     <Card className="overflow-hidden">
@@ -90,7 +97,6 @@ export function TeamUsagePage() {
     {usage.data && <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground"><span>{t('count', { count: usage.data.total })}</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => update('page', String(page - 1))}>{t('previous')}</Button><Button variant="outline" size="sm" disabled={page * usage.data.size >= usage.data.total} onClick={() => update('page', String(page + 1))}>{t('next')}</Button></div></div>}
   </>;
 }
-
 
 function UsageDashboard({ stats, budgets }: { stats: Stats; budgets?: Budgets }) {
   const team = budgets?.windows.filter((w) => w.scope === 'team' && w.pointLimit !== null) ?? [];
@@ -136,6 +142,7 @@ function TeamBudget({ window: w }: { window: Window }) {
           <span className="text-3xl font-semibold">{format.number(share, { style: 'percent', maximumFractionDigits: 0 })}</span>
           <span className="text-sm">{tm('pointsUsed', { used: formatPoints(w.spent, locale), limit: formatPoints(w.pointLimit ?? '0', locale) })}</span>
           {w.remaining !== null && <span className="text-sm text-muted-foreground">{tm('left', { left: formatPoints(w.remaining, locale) })}</span>}
+          {Number(w.reserved) > 0 && <span className="text-sm text-muted-foreground">{tm('held', { held: formatPoints(w.reserved, locale) })}</span>}
         </div>
         <Meter share={share} label={t(w.period === 'day' ? 'teamToday' : 'teamMonth')} warn />
       </CardContent>
@@ -143,11 +150,13 @@ function TeamBudget({ window: w }: { window: Window }) {
   );
 }
 
-/** Who spent the period, most first, each against their own budget for the open window where one caps points. */
+/** Who spent the period, most first, each against every open points window of their own. */
 function Members({ stats, windows }: { stats: Stats; windows: Window[] }) {
   const { team } = useTeam();
   const t = useTranslations('usage.dashboard');
   const tu = useTranslations('usage');
+  const tb = useTranslations('budgets');
+  const tm = useTranslations('team.myUsage');
   const format = useFormatter();
   const locale = useLocale();
   const names = new Map(team.members.map((m) => [m.userId, m.email || m.userId]));
@@ -163,7 +172,8 @@ function Members({ stats, windows }: { stats: Stats; windows: Window[] }) {
       ) : (
         <ul>
           {stats.members.map((m) => {
-            const own = windows.find((w) => w.scope === 'member' && w.subjectId === m.userId && w.pointLimit !== null);
+            const own = windows.filter((w) => w.scope === 'member' && w.subjectId === m.userId && w.pointLimit !== null)
+              .sort((a, b) => a.period.localeCompare(b.period));
             const name = names.get(m.userId) ?? tu('formerMember');
             return (
               <li key={m.userId} className="flex flex-col gap-1.5 border-t px-6 py-3">
@@ -171,12 +181,20 @@ function Members({ stats, windows }: { stats: Stats; windows: Window[] }) {
                   <span className="truncate font-medium">{name}</span>
                   <span className="shrink-0 tabular-nums">{t('pointsShare', { points: formatPoints(m.points, locale), share: format.number(total > 0 ? Number(m.points) / total : 0, { style: 'percent', maximumFractionDigits: 0 }) })}</span>
                 </div>
-                {own ? <Meter share={used(own)} label={`${name} · ${t('budget')}`} warn /> : null}
                 <div className="flex flex-wrap gap-x-4 text-xs text-muted-foreground tabular-nums">
                   <span>{t('calls', { calls: m.calls })}</span>
                   <span>{t('tokens', { input: format.number(m.input), output: format.number(m.output) })}</span>
-                  {own && <span>{t('budgetUsed', { used: formatPoints(own.spent, locale), limit: formatPoints(own.pointLimit ?? '0', locale) })}</span>}
                 </div>
+                {own.map((w) => (
+                  <div key={w.id} className="flex flex-col gap-1.5">
+                    <Meter share={used(w)} label={`${name} · ${t('budget')} · ${tb(`periods.${w.period}`)}`} warn />
+                    <div className="flex flex-wrap gap-x-4 text-xs text-muted-foreground tabular-nums">
+                      <span>{tb(`periods.${w.period}`)}</span>
+                      <span>{t('budgetUsed', { used: formatPoints(w.spent, locale), limit: formatPoints(w.pointLimit ?? '0', locale) })}</span>
+                      {Number(w.reserved) > 0 && <span>{tm('held', { held: formatPoints(w.reserved, locale) })}</span>}
+                    </div>
+                  </div>
+                ))}
               </li>
             );
           })}

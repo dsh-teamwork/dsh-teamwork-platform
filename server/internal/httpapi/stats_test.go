@@ -68,13 +68,20 @@ func TestUsageStatsAreScopedAndDrawnInTheCallersZone(t *testing.T) {
 			t.Fatalf("the team's totals: %+v", got)
 		}
 		members := team["members"].([]any)
+		if len(members) != 2 {
+			t.Fatalf("the team's members: %+v", members)
+		}
 		first, second := members[0].(map[string]any), members[1].(map[string]any)
-		if len(members) != 2 || first["userId"] != memberID || first["calls"] != float64(2) || first["points"] != "25.4" || first["input"] != float64(4000) ||
+		if first["userId"] != memberID || first["calls"] != float64(2) || first["points"] != "25.4" || first["input"] != float64(4000) ||
 			second["calls"] != float64(1) || second["points"] != "10.2" {
 			t.Fatalf("the team's members: %+v", members)
 		}
-		if got := must(t, admin.get(path+"/usage/stats?userId="+memberID), 200)["totals"].(map[string]any); got["calls"] != float64(2) {
+		scoped := must(t, admin.get(path+"/usage/stats?userId="+memberID), 200)
+		if got := scoped["totals"].(map[string]any); got["calls"] != float64(2) {
 			t.Fatalf("one member's totals for the admin: %+v", got)
+		}
+		if members := scoped["members"].([]any); len(members) != 1 || members[0].(map[string]any)["userId"] != memberID {
+			t.Fatalf("one member's members for the admin: %+v", members)
 		}
 
 		long := time.Now().Add(-100 * 24 * time.Hour).UTC().Format(time.RFC3339)

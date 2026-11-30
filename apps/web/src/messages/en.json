@@ -2034,7 +2034,7 @@
       "teamToday": "Team budget · today",
       "teamMonth": "Team budget · this month",
       "members": "By member",
-      "membersHint": "Who spent the period's points; for a member with their own limit, the bar is how much of it the open window has used.",
+      "membersHint": "Who spent the period's points; for a member with their own limits, each bar is how much of that open window has been used.",
       "models": "By model",
       "modelsHint": "Which team models and meters the points went to.",
       "pointsShare": "{points} points · {share}",
