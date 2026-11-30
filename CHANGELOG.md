@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-29 — Team card shortcuts stay inside their rounded border
+
+- **What:** The `/teams` card clips its shortcut navigation to the card's rounded border, keeping hover backgrounds inside the bottom corners.
+- **Why:** Hover backgrounds previously painted beyond the card's bottom border corners.
+- **Breaking:** None.
+- **Upgrade:** Deploy the Web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/teams.tsx`.
+
 ## 2026-11-29 — The dev command composes the edition management console
 
 - **What:** `pnpm dev` selects the outermost management app through the workspace dependency graph in every role and supplies its local base: `/manage/` for combined/user development and `/` for `SERVICE_ROLE=manage`. An edition's management frontend, Go role and mount path can therefore agree.

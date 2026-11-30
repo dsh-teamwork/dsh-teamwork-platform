@@ -137,7 +137,7 @@ function TeamCard({ team }: { team: TeamSummary }) {
           { path: '/my-usage', key: 'myUsage', icon: ChartColumn },
         ] as const);
   return (
-    <li className="group relative flex flex-col rounded-xl border bg-card transition-colors hover:border-ring">
+    <li className="group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-ring">
       <div className="flex items-start gap-4 p-5">
         {/* The team's own mark: its initials on navy, which says "this is the team's" (docs/design.md). The product logo stays in the top bar. */}
         <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-lg bg-brand text-base font-semibold text-brand-foreground">
