@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-11-27
+> **Status:** Current · **Updated:** 2026-11-29
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -254,8 +254,8 @@ Without a `redirect_uri`, the code is shown for pasting.
    **that team**; a missing id and another team's id are the same `403`. A
    preset follows its `modelConfigId` to a model of the same team, and
    everything after this is that team's (ADR 0013);
-2. caps output: `max_tokens` defaults to the model's `maxTokens`, and a caller
-   asking for more is `400`;
+2. treats the model's `maxTokens` as an output capability, not a request
+   default: an omitted cap stays omitted, and a caller asking for more is `400`;
 3. accepts a `reasoning_effort` only when it is one of the model's own
    `reasoningEfforts`, and `400` otherwise; without one the provider's default
    applies. For OpenRouter it becomes `reasoning.effort`; for DeepSeek it

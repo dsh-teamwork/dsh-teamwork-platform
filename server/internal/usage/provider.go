@@ -127,9 +127,11 @@ func RouteBoundsWithVision(payload map[string]json.RawMessage, maxInput, maxOutp
 			}
 		}
 	}
-	// Send the actual documented bound, including when a client used OpenAI's
-	// alias. An ignored max_completion_tokens must not leave output unbounded.
-	payload["max_tokens"], _ = json.Marshal(output)
+	// Normalize an explicit cap, including OpenAI's alias, without inventing one
+	// when the caller left output to the provider's own default.
+	if hasMaxTokens || hasMaxCompletionTokens {
+		payload["max_tokens"], _ = json.Marshal(output)
+	}
 	delete(payload, "max_completion_tokens")
 	return Tokens{Input: maxInput, Output: output}, nil
 }

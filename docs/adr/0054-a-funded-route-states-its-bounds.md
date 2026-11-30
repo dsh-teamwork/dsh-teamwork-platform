@@ -1,6 +1,6 @@
 # 0054. A funded route states its own bounds
 
-> **Status:** Accepted · **Date:** 2026-11-19
+> **Status:** Superseded by 0075 · **Date:** 2026-11-19
 
 ## Context
 

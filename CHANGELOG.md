@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-29 — Model output capability is not a request default
+
+- **What:** A synced model's `maxTokens` now only sizes its output capability and validates an explicit request cap. The Teamwork plugin no longer makes it DSH's request default, and the gateway and usage bounds leave an omitted cap off the upstream body. Budgeted and funded calls reserve the route's full output capability when uncapped, or the explicit lower cap when present.
+- **Why:** Treating a catalogue value such as a 1,048,576-token output capability as the request default reserved the whole context window for output, so DSH's model-switch compaction rejected the route before making a request.
+- **Breaking:** Calls that relied on an implicit output cap now use the provider's default; set `max_tokens` explicitly to retain a particular cap. An uncapped budgeted or funded call may reserve more than the old implicit 8,192 tokens.
+- **Upgrade:** Deploy the server and update the companion plugin together. No data migration; temporary catalogue output reductions can be restored to the provider's real capability after both sides are updated.
+- **Refs:** [ADR 0075](docs/adr/0075-output-capability-is-not-a-request-default.md), `server/internal/gateway/gateway.go`, `server/internal/usage/provider.go`, `dsh-teamwork` `src/platform-models.ts`.
+
 ## 2026-11-29 — Aggregate relay presence, daily host activity and token reports
 
 - **What:** The relay persists an expiring host-presence lease and one versioned activity row per host/UTC day, with a collection start marker and 93-day identifiable history. New open Host capabilities return aggregate personal-DSH reports and daily/route/model token reports without exposing open tables or individual identities; existing admin responses are unchanged.

@@ -1,6 +1,6 @@
 # Usage points and team budgets
 
-> **Status:** Current — community metering, budgets, optional atomic model funding and edition meters · **Updated:** 2026-11-27
+> **Status:** Current — community metering, budgets, optional atomic model funding and edition meters · **Updated:** 2026-11-29
 
 Community instances measure model usage and enforce team/member/provider
 reference budgets without a hosted account, payment service or subscription
@@ -113,10 +113,10 @@ For a team's own (BYOK) budget, the initial bound adapter supports direct `https
 `/v1`) text/local-function calls to `deepseek-flash`, `deepseek-v4-pro` and
 known Flash aliases. Use the documented full 1M-token context as the conservative
 input bound; forward an explicit `max_tokens` output bound, translating the
-client alias when necessary. The adapter defaults output to 8,192 and rejects
-more than 393,216 output tokens. A funded route uses the same checks with the
-bounds its quote states. A reasoning model's earlier reply is replayed with
-its reasoning as the upstream named it (`reasoning_content`, `reasoning`,
+client alias when necessary. An omitted cap stays off the wire and reserves up
+to 393,216 output tokens; an explicit lower cap reduces that reservation. A
+funded route uses the same checks with the bounds its quote states. A reasoning
+model's earlier reply is replayed with its reasoning as the upstream named it (`reasoning_content`, `reasoning`,
 `reasoning_text`, or OpenRouter's `reasoning_details` array) and forwarded
 unchanged: it is input, which the input bound covers. Custom proxy URLs,
 images/files, server tools and unknown billable fields cannot inherit this
