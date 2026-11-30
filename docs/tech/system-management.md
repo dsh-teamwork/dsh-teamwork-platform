@@ -24,6 +24,8 @@ The overview counts all users, seven-day registrations and teams. Users can be s
 
 `GET /api/admin/activity` returns read-time account and team totals, creations, and aggregate model usage for an inclusive range of 1–93 UTC dates ending no later than today. An omitted `to` defaults to today and an omitted `from` defaults to `to`. Model rows are grouped by routing and model, with metered resources excluded.
 
+`GET /api/admin/activity/overview` is one UTC day of account, collaboration, budget and model reliability aggregates. `GET /api/admin/ops/tokens` adds daily/route/provider/model token reports with coverage; `GET /api/admin/ops/dsh` reports personal-DSH registration, lease presence, versions and daily activity. These responses contain no account, host or machine identity and no commercial, Cloud, search or mobile-installation fields. An edition may replace a shared operation at the same method/path to add aggregate fields; the common mount keeps one guarded route rather than registering a duplicate.
+
 `GET /api/admin` describes the registered route set. Reads and ordinary writes accept an allowlisted session or `MANAGE_API_KEY`; key writes require `x-agent-id`. A supplied invalid key never falls back to cookies. Cookie writes require same origin and JSON. Management permissions do not grant access to private conversation content or disclose team provider secrets. Ordinary account mutations are attributed in service logs; this is not a full audit-event store.
 
 Account suspension, individual session/token revocation, team lifecycle writes and a searchable audit log are not implemented by this slice.

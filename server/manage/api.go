@@ -30,9 +30,22 @@ func Mount(h edition.Host, db *ent.Client, console edition.AdminConsole, extra [
 	}
 	a := &api{host: h, db: db, routes: append([]route{}, routes...), googleOnly: console.GoogleOnly}
 	for _, e := range extra {
-		a.routes = append(a.routes, route{Method: e.Method, Path: e.Path, Access: e.Access, Description: e.Description, Query: e.Query, Body: e.Body, Response: e.Response, operatorOnly: e.GoogleOnly, handle: func(_ *api, w http.ResponseWriter, r *http.Request, who actor) error {
+		editionRoute := route{Method: e.Method, Path: e.Path, Access: e.Access, Description: e.Description, Query: e.Query, Body: e.Body, Response: e.Response, operatorOnly: e.GoogleOnly, handle: func(_ *api, w http.ResponseWriter, r *http.Request, who actor) error {
 			return e.Handle(w, r, who.label())
-		}})
+		}}
+		// An edition may enrich a shared read, such as DSH inventory snapshots,
+		// without registering a second route or weakening the common guard.
+		replaced := false
+		for i := range a.routes {
+			if a.routes[i].Method == editionRoute.Method && a.routes[i].Path == editionRoute.Path {
+				a.routes[i] = editionRoute
+				replaced = true
+				break
+			}
+		}
+		if !replaced {
+			a.routes = append(a.routes, editionRoute)
+		}
 	}
 	for _, r := range a.routes {
 		if r.open != nil {

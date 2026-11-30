@@ -318,6 +318,39 @@ func TestRolesAndTeamDirectory(t *testing.T) {
 	}
 }
 
+func TestEditionReplacesRatherThanDuplicatesSharedOperation(t *testing.T) {
+	ext := edition.Extension{Name: "operation-override", Mount: func(h edition.Host) (func(), error) {
+		h.AddAdminRoutes([]edition.AdminRoute{{Method: "GET", Path: "/api/admin/ops/dsh", Access: "key or session", Response: map[string]any{"type": "object"}, Handle: func(w http.ResponseWriter, _ *http.Request, _ string) error {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write([]byte(`{"edition":true}`))
+			return nil
+		}}})
+		return nil, nil
+	}}
+	editiontest.Each(t, []edition.Extension{ext}, editiontest.Options{Env: admins}, func(t *testing.T, in *editiontest.Instance) {
+		w := world{t: t, in: in}
+		status, body := w.do(request{method: "GET", path: "/api/admin/ops/dsh", header: map[string]string{"x-api-key": key}})
+		if status != 200 || body["edition"] != true {
+			t.Fatalf("edition replacement: %d %v", status, body)
+		}
+		status, index := w.do(request{method: "GET", path: "/api/admin", header: map[string]string{"x-api-key": key}})
+		if status != 200 {
+			t.Fatal(status)
+		}
+		count := 0
+		for _, row := range index["routes"].([]any) {
+			route := row.(map[string]any)
+			if route["method"] == "GET" && route["path"] == "/api/admin/ops/dsh" {
+				count++
+			}
+		}
+		if count != 1 {
+			t.Fatalf("shared route registered %d times", count)
+		}
+	})
+}
+
 func TestRootMountedEditionConsole(t *testing.T) {
 	ext := edition.Extension{Name: "operator", Mount: func(h edition.Host) (func(), error) {
 		h.SetAdminConsole(edition.AdminConsole{Base: "", GoogleOnly: true, Files: fstest.MapFS{"index.html": {Data: []byte("management test")}}})

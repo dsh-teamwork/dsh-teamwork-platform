@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing.
 - **Refs:** `apps/manage/src/components/layout/nav.ts`, `apps/manage/src/app.tsx`.
 
+## 2026-11-30 — Community management includes operational reports
+
+- **What:** The community console has Overview, DSH and Tokens views with shared visual components, bilingual navigation and standard 7/14/30/60-day ranges. Read-only routes provide account/team/model activity, daily and per-model token facts, and personal-DSH presence/activity/versions. An edition can replace a shared operation to add aggregate fields without a duplicate route.
+- **Why:** Self-hosted operators need adoption, model scale and device health, while commercial, Cloud, hosted-search and mobile-installation reporting remain edition-specific.
+- **Breaking:** None.
+- **Upgrade:** Restart the server; no migration or new variable.
+- **Refs:** `server/manage/operations.go`, `apps/manage/src/pages/metrics.tsx`, `docs/tech/system-management.md`.
+
 ## 2026-11-29 — Team card shortcuts stay inside their rounded border
 
 - **What:** The `/teams` card clips its shortcut navigation to the card's rounded border, keeping hover backgrounds inside the bottom corners.

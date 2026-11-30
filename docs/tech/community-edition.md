@@ -1,6 +1,6 @@
 # Community edition split
 
-> **Status:** Current — the first release waits · **Updated:** 2026-11-23
+> **Status:** Current — the first release waits · **Updated:** 2026-11-30
 
 How the open community edition, the public `dsh-teamwork/dsh-teamwork-platform`
 (ADR 0005), and the closed edition built on it stay two repositories with one
@@ -26,8 +26,10 @@ feature adds code and never changes open code.
    The [self-hosting runbook](../ops/self-hosting.md) gives the available commands. That gives one team the whole open product: sign-in by
    password, or by an emailed code over SMTP where one is configured, with
    Google optional; teams and invitations; team configuration; the model
-   gateway; `/teamwork login` and `/teamwork sync` from DSH. It needs no
-   Google, PostHog or Resend account.
+   gateway; `/teamwork login` and `/teamwork sync` from DSH. `/manage` also
+   provides account/team/model operations, daily and per-model token usage, and
+   personal-DSH registration, presence, activity and versions through the shared
+   visual system. It needs no Google, PostHog or Resend account.
 2. **The public repository holds no closed code, no internal document and no
    secret.** Its history starts at the split ("Initial community edition",
    `49a2bb4`).

@@ -49,6 +49,28 @@ var routes = []route{
 		Response: schema{"type": "object"},
 		handle:   getActivity,
 	},
+	{
+		Method: "GET", Path: "/api/admin/activity/overview", Access: read,
+		Description: "One UTC day of account, team, collaboration, budget and model reliability aggregates, without commercial or edition-specific fields.",
+		Query:       object([]string{}, schema{"date": schema{"type": "string", "format": "date", "description": "UTC date, defaults to today"}}),
+		Response:    schema{"type": "object"}, handle: getOperationsOverview,
+	},
+	{
+		Method: "GET", Path: "/api/admin/ops/tokens", Access: read,
+		Description: "Observed input/output/total tokens and calls by admission UTC day, route and provider/model, with token coverage and optional exact filters.",
+		Query: object([]string{}, schema{
+			"from": schema{"type": "string", "format": "date"}, "to": schema{"type": "string", "format": "date"},
+			"route":    schema{"type": "string", "enum": []string{"byok", "hosted", "other"}},
+			"provider": schema{"type": "string", "maxLength": 100}, "model": schema{"type": "string", "maxLength": 100},
+		}),
+		Response: schema{"type": "object"}, handle: getTokens,
+	},
+	{
+		Method: "GET", Path: "/api/admin/ops/dsh", Access: read,
+		Description: "Aggregate personal-DSH registration, lease presence, versions and daily host activity, without account or machine identities.",
+		Query:       object([]string{}, schema{"from": schema{"type": "string", "format": "date"}, "to": schema{"type": "string", "format": "date"}}),
+		Response:    schema{"type": "object"}, handle: getDSH,
+	},
 	{Method: "GET", Path: "/api/admin/teams", Access: read, Description: "Search teams by name, id or member email.", Response: schema{"type": "object"}, handle: listTeams},
 	{Method: "GET", Path: "/api/admin/teams/{id}", Access: read, Description: "Team identity and paginated membership, without configuration secrets.", Response: schema{"type": "object"}, handle: getTeam},
 	{Method: "GET", Path: "/api/admin/system", Access: read, Description: "Non-secret instance configuration status.", Response: schema{"type": "object"}, handle: getSystem},
