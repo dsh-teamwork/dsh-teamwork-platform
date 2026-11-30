@@ -113,6 +113,7 @@
   "opsNewRegisteredPeriod": "区间内新增注册",
   "opsSurvivingRecords": "基于当前仍保留的注册记录",
   "opsDshDailyTrend": "DSH 每日活跃与日初库存",
+  "opsDshDailyActivity": "DSH 每日活跃",
   "opsNoDshActivity": "该区间没有已采集的 DSH 活动。",
   "opsDailyActive": "每日活跃",
   "opsDayStartRegistered": "日初注册量",

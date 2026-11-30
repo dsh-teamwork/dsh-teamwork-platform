@@ -22,9 +22,9 @@ export function DshMetrics({ from, to }: { from: string; to: string }) {
         <StatCard label={t('opsActiveOnLastDay')} value={numberValue(data.days[data.days.length - 1]?.active)} />
         <StatCard label={t('opsNewRegisteredPeriod')} value={data.days.reduce((sum, day) => sum + day.newRegistered, 0)} sub={t('opsSurvivingRecords')} />
       </div>
-      <MetricTrend title={t('opsDshDailyTrend')} empty={t('opsNoDshActivity')} series={[
+      <MetricTrend title={hasInventoryHistory ? t('opsDshDailyTrend') : t('opsDshDailyActivity')} empty={t('opsNoDshActivity')} series={[
         { key: 'active', label: t('opsDailyActive'), className: 'text-info', points: data.days.map(day => ({ date: day.date, value: day.active })) },
-        { key: 'registered', label: t('opsDayStartRegistered'), className: 'text-success', points: data.days.map(day => ({ date: day.date, value: day.registered ?? null })) },
+        ...(hasInventoryHistory ? [{ key: 'registered', label: t('opsDayStartRegistered'), className: 'text-success', points: data.days.map(day => ({ date: day.date, value: day.registered ?? null })) }] : []),
       ]} />
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

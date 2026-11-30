@@ -113,6 +113,7 @@
   "opsNewRegisteredPeriod": "New registered in period",
   "opsSurvivingRecords": "Currently retained registration records",
   "opsDshDailyTrend": "DSH daily activity and day-start inventory",
+  "opsDshDailyActivity": "DSH daily activity",
   "opsNoDshActivity": "No collected DSH activity in this range.",
   "opsDailyActive": "Daily active",
   "opsDayStartRegistered": "Day-start registered",
