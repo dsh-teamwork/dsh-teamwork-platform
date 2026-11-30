@@ -429,11 +429,11 @@
         "points": "Team points",
         "myPoints": "Your points",
         "period": "Last 30 days",
-        "unpriced": "Last 30 days · {count} unpriced not counted",
+        "unpriced": "Last 30 days · {count} still running",
         "budget": "Budget left to you",
         "budgetState": {
           "unlimited": "No limit",
-          "unconfirmed": "Unconfirmed"
+          "unconfirmed": "Settling"
         },
         "resets": "Resets {at}",
         "budgetHint": "Points left under your limits",

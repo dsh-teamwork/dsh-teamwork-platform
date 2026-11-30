@@ -429,11 +429,11 @@
         "points": "团队积分",
         "myPoints": "你的积分",
         "period": "近 30 天",
-        "unpriced": "近 30 天 · {count} 次未计价调用未计入",
+        "unpriced": "近 30 天 · {count} 次进行中暂未计入",
         "budget": "你的剩余预算",
         "budgetState": {
           "unlimited": "不限",
-          "unconfirmed": "待确认"
+          "unconfirmed": "结算中"
         },
         "resets": "{at} 重置",
         "budgetHint": "在你适用的上限内还剩的积分",
