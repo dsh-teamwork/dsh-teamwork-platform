@@ -282,8 +282,10 @@ describe('the native-shaped Web session list', () => {
     ));
     await act(async () => {});
     const header = container.querySelector('header')!;
-    expect(header.textContent).toContain('Native project');
-    expect(header.textContent).toContain('Standard mode');
+    expect(header.children).toHaveLength(2);
+    expect(header.children[1]?.textContent).toContain('Native project');
+    expect(header.children[1]?.textContent).toContain('Standard mode');
+    expect(header.querySelector('button[aria-label="Work details"]')).toBeNull();
     const frame = header.nextElementSibling!;
     expect(header.className).toContain('h-[76px]');
     expect(header.className).not.toContain('max-w-4xl');

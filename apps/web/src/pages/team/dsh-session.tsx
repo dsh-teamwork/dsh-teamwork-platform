@@ -1013,17 +1013,12 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   });
   const running = state.status === 'running';
   const hero = !id && !sent;
-  const [workMode, setWorkMode] = useState<'standard' | 'verbose' | 'final'>(() => {
-    const saved = localStorage.getItem('dsh-teamwork:work-mode');
-    return saved === 'verbose' || saved === 'final' ? saved : 'standard';
-  });
   const sessionKey = `${computerId}.${id || `new:${workspace?.id ?? ''}`}`;
   const scroll = useConversationScroll(sessionKey);
   const turns = useMemo(() => turnsOf(state.items), [state.items]);
   const turnAnchors = useMemo(() => new Map(turns.map((turn) => [turn.anchorId, turn.turn] as const)), [turns]);
-  useEffect(() => localStorage.setItem('dsh-teamwork:work-mode', workMode), [workMode]);
   const refreshConversation = scroll.refresh;
-  useLayoutEffect(() => { refreshConversation(); }, [state.items, workMode, refreshConversation]);
+  useLayoutEffect(() => { refreshConversation(); }, [state.items, refreshConversation]);
 
   async function act(run: () => Promise<void>) {
     setBusy(true);
@@ -1075,35 +1070,28 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   const presetName = preset ? presetDisplayName(preset, (id) => t(`settings.agentPresets.${id}`)) : current?.agentPreset ?? t('settings.noPreset');
   const directoryTitle = current ? directoryDisplayTitle({ path: current.cwd, name: directoryName(current.cwd) || current.cwd }, sessions, t('settings.defaultWorkspace')) : '';
 
-  const shownRows = rows.flatMap((row) => {
-    if (workMode === 'verbose') return row.kind === 'work' ? [] : [row];
-    if (workMode === 'final') return row.kind === 'work' || row.kind === 'steps' ? [] : visibleConversationRows([row], isWorkOpen);
-    return visibleConversationRows([row], isWorkOpen);
-  });
+  const shownRows = visibleConversationRows(rows, isWorkOpen);
 
   return (
     <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
       {!hero && (
-        <header className="flex h-[76px] shrink-0 flex-col justify-center border-b-[0.5px] border-border bg-background px-5 md:px-7">
+        <header className="flex h-[76px] shrink-0 flex-col justify-center gap-1 border-b-[0.5px] border-border bg-background px-5 md:px-7">
           <div className="flex h-[30px] shrink-0 items-center gap-3">
             <h2 title={id ? title : t('newTitle')} className="min-w-0 shrink truncate text-base font-medium">{id ? title : t('newTitle')}</h2>
-            {current && (
-              <p className="hidden min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:flex" title={current.cwd}>
-                <Folder className="size-3.5 shrink-0" aria-hidden />
-                <span className="max-w-40 truncate">{directoryTitle}</span>
-                <span aria-hidden>·</span>
-                {preset && <PresetAvatar avatar={preset.avatar} name={presetName} className="size-4" />}
-                <span className="max-w-40 truncate">{presetName}</span>
-              </p>
-            )}
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <Select label={t('thinkingWorkDetails')} value={workMode} change={(mode) => setWorkMode(mode as typeof workMode)}
-                options={[{ value: 'standard', label: t('workStandard') }, { value: 'verbose', label: t('workVerbose') }, { value: 'final', label: t('workFinal') }]}
-                className="h-7 w-auto max-w-40 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />
               {id && tasks && <SessionTasks computerId={computerId} tasks={taskList} items={state.items} sessionId={id} base={tasks} />}
               {id && !sidebar.open && <SidebarOpenButton onOpen={() => changeSidebar((s) => setOpen(s, true))} />}
             </div>
           </div>
+          {current && (
+            <p className="flex h-4 min-w-0 items-center gap-1.5 text-xs text-muted-foreground" title={current.cwd}>
+              <Folder className="size-3.5 shrink-0" aria-hidden />
+              <span className="max-w-40 truncate">{directoryTitle}</span>
+              <span aria-hidden>·</span>
+              {preset && <PresetAvatar avatar={preset.avatar} name={presetName} className="size-4" />}
+              <span className="max-w-40 truncate">{presetName}</span>
+            </p>
+          )}
         </header>
       )}
       <div ref={scroll.frame} className="@container relative flex min-h-0 flex-1 flex-col">

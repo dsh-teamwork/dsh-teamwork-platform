@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Session headers keep workspace metadata on a second row
+
+- **What:** The session title and actions stay on the first row, with the registered workspace and localized Agent preset on the second. The Work details mode selector, its state, stored preference and Standard/Verbose/Final-answer choices are removed; completed work always uses the standard folding behavior.
+- **Why:** The header only needs session identity and navigation, not a display-mode control.
+- **Breaking:** Verbose and Final-answer modes and the `dsh-teamwork:work-mode` preference are removed; the ordinary Standard mode remains unchanged.
+- **Upgrade:** Deploy the Web console; no server or plugin change.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/pages/team/session-work.tsx`.
+
 ## 2026-11-30 — Web sessions keep only the Chat view
 
 - **What:** The Trajectory tab, event ledger, view preference and dedicated messages are removed. The session header keeps its full-width 76px layout, normal conversation, Work details and Turn navigation; the Teamwork plugin has no Trajectory code to remove.
@@ -23,7 +31,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-11-30 — Web sessions gain native conversation views and navigation
 
-- **What:** The Web conversation now has a full-width 76px header, an adaptive independent scrollport, tail following, Back to bottom, older-page anchoring and a Turn rail with previews. Chat adds message copy/time actions, continuation after failure, code copying, image previews and Standard/Verbose/Final-answer work modes. Workspace and agent-preset labels use registered workspace titles and localized native preset names; a new session can choose any synced team's default workspace, which also selects that team for creation and clears a manually requested Workspace. The composer keeps per-Session drafts, grows to 14 lines, accepts pasted/dropped files, supports double-Escape stop and offers Queue or Steer delivery while running, including attachments.
+- **What:** The Web conversation now has a full-width 76px header, an adaptive independent scrollport, tail following, Back to bottom, older-page anchoring and a Turn rail with previews. Chat adds message copy/time actions, continuation after failure, code copying, image previews and standard work folding. Workspace and agent-preset labels use registered workspace titles and localized native preset names; a new session can choose any synced team's default workspace, which also selects that team for creation and clears a manually requested Workspace. The composer keeps per-Session drafts, grows to 14 lines, accepts pasted/dropped files, supports double-Escape stop and offers Queue or Steer delivery while running, including attachments.
 - **Why:** The session page previously covered the basic message loop but lacked the native reading, recovery, navigation and running-input workflows that make a long DSH session practical.
 - **Breaking:** None; ordinary prompts still queue by default, and earlier plugin and mobile callers keep their existing request shape.
 - **Upgrade:** Deploy the Web console; the existing plugin bridge already forwards Queue/Steer modes, so no server migration or plugin change is required.
