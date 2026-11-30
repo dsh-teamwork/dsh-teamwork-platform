@@ -65,10 +65,18 @@ DSH still asks before installing plugin code.
 ## Share your own
 
 Choose **New preset** or **Import a preset**, or on the Plugins tab **Upload a
-plugin**. Once checked, it is in Presets and plugins for everyone and on your
-own DSH. Open it to see how many people use it, publish a new version, or
-withdraw it; whoever already uses a withdrawn item keeps it. What you keep for
-yourself can stay local.
+plugin**. A preset's details export portable JSON; importing opens the complete
+editor so you can review and correct every field before publishing. Once checked,
+it is in Presets and plugins for everyone and on your own DSH. Open it to see how
+many people use it, publish a new version, or withdraw it; whoever already uses a
+withdrawn item keeps it. What you keep for yourself can stay local.
+
+Any signed-in DSH session can also publish a complete preset through the agent.
+With several teams, choose the destination among your teams. A native preset can
+be converted when its only behavioral change from the host default is its
+persona; custom plugin compositions are refused rather than losing capabilities.
+The host confirms publication, then returns its version, console link and sync
+outcome.
 
 In DSH, the Teamwork panel's Plugins tab also lists **Local plugins**. Choose
 **Share to Teamwork** beside a readable installed version. Preparation follows

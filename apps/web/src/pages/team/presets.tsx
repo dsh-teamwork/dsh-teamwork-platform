@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { api, type ConfigOf } from '@/lib/api';
+import { api, ApiError, type ApiIssue, type ConfigOf } from '@/lib/api';
 import { DSH_TOOLS } from '@/lib/preset-templates';
 import { cn } from '@/lib/utils';
 
@@ -83,6 +83,63 @@ export function presetDraft(preset: Preset): Draft {
   };
 }
 
+export class PresetImportError extends Error {
+  constructor(readonly path: string) { super(path); }
+}
+
+/** Read an exported ConfigInput into the complete editor without dropping fields the server would reject. */
+export function importedDraft(input: unknown): Draft {
+  const fail = (path: string): never => { throw new PresetImportError(path); };
+  const object = (value: unknown, path: string) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : fail(path);
+  const allowed = (value: Record<string, unknown>, fields: readonly string[], path: string) => {
+    for (const key of Object.keys(value)) if (!fields.includes(key)) fail(path ? `${path}.${key}` : key);
+  };
+  const root = object(input, '');
+  allowed(root, ['kind', 'name', 'memberAsset', 'data'], '');
+  if (root.kind !== 'preset' || ('memberAsset' in root && typeof root.memberAsset !== 'boolean')) fail('');
+  const name = typeof root.name === 'string' ? root.name : fail('name');
+  const data = object(root.data, 'data');
+  const fields = ['inheritModel', 'provider', 'model', 'contextWindow', 'maxTokens', 'modelConfigId', 'avatar', 'description', 'instructions', 'outputDescription', 'pluginDependencies', 'requiredTools', 'optionalTools', 'systemPrompt'] as const;
+  allowed(data, fields, 'data');
+  const text = (key: typeof fields[number]) => {
+    const value = data[key];
+    if (value !== undefined && typeof value !== 'string') fail(`data.${key}`);
+    return typeof value === 'string' ? value : '';
+  };
+  const tools = (key: 'requiredTools' | 'optionalTools') => {
+    const value = data[key];
+    if (value !== undefined && (!Array.isArray(value) || value.some(item => typeof item !== 'string'))) fail(`data.${key}`);
+    return Array.isArray(value) ? [...value] as string[] : [];
+  };
+  for (const key of ['contextWindow', 'maxTokens'] as const) if (data[key] !== undefined && typeof data[key] !== 'number') fail(`data.${key}`);
+  if (data.inheritModel !== undefined && typeof data.inheritModel !== 'boolean') fail('data.inheritModel');
+  const dependencies = data.pluginDependencies;
+  if (dependencies !== undefined && !Array.isArray(dependencies)) fail('data.pluginDependencies');
+  const pluginValues: unknown[] = Array.isArray(dependencies) ? dependencies : [];
+  const plugins = pluginValues.map((value: unknown, index: number) => {
+    const dependency = object(value, `data.pluginDependencies.${index}`);
+    allowed(dependency, ['pluginConfigId', 'version'], `data.pluginDependencies.${index}`);
+    if (typeof dependency.version !== 'string') fail(`data.pluginDependencies.${index}.version`);
+    return typeof dependency.pluginConfigId === 'string' ? dependency.pluginConfigId : fail(`data.pluginDependencies.${index}.pluginConfigId`);
+  });
+  const inherited = data.inheritModel === true;
+  const modelConfigId = text('modelConfigId'), provider = text('provider'), model = text('model');
+  if (inherited && (modelConfigId || provider || model) || !inherited && modelConfigId && (provider || model) || !!provider !== !!model) fail('data');
+  return {
+    name,
+    avatar: presetAvatar(text('avatar') || undefined, name).id,
+    description: text('description'),
+    modelConfigId: inherited ? '__inherit__' : modelConfigId,
+    route: provider && model ? { provider, model, contextWindow: data.contextWindow as number | undefined, maxTokens: data.maxTokens as number | undefined } : null,
+    outputDescription: text('outputDescription'),
+    instructions: text('instructions'),
+    systemPrompt: text('systemPrompt'),
+    required: tools('requiredTools'),
+    optional: tools('optionalTools'),
+    plugins,
+  };
+}
+
 /** A preset's tools: required ones filled, optional ones dashed. */
 export function Tools({ required, optional }: { required: string[]; optional: string[] }) {
   return (
@@ -111,6 +168,7 @@ export function PresetEditor({
   initial,
   preset,
   template,
+  imported = false,
   models,
   plugins,
   onClose,
@@ -121,6 +179,7 @@ export function PresetEditor({
   initial: Draft;
   preset?: Preset;
   template?: string;
+  imported?: boolean;
   models: Model[];
   plugins: Plugin[];
   onClose: () => void;
@@ -133,6 +192,7 @@ export function PresetEditor({
   const [draft, setDraft] = useState(initial);
   const [tab, setTab] = useState<Tab>('basics');
   const [extra, setExtra] = useState('');
+  const [issues, setIssues] = useState<ApiIssue[]>([]);
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   // A tool the preset names that DSH does not ship (a plugin's, say) keeps its own row, even while it is off.
   const isDsh = (name: string) => (DSH_TOOLS as readonly string[]).includes(name);
@@ -155,6 +215,7 @@ export function PresetEditor({
   }
 
   async function save() {
+    setIssues([]);
     const data = {
       ...(draft.modelConfigId === '__inherit__' ? {inheritModel:true} : draft.modelConfigId ? { modelConfigId: draft.modelConfigId } : draft.route),
       avatar: draft.avatar,
@@ -173,6 +234,7 @@ export function PresetEditor({
     const saved = await run(
       () => api(preset ? `teams/${teamId}/configs/${preset.id}` : `teams/${teamId}/configs`, { method: preset ? 'PATCH' : 'POST', body }),
       preset ? t('saved') : t('added', { name: body.name }),
+      error => setIssues(error instanceof ApiError ? error.issues : []),
     );
     if (saved) onClose();
   }
@@ -181,9 +243,17 @@ export function PresetEditor({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{preset ? t('editTitle') : t('newTitle')}</DialogTitle>
-          <DialogDescription>{memberAsset ? tr('publicationHint') : template ? t('fromTemplate', { name: template }) : t('editorHint')}</DialogDescription>
+          <DialogTitle>{imported ? (preset ? tr('uploadVersion') : tr('importPreset')) : preset ? t('editTitle') : t('newTitle')}</DialogTitle>
+          <DialogDescription>{imported ? tr('importHint') : memberAsset ? tr('publicationHint') : template ? t('fromTemplate', { name: template }) : t('editorHint')}</DialogDescription>
         </DialogHeader>
+        {issues.length > 0 && (
+          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+            <p className="font-medium text-destructive">{t('invalidFields')}</p>
+            <ul className="mt-1.5 list-disc pl-5 text-muted-foreground">
+              {issues.map((issue, index) => <li key={`${issue.path.join('.')}-${index}`}><code>{issue.path.join('.') || 'data'}</code> · {t('fieldIssue')}</li>)}
+            </ul>
+          </div>
+        )}
 
         <div role="tablist" className="flex gap-1 border-b">
           {(['basics', 'tools', 'persona'] as const).map((key) => (

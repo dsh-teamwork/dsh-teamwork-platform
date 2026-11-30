@@ -9,7 +9,7 @@
  */
 
 import { assetName, isBehind, isRecommended, reachOf, type AssetUse } from '@dsh-teamwork/shared';
-import { ArrowRight, Check, History, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
+import { ArrowRight, Check, Download, History, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -28,7 +28,7 @@ import { PRESET_TEMPLATES, type PresetTemplate } from '@/lib/preset-templates';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
-import { PluginDialog, PresetDialog } from './library-upload';
+import { downloadPreset, PluginDialog, PresetDialog } from './library-upload';
 import { useOwnDsh } from './connect-dsh';
 import { useTeam } from './layout';
 import { NpmPluginDialog } from './plugins';
@@ -55,7 +55,7 @@ export function TeamLibraryPage() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; template?: string; memberAsset: boolean } | null>(null);
+  const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; template?: string; imported?: boolean; memberAsset: boolean } | null>(null);
   const [uploading, setUploading] = useState<{ kind: Item['kind']; target?: Item } | null>(null);
   const [npm, setNpm] = useState<Plugin | true | null>(null);
   const reload = () => Promise.all([configs.reload(), choices.reload()]);
@@ -294,6 +294,7 @@ export function TeamLibraryPage() {
           initial={editing.draft}
           preset={editing.preset}
           template={editing.template}
+          imported={editing.imported}
           models={models}
           plugins={plugins}
           onClose={() => setEditing(null)}
@@ -309,7 +310,15 @@ export function TeamLibraryPage() {
         />
       )}
       {uploading?.kind === 'preset' && (
-        <PresetDialog teamId={team.id} target={uploading.target?.kind === 'preset' ? uploading.target : undefined} reload={reload} onClose={() => setUploading(null)} />
+        <PresetDialog
+          target={uploading.target?.kind === 'preset' ? uploading.target : undefined}
+          onClose={() => setUploading(null)}
+          onImport={draft => {
+            const target = uploading.target?.kind === 'preset' ? uploading.target : undefined;
+            setUploading(null);
+            setEditing({ draft, preset: target, imported: true, memberAsset: target ? !!target.assetOwnerId : !admin });
+          }}
+        />
       )}
       {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} onClose={() => setNpm(null)} />}
     </>
@@ -498,6 +507,12 @@ function Details(props: {
 
         <div className="flex flex-wrap items-center gap-2">
           {state}
+          {item.kind === 'preset' && (
+            <Button variant="ghost" size="sm" onClick={() => downloadPreset(item)}>
+              <Download />
+              {t('export')}
+            </Button>
+          )}
           {removable && (
             <Button variant="ghost" disabled={pending} onClick={() => void props.choose(item, removeBody, t('removed'))}>
               {t('remove')}

@@ -14,10 +14,26 @@ import { Textarea } from '@/components/ui/textarea';
 import { api, uploadPackage, type Schemas, type TeamConfig } from '@/lib/api';
 import { inspectPluginArchive, PluginArchiveError, type PluginPreview } from '@/lib/plugin-archive';
 import { cn } from '@/lib/utils';
+import { importedDraft, PresetImportError, type Draft } from './presets';
 
-type Proposal = Schemas['ConfigInput'];
 type PluginConfig = Extract<TeamConfig, { kind: 'plugin' }>;
 type Reload = () => Promise<unknown>;
+
+/** The portable shape shared by the console and the plugin's publication tool. */
+export function presetExport(preset: Extract<TeamConfig, { kind: 'preset' }>) {
+  return JSON.stringify({ kind: 'preset', name: preset.name, data: preset.data }, null, 2);
+}
+
+export function downloadPreset(preset: Extract<TeamConfig, { kind: 'preset' }>) {
+  const url = URL.createObjectURL(new Blob([presetExport(preset)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `teamwork-preset-${preset.id}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
 
 /** A file picked by click or dropped on the box. */
 function DropZone({ accept, label, hint, pick, children }: { accept: string; label: string; hint: string; pick: (file: File) => void; children?: ReactNode }) {
@@ -55,73 +71,43 @@ function DropZone({ accept, label, hint, pick, children }: { accept: string; lab
   );
 }
 
-/** Import a preset from a JSON file and publish it to the current team. */
-export function PresetDialog({ teamId, target, reload, onClose }: { teamId: string; target?: Extract<TeamConfig, { kind: 'preset' }>; reload: Reload; onClose: () => void }) {
+/** Read a preset export, then hand its complete draft to the existing editor for review and publication. */
+export function PresetDialog({ target, onImport, onClose }: { target?: Extract<TeamConfig, { kind: 'preset' }>; onImport: (draft: Draft) => void; onClose: () => void }) {
   const t = useTranslations('team.library.upload');
-  const { pending, run } = useMutation(reload);
-  const [proposal, setProposal] = useState<Proposal | null>(null);
-  const [invalid, setInvalid] = useState(false);
-  const data = (proposal?.data ?? {}) as Record<string, unknown>;
+  const [reading, setReading] = useState(false);
+  const [invalid, setInvalid] = useState<string | null>(null);
 
   async function read(file: File) {
+    if (reading) return;
+    setReading(true);
+    setInvalid(null);
     try {
       if (file.size > 65536) throw Error('too large');
-      const value = JSON.parse(await file.text()) as Proposal;
-      if (value.kind !== 'preset' || typeof value.name !== 'string' || !value.data) throw Error('not a preset');
-      setProposal(target ? { ...value, name: target.name } : value);
-      setInvalid(false);
-    } catch {
-      setInvalid(true);
+      const draft = importedDraft(JSON.parse(await file.text()));
+      onImport(target ? { ...draft, name: target.name } : draft);
+    } catch (error) {
+      setInvalid(error instanceof PresetImportError ? error.path : '');
+    } finally {
+      setReading(false);
     }
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !reading && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t(target ? 'uploadVersion' : 'importPreset')}</DialogTitle>
-          <DialogDescription>{t('publicationHint')}</DialogDescription>
+          <DialogDescription>{t('importHint')}</DialogDescription>
           {target && <p className="text-sm font-medium">{target.name} · v{target.version}</p>}
         </DialogHeader>
-        {!proposal ? (
-          <DropZone accept=".json,application/json" label={t('dropPreset')} hint={t('presetLimit')} pick={(file) => void read(file)} />
-        ) : (
-          <div className="flex flex-col gap-3">
-            <Label htmlFor="proposal-name">{t('resourceName')}</Label>
-            <Input id="proposal-name" value={proposal.name} maxLength={120} onChange={(e) => setProposal({ ...proposal, name: e.target.value })} />
-            {proposal.kind === 'preset' && (
-              <>
-                <Label htmlFor="proposal-prompt">{t('prompt')}</Label>
-                <Textarea
-                  id="proposal-prompt"
-                  className="min-h-32 font-mono text-xs"
-                  value={String(data.systemPrompt ?? '')}
-                  onChange={(e) => setProposal({ ...proposal, data: { ...proposal.data, systemPrompt: e.target.value } as Proposal['data'] })}
-                />
-              </>
-            )}
-          </div>
-        )}
-        {invalid && (
+        <DropZone accept=".json,application/json" label={t(reading ? 'readingPreset' : 'dropPreset')} hint={t('presetLimit')} pick={(file) => void read(file)} />
+        {invalid !== null && (
           <p role="alert" className="text-sm text-destructive">
-            {t('invalidFile')}
+            {invalid ? t('invalidFieldAt', { path: invalid }) : t('invalidFile')}
           </p>
         )}
         <DialogFooter>
-          {proposal && <Button variant="outline" disabled={pending} onClick={() => { setProposal(null); setInvalid(false); }}>{t('replaceFile')}</Button>}
-          <Button variant="outline" disabled={pending} onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          <Button
-            disabled={pending || !proposal || !proposal.name.trim()}
-            onClick={async () => {
-              if (!proposal) return;
-              const ok = await run(() => api(target ? `teams/${teamId}/configs/${target.id}` : `teams/${teamId}/configs`, { method: target ? 'PATCH' : 'POST', body: { ...proposal, memberAsset: true, ...(target ? { version: target.version } : {}) } }), t('published'));
-              if (ok) onClose();
-            }}
-          >
-            {t('publish')}
-          </Button>
+          <Button variant="outline" disabled={reading} onClick={onClose}>{t('cancel')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -6,12 +6,18 @@ import type { components, paths } from './api.gen';
  * language; it never parses a sentence.
  */
 
+export interface ApiIssue {
+  path: Array<string | number>;
+  message: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     readonly scope?: string,
     readonly resetAt?: string,
+    readonly issues: ApiIssue[] = [],
   ) {
     super(code);
     this.name = 'ApiError';
@@ -20,10 +26,19 @@ export class ApiError extends Error {
 
 async function checkResponse(response: Response) {
   if (!response.ok) {
-    const error = (await response.json().catch(() => null)) as { error?: unknown; scope?: unknown; resetAt?: unknown } | null;
+    const error = (await response.json().catch(() => null)) as { error?: unknown; scope?: unknown; resetAt?: unknown; issues?: unknown } | null;
+    const issues = Array.isArray(error?.issues)
+      ? error.issues.flatMap((issue): ApiIssue[] => {
+          if (!issue || typeof issue !== 'object') return [];
+          const value = issue as { path?: unknown; message?: unknown };
+          return Array.isArray(value.path) && value.path.every(part => typeof part === 'string' || typeof part === 'number') && typeof value.message === 'string'
+            ? [{ path: value.path, message: value.message }]
+            : [];
+        })
+      : [];
     throw new ApiError(response.status, typeof error?.error === 'string' ? error.error : 'unavailable',
       typeof error?.scope === 'string' ? error.scope : undefined,
-      typeof error?.resetAt === 'string' && !Number.isNaN(Date.parse(error.resetAt)) ? error.resetAt : undefined);
+      typeof error?.resetAt === 'string' && !Number.isNaN(Date.parse(error.resetAt)) ? error.resetAt : undefined, issues);
   }
 }
 

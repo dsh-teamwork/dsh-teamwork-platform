@@ -1,6 +1,6 @@
 # Team assistant and shared resources
 
-> **Status:** Current · **Updated:** 2026-11-29
+> **Status:** Current · **Updated:** 2026-11-30
 
 New teams receive a Teamwork assistant. Members publish presets and plugins
 directly to their team's catalog, which the console calls **Presets and
@@ -11,7 +11,7 @@ at one version. Immutable publication history backs both.
 ## Ownership and provisioning
 
 The community server owns authorization, submissions, publication history and
-private packages. The console's Presets and plugins page (`apps/web/src/pages/team/library.tsx`) lists, adds, publishes and recommends; administrators also edit the team's own items there and open the version history from it.
+private packages. The console's Presets and plugins page (`apps/web/src/pages/team/library.tsx`) lists, adds, publishes and recommends; administrators also edit the team's own items there and open the version history from it. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
 The DSH plugin owns local inspection, package preparation, authenticated
 package download and host-approved assistant tools. Its panel's Plugins tab
 also lists readable profile-installed bundles and offers Share to Teamwork:
@@ -44,10 +44,20 @@ its own guide ahead of that prompt (`ASSISTANT_GUIDE` in the plugin's
 `src/preset-context.ts`): proactive, within the member's role, a complete
 preset drafted before it is proposed or changed, and the Teamwork tools as the
 only way to act on the team. It ships with the plugin, so a team created
-before it gets it as well. Every tool
-invocation derives its destination from the active preset's team, not a
-model-supplied team id. Changing a panel filter does not retarget a conversation.
-Started conversations keep the existing preset-generation protections.
+before it gets it as well. Management tools derive their destination from the
+active preset's team. Preset preparation and publication are also available in
+any signed-in session: the active team wins, otherwise the member's only team is
+inferred, or an explicit team id is validated against the member's actual teams.
+A team-bound session cannot publish across its team. Changing a panel filter does
+not retarget a conversation. Started conversations keep the existing
+preset-generation protections.
+
+`teamwork_prepare_preset` converts a native preset only when every plugin entry
+and configuration matches the host default except the persona prefix. A custom
+composition is refused rather than losing behavior. Publication accepts the same
+portable JSON as the console, with ownership set by the host, then attempts sync
+and returns the version, console link and separate publication, selection and
+sync states. A failed sync never becomes a second publication attempt.
 
 ## Assistant operations
 
@@ -61,15 +71,16 @@ reservations, token limits and unknown usage retain their existing meanings
 
 The write tools use DSH's real approval pipeline, including in a permissive
 session. Model arguments cannot substitute for host approval. A pending
-approval is bound to the account epoch, team and active preset generation;
-a changed binding refuses execution. Other tool policies and guards remain
-in force.
+approval is bound to the account epoch and destination team, plus the active
+preset generation when one exists; a changed binding refuses execution. Other
+tool policies and guards remain in force.
 
 | Tool | Operation |
 | --- | --- |
 | `teamwork_prepare_plugin` | Pack a directory inside the session workspace without lifecycle scripts; inspect the actual archive locally |
 | `teamwork_share_plugin` | Confirm the file list/digest, publish the prepared archive to the bound team |
-| `teamwork_share_preset` | Publish exact preset contents, or an update naming its config id and base version |
+| `teamwork_prepare_preset` | Convert a persona-only native preset into a draft without uploading |
+| `teamwork_share_preset` | Publish exact preset contents from any signed-in session, or an update naming its config id and base version; attempt sync and return the version and console link |
 | `teamwork_manage` | Supported config changes, revision-checked budgets, member removal, team configuration restoration |
 | `teamwork_export_usage` | Export authorized usage to a private local CSV file |
 | `teamwork_new_session` | Create a new session from a preset of the bound team without starting a task |

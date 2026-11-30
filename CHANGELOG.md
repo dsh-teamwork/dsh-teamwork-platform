@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Presets publish safely from any signed-in session
+
+- **What:** The plugin prepares persona-only native presets without dropping custom plugin behavior and publishes complete presets from any signed-in session, using membership-checked team selection and host approval. Publication returns the version and console link and attempts sync, reporting sync failure separately. The console exports portable preset JSON, opens imports in the complete editor and retains server field issues for correction.
+- **Why:** A standard session previously had no safe preset-publication path, which encouraged manual JSON conversion and direct API calls with the local token; the console had import without a matching export or a way to fix every field.
+- **Breaking:** None. Management tools stay bound to the active team, and publication still requires host approval and server authorization.
+- **Upgrade:** Deploy the Web console and update the companion plugin when its next release ships; no server migration.
+- **Refs:** [Team assistant and shared resources](docs/tech/team-assistant.md), `apps/web/src/pages/team/library-upload.tsx`, `apps/web/src/pages/team/presets.tsx`, `dsh-teamwork` `src/assistant-tools.ts` and `src/index.ts`.
+
 ## 2026-11-30 — Management navigation supports edition task groups
 
 - **What:** Editions add whole navigation groups before System rather than flat items under Customers. Saved-view links keep their active state and can preserve selected query filters such as an operations date range.
