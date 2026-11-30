@@ -19,6 +19,8 @@ import { useApi } from '@/lib/use-api';
 
 interface TeamState {
   team: Team;
+  /** Every membership, for new-session team defaults as well as the switcher. */
+  teams: TeamSummary[];
   /** Reads the team again, after a write that changes its members. */
   reload: () => Promise<unknown>;
   /** The signed-in person's id. */
@@ -79,7 +81,7 @@ export function TeamLayout() {
 
   return (
     <TeamContext.Provider
-      value={{ team: team.data, reload: team.reload, me: session.user.id, passwords: session.doors.password, teamSummary: summary.data, reloadTeamSummary: summary.reload }}
+      value={{ team: team.data, teams: teams.data, reload: team.reload, me: session.user.id, passwords: session.doors.password, teamSummary: summary.data, reloadTeamSummary: summary.reload }}
     >
       <ConsoleShell team={team.data} teams={teams.data} waiting={waiting(summary.data)}>
         <Outlet />

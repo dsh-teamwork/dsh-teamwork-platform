@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { configurationOf, defaultDirectory, directoriesOf, modelDetail, startableDirectories } from '../session-config';
+import { configurationOf, defaultDirectory, directoriesOf, directoryDisplayTitle, modelDetail, presetDisplayName, sessionTeam, startableDirectories, workspaceDisplayTitle, workspaceSource } from '../session-config';
+import type { SessionSummary } from '../types';
 
 it('keeps full paths so equal folder names never select the wrong project', () => {
   expect(
@@ -72,4 +73,34 @@ it("shows under a model's name the model it calls, never a team configuration's 
   expect(modelDetail(team)).toBeUndefined();
   expect(modelDetail({ provider: 'openai', id: 'gpt-5.5', name: 'GPT-5.5' })).toBe('gpt-5.5');
   expect(modelDetail({ provider: 'deepseek', id: 'deepseek-v4-pro', name: 'deepseek-v4-pro' })).toBeUndefined();
+});
+
+it('shows native preset names for shipped ids and leaves custom names verbatim', () => {
+  const name = (id: string) => `native:${id}`;
+  expect(presetDisplayName({ id: 'standard', name: 'standard' }, name)).toBe('native:standard');
+  expect(presetDisplayName({ id: 'cordis', name: 'cordis' }, name)).toBe('native:cordis');
+  expect(presetDisplayName({ id: 'wsl-standard', name: 'WSL · Standard mode' }, name)).toBe('WSL · Standard mode');
+  expect(presetDisplayName({ id: 'standard', name: 'My standard' }, name)).toBe('My standard');
+});
+
+it('localizes the native default workspace marker without changing custom titles', () => {
+  expect(workspaceDisplayTitle('default-workspace', 'Default workspace')).toBe('Default workspace');
+  expect(workspaceDisplayTitle('Renamed workspace', 'Default workspace')).toBe('Renamed workspace');
+});
+
+it('uses a registered workspace title before the directory leaf fallback', () => {
+  const sessions = [{ directory: 'project', marks: { pinned: false, archived: false, workspace: { id: 'w', title: 'Native project', index: 0, position: 0 } } }] as SessionSummary[];
+  expect(directoryDisplayTitle({ path: '/work/project', name: 'project' }, sessions, 'Default workspace')).toBe('Native project');
+  expect(directoryDisplayTitle({ path: '/work/other', name: 'other' }, sessions, 'Default workspace')).toBe('other');
+  expect(directoryDisplayTitle({ path: '/work/default-workspace', name: 'default-workspace' }, null, 'Default workspace')).toBe('Default workspace');
+});
+
+it('selects the current or only synced team and explains the workspace source', () => {
+  expect(sessionTeam('current', { current: '/a', other: '/b' })).toBe('current');
+  expect(sessionTeam('current', { other: '/b' })).toBe('other');
+  expect(sessionTeam('current', { one: '/a', other: '/b' })).toBe('current');
+  expect(workspaceSource('current', { current: '/a' }, '/a')).toEqual({ kind: 'team', teamId: 'current', default: '/a' });
+  expect(workspaceSource('current', { current: '/a' }, '/b')).toEqual({ kind: 'chosen', teamId: 'current', default: '/a' });
+  expect(workspaceSource('missing', { current: '/a' }, '/a')).toEqual({ kind: 'unsynced', teamId: 'missing' });
+  expect(workspaceSource('current', {}, '/a')).toBeNull();
 });

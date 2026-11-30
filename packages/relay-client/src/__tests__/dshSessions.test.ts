@@ -68,6 +68,25 @@ describe('a computer\'s sessions over any link', () => {
     stop();
   });
 
+  it('forwards ordinary queue and steering prompt modes without changing their content', async () => {
+    const { link, calls } = fakeLink();
+    const sessions = createDshSessions({
+      ...link,
+      async call(computerId, method, args) {
+        if (method === 'session/prompt') {
+          calls.push({ computerId, method, args });
+          return {};
+        }
+        return link.call(computerId, method, args);
+      },
+    }, { locale: () => 'en', nextId: () => 'id' });
+    await sessions.prompt('cloud', 's1', 'Next turn');
+    await sessions.prompt('cloud', 's1', 'Change this step', undefined, 'steer');
+    expect(calls.map((call) => call.method)).toEqual(['session/prompt', 'session/prompt']);
+    expect(calls[0]?.args).toMatchObject({ request: { content: [{ type: 'text', text: 'Next turn' }], mode: 'queue' } });
+    expect(calls[1]?.args).toMatchObject({ request: { content: [{ type: 'text', text: 'Change this step' }], mode: 'steer' } });
+  });
+
   it('uses native goal RPC arguments and lets live activation events win over an older read', async () => {
     const { link, opened } = fakeLink();
     const goal = { id: 'goal-1', revision: 1, objective: 'Ship it', phase: 'active', maxGoalRounds: 4 };

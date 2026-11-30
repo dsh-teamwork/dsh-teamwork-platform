@@ -80,6 +80,12 @@ it('preserves successful receipts and the whole draft when another upload fails'
   await deliverFiles(options);
   expect(relay.startUpload.mock.calls.map((call) => call[2])).toEqual(['one.txt', 'two.txt', 'two.txt']);
 });
+it('delivers attachments through the same steering mode as a text-only prompt', async () => {
+  const { relay, options } = setup();
+  await uploadFiles(options);
+  await deliverFiles({ ...options, text: 'Inspect these', mode: 'steer' });
+  expect(relay.prompt).toHaveBeenCalledWith('p', 's', 'Inspect these', { requestId: 'stable-id', receipts: ['one.txt', 'two.txt'] }, 'steer');
+});
 it('retries an ambiguous submission with the same message id and no duplicate uploads', async () => {
   const { relay, options, draft } = setup();
   await uploadFiles(options);
@@ -87,6 +93,7 @@ it('retries an ambiguous submission with the same message id and no duplicate up
   await expect(deliverFiles(options)).rejects.toMatchObject({ code: 'unavailable' });
   expect(draft.pending?.sent).toBe(true);
   await expect(deliverFiles({ ...options, text: 'edited' })).rejects.toMatchObject({ code: 'send_uncertain' });
+  await expect(deliverFiles({ ...options, mode: 'steer' })).rejects.toMatchObject({ code: 'send_uncertain' });
   await deliverFiles(options);
   expect(relay.startUpload).toHaveBeenCalledTimes(2);
   expect(relay.prompt.mock.calls[1]).toEqual(relay.prompt.mock.calls[0]);

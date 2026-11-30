@@ -255,6 +255,9 @@ export type Pending =
 
 export type Answer = { kind: 'question'; optionId: string } | { kind: 'approval'; approve: boolean };
 
+/** Where DSH places a prompt: after the current Turn, or beside its current Step as steering. */
+export type PromptMode = 'queue' | 'steer';
+
 /**
  * A session as a screen draws it. `Closed` is why a client's stream ended for good, in that client's own words: the
  * relay's codes here, another reason for a session the hosted edition reaches through its server.
@@ -510,12 +513,13 @@ export interface RelayClient {
    * `older` event. Does nothing when the session is not followed or begins at its start.
    */
   older(computerId: string, sessionId: string): Promise<void>;
-  /** Sends the member's message. Rejects `busy` while the agent is working or waiting. */
+  /** Sends the member's message after the current Turn, or as steering beside its current Step. */
   prompt(
     computerId: string,
     sessionId: string,
     text: string,
     attachments?: { requestId: string; receipts: string[] },
+    mode?: PromptMode,
   ): Promise<void>;
   /** Answers the pending question or approval `pendingId`. Rejects `stale` if it is no longer pending. */
   answer(computerId: string, sessionId: string, pendingId: string, answer: Answer): Promise<void>;

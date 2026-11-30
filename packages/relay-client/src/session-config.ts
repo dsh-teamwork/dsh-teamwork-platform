@@ -1,6 +1,7 @@
 /** Desktop-owned session configuration. Paths and native ids are preserved exactly. */
 import { z } from 'zod';
 import { directoryName } from './dsh';
+import type { SessionSummary } from './types';
 
 export const ModelSelectionSchema = z.object({
   provider: z.string(),
@@ -118,6 +119,45 @@ export function defaultDirectory(
 ): string | undefined {
   const team = teamId ? teamDirectories[teamId] : undefined;
   return team && startable.some((item) => item.path === team) ? team : startable[0]?.path;
+}
+
+/** The team a new session starts for: the current team when synced, one synced team, else the current fallback. */
+export function sessionTeam(current: string | null | undefined, synced: Readonly<Record<string, string>>): string | undefined {
+  const teams = Object.keys(synced);
+  if (current && teams.includes(current)) return current;
+  if (teams.length === 1) return teams[0];
+  return current ?? undefined;
+}
+
+/** Why the new session opens there: its team's default, a manual choice, or an unsynced team's fallback. */
+export type WorkspaceSource =
+  | { kind: 'team' | 'chosen'; teamId: string; default: string }
+  | { kind: 'unsynced'; teamId: string };
+export function workspaceSource(teamId: string | undefined, synced: Readonly<Record<string, string>>, path: string | undefined): WorkspaceSource | null {
+  if (!teamId || Object.keys(synced).length === 0) return null;
+  const teamDefault = synced[teamId];
+  if (teamDefault === undefined) return { kind: 'unsynced', teamId };
+  return { kind: teamDefault === path ? 'team' : 'chosen', teamId, default: teamDefault };
+}
+
+const BUILT_IN_PRESETS = ['standard', 'ptc', 'minimal', 'cordis'] as const;
+export type BuiltInPresetId = (typeof BUILT_IN_PRESETS)[number];
+
+/** The native roster sends an id as the fallback name; a custom name always stays verbatim. */
+export function presetDisplayName(preset: { id: string; name: string }, builtInName: (id: BuiltInPresetId) => string): string {
+  const id = BUILT_IN_PRESETS.find((candidate) => candidate === preset.id);
+  return id && preset.name === preset.id ? builtInName(id) : preset.name;
+}
+
+/** The first-use workspace's stored title is a stable, language-neutral marker. */
+export function workspaceDisplayTitle(title: string, localizedDefault: string): string {
+  return title === 'default-workspace' ? localizedDefault : title;
+}
+
+/** A registered workspace title wins; the directory's leaf name is the older-wire and unlisted-session fallback. */
+export function directoryDisplayTitle(directory: { path: string; name: string }, sessions: readonly SessionSummary[] | null | undefined, localizedDefault: string): string {
+  const registered = sessions?.find((session) => session.directory === directory.name && session.marks?.workspace)?.marks?.workspace?.title;
+  return workspaceDisplayTitle(registered ?? directory.name, localizedDefault);
 }
 
 export function configurationOf(sessions: unknown, models: unknown, configuration: unknown) {

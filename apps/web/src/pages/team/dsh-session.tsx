@@ -6,10 +6,10 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, Plus, Search, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, Plus, Search, Server, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, Users, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
@@ -29,6 +29,11 @@ import {
   type UploadLimits,
   isThinking,
   directoryName,
+  directoryDisplayTitle,
+  presetDisplayName,
+  sessionTeam,
+  workspaceDisplayTitle,
+  workspaceSource,
   modelDetail,
   pinPrompt,
   RelayError,
@@ -42,6 +47,7 @@ import {
   type WorkspaceProjection,
   visibleConversationRows,
   type ModelSelection,
+  type PromptMode,
   type PinState,
   type RelayClient,
   type RelayErrorCode,
@@ -71,6 +77,11 @@ import { acknowledgeCompletion, reconcileCompletionUnread, runningStates } from 
 import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState } from './session-sidebar';
 import { SessionMarkdown } from './session-markdown';
 import { SessionAttachments } from './session-attachments';
+import { MessageActions } from './session-message-actions';
+import { useConversationScroll } from './session-scroll';
+import { TurnRail } from './session-turn-rail';
+import { turnsOf } from './session-turns';
+import { SessionTrajectory } from './session-trajectory';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
@@ -127,9 +138,10 @@ function useNarrowColumns() {
 
 /**
  * The columns beside the sidebar: the open computer and its native-shaped Session browser on the left, conversation
- * on the right. Desktop keeps a fixed 280px Session column; below 768px the same list is a modal drawer.
+ * on the right. Desktop keeps a fixed 280px Session column; below 768px the same list is a modal drawer. By default
+ * children use the bounded content column; a conversation supplies its own full-width header and bounded body.
  */
-export function DshColumns({ header, list, children }: { header: ReactNode; list: (onPick: () => void) => ReactNode; children: ReactNode }) {
+export function DshColumns({ header, list, children, contained = true }: { header: ReactNode; list: (onPick: () => void) => ReactNode; children: ReactNode; contained?: boolean }) {
   const t = useTranslations('team.dsh');
   const narrow = useNarrowColumns();
   const [menu, setMenu] = useState(false);
@@ -211,8 +223,8 @@ export function DshColumns({ header, list, children }: { header: ReactNode; list
             </Dialog.Portal>
           )}
           <SidebarSlotContext.Provider value={{ slot, room }}>
-            <div className="flex min-w-0 flex-1">
-              <section className="mx-auto flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-5 px-4 pt-6 md:px-8 md:pt-6">{children}</section>
+            <div className="flex min-w-0 flex-1 flex-col">
+              {contained ? <section className="mx-auto flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-5 px-4 pt-6 md:px-8 md:pt-6">{children}</section> : children}
             </div>
             {/* A session's sidebar is drawn beside the conversation, which moves over for it. */}
             <div ref={setSlot} className="contents" />
@@ -903,7 +915,7 @@ export function Presence({ online, label }: { online: boolean; label?: string })
  * address catches up with it, so its first message is not drawn a second time; any other change of `sessionId`
  * (another session, or a new one again) opens a fresh view.
  */
-export function Conversation({ computerId, sessionId, title, name, started, tasks }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string }) {
+export function Conversation({ computerId, sessionId, title, name, started, tasks, notice, sessions }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null }) {
   const [search] = useSearchParams();
   const workspaceId = sessionId ? null : search.get('workspace');
   const workspace = workspaceId ? { id: workspaceId, title: search.get('workspaceName') || workspaceId } : undefined;
@@ -926,6 +938,8 @@ export function Conversation({ computerId, sessionId, title, name, started, task
       title={title}
       name={name}
       tasks={tasks}
+      notice={notice}
+      sessions={sessions}
       workspace={workspace}
       started={(id) => {
         setBorn(id);
@@ -940,7 +954,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ computerId, sessionId, title, name, started, tasks, workspace }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; workspace?: { id: string; title: string } }) {
+function SessionView({ computerId, sessionId, title, name, started, tasks, notice, sessions, workspace }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; workspace?: { id: string; title: string } }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -1000,6 +1014,19 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, works
   });
   const running = state.status === 'running';
   const hero = !id && !sent;
+  const [view, setView] = useState<'chat' | 'trajectory'>(() => localStorage.getItem('dsh-teamwork:session-view') === 'trajectory' ? 'trajectory' : 'chat');
+  const [workMode, setWorkMode] = useState<'standard' | 'verbose' | 'final'>(() => {
+    const saved = localStorage.getItem('dsh-teamwork:work-mode');
+    return saved === 'verbose' || saved === 'final' ? saved : 'standard';
+  });
+  const sessionKey = `${computerId}.${id || `new:${workspace?.id ?? ''}`}`;
+  const scroll = useConversationScroll(sessionKey);
+  const turns = useMemo(() => turnsOf(state.items), [state.items]);
+  const turnAnchors = useMemo(() => new Map(turns.map((turn) => [turn.anchorId, turn.turn] as const)), [turns]);
+  useEffect(() => localStorage.setItem('dsh-teamwork:session-view', view), [view]);
+  useEffect(() => localStorage.setItem('dsh-teamwork:work-mode', workMode), [workMode]);
+  const refreshConversation = scroll.refresh;
+  useLayoutEffect(() => { refreshConversation(); }, [state.items, view, workMode, refreshConversation]);
 
   async function act(run: () => Promise<void>) {
     setBusy(true);
@@ -1018,7 +1045,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, works
   async function start(text: string) {
     setSent(text || files.files.map((file) => file.name).join(', '));
     const ok = await act(async () => {
-      const chosen = { cwd: options.cwd, workspaceId: options.cwd ? undefined : workspace?.id, agentPreset: options.agentPreset, teamId: team.id };
+      const chosen = { cwd: options.cwd, workspaceId: options.cwd ? undefined : workspace?.id, agentPreset: options.agentPreset, teamId: options.teamId ?? team.id };
       // Files need their session before their bytes move; a retry after a failed upload reuses it.
       const created = files.files.length ? await files.target(chosen) : await relay.createSession(computerId, chosen);
       if (options.model) await relay.selectModel(computerId, created.id, options.model);
@@ -1029,7 +1056,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, works
         permissions: read.permissions && { ...read.permissions, current: options.permission ?? read.permissions.defaultPreset },
         current: {
           sessionId: created.id,
-          cwd: options.cwd ?? (workspace ? '' : defaultDirectory(read.directories, read.teamDirectories, team.id) ?? ''),
+          cwd: options.cwd ?? (workspace ? '' : defaultDirectory(read.directories, read.teamDirectories, options.teamId ?? team.id) ?? ''),
           agentPreset: options.agentPreset ?? read.presets.find((item) => item.isDefault)?.id ?? null,
           model: options.model ?? null,
           started: true,
@@ -1048,138 +1075,172 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, works
 
   const current = id ? config?.current : null;
   const preset = current ? config?.presets.find((item) => item.id === current.agentPreset) : undefined;
+  const presetName = preset ? presetDisplayName(preset, (id) => t(`settings.agentPresets.${id}`)) : current?.agentPreset ?? t('settings.noPreset');
+  const directoryTitle = current ? directoryDisplayTitle({ path: current.cwd, name: directoryName(current.cwd) || current.cwd }, sessions, t('settings.defaultWorkspace')) : '';
+
+  const shownRows = rows.flatMap((row) => {
+    if (workMode === 'verbose') return row.kind === 'work' ? [] : [row];
+    if (workMode === 'final') return row.kind === 'work' || row.kind === 'steps' ? [] : visibleConversationRows([row], isWorkOpen);
+    return visibleConversationRows([row], isWorkOpen);
+  });
 
   return (
-    <>
+    <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
       {!hero && (
-        <header className="flex flex-col gap-1">
-          <div className="flex items-start gap-2">
-            <h2 className="min-w-0 flex-1 text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">{id ? title : t('newTitle')}</h2>
-            {id && tasks && <SessionTasks computerId={computerId} tasks={taskList} items={state.items} sessionId={id} base={tasks} />}
-            {id && !sidebar.open && <SidebarOpenButton onOpen={() => changeSidebar((s) => setOpen(s, true))} />}
+        <header className="flex h-[76px] shrink-0 flex-col border-b-[0.5px] border-border bg-background px-5 pt-2.5 md:px-7">
+          <div className="flex h-[30px] shrink-0 items-center gap-3">
+            <h2 title={id ? title : t('newTitle')} className="min-w-0 shrink truncate text-base font-medium">{id ? title : t('newTitle')}</h2>
+            {current && (
+              <p className="hidden min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:flex" title={current.cwd}>
+                <Folder className="size-3.5 shrink-0" aria-hidden />
+                <span className="max-w-40 truncate">{directoryTitle}</span>
+                <span aria-hidden>·</span>
+                {preset && <PresetAvatar avatar={preset.avatar} name={presetName} className="size-4" />}
+                <span className="max-w-40 truncate">{presetName}</span>
+              </p>
+            )}
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {id && tasks && <SessionTasks computerId={computerId} tasks={taskList} items={state.items} sessionId={id} base={tasks} />}
+              {id && !sidebar.open && <SidebarOpenButton onOpen={() => changeSidebar((s) => setOpen(s, true))} />}
+            </div>
           </div>
-          {current && (
-            <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground" title={current.cwd}>
-              <Folder className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">{directoryName(current.cwd) || current.cwd}</span>
-              <span aria-hidden>·</span>
-              {preset && <PresetAvatar avatar={preset.avatar} name={preset.name} className="size-4" />}
-              <span className="truncate">{preset?.name ?? current.agentPreset ?? t('settings.noPreset')}</span>
-            </p>
-          )}
+          <div className="mt-auto flex h-[25px] items-end gap-5">
+            <div role="tablist" aria-label={t('conversationViews')} className="flex items-end gap-5">
+              {(['chat', 'trajectory'] as const).map((name) => (
+                <button key={name} type="button" role="tab" aria-selected={view === name} aria-controls={`session-view-${name}`}
+                  className={cn('relative box-content h-4 pb-[9px] text-sm text-muted-foreground after:absolute after:inset-x-[-10px] after:bottom-[-1px] after:h-0.5 after:rounded-full hover:text-foreground', view === name && 'text-brand after:bg-brand')}
+                  onClick={() => { setView(name); scroll.tail(); }}>
+                  {t(name === 'chat' ? 'viewChat' : 'viewTrajectory')}
+                </button>
+              ))}
+            </div>
+            {view === 'chat' && (
+              <Select label={t('thinkingWorkDetails')} value={workMode} change={(mode) => setWorkMode(mode as typeof workMode)}
+                options={[{ value: 'standard', label: t('workStandard') }, { value: 'verbose', label: t('workVerbose') }, { value: 'final', label: t('workFinal') }]}
+                className="ml-auto h-6 w-auto max-w-40 gap-1 border-transparent bg-transparent px-1.5 text-[11px] shadow-none hover:bg-accent" />
+            )}
+          </div>
         </header>
       )}
-      {!hero && (
-        <div className="flex flex-col gap-4 text-sm">
-          {state.earlier !== null && (
-            <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy} onClick={() => void act(() => relay.older(computerId, id))}>
-              {t('earlier')}
-            </Button>
-          )}
-          {rows.length === 0 && sent && (
-            <p className="ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{sent}</p>
-          )}
-          {turnTails(visibleConversationRows(rows, isWorkOpen), endedTurns, changedTurns).map((entry) => {
-            if (entry.kind === 'tail') return <TurnFiles key={`tail-${entry.turn}`} turn={entry.turn} delivered={entry.delivered} changes={entry.changes} source={changes} openFile={openFile} />;
-            const row = entry.row;
-            return row.kind === 'user' ? (
-              <div key={row.id} className="ml-auto flex max-w-[85%] flex-col items-end gap-1.5">
-                {!!row.attachments?.length && <SessionAttachments client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
-                {row.reminders?.map((reminder) => (
-                  <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
-                ))}
-                {row.text && <p className="rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{row.text}</p>}
-              </div>
-            ) : row.kind === 'artifact' ? (
-              <ArtifactCard key={row.id} artifact={row.artifact} onOpen={() => openArtifact(row.artifact)} />
-            ) : row.kind === 'assistant' ? (
-              <div key={row.id} className="min-w-0">
-                <SessionMarkdown text={row.text} openFile={row.streaming ? undefined : openFile} />
-                {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
-              </div>
-            ) : row.kind === 'failed' ? (
-              <p key={row.id} role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-destructive [overflow-wrap:anywhere]">
-                {row.noModel ? t('noModel') : t('turnFailed', { message: row.message })}
-              </p>
-            ) : row.kind === 'work' ? (
-              <WorkToggle key={row.id} count={row.count} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} />
-            ) : row.kind === 'steps' ? (
-              <SessionSteps key={row.id} row={row} openFile={openFile} />
-            ) : null;
-          })}
-          {(isThinking(rows, running) || (rows.length === 0 && sent && !failed)) && (
-            <p role="status" className="flex items-center gap-2 text-muted-foreground">
-              <Loader className="size-4 animate-spin" aria-hidden />
-              {t('thinking')}
-            </p>
-          )}
-          {state.pending?.kind === 'question' && (
-            <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">
-              <p className="font-medium">{state.pending.question}</p>
-              <div className="flex flex-wrap gap-2">
-                {state.pending.options.map((option) => (
-                  <Button key={option.id} size="sm" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', optionId: option.id }))}>
-                    {option.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-          {state.pending?.kind === 'approval' && (
-            <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">
-              <p className="font-medium">{state.pending.title}</p>
-              {state.pending.detail && <pre className="overflow-x-auto text-xs whitespace-pre-wrap">{state.pending.detail}</pre>}
-              <div className="flex gap-2">
-                <Button size="sm" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve: true }))}>{t('allow')}</Button>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve: false }))}>{t('deny')}</Button>
-              </div>
-            </div>
-          )}
-          {state.closed && <p role="alert" className="text-destructive">{word(new RelayError(state.closed))}</p>}
-        </div>
-      )}
-      {id && (
-        <SessionSidebar
-          state={sidebar}
-          change={changeSidebar}
-          canBrowse={!!config?.files}
-          body={({ tab, pane, reload, onReload }) => {
-            if (tab.kind === 'artifact') {
-              return (
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
-                  <ArtifactViewer key={`${tab.artifact.artifactId}-${tab.artifact.version}`} teamId={tab.artifact.teamId} artifactId={tab.artifact.artifactId} version={tab.artifact.version} />
+      <div ref={scroll.frame} className="@container relative flex min-h-0 flex-1 flex-col">
+        <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll min-h-0 flex-1 overflow-y-auto">
+          <section className="session-content mx-auto flex min-h-full min-w-0 flex-col gap-5 py-5">
+            {notice}
+            {!hero && state.earlier !== null && (
+              <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(() => relay.older(computerId, id)))}>
+                {t('earlier')}
+              </Button>
+            )}
+            {!hero && view === 'trajectory' && <div id="session-view-trajectory" role="tabpanel"><SessionTrajectory items={state.items} openFile={openFile} /></div>}
+            {!hero && view === 'chat' && (
+              <div id="session-view-chat" role="tabpanel" className="session-chat-flow flex flex-col text-sm">
+            {rows.length === 0 && sent && (
+              <p className="ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{sent}</p>
+            )}
+            {turnTails(shownRows, endedTurns, changedTurns).map((entry) => {
+              if (entry.kind === 'tail') return <TurnFiles key={`tail-${entry.turn}`} turn={entry.turn} delivered={entry.delivered} changes={entry.changes} source={changes} openFile={openFile} />;
+              const row = entry.row;
+              return row.kind === 'user' ? (
+                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="session-user-row group/message ml-auto flex flex-col items-end gap-1.5">
+                  {!!row.attachments?.length && <SessionAttachments client={relay} computerId={computerId} sessionId={id} files={row.attachments} />}
+                  {row.reminders?.map((reminder) => (
+                    <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
+                  ))}
+                  {row.text && <p className="rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{row.text}</p>}
+                  <MessageActions text={row.text} createdAt={row.createdAt} />
                 </div>
-              );
-            }
-            if (tab.kind === 'files') {
-              return <FilesPage client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={word} reload={reload} onReload={onReload}
-                onOpen={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { pane: pane.id }))} />;
-            }
-            if (tab.kind === 'changes') {
-              return <ChangesReview client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={word} seq={tab.seq} index={tab.index}
-                onOpenFile={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { pane: pane.id }))} />;
-            }
-            if (tab.kind === 'file') {
-              return <FileView client={relay} computerId={computerId} sessionId={id} root={current?.cwd} path={tab.path} line={tab.line} word={word} reload={reload} onReload={onReload}
-                onOpen={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { replace: true, pane: pane.id }))} />;
-            }
-            return null;
-          }}
-        />
-      )}
-      {/* One composer in both places, so what is typed survives the move from the centre to the foot. */}
-      <div className={cn('flex flex-col gap-1', hero ? 'my-auto pb-[10vh]' : 'sticky bottom-0 mt-auto bg-background pt-2 pb-4')}>
-        {hero && (
-          <section className="flex flex-col items-center gap-2 pb-2 text-center">
-            <Server className="size-8 text-muted-foreground" aria-hidden />
-            <h2 className="text-2xl font-semibold tracking-tight">{t('newTitle')}</h2>
-            <p className="text-sm text-muted-foreground">{t('newHint', { name })}</p>
+              ) : row.kind === 'artifact' ? (
+                <ArtifactCard key={row.id} artifact={row.artifact} onOpen={() => openArtifact(row.artifact)} />
+              ) : row.kind === 'assistant' ? (
+                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
+                  <SessionMarkdown text={row.text} openFile={row.streaming ? undefined : openFile} />
+                  {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
+                  <MessageActions text={row.text} createdAt={row.createdAt} />
+                </div>
+              ) : row.kind === 'failed' ? (
+                <div key={row.id} role="alert" className="flex items-start gap-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive">
+                  <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">{row.noModel ? t('noModel') : t('turnFailed', { message: row.message })}</p>
+                  <Button type="button" size="sm" variant="outline" disabled={busy || running} onClick={() => { scroll.tail(true); void act(() => relay.prompt(computerId, id, '', undefined, 'queue')); }}>{t('retryGeneration')}</Button>
+                </div>
+              ) : row.kind === 'work' ? (
+                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><WorkToggle count={row.count} open={isWorkOpen(row.id)} onToggle={() => toggleWork(row.id)} /></div>
+              ) : row.kind === 'steps' ? (
+                <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)}><SessionSteps row={row} openFile={openFile} /></div>
+              ) : null;
+            })}
+            {(isThinking(rows, running) || (rows.length === 0 && sent && !failed)) && (
+              <p role="status" className="flex items-center gap-2 text-muted-foreground">
+                <Loader className="size-4 animate-spin" aria-hidden />
+                {t('thinking')}
+              </p>
+            )}
+            {state.pending?.kind === 'question' && (
+              <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">
+                <p className="font-medium">{state.pending.question}</p>
+                <div className="flex flex-wrap gap-2">
+                  {state.pending.options.map((option) => (
+                    <Button key={option.id} size="sm" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', optionId: option.id }))}>
+                      {option.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {state.pending?.kind === 'approval' && (
+              <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">
+                <p className="font-medium">{state.pending.title}</p>
+                {state.pending.detail && <pre className="overflow-x-auto text-xs whitespace-pre-wrap">{state.pending.detail}</pre>}
+                <div className="flex gap-2">
+                  <Button size="sm" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve: true }))}>{t('allow')}</Button>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve: false }))}>{t('deny')}</Button>
+                </div>
+              </div>
+            )}
+            {state.closed && <p role="alert" className="text-destructive">{word(new RelayError(state.closed))}</p>}
+          </div>
+        )}
+        {id && (
+          <SessionSidebar
+            state={sidebar}
+            change={changeSidebar}
+            canBrowse={!!config?.files}
+            body={({ tab, pane, reload, onReload }) => {
+              if (tab.kind === 'artifact') {
+                return (
+                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+                    <ArtifactViewer key={`${tab.artifact.artifactId}-${tab.artifact.version}`} teamId={tab.artifact.teamId} artifactId={tab.artifact.artifactId} version={tab.artifact.version} />
+                  </div>
+                );
+              }
+              if (tab.kind === 'files') {
+                return <FilesPage client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={word} reload={reload} onReload={onReload}
+                  onOpen={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { pane: pane.id }))} />;
+              }
+              if (tab.kind === 'changes') {
+                return <ChangesReview client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={word} seq={tab.seq} index={tab.index}
+                  onOpenFile={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { pane: pane.id }))} />;
+              }
+              if (tab.kind === 'file') {
+                return <FileView client={relay} computerId={computerId} sessionId={id} root={current?.cwd} path={tab.path} line={tab.line} word={word} reload={reload} onReload={onReload}
+                  onOpen={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { replace: true, pane: pane.id }))} />;
+              }
+              return null;
+            }}
+          />
+        )}
+        {/* One composer in both places, so what is typed survives the move from the centre to the foot. */}
+        <div ref={scroll.composer} className={cn('flex flex-col gap-1', hero ? 'my-auto pb-[10vh]' : 'session-composer sticky bottom-0 z-20 mt-auto pt-2 pb-4')}>
+          {hero && (
+            <section className="flex flex-col items-center gap-2 pb-2 text-center">
+              <Server className="size-8 text-muted-foreground" aria-hidden />
+              <h2 className="text-2xl font-semibold tracking-tight">{t('newTitle')}</h2>
+              <p className="text-sm text-muted-foreground">{t('newHint', { name })}</p>
           </section>
         )}
         {!id && config && (
-          <StartSettings config={config} disabled={sent !== ''} value={options} workspace={workspace} onChange={(next) => {
+          <StartSettings config={config} disabled={sent !== ''} value={options} workspace={workspace} sessions={sessions} onChange={(next) => {
             // Another folder or preset is another session: files sent to the old one are sent again.
-            if (next.cwd !== options.cwd || next.agentPreset !== options.agentPreset) files.retarget();
+            if (next.cwd !== options.cwd || next.teamId !== options.teamId || next.agentPreset !== options.agentPreset) files.retarget();
             setOptions(next);
           }} />
         )}
@@ -1187,8 +1248,10 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, works
         <TodoPanel todos={state.todos} />
         {id && <GoalDock computerId={computerId} sessionId={id} goal={state.goal} activation={state.goalActivation} client={relay} />}
         <Composer
-          busy={busy || running || !!state.pending || (!id && sent !== '')}
+          key={sessionKey}
+          busy={busy || !!state.pending || (!id && sent !== '')}
           rows={hero ? 3 : 2}
+          draftKey={sessionKey}
           placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
           files={files}
           stop={running ? { run: () => void act(() => relay.cancel(computerId, id)), disabled: busy } : undefined}
@@ -1203,11 +1266,13 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, works
               onChange={(preset) => setOptions({ ...options, permission: preset })}
             />
           )}
-          send={(message) => {
+          send={(message, mode) => {
+            scroll.tail(true);
             if (!id) return start(message);
             return act(async () => {
-              if (files.files.length) await files.send(id, message);
-              else await relay.prompt(computerId, id, message);
+              if (files.files.length) await files.send(id, message, mode);
+              else await relay.prompt(computerId, id, message, undefined, mode);
+              if (running && mode === 'queue') toast.success(t('queueAccepted'));
             });
           }}
         >
@@ -1224,7 +1289,16 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, works
           )}
         </Composer>
       </div>
-    </>
+          </section>
+        </div>
+        {!hero && !scroll.following && (
+          <button type="button" aria-label={t('backToBottom')} title={t('backToBottom')} onClick={() => scroll.tail(true)} className="session-to-bottom">
+            <ArrowDown aria-hidden />
+          </button>
+        )}
+        {!hero && view === 'chat' && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
+      </div>
+    </div>
   );
 }
 
@@ -1257,33 +1331,61 @@ function useConfiguration(computerId: string, sessionId: string) {
  * Above a new session's composer, as DSH places them: the folder it starts in (this team's default workspace on the
  * computer unless another is picked) and its preset, both fixed once it starts.
  */
-function StartSettings({ config, disabled, value, onChange, workspace }: { config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { id: string; title: string } }) {
-  const { team } = useTeam();
+function StartSettings({ config, disabled, value, onChange, workspace, sessions }: { config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { id: string; title: string }; sessions?: readonly SessionSummary[] | null }) {
+  const { team, teams } = useTeam();
   const t = useTranslations('team.dsh.settings');
   const word = useRelayError();
-  const cwd = value.cwd ?? defaultDirectory(config.directories, config.teamDirectories, team.id) ?? '';
+  const navigate = useNavigate();
+  const location = useLocation();
+  const selectedTeam = sessionTeam(value.teamId ?? team.id, config.teamDirectories) ?? team.id;
+  useEffect(() => {
+    if (value.teamId !== selectedTeam) onChange({ ...value, teamId: selectedTeam });
+  }, [selectedTeam, value.teamId, onChange, value]);
   const requested = value.cwd ? undefined : workspace;
+  const cwd = value.cwd ?? defaultDirectory(config.directories, config.teamDirectories, selectedTeam) ?? '';
+  const source = workspaceSource(selectedTeam, config.teamDirectories, cwd);
+  const memberships = teams ?? [];
+  const teamChoices = memberships.filter((item) => item.id in config.teamDirectories);
   const fallback = config.presets.find((item) => item.isDefault);
+  const fallbackName = fallback ? presetDisplayName(fallback, (id) => t(`agentPresets.${id}`)) : undefined;
   const presets = [
-    { value: '', label: [t('desktopDefault'), fallback?.name].filter(Boolean).join(' · '), icon: fallback && <PresetAvatar avatar={fallback.avatar} name={fallback.name} className="size-4" /> },
+    { value: '', label: [t('desktopDefault'), fallbackName].filter(Boolean).join(' · '), icon: fallback && <PresetAvatar avatar={fallback.avatar} name={fallbackName!} className="size-4" /> },
     // A preset its computer cannot run yet (a missing tool or plugin) is shown, with why, and cannot be chosen.
-    ...config.presets.map((item) => ({
-      value: item.id,
-      label: [item.name, item.teamName, item.blocked && word(new RelayError(item.blocked as RelayErrorCode))].filter(Boolean).join(' · '),
-      disabled: !!item.blocked,
-      icon: <PresetAvatar avatar={item.avatar} name={item.name} className="size-4" />,
-    })),
+    ...config.presets.map((item) => {
+      const name = presetDisplayName(item, (id) => t(`agentPresets.${id}`));
+      return {
+        value: item.id,
+        label: [name, item.teamName, item.blocked && word(new RelayError(item.blocked as RelayErrorCode))].filter(Boolean).join(' · '),
+        disabled: !!item.blocked,
+        icon: <PresetAvatar avatar={item.avatar} name={name} className="size-4" />,
+      };
+    }),
   ];
   return (
     // The preset wraps under the folder when both do not fit, and a name longer than the row is cut short.
     <div className="flex flex-wrap items-center gap-0.5">
-      {(config.directories.length > 0 || requested) && (
-        <Select label={t('workspace')} value={requested?.id ?? cwd} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
+      {(config.directories.length > 0 || requested || teamChoices.length > 0) && (
+        <Select label={t('workspace')} value={requested?.id ?? (source?.kind === 'team' ? `team:${selectedTeam}` : cwd)} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
           options={[
-            ...(requested ? [{ value: requested.id, label: requested.title, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
-            ...config.directories.map((item) => ({ value: item.path, label: item.name, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
+            ...teamChoices.map((item) => ({
+              value: `team:${item.id}`,
+              label: t('teamDefault', { team: item.name, path: config.teamDirectories[item.id] }),
+              icon: <Users className="size-4 text-muted-foreground" aria-hidden />,
+            })),
+            ...(requested ? [{ value: requested.id, label: workspaceDisplayTitle(requested.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
+            ...config.directories.map((item) => ({ value: item.path, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
           ]}
-          change={(path) => onChange({ ...value, cwd: path === requested?.id ? undefined : path })} />
+          change={(path) => {
+            if (path.startsWith('team:')) {
+              const teamId = path.slice('team:'.length);
+              onChange({ ...value, teamId, cwd: undefined, workspaceId: undefined });
+              const query = new URLSearchParams(location.search);
+              query.delete('workspace');
+              query.delete('workspaceName');
+              const search = query.toString();
+              navigate({ pathname: location.pathname.replace(/^(\/teams\/)[^/]+/, `$1${encodeURIComponent(teamId)}`), search: search ? `?${search}` : '' });
+            } else onChange({ ...value, cwd: path === requested?.id ? undefined : path });
+          }} />
       )}
       <Select label={t('preset')} value={value.agentPreset ?? ''} options={presets} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
         change={(id) => onChange({ ...value, agentPreset: id || undefined, model: undefined })} />
@@ -1585,7 +1687,7 @@ function useFiles(computerId: string) {
       draft.current.options = options;
       return ensureFileTarget(relay, computerId, draft.current);
     },
-    async send(sessionId: string, text: string) {
+    async send(sessionId: string, text: string, mode: PromptMode = 'queue') {
       setFailed(null);
       const signal = new AbortController().signal;
       try {
@@ -1594,7 +1696,7 @@ function useFiles(computerId: string) {
           read,
           progress: (name, sent, total) => setProgress(t('progress', { name, percent: total ? Math.floor((sent / total) * 100) : 100 })),
         });
-        await deliverFiles({ relay, computerId, sessionId, text, draft: draft.current, signal, requestId: () => crypto.randomUUID() });
+        await deliverFiles({ relay, computerId, sessionId, text, draft: draft.current, signal, mode, requestId: () => crypto.randomUUID() });
         blobs.current.clear();
         draft.current = newFileDraft();
         setFiles([]);
@@ -1662,11 +1764,13 @@ function FileCards({ files, disabled }: { files: Files; disabled: boolean }) {
  * the left with `tools` (the permission preset) and `children` (the model) with the round Send, or Stop while `stop` is offered, on the right. Enter sends,
  * Shift+Enter breaks the line; `send` says whether to clear it.
  */
-export function Composer({ busy, rows, placeholder, send, files, stop, tools, children }: {
+export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children }: {
   busy: boolean;
   rows: number;
+  /** The Session whose plain-text draft survives navigation and reload. */
+  draftKey?: string;
   placeholder: string;
-  send: (text: string) => Promise<boolean>;
+  send: (text: string, mode: PromptMode) => Promise<boolean>;
   files: Files;
   stop?: { run: () => void; disabled: boolean };
   /** Beside the paperclip on the left: the permission preset. */
@@ -1674,11 +1778,30 @@ export function Composer({ busy, rows, placeholder, send, files, stop, tools, ch
   children?: ReactNode;
 }) {
   const t = useTranslations('team.dsh');
-  const [text, setText] = useState('');
-  // A message may be files alone.
-  const can = !busy && files.progress === null && (text.trim() !== '' || files.files.length > 0);
+  const draftName = draftKey ? `dsh-teamwork:composer:${draftKey}` : null;
+  const [text, setText] = useState(() => draftName ? localStorage.getItem(draftName) ?? '' : '');
+  const [delivery, setDelivery] = useState<PromptMode>('queue');
+  const area = useRef<HTMLTextAreaElement>(null);
+  const lastEscape = useRef(0);
+  useEffect(() => {
+    if (!draftName) return;
+    if (text) localStorage.setItem(draftName, text); else localStorage.removeItem(draftName);
+  }, [draftName, text]);
+  useLayoutEffect(() => {
+    const element = area.current;
+    if (!element) return;
+    element.style.height = 'auto';
+    const height = Math.min(element.scrollHeight, 336);
+    element.style.height = `${height}px`;
+    element.style.overflowY = element.scrollHeight > 336 ? 'auto' : 'hidden';
+  }, [text, rows]);
+  useEffect(() => {
+    if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) area.current?.focus();
+  }, [draftName]);
+  const hasContent = text.trim() !== '' || files.files.length > 0;
+  const can = !busy && files.progress === null && hasContent;
   const submit = async () => {
-    if (can && (await send(text.trim()))) setText('');
+    if (can && (await send(text.trim(), stop ? delivery : 'queue'))) setText('');
   };
   return (
     <form
@@ -1688,17 +1811,44 @@ export function Composer({ busy, rows, placeholder, send, files, stop, tools, ch
         event.preventDefault();
         void submit();
       }}
+      onDragOver={(event) => {
+        if (!busy && event.dataTransfer.types.includes('Files')) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        if (!busy && event.dataTransfer.files.length) {
+          event.preventDefault();
+          void files.add(event.dataTransfer.files);
+        }
+      }}
     >
       <div className="flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
         <FileCards files={files} disabled={busy || files.progress !== null} />
         <Textarea
+          ref={area}
           value={text}
           rows={rows}
+          readOnly={busy}
           aria-label={placeholder}
           placeholder={placeholder}
-          className="min-h-0 resize-none border-0 p-1 shadow-none focus-visible:ring-0"
+          className="min-h-0 resize-none border-0 p-1 text-base shadow-none focus-visible:ring-0 md:text-sm"
           onChange={(event) => setText(event.target.value)}
+          onPaste={(event) => {
+            if (!busy && event.clipboardData.files.length) {
+              event.preventDefault();
+              void files.add(event.clipboardData.files);
+            }
+          }}
           onKeyDown={(event) => {
+            if (event.key === 'Escape' && stop && !event.nativeEvent.isComposing) {
+              const now = Date.now();
+              if (now - lastEscape.current < 500) {
+                event.preventDefault();
+                lastEscape.current = 0;
+                stop.run();
+              } else lastEscape.current = now;
+              return;
+            }
+            lastEscape.current = 0;
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
               void submit();
@@ -1710,13 +1860,19 @@ export function Composer({ busy, rows, placeholder, send, files, stop, tools, ch
           {tools}
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-0.5">
             {children}
-            {stop ? (
-              <Button type="button" size="icon" className="size-7 rounded-full" aria-label={t('stop')} title={t('stop')} disabled={stop.disabled} onClick={stop.run}>
-                <Square className="fill-current" aria-hidden />
-              </Button>
-            ) : (
-              <Button type="submit" size="icon" className="size-7 rounded-full" aria-label={t('send')} title={t('send')} disabled={!can}>
+            {stop && hasContent && (
+              <Select label={t('deliveryMode')} value={delivery} change={(mode) => setDelivery(mode as PromptMode)}
+                options={[{ value: 'queue', label: t('queueMessage') }, { value: 'steer', label: t('steerMessage') }]}
+                className="h-7 w-auto max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />
+            )}
+            {(hasContent || !stop) && (
+              <Button type="submit" size="icon" className="size-7 rounded-full" aria-label={stop ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send')} title={stop ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send')} disabled={!can}>
                 <ArrowUp aria-hidden />
+              </Button>
+            )}
+            {stop && (
+              <Button type="button" size="icon" className="size-7 rounded-full" aria-label={t('stop')} title={t('stopEsc')} disabled={stop.disabled} onClick={stop.run}>
+                <Square className="fill-current" aria-hidden />
               </Button>
             )}
           </div>

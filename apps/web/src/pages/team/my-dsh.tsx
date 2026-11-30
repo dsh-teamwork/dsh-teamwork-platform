@@ -102,6 +102,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   }, [unreachable, load]);
   // Ready once the computer answered: its sessions read, or its PIN state says unlocked. Until then it is connecting.
   const ready = computerId !== '' && !locked && (sessions !== null || pin?.kind === 'unlocked');
+  const showConversation = ready && !unreachable && !settings && !tasks;
   const session = sessions?.find((s) => s.id === sessionId);
   const twin = host ? twinOf(hosts ?? [], host) : null;
   // Why the column lists no sessions yet; the right column says what to do about it.
@@ -137,6 +138,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
 
   return (
     <DshColumns
+      contained={!showConversation}
       header={host ? <ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} /> : <h1 className="truncate text-lg font-semibold tracking-tight">{t('title')}</h1>}
       list={(onPick) =>
         host ? (
@@ -144,7 +146,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
         ) : null
       }
     >
-      {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+      {!showConversation && failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
       {!host ? (
         <section className="m-auto flex max-w-lg flex-col items-center gap-3 py-10 text-center">
           <Laptop className="size-8 text-muted-foreground" aria-hidden />
@@ -163,13 +165,15 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
         />
       ) : ready && !unreachable && tasks ? (
         <TasksPanel computerId={computerId} base={`${base}/${host.id}/tasks`} sessionsBase={`${base}/${host.id}`} taskId={taskId} sessions={sessions} />
-      ) : ready && !unreachable ? (
+      ) : showConversation ? (
         <Conversation
           key={computerId}
           computerId={computerId}
           sessionId={sessionId}
           title={session?.title || tt('untitled')}
           name={host.name}
+          notice={failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+          sessions={sessions}
           tasks={`${base}/${host.id}/tasks`}
           started={(id) => { void reload(); navigate(`${base}/${host.id}/${id}`); }}
         />

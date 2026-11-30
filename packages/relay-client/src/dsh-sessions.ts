@@ -35,7 +35,7 @@ import {
 import { goalActivationEventOf, goalViewOf, type GoalActivationSnapshot, type GoalRef } from './goal';
 import { deletedResult, historyResult, taskResult, tasksOf } from './schedule';
 import { applySessionEvent, EMPTY_SESSION } from './session';
-import { RelayError, type Answer, type Measure, type Pending, type RelayClient, type RelayErrorCode, type SessionContentSearch, type SessionEvent, type SessionState, type WorkspaceProjection } from './types';
+import { RelayError, type Answer, type Measure, type Pending, type PromptMode, type RelayClient, type RelayErrorCode, type SessionContentSearch, type SessionEvent, type SessionState, type WorkspaceProjection } from './types';
 
 /** How a computer's DSH is reached: the relay's channel, or an edition's server. */
 export interface DshLink {
@@ -865,7 +865,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       return historyResult(await call(computerId, 'schedule/history', { request: { id: taskId, limit: TASK_HISTORY_PAGE, ...(before ? { before } : {}) } }));
     },
 
-    async prompt(computerId, sessionId, text, attachments) {
+    async prompt(computerId, sessionId, text, attachments, mode: PromptMode = 'queue') {
       const key = `${computerId} ${sessionId}`;
       sent.set(key, Date.now());
       // A message that did not go has no answer to time.
@@ -873,7 +873,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         request: {
           requestId: attachments?.requestId ?? options.nextId(),
           sessionId,
-          mode: 'queue',
+          mode,
           content: [
             ...(text.trim() ? [{ type: 'text', text }] : []),
             ...(attachments?.receipts ?? []).map((receiptId) => ({ type: 'file', receiptId })),

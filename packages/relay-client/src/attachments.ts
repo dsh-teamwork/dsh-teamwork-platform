@@ -4,7 +4,7 @@
  * upload calls, and submitted as receipts under one request id that survives an ambiguous acknowledgement. The phone
  * app and the web console each read the bytes their own way.
  */
-import { RelayError, type RelayClient } from './types';
+import { RelayError, type PromptMode, type RelayClient } from './types';
 import type { SessionOptions } from './session-config';
 import type { UploadedFile, UploadLimits } from './uploads';
 
@@ -163,11 +163,12 @@ export async function deliverFiles(options: {
   draft: FileDraft;
   signal: AbortSignal;
   requestId: () => string;
+  mode?: PromptMode;
   submitted?: () => void;
 }) {
   const { relay, computerId, sessionId, text, draft, signal } = options;
   if (!draft.pending?.sent && !filesReady(draft, sessionId)) throw new RelayError('upload_expired');
-  const fingerprint = JSON.stringify([sessionId, text, draft.files.map((f) => f.id)]);
+  const fingerprint = JSON.stringify([sessionId, text, draft.files.map((f) => f.id), options.mode ?? 'queue']);
   if (draft.pending?.sent && draft.pending.fingerprint !== fingerprint) throw new RelayError('send_uncertain');
   if (draft.pending?.fingerprint !== fingerprint)
     draft.pending = { fingerprint, requestId: options.requestId(), sent: false };
@@ -177,10 +178,9 @@ export async function deliverFiles(options: {
   pending.sent = true;
   options.submitted?.();
   try {
-    await relay.prompt(computerId, sessionId, text, {
-      requestId: pending.requestId,
-      receipts: draft.files.map((file) => draft.uploaded.get(file.id)!.receiptId),
-    });
+    const request = { requestId: pending.requestId, receipts: draft.files.map((file) => draft.uploaded.get(file.id)!.receiptId) };
+    if (options.mode) await relay.prompt(computerId, sessionId, text, request, options.mode);
+    else await relay.prompt(computerId, sessionId, text, request);
     draft.pending = undefined;
     draft.uploaded.clear();
   } catch (error) {

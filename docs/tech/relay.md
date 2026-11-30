@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-11-28
+> **Status:** Current · **Updated:** 2026-11-30
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -453,7 +453,10 @@ reasoningEffort? } } }` and returns `{ selected }`. The session must pass native
 admission and be idle; the desktop default is never saved. Native
 `session/selectModel` is refused because it saves that default. Before forwarding
 `session/prompt`, the plugin uses the same readiness checks as its local actions.
-A refusal is a native-shaped `result: { ok: false, error: { code } }`, with a
+The request's optional `mode` is `queue` (the default) or `steer`, forwarded
+unchanged so a browser can choose next-Turn delivery or current-Step steering;
+an empty queue message requests continuation of an eligible failed Turn. A
+refusal is a native-shaped `result: { ok: false, error: { code } }`, with a
 bounded `teamwork/` code that the app localizes (the hosted edition's ADR 0015).
 
 **A session's list row** offers what DSH's own sidebar does that fits a phone

@@ -9,7 +9,7 @@ import { configurationOf, type SessionSummary, type WorkspaceProjection } from '
 import messages from '@/messages/en.json';
 import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, type SessionClient } from './dsh-session';
 
-vi.mock('./layout', () => ({ useTeam: () => ({ me: 'member', team: { id: 'team' } }) }));
+vi.mock('./layout', () => ({ useTeam: () => ({ me: 'member', team: { id: 'team' }, teams: [{ id: 'team', name: 'Team One' }, { id: 'other', name: 'Other Team' }] }) }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -257,6 +257,138 @@ describe('the native-shaped Web session list', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it('keeps the full-width session header outside its bounded message body', async () => {
+    const config = configurationOf(
+      { items: [] },
+      { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
+      {
+        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null, tools: [], dependencies: [] }],
+        directories: [], teamDirectories: {}, permissions: null, files: false,
+        current: { sessionId: 's1', cwd: '/work/project', agentPreset: 'standard', model: null, started: true, running: false },
+      },
+    );
+    relay.configuration = vi.fn(async () => config);
+    relay.uploadCapabilities = vi.fn(async () => null);
+    relay.follow = vi.fn(() => () => {});
+    const registered = { ...summary('s1'), directory: 'project', marks: { pinned: false, archived: false, workspace: { id: 'w', title: 'Native project', index: 0, position: 0 } } };
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}>
+        <MemoryRouter>
+          <SessionClientContext.Provider value={relay}>
+            <Conversation computerId="computer" sessionId="s1" title="Session" name="Computer" sessions={[registered]} started={() => {}} />
+          </SessionClientContext.Provider>
+        </MemoryRouter>
+      </IntlProvider>,
+    ));
+    await act(async () => {});
+    const header = container.querySelector('header')!;
+    expect(header.textContent).toContain('Native project');
+    expect(header.textContent).toContain('Standard mode');
+    const frame = header.nextElementSibling!;
+    expect(header.className).toContain('h-[76px]');
+    expect(header.className).not.toContain('max-w-4xl');
+    expect(header.parentElement?.className).toContain('overflow-hidden');
+    expect(frame.className).toContain('relative');
+    expect(frame.querySelector('.session-conversation-scroll > section.session-content')).not.toBeNull();
+    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Chat');
+    const trajectory = container.querySelector('[role="tab"][aria-selected="false"]')!;
+    expect(trajectory.textContent).toBe('Trajectory');
+    await click(trajectory);
+    expect(localStorage.getItem('dsh-teamwork:session-view')).toBe('trajectory');
+    expect(container.querySelector('input[aria-label="Search session records"]')).not.toBeNull();
+  });
+
+  it('shows Back to bottom when the reader leaves the tail and restores following on click', async () => {
+    const config = configurationOf(
+      { items: [] },
+      { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
+      { presets: [], directories: [], teamDirectories: {}, permissions: null, files: false, current: null },
+    );
+    relay.configuration = vi.fn(async () => config);
+    relay.uploadCapabilities = vi.fn(async () => null);
+    relay.follow = vi.fn(() => () => {});
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}>
+        <MemoryRouter>
+          <SessionClientContext.Provider value={relay}>
+            <Conversation computerId="computer" sessionId="s1" title="Session" name="Computer" started={() => {}} />
+          </SessionClientContext.Provider>
+        </MemoryRouter>
+      </IntlProvider>,
+    ));
+    await act(async () => {});
+    const scroller = container.querySelector<HTMLDivElement>('.session-conversation-scroll')!;
+    Object.defineProperties(scroller, {
+      scrollHeight: { configurable: true, value: 1000 },
+      clientHeight: { configurable: true, value: 300 },
+    });
+    scroller.scrollTop = 100;
+    scroller.scrollTo = vi.fn();
+    await act(async () => { scroller.dispatchEvent(new Event('scroll', { bubbles: true })); });
+    const back = container.querySelector<HTMLButtonElement>('button[aria-label="Back to bottom"]')!;
+    await click(back);
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 1000, behavior: 'smooth' });
+    expect(container.querySelector('button[aria-label="Back to bottom"]')).toBeNull();
+  });
+
+  it('uses registered workspace and localized preset names in the new-session pickers', async () => {
+    const config = configurationOf(
+      { items: [] },
+      { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
+      {
+        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null, tools: [], dependencies: [] }],
+        directories: ['/work/project'], teamDirectories: {}, permissions: null, files: false, current: null,
+      },
+    );
+    relay.configuration = vi.fn(async () => config);
+    relay.uploadCapabilities = vi.fn(async () => null);
+    const registered = { ...summary('s1'), directory: 'project', marks: { pinned: false, archived: false, workspace: { id: 'w', title: 'Native project', index: 0, position: 0 } } };
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}>
+        <MemoryRouter>
+          <SessionClientContext.Provider value={relay}>
+            <Conversation computerId="computer" sessionId="" title="" name="Computer" sessions={[registered]} started={() => {}} />
+          </SessionClientContext.Provider>
+        </MemoryRouter>
+      </IntlProvider>,
+    ));
+    await act(async () => {});
+    expect(container.querySelector('button[aria-label="Workspace"]')?.textContent).toContain('Native project');
+    expect(container.querySelector('button[aria-label="Preset"]')?.textContent).toContain('Standard mode');
+  });
+
+  it('creates from the selected team default and clears a manually requested Workspace', async () => {
+    const config = configurationOf(
+      { items: [] },
+      { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
+      { presets: [], directories: ['/work/team', '/work/other'], teamDirectories: { team: '/work/team', other: '/work/other' }, permissions: null, files: false, current: null },
+    );
+    relay.configuration = vi.fn(async () => config);
+    relay.uploadCapabilities = vi.fn(async () => null);
+    relay.createSession = vi.fn(async () => ({ id: 'created', directory: '/work/other' }));
+    relay.prompt = vi.fn(async () => {});
+    relay.follow = vi.fn(() => () => {});
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}>
+        <MemoryRouter initialEntries={['/teams/team/my-dsh/host?workspace=w&workspaceName=Custom']}>
+          <SessionClientContext.Provider value={relay}>
+            <Conversation computerId="computer" sessionId="" title="" name="Computer" started={() => {}} />
+          </SessionClientContext.Provider>
+        </MemoryRouter>
+      </IntlProvider>,
+    ));
+    await act(async () => {});
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Workspace"]')!);
+    const other = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent === 'Default from Other Team: /work/other')!;
+    await click(other);
+    expect(container.querySelector('button[aria-label="Workspace"]')?.textContent).toContain('Default from Other Team: /work/other');
+    const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    await act(async () => { setter.call(input, 'Hello'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Send"]')!);
+    expect(relay.createSession).toHaveBeenCalledWith('computer', { cwd: undefined, workspaceId: undefined, agentPreset: undefined, teamId: 'other' });
+  });
+
   it('keeps the requested Workspace visible and uses its id for the first prompt', async () => {
     const config = configurationOf(
       { items: [] },
@@ -299,5 +431,39 @@ describe('the native-shaped Web session list', () => {
       </IntlProvider>,
     ));
     expect(container.querySelector('form')?.className).toContain('md:-mx-4');
+  });
+
+  it('restores a Session draft, queues it while running and stops on a double Escape', async () => {
+    const files: ComponentProps<typeof Composer>['files'] = {
+      files: [], limits: null, progress: null, failed: null,
+      add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
+      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
+    };
+    localStorage.setItem('dsh-teamwork:composer:computer.s1', 'Saved draft');
+    const send = vi.fn(async () => true);
+    const stop = { run: vi.fn(), disabled: false };
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}>
+        <Composer busy={false} rows={2} draftKey="computer.s1" placeholder="Message" files={files} send={send} stop={stop} />
+      </IntlProvider>,
+    ));
+    const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
+    expect(input.value).toBe('Saved draft');
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Queue message"]')!);
+    await act(async () => {});
+    expect(send).toHaveBeenCalledWith('Saved draft', 'queue');
+    expect(localStorage.getItem('dsh-teamwork:composer:computer.s1')).toBeNull();
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    await act(async () => { setter.call(input, 'Steer this step'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Delivery while running"]')!);
+    const steer = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent === 'Steer message')!;
+    await click(steer);
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Steer message"]')!);
+    await act(async () => {});
+    expect(send).toHaveBeenLastCalledWith('Steer this step', 'steer');
+    for (let index = 0; index < 2; index++) {
+      await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+    }
+    expect(stop.run).toHaveBeenCalledTimes(1);
   });
 });
