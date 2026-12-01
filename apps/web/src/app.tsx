@@ -48,6 +48,7 @@ const PluginPage = lazy(() => import('@/pages/plugin').then((m) => ({ default: m
 const SetupPage = lazy(() => import('@/pages/setup').then((m) => ({ default: m.SetupPage })));
 const SignInPage = lazy(() => import('@/pages/sign-in').then((m) => ({ default: m.SignInPage })));
 const TeamLayout = lazy(() => import('@/pages/team/layout').then((m) => ({ default: m.TeamLayout })));
+const TeamSettingsPage = lazy(() => import('@/pages/team/settings').then((m) => ({ default: m.TeamSettingsPage })));
 const TeamMembersPage = lazy(() => import('@/pages/team/members').then((m) => ({ default: m.TeamMembersPage })));
 const TeamModelsPage = lazy(() => import('@/pages/team/models').then((m) => ({ default: m.TeamModelsPage })));
 const ArtifactsPage = lazy(() => import('@/pages/team/artifacts').then((m) => ({ default: m.ArtifactsPage })));
@@ -58,6 +59,7 @@ const TeamHomePage = lazy(() => import('@/pages/team/overview').then((m) => ({ d
 const TeamOverviewPage = lazy(() => import('@/pages/team/overview').then((m) => ({ default: m.TeamOverviewPage })));
 const TeamHistoryPage = lazy(() => import('@/pages/team/history').then((m) => ({ default: m.TeamHistoryPage })));
 const TeamLibraryPage = lazy(() => import('@/pages/team/library').then((m) => ({ default: m.TeamLibraryPage })));
+const TeamAssetsPage = lazy(() => import('@/pages/team/assets').then((m) => ({ default: m.TeamAssetsPage })));
 const AdminOnly = lazy(() => import('@/pages/team/layout').then((m) => ({ default: m.AdminOnly })));
 const TeamIndex = lazy(() => import('@/pages/team/layout').then((m) => ({ default: m.TeamIndex })));
 const TeamUsagePage = lazy(() => import('@/pages/team/usage').then((m) => ({ default: m.TeamUsagePage })));
@@ -166,10 +168,12 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
     [
       { path: 'overview', element: <TeamOverviewPage /> },
       { path: 'models', element: <TeamModelsPage /> },
+      { path: 'assets', element: <TeamAssetsPage /> },
       { path: 'history', element: <TeamHistoryPage /> },
       { path: 'members', element: <TeamMembersPage /> },
       { path: 'usage', element: <TeamUsagePage /> },
       { path: 'budgets', element: <TeamBudgetsPage /> },
+      { path: 'settings', element: <TeamSettingsPage /> },
     ],
     own(true),
   );

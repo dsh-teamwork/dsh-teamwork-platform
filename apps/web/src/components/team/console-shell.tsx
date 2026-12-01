@@ -12,6 +12,7 @@
  */
 
 import {
+  Boxes,
   ChartColumn,
   ChartNoAxesCombined,
   Check,
@@ -31,6 +32,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  Settings,
   ShieldCheck,
   Users,
   X,
@@ -50,7 +52,7 @@ import { knowledgeNav, publishKnowledgeNav, useKnowledgeNav } from '@/lib/knowle
 import { cn } from '@/lib/utils';
 import { useComputersChanged } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'library' | 'myUsage' | 'models' | 'members' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge';
+type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge';
 
 /** Where the sidebar shows an amber dot: something waits on the admin there. */
 export interface Waiting {
@@ -161,9 +163,10 @@ function KnowledgeNav({ teamId, current, onNavigate }: SubnavProps) {
 
 /**
  * The console's pages, in their groups: each page's path below `/teams/{teamId}` and its icon.
- * Workspace is everyone's; the admin's pages split by what they look after: what the
- * team publishes to its members' DSHs, and who is in it and what they spend. A page that
- * lays out columns of its own fills the area beside the sidebar, as `TeamPage.fill` does.
+ * Workspace is everyone's; Team management's pages split by what they look after (ADR 0077): what reaches the
+ * members' DSHs, who is in the team, what it spends, and the team itself. A group of one page is that page alone,
+ * with no title over it. A page that lays out columns of its own fills the area beside the sidebar, as
+ * `TeamPage.fill` does.
  */
 const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
   {
@@ -183,24 +186,26 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
       { path: 'my-usage', key: 'myUsage', icon: ChartColumn },
     ],
   },
-  // The team overview heads Team management on its own; the toggle below it names the group.
+  // The team overview heads Team management on its own; the toggle below it names the part.
+  { key: 'manage', sections: [{ path: 'overview', key: 'overview', icon: LayoutDashboard }] },
+  // What reaches members' DSHs. Presets and plugins are in both parts: the Workspace page is the reader's own use,
+  // this one what reaches everyone (ADR 0077); their version history opens from here.
   {
-    key: 'manage',
-    // Presets and plugins are the team's too, but a Workspace page with the admin's actions inside (library.tsx);
-    // their version history opens from there.
+    key: 'resources',
     sections: [
-      { path: 'overview', key: 'overview', icon: LayoutDashboard },
       { path: 'models', key: 'models', icon: Cpu },
+      { path: 'assets', key: 'assets', icon: Boxes },
     ],
   },
+  { key: 'members', sections: [{ path: 'members', key: 'members', icon: Users }] },
   {
-    key: 'people',
+    key: 'spend',
     sections: [
-      { path: 'members', key: 'members', icon: Users },
       { path: 'usage', key: 'usage', icon: ChartNoAxesCombined },
       { path: 'budgets', key: 'budgets', icon: Gauge },
     ],
   },
+  { key: 'settings', sections: [{ path: 'settings', key: 'settings', icon: Settings }] },
 ];
 
 const PATHS = GROUPS.flatMap((g) => g.sections.map((s) => s.path));
@@ -371,7 +376,7 @@ export function ConsoleShell({
 /**
  * Workspace at the top; for the team's admin, Team management at the foot of
  * the sidebar, folded on Workspace pages so the two read apart: its toggle sits just
- * above the account row and opens Team assets and Members and spend above it.
+ * above the account row and opens its groups above it.
  * It is open on its own pages, so the page is marked there; an item that needs attention shows on the toggle
  * while it is folded. An edition's entries join the group they name.
  */
@@ -410,16 +415,21 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
       />
     );
   const editionLinks = (key: string) => pages.filter((page) => page.group === key).map((page) => link(navPath(page), page.labels[lang], page.icon, false, page.subnav));
-  const group = ({ key, sections }: (typeof GROUPS)[number]) => (
-    <div key={key} className="flex flex-col gap-0.5">
-      {key !== 'manage' && <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">{t(`nav.groups.${key}`)}</p>}
-      {sections.flatMap((s) => [
+  const group = ({ key, sections }: (typeof GROUPS)[number]) => {
+    const entries = [
+      ...sections.flatMap((s) => [
         link(s.path, t(`nav.${s.key}`), s.icon, (s.key === 'overview' && waiting.overview), s.subnav),
         ...(s.editions ? editionLinks(key) : []),
-      ])}
-      {!sections.some((s) => s.editions) && editionLinks(key)}
-    </div>
-  );
+      ]),
+      ...(sections.some((s) => s.editions) ? [] : editionLinks(key)),
+    ];
+    return (
+      <div key={key} className="flex flex-col gap-0.5">
+        {key !== 'manage' && entries.length > 1 && <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">{t(`nav.groups.${key}`)}</p>}
+        {entries}
+      </div>
+    );
+  };
 
   return (
     <nav aria-label={t('nav.label')} className="flex min-h-0 flex-1 flex-col">

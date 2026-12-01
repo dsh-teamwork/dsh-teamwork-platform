@@ -323,13 +323,15 @@ a person or a character, which at this size reads as clip art.
   `.prose-document` (the legal pages' type), and "On this page" on wide
   screens; a code block carries its own copy button
   (`apps/web/src/public/docs.tsx`).
-- **The console's sidebar is work first** (ADR 0043, 0049): *Workspace* at
-  the top, the reader's own (home, presets and plugins, my usage, an
-  edition's work pages); for the admin, *Team management* at the foot, opening on the
-  team overview and models, then *Members and spend* (members, usage, budgets).
-  An admin manages presets and plugins inside the Workspace page, which
-  marks the team's recommendations with a navy tag and a recommendation
-  behind its latest version with an amber dot on its filter.
+- **The console's sidebar is work first** (ADR 0043, 0049, 0077): *Workspace*
+  at the top, the reader's own and the same for an admin as for a member
+  (home, presets and plugins, my usage, an edition's work pages); for the
+  admin, *Team management* at the foot: the team overview, then *Team
+  resources* (models, presets and plugins), members, *Spend* (team usage,
+  budgets) and team settings. A group of one page shows no title over it.
+  Team management's Presets and plugins marks the team's recommendations
+  with a navy tag and a recommendation behind its latest version with an
+  amber dot on its filter.
   On a Workspace page Team management is folded: one row like the
   workspace's, below a rule, with an amber dot while something waits on the
   team. On one of its own pages (the version history included) it is open,

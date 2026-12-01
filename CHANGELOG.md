@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Team management holds what reaches others
+
+- **What:** Presets and plugins is two pages. The Workspace page (`/teams/{teamId}/presets`) is the same for an admin as for a member: add, update, pin, remove, and share and withdraw your own; an admin's new preset there is theirs, not the team's. Team management's new **Presets and plugins** (`/teams/{teamId}/assets`) recommends, moves a recommendation, renames it for the team, stops it, withdraws any item, and makes, edits and deletes the team's own presets and npm plugins, with filters for what is behind, the team's own, recommended, shared and withdrawn, and the version history in its header; the team overview's resource counts open it. Team management's sidebar groups become the overview, **Team resources** (models, presets and plugins), **Members**, **Spend** (team usage, budgets) and **Team settings** (`/teams/{teamId}/settings`), where **Delete team** moves from the foot of Members; a group of one page has no title. The Workspace's "Models and usage" is renamed **My usage** and the admin's "Usage" **Team usage**. An edition's `TeamPage.group` is `work`, `resources`, `members`, `spend` or `settings` (was `work`, `assets` or `people`).
+- **Why:** An admin managed what reaches everyone's DSH from a Workspace page that changed with the reader's role, and the version history had no entry; each part of the console now has one audience (ADR 0077).
+- **Breaking:** An edition naming `group: 'people'` or `'assets'` no longer type-checks: name `members`, `spend` or `resources`. The API is unchanged.
+- **Upgrade:** Nothing.
+- **Refs:** ADR 0077, `apps/web/src/pages/team/assets.tsx`, `apps/web/src/pages/team/library.tsx`, `apps/web/src/pages/team/settings.tsx`, `apps/web/src/components/team/console-shell.tsx`, `apps/web/src/lib/edition.ts`, `docs/design.md`, `docs/tech/team-assistant.md`, the `/docs` admins and members pages.
+
 ## 2026-11-30 — Team management is open on its own pages and quiet elsewhere
 
 - **What:** In a team's console, the admin's Team management opens whenever the page is one of its own (the overview an admin lands on, models, members, usage, budgets, the version history and an edition's management pages), with that page marked, and folds again on a Workspace page. Folded, it is one plain row below a rule, with no navy, shadow or key cap; open, it is the navy sheet. Alt+M moves from the row into its tooltip. The toggle and Alt+M still fold and open it.

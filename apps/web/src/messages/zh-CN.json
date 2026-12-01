@@ -521,6 +521,10 @@
       "makeAdminConfirm": "把 {email} 设为团队管理员？你会变成成员，只有对方才能再把管理员交还给你。",
       "madeAdmin": "已转交管理员。"
     },
+    "settings": {
+      "title": "团队设置",
+      "description": "团队本身的设置，资源、成员和费用之外的部分。"
+    },
     "deleteTeam": {
       "title": "删除团队",
       "hint": "删除团队及其所有成员关系、模型、预设、历史和用量。此操作无法撤销。",
@@ -547,45 +551,45 @@
       "overview": "团队概览",
       "members": "成员",
       "models": "模型",
-      "usage": "使用量",
+      "usage": "团队用量",
       "budgets": "预算",
       "groups": {
         "work": "工作区",
-        "people": "成员和费用",
-        "manage": "团队管理"
+        "manage": "团队管理",
+        "resources": "团队资源",
+        "members": "成员",
+        "spend": "费用",
+        "settings": "设置"
       },
       "open": "打开导航",
       "close": "关闭导航",
       "waiting": "有待你处理的事项",
       "fold": "收起{name}下的电脑",
       "unfold": "展开{name}下的电脑",
-      "myUsage": "模型和用量",
+      "myUsage": "我的用量",
       "myDsh": "我的 DSH",
       "artifacts": "共享页面",
       "knowledge": "知识文档",
-      "library": "预设和插件"
+      "library": "预设和插件",
+      "assets": "预设和插件",
+      "settings": "团队设置"
     },
     "library": {
       "title": "预设和插件",
       "description": "团队成员分享的预设和插件。添加后会出现在你的 DSH 里，团队推荐的已经自动添加。",
-      "adminDescription": "团队推荐的会自动出现在每个人的 DSH 里。你可以推荐、把推荐更新到新版本，或下架任何一项。",
       "presets": "预设",
       "plugins": "插件",
       "newPreset": "新建预设",
       "importPreset": "导入预设",
       "uploadPlugin": "上传插件",
-      "addNpm": "按 npm 包添加",
-      "history": "版本记录",
       "connect": "这些预设和插件会出现在你自己的 DSH 里。你还没有接入 DSH，去首页按步骤接入。",
       "search": "搜索名称、用途或作者",
       "filter": "显示",
       "filters": {
         "all": "全部",
         "onDsh": "在我的 DSH",
-        "mine": "我分享的",
-        "behind": "待更新推荐"
+        "mine": "我分享的"
       },
-      "waiting": "{count} 项推荐落后于最新版本",
       "groups": {
         "recommended": "团队推荐",
         "recommendedHint": "已自动在每个人的 DSH 里",
@@ -607,7 +611,6 @@
         "onDsh": "在我的 DSH",
         "pinned": "固定 v{version}",
         "update": "有更新 v{version}",
-        "behind": "推荐待更新",
         "onSome": "在 {on}/{all} 台 DSH"
       },
       "add": "添加",
@@ -659,25 +662,6 @@
         "edit": "编辑并发布",
         "import": "导入新版本",
         "upload": "上传新版本"
-      },
-      "manage": {
-        "title": "团队管理",
-        "teamOwned": "团队自己的，在每个人的 DSH 里，除非他们自己移除。",
-        "edit": "编辑",
-        "delete": "删除",
-        "deleteConfirm": "删除「{name}」？下次同步后会从所有人的 DSH 中移除。",
-        "deleted": "已删除。",
-        "recommended": "已推荐 v{version}，会出现在每个人的 DSH 里，除非他们自己移除。",
-        "notRecommended": "没有推荐。推荐后会出现在每个人的 DSH 里。",
-        "behind": "{author} 发布了 v{latest}，团队推荐还是 v{version}。",
-        "recommend": "推荐给全队",
-        "recommendVersion": "推荐 v{version}",
-        "unrecommend": "取消推荐",
-        "displayName": "团队里显示的名称",
-        "saveName": "保存名称",
-        "nameSaved": "名称已保存。",
-        "recommendedToast": "已把 v{version} 推荐给全队。",
-        "unrecommendedToast": "已取消推荐，自己添加的人不受影响。"
       },
       "versions": {
         "title": "版本",
@@ -738,6 +722,51 @@
         "turnedOn": "已在「{name}」上打开。",
         "neededBy": "这台 DSH 上的 {presets} 依赖它，仍会提示安装。",
         "separator": "、"
+      },
+      "manageHint": "推荐、下架、团队自有项和它们的版本历史都在团队管理里。",
+      "manageLink": "去那里处理"
+    },
+    "assets": {
+      "title": "预设和插件",
+      "description": "决定什么会出现在每个人的 DSH 里：团队自有的预设和插件，以及团队推荐哪些成员分享的。",
+      "history": "版本记录",
+      "newPreset": "新建团队预设",
+      "importPreset": "导入预设",
+      "addNpm": "按 npm 包添加",
+      "filters": {
+        "all": "全部",
+        "behind": "待更新推荐",
+        "team": "团队自有",
+        "recommended": "已推荐",
+        "shared": "成员分享",
+        "withdrawn": "已下架"
+      },
+      "state": {
+        "team": "在每个人的 DSH 里",
+        "recommended": "已推荐 v{version}",
+        "notRecommended": "未推荐",
+        "behind": "已发布 v{latest}，团队仍是 v{version}"
+      },
+      "hint": "待处理的在前，然后是团队自有的，其余按使用人数排序",
+      "waiting": "{count} 项推荐落后于最新版本",
+      "manage": {
+        "title": "团队",
+        "teamOwned": "团队自己的，在每个人的 DSH 里，除非他们自己移除。",
+        "edit": "编辑",
+        "delete": "删除",
+        "deleteConfirm": "删除「{name}」？下次同步后会从所有人的 DSH 中移除。",
+        "deleted": "已删除。",
+        "recommended": "已推荐 v{version}，会出现在每个人的 DSH 里，除非他们自己移除。",
+        "notRecommended": "没有推荐。推荐后会出现在每个人的 DSH 里。",
+        "behind": "{author} 发布了 v{latest}，团队推荐还是 v{version}。",
+        "recommend": "推荐给全队",
+        "recommendVersion": "推荐 v{version}",
+        "unrecommend": "取消推荐",
+        "displayName": "团队里显示的名称",
+        "saveName": "保存名称",
+        "nameSaved": "名称已保存。",
+        "recommendedToast": "已把 v{version} 推荐给全队。",
+        "unrecommendedToast": "已取消推荐，自己添加的人不受影响。"
       }
     },
     "catalog": {
@@ -988,9 +1017,9 @@
       "allAuthors": "全部作者",
       "range": "时间",
       "ranges": {
-        "any": "不限时间",
         "7": "最近 7 天",
         "30": "最近 30 天",
+        "any": "不限时间",
         "custom": "自定义范围"
       },
       "from": "开始",
@@ -1047,7 +1076,7 @@
       "no": "否"
     },
     "myUsage": {
-      "title": "模型和用量",
+      "title": "我的用量",
       "description": "团队可用的模型和单价，以及你自己在这个团队的使用情况：对你生效的额度、花了多少积分、用在了哪些模型上。",
       "period": "时间范围",
       "days": "近 {count} 天",
@@ -1982,7 +2011,7 @@
     "export": "导出 CSV",
     "cacheWrite": "缓存写入 Token",
     "reasoning": "推理 Token",
-    "title": "使用量",
+    "title": "团队用量",
     "description": "团队模型的调用记录，按 Token 和积分统计。积分是团队自己的成本计量：按参考单价，1 元折合 1,000 积分，预算按积分计算。使用自己的提供商密钥时，费用仍由提供商直接向你收取。",
     "rate": "积分单价",
     "setRate": "设置单价",

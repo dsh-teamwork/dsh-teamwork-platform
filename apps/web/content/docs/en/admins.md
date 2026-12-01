@@ -11,12 +11,11 @@ sign in to Teamwork from DSH on your computer, then pair a browser (**My DSH**)
 or the phone app with it. Below that it tracks what the team still lacks, and
 once the team is running opens with what waits on you:
 budgets near their limit and budget mail that failed. It heads **Team management** at the foot of the sidebar,
-which only the team's admin sees, with **Models** and **Members and spend** (members, usage and
-budgets) below it. Presets and plugins are managed in the Workspace's **Presets
-and plugins**, where you see the same list as members with your own actions
-added. Team management starts folded: open it with its toggle or
-**Alt+M** (**Option+M** on a Mac), and it folds away again when you choose a
-Workspace page. Press **Esc** to fold Team management. If a dialog is open,
+which only the team's admin sees, with **Team resources** (models, presets and
+plugins), **Members**, **Spend** (team usage and budgets) and **Team settings**
+below it. Team management is open while you are on one of its pages and folds
+away when you choose a Workspace page; its toggle or **Alt+M** (**Option+M** on
+a Mac) opens and folds it too. Press **Esc** to fold Team management. If a dialog is open,
 **Esc** closes the dialog first. The **Workspace** pages at the top are the same for
 you as for every member: your own **Home** shows your own calls and budget.
 
@@ -89,8 +88,10 @@ To manage picture input, edit a BYOK model and set **Image understanding**.
 
 ## 3. Add presets and plugins
 
-Both live in **Presets and plugins**. What you add there is the team's own and
-on every member's DSH, unless a member removes it.
+Both live in **Presets and plugins** under Team management. What you add there
+is the team's own and on every member's DSH, unless a member removes it. (The
+Workspace page of the same name is your own, as it is for every member: what
+you share from there is yours, not the team's.)
 
 - **Presets** are roles the team shares: the model a preset calls, the tools it
   needs and the way it works. Start from a template (writer, data analyst,
@@ -109,7 +110,8 @@ on every member's DSH, unless a member removes it.
   installation in their own DSH.
 
 Every change is published to members at their next sync and kept as a version
-under **Version history**, linked from the top of Presets and plugins.
+under **Version history**, linked from the top of Team management's Presets
+and plugins.
 
 ## 4. Bring people in
 
@@ -125,7 +127,7 @@ Send new members the [install guide](/docs/install).
 A team has one admin. To hand the role to someone else, choose **Make admin**
 beside them; you become a member.
 
-To delete the team, choose **Delete team** at the foot of **Members** and type
+To delete the team, choose **Delete team** in **Team settings** and type
 the team's name. Everyone in it loses it at once, and its models, presets,
 plugins, versions, usage and budgets are deleted with it. This cannot be undone.
 
@@ -140,7 +142,7 @@ service's hosted models. Calls to any other provider of your own are refused
 while a budget is on. Budgets count **points**, the team's own measure of
 cost: CNY 1 is 1,000 points at the reference rates. With your own provider key,
 the provider still bills you directly. Where the server sends email, a budget
-can also warn admins or the member as it nears its cap. **Usage** opens on the
+can also warn admins or the member as it nears its cap. **Team usage** opens on the
 period at a glance: the team budget used and left, the totals, each day's points,
 and who and which models spent them, each member against their own limits. Below
 it lists measured and automatically estimated calls by member and model and
@@ -150,7 +152,7 @@ becoming your work.
 
 ## 6. Recommend what members share
 
-Open a member's preset or plugin in **Presets and plugins** and choose
+Open a member's preset or plugin in Team management's **Presets and plugins** and choose
 **Recommend to the team**: that version reaches every member's DSH at their
 next sync, under the name you give it if you give one. When its author
 publishes a newer version, the row says the recommendation is behind and the
