@@ -5,8 +5,10 @@ description: Create a team, connect a provider, publish models and presets, brin
 
 A team is ready when it has a model members can call, a preset to start from,
 and its members. Every new team starts with the **Team assistant** preset, and
-on the hosted service with its platform models too. As the team's admin you land
-on its **Team overview**. Until your own DSH is connected it opens with that:
+on the hosted service with its platform models too. A team you just created
+opens on its **Team overview**; afterwards a team opens on your Workspace
+**Home**, as it does for everyone, and the overview is the first page of Team
+management. Until your own DSH is connected the overview opens with that:
 sign in to Teamwork from DSH on your computer, then pair a browser (**My DSH**)
 or the phone app with it. Below that it tracks what the team still lacks, and
 once the team is running opens with what waits on you:

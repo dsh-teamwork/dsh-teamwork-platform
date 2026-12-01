@@ -3,8 +3,9 @@
  * (`/teams/{teamId}/home`) is everyone's own, an admin's included: what waits
  * on the reader, their last 30 days and what the team changed lately. The
  * team overview (`/teams/{teamId}/overview`, Team management) is the admin's,
- * where an admin lands: what waits on the team, its last 30 days, getting
- * started until it is done, its resources and what to send a new member. Both
+ * and where a new team's admin starts (ADR 0078): what waits on the team, its
+ * last 30 days, getting started until it is done, its resources and what to
+ * send a new member. Both
  * read `GET …/summary`, the home in its default scope, the caller's own, and
  * the overview with `scope=team`.
  *
@@ -79,7 +80,7 @@ export function TeamHomePage() {
   );
 }
 
-/** The admin's team overview, where an admin lands; a member never reaches it (`AdminOnly`). */
+/** The admin's team overview, where a new team's admin starts; a member never reaches it (`AdminOnly`). */
 export function TeamOverviewPage() {
   const { team, passwords, teamSummary } = useTeam();
   const t = useTranslations('team');

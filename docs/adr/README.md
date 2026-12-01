@@ -68,6 +68,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0075 — Output capability is not a request default](0075-output-capability-is-not-a-request-default.md) — catalogue limits stay off uncapped requests while accounting reserves their full capability.
 - [0076 — Usage exceptions settle automatically](0076-usage-exceptions-settle-automatically.md) — supplier evidence or local estimates replace team-admin usage reconciliation.
 - [0077 — Team management holds what reaches others](0077-team-management-holds-what-reaches-others.md) — presets split by audience; management groups named; team settings page.
+- [0078 — Everyone enters a team on its home](0078-everyone-enters-a-team-on-its-home.md) — admins too open the Workspace home; a new team opens on its overview.
 
 The template:
 

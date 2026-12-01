@@ -97,10 +97,10 @@ function waiting(summary?: Schemas['TeamSummary']) {
   return { overview: any };
 }
 
-/** `/teams/{teamId}` itself: an admin lands on the team overview, a member on the workspace's home (ADR 0049). */
+/** `/teams/{teamId}` itself: everyone, an admin included, enters on the workspace's home (ADR 0078). */
 export function TeamIndex() {
   const { team } = useTeam();
-  return <Navigate to={`/teams/${encodeURIComponent(team.id)}/${team.role === 'admin' ? 'overview' : 'home'}`} replace />;
+  return <Navigate to={`/teams/${encodeURIComponent(team.id)}/home`} replace />;
 }
 
 /** The admin's pages, Team management: a member who opens one is sent to the workspace's home (ADR 0043). */
