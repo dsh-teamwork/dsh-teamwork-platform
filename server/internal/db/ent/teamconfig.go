@@ -29,6 +29,8 @@ type TeamConfig struct {
 	Kind teamconfig.Kind `json:"kind,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
+	// ModelID holds the value of the "model_id" field.
+	ModelID *string `json:"model_id,omitempty"`
 	// Builtin holds the value of the "builtin" field.
 	Builtin *string `json:"builtin,omitempty"`
 	// Data holds the value of the "data" field.
@@ -82,7 +84,7 @@ func (*TeamConfig) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case teamconfig.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case teamconfig.FieldID, teamconfig.FieldTeamID, teamconfig.FieldKind, teamconfig.FieldName, teamconfig.FieldBuiltin, teamconfig.FieldRouteOwner, teamconfig.FieldRouteReference, teamconfig.FieldAssetOwnerID:
+		case teamconfig.FieldID, teamconfig.FieldTeamID, teamconfig.FieldKind, teamconfig.FieldName, teamconfig.FieldModelID, teamconfig.FieldBuiltin, teamconfig.FieldRouteOwner, teamconfig.FieldRouteReference, teamconfig.FieldAssetOwnerID:
 			values[i] = new(sql.NullString)
 		case teamconfig.FieldCreatedAt, teamconfig.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -136,6 +138,13 @@ func (_m *TeamConfig) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
+			}
+		case teamconfig.FieldModelID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field model_id", values[i])
+			} else if value.Valid {
+				_m.ModelID = new(string)
+				*_m.ModelID = value.String
 			}
 		case teamconfig.FieldBuiltin:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -243,6 +252,11 @@ func (_m *TeamConfig) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
+	builder.WriteString(", ")
+	if v := _m.ModelID; v != nil {
+		builder.WriteString("model_id=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	if v := _m.Builtin; v != nil {
 		builder.WriteString("builtin=")

@@ -85,6 +85,11 @@ func Name(v string) predicate.TeamConfig {
 	return predicate.TeamConfig(sql.FieldEQ(FieldName, v))
 }
 
+// ModelID applies equality check predicate on the "model_id" field. It's identical to ModelIDEQ.
+func ModelID(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldEQ(FieldModelID, v))
+}
+
 // Builtin applies equality check predicate on the "builtin" field. It's identical to BuiltinEQ.
 func Builtin(v string) predicate.TeamConfig {
 	return predicate.TeamConfig(sql.FieldEQ(FieldBuiltin, v))
@@ -348,6 +353,81 @@ func NameEqualFold(v string) predicate.TeamConfig {
 // NameContainsFold applies the ContainsFold predicate on the "name" field.
 func NameContainsFold(v string) predicate.TeamConfig {
 	return predicate.TeamConfig(sql.FieldContainsFold(FieldName, v))
+}
+
+// ModelIDEQ applies the EQ predicate on the "model_id" field.
+func ModelIDEQ(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldEQ(FieldModelID, v))
+}
+
+// ModelIDNEQ applies the NEQ predicate on the "model_id" field.
+func ModelIDNEQ(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldNEQ(FieldModelID, v))
+}
+
+// ModelIDIn applies the In predicate on the "model_id" field.
+func ModelIDIn(vs ...string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldIn(FieldModelID, vs...))
+}
+
+// ModelIDNotIn applies the NotIn predicate on the "model_id" field.
+func ModelIDNotIn(vs ...string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldNotIn(FieldModelID, vs...))
+}
+
+// ModelIDGT applies the GT predicate on the "model_id" field.
+func ModelIDGT(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldGT(FieldModelID, v))
+}
+
+// ModelIDGTE applies the GTE predicate on the "model_id" field.
+func ModelIDGTE(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldGTE(FieldModelID, v))
+}
+
+// ModelIDLT applies the LT predicate on the "model_id" field.
+func ModelIDLT(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldLT(FieldModelID, v))
+}
+
+// ModelIDLTE applies the LTE predicate on the "model_id" field.
+func ModelIDLTE(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldLTE(FieldModelID, v))
+}
+
+// ModelIDContains applies the Contains predicate on the "model_id" field.
+func ModelIDContains(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldContains(FieldModelID, v))
+}
+
+// ModelIDHasPrefix applies the HasPrefix predicate on the "model_id" field.
+func ModelIDHasPrefix(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldHasPrefix(FieldModelID, v))
+}
+
+// ModelIDHasSuffix applies the HasSuffix predicate on the "model_id" field.
+func ModelIDHasSuffix(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldHasSuffix(FieldModelID, v))
+}
+
+// ModelIDIsNil applies the IsNil predicate on the "model_id" field.
+func ModelIDIsNil() predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldIsNull(FieldModelID))
+}
+
+// ModelIDNotNil applies the NotNil predicate on the "model_id" field.
+func ModelIDNotNil() predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldNotNull(FieldModelID))
+}
+
+// ModelIDEqualFold applies the EqualFold predicate on the "model_id" field.
+func ModelIDEqualFold(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldEqualFold(FieldModelID, v))
+}
+
+// ModelIDContainsFold applies the ContainsFold predicate on the "model_id" field.
+func ModelIDContainsFold(v string) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldContainsFold(FieldModelID, v))
 }
 
 // BuiltinEQ applies the EQ predicate on the "builtin" field.

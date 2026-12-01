@@ -1998,38 +1998,42 @@ func init() {
 	teamconfigDescName := teamconfigFields[2].Descriptor()
 	// teamconfig.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	teamconfig.NameValidator = teamconfigDescName.Validators[0].(func(string) error)
+	// teamconfigDescModelID is the schema descriptor for model_id field.
+	teamconfigDescModelID := teamconfigFields[3].Descriptor()
+	// teamconfig.ModelIDValidator is a validator for the "model_id" field. It is called by the builders before save.
+	teamconfig.ModelIDValidator = teamconfigDescModelID.Validators[0].(func(string) error)
 	// teamconfigDescBuiltin is the schema descriptor for builtin field.
-	teamconfigDescBuiltin := teamconfigFields[3].Descriptor()
+	teamconfigDescBuiltin := teamconfigFields[4].Descriptor()
 	// teamconfig.BuiltinValidator is a validator for the "builtin" field. It is called by the builders before save.
 	teamconfig.BuiltinValidator = teamconfigDescBuiltin.Validators[0].(func(string) error)
 	// teamconfigDescRouteOwner is the schema descriptor for route_owner field.
-	teamconfigDescRouteOwner := teamconfigFields[5].Descriptor()
+	teamconfigDescRouteOwner := teamconfigFields[6].Descriptor()
 	// teamconfig.DefaultRouteOwner holds the default value on creation for the route_owner field.
 	teamconfig.DefaultRouteOwner = teamconfigDescRouteOwner.Default.(string)
 	// teamconfig.RouteOwnerValidator is a validator for the "route_owner" field. It is called by the builders before save.
 	teamconfig.RouteOwnerValidator = teamconfigDescRouteOwner.Validators[0].(func(string) error)
 	// teamconfigDescRouteReference is the schema descriptor for route_reference field.
-	teamconfigDescRouteReference := teamconfigFields[6].Descriptor()
+	teamconfigDescRouteReference := teamconfigFields[7].Descriptor()
 	// teamconfig.DefaultRouteReference holds the default value on creation for the route_reference field.
 	teamconfig.DefaultRouteReference = teamconfigDescRouteReference.Default.(string)
 	// teamconfig.RouteReferenceValidator is a validator for the "route_reference" field. It is called by the builders before save.
 	teamconfig.RouteReferenceValidator = teamconfigDescRouteReference.Validators[0].(func(string) error)
 	// teamconfigDescVersion is the schema descriptor for version field.
-	teamconfigDescVersion := teamconfigFields[7].Descriptor()
+	teamconfigDescVersion := teamconfigFields[8].Descriptor()
 	// teamconfig.DefaultVersion holds the default value on creation for the version field.
 	teamconfig.DefaultVersion = teamconfigDescVersion.Default.(int)
 	// teamconfigDescAssetOwnerID is the schema descriptor for asset_owner_id field.
-	teamconfigDescAssetOwnerID := teamconfigFields[8].Descriptor()
+	teamconfigDescAssetOwnerID := teamconfigFields[9].Descriptor()
 	// teamconfig.DefaultAssetOwnerID holds the default value on creation for the asset_owner_id field.
 	teamconfig.DefaultAssetOwnerID = teamconfigDescAssetOwnerID.Default.(string)
 	// teamconfig.AssetOwnerIDValidator is a validator for the "asset_owner_id" field. It is called by the builders before save.
 	teamconfig.AssetOwnerIDValidator = teamconfigDescAssetOwnerID.Validators[0].(func(string) error)
 	// teamconfigDescAssetArchived is the schema descriptor for asset_archived field.
-	teamconfigDescAssetArchived := teamconfigFields[9].Descriptor()
+	teamconfigDescAssetArchived := teamconfigFields[10].Descriptor()
 	// teamconfig.DefaultAssetArchived holds the default value on creation for the asset_archived field.
 	teamconfig.DefaultAssetArchived = teamconfigDescAssetArchived.Default.(bool)
 	// teamconfigDescAssetOwnerWithdrawn is the schema descriptor for asset_owner_withdrawn field.
-	teamconfigDescAssetOwnerWithdrawn := teamconfigFields[10].Descriptor()
+	teamconfigDescAssetOwnerWithdrawn := teamconfigFields[11].Descriptor()
 	// teamconfig.DefaultAssetOwnerWithdrawn holds the default value on creation for the asset_owner_withdrawn field.
 	teamconfig.DefaultAssetOwnerWithdrawn = teamconfigDescAssetOwnerWithdrawn.Default.(bool)
 	// teamconfigDescID is the schema descriptor for id field.

@@ -46,7 +46,7 @@ describes reviewed sharing, private packages, publication history and restoratio
 ```
 DSH + plugin ──Bearer──► server /api/configs, /api/llm/*  ──► ent ──► SQLite, Postgres or MySQL
                                │
-                               └── /api/llm/chat/completions ──► the team's model provider
+                               └── /api/llm/teams/{teamId}/chat/completions ──► the team's model provider
 
 browser ──cookie──► server /teams, /plugin (the embedded console), /api/*
 agent   ──MANAGE_API_KEY──► /api/admin/*, where premium/ adds it
@@ -81,7 +81,7 @@ Instance administration is shared by all editions: [system management](system-ma
 | --- | --- | --- |
 | Server | The binary: configuration, migrations, every route, the embedded console | `server/` (`app/`, `cmd/dsh-teamwork`) |
 | Team rules | Membership, invitations, configuration and its references, providers | `server/internal/team` |
-| Model gateway | Resolving a configuration id to a provider call | `server/internal/gateway` |
+| Model gateway | Resolving a team's model id to a provider call | `server/internal/gateway` |
 | Usage and budgets | Price snapshots, point/token reservations, settlement, recovery and notices | `server/internal/usage` |
 | Sign-in | Google, emailed codes, passwords, identities, sessions and plugin tokens | `server/internal/auth` |
 | Wire | Request shapes, their validation and the error codes | `server/internal/wire`, `api/openapi.yaml` |
@@ -97,7 +97,7 @@ Instance administration is shared by all editions: [system management](system-ma
 | `identities` | Each door that reached an account: `provider`, `subject` | `(provider, subject)` unique; an account is joined by email only on an email the door verified |
 | `teams` | A name and `content_generation`, incremented by a seeded reset | A write admitted at an older generation cannot commit after the reset |
 | `memberships` | Who is in which team, as `admin` or `member` | `(user_id, team_id)` is the key: a person may be in several teams, once in each (ADR 0013) |
-| `team_configs` | `kind` (`model`, `preset`, `plugin`), `name`, `data`, `version` | Unique per team, kind and name; `data` validated by `wire.ConfigInput` on every write; an edit names its `version`; a plugin a preset pins cannot be removed (`plugin_in_use`) |
+| `team_configs` | `kind` (`model`, `preset`, `plugin`), `name`, `model_id` (a model's id in DSH and on the gateway), `data`, `version` | Unique per team, kind and name, and per team and `model_id` (ADR 0080); `data` validated by `wire.ConfigInput` on every write; an edit names its `version`; a plugin a preset pins cannot be removed (`plugin_in_use`) |
 | `invites` | A SHA-256 of a single-use token, its expiry and use | The token itself is never stored |
 | `verification_codes` | Emailed codes, as an HMAC under `AUTH_SECRET` | Ten minutes, at most five checks |
 | `rate_windows` | One counter per limit and key | Spent by a conditional update, never under a lock |
@@ -154,7 +154,7 @@ admin (ADR 0056), with everyone in it and the same rows.
 | `GET`, `POST /api/teams/:teamId/providers`; `PUT`, `DELETE …/providers/:id` | admin | Providers, never a key |
 | `GET /api/teams/:teamId/model-catalog?provider=` | admin | One provider's models, read from its `/models` |
 | `POST /api/teams/:teamId/model-metadata/lookup` | admin | Live form suggestions from Models.dev or OpenRouter; nothing stored |
-| `POST /api/llm/chat/completions` | member | The model gateway |
+| `POST /api/llm/teams/{teamId}/chat/completions` | member | The model gateway |
 | `GET`, `PATCH /api/profile`; `POST /api/locale` | anyone signed in | The account's name and locale |
 | `POST /api/auth/plugin/token` | the plugin | `{ code, verifier }` → `{ token, expiresAt }` |
 
@@ -247,12 +247,17 @@ Without a `redirect_uri`, the code is shown for pasting.
 
 ## The model gateway
 
-`POST /api/llm/chat/completions` takes an OpenAI Chat Completions body whose
-`model` is a team model's configuration id. The gateway:
+`POST /api/llm/teams/{teamId}/chat/completions` takes an OpenAI Chat
+Completions body whose `model` is one of that team's model ids (ADR 0080): the
+upstream model's own name (`wire.ModelIDOf`), `-2` and on after one the team
+already has, or what its admin renamed it to. A model without one, from before
+the column or written past the API, gets one at the next start
+(`team.AssignModelIDs`). The gateway:
 
-1. finds the team the id belongs to and requires the caller's membership in
-   **that team**; a missing id, another team's id and a preset's or plugin's
-   id are the same `403`, and everything after this is that team's (ADR 0013);
+1. requires the caller's membership in **the path's team**, then finds the
+   model by its id there; a team the caller is not in, a model id the team
+   does not have and a configuration id are the same `403`, and everything
+   after this is that team's (ADR 0013);
 2. treats the model's `maxTokens` as an output capability, not a request
    default: an omitted cap stays omitted, and a caller asking for more is `400`;
 3. accepts a `reasoning_effort` only when it is one of the model's own

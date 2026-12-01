@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -121,4 +122,78 @@ func (s *Service) deleteConfig(ctx context.Context, userID, teamID, configID str
 		return s.changed(ctx, s.DB, edition.TeamChange{Kind: edition.ModelRemoved, TeamID: admin.TeamID, UserID: userID, ActorID: userID, ConfigID: configID})
 	}
 	return nil
+}
+
+// modelID is the id a model takes in its team (ADR 0080): want, when the
+// admin named one, refused while another model of the team holds it; else
+// the upstream model's own (FreeModelID). except is the model being edited.
+func modelID(ctx context.Context, db *ent.Client, teamID, except, want, upstream string) (string, error) {
+	if want == "" {
+		return FreeModelID(ctx, db, teamID, upstream)
+	}
+	q := db.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ModelID(want))
+	if except != "" {
+		q = q.Where(teamconfig.IDNEQ(except))
+	}
+	taken, err := q.Exist(ctx)
+	if err != nil {
+		return "", err
+	}
+	if taken {
+		return "", wire.E(http.StatusConflict, wire.ModelIDTaken)
+	}
+	return want, nil
+}
+
+// FreeModelID is the id upstream gives a new model of the team (ADR 0080):
+// wire.ModelIDOf, or with -2, -3… after it while another model holds it.
+func FreeModelID(ctx context.Context, db *ent.Client, teamID, upstream string) (string, error) {
+	base := wire.ModelIDOf(upstream)
+	for n := 1; ; n++ {
+		id := base
+		if n > 1 {
+			suffix := "-" + strconv.Itoa(n)
+			id = base[:min(len(base), 64-len(suffix))] + suffix
+		}
+		taken, err := db.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ModelID(id)).Exist(ctx)
+		if err != nil || !taken {
+			return id, err
+		}
+	}
+}
+
+// AssignModelIDs gives every model still without a model_id the one its
+// upstream model gives it, oldest first (ADR 0080): the models from before
+// the column, and any row written past this package. It runs at every start;
+// processes starting together each write only a row still without one, and
+// one that loses a name to another tries again.
+func (s *Service) AssignModelIDs(ctx context.Context) (int, error) {
+	rows, err := s.DB.TeamConfig.Query().Where(teamconfig.KindEQ(teamconfig.KindModel), teamconfig.ModelIDIsNil()).
+		Order(ent.Asc(teamconfig.FieldCreatedAt), ent.Asc(teamconfig.FieldID)).All(ctx)
+	if err != nil {
+		return 0, err
+	}
+	assigned := 0
+	for _, c := range rows {
+		var route struct {
+			Model string `json:"model"`
+		}
+		_ = json.Unmarshal(c.Data, &route)
+		for attempt := 1; ; attempt++ {
+			id, err := FreeModelID(ctx, s.DB, c.TeamID, route.Model)
+			if err != nil {
+				return assigned, err
+			}
+			n, err := s.DB.TeamConfig.Update().Where(teamconfig.ID(c.ID), teamconfig.ModelIDIsNil()).SetModelID(id).Save(ctx)
+			if ent.IsConstraintError(err) && attempt < 5 {
+				continue
+			}
+			if err != nil {
+				return assigned, err
+			}
+			assigned += n
+			break
+		}
+	}
+	return assigned, nil
 }

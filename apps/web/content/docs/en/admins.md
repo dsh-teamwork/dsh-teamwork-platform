@@ -58,6 +58,11 @@ console or the phone app names a model.
 
 Members see team models only: never the address or the key.
 
+Each model has an **ID in DSH**, shown under its name on the models page: what
+DSH, session logs and usage tools call it. It is the upstream model's own
+name, such as `deepseek-v4-pro`, with `-2` added when the team already has a
+model by that name. **Edit** changes it (letters, digits and `. _ : -`, unique
+in the team); sessions that use the old ID choose a model again.
 
 When typing a model ID by hand, or editing a model, **Fill from public catalog** fills the
 context window, maximum output and image understanding at once from the entry

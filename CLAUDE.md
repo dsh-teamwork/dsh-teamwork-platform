@@ -409,10 +409,10 @@ plugin syncs every team at once from `GET /api/configs`. A failure is a
 console's messages.
 
 `server/internal/gateway` is the model gateway
-(`POST /api/llm/chat/completions`, OpenAI Chat Completions). The wire `model`
-is a team configuration id; the server finds the team it belongs to, refuses a
-caller who is not in that team, and calls that team's own provider of that
-name (`team_providers`: the admin's address, and a key sealed under
+(`POST /api/llm/teams/{teamId}/chat/completions`, OpenAI Chat Completions).
+The path names the team and the wire `model` is one of its models' readable
+`model_id`, unique only in that team (ADR 0080); the server refuses a caller
+who is not in that team, and calls that team's own provider of that name (`team_providers`: the admin's address, and a key sealed under
 `PROVIDER_KEYS_SECRET` by `internal/team/keys.go`), forwards an allow-list of
 inference fields and none of the upstream headers. Nothing a caller sends can
 name a URL, a header or a key. **Where an address may point is

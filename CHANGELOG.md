@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — A team model has a readable id
+
+- **What:** Every team model has a `model_id`, what DSH, session logs and usage tools call it and what the gateway takes as `model`: the upstream model's own name (`deepseek-v4-pro`; the last path segment of `data.model`, other characters turned into `-`, at most 64), `-2` and on after one the team already has, unique per team. An admin sees it under the model's name and changes it in **Edit**; another model holding it is `409 model_id_taken`. `GET /api/configs` and the config routes carry `modelId`, and a config write may send it. The gateway moves to `POST /api/llm/teams/{teamId}/chat/completions` and finds the model by its id in that team; `POST /api/llm/chat/completions` is gone. Usage still records the configuration id.
+- **Why:** DSH named a team model by its configuration's random id, so third-party usage tools showed `PaHrzJ0As…` for every team model and could match no price (ADR 0080).
+- **Breaking:** A plugin older than the one released alongside calls the removed route and must be updated. Sessions saved under a team model's configuration id ask for a model again, once.
+- **Upgrade:** The migration `team_model_ids` adds the column and its unique index; at the next start the binary gives every model without one its id from its upstream model, oldest first, and logs how many.
+- **Refs:** ADR 0080, `server/internal/wire/team.go` (`ModelIDOf`), `server/internal/team/configs.go`, `server/internal/gateway/gateway.go`, `apps/web/src/pages/team/models.tsx`, `docs/tech/architecture.md`, the `/docs` admins page.
+
 ## 2026-11-30 — A preset names no model
 
 - **What:** A team preset composes its prompt, tools and plugins and names no model, as DSH's own agent presets do. `PresetData` loses `inheritModel`, `modelConfigId`, `provider`, `model`, `contextWindow` and `maxTokens`, and a write that sends one is refused. The gateway (`POST /api/llm/chat/completions`) and the model rate routes accept a team model's id only; a preset's id is refused like a missing one. The preset editor has no model field, a preset's details no model row, and the models page no "Used by presets" column; `model_in_use` and `rate_model_required` are gone, and a provider is in use only by a team model. `usage_requests.submitted_config_id` is dropped.

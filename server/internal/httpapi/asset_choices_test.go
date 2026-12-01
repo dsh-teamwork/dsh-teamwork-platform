@@ -44,7 +44,7 @@ func TestMemberAssetsAreDiscoverableAndSyncOnlyWhenSelected(t *testing.T) {
 			t.Fatalf("the author does not follow their own asset: %v", ownerChoice)
 		}
 		d.Client.AssetSelection.UpdateOneID(ownerChoice.ID).SetMode(assetselection.ModePinned).SetVersion(99).ExecX(t.Context())
-		refused(t, "gateway rejects an already selected direct route", ownerPlugin.post("/api/llm/chat/completions", map[string]any{"model": id, "messages": []any{map[string]string{"role": "user", "content": "hello"}}}), 403, "model_forbidden")
+		refused(t, "gateway rejects an already selected direct route", chat(ownerPlugin, id, map[string]any{"messages": []any{map[string]string{"role": "user", "content": "hello"}}}), 403, "model_forbidden")
 		must(t, owner.send("PUT", base+"/asset-choices/"+id, map[string]string{"mode": "latest"}), 204)
 
 		if configs := jsonArray(t, reader.get(base+"/configs")); len(configs) != 2 {

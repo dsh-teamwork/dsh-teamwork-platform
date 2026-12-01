@@ -70,6 +70,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0077 — Team management holds what reaches others](0077-team-management-holds-what-reaches-others.md) — presets split by audience; management groups named; team settings page.
 - [0078 — Everyone enters a team on its home](0078-everyone-enters-a-team-on-its-home.md) — admins too open the Workspace home; a new team opens on its overview.
 - [0079 — A preset names no model](0079-a-preset-names-no-model.md) — presets compose tools and prompts only; the session chooses its model, as in DSH.
+- [0080 — A team model has a readable id](0080-a-team-model-has-a-readable-id.md) — model ids from the upstream name, unique per team; the team moves into the gateway path.
 
 The template:
 

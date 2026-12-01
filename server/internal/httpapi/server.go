@@ -155,7 +155,7 @@ func (s *Server) Handler() http.Handler {
 		write("DELETE", "/api/profile", s.deleteAccount)
 		post("/api/locale", s.chooseLocale)
 		get("/api/configs", s.configs)
-		post("/api/llm/chat/completions", s.completions)
+		post("/api/llm/teams/{teamId}/chat/completions", s.completions)
 		if s.Knowledge != nil {
 			s.knowledgeRoutes(get, post, write)
 		}

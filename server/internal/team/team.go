@@ -180,6 +180,7 @@ type ConfigView struct {
 	ID            string          `json:"id"`
 	Kind          string          `json:"kind"`
 	Name          string          `json:"name"`
+	ModelID       string          `json:"modelId,omitempty"`
 	Data          json.RawMessage `json:"data"`
 	Version       int             `json:"version"`
 	UpdatedAt     string          `json:"updatedAt"`
@@ -190,7 +191,11 @@ type ConfigView struct {
 }
 
 func configView(c *ent.TeamConfig) ConfigView {
-	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin)}
+	modelID := ""
+	if c.ModelID != nil {
+		modelID = *c.ModelID
+	}
+	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin)}
 }
 
 var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2}

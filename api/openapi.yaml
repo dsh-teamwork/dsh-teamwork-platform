@@ -366,9 +366,11 @@ paths:
               schema: { $ref: '#/components/schemas/Snapshot' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
-  /llm/chat/completions:
+  /llm/teams/{teamId}/chat/completions:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
     post:
-      summary: The model gateway (OpenAI Chat Completions); `model` is a team configuration id
+      summary: The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080)
       requestBody:
         required: true
         content:
@@ -2766,6 +2768,10 @@ components:
         memberAsset: { type: boolean, description: Create a member-owned asset in the team directory. }
         kind: { type: string, enum: [model, preset, plugin] }
         name: { type: string, minLength: 1, maxLength: 120 }
+        modelId:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$'
+          description: A model's id in DSH and on the gateway, unique in the team (ADR 0080); only for a model. Left out, a new model's is derived from data.model and an edited one keeps its own; another model holding it is 409 model_id_taken.
         data:
           oneOf:
             - { $ref: '#/components/schemas/ModelData' }
@@ -2782,6 +2788,7 @@ components:
         id: { type: string }
         kind: { type: string, enum: [model, preset, plugin] }
         name: { type: string }
+        modelId: { type: string, description: "A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model." }
         data:
           type: object
           additionalProperties: true

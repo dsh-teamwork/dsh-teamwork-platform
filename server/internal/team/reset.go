@@ -128,8 +128,16 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 	local := *s
 	local.DB = tx.Client()
 	for _, c := range configs {
-		created, err := tx.TeamConfig.Create().SetID(c.id).SetTeamID(teamID).SetKind(teamconfig.Kind(c.input.Kind)).
-			SetName(c.input.Name).SetData(c.input.Canonical()).SetVersion(seed.Version).Save(ctx)
+		create := tx.TeamConfig.Create().SetID(c.id).SetTeamID(teamID).SetKind(teamconfig.Kind(c.input.Kind)).
+			SetName(c.input.Name).SetData(c.input.Canonical()).SetVersion(seed.Version)
+		if c.input.Model != nil {
+			id, err := modelID(ctx, tx.Client(), teamID, "", c.input.ModelID, c.input.Model.Model)
+			if err != nil {
+				return 0, err
+			}
+			create.SetModelID(id)
+		}
+		created, err := create.Save(ctx)
 		if err != nil {
 			return 0, err
 		}

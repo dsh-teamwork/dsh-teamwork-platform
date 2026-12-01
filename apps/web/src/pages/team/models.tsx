@@ -280,6 +280,8 @@ function ModelRow({ teamId, reload, model, referenceProvider, baseUrl }: { teamI
           <ProviderMark hints={[model.data.model, model.name, model.data.provider, baseUrl]} name={model.name} />
           {model.name}
         </span>
+        {/* What DSH and a usage tool call it (ADR 0080). */}
+        <span className="mt-0.5 block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{model.modelId}</span>
         {model.data.offline && <span className="mt-0.5 block text-xs text-muted-foreground">{t('offline')}</span>}
         {unpriced && (
           <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -722,6 +724,7 @@ function EditModelDialog({ teamId, reload, model, referenceProvider, onClose }: 
   const t = useTranslations('team.models');
   const { pending, run } = useMutation(reload);
   const [name, setName] = useState(model.name);
+  const [modelId, setModelId] = useState(model.modelId ?? '');
   const [details, setDetails] = useState<Partial<ModelConfig['data']>>({ contextWindow: model.data.contextWindow, maxTokens: model.data.maxTokens, vision: model.data.vision, reasoningEfforts: model.data.reasoningEfforts });
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -739,6 +742,7 @@ function EditModelDialog({ teamId, reload, model, referenceProvider, onClose }: 
             const body = {
               kind: 'model',
               name,
+              modelId,
               data: { provider: model.data.provider, model: model.data.model, ...details },
               version: model.version,
             };
@@ -747,6 +751,9 @@ function EditModelDialog({ teamId, reload, model, referenceProvider, onClose }: 
         >
           <Field id="edit-name" label={t('displayName')}>
             <Input id="edit-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
+          </Field>
+          <Field id="edit-model-id" label={t('dshModelId')} hint={t('dshModelIdHint')}>
+            <Input id="edit-model-id" className="font-mono" value={modelId} onChange={(e) => setModelId(e.target.value)} pattern="[A-Za-z0-9][A-Za-z0-9._:\-]{0,63}" maxLength={64} required />
           </Field>
           <ModelFields value={details} change={setDetails} disabled={pending} />
           <ModelMetadataLookup teamId={teamId} provider={referenceProvider} model={model.data.model} current={{ contextWindow: details.contextWindow, maxTokens: details.maxTokens, vision: details.vision, reasoningEfforts: details.reasoningEfforts }} disabled={pending} apply={(values) => setDetails((current) => ({ ...current, ...values }))} />

@@ -561,7 +561,7 @@ func TestTeamProviders(t *testing.T) {
 			// the key does not open, so the call stops before the network.
 			d.Client.TeamProvider.Create().SetTeamID(elsewhere).SetName(row.Name).SetBaseURL(row.BaseURL).SetKeyCipher(row.KeyCipher).ExecX(ctx)
 			m := must(t, other.post("/api/teams/"+elsewhere+"/configs", model("Copied")), 201)["id"].(string)
-			r = e.pluginFor(other).post("/api/llm/chat/completions", map[string]any{"model": m, "messages": []any{map[string]string{"role": "user", "content": "hi"}}})
+			r = chat(e.pluginFor(other), m, map[string]any{"messages": []any{map[string]string{"role": "user", "content": "hi"}}})
 			refused(t, "a key copied to another team", r, 503, "provider_keys_unavailable")
 			d.Client.TeamProvider.Delete().Where(teamprovider.TeamID(elsewhere)).ExecX(ctx)
 			d.Client.TeamConfig.Delete().Where(teamconfig.TeamID(elsewhere)).ExecX(ctx)

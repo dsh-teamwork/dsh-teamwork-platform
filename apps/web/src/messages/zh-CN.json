@@ -844,6 +844,8 @@
       "listFailed": "无法读取模型列表：{reason}请检查 API 密钥，或手动填写模型 ID。",
       "modelId": "模型 ID",
       "displayName": "显示名称",
+      "dshModelId": "DSH 中的模型 ID",
+      "dshModelIdHint": "DSH、会话记录和用量统计工具里显示的模型 ID，只能用字母、数字和 . _ : -。修改后，正在使用它的会话需要重新选择模型。",
       "publish": "发布 {count} 个模型",
       "done": "完成",
       "rekeyTitle": "更换「{name}」的密钥或地址",
@@ -2223,7 +2225,8 @@
     "knowledge_team_full": "团队的附件已达 2 GiB 上限。请先删除带有不再需要的文件的文档。",
     "knowledge_storage_unavailable": "这台服务器没有配置文件存储，无法附加文件。",
     "host_not_found": "这台电脑不是你的。刷新页面后再试。",
-    "host_unknown": "这台 DSH 还没有连上团队服务。稍等片刻再试。"
+    "host_unknown": "这台 DSH 还没有连上团队服务。稍等片刻再试。",
+    "model_id_taken": "团队里已有模型使用这个 ID。"
   },
   "docs": {
     "title": "文档",

@@ -197,3 +197,22 @@ func TestReturnAddress(t *testing.T) {
 		}
 	}
 }
+
+// A model's id is the upstream model's own name, cut to what DSH and the
+// gateway take (ADR 0080).
+func TestModelIDOf(t *testing.T) {
+	for upstream, want := range map[string]string{
+		"deepseek-v4-pro":             "deepseek-v4-pro",
+		"moonshotai/Kimi-K3":          "Kimi-K3",
+		"accounts/fw/models/qwen3:8b": "qwen3:8b",
+		"GLM 5 (preview)":             "GLM-5-preview",
+		"-._x":                        "x",
+		"\u6a21\u578b":                "model",
+		"":                            "model",
+		strings.Repeat("a", 70):       strings.Repeat("a", 64),
+	} {
+		if got := wire.ModelIDOf(upstream); got != want {
+			t.Errorf("ModelIDOf(%q) = %q, want %q", upstream, got, want)
+		}
+	}
+}

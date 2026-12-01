@@ -71,6 +71,20 @@ func (_c *TeamConfigCreate) SetName(v string) *TeamConfigCreate {
 	return _c
 }
 
+// SetModelID sets the "model_id" field.
+func (_c *TeamConfigCreate) SetModelID(v string) *TeamConfigCreate {
+	_c.mutation.SetModelID(v)
+	return _c
+}
+
+// SetNillableModelID sets the "model_id" field if the given value is not nil.
+func (_c *TeamConfigCreate) SetNillableModelID(v *string) *TeamConfigCreate {
+	if v != nil {
+		_c.SetModelID(*v)
+	}
+	return _c
+}
+
 // SetBuiltin sets the "builtin" field.
 func (_c *TeamConfigCreate) SetBuiltin(v string) *TeamConfigCreate {
 	_c.mutation.SetBuiltin(v)
@@ -299,6 +313,11 @@ func (_c *TeamConfigCreate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "TeamConfig.name": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ModelID(); ok {
+		if err := teamconfig.ModelIDValidator(v); err != nil {
+			return &ValidationError{Name: "model_id", err: fmt.Errorf(`ent: validator failed for field "TeamConfig.model_id": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.Builtin(); ok {
 		if err := teamconfig.BuiltinValidator(v); err != nil {
 			return &ValidationError{Name: "builtin", err: fmt.Errorf(`ent: validator failed for field "TeamConfig.builtin": %w`, err)}
@@ -399,6 +418,10 @@ func (_c *TeamConfigCreate) createSpec() (*TeamConfig, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(teamconfig.FieldName, field.TypeString, value)
 		_node.Name = value
+	}
+	if value, ok := _c.mutation.ModelID(); ok {
+		_spec.SetField(teamconfig.FieldModelID, field.TypeString, value)
+		_node.ModelID = &value
 	}
 	if value, ok := _c.mutation.Builtin(); ok {
 		_spec.SetField(teamconfig.FieldBuiltin, field.TypeString, value)
@@ -546,6 +569,24 @@ func (u *TeamConfigUpsert) SetName(v string) *TeamConfigUpsert {
 // UpdateName sets the "name" field to the value that was provided on create.
 func (u *TeamConfigUpsert) UpdateName() *TeamConfigUpsert {
 	u.SetExcluded(teamconfig.FieldName)
+	return u
+}
+
+// SetModelID sets the "model_id" field.
+func (u *TeamConfigUpsert) SetModelID(v string) *TeamConfigUpsert {
+	u.Set(teamconfig.FieldModelID, v)
+	return u
+}
+
+// UpdateModelID sets the "model_id" field to the value that was provided on create.
+func (u *TeamConfigUpsert) UpdateModelID() *TeamConfigUpsert {
+	u.SetExcluded(teamconfig.FieldModelID)
+	return u
+}
+
+// ClearModelID clears the value of the "model_id" field.
+func (u *TeamConfigUpsert) ClearModelID() *TeamConfigUpsert {
+	u.SetNull(teamconfig.FieldModelID)
 	return u
 }
 
@@ -719,6 +760,27 @@ func (u *TeamConfigUpsertOne) SetName(v string) *TeamConfigUpsertOne {
 func (u *TeamConfigUpsertOne) UpdateName() *TeamConfigUpsertOne {
 	return u.Update(func(s *TeamConfigUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetModelID sets the "model_id" field.
+func (u *TeamConfigUpsertOne) SetModelID(v string) *TeamConfigUpsertOne {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.SetModelID(v)
+	})
+}
+
+// UpdateModelID sets the "model_id" field to the value that was provided on create.
+func (u *TeamConfigUpsertOne) UpdateModelID() *TeamConfigUpsertOne {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.UpdateModelID()
+	})
+}
+
+// ClearModelID clears the value of the "model_id" field.
+func (u *TeamConfigUpsertOne) ClearModelID() *TeamConfigUpsertOne {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.ClearModelID()
 	})
 }
 
@@ -1068,6 +1130,27 @@ func (u *TeamConfigUpsertBulk) SetName(v string) *TeamConfigUpsertBulk {
 func (u *TeamConfigUpsertBulk) UpdateName() *TeamConfigUpsertBulk {
 	return u.Update(func(s *TeamConfigUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetModelID sets the "model_id" field.
+func (u *TeamConfigUpsertBulk) SetModelID(v string) *TeamConfigUpsertBulk {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.SetModelID(v)
+	})
+}
+
+// UpdateModelID sets the "model_id" field to the value that was provided on create.
+func (u *TeamConfigUpsertBulk) UpdateModelID() *TeamConfigUpsertBulk {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.UpdateModelID()
+	})
+}
+
+// ClearModelID clears the value of the "model_id" field.
+func (u *TeamConfigUpsertBulk) ClearModelID() *TeamConfigUpsertBulk {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.ClearModelID()
 	})
 }
 

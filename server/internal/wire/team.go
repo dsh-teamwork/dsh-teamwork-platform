@@ -17,6 +17,7 @@ const (
 	TeamNotFound            = "team_not_found"
 	AdminRequired           = "admin_required"
 	ConfigExists            = "config_exists"
+	ModelIDTaken            = "model_id_taken"
 	ModelNotFound           = "model_not_found"
 	PluginDependencyInvalid = "plugin_dependency_invalid"
 	MaxTokensExceedsContext = "max_tokens_exceeds_context"
@@ -277,13 +278,36 @@ func (p *PluginData) validate(is *Issues) {
 	maxLen(is, p.Description, 1000, "data", "description")
 }
 
+var (
+	modelID      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$`)
+	notInModelID = regexp.MustCompile(`[^A-Za-z0-9._:-]+`)
+)
+
+// ModelIDOf is the id a model gets from the upstream model it calls (ADR
+// 0080): its last path segment, any run of other characters turned into -,
+// at most 64 characters, starting and ending with a letter or digit.
+func ModelIDOf(upstream string) string {
+	if i := strings.LastIndex(upstream, "/"); i >= 0 {
+		upstream = upstream[i+1:]
+	}
+	id := strings.Trim(notInModelID.ReplaceAllString(upstream, "-"), "._:-")
+	id = strings.TrimRight(id[:min(len(id), 64)], "._:-")
+	if id == "" {
+		return "model"
+	}
+	return id
+}
+
 // ConfigInput is a configuration as a member or administrator writes it: its kind, name and
 // the kind's data. Data is checked strictly: an unknown field is refused.
 type ConfigInput struct {
-	MemberAsset bool            `json:"memberAsset,omitempty"`
-	Kind        string          `json:"kind"`
-	Name        string          `json:"name"`
-	Data        json.RawMessage `json:"data"`
+	MemberAsset bool   `json:"memberAsset,omitempty"`
+	Kind        string `json:"kind"`
+	Name        string `json:"name"`
+	// ModelID is a model's id in DSH (ADR 0080); left out, a new model's is
+	// derived from data.model and an edited one keeps its own.
+	ModelID string          `json:"modelId,omitempty"`
+	Data    json.RawMessage `json:"data"`
 
 	Model  *ModelData  `json:"-"`
 	Preset *PresetData `json:"-"`
@@ -296,6 +320,9 @@ func (c *ConfigInput) Validate() error {
 	c.Name = strings.TrimSpace(c.Name)
 	if length(c.Name) < 1 || length(c.Name) > 120 {
 		is.Add("Between 1 and 120 characters", "name")
+	}
+	if c.ModelID != "" && (c.Kind != "model" || !modelID.MatchString(c.ModelID)) {
+		is.Add("A model's id: a letter or digit, then letters, digits and . _ : -, at most 64", "modelId")
 	}
 	strict := func(v any) bool {
 		dec := json.NewDecoder(bytes.NewReader(c.Data))

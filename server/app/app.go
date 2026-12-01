@@ -117,6 +117,11 @@ func run(version string) error {
 	// After the server stops taking requests, and before the deferred close
 	// of the database.
 	defer stopExtensions()
+	if count, err := srv.Team.AssignModelIDs(ctx); err != nil {
+		return err
+	} else if count > 0 {
+		slog.Info("model ids assigned", "count", count)
+	}
 	if srv.Team.Objects != nil {
 		count, err := srv.Team.MigratePackagePaths(ctx)
 		if err != nil {

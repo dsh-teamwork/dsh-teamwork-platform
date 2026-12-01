@@ -844,6 +844,8 @@
       "listFailed": "The model list could not be read: {reason} Check the key, or type the model id instead.",
       "modelId": "Model id",
       "displayName": "Display name",
+      "dshModelId": "ID in DSH",
+      "dshModelIdHint": "What DSH, session logs and usage tools call this model. Letters, digits and . _ : -. Changing it makes sessions that use it choose a model again.",
       "publish": "{count, plural, one {Publish # model} other {Publish # models}}",
       "done": "Done",
       "rekeyTitle": "Replace the key or address of “{name}”",
@@ -2223,7 +2225,8 @@
     "knowledge_team_full": "The team's attachments have reached their 2 GiB. Delete documents with files you no longer need first.",
     "knowledge_storage_unavailable": "This server has no file storage set up, so files cannot be attached.",
     "host_not_found": "That computer is not one of yours. Reload the page and try again.",
-    "host_unknown": "This DSH has not connected to the team yet. Wait a moment and try again."
+    "host_unknown": "This DSH has not connected to the team yet. Wait a moment and try again.",
+    "model_id_taken": "Another model of this team already has that ID in DSH."
   },
   "docs": {
     "title": "Docs",

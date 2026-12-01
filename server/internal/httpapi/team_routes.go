@@ -101,5 +101,5 @@ func (s *Server) completions(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return s.Gateway.Completions(w, r, gateway.Caller{UserID: c.user.ID, Team: c.team}, body)
+	return s.Gateway.Completions(w, r, gateway.Caller{UserID: c.user.ID, Team: c.team}, r.PathValue("teamId"), body)
 }

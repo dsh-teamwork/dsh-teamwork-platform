@@ -66,7 +66,7 @@ func TestBudgetGatewayConcurrentReservationsAndPolicyEdits(t *testing.T) {
 		must(t, admin.send("PUT", path+"/budgets", budgetBody("team", "", "2097.192", 0)), 200)
 		plugin := e.pluginFor(admin)
 		ask := func() response {
-			return plugin.post("/api/llm/chat/completions", map[string]any{"model": modelID, "max_tokens": 20, "stream": false, "messages": []any{map[string]string{"role": "user", "content": "hi"}}})
+			return chat(plugin, modelID, map[string]any{"max_tokens": 20, "stream": false, "messages": []any{map[string]string{"role": "user", "content": "hi"}}})
 		}
 		done := make(chan response, 20)
 		for range 20 {

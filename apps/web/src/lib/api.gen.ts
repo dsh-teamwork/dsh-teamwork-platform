@@ -834,21 +834,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/llm/chat/completions": {
+    "/llm/teams/{teamId}/chat/completions": {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                teamId: string;
+            };
             cookie?: never;
         };
         get?: never;
         put?: never;
-        /** The model gateway (OpenAI Chat Completions); `model` is a team configuration id */
+        /** The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080) */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    teamId: string;
+                };
                 cookie?: never;
             };
             requestBody: {
@@ -5561,6 +5565,8 @@ export interface components {
             /** @enum {string} */
             kind: "model" | "preset" | "plugin";
             name: string;
+            /** @description A model's id in DSH and on the gateway, unique in the team (ADR 0080); only for a model. Left out, a new model's is derived from data.model and an edited one keeps its own; another model holding it is 409 model_id_taken. */
+            modelId?: string;
             data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"];
         };
         Config: {
@@ -5575,6 +5581,8 @@ export interface components {
             /** @enum {string} */
             kind: "model" | "preset" | "plugin";
             name: string;
+            /** @description A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model. */
+            modelId?: string;
             /** @description The kind's data (ModelData, PresetData or PluginData) as stored. */
             data: {
                 [key: string]: unknown;

@@ -64,7 +64,15 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 				return nil, err
 			}
 		}
-		n, err := s.DB.TeamConfig.Update().Where(teamconfig.ID(configID), teamconfig.TeamID(teamID), teamconfig.Version(base), teamconfig.AssetArchived(reactivate), teamconfig.AssetOwnerWithdrawn(reactivate)).SetAssetArchived(false).SetAssetOwnerWithdrawn(false).SetName(in.Name).SetData(in.Canonical()).AddVersion(1).Save(ctx)
+		update := s.DB.TeamConfig.Update().Where(teamconfig.ID(configID), teamconfig.TeamID(teamID), teamconfig.Version(base), teamconfig.AssetArchived(reactivate), teamconfig.AssetOwnerWithdrawn(reactivate)).SetAssetArchived(false).SetAssetOwnerWithdrawn(false).SetName(in.Name).SetData(in.Canonical()).AddVersion(1)
+		if in.ModelID != "" && (current.ModelID == nil || *current.ModelID != in.ModelID) {
+			id, err := modelID(ctx, s.DB, teamID, configID, in.ModelID, "")
+			if err != nil {
+				return nil, err
+			}
+			update.SetModelID(id)
+		}
+		n, err := update.Save(ctx)
 		if err != nil {
 			return nil, conflict(err, wire.ConfigExists)
 		}
@@ -93,6 +101,13 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 			}
 		}
 		create := s.DB.TeamConfig.Create().SetTeamID(teamID).SetKind(teamconfig.Kind(in.Kind)).SetName(in.Name).SetData(in.Canonical()).SetVersion(version)
+		if in.Model != nil {
+			id, err := modelID(ctx, s.DB, teamID, "", in.ModelID, in.Model.Model)
+			if err != nil {
+				return nil, err
+			}
+			create.SetModelID(id)
+		}
 		if assetOwner != "" {
 			create.SetAssetOwnerID(assetOwner)
 		}
