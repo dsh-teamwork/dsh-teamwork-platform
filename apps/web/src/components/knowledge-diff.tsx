@@ -1,14 +1,16 @@
 /**
- * Two texts of a knowledge document, line by line
- * (`@dsh-teamwork/shared/knowledge-diff` decides what changed): removed lines
- * struck on a destructive tint, added ones on a success tint, each numbered on
- * its own side, and the unchanged runs between changes folded into one line
- * saying how many are hidden.
+ * Two texts of a knowledge document (`@dsh-teamwork/shared/knowledge-diff`
+ * decides what changed), drawn two ways. `KnowledgeDiff` goes line by line:
+ * removed lines struck on a destructive tint, added ones on a success tint,
+ * each numbered on its own side. `KnowledgeInlineDiff` reads as the text: the
+ * words a line lost struck through and those it gained underlined, in place,
+ * with a bar beside each changed line. Both fold the unchanged runs between
+ * changes into one line saying how many are hidden.
  */
 
 import { useTranslations } from 'use-intl';
 
-import { diffStats, diffText, foldDiff } from '@dsh-teamwork/shared/knowledge-diff';
+import { diffInline, diffStats, diffText, foldDiff } from '@dsh-teamwork/shared/knowledge-diff';
 import { cn } from '@/lib/utils';
 
 export function KnowledgeDiff({ before, after, beforeLabel, afterLabel }: { before: string; after: string; beforeLabel: string; afterLabel: string }) {
@@ -51,6 +53,42 @@ export function KnowledgeDiff({ before, after, beforeLabel, afterLabel }: { befo
             </tbody>
           </table>
         </div>
+      )}
+    </div>
+  );
+}
+
+const removedText = 'rounded-sm bg-destructive/10 text-destructive line-through decoration-destructive/60';
+const addedText = 'rounded-sm bg-success/10 no-underline shadow-[inset_0_-1.5px_0_var(--color-success)]';
+
+export function KnowledgeInlineDiff({ before, after }: { before: string; after: string }) {
+  const t = useTranslations('team.knowledge.diff');
+  const rows = diffInline(before, after);
+  if (rows.length === 0) return <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t('none')}</p>;
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 text-[15px] leading-7">
+      {rows.map((row, i) =>
+        row.kind === 'gap' ? (
+          <p key={i} className="border-l-[3px] border-transparent pl-4 text-xs text-muted-foreground">{t('hidden', { n: row.lines })}</p>
+        ) : (
+          <p key={i} className={cn('min-h-4 border-l-[3px] pl-4 whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'same' ? 'border-transparent text-muted-foreground' : 'border-brand')}>
+            {row.kind === 'changed'
+              ? row.parts.map((part, j) =>
+                  part.kind === 'same' ? (
+                    <span key={j}>{part.text}</span>
+                  ) : part.kind === 'added' ? (
+                    <ins key={j} className={addedText}><span className="sr-only">{t('added')}</span>{part.text}</ins>
+                  ) : (
+                    <del key={j} className={removedText}><span className="sr-only">{t('removed')}</span>{part.text}</del>
+                  ),
+                )
+              : row.kind === 'added'
+                ? <ins className={addedText}><span className="sr-only">{t('added')}</span>{row.text}</ins>
+                : row.kind === 'removed'
+                  ? <del className={removedText}><span className="sr-only">{t('removed')}</span>{row.text}</del>
+                  : row.text}
+          </p>
+        ),
       )}
     </div>
   );

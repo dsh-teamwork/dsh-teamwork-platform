@@ -2,12 +2,12 @@
  * One artifact on the Artifacts screen (`/teams/{teamId}/artifacts/{id}`, docs/tech/artifacts.md, "The clients"): the
  * version takes the stage, and a rail beside it, which folds away, says where it came from. That is whose agent made
  * the version shown, on which computer, when, what it changed and, for the reader's own version, a way back to the
- * session that made it; then every version, any of which can be shown or set side by side with another; then who can
+ * session that made it (lib/session-link.ts); then every version, any of which can be shown or set side by side with another; then who can
  * read it. Changes are asked of an agent, never made here, so the way back to the session is the page's first action.
  */
 
 import { ArrowLeft, Columns2, Copy, ExternalLink, MessageSquare, PanelRightClose, PanelRightOpen, Share2, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -16,7 +16,7 @@ import { ShareDialog } from '@/components/artifact-share';
 import { ArtifactFrame, artifactPath, personName, readsContent, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
 import { Button } from '@/components/ui/button';
 import { api, ApiError, type Schemas } from '@/lib/api';
-import { myComputers, type MyComputer } from '@/lib/relay';
+import { useSessionLink } from '@/lib/session-link';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
@@ -283,30 +283,4 @@ function VersionRow({ version, current, shown, onShow, onRestore, acting }: {
       </div>
     </li>
   );
-}
-
-/**
- * The console's address of the session that made a version, for the reader's own version only: the session lives on
- * one of their computers. The version records the computer by the name its plugin gave, which is the computer's name
- * on the relay until somebody renames it, so a computer found by that name is the one; a renamed computer gives no link.
- */
-export function sessionAddress(teamId: string, me: string, version: Version | undefined, computers: readonly Pick<MyComputer, 'id' | 'name'>[]) {
-  if (!version || version.author.id !== me || !version.sessionId || !version.computer) return null;
-  const host = computers.find((c) => c.name === version.computer);
-  return host ? `/teams/${teamId}/my-dsh/${host.id}/${encodeURIComponent(version.sessionId)}` : null;
-}
-
-/** `sessionAddress` for the version shown, reading the reader's computers once it could name one. */
-function useSessionLink(teamId: string, me: string, version: Version | undefined) {
-  const [computers, setComputers] = useState<MyComputer[] | null>(null);
-  const own = !!version && version.author.id === me && !!version.sessionId && !!version.computer;
-  useEffect(() => {
-    if (!own || computers) return;
-    let live = true;
-    myComputers(me).then((list) => live && setComputers(list), () => live && setComputers([]));
-    return () => {
-      live = false;
-    };
-  }, [own, computers, me]);
-  return computers ? sessionAddress(teamId, me, version, computers) : null;
 }

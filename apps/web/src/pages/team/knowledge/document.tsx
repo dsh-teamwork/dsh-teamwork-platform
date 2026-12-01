@@ -17,14 +17,16 @@
  * the current one or an old one, draws its embeds from the document's
  * attachments, listed under the text with which ones it names.
  *
- * Its properties are a row under the title, and a form while editing that
- * rewrites the front matter the save carries; the documents linking to it
- * are listed at its foot. `@` mentions a member and the block menu embeds an
- * artifact (./embed-artifact.tsx). Comments open beside the text
+ * Its properties are a row under the title, its summary set apart first, and
+ * a form while editing that rewrites the front matter the save carries; the
+ * documents linking to it are listed at its foot. A proposal still pending on
+ * it is announced above the text, leading to it. `@` mentions a member and the
+ * block menu embeds an artifact (./embed-artifact.tsx). Beside the text, its
+ * headings make an outline to jump through, or comments open there instead
  * (./comments.tsx), marking the words each thread quotes.
  */
 
-import { ArrowLeft, Copy, FolderInput, History, MessageSquare, Pencil, Trash2, Type } from 'lucide-react';
+import { ArrowLeft, Copy, FolderInput, GitPullRequestArrow, History, MessageSquare, Pencil, Trash2, Type } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -41,7 +43,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
-import { ARTIFACT_EMBED, attachmentUrl, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter } from '@dsh-teamwork/shared/knowledge-format';
+import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter } from '@dsh-teamwork/shared/knowledge-format';
 import { readProperties, writeProperties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
@@ -71,12 +73,14 @@ interface Editing {
   conflict?: { current: Doc; mine: string; rebased: boolean };
 }
 
-export function DocumentView({ team, me, tree, documentId, onTreeChanged }: {
+export function DocumentView({ team, me, tree, documentId, pending, onTreeChanged }: {
   team: Team;
   /** The reader's user id, whose mentions are marked. */
   me: string;
   tree: KnowledgeTree;
   documentId: string;
+  /** The proposals on this document still pending that the reader sees: to decide, or their own. */
+  pending: Schemas['KnowledgeProposal'][];
   onTreeChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('team.knowledge.document');
@@ -109,9 +113,9 @@ export function DocumentView({ team, me, tree, documentId, onTreeChanged }: {
     },
     [tree, spaceId, documentId, page],
   );
-  const { body, properties } = useMemo(() => {
+  const { body, properties, outline } = useMemo(() => {
     const split = splitFrontMatter(doc?.text ?? '');
-    return { body: split.body, properties: readProperties(split.frontMatter) };
+    return { body: split.body, properties: readProperties(split.frontMatter), outline: headingsOf(split.body) };
   }, [doc]);
 
   // The document's files: what it was read with, and what this page uploaded since. A ref as well, so a link
@@ -387,6 +391,7 @@ export function DocumentView({ team, me, tree, documentId, onTreeChanged }: {
         )}
       </header>
 
+      {!editing && !showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
       {!editing && !showHistory && !compare && properties && <PropertiesRow team={team} properties={properties} />}
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}
       {editing && (
@@ -438,7 +443,7 @@ export function DocumentView({ team, me, tree, documentId, onTreeChanged }: {
           )}
         </div>
       ) : (
-        <div className={cn('grid min-w-0 gap-6', commentsOpen && !editing && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
+        <div className={cn('grid min-w-0 gap-6', !editing && (commentsOpen || outline.length > 1) && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
         <KnowledgeEditor
           key={editing ? 'edit' : `read-${doc.version}`}
           ref={editor}
@@ -483,6 +488,7 @@ export function DocumentView({ team, me, tree, documentId, onTreeChanged }: {
             onClose={() => setCommentsOpen(false)}
           />
         )}
+        {!commentsOpen && !editing && outline.length > 1 && <Outline headings={outline} />}
         </div>
       )}
       {quote && !editing && (
@@ -539,6 +545,70 @@ export function DocumentView({ team, me, tree, documentId, onTreeChanged }: {
         />
       )}
     </article>
+  );
+}
+
+/**
+ * A document's headings to the third level, outside fenced code, with the anchors the editor gives them: the slug of
+ * the heading as it reads, so links, `[[wiki]]` links and emphasis marks give their words only.
+ */
+function headingsOf(body: string) {
+  const out: { level: number; text: string; id: string }[] = [];
+  let fenced = false;
+  for (const line of body.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const heading = fenced ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (!heading) continue;
+    const text = heading[2]
+      .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/[*_`~]/g, '');
+    out.push({ level: heading[1].length, text, id: headingSlug(text) });
+  }
+  return out;
+}
+
+/** The document's headings beside its text, each jumping to its place. */
+function Outline({ headings }: { headings: { level: number; text: string; id: string }[] }) {
+  const t = useTranslations('team.knowledge.document');
+  const top = Math.min(...headings.map((h) => h.level));
+  return (
+    <nav aria-label={t('outline')} className="hidden self-start text-sm xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-0.5">
+      <span className="pb-2 text-xs text-muted-foreground">{t('outline')}</span>
+      {headings.map((h, i) => (
+        <a
+          key={`${h.id}-${i}`}
+          href={`#${encodeURIComponent(h.id)}`}
+          onClick={(e) => {
+            const target = document.getElementById(h.id);
+            if (!target) return;
+            e.preventDefault();
+            target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            window.history.replaceState(null, '', `#${encodeURIComponent(h.id)}`);
+          }}
+          className="truncate rounded-md py-1 pr-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+          style={{ paddingLeft: `${0.5 + (h.level - top) * 0.75}rem` }}
+        >
+          {h.text}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** Above the text: proposals on this document waiting for a decision, leading to the one, or to them all. */
+function PendingNotice({ page, me, pending }: { page: string; me: string; pending: Schemas['KnowledgeProposal'][] }) {
+  const t = useTranslations('team.knowledge.document');
+  const toDecide = pending.filter((p) => p.canDecide && p.author.id !== me);
+  const shown = toDecide.length > 0 ? toDecide : pending;
+  const to = shown.length === 1 ? `${page}/proposals/${shown[0].id}` : `${page}/proposals`;
+  return (
+    <Link to={to} className="flex items-center gap-3 rounded-lg border px-4 py-3 text-sm hover:bg-accent/50">
+      {toDecide.length > 0 && <span className="size-1.5 shrink-0 rounded-full bg-signal" aria-hidden />}
+      <GitPullRequestArrow className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1">{toDecide.length > 0 ? t('pendingToDecide', { n: toDecide.length }) : t('pendingMine', { n: shown.length })}</span>
+      <span className="shrink-0 text-brand">{t('pendingOpen')}</span>
+    </Link>
   );
 }
 

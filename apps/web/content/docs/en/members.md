@@ -333,8 +333,10 @@ copy of every space you may read, finds what it needs without being pointed
 at it, and cites the document and heading its answer rests on. An agent never
 changes a document itself, even in an editor's session: it proposes a change.
 **Proposals** at the top of Knowledge lists those to spaces you edit, with a
-count of the ones waiting on you, and your own. Open one to see what it
-changes; an editor **Accepts** it, which makes it the next version under its
+count of the ones waiting on you, and your own; a document with one pending
+says so above its text. Open one to see what it changes, struck through and
+underlined in the text itself (or **Line by line**), with the reason it gives
+beside it; an editor **Accepts** it, which makes it the next version under its
 author's name, or **Declines** it with a reason, and its author can
 **Withdraw** it. A proposal made on a version that has since changed is
 **stale** and cannot be accepted; its author proposes again on the current

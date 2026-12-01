@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-11-25
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-01
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -45,7 +45,8 @@ The first version, on a self-hosted server as on the hosted one:
 The names below are the code's as well as the docs', in every repository.
 
 - **Knowledge**: the module, and a team's whole tree. The console calls it
-  "Knowledge" (in Chinese "knowledge documents"). Package `knowledge`, tables
+  "Knowledge" (in Chinese "knowledge base", as the phone app does), and a
+  proposal a "suggested change" in Chinese. Package `knowledge`, tables
   `knowledge_*`, routes under `/knowledge`.
 - **Space**: a top-level folder, the one thing that carries access (readers
   and editors). A team has any number; what is below a space follows it.
@@ -237,6 +238,19 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   `yaml` (`@dsh-teamwork/shared/knowledge-properties`), which keeps every other key and
   comment as written. Rendering is the console's, never the server's: a document's text is
   never HTML, so it needs no sandbox origin.
+- **Reading a document** (`pages/team/knowledge/document.tsx`): its summary
+  set apart above the row of owner, status and tags; above them, a notice of
+  the proposals on it still pending, to decide or the reader's own, leading
+  to them; and beside the text, on a wide screen, an outline of its headings
+  to the third level, which comments replace while they are open.
+- **Deciding a proposal** (`pages/team/knowledge/proposals.tsx`) shows its
+  change in the text by default: lines both sides changed are diffed word by
+  word, each Han, kana or Hangul character a word of its own, the words that
+  went struck and those that came underlined, the rest kept, added or removed
+  whole (`diffInline` in `@dsh-teamwork/shared/knowledge-diff`); **Line by
+  line** shows the numbered difference instead. Beside it are who proposed
+  it, the agent's computer, its note as the reason, and for the reader's own
+  proposal a link to the session that made it (`lib/session-link.ts`).
 - **Attachments** belong to a document, which names them by name in the
   Obsidian form: `![[diagram.png]]` embeds an image, `[[spec.pdf]]` links a
   file, and an extension the server allows (png, jpg, gif, webp, avif, svg,

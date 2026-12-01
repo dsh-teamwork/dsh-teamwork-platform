@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — A suggested change reads in the text
+
+- **What:** Deciding a knowledge proposal shows its change in the text by default, the words that went struck and those that came underlined (`diffInline`, `diffWords` in `@dsh-teamwork/shared/knowledge-diff`), with **Line by line** beside it, and a rail with who proposed it, the reason and, for your own, the session that made it. A document says above its text when a proposal on it is pending, sets its summary apart, and shows an outline of its headings. The Chinese console calls the module "knowledge base" and a proposal a "suggested change", as the phone app will.
+- **Why:** Reviewing an agent's proposal read like a code review; a reader wants to see what the sentence now says.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `docs/tech/knowledge.md` ("Architecture")
+
 ## 2026-12-01 — An artifact opens on a stage of its own
 
 - **What:** The console's Artifacts screen is a list (hairline rows, a title filter, **Show more** past 50) and each artifact opens full width at `/teams/{teamId}/artifacts/{id}`, with a rail saying whose agent made the version, on which computer and what it changed, every version with **Side by side**, and who can read it. On the reader's own version, **Change it in its session** opens the session that made it. An empty **Mine** suggests requests to copy and shows a sample. The column beside a conversation keeps the compact viewer and gains **Open in Artifacts**.

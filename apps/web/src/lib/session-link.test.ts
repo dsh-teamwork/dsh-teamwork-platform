@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sessionAddress } from './artifact-stage';
+import { sessionAddress } from './session-link';
 
 const version = {
   number: 2,
