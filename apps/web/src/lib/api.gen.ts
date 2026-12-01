@@ -3802,6 +3802,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/knowledge/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** The newest versions saved to documents the caller reads, newest first, at most 30 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The versions, each with its document */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            changes: components["schemas"]["KnowledgeChange"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{teamId}/knowledge/spaces/{id}/documents": {
         parameters: {
             query?: never;
@@ -4915,6 +4958,20 @@ export interface components {
             /** @enum {string} */
             source: "console" | "agent";
             /** @description The computer an agent's accepted proposal came from; empty otherwise */
+            computer: string;
+            sessionId: string;
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        KnowledgeChange: {
+            documentId: string;
+            title: string;
+            spaceId: string;
+            number: number;
+            author: components["schemas"]["KnowledgePerson"];
+            /** @enum {string} */
+            source: "console" | "agent";
             computer: string;
             sessionId: string;
             note: string;

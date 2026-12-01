@@ -11,6 +11,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 )
 
 // Found is a document a search, or a mention, finds: where it is, and the
@@ -118,6 +119,59 @@ func (s *Service) Mentions(ctx context.Context, c Caller, teamID string) ([]Foun
 		out = append(out, Found{ID: r.DocumentID, Title: d.summary.Title, SpaceID: d.space, Version: d.summary.CurrentVersion, Heading: heading, Snippet: line, UpdatedAt: d.summary.UpdatedAt})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].UpdatedAt > out[j].UpdatedAt })
+	return out, nil
+}
+
+// Change is one version of a document the caller reads, as the knowledge
+// home lists what moved lately.
+type Change struct {
+	DocumentID string `json:"documentId"`
+	Title      string `json:"title"`
+	SpaceID    string `json:"spaceId"`
+	VersionView
+}
+
+// maxChanges is the most versions one list of changes holds.
+const maxChanges = 30
+
+// Changes is the newest versions saved to documents the caller reads, newest
+// first, at most maxChanges: who saved each, from where and with which note,
+// so a reader sees what moved since they last looked without opening each
+// document's history.
+func (s *Service) Changes(ctx context.Context, c Caller, teamID string) ([]Change, error) {
+	tree, err := s.Tree(ctx, c, teamID)
+	if err != nil {
+		return nil, err
+	}
+	spaces, docs := treeDocuments(tree)
+	out := []Change{}
+	if len(spaces) == 0 {
+		return out, nil
+	}
+	rows, err := s.DB.KnowledgeVersion.Query().Where(inSpaces(spaces)).
+		Order(ent.Desc(knowledgeversion.FieldCreatedAt), ent.Desc(knowledgeversion.FieldNumber)).Limit(maxChanges).
+		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldNumber, knowledgeversion.FieldAuthorID, knowledgeversion.FieldSource,
+			knowledgeversion.FieldComputer, knowledgeversion.FieldSessionID, knowledgeversion.FieldNote, knowledgeversion.FieldCreatedAt).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	authors := map[string]bool{}
+	for _, r := range rows {
+		authors[r.AuthorID] = true
+	}
+	people, err := s.people(ctx, authors)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		d, ok := docs[r.DocumentID]
+		if !ok {
+			continue
+		}
+		out = append(out, Change{DocumentID: r.DocumentID, Title: d.summary.Title, SpaceID: d.space, VersionView: VersionView{
+			Number: r.Number, Author: people[r.AuthorID], Source: string(r.Source), Computer: r.Computer, SessionID: r.SessionID, Note: r.Note, CreatedAt: team.Time(r.CreatedAt),
+		}})
+	}
 	return out, nil
 }
 

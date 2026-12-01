@@ -181,6 +181,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `GET …/knowledge/documents/{id}/attachments/{name}` | reader, or their plugin | Its bytes, sandboxed; an image or PDF inline, anything else downloaded |
   | `GET …/knowledge/search?q=` | member | The documents the caller reads whose title or current text holds `q`, with the line found, title matches first, at most 30 |
   | `GET …/knowledge/mentions` | member | The documents the caller reads whose current text mentions them |
+  | `GET …/knowledge/changes` | member | The newest versions of documents the caller reads, newest first, at most 30, each with its document's title and space |
   | `GET …/knowledge/spaces/{id}/documents?folderId=` | reader | The documents directly in a folder, or at the root, with their front matter, for a table |
   | `GET`, `POST …/knowledge/documents/{id}/comments` | reader, never an agent | Every comment, oldest first; a new thread on a quote of a version, or a reply |
   | `PATCH`, `DELETE …/knowledge/comments/{id}` | the thread's author or an editor | Resolve or reopen a thread; delete a comment, a thread with its replies |
@@ -223,9 +224,17 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 - **The console** adds `knowledge` to Workspace's sections
   (`components/team/console-shell.tsx`), with the spaces the reader reads
   folded out beneath it as they are under My DSH; the knowledge page tells
-  the sidebar which is open (`lib/knowledge-nav.ts`). Knowledge opens on an
-  overview of the spaces, a space on its own page and its tree alone; the
-  admin creates a space from the sidebar or the overview. Its pages are under
+  the sidebar which is open (`lib/knowledge-nav.ts`). Knowledge opens on a
+  home (`pages/team/knowledge/spaces.tsx`): a search over every document the
+  reader reads; what waits on them, the proposals for them to decide and the
+  documents that mention them; what changed lately, the newest versions by
+  day, each opening its difference; and the spaces. A space opens on its own
+  page and its tree alone; an empty one offers its editors a first document
+  in one of four shapes (common questions, a team handbook, a decision
+  record, a checklist) or blank, written with a guide to the space beside it,
+  both from the console's words in the reader's language and ordinary
+  documents once saved. The admin creates a space from the sidebar or the
+  home. Its pages are under
   `apps/web/src/pages/team/knowledge/`, and its words under `knowledge.*` in
   both locales. The editor is one component, `KnowledgeEditor`, over
   Milkdown (`@milkdown/kit` with its commonmark and gfm presets), loaded

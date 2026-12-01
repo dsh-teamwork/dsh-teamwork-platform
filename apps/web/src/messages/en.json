@@ -2054,6 +2054,65 @@
         "holds": "{documents, plural, one {# document} other {# documents}} · {folders, plural, =0 {no folders} one {# folder} other {# folders}}",
         "changed": "changed {when}",
         "recent": "Recently changed"
+      },
+      "home": {
+        "search": "Search every document you can read, by title or text",
+        "searching": "Searching…",
+        "searchFailed": "Could not search. Try again.",
+        "noResults": "No document you can read holds that.",
+        "changes": "What changed lately",
+        "noChanges": "Nothing has been saved yet.",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "created": "New document",
+        "noNote": "No note",
+        "byAgent": "{name}'s agent",
+        "version": "version {n}",
+        "waiting": "Waiting on you",
+        "nothingWaiting": "Nothing waits on you.",
+        "proposedBy": "{name} suggests a change to {title}",
+        "proposedByAgent": "{name}'s agent suggests a change to {title}",
+        "mentioned": "You are mentioned in {title}",
+        "allProposals": "All suggested changes",
+        "allMentions": "Everything mentioning you",
+        "spaces": "Spaces"
+      },
+      "starter": {
+        "title": "Start this space",
+        "note": "Every document here is read by the agents of everyone who can read the space, and cited when they answer. Start with what people ask most. Pick a shape for the first document: it opens ready to write in, with a guide to the space beside it.",
+        "blank": "Blank document",
+        "blankTitle": "Untitled",
+        "guideNote": "Either way, a short guide to the space is added too; delete it whenever you like.",
+        "guide": {
+          "title": "How to use this space",
+          "body": "# How to use this space\n\n{space} keeps what the team knows on one subject. Everyone who can read it, and their agents, read the same documents.\n\n## Write\n\n- Press **Edit**, write in Markdown, then **Save** with a one-line note on what changed.\n- Type `/` for headings, lists, tables, callouts and diagrams.\n- Set an owner, a status and tags above the text, so everyone knows who keeps it true.\n\n## Link\n\n- Write `[[Another document]]` to link to it; that document then lists this one among those linking to it.\n- Write `[[Another document#A heading]]` to link to one of its sections.\n\n## Work together\n\n- Type `@` to mention a teammate; they find it under Mentions.\n- Select words to comment on them; the thread sits beside the text.\n- Someone who can read but not edit can still press **Edit**: their save becomes a suggested change for an editor to accept.\n\n## Agents\n\nYour agent reads a synced copy of every space you can read and cites the document and heading its answer comes from. An agent never changes a document itself: it suggests a change, and an editor accepts or declines it.\n"
+        },
+        "shapes": {
+          "faq": {
+            "name": "Common questions",
+            "about": "One question per document: the answer, the exceptions and who to ask.",
+            "title": "Common question",
+            "body": "---\nstatus: draft\ntags: [faq]\nsummary: \n---\n\n# Common question\n\n## Question\n\nThe question as people ask it.\n\n## Answer\n\nThe short answer first, then the detail.\n\n## Exceptions\n\n- When the answer differs, and why.\n\n## Who to ask\n\nMention the person who keeps this true with `@`.\n"
+          },
+          "handbook": {
+            "name": "Team handbook",
+            "about": "Who we are, how we work, our tools and the first week.",
+            "title": "Team handbook",
+            "body": "---\nstatus: draft\ntags: [handbook]\nsummary: \n---\n\n# Team handbook\n\n## Who we are\n\nWhat the team does and for whom.\n\n## How we work\n\n- Where decisions are made and written down.\n- How work is planned, reviewed and shipped.\n\n## Tools and accounts\n\n| Tool | What for | Who grants access |\n| --- | --- | --- |\n|  |  |  |\n\n## The first week\n\n- [ ] Day one: accounts and a first task.\n- [ ] By Friday: ship something small.\n"
+          },
+          "decision": {
+            "name": "Decision record",
+            "about": "One document per decision: the context, the choice and what was given up.",
+            "title": "Decision record",
+            "body": "---\nstatus: draft\ntags: [decision]\nsummary: \n---\n\n# Decision record\n\n## Context\n\nWhat forced a choice, and when.\n\n## Decision\n\nWhat we chose, in one sentence.\n\n## Options we gave up\n\n- An option, and why not.\n\n## Consequences\n\nWhat this costs, and what it rules out.\n"
+          },
+          "checklist": {
+            "name": "Process and checklist",
+            "about": "A release, a launch or an on-call shift, one step per line to tick off.",
+            "title": "Process checklist",
+            "body": "---\nstatus: draft\ntags: [process]\nsummary: \n---\n\n# Process checklist\n\n## When to use it\n\nThe moment this process starts.\n\n## Steps\n\n- [ ] The first step.\n- [ ] The next step.\n\n## If something goes wrong\n\n> [!warning]\n> How to stop safely, and who to call.\n"
+          }
+        }
       }
     }
   },

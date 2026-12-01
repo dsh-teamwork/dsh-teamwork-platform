@@ -1539,6 +1539,23 @@ paths:
                 properties:
                   documents: { type: array, items: { $ref: '#/components/schemas/KnowledgeFound' } }
         default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/knowledge/changes:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The newest versions saved to documents the caller reads, newest first, at most 30
+      responses:
+        '200':
+          description: The versions, each with its document
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changes]
+                additionalProperties: false
+                properties:
+                  changes: { type: array, items: { $ref: '#/components/schemas/KnowledgeChange' } }
+        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/knowledge/spaces/{id}/documents:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -2053,6 +2070,21 @@ components:
         author: { $ref: '#/components/schemas/KnowledgePerson' }
         source: { type: string, enum: [console, agent] }
         computer: { type: string, description: The computer an agent's accepted proposal came from; empty otherwise }
+        sessionId: { type: string }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+    KnowledgeChange:
+      type: object
+      required: [documentId, title, spaceId, number, author, source, computer, sessionId, note, createdAt]
+      additionalProperties: false
+      properties:
+        documentId: { type: string }
+        title: { type: string }
+        spaceId: { type: string }
+        number: { type: integer }
+        author: { $ref: '#/components/schemas/KnowledgePerson' }
+        source: { type: string, enum: [console, agent] }
+        computer: { type: string }
         sessionId: { type: string }
         note: { type: string }
         createdAt: { type: string, format: date-time }

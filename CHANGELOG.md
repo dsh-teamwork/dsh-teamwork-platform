@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — Knowledge opens on what moved and what waits
+
+- **What:** `GET /api/teams/{teamId}/knowledge/changes` lists the newest versions (at most 30) of the documents the caller reads. The console's Knowledge home now has a search over every readable document, what waits on the reader (proposals to decide, documents mentioning them), those changes by day, each opening its difference, and the spaces. An empty space offers its editors a first document in one of four shapes, or blank, with a guide to the space beside it, written from the console's own words.
+- **Why:** The home was a grid of space cards with counts; it did not answer what a reader should look at, and a new space started as a blank page.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `docs/tech/knowledge.md` ("Architecture"), `api/openapi.yaml`
+
 ## 2026-12-01 — A suggested change reads in the text
 
 - **What:** Deciding a knowledge proposal shows its change in the text by default, the words that went struck and those that came underlined (`diffInline`, `diffWords` in `@dsh-teamwork/shared/knowledge-diff`), with **Line by line** beside it, and a rail with who proposed it, the reason and, for your own, the session that made it. A document says above its text when a proposal on it is pending, sets its summary apart, and shows an outline of its headings. The Chinese console calls the module "knowledge base" and a proposal a "suggested change", as the phone app will.

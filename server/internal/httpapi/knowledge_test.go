@@ -491,6 +491,25 @@ func TestKnowledgeSearchMentionsAndRows(t *testing.T) {
 			t.Fatalf("a's mentions %v", got)
 		}
 
+		// What changed lately: every version b may read, newest first, and none of the private space's.
+		must(t, admin.post(base+"/documents/"+refunds+"/versions", map[string]any{"baseVersion": 1, "text": "---\nowner: \"@[a](" + aID + ")\"\nstatus: current\n---\n\n# Refunds\n\nWithin seven days.\n", "note": "Shorter window"}), 201)
+		changes := must(t, b.get(base+"/changes"), 200)["changes"].([]any)
+		if len(changes) != 4 {
+			t.Fatalf("b's changes %v", changes)
+		}
+		newest := changes[0].(map[string]any)
+		if newest["documentId"] != refunds || newest["title"] != "Refunds" || newest["spaceId"] != open || newest["number"].(float64) != 2 || newest["note"] != "Shorter window" || newest["source"] != "console" {
+			t.Fatalf("the newest change %v", newest)
+		}
+		for _, c := range changes {
+			if c.(map[string]any)["title"] == "Secret" {
+				t.Fatalf("b's changes reach the private space: %v", changes)
+			}
+		}
+		if got := must(t, a.get(base+"/changes"), 200)["changes"].([]any); len(got) != 5 {
+			t.Fatalf("a's changes %v", got)
+		}
+
 		// A folder's rows carry each document's front matter; the space's root is its own.
 		rows := must(t, b.get(base+"/spaces/"+open+"/documents?folderId="+folder), 200)["rows"].([]any)
 		if len(rows) != 2 || rows[0].(map[string]any)["frontMatter"] != "---\nowner: \"@[a]("+aID+")\"\nstatus: current\n---\n" || rows[1].(map[string]any)["frontMatter"] != "" {
