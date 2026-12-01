@@ -1281,7 +1281,6 @@
       "settings": {
         "workspace": "工作区",
         "defaultWorkspace": "默认工作区",
-        "teamDefault": "{team}的默认工作区：{path}",
         "preset": "预设",
         "model": "模型",
         "desktopDefault": "桌面默认预设",

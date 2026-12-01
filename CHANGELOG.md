@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — A team's default workspace shows its folder name in a new session
+
+- **What:** In the web console's new session, a team's default workspace reads `Team · folder` (the first-use folder as the localized "Default workspace") instead of `Default from Team: <absolute path>`, as the phone app shows it.
+- **Why:** The absolute path filled the chip and said less than the folder name.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`
+
 ## 2026-11-30 — A team model has a readable id
 
 - **What:** Every team model has a `model_id`, what DSH, session logs and usage tools call it and what the gateway takes as `model`: the upstream model's own name (`deepseek-v4-pro`; the last path segment of `data.model`, other characters turned into `-`, at most 64), `-2` and on after one the team already has, unique per team. An admin sees it under the model's name and changes it in **Edit**; another model holding it is `409 model_id_taken`. `GET /api/configs` and the config routes carry `modelId`, and a config write may send it. The gateway moves to `POST /api/llm/teams/{teamId}/chat/completions` and finds the model by its id in that team; `POST /api/llm/chat/completions` is gone. Usage still records the configuration id.

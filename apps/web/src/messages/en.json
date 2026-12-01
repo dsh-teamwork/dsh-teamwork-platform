@@ -1281,7 +1281,6 @@
       "settings": {
         "workspace": "Workspace",
         "defaultWorkspace": "Default workspace",
-        "teamDefault": "Default from {team}: {path}",
         "preset": "Preset",
         "model": "Model",
         "desktopDefault": "Desktop default",
