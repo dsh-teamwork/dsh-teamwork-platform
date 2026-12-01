@@ -341,7 +341,7 @@ a person or a character, which at this size reads as clip art.
   only ever on that open sheet, so it says the reader is in Team
   management. Its pages slide open above the toggle and fold away again
   (none of it moves under reduced motion). Alt+M (Option+M on a Mac),
-  named in the toggle's tooltip, opens and folds it, and choosing a
+  always shown on the toggle as a muted key cap, opens and folds it, and choosing a
   Workspace page folds it away. The account is one menu at its foot; below `md` the sidebar is a sheet
   behind a menu button (`apps/web/src/components/team/console-shell.tsx`).
 - **A code is typed into slots, the same on the web and the phone.** A

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Team management's toggle shows Alt+M again
+
+- **What:** The Team management toggle at the foot of a team's sidebar shows its shortcut, **Alt+M** (**Option+M** on a Mac), as a muted key cap again, folded or open; it had moved into the tooltip only.
+- **Why:** Admins lost sight of the shortcut once it was only in a tooltip; a muted key cap keeps it in view without bringing back the folded row's weight.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/design.md`.
+
 ## 2026-11-30 — Everyone enters a team on its home
 
 - **What:** Opening a team (`/teams/{teamId}`: its card on the teams page, the account page's list, the return after a first password) opens the Workspace's **Home** for an admin as for a member; before, an admin landed on the team overview. A team just created still opens on its overview, to be set up. The overview stays the first page of Team management.
