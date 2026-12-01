@@ -172,11 +172,14 @@ keeps it.
 
 ## 7. Share what the team knows
 
-Under **Knowledge**, choose **New space** (in the sidebar beneath Knowledge, or on its overview) for each body of knowledge: a
+Under **Knowledge**, choose **New space** (in the sidebar beneath Knowledge, or on its home) for each body of knowledge: a
 glossary, the product's rules, the runbooks. A new space is read by the whole
 team. Its menu adds folders and documents, and **Space settings** renames it,
 narrows reading to chosen members, names the members who edit it besides you,
-chooses the folder whose documents are its templates, or deletes it with
-everything in it. Every member's agent reads the spaces its
-member may read and proposes changes; a space's editors decide them under
-**Proposals**.
+names its owner, chooses the folder whose documents are its templates, or
+deletes it with everything in it. It also chooses how agents' changes land:
+**Saved directly**, the default, saves an editor's agent's change at once and
+shows it to the owner on the Knowledge home with a way to undo it; **Reviewed
+first** makes every agent's change a proposal, for a space where a mistake is
+costly. Every member's agent reads the spaces its member may read; the
+proposals are decided under **Proposals**.

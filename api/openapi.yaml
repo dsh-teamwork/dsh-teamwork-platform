@@ -1288,7 +1288,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     patch:
-      summary: Rename a space or name its templates folder; an editor's
+      summary: Rename a space, name its templates folder, its owner, or how an editor's agent's change lands; an editor's
       requestBody:
         required: true
         content:
@@ -1299,6 +1299,8 @@ paths:
               properties:
                 name: { type: string }
                 templatesFolderId: { type: string, description: 'A folder of the space, or empty for no templates' }
+                ownerId: { type: string, description: 'A member who can edit the space (knowledge_owner_not_editor otherwise)' }
+                edits: { type: string, enum: [direct, review], description: "direct: an editor's agent's change is written at once and its owner told (ADR 0081); review: it is a proposal an editor accepts" }
       responses:
         '204': { description: Changed }
         default: { $ref: '#/components/responses/Error' }
@@ -2036,7 +2038,7 @@ components:
         updatedAt: { type: string, format: date-time }
     KnowledgeSpace:
       type: object
-      required: [id, name, reading, canEdit, templatesFolderId, folders, documents]
+      required: [id, name, reading, canEdit, templatesFolderId, ownerId, edits, folders, documents]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2044,6 +2046,8 @@ components:
         reading: { type: string, enum: [team, members] }
         canEdit: { type: boolean }
         templatesFolderId: { type: string, description: 'The folder whose documents a new document may start from; empty for none' }
+        ownerId: { type: string, description: 'The member who answers for the space, told of each change an editor''s agent writes straight in' }
+        edits: { type: string, enum: [direct, review], description: "How an editor's agent's change lands: written at once, or a proposal" }
         folders: { type: array, items: { $ref: '#/components/schemas/KnowledgeFolder' } }
         documents: { type: array, items: { $ref: '#/components/schemas/KnowledgeDocumentSummary' } }
     KnowledgeTree:

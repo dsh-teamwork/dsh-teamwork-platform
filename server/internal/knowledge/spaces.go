@@ -41,9 +41,14 @@ type SpaceView struct {
 	CanEdit bool   `json:"canEdit"`
 	// TemplatesFolderID is the folder whose documents a new document may
 	// start from, or empty.
-	TemplatesFolderID string            `json:"templatesFolderId"`
-	Folders           []FolderView      `json:"folders"`
-	Documents         []DocumentSummary `json:"documents"`
+	TemplatesFolderID string `json:"templatesFolderId"`
+	// OwnerID is the member who answers for the space, told of each change an
+	// editor's agent writes straight in.
+	OwnerID string `json:"ownerId"`
+	// Edits is how an editor's agent's change lands: "direct" or "review".
+	Edits     string            `json:"edits"`
+	Folders   []FolderView      `json:"folders"`
+	Documents []DocumentSummary `json:"documents"`
 }
 
 // Tree is a team's knowledge as one member may read it.
@@ -82,7 +87,8 @@ func (s *Service) Tree(ctx context.Context, c Caller, teamID string) (Tree, erro
 }
 
 func (s *Service) spaceView(ctx context.Context, a access, agent bool) (SpaceView, error) {
-	v := SpaceView{ID: a.space.ID, Name: a.space.Name, Reading: string(a.space.Reading), CanEdit: a.edit && !agent, TemplatesFolderID: a.space.TemplatesFolderID, Folders: []FolderView{}, Documents: []DocumentSummary{}}
+	v := SpaceView{ID: a.space.ID, Name: a.space.Name, Reading: string(a.space.Reading), CanEdit: a.edit && !agent, TemplatesFolderID: a.space.TemplatesFolderID,
+		OwnerID: a.space.OwnerID, Edits: string(a.space.Edits), Folders: []FolderView{}, Documents: []DocumentSummary{}}
 	folders, err := s.DB.KnowledgeFolder.Query().Where(knowledgefolder.SpaceID(a.space.ID)).Order(ent.Asc(knowledgefolder.FieldName)).All(ctx)
 	if err != nil {
 		return v, err
@@ -121,26 +127,31 @@ func (s *Service) CreateSpace(ctx context.Context, c Caller, teamID, spaceName s
 	if err != nil {
 		return SpaceView{}, err
 	}
-	sp, err := s.DB.KnowledgeSpace.Create().SetTeamID(teamID).SetName(n).SetCreatedBy(c.UserID).Save(ctx)
+	sp, err := s.DB.KnowledgeSpace.Create().SetTeamID(teamID).SetName(n).SetCreatedBy(c.UserID).SetOwnerID(c.UserID).Save(ctx)
 	if ent.IsConstraintError(err) {
 		return SpaceView{}, taken()
 	}
 	if err != nil {
 		return SpaceView{}, err
 	}
-	return SpaceView{ID: sp.ID, Name: sp.Name, Reading: string(sp.Reading), CanEdit: true, Folders: []FolderView{}, Documents: []DocumentSummary{}}, nil
+	return SpaceView{ID: sp.ID, Name: sp.Name, Reading: string(sp.Reading), CanEdit: true, OwnerID: sp.OwnerID, Edits: string(sp.Edits), Folders: []FolderView{}, Documents: []DocumentSummary{}}, nil
 }
 
-// SpacePatch renames a space, or names the folder its templates are in
-// (empty for none).
+// SpacePatch renames a space, names the folder its templates are in (empty
+// for none), names its owner, or sets how an editor's agent's change lands.
 type SpacePatch struct {
 	Name              *string `json:"name"`
 	TemplatesFolderID *string `json:"templatesFolderId"`
+	OwnerID           *string `json:"ownerId"`
+	Edits             *string `json:"edits"`
 }
 
-// UpdateSpace changes a space's name or its templates folder; an editor's.
+// UpdateSpace changes a space's name, templates folder, owner or edits; an
+// editor's. The owner must be able to edit the space, since they are the one
+// who undoes a change they are told of.
 func (s *Service) UpdateSpace(ctx context.Context, c Caller, teamID, spaceID string, in SpacePatch) error {
-	if _, err := s.editing(ctx, c, teamID, spaceID); err != nil {
+	a, err := s.editing(ctx, c, teamID, spaceID)
+	if err != nil {
 		return err
 	}
 	u := s.DB.KnowledgeSpace.UpdateOneID(spaceID)
@@ -157,7 +168,30 @@ func (s *Service) UpdateSpace(ctx context.Context, c Caller, teamID, spaceID str
 		}
 		u.SetTemplatesFolderID(*in.TemplatesFolderID)
 	}
-	err := u.Exec(ctx)
+	if in.OwnerID != nil {
+		m, err := s.DB.Membership.Query().Where(membership.TeamID(teamID), membership.UserID(*in.OwnerID)).Only(ctx)
+		if ent.IsNotFound(err) {
+			return wire.E(http.StatusBadRequest, "knowledge_member_not_in_team")
+		}
+		if err != nil {
+			return err
+		}
+		owner, err := s.standing(ctx, m, a.space)
+		if err != nil {
+			return err
+		}
+		if !owner.edit {
+			return wire.E(http.StatusBadRequest, "knowledge_owner_not_editor")
+		}
+		u.SetOwnerID(*in.OwnerID)
+	}
+	if in.Edits != nil {
+		if knowledgespace.EditsValidator(knowledgespace.Edits(*in.Edits)) != nil {
+			return invalid("direct or review", "edits")
+		}
+		u.SetEdits(knowledgespace.Edits(*in.Edits))
+	}
+	err = u.Exec(ctx)
 	if ent.IsConstraintError(err) {
 		return taken()
 	}

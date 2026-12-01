@@ -1,9 +1,11 @@
 /**
  * Spaces on the knowledge page (docs/tech/knowledge.md, "The console"). The
  * home Knowledge opens on answers what a reader comes for: a search over every
- * document they read, what waits on them (proposals to decide and the
- * documents that mention them), what changed lately (the newest versions,
- * each opening its difference) and the spaces, each with who reads it, what
+ * document they read, what waits on them (proposals to decide, the changes
+ * an editor's agent saved directly in the spaces they own, which they may
+ * undo while nothing came after (ADR 0081), and the documents that mention
+ * them), what changed lately (the newest versions, each opening its
+ * difference) and the spaces, each with who reads it, what
  * it holds and when it last changed. A space's own page, opened from the
  * sidebar, lists its documents most recently changed first; an empty one
  * offers its editors a start: a guide to the space and a first document from
@@ -11,7 +13,7 @@
  * change. The team's admin creates a space here or from the sidebar.
  */
 
-import { BookText, Bot, FileText, GitPullRequestArrow, Lock, Plus, Search, Table2, UsersRound } from 'lucide-react';
+import { BookText, Bot, FileText, GitPullRequestArrow, Lock, Plus, Search, Table2, Undo2, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -40,15 +42,18 @@ function Reading({ space }: { space: KnowledgeSpace }) {
   );
 }
 
-export function SpacesOverview({ team, me, tree, pending, onNewSpace }: {
+export function SpacesOverview({ team, me, tree, pending, onNewSpace, onChanged }: {
   team: Team;
   me: string;
   tree: KnowledgeTree;
   /** The pending proposals the reader sees: those to decide, and their own. */
   pending: Schemas['KnowledgeProposal'][];
   onNewSpace: () => void;
+  /** Reads the tree again after an undo here. */
+  onChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('team.knowledge');
+  const changes = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/changes`);
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
   return (
@@ -85,9 +90,9 @@ export function SpacesOverview({ team, me, tree, pending, onNewSpace }: {
         <SearchResults team={team} tree={tree} query={query.trim()} />
       ) : (
         <div className="flex flex-wrap items-start gap-10">
-          <Changes team={team} tree={tree} />
+          <Changes team={team} tree={tree} changes={changes.data?.changes} />
           <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-8">
-            <Waiting team={team} me={me} pending={pending} />
+            <Waiting team={team} me={me} tree={tree} pending={pending} changes={changes.data?.changes ?? []} onChanged={() => Promise.all([changes.reload(), onChanged()])} />
             <Spaces team={team} tree={tree} onNewSpace={onNewSpace} />
           </aside>
         </div>
@@ -139,11 +144,10 @@ function SearchResults({ team, tree, query }: { team: Team; tree: KnowledgeTree;
 }
 
 /** The newest versions of documents the reader reads, by day, each opening what it changed. */
-function Changes({ team, tree }: { team: Team; tree: KnowledgeTree }) {
+function Changes({ team, tree, changes: all }: { team: Team; tree: KnowledgeTree; changes?: Schemas['KnowledgeChange'][] }) {
   const t = useTranslations('team.knowledge');
   const format = useFormatter();
   const note = useNote();
-  const { data } = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/changes`);
   const page = `/teams/${team.id}/knowledge`;
   const spaces = new Map(tree.spaces.map((s) => [s.id, s.name]));
   const now = new Date();
@@ -153,7 +157,7 @@ function Changes({ team, tree }: { team: Team; tree: KnowledgeTree }) {
     return days === 0 ? t('home.today') : days === 1 ? t('home.yesterday') : format.dateTime(d, { month: 'long', day: 'numeric', weekday: 'short' });
   };
   const days: { day: string; changes: Schemas['KnowledgeChange'][] }[] = [];
-  for (const c of data?.changes ?? []) {
+  for (const c of all ?? []) {
     const day = dayOf(c.createdAt);
     if (days[days.length - 1]?.day === day) days[days.length - 1].changes.push(c);
     else days.push({ day, changes: [c] });
@@ -161,7 +165,7 @@ function Changes({ team, tree }: { team: Team; tree: KnowledgeTree }) {
   return (
     <section className="flex min-w-0 flex-[999_1_28rem] flex-col gap-2">
       <h2 className="text-base font-semibold">{t('home.changes')}</h2>
-      {data && data.changes.length === 0 && <p className="text-sm text-muted-foreground">{t('home.noChanges')}</p>}
+      {all && all.length === 0 && <p className="text-sm text-muted-foreground">{t('home.noChanges')}</p>}
       {days.map(({ day, changes }) => (
         <div key={day} className="flex flex-col">
           <h3 className="pt-3 pb-1 text-xs text-muted-foreground">{day}</h3>
@@ -194,10 +198,43 @@ function Changes({ team, tree }: { team: Team; tree: KnowledgeTree }) {
   );
 }
 
-/** What waits on the reader: proposals for them to decide, then the documents mentioning them. */
-function Waiting({ team, me, pending }: { team: Team; me: string; pending: Schemas['KnowledgeProposal'][] }) {
+/** How long a change an agent saved directly stays among what waits on the space's owner. */
+const TOLD_FOR = 14 * 86_400_000;
+
+/**
+ * What waits on the reader: proposals for them to decide; the changes another member's agent saved directly in a
+ * space they own, each undone by restoring the version before it while it is still the current one; then the
+ * documents mentioning them.
+ */
+function Waiting({ team, me, tree, pending, changes, onChanged }: {
+  team: Team;
+  me: string;
+  tree: KnowledgeTree;
+  pending: Schemas['KnowledgeProposal'][];
+  changes: Schemas['KnowledgeChange'][];
+  onChanged: () => Promise<unknown>;
+}) {
   const t = useTranslations('team.knowledge');
   const format = useFormatter();
+  const word = useTeamError();
+  const [undoing, setUndoing] = useState('');
+  // Only spaces that save directly: in one under review, an agent's version is a proposal an editor accepted.
+  const owned = new Map(tree.spaces.filter((s) => s.ownerId === me && s.edits === 'direct').map((s) => [s.id, s]));
+  const current = (c: Schemas['KnowledgeChange']) => owned.get(c.spaceId)?.documents.find((d) => d.id === c.documentId)?.currentVersion === c.number;
+  const told = changes.filter((c) => c.source === 'agent' && c.author.id !== me && owned.has(c.spaceId) && c.number > 1 && Date.now() - Date.parse(c.createdAt) < TOLD_FOR);
+  async function undo(c: Schemas['KnowledgeChange']) {
+    if (!window.confirm(t('home.undoConfirm', { title: c.title, n: c.number - 1 }))) return;
+    setUndoing(`${c.documentId}-${c.number}`);
+    try {
+      await api(`teams/${encodeURIComponent(team.id)}/knowledge/documents/${encodeURIComponent(c.documentId)}/versions/${c.number - 1}/restore`, { method: 'POST' });
+      toast.success(t('home.undone', { title: c.title }));
+      await onChanged();
+    } catch (error) {
+      toast.error(word(error));
+    } finally {
+      setUndoing('');
+    }
+  }
   const mentions = useApi<{ documents: Schemas['KnowledgeFound'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/mentions`);
   const page = `/teams/${team.id}/knowledge`;
   const toDecide = pending.filter((p) => p.canDecide && p.author.id !== me);
@@ -209,7 +246,7 @@ function Waiting({ team, me, pending }: { team: Team; me: string; pending: Schem
         {toDecide.length > 0 && <span className="size-1.5 rounded-full bg-signal" aria-hidden />}
         {t('home.waiting')}
       </h2>
-      {toDecide.length === 0 && named.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{t('home.nothingWaiting')}</p>}
+      {toDecide.length === 0 && told.length === 0 && named.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{t('home.nothingWaiting')}</p>}
       <ul className="flex flex-col divide-y">
         {toDecide.slice(0, 5).map((p) => (
           <li key={p.id}>
@@ -220,6 +257,24 @@ function Waiting({ team, me, pending }: { team: Team; me: string; pending: Schem
                 <span className="text-xs text-muted-foreground">{format.relativeTime(new Date(p.createdAt), new Date())}</span>
               </span>
             </Link>
+          </li>
+        ))}
+        {told.slice(0, 5).map((c) => (
+          <li key={`${c.documentId}-${c.number}`} className="flex gap-3 px-4 py-3 text-sm">
+            <Bot className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="[overflow-wrap:anywhere]">{t('home.savedByAgent', { name: personName(c.author), title: c.title })}</span>
+              <span className="text-xs text-muted-foreground">{[t('home.version', { n: c.number }), format.relativeTime(new Date(c.createdAt), new Date())].join(' · ')}</span>
+              <span className="flex gap-4 text-xs">
+                <Link to={`${page}/${c.documentId}?compare=${c.number}`} className="text-brand hover:underline">{t('home.seeChange')}</Link>
+                {current(c) && (
+                  <button type="button" disabled={undoing !== ''} onClick={() => void undo(c)} className="flex items-center gap-1 text-muted-foreground hover:text-foreground disabled:opacity-60">
+                    <Undo2 className="size-3.5" aria-hidden />
+                    {t('home.undo')}
+                  </button>
+                )}
+              </span>
+            </span>
           </li>
         ))}
         {named.map((d) => (

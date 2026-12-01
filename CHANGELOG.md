@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — An editor's agent may write a document directly
+
+- **What:** Knowledge spaces gain `owner_id` and `edits` (`direct` | `review`; migration `knowledge_space_owner_and_edits`). In a `direct` space, the default for a new one, an editor's agent's proposal on the current version is saved at once as an accepted proposal; the space's owner sees it on the Knowledge home for 14 days with **Undo**. `PATCH …/knowledge/spaces/{id}` takes `ownerId` (one who edits it, else `knowledge_owner_not_editor`) and `edits`; the tree's spaces carry both. Space settings choose the owner and **Saved directly** or **Reviewed first**.
+- **Why:** Every agent edit waited on an editor, mostly the editor whose own agent wrote it (ADR 0081).
+- **Breaking:** None for existing spaces, which the migration sets to `review` with their creator as owner. A plugin before the release alongside tells its member "proposed" for a change that was saved.
+- **Upgrade:** The binary applies the migration. Release the plugin with the server.
+- **Refs:** ADR 0081, `docs/tech/knowledge.md` ("Rules")
+
 ## 2026-12-01 — Knowledge opens on what moved and what waits
 
 - **What:** `GET /api/teams/{teamId}/knowledge/changes` lists the newest versions (at most 30) of the documents the caller reads. The console's Knowledge home now has a search over every readable document, what waits on the reader (proposals to decide, documents mentioning them), those changes by day, each opening its difference, and the spaces. An empty space offers its editors a first document in one of four shapes, or blank, with a guide to the space beside it, written from the console's own words.

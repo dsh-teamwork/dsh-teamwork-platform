@@ -1754,7 +1754,7 @@
       "agentOn": "Agent on {computer}",
       "emptyTitle": "What your team knows, kept in one place",
       "emptyHow": "Knowledge holds documents in spaces and folders: a glossary, the product's rules, a runbook. Choose one on the left, or find it by title. Link one document to another by writing [[its title]].",
-      "emptyAgents": "Every member's agent reads a synced copy of the spaces that member may read, and cites the document it answers from. An agent never changes a document itself: it proposes, and an editor of the space accepts or declines.",
+      "emptyAgents": "Every member's agent reads a synced copy of the spaces that member may read, and cites the document it answers from. In a space that saves changes directly, an editor's agent saves its change at once and the space's owner is told; elsewhere an agent suggests a change for an editor to accept or decline.",
       "diff": {
         "between": "{before} → {after}",
         "stats": "{added, plural, one {# line added} other {# lines added}}, {removed, plural, one {# removed} other {# removed}}",
@@ -1816,7 +1816,18 @@
         "cancel": "Cancel",
         "templates": "Templates folder",
         "noTemplates": "No templates",
-        "templatesNote": "A new document in any space may start from a document in this folder."
+        "templatesNote": "A new document in any space may start from a document in this folder.",
+        "owner": "Owner",
+        "ownerHint": "Answers for the space and is told of each change an editor's agent saves directly. One who edits it.",
+        "edits": "Changes from agents",
+        "direct": {
+          "label": "Saved directly",
+          "note": "An editor's agent saves its change at once, and the owner is told and can undo it. A reader's agent still suggests."
+        },
+        "review": {
+          "label": "Reviewed first",
+          "note": "Every agent's change is a suggestion an editor accepts. For what is costly to get wrong: what customers are told, money, compliance."
+        }
       },
       "history": {
         "title": "History",
@@ -1893,7 +1904,7 @@
       "proposals": {
         "title": "Proposals",
         "waiting": "{n, plural, one {# proposal waits} other {# proposals wait}} on you",
-        "note": "Changes to documents not yet in them: those to spaces you edit, and your own. An agent's change is always a proposal.",
+        "note": "Changes to documents not yet in them: those to spaces you edit, and your own. In a space under review every agent's change is a suggestion, as is a reader's anywhere.",
         "lists": {
           "pending": "Pending",
           "all": "All"
@@ -2075,7 +2086,12 @@
         "mentioned": "You are mentioned in {title}",
         "allProposals": "All suggested changes",
         "allMentions": "Everything mentioning you",
-        "spaces": "Spaces"
+        "spaces": "Spaces",
+        "savedByAgent": "{name}'s agent saved a change to {title}",
+        "seeChange": "See the change",
+        "undo": "Undo",
+        "undoConfirm": "Undo this change to {title}? Version {n} is restored as a new version; nothing is lost.",
+        "undone": "Undid the change to {title}"
       },
       "starter": {
         "title": "Start this space",
@@ -2085,7 +2101,7 @@
         "guideNote": "Either way, a short guide to the space is added too; delete it whenever you like.",
         "guide": {
           "title": "How to use this space",
-          "body": "# How to use this space\n\n{space} keeps what the team knows on one subject. Everyone who can read it, and their agents, read the same documents.\n\n## Write\n\n- Press **Edit**, write in Markdown, then **Save** with a one-line note on what changed.\n- Type `/` for headings, lists, tables, callouts and diagrams.\n- Set an owner, a status and tags above the text, so everyone knows who keeps it true.\n\n## Link\n\n- Write `[[Another document]]` to link to it; that document then lists this one among those linking to it.\n- Write `[[Another document#A heading]]` to link to one of its sections.\n\n## Work together\n\n- Type `@` to mention a teammate; they find it under Mentions.\n- Select words to comment on them; the thread sits beside the text.\n- Someone who can read but not edit can still press **Edit**: their save becomes a suggested change for an editor to accept.\n\n## Agents\n\nYour agent reads a synced copy of every space you can read and cites the document and heading its answer comes from. An agent never changes a document itself: it suggests a change, and an editor accepts or declines it.\n"
+          "body": "# How to use this space\n\n{space} keeps what the team knows on one subject. Everyone who can read it, and their agents, read the same documents.\n\n## Write\n\n- Press **Edit**, write in Markdown, then **Save** with a one-line note on what changed.\n- Type `/` for headings, lists, tables, callouts and diagrams.\n- Set an owner, a status and tags above the text, so everyone knows who keeps it true.\n\n## Link\n\n- Write `[[Another document]]` to link to it; that document then lists this one among those linking to it.\n- Write `[[Another document#A heading]]` to link to one of its sections.\n\n## Work together\n\n- Type `@` to mention a teammate; they find it under Mentions.\n- Select words to comment on them; the thread sits beside the text.\n- Someone who can read but not edit can still press **Edit**: their save becomes a suggested change for an editor to accept.\n\n## Agents\n\nYour agent reads a synced copy of every space you can read and cites the document and heading its answer comes from. When this space saves changes directly, an editor's agent saves its change at once and the space's owner is told and can undo it; otherwise it suggests a change for an editor to accept.\n"
         },
         "shapes": {
           "faq": {
@@ -2337,6 +2353,7 @@
     "knowledge_folder_not_empty": "Only an empty folder can be deleted. Move or delete what is in it first.",
     "knowledge_proposal_decided": "This proposal was already decided.",
     "knowledge_member_not_in_team": "Someone you chose is no longer in the team.",
+    "knowledge_owner_not_editor": "The space's owner must be someone who can edit it.",
     "knowledge_too_large": "The document is too large: its text may be at most 1 MiB.",
     "knowledge_not_author": "Only its author can withdraw a proposal.",
     "knowledge_agent_proposes": "An agent can only propose changes.",

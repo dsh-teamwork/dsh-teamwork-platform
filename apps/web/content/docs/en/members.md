@@ -333,8 +333,11 @@ opens it only if it is shared with them.
 
 Your agent, in DSH on your computer or a cloud DSH, reads a synced, read-only
 copy of every space you may read, finds what it needs without being pointed
-at it, and cites the document and heading its answer rests on. An agent never
-changes a document itself, even in an editor's session: it proposes a change.
+at it, and cites the document and heading its answer rests on. In a space set to
+**Saved directly**, the default, your agent's change is saved at once if you
+edit that space, and the space's owner sees it on the Knowledge home with a way
+to undo it. In a space set to **Reviewed first**, or one you only read, your
+agent proposes the change instead.
 **Proposals** at the top of Knowledge lists those to spaces you edit, with a
 count of the ones waiting on you, and your own; a document with one pending
 says so above its text. Open one to see what it changes, struck through and

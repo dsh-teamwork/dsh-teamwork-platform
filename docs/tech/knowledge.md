@@ -310,12 +310,16 @@ tables. Cheap: the limits, the console's screens, the editor library.
 - **Editing** belongs to a space's editors: whoever created it and the
   team's admins, who may add other members. A reader who edits in the
   console still can; the save becomes a proposal instead of a version.
-- **An agent's change is always a proposal**, even in its editor's own
-  session, so no text an agent read can change a document without a person.
-  An editor accepts it (a new version under the proposer's name) or declines
-  it with a reason, as a member's preset submission is reviewed
-  ([team assistant](team-assistant.md), "Submissions and approval"), and
-  accepts their own agent's proposal in one step.
+- **An agent's change lands as its space decides** (ADR 0081). In a
+  `direct` space, the default for a new one, an editor's agent's change on
+  the current version is saved at once, recorded as a proposal its author
+  accepted, and the space's owner (one who edits it, its creator until an
+  editor names another) is told on the Knowledge home and may undo it while
+  nothing came after. In a `review` space, and from a reader's agent in
+  either, the change is a proposal: an editor accepts it (a new version
+  under the proposer's name) or declines it with a reason, as a member's
+  preset submission is reviewed ([team assistant](team-assistant.md),
+  "Submissions and approval"). Spaces made before ADR 0081 are `review`.
 - **Agents read the synced copy** with their own file tools, so the server
   needs no search index to serve them; the console finds a document by its
   title in the first version.

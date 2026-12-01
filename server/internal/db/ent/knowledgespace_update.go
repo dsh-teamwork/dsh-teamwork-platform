@@ -70,6 +70,34 @@ func (_u *KnowledgeSpaceUpdate) SetNillableTemplatesFolderID(v *string) *Knowled
 	return _u
 }
 
+// SetOwnerID sets the "owner_id" field.
+func (_u *KnowledgeSpaceUpdate) SetOwnerID(v string) *KnowledgeSpaceUpdate {
+	_u.mutation.SetOwnerID(v)
+	return _u
+}
+
+// SetNillableOwnerID sets the "owner_id" field if the given value is not nil.
+func (_u *KnowledgeSpaceUpdate) SetNillableOwnerID(v *string) *KnowledgeSpaceUpdate {
+	if v != nil {
+		_u.SetOwnerID(*v)
+	}
+	return _u
+}
+
+// SetEdits sets the "edits" field.
+func (_u *KnowledgeSpaceUpdate) SetEdits(v knowledgespace.Edits) *KnowledgeSpaceUpdate {
+	_u.mutation.SetEdits(v)
+	return _u
+}
+
+// SetNillableEdits sets the "edits" field if the given value is not nil.
+func (_u *KnowledgeSpaceUpdate) SetNillableEdits(v *knowledgespace.Edits) *KnowledgeSpaceUpdate {
+	if v != nil {
+		_u.SetEdits(*v)
+	}
+	return _u
+}
+
 // Mutation returns the KnowledgeSpaceMutation object of the builder.
 func (_u *KnowledgeSpaceUpdate) Mutation() *KnowledgeSpaceMutation {
 	return _u.mutation
@@ -119,6 +147,16 @@ func (_u *KnowledgeSpaceUpdate) check() error {
 			return &ValidationError{Name: "templates_folder_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.templates_folder_id": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.OwnerID(); ok {
+		if err := knowledgespace.OwnerIDValidator(v); err != nil {
+			return &ValidationError{Name: "owner_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.owner_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Edits(); ok {
+		if err := knowledgespace.EditsValidator(v); err != nil {
+			return &ValidationError{Name: "edits", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.edits": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -148,6 +186,12 @@ func (_u *KnowledgeSpaceUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.TemplatesFolderID(); ok {
 		_spec.SetField(knowledgespace.FieldTemplatesFolderID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.OwnerID(); ok {
+		_spec.SetField(knowledgespace.FieldOwnerID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Edits(); ok {
+		_spec.SetField(knowledgespace.FieldEdits, field.TypeEnum, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -209,6 +253,34 @@ func (_u *KnowledgeSpaceUpdateOne) SetTemplatesFolderID(v string) *KnowledgeSpac
 func (_u *KnowledgeSpaceUpdateOne) SetNillableTemplatesFolderID(v *string) *KnowledgeSpaceUpdateOne {
 	if v != nil {
 		_u.SetTemplatesFolderID(*v)
+	}
+	return _u
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (_u *KnowledgeSpaceUpdateOne) SetOwnerID(v string) *KnowledgeSpaceUpdateOne {
+	_u.mutation.SetOwnerID(v)
+	return _u
+}
+
+// SetNillableOwnerID sets the "owner_id" field if the given value is not nil.
+func (_u *KnowledgeSpaceUpdateOne) SetNillableOwnerID(v *string) *KnowledgeSpaceUpdateOne {
+	if v != nil {
+		_u.SetOwnerID(*v)
+	}
+	return _u
+}
+
+// SetEdits sets the "edits" field.
+func (_u *KnowledgeSpaceUpdateOne) SetEdits(v knowledgespace.Edits) *KnowledgeSpaceUpdateOne {
+	_u.mutation.SetEdits(v)
+	return _u
+}
+
+// SetNillableEdits sets the "edits" field if the given value is not nil.
+func (_u *KnowledgeSpaceUpdateOne) SetNillableEdits(v *knowledgespace.Edits) *KnowledgeSpaceUpdateOne {
+	if v != nil {
+		_u.SetEdits(*v)
 	}
 	return _u
 }
@@ -275,6 +347,16 @@ func (_u *KnowledgeSpaceUpdateOne) check() error {
 			return &ValidationError{Name: "templates_folder_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.templates_folder_id": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.OwnerID(); ok {
+		if err := knowledgespace.OwnerIDValidator(v); err != nil {
+			return &ValidationError{Name: "owner_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.owner_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Edits(); ok {
+		if err := knowledgespace.EditsValidator(v); err != nil {
+			return &ValidationError{Name: "edits", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.edits": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -321,6 +403,12 @@ func (_u *KnowledgeSpaceUpdateOne) sqlSave(ctx context.Context) (_node *Knowledg
 	}
 	if value, ok := _u.mutation.TemplatesFolderID(); ok {
 		_spec.SetField(knowledgespace.FieldTemplatesFolderID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.OwnerID(); ok {
+		_spec.SetField(knowledgespace.FieldOwnerID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Edits(); ok {
+		_spec.SetField(knowledgespace.FieldEdits, field.TypeEnum, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &KnowledgeSpace{config: _u.config}

@@ -29,7 +29,11 @@ type KnowledgeSpace struct {
 	CreatedBy string `json:"created_by,omitempty"`
 	// TemplatesFolderID holds the value of the "templates_folder_id" field.
 	TemplatesFolderID string `json:"templates_folder_id,omitempty"`
-	selectValues      sql.SelectValues
+	// OwnerID holds the value of the "owner_id" field.
+	OwnerID string `json:"owner_id,omitempty"`
+	// Edits holds the value of the "edits" field.
+	Edits        knowledgespace.Edits `json:"edits,omitempty"`
+	selectValues sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -37,7 +41,7 @@ func (*KnowledgeSpace) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case knowledgespace.FieldID, knowledgespace.FieldTeamID, knowledgespace.FieldName, knowledgespace.FieldReading, knowledgespace.FieldCreatedBy, knowledgespace.FieldTemplatesFolderID:
+		case knowledgespace.FieldID, knowledgespace.FieldTeamID, knowledgespace.FieldName, knowledgespace.FieldReading, knowledgespace.FieldCreatedBy, knowledgespace.FieldTemplatesFolderID, knowledgespace.FieldOwnerID, knowledgespace.FieldEdits:
 			values[i] = new(sql.NullString)
 		case knowledgespace.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -98,6 +102,18 @@ func (_m *KnowledgeSpace) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.TemplatesFolderID = value.String
 			}
+		case knowledgespace.FieldOwnerID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field owner_id", values[i])
+			} else if value.Valid {
+				_m.OwnerID = value.String
+			}
+		case knowledgespace.FieldEdits:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field edits", values[i])
+			} else if value.Valid {
+				_m.Edits = knowledgespace.Edits(value.String)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -151,6 +167,12 @@ func (_m *KnowledgeSpace) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("templates_folder_id=")
 	builder.WriteString(_m.TemplatesFolderID)
+	builder.WriteString(", ")
+	builder.WriteString("owner_id=")
+	builder.WriteString(_m.OwnerID)
+	builder.WriteString(", ")
+	builder.WriteString("edits=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Edits))
 	builder.WriteByte(')')
 	return builder.String()
 }

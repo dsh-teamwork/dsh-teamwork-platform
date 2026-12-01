@@ -101,7 +101,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
               onTreeChanged={changed}
             />
           ) : tree.data ? (
-            <SpacesOverview team={team} me={me} tree={tree.data} pending={waiting.data?.proposals ?? []} onNewSpace={() => setParams({ newSpace: '' }, { replace: true })} />
+            <SpacesOverview team={team} me={me} tree={tree.data} pending={waiting.data?.proposals ?? []} onNewSpace={() => setParams({ newSpace: '' }, { replace: true })} onChanged={changed} />
           ) : null}
         </div>
       </section>

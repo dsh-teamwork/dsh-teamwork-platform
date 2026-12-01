@@ -22,6 +22,14 @@ func (KnowledgeSpace) Fields() []ent.Field {
 		// templates_folder_id is the folder of the space whose documents a
 		// new document may start from, or empty for none.
 		field.String("templates_folder_id").MaxLen(32).Default(""),
+		// owner_id is the member who answers for the space and is told of
+		// each change an editor's agent writes straight in: its creator
+		// until an editor names another (ADR 0081).
+		field.String("owner_id").MaxLen(32).Default(""),
+		// edits is how an editor's agent's change lands: as a version at
+		// once ("direct"), or as a proposal an editor accepts ("review").
+		// A reader's change, or their agent's, is a proposal either way.
+		field.Enum("edits").Values("direct", "review").Default("direct"),
 	}
 }
 func (KnowledgeSpace) Indexes() []ent.Index {

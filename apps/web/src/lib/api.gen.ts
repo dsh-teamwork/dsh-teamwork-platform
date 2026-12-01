@@ -3196,7 +3196,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Rename a space or name its templates folder; an editor's */
+        /** Rename a space, name its templates folder, its owner, or how an editor's agent's change lands; an editor's */
         patch: {
             parameters: {
                 query?: never;
@@ -3213,6 +3213,13 @@ export interface paths {
                         name?: string;
                         /** @description A folder of the space, or empty for no templates */
                         templatesFolderId?: string;
+                        /** @description A member who can edit the space (knowledge_owner_not_editor otherwise) */
+                        ownerId?: string;
+                        /**
+                         * @description direct: an editor's agent's change is written at once and its owner told (ADR 0081); review: it is a proposal an editor accepts
+                         * @enum {string}
+                         */
+                        edits?: "direct" | "review";
                     };
                 };
             };
@@ -4938,6 +4945,13 @@ export interface components {
             canEdit: boolean;
             /** @description The folder whose documents a new document may start from; empty for none */
             templatesFolderId: string;
+            /** @description The member who answers for the space, told of each change an editor's agent writes straight in */
+            ownerId: string;
+            /**
+             * @description How an editor's agent's change lands: written at once, or a proposal
+             * @enum {string}
+             */
+            edits: "direct" | "review";
             folders: components["schemas"]["KnowledgeFolder"][];
             documents: components["schemas"]["KnowledgeDocumentSummary"][];
         };
