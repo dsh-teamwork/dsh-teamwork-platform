@@ -60,6 +60,8 @@ func (TeamConfig) Fields() []ent.Field {
 		field.String("team_id").MaxLen(32),
 		field.Enum("kind").Values("model", "preset", "plugin"),
 		field.String("name").MaxLen(runes(120)),
+		// A model's id in DSH and on the gateway's wire, unique in its team (ADR 0080).
+		field.String("model_id").MaxLen(runes(64)).Optional().Nillable(),
 		field.String("builtin").MaxLen(40).Optional().Nillable().Immutable(),
 		field.JSON("data", json.RawMessage{}),
 		field.String("route_owner").MaxLen(40).Default("").Immutable(),
@@ -74,7 +76,7 @@ func (TeamConfig) Edges() []ent.Edge {
 	return []ent.Edge{edge.From("team", Team.Type).Ref("configs").Field("team_id").Unique().Required()}
 }
 func (TeamConfig) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("team_id", "kind", "asset_owner_id", "name").Unique(), index.Fields("team_id", "builtin").Unique()}
+	return []ent.Index{index.Fields("team_id", "kind", "asset_owner_id", "name").Unique(), index.Fields("team_id", "builtin").Unique(), index.Fields("team_id", "model_id").Unique()}
 }
 
 // TeamProvider is a team's model provider (ADR 0006): the address its admin

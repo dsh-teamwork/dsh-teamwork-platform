@@ -33,7 +33,6 @@ const PresetSchema = z.object({
   teamId: z.string().optional(),
   teamName: z.string().optional(),
   version: z.number().optional(),
-  model: ModelSelectionSchema.optional(),
   blocked: z.string().nullable(),
   tools: z.array(z.object({ name: z.string(), required: z.boolean(), state: z.string() })),
   dependencies: z.array(z.object({ name: z.string(), version: z.string(), state: z.string() })),
@@ -176,17 +175,9 @@ export function configurationOf(sessions: unknown, models: unknown, configuratio
 export type SessionConfiguration = ReturnType<typeof configurationOf>;
 
 /**
- * The plugin's provider for a team's models (dsh-teamwork `src/platform-models.ts`, `teamProvider`): their model id is
- * the team configuration's id, which names nothing a person would recognise, and their description the model the
- * configuration calls.
+ * What a selector shows under a model's name, alike on the web, the phone and in DSH: its id, which for a team model is
+ * its readable model id (platform ADR 0080), and nothing where the id only repeats the name.
  */
-const TEAM_PROVIDER = 'teamwork-platform-';
-
-/**
- * What a selector shows under a model's name, alike on the web, the phone and in DSH: a team model's description (the
- * model it calls), another model's id, and neither where it only repeats the name. A team model's id is never shown.
- */
-export function modelDetail(model: { provider: string; id: string; name: string; description?: string }): string | undefined {
-  const detail = model.provider.startsWith(TEAM_PROVIDER) ? model.description : model.id;
-  return detail && detail !== model.name ? detail : undefined;
+export function modelDetail(model: { id: string; name: string }): string | undefined {
+  return model.id !== model.name ? model.id : undefined;
 }

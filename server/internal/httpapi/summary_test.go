@@ -35,17 +35,17 @@ func TestTeamSummaryIsScopedToTheCaller(t *testing.T) {
 		must(t, call(e.pluginFor(member), modelID, false), 200)
 		d.Client.UsageRequest.Update().Where(usagerequest.UserID(memberID)).SetState(usagerequest.StateEstimated).ExecX(ctx)
 		// A legacy unresolved record is operator-only, not a team work item.
-		d.Client.UsageRequest.Create().SetTeamID(teamID).SetUserID(memberID).SetSubmittedConfigID(modelID).SetConfigID(modelID).
+		d.Client.UsageRequest.Create().SetTeamID(teamID).SetUserID(memberID).SetConfigID(modelID).
 			SetProvider("stub").SetModel("other-model").SetStream(false).SetState(usagerequest.StatePending).
 			SetErrorCode("usage_amount_overflow").SetCreatedAt(time.Now().AddDate(0, -2, 0)).ExecX(ctx)
 
 		// An edition's unresolved metered hold (ADR 0036) also stays out of team views.
 		units := int64(5_000_000_000)
-		d.Client.UsageRequest.Create().SetTeamID(teamID).SetUserID(memberID).SetSubmittedConfigID("").SetConfigID("").
+		d.Client.UsageRequest.Create().SetTeamID(teamID).SetUserID(memberID).SetConfigID("").
 			SetProvider("").SetModel("").SetStream(false).SetMeter("sandbox").SetState(usagerequest.StatePending).SetPointUnits(units).ExecX(ctx)
 
 		// A member's submission waiting for review.
-		preset := map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"inheritModel": true, "systemPrompt": "Review carefully"}}
+		preset := map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"systemPrompt": "Review carefully"}}
 		must(t, member.post(path+"/configs", preset), 201)
 
 		// A team cap of 100 points with 90 already spent this month: past the 80% notice.

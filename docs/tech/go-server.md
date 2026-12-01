@@ -78,7 +78,8 @@ The binary serves exactly what an installed plugin calls, end to end:
    over, and members sign in again once.
 4. Just enough of the team API to set a team up: create a team, add a
    provider, publish a model.
-5. `GET /api/configs` and `POST /api/llm/chat/completions`, with the
+5. `GET /api/configs` and the model gateway (now
+   `POST /api/llm/teams/{teamId}/chat/completions`, ADR 0080), with the
    provider address rule ported in full, checked inside the connection's own
    lookup.
 6. `api/openapi.yaml` for these routes, and the plugin's restated shape

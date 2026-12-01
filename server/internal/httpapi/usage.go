@@ -14,8 +14,8 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// rateCall authenticates before looking up the scoped model, including inline
-// presets. A referenced preset always uses its model's rate, never an alias.
+// rateCall authenticates before looking up the scoped model: only a model has a
+// rate, since only a model is a route.
 func (s *Server) rateCall(r *http.Request, admin bool) (usage.Call, error) {
 	c, err := s.requireUser(r)
 	if err != nil {
@@ -26,7 +26,7 @@ func (s *Server) rateCall(r *http.Request, admin bool) (usage.Call, error) {
 		return usage.Call{}, err
 	}
 	config, err := s.Team.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ID(r.PathValue("configId")),
-		teamconfig.KindIn(teamconfig.KindModel, teamconfig.KindPreset)).Only(r.Context())
+		teamconfig.KindEQ(teamconfig.KindModel)).Only(r.Context())
 	if ent.IsNotFound(err) {
 		return usage.Call{}, wire.E(http.StatusNotFound, wire.ModelNotFound)
 	}
@@ -34,12 +34,11 @@ func (s *Server) rateCall(r *http.Request, admin bool) (usage.Call, error) {
 		return usage.Call{}, err
 	}
 	var model struct {
-		Provider      string `json:"provider"`
-		Model         string `json:"model"`
-		ModelConfigID string `json:"modelConfigId"`
+		Provider string `json:"provider"`
+		Model    string `json:"model"`
 	}
-	if json.Unmarshal(config.Data, &model) != nil || model.ModelConfigID != "" {
-		return usage.Call{}, wire.E(http.StatusBadRequest, "rate_model_required")
+	if err := json.Unmarshal(config.Data, &model); err != nil {
+		return usage.Call{}, err
 	}
 	return usage.Call{TeamID: teamID, UserID: c.user.ID, ConfigID: config.ID, Provider: model.Provider, Model: model.Model, Owner: config.RouteOwner, Reference: config.RouteReference}, nil
 }

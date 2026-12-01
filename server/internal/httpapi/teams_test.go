@@ -244,38 +244,29 @@ func TestPresetReferencesMustBeThisTeamsAtThatVersion(t *testing.T) {
 		addProvider(t, admin, teamID)
 		configs := "/api/teams/" + teamID + "/configs"
 		plugin := must(t, admin.post(configs, map[string]any{"kind": "plugin", "name": "Tool", "data": map[string]any{"package": "@a/tool", "version": "1.0.0"}}), 201)["id"].(string)
-		preset := func(modelID string, deps ...map[string]any) map[string]any {
-			data := map[string]any{"modelConfigId": modelID}
-			if deps != nil {
-				data["pluginDependencies"] = deps
-			}
-			return map[string]any{"kind": "preset", "name": "Review", "data": data}
+		preset := func(deps ...map[string]any) map[string]any {
+			return map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"pluginDependencies": deps}}
 		}
 		pin := func(id, version string) map[string]any {
 			return map[string]any{"pluginConfigId": id, "version": version}
 		}
 
-		refused(t, "a missing model", admin.post(configs, preset("missing")), 400, "model_not_found")
-		target := must(t, admin.post(configs, model("Target")), 201)["id"].(string)
-		refused(t, "a pin at the wrong version", admin.post(configs, preset(target, pin(plugin, "2.0.0"))), 400, "plugin_dependency_invalid")
+		refused(t, "a pin at the wrong version", admin.post(configs, preset(pin(plugin, "2.0.0"))), 400, "plugin_dependency_invalid")
 
-		// Another team's model and plugin are not this team's, whatever their ids.
+		// Another team's plugin is not this team's, whatever its id.
 		other, _ := e.person("other@x.io")
 		elsewhere := newTeam(t, other, "Other team")
 		addProvider(t, other, elsewhere)
-		theirModel := must(t, other.post("/api/teams/"+elsewhere+"/configs", model("Theirs")), 201)["id"].(string)
 		theirPlugin := must(t, other.post("/api/teams/"+elsewhere+"/configs", map[string]any{"kind": "plugin", "name": "Tool", "data": map[string]any{"package": "@a/tool", "version": "1.0.0"}}), 201)["id"].(string)
-		refused(t, "another team's model", admin.post(configs, preset(theirModel)), 400, "model_not_found")
-		refused(t, "another team's plugin", admin.post(configs, preset(target, pin(theirPlugin, "1.0.0"))), 400, "plugin_dependency_invalid")
+		refused(t, "another team's plugin", admin.post(configs, preset(pin(theirPlugin, "1.0.0"))), 400, "plugin_dependency_invalid")
 
-		ok := must(t, admin.post(configs, preset(target, pin(plugin, "1.0.0"))), 201)
+		ok := must(t, admin.post(configs, preset(pin(plugin, "1.0.0"))), 201)
 		if ok["kind"] != "preset" {
 			t.Fatalf("preset: %v", ok)
 		}
 		// What a preset uses stays until the preset changes.
-		refused(t, "a model a preset uses", admin.send("DELETE", configs+"/"+target, nil), 409, "model_in_use")
 		refused(t, "a plugin a preset pins", admin.send("DELETE", configs+"/"+plugin, nil), 409, "plugin_in_use")
-		for _, id := range []string{ok["id"].(string), target, plugin} {
+		for _, id := range []string{ok["id"].(string), plugin} {
 			must(t, admin.send("DELETE", configs+"/"+id, nil), 204)
 		}
 		if rows := jsonArray(t, admin.get(configs)); len(rows) != 1 || rows[0].(map[string]any)["builtin"] != "team-assistant" {
@@ -570,7 +561,7 @@ func TestTeamProviders(t *testing.T) {
 			// the key does not open, so the call stops before the network.
 			d.Client.TeamProvider.Create().SetTeamID(elsewhere).SetName(row.Name).SetBaseURL(row.BaseURL).SetKeyCipher(row.KeyCipher).ExecX(ctx)
 			m := must(t, other.post("/api/teams/"+elsewhere+"/configs", model("Copied")), 201)["id"].(string)
-			r = e.pluginFor(other).post("/api/llm/chat/completions", map[string]any{"model": m, "messages": []any{map[string]string{"role": "user", "content": "hi"}}})
+			r = chat(e.pluginFor(other), m, map[string]any{"messages": []any{map[string]string{"role": "user", "content": "hi"}}})
 			refused(t, "a key copied to another team", r, 503, "provider_keys_unavailable")
 			d.Client.TeamProvider.Delete().Where(teamprovider.TeamID(elsewhere)).ExecX(ctx)
 			d.Client.TeamConfig.Delete().Where(teamconfig.TeamID(elsewhere)).ExecX(ctx)

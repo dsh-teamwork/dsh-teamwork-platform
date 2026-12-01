@@ -834,21 +834,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/llm/chat/completions": {
+    "/llm/teams/{teamId}/chat/completions": {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                teamId: string;
+            };
             cookie?: never;
         };
         get?: never;
         put?: never;
-        /** The model gateway (OpenAI Chat Completions); `model` is a team configuration id */
+        /** The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080) */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    teamId: string;
+                };
                 cookie?: never;
             };
             requestBody: {
@@ -1650,7 +1654,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** An admin removes a provider no model or preset calls */
+        /** An admin removes a provider no model calls */
         delete: {
             parameters: {
                 query?: never;
@@ -5503,14 +5507,8 @@ export interface components {
             /** @description A hosted model its service has taken out of service; only that service sets it, and an admin's model is refused with it */
             offline?: boolean;
         };
-        /** @description Inherits the session model, references a team model, or names a provider/model; exactly one choice. */
+        /** @description What a preset composes, as DSH's own agent presets do. It names no model; a session chooses its model apart from its preset (ADR 0079). */
         PresetData: {
-            inheritModel?: boolean;
-            provider?: string;
-            model?: string;
-            contextWindow?: components["schemas"]["Tokens"];
-            maxTokens?: components["schemas"]["Tokens"];
-            modelConfigId?: string;
             /** @description A preset avatar's id from the clients' library (packages/shared); a client draws an id it does not know, or none, as one picked from the preset's id. */
             avatar?: string;
             description?: string;
@@ -5567,6 +5565,8 @@ export interface components {
             /** @enum {string} */
             kind: "model" | "preset" | "plugin";
             name: string;
+            /** @description A model's id in DSH and on the gateway, unique in the team (ADR 0080); only for a model. Left out, a new model's is derived from data.model and an edited one keeps its own; another model holding it is 409 model_id_taken. */
+            modelId?: string;
             data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"];
         };
         Config: {
@@ -5581,6 +5581,8 @@ export interface components {
             /** @enum {string} */
             kind: "model" | "preset" | "plugin";
             name: string;
+            /** @description A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model. */
+            modelId?: string;
             /** @description The kind's data (ModelData, PresetData or PluginData) as stored. */
             data: {
                 [key: string]: unknown;

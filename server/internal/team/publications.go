@@ -24,11 +24,6 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 	if err := in.Validate(); err != nil {
 		return nil, err
 	}
-	if assetOwner != "" {
-		if err := validateMemberPreset(in.Preset); err != nil {
-			return nil, err
-		}
-	}
 	if err := s.checkReferences(ctx, teamID, &in); err != nil {
 		return nil, err
 	}
@@ -69,7 +64,15 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 				return nil, err
 			}
 		}
-		n, err := s.DB.TeamConfig.Update().Where(teamconfig.ID(configID), teamconfig.TeamID(teamID), teamconfig.Version(base), teamconfig.AssetArchived(reactivate), teamconfig.AssetOwnerWithdrawn(reactivate)).SetAssetArchived(false).SetAssetOwnerWithdrawn(false).SetName(in.Name).SetData(in.Canonical()).AddVersion(1).Save(ctx)
+		update := s.DB.TeamConfig.Update().Where(teamconfig.ID(configID), teamconfig.TeamID(teamID), teamconfig.Version(base), teamconfig.AssetArchived(reactivate), teamconfig.AssetOwnerWithdrawn(reactivate)).SetAssetArchived(false).SetAssetOwnerWithdrawn(false).SetName(in.Name).SetData(in.Canonical()).AddVersion(1)
+		if in.ModelID != "" && (current.ModelID == nil || *current.ModelID != in.ModelID) {
+			id, err := modelID(ctx, s.DB, teamID, configID, in.ModelID, "")
+			if err != nil {
+				return nil, err
+			}
+			update.SetModelID(id)
+		}
+		n, err := update.Save(ctx)
 		if err != nil {
 			return nil, conflict(err, wire.ConfigExists)
 		}
@@ -98,6 +101,13 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 			}
 		}
 		create := s.DB.TeamConfig.Create().SetTeamID(teamID).SetKind(teamconfig.Kind(in.Kind)).SetName(in.Name).SetData(in.Canonical()).SetVersion(version)
+		if in.Model != nil {
+			id, err := modelID(ctx, s.DB, teamID, "", in.ModelID, in.Model.Model)
+			if err != nil {
+				return nil, err
+			}
+			create.SetModelID(id)
+		}
 		if assetOwner != "" {
 			create.SetAssetOwnerID(assetOwner)
 		}
@@ -216,13 +226,4 @@ type RevisionView struct {
 
 func revisionView(r *ent.ConfigRevision) RevisionView {
 	return RevisionView{r.ID, r.ConfigID, string(r.Kind), r.Name, r.Data, r.Version, r.AuthorID, r.ReviewerID, r.Note, string(r.Source), Time(r.CreatedAt)}
-}
-
-func validateMemberPreset(preset *wire.PresetData) error {
-	if preset != nil && (preset.Provider != nil || preset.Model != nil) {
-		var issues wire.Issues
-		issues.Add("Select a team model or inherit the session model", "data", "modelConfigId")
-		return issues.Err()
-	}
-	return nil
 }

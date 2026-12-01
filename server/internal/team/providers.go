@@ -70,7 +70,7 @@ func (s *Service) UpdateProvider(ctx context.Context, userID, teamID, providerID
 	return providerView(p), nil
 }
 
-// DeleteProvider removes a provider no team model or preset still calls.
+// DeleteProvider removes a provider no team model still calls.
 func (s *Service) DeleteProvider(ctx context.Context, userID, teamID, providerID string) error {
 	admin, err := s.RequireMembership(ctx, userID, teamID, true)
 	if err != nil {
@@ -80,23 +80,15 @@ func (s *Service) DeleteProvider(ctx context.Context, userID, teamID, providerID
 	if err != nil || p == nil {
 		return err
 	}
-	callers, err := s.DB.TeamConfig.Query().
-		Where(teamconfig.TeamID(admin.TeamID), teamconfig.KindIn(teamconfig.KindModel, teamconfig.KindPreset), teamconfig.AssetArchived(false)).All(ctx)
+	models, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(admin.TeamID), teamconfig.KindEQ(teamconfig.KindModel)).All(ctx)
 	if err != nil {
 		return err
 	}
-	selected, err := s.selectedPresetData(ctx, teamID)
-	if err != nil {
-		return err
-	}
-	for _, caller := range callers {
-		selected = append(selected, caller.Data)
-	}
-	for _, raw := range selected {
+	for _, model := range models {
 		var route struct {
-			Provider *string `json:"provider"`
+			Provider string `json:"provider"`
 		}
-		if json.Unmarshal(raw, &route) == nil && route.Provider != nil && *route.Provider == p.Name {
+		if json.Unmarshal(model.Data, &route) == nil && route.Provider == p.Name {
 			return wire.E(http.StatusConflict, "provider_in_use")
 		}
 	}

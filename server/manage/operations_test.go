@@ -13,7 +13,7 @@ func TestCommunityOperationsReadOnlyAggregates(t *testing.T) {
 		user := w.in.Account("operator-metrics@example.test")
 		team := w.in.Team(user)
 		now := time.Now().UTC()
-		query := "INSERT INTO usage_requests (id, created_at, team_id, user_id, submitted_config_id, config_id, provider, model, stream, state, route_owner, meter, error_code, input_tokens, output_tokens) VALUES ('community-usage', ?, ?, ?, '', '', 'fixture', 'model', false, 'settled', '', '', '', 12, 4)"
+		query := "INSERT INTO usage_requests (id, created_at, team_id, user_id, config_id, provider, model, stream, state, route_owner, meter, error_code, input_tokens, output_tokens) VALUES ('community-usage', ?, ?, ?, '', 'fixture', 'model', false, 'settled', '', '', '', 12, 4)"
 		if w.in.Dialect == "postgres" {
 			query = strings.Replace(query, "?", "$1", 1)
 			query = strings.Replace(query, "?", "$2", 1)

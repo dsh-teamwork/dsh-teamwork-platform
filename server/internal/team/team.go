@@ -180,6 +180,7 @@ type ConfigView struct {
 	ID            string          `json:"id"`
 	Kind          string          `json:"kind"`
 	Name          string          `json:"name"`
+	ModelID       string          `json:"modelId,omitempty"`
 	Data          json.RawMessage `json:"data"`
 	Version       int             `json:"version"`
 	UpdatedAt     string          `json:"updatedAt"`
@@ -190,7 +191,11 @@ type ConfigView struct {
 }
 
 func configView(c *ent.TeamConfig) ConfigView {
-	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin)}
+	modelID := ""
+	if c.ModelID != nil {
+		modelID = *c.ModelID
+	}
+	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin)}
 }
 
 var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2}
@@ -294,52 +299,30 @@ func (s *Service) teamSnapshot(ctx context.Context, t *ent.Team, userID, host, r
 	return TeamSnapshot{TeamID: t.ID, TeamName: t.Name, Role: role, Configs: views, PluginVersions: pins}, nil
 }
 
-// checkReferences holds what a configuration names to the team: a provider
-// it calls, a team model it references, a plugin it pins at its version.
+// checkReferences holds what a configuration names to the team: the
+// provider a model calls, the plugins a preset pins at their versions.
 func (s *Service) checkReferences(ctx context.Context, teamID string, in *wire.ConfigInput) error {
-	if in.Plugin != nil {
-		return s.checkPackage(ctx, teamID, in.Plugin)
-	}
-	var provider *string
-	var ctxWin, maxTok *int64
 	switch {
+	case in.Plugin != nil:
+		return s.checkPackage(ctx, teamID, in.Plugin)
 	case in.Model != nil:
-		provider, ctxWin, maxTok = &in.Model.Provider, in.Model.ContextWindow, in.Model.MaxTokens
-	case in.Preset != nil:
-		provider, ctxWin, maxTok = in.Preset.Provider, in.Preset.ContextWindow, in.Preset.MaxTokens
-	default:
-		return nil
-	}
-	if ctxWin != nil && maxTok != nil && *maxTok > *ctxWin {
-		return wire.E(http.StatusBadRequest, wire.MaxTokensExceedsContext)
-	}
-	if provider != nil {
-		ok, err := s.DB.TeamProvider.Query().Where(teamprovider.TeamID(teamID), teamprovider.Name(*provider)).Exist(ctx)
+		if in.Model.ContextWindow != nil && in.Model.MaxTokens != nil && *in.Model.MaxTokens > *in.Model.ContextWindow {
+			return wire.E(http.StatusBadRequest, wire.MaxTokensExceedsContext)
+		}
+		ok, err := s.DB.TeamProvider.Query().Where(teamprovider.TeamID(teamID), teamprovider.Name(in.Model.Provider)).Exist(ctx)
 		if err != nil {
 			return err
 		}
 		if !ok {
 			return wire.E(http.StatusBadRequest, wire.ProviderNotConfigured)
 		}
-	}
-	if in.Preset == nil {
-		return nil
-	}
-	if id := in.Preset.ModelConfigID; id != nil {
-		ok, err := s.DB.TeamConfig.Query().Where(teamconfig.ID(*id), teamconfig.TeamID(teamID), teamconfig.KindEQ(teamconfig.KindModel)).Exist(ctx)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			return wire.E(http.StatusBadRequest, wire.ModelNotFound)
+	case in.Preset != nil:
+		for _, d := range in.Preset.PluginDependencies {
+			if _, _, err := s.resolvePlugin(ctx, teamID, d.PluginConfigID, d.Version); err != nil {
+				return err
+			}
 		}
 	}
-	for _, d := range in.Preset.PluginDependencies {
-		if _, _, err := s.resolvePlugin(ctx, teamID, d.PluginConfigID, d.Version); err != nil {
-			return err
-		}
-	}
-
 	return nil
 }
 

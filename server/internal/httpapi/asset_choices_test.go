@@ -27,10 +27,10 @@ func TestMemberAssetsAreDiscoverableAndSyncOnlyWhenSelected(t *testing.T) {
 			must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
 		}
 		base := "/api/teams/" + teamID
-		preset := map[string]any{"kind": "preset", "name": "Daily notes", "data": map[string]any{"inheritModel": true}}
+		preset := map[string]any{"kind": "preset", "name": "Daily notes", "data": map[string]any{}}
 		id := must(t, owner.post(base+"/configs", preset), 201)["id"].(string)
 		direct := map[string]any{"kind": "preset", "name": "Direct route", "data": map[string]any{"provider": "stub", "model": "member-model"}}
-		refused(t, "member preset using a direct provider route", owner.post(base+"/configs", direct), 400, "invalid_request")
+		refused(t, "member preset naming a model", owner.post(base+"/configs", direct), 400, "invalid_request")
 		ownerPlugin := env.pluginFor(owner)
 		snapshot := must(t, ownerPlugin.get("/api/configs"), 200)["teams"].([]any)[0].(map[string]any)["configs"].([]any)
 		if len(snapshot) != 2 {
@@ -44,7 +44,7 @@ func TestMemberAssetsAreDiscoverableAndSyncOnlyWhenSelected(t *testing.T) {
 			t.Fatalf("the author does not follow their own asset: %v", ownerChoice)
 		}
 		d.Client.AssetSelection.UpdateOneID(ownerChoice.ID).SetMode(assetselection.ModePinned).SetVersion(99).ExecX(t.Context())
-		refused(t, "gateway rejects an already selected direct route", ownerPlugin.post("/api/llm/chat/completions", map[string]any{"model": id, "messages": []any{map[string]string{"role": "user", "content": "hello"}}}), 403, "model_forbidden")
+		refused(t, "gateway rejects an already selected direct route", chat(ownerPlugin, id, map[string]any{"messages": []any{map[string]string{"role": "user", "content": "hello"}}}), 403, "model_forbidden")
 		must(t, owner.send("PUT", base+"/asset-choices/"+id, map[string]string{"mode": "latest"}), 204)
 
 		if configs := jsonArray(t, reader.get(base+"/configs")); len(configs) != 2 {
@@ -146,7 +146,7 @@ func TestMemberAssetsAreDiscoverableAndSyncOnlyWhenSelected(t *testing.T) {
 		refused(t, "removed member reactivating a previous withdrawal after rejoining", owner.post(base+"/configs", preset), 409, "asset_restore_forbidden")
 
 		// A team's own preset is on every member's DSH until they remove it; the assistant stays.
-		shared := must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Team review", "data": map[string]any{"inheritModel": true}}), 201)["id"].(string)
+		shared := must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Team review", "data": map[string]any{}}), 201)["id"].(string)
 		has := func(id string) bool {
 			for _, row := range must(t, plugin.get("/api/configs"), 200)["teams"].([]any)[0].(map[string]any)["configs"].([]any) {
 				if row.(map[string]any)["id"] == id {
@@ -183,7 +183,7 @@ func TestAssetsStayOffChosenComputers(t *testing.T) {
 		_, token := invite(t, admin, teamID)
 		must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
 		base := "/api/teams/" + teamID
-		preset := must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Team review", "data": map[string]any{"inheritModel": true}}), 201)["id"].(string)
+		preset := must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Team review", "data": map[string]any{}}), 201)["id"].(string)
 
 		laptop, desktop := env.pluginFor(member), env.pluginFor(member)
 		grants := d.Client.PluginGrant.Query().Where(plugingrant.UserID(memberID)).Order(ent.Asc(plugingrant.FieldCreatedAt), ent.Asc(plugingrant.FieldID)).AllX(t.Context())
@@ -231,7 +231,7 @@ func TestAssetsStayOffChosenComputers(t *testing.T) {
 		author, _ := env.person("hosts-author@x.io")
 		_, invited := invite(t, admin, teamID)
 		must(t, author.post("/api/invites/redeem", map[string]string{"token": invited}), 200)
-		shared := must(t, author.post(base+"/configs", map[string]any{"kind": "preset", "name": "Author notes", "data": map[string]any{"inheritModel": true}}), 201)["id"].(string)
+		shared := must(t, author.post(base+"/configs", map[string]any{"kind": "preset", "name": "Author notes", "data": map[string]any{}}), 201)["id"].(string)
 		here := base + "/asset-choices/" + shared + "/here"
 		if has(laptop, shared) || has(desktop, shared) {
 			t.Fatal("an item nobody added must not sync")

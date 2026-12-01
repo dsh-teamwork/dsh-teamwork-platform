@@ -24,8 +24,6 @@ const ORDER = [
   'name',
   'avatar',
   'description',
-  'inheritModel',
-  'modelConfigId',
   'provider',
   'model',
   'package',

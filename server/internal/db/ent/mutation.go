@@ -27919,6 +27919,7 @@ type TeamConfigMutation struct {
 	updated_at            *time.Time
 	kind                  *teamconfig.Kind
 	name                  *string
+	model_id              *string
 	builtin               *string
 	data                  *json.RawMessage
 	appenddata            json.RawMessage
@@ -28219,6 +28220,55 @@ func (m *TeamConfigMutation) OldName(ctx context.Context) (v string, err error) 
 // ResetName resets all changes to the "name" field.
 func (m *TeamConfigMutation) ResetName() {
 	m.name = nil
+}
+
+// SetModelID sets the "model_id" field.
+func (m *TeamConfigMutation) SetModelID(s string) {
+	m.model_id = &s
+}
+
+// ModelID returns the value of the "model_id" field in the mutation.
+func (m *TeamConfigMutation) ModelID() (r string, exists bool) {
+	v := m.model_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModelID returns the old "model_id" field's value of the TeamConfig entity.
+// If the TeamConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamConfigMutation) OldModelID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModelID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModelID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModelID: %w", err)
+	}
+	return oldValue.ModelID, nil
+}
+
+// ClearModelID clears the value of the "model_id" field.
+func (m *TeamConfigMutation) ClearModelID() {
+	m.model_id = nil
+	m.clearedFields[teamconfig.FieldModelID] = struct{}{}
+}
+
+// ModelIDCleared returns if the "model_id" field was cleared in this mutation.
+func (m *TeamConfigMutation) ModelIDCleared() bool {
+	_, ok := m.clearedFields[teamconfig.FieldModelID]
+	return ok
+}
+
+// ResetModelID resets all changes to the "model_id" field.
+func (m *TeamConfigMutation) ResetModelID() {
+	m.model_id = nil
+	delete(m.clearedFields, teamconfig.FieldModelID)
 }
 
 // SetBuiltin sets the "builtin" field.
@@ -28618,7 +28668,7 @@ func (m *TeamConfigMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TeamConfigMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, teamconfig.FieldCreatedAt)
 	}
@@ -28633,6 +28683,9 @@ func (m *TeamConfigMutation) Fields() []string {
 	}
 	if m.name != nil {
 		fields = append(fields, teamconfig.FieldName)
+	}
+	if m.model_id != nil {
+		fields = append(fields, teamconfig.FieldModelID)
 	}
 	if m.builtin != nil {
 		fields = append(fields, teamconfig.FieldBuiltin)
@@ -28676,6 +28729,8 @@ func (m *TeamConfigMutation) Field(name string) (ent.Value, bool) {
 		return m.Kind()
 	case teamconfig.FieldName:
 		return m.Name()
+	case teamconfig.FieldModelID:
+		return m.ModelID()
 	case teamconfig.FieldBuiltin:
 		return m.Builtin()
 	case teamconfig.FieldData:
@@ -28711,6 +28766,8 @@ func (m *TeamConfigMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldKind(ctx)
 	case teamconfig.FieldName:
 		return m.OldName(ctx)
+	case teamconfig.FieldModelID:
+		return m.OldModelID(ctx)
 	case teamconfig.FieldBuiltin:
 		return m.OldBuiltin(ctx)
 	case teamconfig.FieldData:
@@ -28770,6 +28827,13 @@ func (m *TeamConfigMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetName(v)
+		return nil
+	case teamconfig.FieldModelID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModelID(v)
 		return nil
 	case teamconfig.FieldBuiltin:
 		v, ok := value.(string)
@@ -28872,6 +28936,9 @@ func (m *TeamConfigMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *TeamConfigMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(teamconfig.FieldModelID) {
+		fields = append(fields, teamconfig.FieldModelID)
+	}
 	if m.FieldCleared(teamconfig.FieldBuiltin) {
 		fields = append(fields, teamconfig.FieldBuiltin)
 	}
@@ -28889,6 +28956,9 @@ func (m *TeamConfigMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *TeamConfigMutation) ClearField(name string) error {
 	switch name {
+	case teamconfig.FieldModelID:
+		m.ClearModelID()
+		return nil
 	case teamconfig.FieldBuiltin:
 		m.ClearBuiltin()
 		return nil
@@ -28914,6 +28984,9 @@ func (m *TeamConfigMutation) ResetField(name string) error {
 		return nil
 	case teamconfig.FieldName:
 		m.ResetName()
+		return nil
+	case teamconfig.FieldModelID:
+		m.ResetModelID()
 		return nil
 	case teamconfig.FieldBuiltin:
 		m.ResetBuiltin()
@@ -29683,7 +29756,6 @@ type UsageRequestMutation struct {
 	team_id               *string
 	user_id               *string
 	app_url               *string
-	submitted_config_id   *string
 	config_id             *string
 	provider              *string
 	model                 *string
@@ -29970,42 +30042,6 @@ func (m *UsageRequestMutation) OldAppURL(ctx context.Context) (v string, err err
 // ResetAppURL resets all changes to the "app_url" field.
 func (m *UsageRequestMutation) ResetAppURL() {
 	m.app_url = nil
-}
-
-// SetSubmittedConfigID sets the "submitted_config_id" field.
-func (m *UsageRequestMutation) SetSubmittedConfigID(s string) {
-	m.submitted_config_id = &s
-}
-
-// SubmittedConfigID returns the value of the "submitted_config_id" field in the mutation.
-func (m *UsageRequestMutation) SubmittedConfigID() (r string, exists bool) {
-	v := m.submitted_config_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSubmittedConfigID returns the old "submitted_config_id" field's value of the UsageRequest entity.
-// If the UsageRequest object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UsageRequestMutation) OldSubmittedConfigID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSubmittedConfigID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSubmittedConfigID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSubmittedConfigID: %w", err)
-	}
-	return oldValue.SubmittedConfigID, nil
-}
-
-// ResetSubmittedConfigID resets all changes to the "submitted_config_id" field.
-func (m *UsageRequestMutation) ResetSubmittedConfigID() {
-	m.submitted_config_id = nil
 }
 
 // SetConfigID sets the "config_id" field.
@@ -31265,7 +31301,7 @@ func (m *UsageRequestMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UsageRequestMutation) Fields() []string {
-	fields := make([]string, 0, 28)
+	fields := make([]string, 0, 27)
 	if m.created_at != nil {
 		fields = append(fields, usagerequest.FieldCreatedAt)
 	}
@@ -31277,9 +31313,6 @@ func (m *UsageRequestMutation) Fields() []string {
 	}
 	if m.app_url != nil {
 		fields = append(fields, usagerequest.FieldAppURL)
-	}
-	if m.submitted_config_id != nil {
-		fields = append(fields, usagerequest.FieldSubmittedConfigID)
 	}
 	if m.config_id != nil {
 		fields = append(fields, usagerequest.FieldConfigID)
@@ -31366,8 +31399,6 @@ func (m *UsageRequestMutation) Field(name string) (ent.Value, bool) {
 		return m.UserID()
 	case usagerequest.FieldAppURL:
 		return m.AppURL()
-	case usagerequest.FieldSubmittedConfigID:
-		return m.SubmittedConfigID()
 	case usagerequest.FieldConfigID:
 		return m.ConfigID()
 	case usagerequest.FieldProvider:
@@ -31431,8 +31462,6 @@ func (m *UsageRequestMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldUserID(ctx)
 	case usagerequest.FieldAppURL:
 		return m.OldAppURL(ctx)
-	case usagerequest.FieldSubmittedConfigID:
-		return m.OldSubmittedConfigID(ctx)
 	case usagerequest.FieldConfigID:
 		return m.OldConfigID(ctx)
 	case usagerequest.FieldProvider:
@@ -31515,13 +31544,6 @@ func (m *UsageRequestMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAppURL(v)
-		return nil
-	case usagerequest.FieldSubmittedConfigID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSubmittedConfigID(v)
 		return nil
 	case usagerequest.FieldConfigID:
 		v, ok := value.(string)
@@ -31948,9 +31970,6 @@ func (m *UsageRequestMutation) ResetField(name string) error {
 		return nil
 	case usagerequest.FieldAppURL:
 		m.ResetAppURL()
-		return nil
-	case usagerequest.FieldSubmittedConfigID:
-		m.ResetSubmittedConfigID()
 		return nil
 	case usagerequest.FieldConfigID:
 		m.ResetConfigID()

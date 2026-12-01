@@ -114,7 +114,7 @@ func (s *Service) reserveMeter(ctx context.Context, owner string, use edition.Me
 	}
 	now := s.now()
 	request, err := db.UsageRequest.Create().SetCreatedAt(now).SetDeadlineAt(now.Add(use.For)).SetAppURL(s.AppURL).
-		SetTeamID(use.TeamID).SetUserID(use.UserID).SetSubmittedConfigID("").SetConfigID("").SetProvider("").SetModel("").
+		SetTeamID(use.TeamID).SetUserID(use.UserID).SetConfigID("").SetProvider("").SetModel("").
 		SetStream(false).SetRouteOwner(owner).SetMeter(use.Meter).
 		SetAdmittedUnits(use.Points).SetAdmittedInput(0).SetAdmittedOutput(0).Save(ctx)
 	if err != nil {

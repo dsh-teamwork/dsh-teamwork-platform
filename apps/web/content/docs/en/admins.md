@@ -58,6 +58,12 @@ console or the phone app names a model.
 
 Members see team models only: never the address or the key.
 
+Each model has an **ID in DSH**, shown under its name on the models page: what
+DSH, session logs and usage tools call it. It is the upstream model's own
+name, such as `deepseek-v4-pro`, with `-2` added when the team already has a
+model by that name. **Edit** changes it (letters, digits and `. _ : -`, unique
+in the team); sessions that use the old ID choose a model again.
+
 When typing a model ID by hand, or editing a model, **Fill from public catalog** fills the
 context window, maximum output and image understanding at once from the entry
 whose ID is exactly the model's: OpenRouter for OpenRouter, Models.dev for
@@ -95,8 +101,9 @@ is the team's own and on every member's DSH, unless a member removes it. (The
 Workspace page of the same name is your own, as it is for every member: what
 you share from there is yours, not the team's.)
 
-- **Presets** are roles the team shares: the model a preset calls, the tools it
-  needs and the way it works. Start from a template (writer, data analyst,
+- **Presets** are roles the team shares: the tools a preset needs and the way
+  it works. As in DSH, a preset names no model; members choose that in the
+  session. Start from a template (writer, data analyst,
   research analyst or presentation master) or a blank preset, and give it an
   avatar, which members see beside it in the console and the phone app. The
   presentation master plans a talk, writes the slides and their speaker notes,

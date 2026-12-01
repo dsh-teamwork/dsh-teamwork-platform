@@ -73,26 +73,26 @@ assert.ok(client.authenticated());
 const snapshot = await client.sync();
 assert.equal(snapshot.teams.length, 1);
 assert.equal(snapshot.teams[0].teamId, team.id);
-assert.deepEqual(snapshot.teams[0].configs.filter(c=>c.kind==='model').map(c => c.id), [model.id]);
-assert.equal(snapshot.teams[0].configs.filter(c=>c.builtin==='team-assistant' && c.kind==='preset' && c.data.inheritModel===true).length,1);
+assert.deepEqual(snapshot.teams[0].configs.filter(c=>c.kind==='model').map(c => [c.id, c.modelId]), [[model.id, 'stub-model']]);
+assert.equal(snapshot.teams[0].configs.filter(c=>c.builtin==='team-assistant' && c.kind==='preset').length,1);
 
-// A team model, called the way DSH calls it through the plugin.
+// A team model, called the way DSH calls it through the plugin: its team in the path, its model id as the model.
 const call = () =>
-  fetch(`${client.endpoint}/api/llm/chat/completions`, {
+  fetch(`${client.endpoint}/api/llm/teams/${team.id}/chat/completions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${client.platformCredential()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: model.id, messages: [{ role: 'user', content: 'hi' }] }),
+    body: JSON.stringify({ model: model.modelId, messages: [{ role: 'user', content: 'hi' }] }),
   });
 const plain = await call();
 assert.equal(plain.status, 200);
 assert.equal((await plain.json()).choices[0].message.content, 'hello');
 const adapter = platformAdapter(client);
 const provider = teamProvider(team.id);
-const info = await adapter.resolveModel(provider, model.id);
+const info = await adapter.resolveModel(provider, model.modelId);
 assert.deepEqual(info.reasoning.efforts.map(({ id }) => id), ['low', 'high']);
 let text = '';
 for await (const chunk of adapter.stream({
-  provider, model: model.id, reasoningEffort: 'high',
+  provider, model: model.modelId, reasoningEffort: 'high',
   messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
 })) {
   if (chunk.type === 'text-delta') text += chunk.text;

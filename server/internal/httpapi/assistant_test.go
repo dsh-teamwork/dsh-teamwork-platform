@@ -20,7 +20,7 @@ func TestNewTeamHasOneInheritedAssistant(t *testing.T) {
 			t.Fatalf("configs: %v", rows)
 		}
 		c := rows[0].(map[string]any)
-		if c["builtin"] != "team-assistant" || c["name"] != name+" assistant" || c["data"].(map[string]any)["inheritModel"] != true {
+		if c["builtin"] != "team-assistant" || c["name"] != name+" assistant" || c["data"].(map[string]any)["modelConfigId"] != nil {
 			t.Fatalf("assistant: %v", c)
 		}
 		plugin := e.pluginFor(admin)

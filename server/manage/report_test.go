@@ -32,7 +32,7 @@ func reportEach(t *testing.T, f func(*testing.T, *editiontest.Instance, *ent.Cli
 func usageRow(t *testing.T, ctx context.Context, db *ent.Client, id string, at time.Time, owner, provider, model string, state usagerequest.State, code string, input, output *int64) {
 	t.Helper()
 	db.UsageRequest.Create().SetID(id).SetCreatedAt(at).SetTeamID("team-private").SetUserID("user-private").
-		SetSubmittedConfigID("").SetConfigID("").SetProvider(provider).SetModel(model).SetStream(false).
+		SetConfigID("").SetProvider(provider).SetModel(model).SetStream(false).
 		SetState(state).SetRouteOwner(owner).SetErrorCode(code).SetNillableInputTokens(input).SetNillableOutputTokens(output).
 		SetCacheReadTokens(4).SetCacheWriteTokens(2).SetReasoningTokens(2).ExecX(ctx)
 }
@@ -50,7 +50,7 @@ func TestTokenReportDailyModelsAndCoverage(t *testing.T) {
 		usageRow(t, ctx, db, "e", day.Add(5*time.Hour), "billing", "beta", "missing", usagerequest.StatePending, "", nil, nil)
 		usageRow(t, ctx, db, "f", day.AddDate(0, 0, 1).Add(time.Hour), "", "alpha", "shared", usagerequest.StateSettled, "", intPointer(1), intPointer(2))
 		db.UsageRequest.Create().SetID("meter").SetCreatedAt(day).SetTeamID("team-private").SetUserID("user-private").
-			SetSubmittedConfigID("").SetConfigID("").SetProvider("").SetModel("").SetStream(false).
+			SetConfigID("").SetProvider("").SetModel("").SetStream(false).
 			SetState(usagerequest.StateSettled).SetMeter("cloud.computer").SetInputTokens(100).SetOutputTokens(100).ExecX(ctx)
 		window := edition.ActivityWindow{Start: day, End: day.AddDate(0, 0, 2), AsOf: day.AddDate(0, 0, 2).Add(time.Hour)}
 		report, err := manage.TokenReport(db)(ctx, window, edition.TokenReportFilter{})

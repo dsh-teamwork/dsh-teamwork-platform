@@ -9,8 +9,8 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// A preset as an admin writes it: it references a team model.
-const preset = `"kind":"preset","name":"Review","data":{"modelConfigId":"m","description":"Review code","requiredTools":["Read"],"optionalTools":%s,"systemPrompt":"Do not interpolate {{text}}"%s}`
+// A preset as an admin writes it: a prompt and tools, and no model.
+const preset = `"kind":"preset","name":"Review","data":{"description":"Review code","requiredTools":["Read"],"optionalTools":%s,"systemPrompt":"Do not interpolate {{text}}"%s}`
 
 func config(t *testing.T, body string) error {
 	t.Helper()
@@ -25,29 +25,26 @@ func presetWith(optionalTools, extra string) string {
 	return "{" + fmt.Sprintf(preset, optionalTools, extra) + "}"
 }
 
-func TestConfigInputTakesEitherRoute(t *testing.T) {
+func TestPresetParses(t *testing.T) {
 	var c wire.ConfigInput
 	if err := json.Unmarshal([]byte(presetWith(`["Shell"]`, "")), &c); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.Validate(); err != nil {
-		t.Fatalf("preset referencing a team model: %v", err)
+		t.Fatalf("preset: %v", err)
 	}
-	if c.Preset == nil || c.Preset.ModelConfigID == nil || *c.Preset.ModelConfigID != "m" ||
-		c.Preset.SystemPrompt != "Do not interpolate {{text}}" || len(c.Preset.OptionalTools) != 1 {
+	if c.Preset == nil || c.Preset.SystemPrompt != "Do not interpolate {{text}}" || len(c.Preset.OptionalTools) != 1 {
 		t.Fatalf("parsed preset: %+v", c.Preset)
-	}
-	if err := config(t, `{"kind":"preset","name":"Review","data":{"provider":"kimi","model":"legacy"}}`); err != nil {
-		t.Fatalf("preset with its own route: %v", err)
 	}
 }
 
-func TestConfigInputRefusesMixedOrMissingRoute(t *testing.T) {
-	if config(t, presetWith(`["Shell"]`, `,"provider":"local","model":"secret"`)) == nil {
-		t.Fatal("accepted a preset naming a team model and its own route")
-	}
-	if config(t, `{"kind":"preset","name":"Review","data":{"systemPrompt":"No model"}}`) == nil {
-		t.Fatal("accepted a preset with no route")
+// A preset names no model, as DSH's own agent presets do (ADR 0079): every
+// field that once chose one is refused, not silently kept.
+func TestPresetNamesNoModel(t *testing.T) {
+	for _, field := range []string{`"modelConfigId":"m"`, `"inheritModel":true`, `"provider":"kimi"`, `"model":"legacy"`, `"contextWindow":8192`, `"maxTokens":1024`} {
+		if config(t, presetWith(`["Shell"]`, ","+field)) == nil {
+			t.Fatalf("accepted a preset with %s", field)
+		}
 	}
 }
 
@@ -201,13 +198,21 @@ func TestReturnAddress(t *testing.T) {
 	}
 }
 
-func TestInheritedPresetHasNoTeamRoute(t *testing.T) {
-	if err := config(t, `{"kind":"preset","name":"Assistant","data":{"inheritModel":true}}`); err != nil {
-		t.Fatal(err)
-	}
-	for _, route := range []string{`,"provider":"p","model":"m"`, `,"modelConfigId":"m"`, `,"maxTokens":100`} {
-		if config(t, `{"kind":"preset","name":"Assistant","data":{"inheritModel":true`+route+`}}`) == nil {
-			t.Fatalf("inherited preset accepted route %s", route)
+// A model's id is the upstream model's own name, cut to what DSH and the
+// gateway take (ADR 0080).
+func TestModelIDOf(t *testing.T) {
+	for upstream, want := range map[string]string{
+		"deepseek-v4-pro":             "deepseek-v4-pro",
+		"moonshotai/Kimi-K3":          "Kimi-K3",
+		"accounts/fw/models/qwen3:8b": "qwen3:8b",
+		"GLM 5 (preview)":             "GLM-5-preview",
+		"-._x":                        "x",
+		"\u6a21\u578b":                "model",
+		"":                            "model",
+		strings.Repeat("a", 70):       strings.Repeat("a", 64),
+	} {
+		if got := wire.ModelIDOf(upstream); got != want {
+			t.Errorf("ModelIDOf(%q) = %q, want %q", upstream, got, want)
 		}
 	}
 }

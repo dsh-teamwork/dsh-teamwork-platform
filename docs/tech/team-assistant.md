@@ -35,11 +35,9 @@ accept 120 characters. Renaming a team does not rename its
 assistant. Sync never creates duplicates or recreates deleted presets.
 Existing teams are not automatically changed.
 
-A preset chooses exactly one model mode: `inheritModel`, a same-team
-`modelConfigId`, or an explicit provider/model. Inherited selection preserves
-an existing local/session model; new sessions created from another session
-may inherit that selection. With no available model the host reports setup
-guidance. An inherited preset is not a configured gateway route.
+A preset names no model (ADR 0079): choosing one, the assistant included,
+leaves the session's model as it is. With no model available the host reports
+setup guidance.
 
 The assistant is first in the Teamwork preset list. Its prompt is editable,
 but permissions and approvals are enforced outside the prompt. The plugin adds
@@ -104,7 +102,7 @@ HTTP proxy or receives the platform Bearer token.
 Member-owned presets and plugins enter their team's catalog after validation.
 The asset keeps its owner and logical config ID. Writes validate the base
 version and same-team references. The catalog change, immutable revision and
-package publication commit together. New publications are selected for their author in the publication transaction. Member presets use a team model or inherit the session model. Owners and team admins can archive a config, which
+package publication commit together. New publications are selected for their author in the publication transaction. Owners and team admins can archive a config, which
 removes it from the catalog and preserves selections that already refer to it. An active owner can publish again under the same name after withdrawing their own asset. Administrative archives, membership removal and account deletion block same-name reactivation, including after a member rejoins. Removing a member archives their assets and clears their personal selections.
 
 A member's choice is one `asset_selections` row in one of three modes:

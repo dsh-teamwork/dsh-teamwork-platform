@@ -30,8 +30,9 @@ creating or joining another team leaves the demo automatically.
 ## Start from a team preset
 
 Choose **New session** with a team preset, or run `/teamwork new <id>`. A preset
-brings its model, required tools and pinned plugins. If something it needs is
-missing, DSH tells you before you start.
+brings its required tools and pinned plugins; as with DSH's own presets, the
+session keeps the model you chose. If something it needs is missing, DSH tells
+you before you start.
 
 A session keeps the preset version it started with. Start a new session to use
 an update.
@@ -53,7 +54,7 @@ you confirm.
 In **Presets and plugins**, choose **Add** beside anything a member shares. It
 reaches your DSH at the next sync and follows its latest version from then on;
 when you pinned an older version, the row offers **Update**. Open an item to
-see what it needs (its model, tools and plugins, and whether you have them),
+see what it needs (its tools and plugins, and whether you have them),
 to pin one of its versions, or to remove it from your DSH. The team's
 recommendations are already there; you can remove one too, except the team
 assistant. Under **On which DSHs**, uncheck a computer to keep an item off it:
@@ -94,8 +95,8 @@ their conversion diagnostic.
 
 Every team has an assistant preset. Start a session with it and ask about the
 team's resources, your usage, budgets, or members.
-Describe a preset you want and it drafts the whole thing (persona, method,
-model and tools), shows it to you, and publishes it to the team once you agree.
+Describe a preset you want and it drafts the whole thing (persona, method
+and tools), shows it to you, and publishes it to the team once you agree.
 An admin can have it manage team configuration or turn a month's usage into an artifact. It suggests what to do next from what it finds.
 Anything it would change still asks for your approval, and an artifact it publishes
 stays yours until you share it.

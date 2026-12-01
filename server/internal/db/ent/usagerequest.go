@@ -26,8 +26,6 @@ type UsageRequest struct {
 	UserID string `json:"user_id,omitempty"`
 	// AppURL holds the value of the "app_url" field.
 	AppURL string `json:"app_url,omitempty"`
-	// SubmittedConfigID holds the value of the "submitted_config_id" field.
-	SubmittedConfigID string `json:"submitted_config_id,omitempty"`
 	// ConfigID holds the value of the "config_id" field.
 	ConfigID string `json:"config_id,omitempty"`
 	// Provider holds the value of the "provider" field.
@@ -88,7 +86,7 @@ func (*UsageRequest) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case usagerequest.FieldAdmittedUnits, usagerequest.FieldAdmittedInput, usagerequest.FieldAdmittedOutput, usagerequest.FieldPointUnits, usagerequest.FieldInputTokens, usagerequest.FieldCacheReadTokens, usagerequest.FieldCacheWriteTokens, usagerequest.FieldOutputTokens, usagerequest.FieldReasoningTokens, usagerequest.FieldQuantity:
 			values[i] = new(sql.NullInt64)
-		case usagerequest.FieldID, usagerequest.FieldTeamID, usagerequest.FieldUserID, usagerequest.FieldAppURL, usagerequest.FieldSubmittedConfigID, usagerequest.FieldConfigID, usagerequest.FieldProvider, usagerequest.FieldModel, usagerequest.FieldState, usagerequest.FieldRateID, usagerequest.FieldRouteOwner, usagerequest.FieldProviderRequestID, usagerequest.FieldErrorCode, usagerequest.FieldMeter:
+		case usagerequest.FieldID, usagerequest.FieldTeamID, usagerequest.FieldUserID, usagerequest.FieldAppURL, usagerequest.FieldConfigID, usagerequest.FieldProvider, usagerequest.FieldModel, usagerequest.FieldState, usagerequest.FieldRateID, usagerequest.FieldRouteOwner, usagerequest.FieldProviderRequestID, usagerequest.FieldErrorCode, usagerequest.FieldMeter:
 			values[i] = new(sql.NullString)
 		case usagerequest.FieldCreatedAt, usagerequest.FieldDeadlineAt, usagerequest.FieldFinishedAt:
 			values[i] = new(sql.NullTime)
@@ -136,12 +134,6 @@ func (_m *UsageRequest) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field app_url", values[i])
 			} else if value.Valid {
 				_m.AppURL = value.String
-			}
-		case usagerequest.FieldSubmittedConfigID:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field submitted_config_id", values[i])
-			} else if value.Valid {
-				_m.SubmittedConfigID = value.String
 			}
 		case usagerequest.FieldConfigID:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -342,9 +334,6 @@ func (_m *UsageRequest) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("app_url=")
 	builder.WriteString(_m.AppURL)
-	builder.WriteString(", ")
-	builder.WriteString("submitted_config_id=")
-	builder.WriteString(_m.SubmittedConfigID)
 	builder.WriteString(", ")
 	builder.WriteString("config_id=")
 	builder.WriteString(_m.ConfigID)

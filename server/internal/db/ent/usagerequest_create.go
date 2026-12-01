@@ -64,12 +64,6 @@ func (_c *UsageRequestCreate) SetNillableAppURL(v *string) *UsageRequestCreate {
 	return _c
 }
 
-// SetSubmittedConfigID sets the "submitted_config_id" field.
-func (_c *UsageRequestCreate) SetSubmittedConfigID(v string) *UsageRequestCreate {
-	_c.mutation.SetSubmittedConfigID(v)
-	return _c
-}
-
 // SetConfigID sets the "config_id" field.
 func (_c *UsageRequestCreate) SetConfigID(v string) *UsageRequestCreate {
 	_c.mutation.SetConfigID(v)
@@ -468,14 +462,6 @@ func (_c *UsageRequestCreate) check() error {
 			return &ValidationError{Name: "app_url", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.app_url": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.SubmittedConfigID(); !ok {
-		return &ValidationError{Name: "submitted_config_id", err: errors.New(`ent: missing required field "UsageRequest.submitted_config_id"`)}
-	}
-	if v, ok := _c.mutation.SubmittedConfigID(); ok {
-		if err := usagerequest.SubmittedConfigIDValidator(v); err != nil {
-			return &ValidationError{Name: "submitted_config_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.submitted_config_id": %w`, err)}
-		}
-	}
 	if _, ok := _c.mutation.ConfigID(); !ok {
 		return &ValidationError{Name: "config_id", err: errors.New(`ent: missing required field "UsageRequest.config_id"`)}
 	}
@@ -607,10 +593,6 @@ func (_c *UsageRequestCreate) createSpec() (*UsageRequest, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.AppURL(); ok {
 		_spec.SetField(usagerequest.FieldAppURL, field.TypeString, value)
 		_node.AppURL = value
-	}
-	if value, ok := _c.mutation.SubmittedConfigID(); ok {
-		_spec.SetField(usagerequest.FieldSubmittedConfigID, field.TypeString, value)
-		_node.SubmittedConfigID = value
 	}
 	if value, ok := _c.mutation.ConfigID(); ok {
 		_spec.SetField(usagerequest.FieldConfigID, field.TypeString, value)
@@ -789,18 +771,6 @@ func (u *UsageRequestUpsert) SetAppURL(v string) *UsageRequestUpsert {
 // UpdateAppURL sets the "app_url" field to the value that was provided on create.
 func (u *UsageRequestUpsert) UpdateAppURL() *UsageRequestUpsert {
 	u.SetExcluded(usagerequest.FieldAppURL)
-	return u
-}
-
-// SetSubmittedConfigID sets the "submitted_config_id" field.
-func (u *UsageRequestUpsert) SetSubmittedConfigID(v string) *UsageRequestUpsert {
-	u.Set(usagerequest.FieldSubmittedConfigID, v)
-	return u
-}
-
-// UpdateSubmittedConfigID sets the "submitted_config_id" field to the value that was provided on create.
-func (u *UsageRequestUpsert) UpdateSubmittedConfigID() *UsageRequestUpsert {
-	u.SetExcluded(usagerequest.FieldSubmittedConfigID)
 	return u
 }
 
@@ -1227,20 +1197,6 @@ func (u *UsageRequestUpsertOne) SetAppURL(v string) *UsageRequestUpsertOne {
 func (u *UsageRequestUpsertOne) UpdateAppURL() *UsageRequestUpsertOne {
 	return u.Update(func(s *UsageRequestUpsert) {
 		s.UpdateAppURL()
-	})
-}
-
-// SetSubmittedConfigID sets the "submitted_config_id" field.
-func (u *UsageRequestUpsertOne) SetSubmittedConfigID(v string) *UsageRequestUpsertOne {
-	return u.Update(func(s *UsageRequestUpsert) {
-		s.SetSubmittedConfigID(v)
-	})
-}
-
-// UpdateSubmittedConfigID sets the "submitted_config_id" field to the value that was provided on create.
-func (u *UsageRequestUpsertOne) UpdateSubmittedConfigID() *UsageRequestUpsertOne {
-	return u.Update(func(s *UsageRequestUpsert) {
-		s.UpdateSubmittedConfigID()
 	})
 }
 
@@ -1887,20 +1843,6 @@ func (u *UsageRequestUpsertBulk) SetAppURL(v string) *UsageRequestUpsertBulk {
 func (u *UsageRequestUpsertBulk) UpdateAppURL() *UsageRequestUpsertBulk {
 	return u.Update(func(s *UsageRequestUpsert) {
 		s.UpdateAppURL()
-	})
-}
-
-// SetSubmittedConfigID sets the "submitted_config_id" field.
-func (u *UsageRequestUpsertBulk) SetSubmittedConfigID(v string) *UsageRequestUpsertBulk {
-	return u.Update(func(s *UsageRequestUpsert) {
-		s.SetSubmittedConfigID(v)
-	})
-}
-
-// UpdateSubmittedConfigID sets the "submitted_config_id" field to the value that was provided on create.
-func (u *UsageRequestUpsertBulk) UpdateSubmittedConfigID() *UsageRequestUpsertBulk {
-	return u.Update(func(s *UsageRequestUpsert) {
-		s.UpdateSubmittedConfigID()
 	})
 }
 

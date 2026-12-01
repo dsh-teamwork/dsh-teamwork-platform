@@ -17,6 +17,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
+	teams "github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/modelmeta"
 )
@@ -114,8 +115,12 @@ func (s *Service) RegisterFunding(owner string, p edition.ModelFunding) (edition
 				if exists, err := tx.db.Team.Query().Where(team.ID(teamID)).Exist(ctx); err != nil || !exists {
 					return cmp.Or(err, edition.ErrTeamGone)
 				}
+				id, err := teams.FreeModelID(ctx, tx.db, teamID, m.Reference)
+				if err != nil {
+					return err
+				}
 				return tx.db.TeamConfig.Create().SetID(m.ConfigID).SetTeamID(teamID).SetKind(teamconfig.KindModel).
-					SetName(m.Name).SetData(data).SetRouteOwner(owner).SetRouteReference(m.Reference).Exec(ctx)
+					SetName(m.Name).SetModelID(id).SetData(data).SetRouteOwner(owner).SetRouteReference(m.Reference).Exec(ctx)
 			}
 			if err != nil {
 				return err

@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,7 +14,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
@@ -64,8 +64,39 @@ func stubTeam(t *testing.T, b *browser, u *upstream, key string) (teamID, modelI
 	return teamID, modelID
 }
 
-func call(p *plugin, model string, stream bool) response {
-	return p.post("/api/llm/chat/completions", map[string]any{"model": model, "stream": stream, "messages": []any{map[string]string{"role": "user", "content": "hi"}}})
+func call(p *plugin, configID string, stream bool) response {
+	return chat(p, configID, map[string]any{"stream": stream, "messages": []any{map[string]string{"role": "user", "content": "hi"}}})
+}
+
+// route is where the plugin sends a configuration and what it names as the
+// model (ADR 0080): its team's gateway path and its model id, read from the
+// caller's own snapshot. A configuration the caller does not see goes to a
+// team it is not in, under its configuration id.
+func route(p *plugin, configID string) (path, model string) {
+	var snap struct {
+		Teams []struct {
+			TeamID  string `json:"teamId"`
+			Configs []struct {
+				ID, ModelID string
+			} `json:"configs"`
+		} `json:"teams"`
+	}
+	_ = json.Unmarshal(p.get("/api/configs").body, &snap)
+	for _, team := range snap.Teams {
+		for _, c := range team.Configs {
+			if c.ID == configID {
+				return "/api/llm/teams/" + team.TeamID + "/chat/completions", cmp.Or(c.ModelID, configID)
+			}
+		}
+	}
+	return "/api/llm/teams/not-a-member/chat/completions", configID
+}
+
+// chat posts body to the gateway for a configuration, as the plugin does.
+func chat(p *plugin, configID string, body map[string]any) response {
+	path, model := route(p, configID)
+	body["model"] = model
+	return p.post(path, body)
 }
 
 // A caller may ask only for an effort the model's configuration publishes.
@@ -81,7 +112,7 @@ func TestGatewayForwardsOnlyThePublishedEfforts(t *testing.T) {
 		price(t, admin, teamID, thinking)
 		p := e.pluginFor(admin)
 		ask := func(model string, effort any) response {
-			return p.post("/api/llm/chat/completions", map[string]any{"model": model, "reasoning_effort": effort,
+			return chat(p, model, map[string]any{"reasoning_effort": effort,
 				"messages": []any{map[string]string{"role": "user", "content": "hi"}}})
 		}
 
@@ -117,11 +148,11 @@ func TestGatewayOutputCapabilityIsNotARequestDefault(t *testing.T) {
 		price(t, admin, teamID, modelID)
 		p := e.pluginFor(admin)
 		ask := func(maxTokens any) response {
-			body := map[string]any{"model": modelID, "messages": []any{map[string]string{"role": "user", "content": "hi"}}}
+			body := map[string]any{"messages": []any{map[string]string{"role": "user", "content": "hi"}}}
 			if maxTokens != nil {
 				body["max_tokens"] = maxTokens
 			}
-			return p.post("/api/llm/chat/completions", body)
+			return chat(p, modelID, body)
 		}
 
 		must(t, ask(nil), 200)
@@ -186,34 +217,64 @@ func TestGatewayUpstreamFailures(t *testing.T) {
 	})
 }
 
-// A preset follows its modelConfigId to a model of its own team, and never
-// to another team's.
-func TestGatewayPresetResolvesWithinItsTeam(t *testing.T) {
+// Only a model is a route: a preset's id is refused like a missing one, and
+// nothing is called (ADR 0079).
+func TestGatewayRefusesAPresetID(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{allowPrivate: true})
 		u := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { answerJSON(w, `{"choices":[]}`) })
 		admin := e.admin("a@x.io")
-		teamA, modelA := stubTeam(t, admin, u, "sk-a")
-		presetA := must(t, admin.post("/api/teams/"+teamA+"/configs", map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"modelConfigId": modelA}}), 201)["id"].(string)
-
-		must(t, call(e.pluginFor(admin), presetA, false), 200)
-		if u.hits() != 1 || !strings.Contains(string(u.bodies[0]), `"model":"stub-model"`) {
-			t.Fatalf("upstream got %q", u.bodies)
+		teamA, _ := stubTeam(t, admin, u, "sk-a")
+		preset := must(t, admin.post("/api/teams/"+teamA+"/configs", map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{}}), 201)["id"].(string)
+		refused(t, "a preset's id as the model", call(e.pluginFor(admin), preset, false), 403, "model_forbidden")
+		if u.hits() != 0 {
+			t.Fatal("upstream was called for a preset's id")
 		}
+	})
+}
 
+// A model's id is the upstream model's own name, -2 after one the team already
+// has, and an admin's rename unless another model holds it; the gateway finds
+// a model by that id in the team the path names, and in no other (ADR 0080).
+func TestGatewayFindsAModelByItsIDInThePathsTeam(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{allowPrivate: true})
+		u := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { answerJSON(w, `{"choices":[]}`) })
+		admin := e.admin("a@x.io")
+		teamA, first := stubTeam(t, admin, u, "sk-a")
+		configs := "/api/teams/" + teamA + "/configs"
+		second := must(t, admin.post(configs, map[string]any{"kind": "model", "name": "Again", "data": map[string]any{"provider": "stub", "model": "vendor/stub-model"}}), 201)
+		named := must(t, admin.post(configs, map[string]any{"kind": "model", "name": "Named", "modelId": "my.model:v1", "data": map[string]any{"provider": "stub", "model": "x"}}), 201)
+		ids := map[string]string{}
+		for _, c := range jsonArray(t, admin.get(configs)) {
+			row := c.(map[string]any)
+			if row["kind"] == "model" {
+				ids[row["id"].(string)] = row["modelId"].(string)
+			}
+		}
+		if ids[first] != "stub-model" || ids[second["id"].(string)] != "stub-model-2" || ids[named["id"].(string)] != "my.model:v1" {
+			t.Fatalf("model ids: %v", ids)
+		}
+		refused(t, "a model id another model holds", admin.send("PATCH", configs+"/"+named["id"].(string), map[string]any{
+			"kind": "model", "name": "Named", "modelId": "stub-model", "version": 1, "data": map[string]any{"provider": "stub", "model": "x"}}), 409, "model_id_taken")
+		refused(t, "a model id of another shape", admin.post(configs, map[string]any{"kind": "model", "name": "Bad", "modelId": "a b", "data": map[string]any{"provider": "stub", "model": "x"}}), 400, "invalid_request")
+
+		p := e.pluginFor(admin)
+		path := "/api/llm/teams/" + teamA + "/chat/completions"
+		body := func(model string) map[string]any {
+			return map[string]any{"model": model, "messages": []any{map[string]string{"role": "user", "content": "hi"}}}
+		}
+		must(t, p.post(path, body("stub-model")), 200)
+		refused(t, "a configuration id as the model", p.post(path, body(first)), 403, "model_forbidden")
+
+		// Another team with a model of the same id: each path reaches its own.
 		other, _ := e.person("b@x.io")
-		teamB, modelB := stubTeam(t, other, u, "sk-b")
-		refused(t, "a preset naming another team's model", other.post("/api/teams/"+teamB+"/configs", map[string]any{"kind": "preset", "name": "Borrow", "data": map[string]any{"modelConfigId": modelA}}), 400, "model_not_found")
-
-		// A preset row that names another team's model all the same (written
-		// past the API) resolves to nothing, and nothing is called.
-		presetB := must(t, other.post("/api/teams/"+teamB+"/configs", map[string]any{"kind": "preset", "name": "Own", "data": map[string]any{"modelConfigId": modelB}}), 201)["id"].(string)
-		data, _ := json.Marshal(map[string]any{"modelConfigId": modelA})
-		d.Client.TeamConfig.Update().Where(teamconfig.ID(presetB)).SetData(data).ExecX(context.Background())
+		teamB, _ := stubTeam(t, other, u, "sk-b")
 		before := u.hits()
-		refused(t, "a preset resolving into another team", call(e.pluginFor(other), presetB, false), 403, "model_forbidden")
-		if u.hits() != before {
-			t.Fatal("upstream was called for a preset resolving into another team")
+		refused(t, "a team the caller is not in", p.post("/api/llm/teams/"+teamB+"/chat/completions", body("stub-model")), 403, "model_forbidden")
+		must(t, e.pluginFor(other).post("/api/llm/teams/"+teamB+"/chat/completions", body("stub-model")), 200)
+		if u.hits() != before+1 || u.auths[len(u.auths)-1] != "Bearer sk-b" {
+			t.Fatalf("calls: %d, keys %v", u.hits()-before, u.auths)
 		}
 	})
 }

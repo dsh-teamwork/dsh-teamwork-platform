@@ -1,6 +1,7 @@
-// Package gateway is the model gateway (POST /api/llm/chat/completions,
-// OpenAI Chat Completions): a member's DSH names a team configuration id as
-// the model, and the server calls that team's provider with a key only it
+// Package gateway is the model gateway (POST
+// /api/llm/teams/{teamId}/chat/completions, OpenAI Chat Completions): a
+// member's DSH names a team in the path and one of its models by its model id
+// (ADR 0080), and the server calls that team's provider with a key only it
 // holds. Nothing a caller sends can name a URL, a header or a credential.
 package gateway
 
@@ -53,65 +54,27 @@ type Caller struct {
 
 func forbidden() error { return wire.E(http.StatusForbidden, wire.ModelForbidden) }
 
-// resolve is the team a configuration id belongs to and what it calls. The
-// caller must be a member of that team; a config that
-// does not exist and one in another team get the same answer (ADR 0013). A
-// preset follows its modelConfigId to a model of the same team.
-func (g *Gateway) resolve(ctx context.Context, who Caller, configID string) (target, error) {
-	c, err := g.Team.DB.TeamConfig.Query().
-		Where(teamconfig.ID(configID), teamconfig.KindIn(teamconfig.KindModel, teamconfig.KindPreset)).Only(ctx)
-	if ent.IsNotFound(err) {
+// resolve is the model a team's model id names and what it calls (ADR 0080).
+// The caller must be a member of that team, checked first: a team the caller
+// is not in, a model id it does not have, and a preset's or plugin's id all
+// get the same answer (ADR 0013, ADR 0079).
+func (g *Gateway) resolve(ctx context.Context, who Caller, teamID, modelID string) (target, error) {
+	if who.Team != "" && teamID != who.Team {
 		return target{}, forbidden()
 	}
-	if err != nil {
-		return target{}, err
-	}
-	if who.Team != "" && c.TeamID != who.Team {
-		return target{}, forbidden()
-	}
-	in, err := g.Team.DB.Membership.Query().Where(membership.UserID(who.UserID), membership.TeamID(c.TeamID)).Exist(ctx)
+	in, err := g.Team.DB.Membership.Query().Where(membership.UserID(who.UserID), membership.TeamID(teamID)).Exist(ctx)
 	if err != nil {
 		return target{}, err
 	}
 	if !in {
 		return target{}, forbidden()
 	}
-	if c.AssetOwnerID != "" {
-		c, err = g.Team.EffectiveAsset(ctx, who.UserID, c)
-		if err != nil {
-			return target{}, err
-		}
-		if c == nil {
-			return target{}, forbidden()
-		}
+	c, err := g.Team.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ModelID(modelID), teamconfig.KindEQ(teamconfig.KindModel)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return target{}, forbidden()
 	}
-	data := c.Data
-	effectiveID := c.ID
-	owner, reference := c.RouteOwner, c.RouteReference
-	var ref struct {
-		ModelConfigID *string `json:"modelConfigId"`
-	}
-	if c.Kind == teamconfig.KindPreset {
-		decodeErr := json.Unmarshal(data, &ref)
-		if c.AssetOwnerID != "" && (decodeErr != nil || ref.ModelConfigID == nil) {
-			return target{}, forbidden()
-		}
-		if decodeErr != nil {
-			ref.ModelConfigID = nil
-		}
-	}
-	if c.Kind == teamconfig.KindPreset && ref.ModelConfigID != nil {
-		m, err := g.Team.DB.TeamConfig.Query().
-			Where(teamconfig.ID(*ref.ModelConfigID), teamconfig.TeamID(c.TeamID), teamconfig.KindEQ(teamconfig.KindModel)).Only(ctx)
-		if ent.IsNotFound(err) {
-			return target{}, forbidden()
-		}
-		if err != nil {
-			return target{}, err
-		}
-		data = m.Data
-		effectiveID = m.ID
-		owner, reference = m.RouteOwner, m.RouteReference
+	if err != nil {
+		return target{}, err
 	}
 	var route struct {
 		Provider         string   `json:"provider"`
@@ -119,10 +82,10 @@ func (g *Gateway) resolve(ctx context.Context, who Caller, configID string) (tar
 		MaxTokens        *int64   `json:"maxTokens"`
 		ReasoningEfforts []string `json:"reasoningEfforts"`
 	}
-	if err := json.Unmarshal(data, &route); err != nil || route.Provider == "" || route.Model == "" {
+	if err := json.Unmarshal(c.Data, &route); err != nil || route.Provider == "" || route.Model == "" {
 		return target{}, forbidden()
 	}
-	t := target{teamID: c.TeamID, configID: effectiveID, provider: route.Provider, model: route.Model, owner: owner, reference: reference, efforts: route.ReasoningEfforts}
+	t := target{teamID: c.TeamID, configID: c.ID, provider: route.Provider, model: route.Model, owner: c.RouteOwner, reference: c.RouteReference, efforts: route.ReasoningEfforts}
 	if route.MaxTokens != nil {
 		t.maxTokens = *route.MaxTokens
 	}
@@ -140,7 +103,7 @@ func parse(body []byte) (map[string]json.RawMessage, string, bool, error) {
 	}
 	var model string
 	if json.Unmarshal(fields["model"], &model) != nil || model == "" {
-		is.Add("A configuration id", "model")
+		is.Add("A model id of the team", "model")
 	}
 	var messages []json.RawMessage
 	if json.Unmarshal(fields["messages"], &messages) != nil || len(messages) == 0 {
@@ -155,13 +118,13 @@ func parse(body []byte) (map[string]json.RawMessage, string, bool, error) {
 
 // Completions answers one call for who: the provider's body, streamed
 // through, with none of its headers.
-func (g *Gateway) Completions(w http.ResponseWriter, r *http.Request, who Caller, body []byte) error {
+func (g *Gateway) Completions(w http.ResponseWriter, r *http.Request, who Caller, teamID string, body []byte) error {
 	ctx := r.Context()
 	fields, model, stream, err := parse(body)
 	if err != nil {
 		return err
 	}
-	t, err := g.resolve(ctx, who, model)
+	t, err := g.resolve(ctx, who, teamID, model)
 	if err != nil {
 		return err
 	}
@@ -228,7 +191,7 @@ func (g *Gateway) Completions(w http.ResponseWriter, r *http.Request, who Caller
 	payload["model"], _ = json.Marshal(t.model)
 	// Record before dispatch. A caller cannot supply attribution or price facts.
 	tracked, err := meter.Begin(ctx, usage.Call{TeamID: t.teamID, UserID: who.UserID,
-		SubmittedConfigID: model, ConfigID: t.configID, Provider: t.provider, Model: t.model, Stream: stream,
+		ConfigID: t.configID, Provider: t.provider, Model: t.model, Stream: stream,
 		Owner: t.owner, Reference: t.reference, Quote: quote,
 		Bounds: func() (usage.Tokens, error) {
 			if quote != nil {

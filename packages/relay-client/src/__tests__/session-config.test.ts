@@ -64,15 +64,11 @@ it('starts a new session in the team’s default workspace, else in the folder o
   expect(defaultDirectory([], {}, 't')).toBeUndefined();
 });
 
-it("shows under a model's name the model it calls, never a team configuration's id", () => {
-  // A team model's id is its configuration's (dsh-teamwork's teamProvider); the plugin describes it by its model.
-  const team = { provider: 'teamwork-platform-t1', id: '47YLA3GOROXBO7H6VJ6FQTSAQR', name: 'DeepSeek V4 Pro' };
-  expect(modelDetail({ ...team, description: 'deepseek-v4-pro' })).toBe('deepseek-v4-pro');
-  expect(modelDetail({ ...team, description: 'DeepSeek V4 Pro' })).toBeUndefined();
-  // An older plugin gives no description: still never the configuration's id.
-  expect(modelDetail(team)).toBeUndefined();
-  expect(modelDetail({ provider: 'openai', id: 'gpt-5.5', name: 'GPT-5.5' })).toBe('gpt-5.5');
-  expect(modelDetail({ provider: 'deepseek', id: 'deepseek-v4-pro', name: 'deepseek-v4-pro' })).toBeUndefined();
+it("shows under a model's name its id, a team model's readable one included", () => {
+  // A team model's id is its readable model id (platform ADR 0080), what usage tools show too.
+  expect(modelDetail({ id: 'deepseek-v4-pro-2', name: 'DeepSeek V4 Pro' })).toBe('deepseek-v4-pro-2');
+  expect(modelDetail({ id: 'gpt-5.5', name: 'GPT-5.5' })).toBe('gpt-5.5');
+  expect(modelDetail({ id: 'deepseek-v4-pro', name: 'deepseek-v4-pro' })).toBeUndefined();
 });
 
 it('shows native preset names for shipped ids and leaves custom names verbatim', () => {

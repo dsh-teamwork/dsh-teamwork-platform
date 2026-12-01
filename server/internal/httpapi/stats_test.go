@@ -31,7 +31,7 @@ func TestUsageStatsAreScopedAndDrawnInTheCallersZone(t *testing.T) {
 		must(t, call(e.pluginFor(admin), modelID, false), 200)
 		must(t, call(e.pluginFor(member), modelID, false), 200)
 		must(t, call(e.pluginFor(member), modelID, false), 200)
-		d.Client.UsageRequest.Create().SetTeamID(teamID).SetUserID(memberID).SetSubmittedConfigID("").SetConfigID("").
+		d.Client.UsageRequest.Create().SetTeamID(teamID).SetUserID(memberID).SetConfigID("").
 			SetProvider("").SetModel("").SetStream(false).SetMeter("sandbox").SetState(usagerequest.StateSettled).SetPointUnits(5_000_000_000).ExecX(ctx)
 
 		const zone = "Asia/Shanghai"

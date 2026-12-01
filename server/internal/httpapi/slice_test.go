@@ -34,7 +34,7 @@ func TestPluginSlice(t *testing.T) {
 			t.Fatalf("snapshot: %s", snap.body)
 		}
 
-		plain := p.post("/api/llm/chat/completions", map[string]any{"model": modelID, "messages": []any{map[string]string{"role": "user", "content": "hi"}}, "user": "drop", "base_url": "http://evil"})
+		plain := chat(p, modelID, map[string]any{"messages": []any{map[string]string{"role": "user", "content": "hi"}}, "user": "drop", "base_url": "http://evil"})
 		answers = append(answers, plain.body)
 		must(t, plain, 200)
 		if bytes.Contains(s.last, []byte(`"max_tokens"`)) || bytes.Contains(s.last, []byte("drop")) || bytes.Contains(s.last, []byte("evil")) || !bytes.Contains(s.last, []byte(`"model":"stub-model"`)) {
@@ -42,7 +42,8 @@ func TestPluginSlice(t *testing.T) {
 		}
 
 		res, err := http.DefaultClient.Do(func() *http.Request {
-			r, _ := http.NewRequest("POST", e.url+"/api/llm/chat/completions", strings.NewReader(fmt.Sprintf(`{"model":%q,"messages":[{}],"stream":true}`, modelID)))
+			path, model := route(p, modelID)
+			r, _ := http.NewRequest("POST", e.url+path, strings.NewReader(fmt.Sprintf(`{"model":%q,"messages":[{}],"stream":true}`, model)))
 			r.Header.Set("Authorization", "Bearer "+p.token)
 			return r
 		}())
@@ -228,18 +229,18 @@ func TestTeamBoundaries(t *testing.T) {
 		if r := admin.post("/api/teams/"+teamB+"/providers", map[string]string{"name": "x", "baseUrl": s.URL, "apiKey": "k"}); r.status != 404 || r.code() != "team_not_found" {
 			t.Fatalf("another team's providers: %d %s", r.status, r.body)
 		}
-		if r := p.post("/api/llm/chat/completions", map[string]any{"model": modelB, "messages": []any{map[string]string{}}}); r.status != 403 || r.code() != "model_forbidden" {
+		if r := chat(p, modelB, map[string]any{"messages": []any{map[string]string{}}}); r.status != 403 || r.code() != "model_forbidden" {
 			t.Fatalf("another team's model: %d %s", r.status, r.body)
 		}
 		// B joins A as a member, then is removed.
 		d.Client.Membership.Create().SetUserID(other.ID).SetTeamID(teamA).SetRole(membership.RoleMember).ExecX(ctx)
 		pb := e.pluginFor(b)
-		must(t, pb.post("/api/llm/chat/completions", map[string]any{"model": modelA, "messages": []any{map[string]string{}}}), 200)
+		must(t, chat(pb, modelA, map[string]any{"messages": []any{map[string]string{}}}), 200)
 		if r := b.post("/api/teams/"+teamA+"/configs", map[string]any{"kind": "model", "name": "X", "data": map[string]any{"provider": "stub", "model": "m"}}); r.status != 403 || r.code() != "admin_required" {
 			t.Fatalf("a member published: %d %s", r.status, r.body)
 		}
 		d.Client.Membership.Delete().Where(membership.UserID(other.ID), membership.TeamID(teamA)).ExecX(ctx)
-		if r := pb.post("/api/llm/chat/completions", map[string]any{"model": modelA, "messages": []any{map[string]string{}}}); r.status != 403 {
+		if r := chat(pb, modelA, map[string]any{"messages": []any{map[string]string{}}}); r.status != 403 {
 			t.Fatalf("a removed member called a model: %d", r.status)
 		}
 		snap := must(t, pb.get("/api/configs"), 200)["teams"].([]any)
@@ -282,7 +283,7 @@ func TestProviderAddressRule(t *testing.T) {
 		price(t, ra, tid, mid)
 		calls.Store(0)
 		connsBefore := s.conns.Load()
-		r := rebinding.pluginFor(ra).post("/api/llm/chat/completions", map[string]any{"model": mid, "messages": []any{map[string]string{}}})
+		r := chat(rebinding.pluginFor(ra), mid, map[string]any{"messages": []any{map[string]string{}}})
 		// The dialer refused the loopback answer: not even a TCP connection reached the stub.
 		if r.status != 502 || r.code() != "upstream_unavailable" || s.conns.Load() != connsBefore || calls.Load() < 2 {
 			t.Fatalf("rebinding: %d %s, %d connections reached the stub, %d lookups", r.status, r.body, s.conns.Load()-connsBefore, calls.Load())

@@ -1028,6 +1028,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin"}},
 		{Name: "name", Type: field.TypeString, Size: 480},
+		{Name: "model_id", Type: field.TypeString, Nullable: true, Size: 256},
 		{Name: "builtin", Type: field.TypeString, Nullable: true, Size: 40},
 		{Name: "data", Type: field.TypeJSON},
 		{Name: "route_owner", Type: field.TypeString, Size: 40, Default: ""},
@@ -1046,7 +1047,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "team_configs_teams_configs",
-				Columns:    []*schema.Column{TeamConfigsColumns[13]},
+				Columns:    []*schema.Column{TeamConfigsColumns[14]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1055,12 +1056,17 @@ var (
 			{
 				Name:    "teamconfig_team_id_kind_asset_owner_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[13], TeamConfigsColumns[3], TeamConfigsColumns[10], TeamConfigsColumns[4]},
+				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[3], TeamConfigsColumns[11], TeamConfigsColumns[4]},
 			},
 			{
 				Name:    "teamconfig_team_id_builtin",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[13], TeamConfigsColumns[5]},
+				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[6]},
+			},
+			{
+				Name:    "teamconfig_team_id_model_id",
+				Unique:  true,
+				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[5]},
 			},
 		},
 	}
@@ -1102,7 +1108,6 @@ var (
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
 		{Name: "app_url", Type: field.TypeString, Size: 500, Default: ""},
-		{Name: "submitted_config_id", Type: field.TypeString, Size: 32},
 		{Name: "config_id", Type: field.TypeString, Size: 32},
 		{Name: "provider", Type: field.TypeString, Size: 400},
 		{Name: "model", Type: field.TypeString, Size: 400},
@@ -1146,12 +1151,12 @@ var (
 			{
 				Name:    "usagerequest_team_id_config_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{UsageRequestsColumns[2], UsageRequestsColumns[6], UsageRequestsColumns[1]},
+				Columns: []*schema.Column{UsageRequestsColumns[2], UsageRequestsColumns[5], UsageRequestsColumns[1]},
 			},
 			{
 				Name:    "usagerequest_state_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{UsageRequestsColumns[10], UsageRequestsColumns[1]},
+				Columns: []*schema.Column{UsageRequestsColumns[9], UsageRequestsColumns[1]},
 			},
 		},
 	}

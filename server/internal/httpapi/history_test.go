@@ -18,7 +18,7 @@ func TestHistoryRestorePublishesNewVersionAndRetainsDeletedIdentity(t *testing.T
 		admin := e.admin("admin@x.io")
 		teamID := newTeam(t, admin, "Restore")
 		base := "/api/teams/" + teamID
-		config := map[string]any{"kind": "preset", "name": "Original", "data": map[string]any{"inheritModel": true, "systemPrompt": "Original prompt"}}
+		config := map[string]any{"kind": "preset", "name": "Original", "data": map[string]any{"systemPrompt": "Original prompt"}}
 		c := must(t, admin.post(base+"/configs", config), 201)
 		id := c["id"].(string)
 		history := jsonArray(t, admin.get(base+"/history?configId="+id))
@@ -120,7 +120,7 @@ func TestApprovedPluginPinSurvivesCatalogUpdate(t *testing.T) {
 		base := "/api/teams/" + teamID
 		plugin := must(t, admin.post(base+"/configs", map[string]any{"kind": "plugin", "name": "Tool", "data": map[string]any{"package": "test-tool", "version": "1.0.0"}}), 201)
 		id := plugin["id"].(string)
-		must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Pinned", "data": map[string]any{"inheritModel": true, "pluginDependencies": []any{map[string]any{"pluginConfigId": id, "version": "1.0.0"}}}}), 201)
+		must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Pinned", "data": map[string]any{"pluginDependencies": []any{map[string]any{"pluginConfigId": id, "version": "1.0.0"}}}}), 201)
 		must(t, admin.send("PATCH", base+"/configs/"+id, map[string]any{"kind": "plugin", "name": "Tool", "version": 1, "data": map[string]any{"package": "test-tool", "version": "2.0.0"}}), 200)
 		snap := must(t, e.pluginFor(admin).get("/api/configs"), 200)
 		teams := snap["teams"].([]any)

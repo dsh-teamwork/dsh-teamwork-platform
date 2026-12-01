@@ -151,8 +151,7 @@ func (s *Service) admit(ctx context.Context, call Call) (*ent.UsageRequest, erro
 	}
 	now := s.now()
 	create := db.UsageRequest.Create().SetCreatedAt(now).SetDeadlineAt(now.Add(MaxCallDuration)).SetAppURL(s.AppURL).SetTeamID(call.TeamID).SetUserID(call.UserID).
-		SetSubmittedConfigID(call.SubmittedConfigID).SetConfigID(call.ConfigID).
-		SetProvider(call.Provider).SetModel(call.Model).SetStream(call.Stream).SetRouteOwner(call.Owner)
+		SetConfigID(call.ConfigID).SetProvider(call.Provider).SetModel(call.Model).SetStream(call.Stream).SetRouteOwner(call.Owner)
 	if priced {
 		data, _ := json.Marshal(rates)
 		create.SetRateID(rateID).SetRates(data)

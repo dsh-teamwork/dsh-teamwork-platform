@@ -80,6 +80,26 @@ func (_u *TeamConfigUpdate) SetNillableName(v *string) *TeamConfigUpdate {
 	return _u
 }
 
+// SetModelID sets the "model_id" field.
+func (_u *TeamConfigUpdate) SetModelID(v string) *TeamConfigUpdate {
+	_u.mutation.SetModelID(v)
+	return _u
+}
+
+// SetNillableModelID sets the "model_id" field if the given value is not nil.
+func (_u *TeamConfigUpdate) SetNillableModelID(v *string) *TeamConfigUpdate {
+	if v != nil {
+		_u.SetModelID(*v)
+	}
+	return _u
+}
+
+// ClearModelID clears the value of the "model_id" field.
+func (_u *TeamConfigUpdate) ClearModelID() *TeamConfigUpdate {
+	_u.mutation.ClearModelID()
+	return _u
+}
+
 // SetData sets the "data" field.
 func (_u *TeamConfigUpdate) SetData(v json.RawMessage) *TeamConfigUpdate {
 	_u.mutation.SetData(v)
@@ -210,6 +230,11 @@ func (_u *TeamConfigUpdate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "TeamConfig.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ModelID(); ok {
+		if err := teamconfig.ModelIDValidator(v); err != nil {
+			return &ValidationError{Name: "model_id", err: fmt.Errorf(`ent: validator failed for field "TeamConfig.model_id": %w`, err)}
+		}
+	}
 	if _u.mutation.TeamCleared() && len(_u.mutation.TeamIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "TeamConfig.team"`)
 	}
@@ -242,6 +267,12 @@ func (_u *TeamConfigUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(teamconfig.FieldName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ModelID(); ok {
+		_spec.SetField(teamconfig.FieldModelID, field.TypeString, value)
+	}
+	if _u.mutation.ModelIDCleared() {
+		_spec.ClearField(teamconfig.FieldModelID, field.TypeString)
 	}
 	if _u.mutation.BuiltinCleared() {
 		_spec.ClearField(teamconfig.FieldBuiltin, field.TypeString)
@@ -362,6 +393,26 @@ func (_u *TeamConfigUpdateOne) SetNillableName(v *string) *TeamConfigUpdateOne {
 	if v != nil {
 		_u.SetName(*v)
 	}
+	return _u
+}
+
+// SetModelID sets the "model_id" field.
+func (_u *TeamConfigUpdateOne) SetModelID(v string) *TeamConfigUpdateOne {
+	_u.mutation.SetModelID(v)
+	return _u
+}
+
+// SetNillableModelID sets the "model_id" field if the given value is not nil.
+func (_u *TeamConfigUpdateOne) SetNillableModelID(v *string) *TeamConfigUpdateOne {
+	if v != nil {
+		_u.SetModelID(*v)
+	}
+	return _u
+}
+
+// ClearModelID clears the value of the "model_id" field.
+func (_u *TeamConfigUpdateOne) ClearModelID() *TeamConfigUpdateOne {
+	_u.mutation.ClearModelID()
 	return _u
 }
 
@@ -508,6 +559,11 @@ func (_u *TeamConfigUpdateOne) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "TeamConfig.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ModelID(); ok {
+		if err := teamconfig.ModelIDValidator(v); err != nil {
+			return &ValidationError{Name: "model_id", err: fmt.Errorf(`ent: validator failed for field "TeamConfig.model_id": %w`, err)}
+		}
+	}
 	if _u.mutation.TeamCleared() && len(_u.mutation.TeamIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "TeamConfig.team"`)
 	}
@@ -557,6 +613,12 @@ func (_u *TeamConfigUpdateOne) sqlSave(ctx context.Context) (_node *TeamConfig, 
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(teamconfig.FieldName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ModelID(); ok {
+		_spec.SetField(teamconfig.FieldModelID, field.TypeString, value)
+	}
+	if _u.mutation.ModelIDCleared() {
+		_spec.ClearField(teamconfig.FieldModelID, field.TypeString)
 	}
 	if _u.mutation.BuiltinCleared() {
 		_spec.ClearField(teamconfig.FieldBuiltin, field.TypeString)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -14,8 +15,8 @@ import (
 )
 
 // An admin removes an owned model as any other, and its edition hears
-// ModelRemoved with the configuration, in the same transaction; a preset that
-// calls it still keeps it, and a member cannot remove it.
+// ModelRemoved with the configuration, in the same transaction; a member
+// cannot remove it.
 func TestAnAdminRemovesAnOwnedModelAndItsOwnerHears(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		ctx := context.Background()
@@ -34,15 +35,9 @@ func TestAnAdminRemovesAnOwnedModelAndItsOwnerHears(t *testing.T) {
 				SetData([]byte(`{"provider":"hosted","model":"astra","contextWindow":1000,"maxTokens":100}`)).
 				SetRouteOwner("billing").SetRouteReference("astra").ExecX(ctx)
 		}
-		owned("used")
 		owned("free")
-		d.Client.TeamConfig.Create().SetTeamID(team.ID).SetKind(teamconfig.KindPreset).SetName("Preset").
-			SetData([]byte(`{"modelConfigId":"used"}`)).ExecX(ctx)
 		if err := s.DeleteConfig(ctx, member.ID, team.ID, "free"); code(err) != wire.AdminRequired {
 			t.Fatalf("a member removed an owned model: %v", err)
-		}
-		if err := s.DeleteConfig(ctx, admin.ID, team.ID, "used"); code(err) != "model_in_use" {
-			t.Fatalf("removed an owned model a preset calls: %v", err)
 		}
 		if err := s.DeleteConfig(ctx, admin.ID, team.ID, "free"); err != nil {
 			t.Fatal(err)
@@ -63,4 +58,39 @@ func code(err error) string {
 		return e.Code
 	}
 	return ""
+}
+
+// Models from before model_id get one at the next start, oldest first and
+// each in its own team; a model that has one keeps it (ADR 0080).
+func TestAssignModelIDsFillsOnlyModelsWithout(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		ctx := context.Background()
+		s := &Service{DB: d.Client}
+		a := d.Client.Team.Create().SetName("A").SaveX(ctx)
+		b := d.Client.Team.Create().SetName("B").SaveX(ctx)
+		at := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+		model := func(id, teamID, upstream string, minute int) *ent.TeamConfigCreate {
+			return d.Client.TeamConfig.Create().SetID(id).SetTeamID(teamID).SetKind(teamconfig.KindModel).SetName(id).
+				SetCreatedAt(at.Add(time.Duration(minute) * time.Minute)).SetData([]byte(`{"provider":"p","model":"` + upstream + `"}`))
+		}
+		model("kept", a.ID, "vendor/deepseek-v4-pro", 0).SetModelID("deepseek-v4-pro").ExecX(ctx)
+		model("newer", a.ID, "deepseek-v4-pro", 2).ExecX(ctx)
+		model("older", a.ID, "deepseek-v4-pro", 1).ExecX(ctx)
+		model("elsewhere", b.ID, "deepseek-v4-pro", 3).ExecX(ctx)
+		d.Client.TeamConfig.Create().SetTeamID(a.ID).SetKind(teamconfig.KindPreset).SetName("Preset").SetData([]byte(`{}`)).ExecX(ctx)
+
+		n, err := s.AssignModelIDs(ctx)
+		if err != nil || n != 3 {
+			t.Fatalf("assigned %d: %v", n, err)
+		}
+		want := map[string]string{"kept": "deepseek-v4-pro", "older": "deepseek-v4-pro-2", "newer": "deepseek-v4-pro-3", "elsewhere": "deepseek-v4-pro"}
+		for id, modelID := range want {
+			if got := d.Client.TeamConfig.GetX(ctx, id).ModelID; got == nil || *got != modelID {
+				t.Errorf("%s: %v, want %s", id, got, modelID)
+			}
+		}
+		if n, err := s.AssignModelIDs(ctx); err != nil || n != 0 {
+			t.Fatalf("a second start assigned %d: %v", n, err)
+		}
+	})
 }
