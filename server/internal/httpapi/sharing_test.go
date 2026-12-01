@@ -22,7 +22,7 @@ func TestLegacyResourceSubmissionsAreReadOnly(t *testing.T) {
 			must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
 		}
 		row := d.Client.ResourceSubmission.Create().SetTeamID(teamID).SetAuthorID(authorID).SetConfigID("old-config").
-			SetProposal(json.RawMessage(`{"kind":"preset","name":"Legacy","data":{"inheritModel":true}}`)).SetState("pending").SaveX(context.Background())
+			SetProposal(json.RawMessage(`{"kind":"preset","name":"Legacy","data":{}}`)).SetState("pending").SaveX(context.Background())
 		base := "/api/teams/" + teamID
 		history := base + "/submissions/" + row.ID
 		must(t, author.get(history), 200)
@@ -45,7 +45,7 @@ func TestPublicationHistoryFailureRollsBackUpload(t *testing.T) {
 		admin := e.admin("admin@x.io")
 		teamID := newTeam(t, admin, "Atomic upload")
 		base := "/api/teams/" + teamID
-		config := map[string]any{"kind": "preset", "name": "Atomic", "memberAsset": true, "data": map[string]any{"inheritModel": true}}
+		config := map[string]any{"kind": "preset", "name": "Atomic", "memberAsset": true, "data": map[string]any{}}
 		fail := true
 		d.Client.ConfigRevision.Use(func(next ent.Mutator) ent.Mutator {
 			return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {

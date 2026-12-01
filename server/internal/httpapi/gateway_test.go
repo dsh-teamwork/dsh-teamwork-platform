@@ -13,7 +13,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
@@ -186,34 +185,18 @@ func TestGatewayUpstreamFailures(t *testing.T) {
 	})
 }
 
-// A preset follows its modelConfigId to a model of its own team, and never
-// to another team's.
-func TestGatewayPresetResolvesWithinItsTeam(t *testing.T) {
+// Only a model is a route: a preset's id is refused like a missing one, and
+// nothing is called (ADR 0079).
+func TestGatewayRefusesAPresetID(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{allowPrivate: true})
 		u := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { answerJSON(w, `{"choices":[]}`) })
 		admin := e.admin("a@x.io")
-		teamA, modelA := stubTeam(t, admin, u, "sk-a")
-		presetA := must(t, admin.post("/api/teams/"+teamA+"/configs", map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"modelConfigId": modelA}}), 201)["id"].(string)
-
-		must(t, call(e.pluginFor(admin), presetA, false), 200)
-		if u.hits() != 1 || !strings.Contains(string(u.bodies[0]), `"model":"stub-model"`) {
-			t.Fatalf("upstream got %q", u.bodies)
-		}
-
-		other, _ := e.person("b@x.io")
-		teamB, modelB := stubTeam(t, other, u, "sk-b")
-		refused(t, "a preset naming another team's model", other.post("/api/teams/"+teamB+"/configs", map[string]any{"kind": "preset", "name": "Borrow", "data": map[string]any{"modelConfigId": modelA}}), 400, "model_not_found")
-
-		// A preset row that names another team's model all the same (written
-		// past the API) resolves to nothing, and nothing is called.
-		presetB := must(t, other.post("/api/teams/"+teamB+"/configs", map[string]any{"kind": "preset", "name": "Own", "data": map[string]any{"modelConfigId": modelB}}), 201)["id"].(string)
-		data, _ := json.Marshal(map[string]any{"modelConfigId": modelA})
-		d.Client.TeamConfig.Update().Where(teamconfig.ID(presetB)).SetData(data).ExecX(context.Background())
-		before := u.hits()
-		refused(t, "a preset resolving into another team", call(e.pluginFor(other), presetB, false), 403, "model_forbidden")
-		if u.hits() != before {
-			t.Fatal("upstream was called for a preset resolving into another team")
+		teamA, _ := stubTeam(t, admin, u, "sk-a")
+		preset := must(t, admin.post("/api/teams/"+teamA+"/configs", map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{}}), 201)["id"].(string)
+		refused(t, "a preset's id as the model", call(e.pluginFor(admin), preset, false), 403, "model_forbidden")
+		if u.hits() != 0 {
+			t.Fatal("upstream was called for a preset's id")
 		}
 	})
 }

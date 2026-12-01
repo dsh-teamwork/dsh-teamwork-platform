@@ -115,7 +115,7 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 
 		model := d.Client.TeamConfig.Create().SetTeamID(demo.ID).SetKind(teamconfig.KindModel).SetName("Hosted").
 			SetData(json.RawMessage(`{"provider":"hosted","model":"deepseek-flash"}`)).SaveX(ctx)
-		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, wire.ConfigInput{Kind: "preset", Name: "Member preset", Data: json.RawMessage(`{"inheritModel":true}`)}); err != nil {
+		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, wire.ConfigInput{Kind: "preset", Name: "Member preset", Data: json.RawMessage(`{}`)}); err != nil {
 			t.Fatal(err)
 		}
 		d.Client.AssetSelection.Create().SetTeamID(demo.ID).SetUserID(user.ID).SetConfigID(seed.Configs[0].ID).SaveX(ctx)
@@ -206,10 +206,9 @@ func TestResetTeamContentRollsBackInvalidReferences(t *testing.T) {
 			t.Fatal(err)
 		}
 		invalid := testSeed()
-		missing := "missing-model"
-		invalid.Configs[0].Data = json.RawMessage(`{"modelConfigId":"` + missing + `"}`)
+		invalid.Configs[0].Data = json.RawMessage(`{"pluginDependencies":[{"pluginConfigId":"missing-plugin","version":"1.0.0"}]}`)
 		if _, err := s.ResetTeamContent(ctx, demo.ID, demo.OwnerID, invalid); err == nil {
-			t.Fatal("invalid model reference was accepted")
+			t.Fatal("invalid plugin reference was accepted")
 		}
 		document, err := d.Client.KnowledgeDocument.Get(ctx, seed.Spaces[0].Documents[0].ID)
 		if err != nil || document.Title != seed.Spaces[0].Documents[0].Title {
@@ -220,7 +219,7 @@ func TestResetTeamContentRollsBackInvalidReferences(t *testing.T) {
 
 func testSeed() edition.TeamSeed {
 	return edition.TeamSeed{Version: 1,
-		Configs:   []edition.TeamConfigSeed{{ID: "seed-preset", Kind: "preset", Name: "Weekly report", Data: json.RawMessage(`{"inheritModel":true}`)}},
+		Configs:   []edition.TeamConfigSeed{{ID: "seed-preset", Kind: "preset", Name: "Weekly report", Data: json.RawMessage(`{}`)}},
 		Spaces:    []edition.KnowledgeSpaceSeed{{ID: "seed-space", Name: "Studio", Documents: []edition.KnowledgeDocumentSeed{{ID: "seed-document", Title: "Overview", Text: "# Overview"}}}},
 		Artifacts: []edition.ArtifactSeed{{ID: "seed-artifact", Kind: "html", Title: "Dashboard", Content: []byte("<!doctype html><title>Demo</title>")}},
 	}

@@ -640,9 +640,6 @@
       "cancel": "取消",
       "needs": {
         "title": "它需要什么",
-        "model": "模型",
-        "sessionModel": "沿用会话模型",
-        "modelMissing": "模型已删除",
         "tools": "工具",
         "plugins": "插件",
         "pluginMissing": "插件已删除",
@@ -801,8 +798,6 @@
       "route": "提供商 / 模型 ID",
       "context": "上下文",
       "maxOutput": "最大输出",
-      "usedBy": "被预设使用",
-      "unused": "未使用",
       "unpriced": "未设单价，成员暂时无法调用",
       "offline": "已下线：托管方已停止提供此模型，成员的 DSH 不再提供它。",
       "edit": "编辑",
@@ -813,7 +808,6 @@
       "removeProviderConfirm": "删除提供商「{name}」？还有团队模型在用它时会被拒绝。",
       "providerRemoved": "提供商已删除。",
       "removeModelConfirm": "删除模型「{name}」？",
-      "removeModelUsed": "有 {count} 个预设在用它，先让它们改用别的模型才能删除。",
       "modelRemoved": "模型已删除。",
       "pickHint": "选择提供商：地址已经配好，只需要 API 密钥。",
       "connect": "接入 {name}",
@@ -965,10 +959,6 @@
       "avatar": "头像",
       "name": "名称",
       "descriptionHint": "成员在 DSH 的预设列表里看到这句话。",
-      "model": "使用的模型",
-      "chooseModel": "选择团队模型",
-      "keepRoute": "保留独立模型：{route}",
-      "noModels": "可先沿用会话／本地模型，也可由管理员添加团队模型。",
       "tools": "DSH 工具",
       "toolsHint": "必需：缺了就不能选这个预设。可选：有就用，没有时给提示。",
       "tool": {
@@ -986,8 +976,7 @@
       "save": "保存",
       "create": "添加到团队",
       "saved": "已保存，成员下次同步后生效。",
-      "added": "已添加「{name}」。",
-      "inheritModel": "沿用会话／本地模型"
+      "added": "已添加「{name}」。"
     },
     "plugins": {
       "pin": "固定插件",
@@ -2166,7 +2155,6 @@
     "budget_pending_usage": "之前的用量仍在自动结算，请稍后重试。",
     "budget_amount_too_large": "单次最大用量过大，请联系管理员核对模型上限和单价。",
     "rate_changed": "单价已被其他操作更新，请刷新后重试。",
-    "rate_model_required": "请在此预设引用的模型上设置单价。",
     "usage_unavailable": "用量计量服务暂时不可用，请稍后重试。",
     "team_resetting": "团队正在重置，请稍后重试这项写入。",
     "team_not_found": "找不到这个团队，或者你不在这个团队里。",
@@ -2199,7 +2187,6 @@
     "provider_exists": "你的团队已经有同名的提供方。",
     "provider_in_use": "仍有团队模型或预设在使用这个提供方。",
     "provider_keys_unavailable": "本服务器无法读取或保存提供方密钥：PROVIDER_KEYS_SECRET 未设置或已更改。",
-    "model_in_use": "还有预设在用这个模型。先让这些预设改用别的模型，再删除。",
     "plugin_in_use": "还有预设依赖这个插件。先从这些预设里去掉它，再删除。",
     "config_owned": "当前角色或资产归属不允许这项修改。",
     "funding_unavailable": "托管模型暂不可用。",

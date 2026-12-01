@@ -101,7 +101,6 @@ function Models({ team, configs, providers, reload }: Props) {
     const provider = providerOf(m);
     return (provider && catalogEntry(provider)?.id) ?? m.data.provider;
   };
-  const usedBy = (id: string) => configs.filter((c) => c.kind === 'preset' && c.data.modelConfigId === id);
   // Which provider the dialog connects or adds models to: `true` for a new one.
   const [adding, setAdding] = useState<Provider | true | null>(null);
 
@@ -147,13 +146,12 @@ function Models({ team, configs, providers, reload }: Props) {
                   <th className="px-4 py-2.5 font-medium">{t('route')}</th>
                   <th className="px-4 py-2.5 font-medium whitespace-nowrap">{t('context')}</th>
                   <th className="px-4 py-2.5 font-medium whitespace-nowrap">{t('maxOutput')}</th>
-                  <th className="px-4 py-2.5 font-medium whitespace-nowrap">{t('usedBy')}</th>
                   <th className="px-4 py-2.5" />
                 </tr>
               </thead>
               <tbody>
                 {models.map((m) => (
-                  <ModelRow key={m.id} teamId={team.id} reload={reload} model={m} baseUrl={providerOf(m)?.baseUrl} referenceProvider={referenceOf(m)} usedBy={usedBy(m.id).map((p) => p.name)} />
+                  <ModelRow key={m.id} teamId={team.id} reload={reload} model={m} baseUrl={providerOf(m)?.baseUrl} referenceProvider={referenceOf(m)} />
                 ))}
               </tbody>
             </table>
@@ -269,7 +267,7 @@ function UnpricedNotice({ teamId, models, referenceOf, reload }: { teamId: strin
   );
 }
 
-function ModelRow({ teamId, reload, model, usedBy, referenceProvider, baseUrl }: { teamId: string; reload: Reload; model: ModelConfig; usedBy: string[]; referenceProvider: string; baseUrl?: string }) {
+function ModelRow({ teamId, reload, model, referenceProvider, baseUrl }: { teamId: string; reload: Reload; model: ModelConfig; referenceProvider: string; baseUrl?: string }) {
   const t = useTranslations('team.models');
   const { teamSummary } = useTeam();
   const { pending, run } = useMutation(reload);
@@ -309,19 +307,6 @@ function ModelRow({ teamId, reload, model, usedBy, referenceProvider, baseUrl }:
       </td>
       <td className="px-4 py-3 tabular-nums">{tokens(model.data.contextWindow)}</td>
       <td className="px-4 py-3 tabular-nums">{tokens(model.data.maxTokens)}</td>
-      <td className="px-4 py-3">
-        {usedBy.length ? (
-          <span className="flex flex-wrap gap-1">
-            {usedBy.map((name) => (
-              <span key={name} className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                {name}
-              </span>
-            ))}
-          </span>
-        ) : (
-          <span className="text-xs text-muted-foreground">{t('unused')}</span>
-        )}
-      </td>
       <td className="px-4 py-3 text-right whitespace-nowrap">
         <ModelRateButton teamId={teamId} configId={model.id} name={model.name} admin provider={referenceProvider} model={model.data.model} missing={unpriced} />
         <>
@@ -331,9 +316,7 @@ function ModelRow({ teamId, reload, model, usedBy, referenceProvider, baseUrl }:
           <Button
             size="sm"
             variant="ghost"
-            // The server refuses too (model_in_use): presets name the model they call.
-            disabled={pending || usedBy.length > 0}
-            title={usedBy.length ? t('removeModelUsed', { count: usedBy.length }) : undefined}
+            disabled={pending}
             onClick={() => {
               if (confirm(t('removeModelConfirm', { name: model.name }))) void run(() => api(`teams/${teamId}/configs/${model.id}`, { method: 'DELETE' }), t('modelRemoved'));
             }}

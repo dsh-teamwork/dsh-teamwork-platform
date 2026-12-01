@@ -84,11 +84,6 @@ func AppURL(v string) predicate.UsageRequest {
 	return predicate.UsageRequest(sql.FieldEQ(FieldAppURL, v))
 }
 
-// SubmittedConfigID applies equality check predicate on the "submitted_config_id" field. It's identical to SubmittedConfigIDEQ.
-func SubmittedConfigID(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldEQ(FieldSubmittedConfigID, v))
-}
-
 // ConfigID applies equality check predicate on the "config_id" field. It's identical to ConfigIDEQ.
 func ConfigID(v string) predicate.UsageRequest {
 	return predicate.UsageRequest(sql.FieldEQ(FieldConfigID, v))
@@ -427,71 +422,6 @@ func AppURLEqualFold(v string) predicate.UsageRequest {
 // AppURLContainsFold applies the ContainsFold predicate on the "app_url" field.
 func AppURLContainsFold(v string) predicate.UsageRequest {
 	return predicate.UsageRequest(sql.FieldContainsFold(FieldAppURL, v))
-}
-
-// SubmittedConfigIDEQ applies the EQ predicate on the "submitted_config_id" field.
-func SubmittedConfigIDEQ(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldEQ(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDNEQ applies the NEQ predicate on the "submitted_config_id" field.
-func SubmittedConfigIDNEQ(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldNEQ(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDIn applies the In predicate on the "submitted_config_id" field.
-func SubmittedConfigIDIn(vs ...string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldIn(FieldSubmittedConfigID, vs...))
-}
-
-// SubmittedConfigIDNotIn applies the NotIn predicate on the "submitted_config_id" field.
-func SubmittedConfigIDNotIn(vs ...string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldNotIn(FieldSubmittedConfigID, vs...))
-}
-
-// SubmittedConfigIDGT applies the GT predicate on the "submitted_config_id" field.
-func SubmittedConfigIDGT(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldGT(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDGTE applies the GTE predicate on the "submitted_config_id" field.
-func SubmittedConfigIDGTE(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldGTE(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDLT applies the LT predicate on the "submitted_config_id" field.
-func SubmittedConfigIDLT(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldLT(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDLTE applies the LTE predicate on the "submitted_config_id" field.
-func SubmittedConfigIDLTE(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldLTE(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDContains applies the Contains predicate on the "submitted_config_id" field.
-func SubmittedConfigIDContains(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldContains(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDHasPrefix applies the HasPrefix predicate on the "submitted_config_id" field.
-func SubmittedConfigIDHasPrefix(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldHasPrefix(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDHasSuffix applies the HasSuffix predicate on the "submitted_config_id" field.
-func SubmittedConfigIDHasSuffix(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldHasSuffix(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDEqualFold applies the EqualFold predicate on the "submitted_config_id" field.
-func SubmittedConfigIDEqualFold(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldEqualFold(FieldSubmittedConfigID, v))
-}
-
-// SubmittedConfigIDContainsFold applies the ContainsFold predicate on the "submitted_config_id" field.
-func SubmittedConfigIDContainsFold(v string) predicate.UsageRequest {
-	return predicate.UsageRequest(sql.FieldContainsFold(FieldSubmittedConfigID, v))
 }
 
 // ConfigIDEQ applies the EQ predicate on the "config_id" field.

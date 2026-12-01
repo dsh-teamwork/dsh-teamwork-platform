@@ -25,7 +25,7 @@ import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
 import { useTeam } from './layout';
-import { authorOf, Confirm, Group, ItemIcon, matches, Needs, Panel, Tags, type Choices, type Item, type Model, type Plugin, type Preset } from './library';
+import { authorOf, Confirm, Group, ItemIcon, matches, Needs, Panel, Tags, type Choices, type Item, type Plugin, type Preset } from './library';
 import { PluginDialog, PresetDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
@@ -62,7 +62,6 @@ export function TeamAssetsPage() {
   const kind: Item['kind'] = params.get('tab') === 'plugins' ? 'plugin' : 'preset';
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
-  const models = live.filter((i): i is Model => i.kind === 'model');
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
   const author = (item: Item) => authorOf(item, team, me, tl);
 
@@ -102,7 +101,7 @@ export function TeamAssetsPage() {
                   <Upload />
                   {t('importPreset')}
                 </Button>
-                <Button onClick={() => setEditing({ draft: blankDraft(models) })}>
+                <Button onClick={() => setEditing({ draft: blankDraft() })}>
                   <Plus />
                   {t('newPreset')}
                 </Button>
@@ -165,7 +164,6 @@ export function TeamAssetsPage() {
           teamId={team.id}
           choices={c}
           author={author(open)}
-          models={models}
           items={items}
           pending={pending}
           run={run}
@@ -185,7 +183,6 @@ export function TeamAssetsPage() {
           initial={editing.draft}
           preset={editing.preset}
           imported={editing.imported}
-          models={models}
           plugins={plugins}
           onClose={() => setEditing(null)}
         />
@@ -258,7 +255,6 @@ function Details(props: {
   teamId: string;
   choices: Choices;
   author: string;
-  models: Model[];
   items: Item[];
   pending: boolean;
   run: (action: () => Promise<unknown>, success?: string) => Promise<boolean>;
@@ -371,7 +367,7 @@ function Details(props: {
           />
         )}
 
-        <Needs item={item} models={props.models} items={props.items} choices={choices} />
+        <Needs item={item} items={props.items} choices={choices} />
       </DialogContent>
     </Dialog>
   );

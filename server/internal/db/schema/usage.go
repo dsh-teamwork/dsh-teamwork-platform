@@ -41,7 +41,6 @@ func (UsageRequest) Fields() []ent.Field {
 		field.String("team_id").MaxLen(32),
 		field.String("user_id").MaxLen(32),
 		field.String("app_url").MaxLen(500).Default(""),
-		field.String("submitted_config_id").MaxLen(32),
 		field.String("config_id").MaxLen(32),
 		field.String("provider").MaxLen(runes(100)),
 		field.String("model").MaxLen(runes(100)),

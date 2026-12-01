@@ -9,8 +9,8 @@ const names = new Map([
 
 describe('a resource change, field by field', () => {
   it('lists only what differs, name first and long text last', () => {
-    const before = { name: 'Review', data: { systemPrompt: 'Be brief.', requiredTools: ['read'], modelConfigId: 'model-1' } };
-    const after = { name: 'PR review', data: { systemPrompt: 'Be brief.\nCite the line.', requiredTools: ['read'], modelConfigId: 'model-1', description: 'Reviews a PR' } };
+    const before = { name: 'Review', data: { systemPrompt: 'Be brief.', requiredTools: ['read'] } };
+    const after = { name: 'PR review', data: { systemPrompt: 'Be brief.\nCite the line.', requiredTools: ['read'], description: 'Reviews a PR' } };
     expect(diffResource(before, after, names)).toEqual([
       { key: 'name', before: 'Review', after: 'PR review', long: false },
       { key: 'description', before: '', after: 'Reviews a PR', long: false },
@@ -19,8 +19,8 @@ describe('a resource change, field by field', () => {
   });
 
   it('shows every set field of a resource that does not exist yet', () => {
-    const changes = diffResource(null, { name: 'New', data: { inheritModel: true, optionalTools: [] } });
-    expect(changes.map((c) => c.key)).toEqual(['name', 'inheritModel']);
+    const changes = diffResource(null, { name: 'New', data: { description: 'Reviews a PR', optionalTools: [] } });
+    expect(changes.map((c) => c.key)).toEqual(['name', 'description']);
   });
 
   it('keeps a field the console does not know, after the known ones', () => {

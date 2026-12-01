@@ -640,9 +640,6 @@
       "cancel": "Cancel",
       "needs": {
         "title": "What it needs",
-        "model": "Model",
-        "sessionModel": "The session's model",
-        "modelMissing": "Model removed",
         "tools": "Tools",
         "plugins": "Plugins",
         "pluginMissing": "Plugin removed",
@@ -801,8 +798,6 @@
       "route": "Provider / model id",
       "context": "Context",
       "maxOutput": "Max output",
-      "usedBy": "Used by presets",
-      "unused": "Unused",
       "unpriced": "No rates yet: members cannot call it",
       "offline": "Offline: taken out of service by the service that hosts it. Members' DSH no longer offers it.",
       "edit": "Edit",
@@ -813,7 +808,6 @@
       "removeProviderConfirm": "Remove provider “{name}”? This is refused while a team model still calls it.",
       "providerRemoved": "Provider removed.",
       "removeModelConfirm": "Remove model “{name}”?",
-      "removeModelUsed": "{count, plural, one {# preset uses} other {# presets use}} it; point them at another model before removing it.",
       "modelRemoved": "Model removed.",
       "pickHint": "Pick a provider: its address is filled in, so you only paste an API key.",
       "connect": "Connect {name}",
@@ -965,10 +959,6 @@
       "avatar": "Avatar",
       "name": "Name",
       "descriptionHint": "Members see this line in DSH’s preset list.",
-      "model": "Model",
-      "chooseModel": "Choose a team model",
-      "keepRoute": "Keep its own model: {route}",
-      "noModels": "Inherit a session/local model, or ask an administrator to add a team model.",
       "tools": "DSH tools",
       "toolsHint": "Required: the preset cannot be picked without it. Optional: used when present, with a note when not.",
       "tool": {
@@ -986,8 +976,7 @@
       "save": "Save",
       "create": "Add to team",
       "saved": "Saved. Members get it at their next sync.",
-      "added": "Added “{name}”.",
-      "inheritModel": "Use the session / local model"
+      "added": "Added “{name}”."
     },
     "plugins": {
       "pin": "Pin a plugin",
@@ -2166,7 +2155,6 @@
     "budget_pending_usage": "Earlier usage is still being settled automatically. Try again shortly.",
     "budget_amount_too_large": "The maximum request amount is too large. Contact your team admin to review the model limits and rates.",
     "rate_changed": "Rates changed while you were editing. Refresh and try again.",
-    "rate_model_required": "Set rates on the model referenced by this preset.",
     "usage_unavailable": "Usage accounting is temporarily unavailable. Try again shortly.",
     "team_resetting": "The team is resetting. Try this write again shortly.",
     "team_not_found": "This team does not exist, or you are not in it.",
@@ -2199,7 +2187,6 @@
     "provider_exists": "Your team already has a provider with that name.",
     "provider_in_use": "A team model or preset still uses this provider.",
     "provider_keys_unavailable": "Provider keys cannot be read or stored on this server: PROVIDER_KEYS_SECRET is missing or has changed.",
-    "model_in_use": "Presets still use this model. Point them at another model first, then remove it.",
     "plugin_in_use": "Presets still depend on this plugin. Remove it from those presets first, then remove it.",
     "config_owned": "Your role or asset ownership does not allow this change.",
     "funding_unavailable": "Hosted models are temporarily unavailable.",

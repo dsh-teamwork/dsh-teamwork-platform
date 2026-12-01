@@ -33,7 +33,6 @@ const PresetSchema = z.object({
   teamId: z.string().optional(),
   teamName: z.string().optional(),
   version: z.number().optional(),
-  model: ModelSelectionSchema.optional(),
   blocked: z.string().nullable(),
   tools: z.array(z.object({ name: z.string(), required: z.boolean(), state: z.string() })),
   dependencies: z.array(z.object({ name: z.string(), version: z.string(), state: z.string() })),

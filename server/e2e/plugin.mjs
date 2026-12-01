@@ -74,7 +74,7 @@ const snapshot = await client.sync();
 assert.equal(snapshot.teams.length, 1);
 assert.equal(snapshot.teams[0].teamId, team.id);
 assert.deepEqual(snapshot.teams[0].configs.filter(c=>c.kind==='model').map(c => c.id), [model.id]);
-assert.equal(snapshot.teams[0].configs.filter(c=>c.builtin==='team-assistant' && c.kind==='preset' && c.data.inheritModel===true).length,1);
+assert.equal(snapshot.teams[0].configs.filter(c=>c.builtin==='team-assistant' && c.kind==='preset').length,1);
 
 // A team model, called the way DSH calls it through the plugin.
 const call = () =>

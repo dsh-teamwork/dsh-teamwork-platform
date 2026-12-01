@@ -1102,7 +1102,6 @@ var (
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
 		{Name: "app_url", Type: field.TypeString, Size: 500, Default: ""},
-		{Name: "submitted_config_id", Type: field.TypeString, Size: 32},
 		{Name: "config_id", Type: field.TypeString, Size: 32},
 		{Name: "provider", Type: field.TypeString, Size: 400},
 		{Name: "model", Type: field.TypeString, Size: 400},
@@ -1146,12 +1145,12 @@ var (
 			{
 				Name:    "usagerequest_team_id_config_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{UsageRequestsColumns[2], UsageRequestsColumns[6], UsageRequestsColumns[1]},
+				Columns: []*schema.Column{UsageRequestsColumns[2], UsageRequestsColumns[5], UsageRequestsColumns[1]},
 			},
 			{
 				Name:    "usagerequest_state_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{UsageRequestsColumns[10], UsageRequestsColumns[1]},
+				Columns: []*schema.Column{UsageRequestsColumns[9], UsageRequestsColumns[1]},
 			},
 		},
 	}

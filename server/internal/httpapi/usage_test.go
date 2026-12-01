@@ -83,7 +83,7 @@ func TestUsagePricesJSONStreamsAndUncertainResponses(t *testing.T) {
 	})
 }
 
-func TestUsageScopeAndPresetAttribution(t *testing.T) {
+func TestUsageScope(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{allowPrivate: true})
 		u := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { answerJSON(w, `{"usage":`+usageFixture+`}`) })
@@ -92,16 +92,15 @@ func TestUsageScopeAndPresetAttribution(t *testing.T) {
 		path := "/api/teams/" + teamID
 		member, memberID := e.person("member@usage.test")
 		must(t, admin.post(path+"/members", map[string]string{"email": "member@usage.test"}), 201)
-		presetID := must(t, admin.post(path+"/configs", map[string]any{"kind": "preset", "name": "Alias", "data": map[string]any{"modelConfigId": modelID}}), 201)["id"].(string)
 		must(t, call(e.pluginFor(admin), modelID, false), 200)
-		must(t, call(e.pluginFor(member), presetID, false), 200)
+		must(t, call(e.pluginFor(member), modelID, false), 200)
 		v := must(t, member.get(path+"/usage?userId=someone-else"), 200)
 		if v["total"] != float64(1) {
 			t.Fatalf("member saw other usage: %+v", v)
 		}
 		entry := v["entries"].([]any)[0].(map[string]any)
 		if entry["userId"] != memberID || entry["configId"] != modelID || entry["points"] != "10.2" {
-			t.Fatalf("preset did not use effective model: %+v", entry)
+			t.Fatalf("member's entry: %+v", entry)
 		}
 		refused(t, "member rate edit", member.send("PUT", path+"/model-rates/"+modelID, rateBody(1, "3")), 403, "admin_required")
 		outsider, _ := e.person("outsider@usage.test")

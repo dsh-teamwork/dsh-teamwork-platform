@@ -401,7 +401,7 @@ func TestActivity(t *testing.T) {
 		u := w.in.Account("operator-metrics@example.test")
 		team := w.in.Team(u)
 		now := time.Now().UTC()
-		query := "INSERT INTO usage_requests (id, created_at, team_id, user_id, submitted_config_id, config_id, provider, model, stream, state, route_owner, meter, error_code, point_units, input_tokens, output_tokens) VALUES (?, ?, ?, ?, '', '', 'fixture', 'model', ?, ?, ?, ?, ?, ?, ?, ?)"
+		query := "INSERT INTO usage_requests (id, created_at, team_id, user_id, config_id, provider, model, stream, state, route_owner, meter, error_code, point_units, input_tokens, output_tokens) VALUES (?, ?, ?, ?, '', 'fixture', 'model', ?, ?, ?, ?, ?, ?, ?, ?)"
 		if w.in.Dialect == "postgres" {
 			for i := 1; strings.Contains(query, "?"); i++ {
 				query = strings.Replace(query, "?", fmt.Sprintf("$%d", i), 1)

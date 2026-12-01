@@ -339,9 +339,6 @@ func (s *Service) checkRevision(ctx context.Context, teamID, configID string, ve
 	if err := in.Validate(); err != nil {
 		return err
 	}
-	if err := validateMemberPreset(in.Preset); err != nil {
-		return err
-	}
 	return s.checkReferences(ctx, teamID, &in)
 }
 
@@ -554,16 +551,6 @@ func (s *Service) effectiveConfigs(ctx context.Context, team *ent.Team, userID, 
 	return configs, nil
 }
 
-// EffectiveAsset resolves the same selected revision for the gateway and sync.
-// The caller must already have verified membership in the asset's team.
-func (s *Service) EffectiveAsset(ctx context.Context, userID string, config *ent.TeamConfig) (*ent.TeamConfig, error) {
-	choices, err := s.assetChoices(ctx, userID, config.TeamID)
-	if err != nil {
-		return nil, err
-	}
-	return s.effectiveAsset(ctx, config, choices)
-}
-
 // effectiveAsset is the member's own choice where they made one, and else the
 // team's recommendation under its display name; nil when neither puts it on
 // their DSH.
@@ -596,8 +583,8 @@ func (s *Service) effectiveAsset(ctx context.Context, config *ent.TeamConfig, ch
 	return &pinned, nil
 }
 
-// selectedPresetData includes old revisions that still pin a team model or
-// provider. The catalog head alone does not describe those dependencies.
+// selectedPresetData includes old revisions that still pin a team plugin.
+// The catalog head alone does not describe those dependencies.
 func (s *Service) selectedPresetData(ctx context.Context, teamID string) ([]json.RawMessage, error) {
 	selections, err := s.DB.AssetSelection.Query().Where(assetselection.TeamID(teamID), assetselection.VersionGT(0)).All(ctx)
 	if err != nil || len(selections) == 0 {

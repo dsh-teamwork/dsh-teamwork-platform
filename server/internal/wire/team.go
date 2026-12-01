@@ -174,15 +174,10 @@ type PluginDependency struct {
 	Version        string `json:"version"`
 }
 
-// PresetData references a team model or names its own provider and model,
-// never both.
+// PresetData is what a preset composes, as DSH's own agent presets do: its
+// prompt, tools and plugins. It names no model; a session chooses its model
+// apart from its preset.
 type PresetData struct {
-	InheritModel       bool               `json:"inheritModel,omitempty"`
-	Provider           *string            `json:"provider,omitempty"`
-	Model              *string            `json:"model,omitempty"`
-	ContextWindow      *int64             `json:"contextWindow,omitempty"`
-	MaxTokens          *int64             `json:"maxTokens,omitempty"`
-	ModelConfigID      *string            `json:"modelConfigId,omitempty"`
 	Avatar             string             `json:"avatar,omitempty"`
 	Description        string             `json:"description"`
 	Instructions       string             `json:"instructions"`
@@ -209,17 +204,6 @@ func toolList(is *Issues, list []string, field string) []string {
 }
 
 func (p *PresetData) validate(is *Issues) {
-	if p.Provider != nil {
-		name(is, p.Provider, "data", "provider")
-	}
-	if p.Model != nil {
-		name(is, p.Model, "data", "model")
-	}
-	tokens(is, p.ContextWindow, "data", "contextWindow")
-	tokens(is, p.MaxTokens, "data", "maxTokens")
-	if p.ModelConfigID != nil && (length(*p.ModelConfigID) < 1 || length(*p.ModelConfigID) > 100) {
-		is.Add("Between 1 and 100 characters", "data", "modelConfigId")
-	}
 	if p.Avatar != "" && !avatarID.MatchString(p.Avatar) {
 		is.Add("A preset avatar's id", "data", "avatar")
 	}
@@ -255,10 +239,6 @@ func (p *PresetData) validate(is *Issues) {
 			break
 		}
 		tools[t] = true
-	}
-	ownRoute := p.Provider != nil || p.Model != nil || p.ContextWindow != nil || p.MaxTokens != nil
-	if p.InheritModel && (p.ModelConfigID != nil || ownRoute) || !p.InheritModel && ((p.ModelConfigID != nil && ownRoute) || (p.ModelConfigID == nil && (p.Provider == nil || p.Model == nil))) {
-		is.Add("A preset references a team model or names its own provider and model, not both.", "data")
 	}
 }
 

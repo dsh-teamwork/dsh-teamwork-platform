@@ -675,7 +675,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
     delete:
-      summary: An admin removes a provider no model or preset calls
+      summary: An admin removes a provider no model calls
       responses:
         '204': { description: 'Removed, or was not there' }
         '401': { $ref: '#/components/responses/Error' }
@@ -2704,14 +2704,8 @@ components:
     PresetData:
       type: object
       additionalProperties: false
-      description: Inherits the session model, references a team model, or names a provider/model; exactly one choice.
+      description: What a preset composes, as DSH's own agent presets do. It names no model; a session chooses its model apart from its preset (ADR 0079).
       properties:
-        inheritModel: { type: boolean }
-        provider: { type: string }
-        model: { type: string }
-        contextWindow: { $ref: '#/components/schemas/Tokens' }
-        maxTokens: { $ref: '#/components/schemas/Tokens' }
-        modelConfigId: { type: string }
         avatar:
           type: string
           pattern: '^[a-z][a-z0-9-]{0,39}$'

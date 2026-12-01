@@ -14,8 +14,8 @@ import (
 )
 
 // An admin removes an owned model as any other, and its edition hears
-// ModelRemoved with the configuration, in the same transaction; a preset that
-// calls it still keeps it, and a member cannot remove it.
+// ModelRemoved with the configuration, in the same transaction; a member
+// cannot remove it.
 func TestAnAdminRemovesAnOwnedModelAndItsOwnerHears(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		ctx := context.Background()
@@ -34,15 +34,9 @@ func TestAnAdminRemovesAnOwnedModelAndItsOwnerHears(t *testing.T) {
 				SetData([]byte(`{"provider":"hosted","model":"astra","contextWindow":1000,"maxTokens":100}`)).
 				SetRouteOwner("billing").SetRouteReference("astra").ExecX(ctx)
 		}
-		owned("used")
 		owned("free")
-		d.Client.TeamConfig.Create().SetTeamID(team.ID).SetKind(teamconfig.KindPreset).SetName("Preset").
-			SetData([]byte(`{"modelConfigId":"used"}`)).ExecX(ctx)
 		if err := s.DeleteConfig(ctx, member.ID, team.ID, "free"); code(err) != wire.AdminRequired {
 			t.Fatalf("a member removed an owned model: %v", err)
-		}
-		if err := s.DeleteConfig(ctx, admin.ID, team.ID, "used"); code(err) != "model_in_use" {
-			t.Fatalf("removed an owned model a preset calls: %v", err)
 		}
 		if err := s.DeleteConfig(ctx, admin.ID, team.ID, "free"); err != nil {
 			t.Fatal(err)

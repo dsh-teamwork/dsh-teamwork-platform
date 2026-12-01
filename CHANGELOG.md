@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — A preset names no model
+
+- **What:** A team preset composes its prompt, tools and plugins and names no model, as DSH's own agent presets do. `PresetData` loses `inheritModel`, `modelConfigId`, `provider`, `model`, `contextWindow` and `maxTokens`, and a write that sends one is refused. The gateway (`POST /api/llm/chat/completions`) and the model rate routes accept a team model's id only; a preset's id is refused like a missing one. The preset editor has no model field, a preset's details no model row, and the models page no "Used by presets" column; `model_in_use` and `rate_model_required` are gone, and a provider is in use only by a team model. `usage_requests.submitted_config_id` is dropped.
+- **Why:** Choosing a preset selected the preset's own random id as the session's model, so a session started from one reported that id to usage tools, and a Teamwork preset behaved unlike every other preset in DSH (ADR 0079).
+- **Breaking:** A plugin older than the one that ships alongside this still selects a preset's id as the model, and the gateway now refuses it: members choose a team model in the session, or update the plugin. A preset file exported with a model field is refused on import. The platform's usage no longer records which preset a call came through.
+- **Upgrade:** The migration `presets_name_no_model` drops `usage_requests.submitted_config_id` and strips the six fields from every preset, revision and pending proposal; the binary applies it at start.
+- **Refs:** ADR 0079 (supersedes ADR 0029's model choice), `server/internal/wire/team.go`, `server/internal/gateway/gateway.go`, `apps/web/src/pages/team/presets.tsx`, `docs/tech/architecture.md`, `docs/tech/team-assistant.md`, the `/docs` admins and members pages.
+
 ## 2026-11-30 — Team management's toggle shows Alt+M again
 
 - **What:** The Team management toggle at the foot of a team's sidebar shows its shortcut, **Alt+M** (**Option+M** on a Mac), as a muted key cap again, folded or open; it had moved into the tooltip only.

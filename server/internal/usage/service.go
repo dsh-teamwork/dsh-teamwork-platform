@@ -35,11 +35,11 @@ func (s *Service) now() time.Time {
 
 // Call is resolved by the gateway, never populated from caller identity fields.
 type Call struct {
-	TeamID, UserID, SubmittedConfigID, ConfigID, Provider, Model string
-	Stream                                                       bool
-	Bounds                                                       func() (Tokens, error)
-	Owner, Reference                                             string
-	Quote                                                        *edition.FundingQuote
+	TeamID, UserID, ConfigID, Provider, Model string
+	Stream                                    bool
+	Bounds                                    func() (Tokens, error)
+	Owner, Reference                          string
+	Quote                                     *edition.FundingQuote
 }
 
 func (s *Service) latestRate(ctx context.Context, teamID, configID string) (*ent.ModelRate, error) {

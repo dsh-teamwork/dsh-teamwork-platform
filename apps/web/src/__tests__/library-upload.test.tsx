@@ -112,7 +112,7 @@ describe('preset import and export', () => {
   const preset = {
     id: 'preset-id', kind: 'preset', name: 'Reviewer', version: 3, updatedAt: '2026-11-30T00:00:00Z',
     data: {
-      inheritModel: true, avatar: 'researcher', description: 'Review work', instructions: 'Start a session', outputDescription: 'Findings',
+      avatar: 'researcher', description: 'Review work', instructions: 'Start a session', outputDescription: 'Findings',
       systemPrompt: 'Inspect carefully', requiredTools: ['read'], optionalTools: ['bash'], pluginDependencies: [],
     },
   } as Extract<TeamConfig, { kind: 'preset' }>;
@@ -122,7 +122,7 @@ describe('preset import and export', () => {
     expect(exported).toEqual({ kind: 'preset', name: preset.name, data: preset.data });
     expect(exported.memberAsset).toBeUndefined();
     expect(importedDraft(exported)).toMatchObject({
-      name: 'Reviewer', modelConfigId: '__inherit__', description: 'Review work', systemPrompt: 'Inspect carefully', required: ['read'], optional: ['bash'],
+      name: 'Reviewer', description: 'Review work', systemPrompt: 'Inspect carefully', required: ['read'], optional: ['bash'],
     });
   });
 
@@ -146,10 +146,11 @@ describe('preset import and export', () => {
     }
   });
 
-  it('names an unknown or conflicting field instead of silently dropping it', () => {
-    expect(() => importedDraft({ kind: 'preset', name: 'Broken', data: { inheritModel: true, unexpected: true } }))
+  it('names an unknown field instead of silently dropping it', () => {
+    expect(() => importedDraft({ kind: 'preset', name: 'Broken', data: { unexpected: true } }))
       .toThrowError(expect.objectContaining({ path: 'data.unexpected' }) as PresetImportError);
-    expect(() => importedDraft({ kind: 'preset', name: 'Broken', data: { inheritModel: true, modelConfigId: 'model' } }))
-      .toThrowError(expect.objectContaining({ path: 'data' }) as PresetImportError);
+    // A preset names no model (ADR 0079); a file exported when one could is refused by the field it names.
+    expect(() => importedDraft({ kind: 'preset', name: 'Broken', data: { modelConfigId: 'model' } }))
+      .toThrowError(expect.objectContaining({ path: 'data.modelConfigId' }) as PresetImportError);
   });
 });

@@ -73,20 +73,6 @@ func (_u *UsageRequestUpdate) SetNillableAppURL(v *string) *UsageRequestUpdate {
 	return _u
 }
 
-// SetSubmittedConfigID sets the "submitted_config_id" field.
-func (_u *UsageRequestUpdate) SetSubmittedConfigID(v string) *UsageRequestUpdate {
-	_u.mutation.SetSubmittedConfigID(v)
-	return _u
-}
-
-// SetNillableSubmittedConfigID sets the "submitted_config_id" field if the given value is not nil.
-func (_u *UsageRequestUpdate) SetNillableSubmittedConfigID(v *string) *UsageRequestUpdate {
-	if v != nil {
-		_u.SetSubmittedConfigID(*v)
-	}
-	return _u
-}
-
 // SetConfigID sets the "config_id" field.
 func (_u *UsageRequestUpdate) SetConfigID(v string) *UsageRequestUpdate {
 	_u.mutation.SetConfigID(v)
@@ -495,11 +481,6 @@ func (_u *UsageRequestUpdate) check() error {
 			return &ValidationError{Name: "app_url", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.app_url": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.SubmittedConfigID(); ok {
-		if err := usagerequest.SubmittedConfigIDValidator(v); err != nil {
-			return &ValidationError{Name: "submitted_config_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.submitted_config_id": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.ConfigID(); ok {
 		if err := usagerequest.ConfigIDValidator(v); err != nil {
 			return &ValidationError{Name: "config_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.config_id": %w`, err)}
@@ -564,9 +545,6 @@ func (_u *UsageRequestUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.AppURL(); ok {
 		_spec.SetField(usagerequest.FieldAppURL, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.SubmittedConfigID(); ok {
-		_spec.SetField(usagerequest.FieldSubmittedConfigID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ConfigID(); ok {
 		_spec.SetField(usagerequest.FieldConfigID, field.TypeString, value)
@@ -747,20 +725,6 @@ func (_u *UsageRequestUpdateOne) SetAppURL(v string) *UsageRequestUpdateOne {
 func (_u *UsageRequestUpdateOne) SetNillableAppURL(v *string) *UsageRequestUpdateOne {
 	if v != nil {
 		_u.SetAppURL(*v)
-	}
-	return _u
-}
-
-// SetSubmittedConfigID sets the "submitted_config_id" field.
-func (_u *UsageRequestUpdateOne) SetSubmittedConfigID(v string) *UsageRequestUpdateOne {
-	_u.mutation.SetSubmittedConfigID(v)
-	return _u
-}
-
-// SetNillableSubmittedConfigID sets the "submitted_config_id" field if the given value is not nil.
-func (_u *UsageRequestUpdateOne) SetNillableSubmittedConfigID(v *string) *UsageRequestUpdateOne {
-	if v != nil {
-		_u.SetSubmittedConfigID(*v)
 	}
 	return _u
 }
@@ -1186,11 +1150,6 @@ func (_u *UsageRequestUpdateOne) check() error {
 			return &ValidationError{Name: "app_url", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.app_url": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.SubmittedConfigID(); ok {
-		if err := usagerequest.SubmittedConfigIDValidator(v); err != nil {
-			return &ValidationError{Name: "submitted_config_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.submitted_config_id": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.ConfigID(); ok {
 		if err := usagerequest.ConfigIDValidator(v); err != nil {
 			return &ValidationError{Name: "config_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.config_id": %w`, err)}
@@ -1272,9 +1231,6 @@ func (_u *UsageRequestUpdateOne) sqlSave(ctx context.Context) (_node *UsageReque
 	}
 	if value, ok := _u.mutation.AppURL(); ok {
 		_spec.SetField(usagerequest.FieldAppURL, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.SubmittedConfigID(); ok {
-		_spec.SetField(usagerequest.FieldSubmittedConfigID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ConfigID(); ok {
 		_spec.SetField(usagerequest.FieldConfigID, field.TypeString, value)

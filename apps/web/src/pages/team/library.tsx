@@ -36,7 +36,6 @@ import { blankDraft, presetDraft, PresetEditor, Tools, type Draft } from './pres
 
 export type Preset = ConfigOf<'preset'>;
 export type Plugin = ConfigOf<'plugin'>;
-export type Model = ConfigOf<'model'>;
 export type Item = Preset | Plugin;
 export type Choices = Omit<Schemas['AssetChoices'], 'archived'> & { archived: TeamConfig[] };
 type Filter = 'all' | 'onDsh' | 'mine';
@@ -73,7 +72,6 @@ export function TeamLibraryPage() {
   const kind: Item['kind'] = params.get('tab') === 'plugins' ? 'plugin' : 'preset';
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
-  const models = live.filter((i): i is Model => i.kind === 'model');
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
   const base = `/teams/${team.id}`;
 
@@ -97,7 +95,7 @@ export function TeamLibraryPage() {
   const open = items.find((i) => i.id === params.get('item'));
 
   const fromTemplate = (template: PresetTemplate): Draft => ({
-    ...blankDraft(models),
+    ...blankDraft(),
     name: tt(`${template.id}.name`),
     avatar: template.avatar,
     description: tt(`${template.id}.description`),
@@ -141,7 +139,7 @@ export function TeamLibraryPage() {
                   <Upload />
                   {t('importPreset')}
                 </Button>
-                <Button onClick={() => create(blankDraft(models))}>
+                <Button onClick={() => create(blankDraft())}>
                   <Plus />
                   {t('newPreset')}
                 </Button>
@@ -247,7 +245,6 @@ export function TeamLibraryPage() {
           choices={c}
           mine={open.assetOwnerId === me}
           author={author(open)}
-          models={models}
           items={items}
           hosts={dsh.hosts ?? []}
           use={reachOf(open, c)}
@@ -274,7 +271,6 @@ export function TeamLibraryPage() {
           preset={editing.preset}
           template={editing.template}
           imported={editing.imported}
-          models={models}
           plugins={plugins}
           onClose={() => setEditing(null)}
         />
@@ -422,7 +418,6 @@ function Details(props: {
   choices: Choices;
   mine: boolean;
   author: string;
-  models: Model[];
   items: Item[];
   hosts: Host[];
   use: AssetUse;
@@ -507,7 +502,7 @@ function Details(props: {
         {item.assetArchived && <p className="text-sm text-muted-foreground">{t('withdrawnNotice')}</p>}
         {item.kind === 'plugin' && use.on && <p className="text-xs text-muted-foreground">{t('pluginInstall')}</p>}
 
-        <Needs item={item} models={props.models} items={props.items} choices={choices} />
+        <Needs item={item} items={props.items} choices={choices} />
 
         {use.on && props.hosts.length > 0 && item.builtin !== 'team-assistant' && (
           <Computers item={item} teamId={props.teamId} hosts={props.hosts} items={props.items} choices={choices} pending={pending} run={props.run} />
@@ -544,7 +539,7 @@ function Details(props: {
           />
         )}
 
-        {item.assetOwnerId && <Versions item={item} names={new Map([...props.models, ...props.items].map((i) => [i.id, i.name]))} teamId={props.teamId} use={use} recommended={recommendation?.version} follow={recommended ? 'default' : 'latest'} pending={pending} choose={props.choose} />}
+        {item.assetOwnerId && <Versions item={item} names={new Map(props.items.map((i) => [i.id, i.name]))} teamId={props.teamId} use={use} recommended={recommendation?.version} follow={recommended ? 'default' : 'latest'} pending={pending} choose={props.choose} />}
       </DialogContent>
     </Dialog>
   );
@@ -577,13 +572,11 @@ export function Panel({ title, team = false, children }: { title: string; team?:
   );
 }
 
-/** What the item asks of the reader's DSH: its model and tools, and the plugins it depends on and whether they have them. */
-export function Needs({ item, models, items, choices }: { item: Item; models: Model[]; items: Item[]; choices: Choices }) {
+/** What the item asks of the reader's DSH: its tools, and the plugins it depends on and whether they have them. */
+export function Needs({ item, items, choices }: { item: Item; items: Item[]; choices: Choices }) {
   const t = useTranslations('team.library.needs');
   const rows: [string, ReactNode][] = [];
   if (item.kind === 'preset') {
-    const model = models.find((m) => m.id === item.data.modelConfigId);
-    rows.push([t('model'), item.data.inheritModel ? t('sessionModel') : model ? model.name : t('modelMissing')]);
     rows.push([t('tools'), item.data.requiredTools.length || item.data.optionalTools.length ? <Tools required={item.data.requiredTools} optional={item.data.optionalTools} /> : t('none')]);
     rows.push([
       t('plugins'),

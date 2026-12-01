@@ -53,13 +53,12 @@ type Caller struct {
 
 func forbidden() error { return wire.E(http.StatusForbidden, wire.ModelForbidden) }
 
-// resolve is the team a configuration id belongs to and what it calls. The
-// caller must be a member of that team; a config that
-// does not exist and one in another team get the same answer (ADR 0013). A
-// preset follows its modelConfigId to a model of the same team.
+// resolve is the team a model configuration id belongs to and what it calls.
+// The caller must be a member of that team; a config that does not exist and
+// one in another team get the same answer (ADR 0013). Only a model is a
+// route: a preset names none (ADR 0079).
 func (g *Gateway) resolve(ctx context.Context, who Caller, configID string) (target, error) {
-	c, err := g.Team.DB.TeamConfig.Query().
-		Where(teamconfig.ID(configID), teamconfig.KindIn(teamconfig.KindModel, teamconfig.KindPreset)).Only(ctx)
+	c, err := g.Team.DB.TeamConfig.Query().Where(teamconfig.ID(configID), teamconfig.KindEQ(teamconfig.KindModel)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return target{}, forbidden()
 	}
@@ -76,53 +75,16 @@ func (g *Gateway) resolve(ctx context.Context, who Caller, configID string) (tar
 	if !in {
 		return target{}, forbidden()
 	}
-	if c.AssetOwnerID != "" {
-		c, err = g.Team.EffectiveAsset(ctx, who.UserID, c)
-		if err != nil {
-			return target{}, err
-		}
-		if c == nil {
-			return target{}, forbidden()
-		}
-	}
-	data := c.Data
-	effectiveID := c.ID
-	owner, reference := c.RouteOwner, c.RouteReference
-	var ref struct {
-		ModelConfigID *string `json:"modelConfigId"`
-	}
-	if c.Kind == teamconfig.KindPreset {
-		decodeErr := json.Unmarshal(data, &ref)
-		if c.AssetOwnerID != "" && (decodeErr != nil || ref.ModelConfigID == nil) {
-			return target{}, forbidden()
-		}
-		if decodeErr != nil {
-			ref.ModelConfigID = nil
-		}
-	}
-	if c.Kind == teamconfig.KindPreset && ref.ModelConfigID != nil {
-		m, err := g.Team.DB.TeamConfig.Query().
-			Where(teamconfig.ID(*ref.ModelConfigID), teamconfig.TeamID(c.TeamID), teamconfig.KindEQ(teamconfig.KindModel)).Only(ctx)
-		if ent.IsNotFound(err) {
-			return target{}, forbidden()
-		}
-		if err != nil {
-			return target{}, err
-		}
-		data = m.Data
-		effectiveID = m.ID
-		owner, reference = m.RouteOwner, m.RouteReference
-	}
 	var route struct {
 		Provider         string   `json:"provider"`
 		Model            string   `json:"model"`
 		MaxTokens        *int64   `json:"maxTokens"`
 		ReasoningEfforts []string `json:"reasoningEfforts"`
 	}
-	if err := json.Unmarshal(data, &route); err != nil || route.Provider == "" || route.Model == "" {
+	if err := json.Unmarshal(c.Data, &route); err != nil || route.Provider == "" || route.Model == "" {
 		return target{}, forbidden()
 	}
-	t := target{teamID: c.TeamID, configID: effectiveID, provider: route.Provider, model: route.Model, owner: owner, reference: reference, efforts: route.ReasoningEfforts}
+	t := target{teamID: c.TeamID, configID: c.ID, provider: route.Provider, model: route.Model, owner: c.RouteOwner, reference: c.RouteReference, efforts: route.ReasoningEfforts}
 	if route.MaxTokens != nil {
 		t.maxTokens = *route.MaxTokens
 	}
@@ -228,7 +190,7 @@ func (g *Gateway) Completions(w http.ResponseWriter, r *http.Request, who Caller
 	payload["model"], _ = json.Marshal(t.model)
 	// Record before dispatch. A caller cannot supply attribution or price facts.
 	tracked, err := meter.Begin(ctx, usage.Call{TeamID: t.teamID, UserID: who.UserID,
-		SubmittedConfigID: model, ConfigID: t.configID, Provider: t.provider, Model: t.model, Stream: stream,
+		ConfigID: t.configID, Provider: t.provider, Model: t.model, Stream: stream,
 		Owner: t.owner, Reference: t.reference, Quote: quote,
 		Bounds: func() (usage.Tokens, error) {
 			if quote != nil {

@@ -1,6 +1,6 @@
 # A built-in team assistant with an inherited model
 
-> **Status:** Accepted · **Date:** 2026-11-15
+> **Status:** Superseded by 0079 · **Date:** 2026-11-15
 
 ## Context
 

@@ -1,7 +1,7 @@
 /**
- * The preset editor. A preset is a role the team shares: the team model it
- * calls, the DSH tools it needs, the plugins it pins and the persona it works
- * by. It starts from a template (`PRESET_TEMPLATES`, copied in the writer's
+ * The preset editor. A preset is a role the team shares, as DSH's own agent
+ * presets are: the DSH tools it needs, the plugins it pins and the persona it
+ * works by. It names no model; a session chooses that apart from its preset. It starts from a template (`PRESET_TEMPLATES`, copied in the writer's
  * language and theirs from then on) or from nothing, in an editor with three
  * tabs; each has an avatar from the library the phone app shares
  * (`@dsh-teamwork/shared`). Presets and plugins (library.tsx) opens it: an
@@ -12,32 +12,27 @@ import { PRESET_AVATARS, presetAvatar } from '@dsh-teamwork/shared';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 
-import { ProviderMark } from '@/components/provider-mark';
 import { PresetAvatarPicker } from '@/components/preset-avatar';
 import { Field } from '@/components/team/field';
 import { useMutation } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api, ApiError, type ApiIssue, type ConfigOf } from '@/lib/api';
 import { DSH_TOOLS } from '@/lib/preset-templates';
 import { cn } from '@/lib/utils';
 
 type Preset = ConfigOf<'preset'>;
-type Model = ConfigOf<'model'>;
 type Plugin = ConfigOf<'plugin'>;
 type Reload = () => Promise<unknown>;
 
-/** What the editor edits; `route` keeps a preset that names its own provider and model as it is. */
+/** What the editor edits. */
 export interface Draft {
   name: string;
   /** An id from the avatar library; the editor always saves one. */
   avatar: string;
   description: string;
-  modelConfigId: string;
-  route: { provider: string; model: string; contextWindow?: number; maxTokens?: number } | null;
   outputDescription: string;
   instructions: string;
   systemPrompt: string;
@@ -46,14 +41,12 @@ export interface Draft {
   plugins: string[];
 }
 
-/** An empty preset, calling the team's first model, with an avatar picked at random. */
-export function blankDraft(models: Model[]): Draft {
+/** An empty preset, with an avatar picked at random. */
+export function blankDraft(): Draft {
   return {
     name: '',
     avatar: PRESET_AVATARS[Math.floor(Math.random() * PRESET_AVATARS.length)]!.id,
     description: '',
-    modelConfigId: models[0]?.id ?? '__inherit__',
-    route: null,
     outputDescription: '',
     instructions: '',
     systemPrompt: '',
@@ -70,10 +63,6 @@ export function presetDraft(preset: Preset): Draft {
     // The one it shows, so saving a preset that predates avatars keeps the face it already had.
     avatar: presetAvatar(preset.data.avatar, preset.name).id,
     description: preset.data.description,
-    modelConfigId: preset.data.inheritModel ? '__inherit__' : preset.data.modelConfigId ?? '',
-    route: preset.data.modelConfigId || !preset.data.provider || !preset.data.model
-      ? null
-      : { provider: preset.data.provider, model: preset.data.model, contextWindow: preset.data.contextWindow, maxTokens: preset.data.maxTokens },
     outputDescription: preset.data.outputDescription,
     instructions: preset.data.instructions,
     systemPrompt: preset.data.systemPrompt,
@@ -99,7 +88,7 @@ export function importedDraft(input: unknown): Draft {
   if (root.kind !== 'preset' || ('memberAsset' in root && typeof root.memberAsset !== 'boolean')) fail('');
   const name = typeof root.name === 'string' ? root.name : fail('name');
   const data = object(root.data, 'data');
-  const fields = ['inheritModel', 'provider', 'model', 'contextWindow', 'maxTokens', 'modelConfigId', 'avatar', 'description', 'instructions', 'outputDescription', 'pluginDependencies', 'requiredTools', 'optionalTools', 'systemPrompt'] as const;
+  const fields = ['avatar', 'description', 'instructions', 'outputDescription', 'pluginDependencies', 'requiredTools', 'optionalTools', 'systemPrompt'] as const;
   allowed(data, fields, 'data');
   const text = (key: typeof fields[number]) => {
     const value = data[key];
@@ -111,8 +100,6 @@ export function importedDraft(input: unknown): Draft {
     if (value !== undefined && (!Array.isArray(value) || value.some(item => typeof item !== 'string'))) fail(`data.${key}`);
     return Array.isArray(value) ? [...value] as string[] : [];
   };
-  for (const key of ['contextWindow', 'maxTokens'] as const) if (data[key] !== undefined && typeof data[key] !== 'number') fail(`data.${key}`);
-  if (data.inheritModel !== undefined && typeof data.inheritModel !== 'boolean') fail('data.inheritModel');
   const dependencies = data.pluginDependencies;
   if (dependencies !== undefined && !Array.isArray(dependencies)) fail('data.pluginDependencies');
   const pluginValues: unknown[] = Array.isArray(dependencies) ? dependencies : [];
@@ -122,15 +109,10 @@ export function importedDraft(input: unknown): Draft {
     if (typeof dependency.version !== 'string') fail(`data.pluginDependencies.${index}.version`);
     return typeof dependency.pluginConfigId === 'string' ? dependency.pluginConfigId : fail(`data.pluginDependencies.${index}.pluginConfigId`);
   });
-  const inherited = data.inheritModel === true;
-  const modelConfigId = text('modelConfigId'), provider = text('provider'), model = text('model');
-  if (inherited && (modelConfigId || provider || model) || !inherited && modelConfigId && (provider || model) || !!provider !== !!model) fail('data');
   return {
     name,
     avatar: presetAvatar(text('avatar') || undefined, name).id,
     description: text('description'),
-    modelConfigId: inherited ? '__inherit__' : modelConfigId,
-    route: provider && model ? { provider, model, contextWindow: data.contextWindow as number | undefined, maxTokens: data.maxTokens as number | undefined } : null,
     outputDescription: text('outputDescription'),
     instructions: text('instructions'),
     systemPrompt: text('systemPrompt'),
@@ -160,7 +142,7 @@ export function Tools({ required, optional }: { required: string[]; optional: st
 
 type Tab = 'basics' | 'tools' | 'persona';
 
-/** Publish or edit one preset; the server checks its model and plugin pins belong to the team, at those versions. */
+/** Publish or edit one preset; the server checks its plugin pins belong to the team, at those versions. */
 export function PresetEditor({
   teamId,
   memberAsset = false,
@@ -169,7 +151,6 @@ export function PresetEditor({
   preset,
   template,
   imported = false,
-  models,
   plugins,
   onClose,
 }: {
@@ -180,7 +161,6 @@ export function PresetEditor({
   preset?: Preset;
   template?: string;
   imported?: boolean;
-  models: Model[];
   plugins: Plugin[];
   onClose: () => void;
 }) {
@@ -205,7 +185,7 @@ export function PresetEditor({
       required: next === 'required' ? [...d.required.filter((n) => n !== name), name] : d.required.filter((n) => n !== name),
       optional: next === 'optional' ? [...d.optional.filter((n) => n !== name), name] : d.optional.filter((n) => n !== name),
     }));
-  const ready = draft.name.trim() && (draft.modelConfigId || (!memberAsset && draft.route));
+  const ready = draft.name.trim();
   function addExtra() {
     const name = extra.trim();
     if (!name) return;
@@ -217,7 +197,6 @@ export function PresetEditor({
   async function save() {
     setIssues([]);
     const data = {
-      ...(draft.modelConfigId === '__inherit__' ? {inheritModel:true} : draft.modelConfigId ? { modelConfigId: draft.modelConfigId } : draft.route),
       avatar: draft.avatar,
       description: draft.description,
       outputDescription: draft.outputDescription,
@@ -292,24 +271,6 @@ export function PresetEditor({
               </Field>
               <Field id="preset-description" label={t('description')} hint={t('descriptionHint')}>
                 <Input id="preset-description" value={draft.description} onChange={(e) => set('description', e.target.value)} maxLength={500} />
-              </Field>
-              <Field id="preset-model" label={t('model')} hint={models.length || draft.route ? undefined : t('noModels')}>
-                <Select
-                  id="preset-model"
-                  label={t('model')}
-                  value={draft.modelConfigId}
-                  options={[
-                    { value: '__inherit__', label: t('inheritModel') },
-                    ...(!memberAsset && draft.route
-                      ? [{ value: '', label: t('keepRoute', { route: `${draft.route.provider} / ${draft.route.model}` }) }]
-                      : draft.modelConfigId
-                        ? []
-                        : [{ value: '', label: t('chooseModel') }]),
-                    ...models.map((m) => ({ value: m.id, label: m.name, icon: <ProviderMark hints={[m.data.model, m.name, m.data.provider]} name={m.name} /> })),
-                  ]}
-                  change={(value) => set('modelConfigId', value)}
-                  className="w-full"
-                />
               </Field>
               <Field id="preset-deliverable" label={t('deliverable')} hint={t('deliverableHint')}>
                 <Input id="preset-deliverable" value={draft.outputDescription} onChange={(e) => set('outputDescription', e.target.value)} maxLength={2000} />

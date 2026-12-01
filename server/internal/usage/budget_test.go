@@ -82,7 +82,7 @@ func TestExportRejectsOversizeBeforeReturningPartialRows(t *testing.T) {
 	for i := 0; i < 10001; i += 200 {
 		batch := make([]*ent.UsageRequestCreate, 0, 200)
 		for j := i; j < min(i+200, 10001); j++ {
-			batch = append(batch, d.Client.UsageRequest.Create().SetTeamID("team").SetUserID("member").SetSubmittedConfigID("model").SetConfigID("model").SetProvider("test").SetModel("test").SetStream(false))
+			batch = append(batch, d.Client.UsageRequest.Create().SetTeamID("team").SetUserID("member").SetConfigID("model").SetProvider("test").SetModel("test").SetStream(false))
 		}
 		if err := d.Client.UsageRequest.CreateBulk(batch...).Exec(ctx); err != nil {
 			t.Fatal(err)
@@ -96,7 +96,7 @@ func TestExportRejectsOversizeBeforeReturningPartialRows(t *testing.T) {
 }
 
 func referenceCall(user string, input, output int64) Call {
-	return Call{TeamID: "team", UserID: user, ConfigID: "model", SubmittedConfigID: "model", Provider: "provider", Model: "test-model",
+	return Call{TeamID: "team", UserID: user, ConfigID: "model", Provider: "provider", Model: "test-model",
 		Bounds: func() (Tokens, error) { return Tokens{Input: input, Output: output}, nil }}
 }
 

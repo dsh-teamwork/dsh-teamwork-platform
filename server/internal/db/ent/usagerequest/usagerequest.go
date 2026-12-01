@@ -22,8 +22,6 @@ const (
 	FieldUserID = "user_id"
 	// FieldAppURL holds the string denoting the app_url field in the database.
 	FieldAppURL = "app_url"
-	// FieldSubmittedConfigID holds the string denoting the submitted_config_id field in the database.
-	FieldSubmittedConfigID = "submitted_config_id"
 	// FieldConfigID holds the string denoting the config_id field in the database.
 	FieldConfigID = "config_id"
 	// FieldProvider holds the string denoting the provider field in the database.
@@ -81,7 +79,6 @@ var Columns = []string{
 	FieldTeamID,
 	FieldUserID,
 	FieldAppURL,
-	FieldSubmittedConfigID,
 	FieldConfigID,
 	FieldProvider,
 	FieldModel,
@@ -128,8 +125,6 @@ var (
 	DefaultAppURL string
 	// AppURLValidator is a validator for the "app_url" field. It is called by the builders before save.
 	AppURLValidator func(string) error
-	// SubmittedConfigIDValidator is a validator for the "submitted_config_id" field. It is called by the builders before save.
-	SubmittedConfigIDValidator func(string) error
 	// ConfigIDValidator is a validator for the "config_id" field. It is called by the builders before save.
 	ConfigIDValidator func(string) error
 	// ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
@@ -218,11 +213,6 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByAppURL orders the results by the app_url field.
 func ByAppURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAppURL, opts...).ToFunc()
-}
-
-// BySubmittedConfigID orders the results by the submitted_config_id field.
-func BySubmittedConfigID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSubmittedConfigID, opts...).ToFunc()
 }
 
 // ByConfigID orders the results by the config_id field.

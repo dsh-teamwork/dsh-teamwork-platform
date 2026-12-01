@@ -1650,7 +1650,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** An admin removes a provider no model or preset calls */
+        /** An admin removes a provider no model calls */
         delete: {
             parameters: {
                 query?: never;
@@ -5503,14 +5503,8 @@ export interface components {
             /** @description A hosted model its service has taken out of service; only that service sets it, and an admin's model is refused with it */
             offline?: boolean;
         };
-        /** @description Inherits the session model, references a team model, or names a provider/model; exactly one choice. */
+        /** @description What a preset composes, as DSH's own agent presets do. It names no model; a session chooses its model apart from its preset (ADR 0079). */
         PresetData: {
-            inheritModel?: boolean;
-            provider?: string;
-            model?: string;
-            contextWindow?: components["schemas"]["Tokens"];
-            maxTokens?: components["schemas"]["Tokens"];
-            modelConfigId?: string;
             /** @description A preset avatar's id from the clients' library (packages/shared); a client draws an id it does not know, or none, as one picked from the preset's id. */
             avatar?: string;
             description?: string;

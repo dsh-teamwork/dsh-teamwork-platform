@@ -24,11 +24,6 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 	if err := in.Validate(); err != nil {
 		return nil, err
 	}
-	if assetOwner != "" {
-		if err := validateMemberPreset(in.Preset); err != nil {
-			return nil, err
-		}
-	}
 	if err := s.checkReferences(ctx, teamID, &in); err != nil {
 		return nil, err
 	}
@@ -216,13 +211,4 @@ type RevisionView struct {
 
 func revisionView(r *ent.ConfigRevision) RevisionView {
 	return RevisionView{r.ID, r.ConfigID, string(r.Kind), r.Name, r.Data, r.Version, r.AuthorID, r.ReviewerID, r.Note, string(r.Source), Time(r.CreatedAt)}
-}
-
-func validateMemberPreset(preset *wire.PresetData) error {
-	if preset != nil && (preset.Provider != nil || preset.Model != nil) {
-		var issues wire.Issues
-		issues.Add("Select a team model or inherit the session model", "data", "modelConfigId")
-		return issues.Err()
-	}
-	return nil
 }
