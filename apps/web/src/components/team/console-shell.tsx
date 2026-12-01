@@ -4,7 +4,7 @@
  * The console is work first (ADR 0043): everyone sees Workspace — their own
  * home page, the presets and plugins the team shares,
  * their own usage and an edition's work pages — and the team's admin alone sees Team management at the
- * sidebar's foot, opening on the team overview, where an admin lands (ADR 0049). On a narrow screen the sidebar becomes a top bar whose menu opens the same navigation in a
+ * sidebar's foot, opening on the team overview (ADR 0049); everyone enters a team on the home (ADR 0078). On a narrow screen the sidebar becomes a top bar whose menu opens the same navigation in a
  * sheet. Which pages exist is `GROUPS`; the router sends a member who opens a
  * management page home (`AdminOnly` in pages/team/layout.tsx). A page reached on several computers (My DSH, an
  * edition's Cloud DSH) folds out under its entry into the computers themselves, each opening its sessions in the

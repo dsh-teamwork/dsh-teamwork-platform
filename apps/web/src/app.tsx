@@ -143,7 +143,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
   window.addEventListener('vite:preloadError', reloadOnStaleChunk);
 
   // Workspace, for everyone in the team; Team management, for its admin, who alone
-  // reaches those pages and lands on its overview: a member is sent home (ADR 0043, 0049). An
+  // reaches those pages: a member is sent home, where everyone enters a team (ADR 0043, 0078). An
   // edition's team page joins the group it names, replacing an open one at its path.
   const own = (admin: boolean) => teamPages.filter((page) => (page.group !== 'work') === admin).map(({ path, element }) => ({ path, element }));
   const work = replacing(

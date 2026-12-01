@@ -123,7 +123,7 @@ function initials(name: string): string {
 function TeamCard({ team }: { team: TeamSummary }) {
   const t = useTranslations('team');
   const base = `/teams/${team.id}`;
-  // Work for everyone; an admin's shortcuts are to the team's management, opening on its overview (ADR 0043, 0049).
+  // The card opens the workspace's home for everyone; an admin's shortcuts are to the team's management (ADR 0043, 0078).
   const links =
     team.role === 'admin'
       ? ([
@@ -221,7 +221,8 @@ function CreateDialog({ reload, onClose }: { reload: () => Promise<unknown>; onC
             e.preventDefault();
             run(async () => {
               const created = await api<{ id: string }>('teams', { body: { name } });
-              navigate(`/teams/${created.id}`);
+              // A new team's admin has it to set up first: its overview tracks what it still lacks (ADR 0078).
+              navigate(`/teams/${created.id}/overview`);
             }, t('done'));
           }}
         >
