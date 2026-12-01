@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Team management is open on its own pages and quiet elsewhere
+
+- **What:** In a team's console, the admin's Team management opens whenever the page is one of its own (the overview an admin lands on, models, members, usage, budgets, the version history and an edition's management pages), with that page marked, and folds again on a Workspace page. Folded, it is one plain row below a rule, with no navy, shadow or key cap; open, it is the navy sheet. Alt+M moves from the row into its tooltip. The toggle and Alt+M still fold and open it.
+- **Why:** It used to start folded on its own pages too, so an admin on the team overview saw no entry marked; and folded, its navy strip outweighed the page the admin was working on. The navy now only says "you are in Team management".
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/design.md`.
+
 ## 2026-11-30 — The admin's Usage page opens on a dashboard
 
 - **What:** Usage starts with the period at a glance for the period and member chosen: the team budget's open windows (used, left, when they reset), the totals, each day's points, and two rankings, by member (each against their own points limits) and by model. `GET /api/teams/{teamId}/usage/stats` answers `members`, what each member spent, most points first; a member's own read lists only them. The call list follows, unchanged.

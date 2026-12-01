@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-11-26
+> **Status:** Current · **Updated:** 2026-11-30
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -330,14 +330,17 @@ a person or a character, which at this size reads as clip art.
   An admin manages presets and plugins inside the Workspace page, which
   marks the team's recommendations with a navy tag and a recommendation
   behind its latest version with an amber dot on its filter.
-  Team management is a `--brand` sheet laid over the workspace, with
+  On a Workspace page Team management is folded: one row like the
+  workspace's, below a rule, with an amber dot while something waits on the
+  team. On one of its own pages (the version history included) it is open,
+  with that page marked, as a `--brand` sheet laid over the workspace, with
   rounded top corners and a shadow cast upward; the rows inside it are
-  drawn in the navy's foreground, the selected bar included. It starts
-  folded, as a low strip whose toggle has no ground of its own, and its
-  pages slide open above the toggle and fold away again (none of it moves
-  under reduced motion). Alt+M (Option+M on a Mac), always shown on the
-  toggle, opens and folds it, and choosing a Workspace
-  page folds it away. The account is one menu at its foot; below `md` the sidebar is a sheet
+  drawn in the navy's foreground, the selected bar included. The navy is
+  only ever on that open sheet, so it says the reader is in Team
+  management. Its pages slide open above the toggle and fold away again
+  (none of it moves under reduced motion). Alt+M (Option+M on a Mac),
+  named in the toggle's tooltip, opens and folds it, and choosing a
+  Workspace page folds it away. The account is one menu at its foot; below `md` the sidebar is a sheet
   behind a menu button (`apps/web/src/components/team/console-shell.tsx`).
 - **A code is typed into slots, the same on the web and the phone.** A
   computer's PIN and a pairing code open with an icon on a `--secondary`

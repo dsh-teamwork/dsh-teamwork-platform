@@ -236,6 +236,16 @@ function sectionOf(pathname: string, teamId: string): string {
 
 const href = (teamId: string, path: string) => (path ? `/teams/${teamId}/${path}` : `/teams/${teamId}`);
 
+/**
+ * Whether the path is one of Team management's pages: its groups' pages, the version history (a management page with
+ * no entry of its own, opened from Presets and plugins) and an edition's pages outside Workspace.
+ */
+function isManagement(pathname: string, teamId: string): boolean {
+  const rest = pathname.slice(`/teams/${teamId}`.length).replace(/^\//, '').split('/')[0] ?? '';
+  const paths = [...GROUPS.slice(1).flatMap((g) => g.sections.map((s) => s.path)), 'history'];
+  return paths.includes(rest) || extraPages().some((page) => page.group !== 'work' && navPath(page) === rest);
+}
+
 /** The segment after the section in the path, which names the open computer on a page with a subnav. */
 function computerOf(pathname: string, teamId: string): string {
   return pathname.slice(`/teams/${teamId}`.length).replace(/^\//, '').split('/')[1] ?? '';
@@ -258,14 +268,24 @@ export function ConsoleShell({
   children: ReactNode;
 }) {
   const t = useTranslations('team');
-  const section = sectionOf(useLocation().pathname, team.id);
+  const { pathname } = useLocation();
+  const section = sectionOf(pathname, team.id);
   const fill = GROUPS.some((group) => group.sections.some((s) => s.fill && s.path === section)) || extraPages().some((page) => page.fill && navPath(page) === section);
+  // On one of Team management's pages its sheet is open, so the page is marked in it; elsewhere it starts folded.
+  const managing = team.role === 'admin' && isManagement(pathname, team.id);
   const [open, setOpen] = useState(false);
-  const [managementOpen, setManagementOpen] = useState(false);
+  const [managementOpen, setManagementOpen] = useState(managing);
   const [drawerManagementOpen, setDrawerManagementOpen] = useState(false);
+  // Arriving on a management page opens the sheet, and leaving for a Workspace page folds it, adjusted while rendering
+  // rather than in an effect; in between the toggle and Alt+M still fold and open it.
+  const [wasManaging, setWasManaging] = useState(managing);
+  if (managing !== wasManaging) {
+    setWasManaging(managing);
+    setManagementOpen(managing);
+  }
   const changeDrawerOpen = (next: boolean) => {
     setOpen(next);
-    if (!next) setDrawerManagementOpen(false);
+    setDrawerManagementOpen(next && managing);
   };
   const close = () => changeDrawerOpen(false);
   const Notice = editionTeamNotice();
@@ -350,9 +370,9 @@ export function ConsoleShell({
 
 /**
  * Workspace at the top; for the team's admin, Team management at the foot of
- * the sidebar, folded by default so the two read apart: its toggle sits just
+ * the sidebar, folded on Workspace pages so the two read apart: its toggle sits just
  * above the account row and opens Team assets and Members and spend above it.
- * It starts folded, on its own pages too; an item that needs attention shows on the toggle
+ * It is open on its own pages, so the page is marked there; an item that needs attention shows on the toggle
  * while it is folded. An edition's entries join the group they name.
  */
 function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
@@ -407,13 +427,21 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
         <div className="scrollbar-quiet min-h-0 overflow-y-auto px-3 pb-4" onClickCapture={(event) => (event.target as Element).closest('a') && setOpen(false)}>
           {group(GROUPS[0])}
         </div>
-        {/* Team management sits apart from the workspace, as a navy sheet laid over it: the team's colour, rounded top
-            corners and a shadow cast upward onto the workspace. Its tokens are redrawn in the navy's foreground, so the
-            rows inside, their hover and the selected bar follow. Its pages slide open above the toggle and fold away
-            again (a grid row eased between 0fr and 1fr); open, it takes at most half the sidebar's height and scrolls
-            inside, so the workspace stays in view. */}
+        {/* Team management sits apart from the workspace. Folded, it is one quiet row below a rule, as the workspace's
+            own rows are. Open, it is a navy sheet laid over the workspace: the team's colour, rounded top corners and a
+            shadow cast upward, so the navy says the reader is in Team management. Open, its tokens are redrawn in the
+            navy's foreground, so the rows inside, their hover and the selected bar follow. Its pages slide open above
+            the toggle and fold away again (a grid row eased between 0fr and 1fr); open, it takes at most half the
+            sidebar's height and scrolls inside, so the workspace stays in view. */}
         {admin && (
-          <div className="relative z-10 mt-auto flex max-h-[50dvh] shrink-0 flex-col rounded-t-xl bg-brand pb-1.5 text-foreground shadow-[0_-6px_16px_-6px_rgb(0_0_0/0.25)] dark:shadow-[0_-8px_20px_-4px_rgb(0_0_0/0.6)] [--accent:color-mix(in_oklab,var(--brand-foreground)_12%,transparent)] [--foreground:var(--brand-foreground)] [--muted-foreground:color-mix(in_oklab,var(--brand-foreground)_65%,transparent)] [--ring:var(--brand-foreground)] [--secondary:color-mix(in_oklab,var(--brand-foreground)_16%,transparent)]">
+          <div
+            className={cn(
+              'relative z-10 mt-auto flex max-h-[50dvh] shrink-0 flex-col pb-1.5 text-foreground',
+              open
+                ? 'rounded-t-xl bg-brand shadow-[0_-6px_16px_-6px_rgb(0_0_0/0.25)] dark:shadow-[0_-8px_20px_-4px_rgb(0_0_0/0.6)] [--accent:color-mix(in_oklab,var(--brand-foreground)_12%,transparent)] [--foreground:var(--brand-foreground)] [--muted-foreground:color-mix(in_oklab,var(--brand-foreground)_65%,transparent)] [--ring:var(--brand-foreground)] [--secondary:color-mix(in_oklab,var(--brand-foreground)_16%,transparent)]'
+                : 'border-t pt-1.5',
+            )}
+          >
             <div
               className={cn(
                 'grid min-h-0 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
@@ -434,14 +462,14 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
                 aria-controls={managementId}
                 aria-keyshortcuts={open ? 'Alt+M Escape' : 'Alt+M'}
                 title={`${t('nav.groups.manage')} (${shortcut})`}
-                // No ground of its own: the toggle is the navy strip's title, its keys always shown, and only its chevron answers a hover.
-                className="group/manage flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                // Folded, a row like the workspace's; open, the navy sheet's title. Its keys are in the title, not on the row.
+                className={cn(
+                  'group/manage flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  open ? 'font-medium' : 'hover:bg-accent',
+                )}
               >
                 <ShieldCheck className="size-4" aria-hidden />
                 <span className="flex-1 text-left">{t('nav.groups.manage')}</span>
-                <kbd className="rounded border border-foreground/25 px-1 font-sans text-[11px] leading-4 text-muted-foreground" aria-hidden>
-                  {shortcut}
-                </kbd>
                 {!open && waiting.overview && <span className="size-1.5 rounded-full bg-signal" role="img" aria-label={t('nav.waiting')} />}
                 <ChevronUp className={cn('size-4 text-muted-foreground transition-transform group-hover/manage:text-foreground duration-300 motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
               </button>
