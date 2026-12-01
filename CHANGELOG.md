@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-11-30 — Everyone enters a team on its home
+
+- **What:** Opening a team (`/teams/{teamId}`: its card on the teams page, the account page's list, the return after a first password) opens the Workspace's **Home** for an admin as for a member; before, an admin landed on the team overview. A team just created still opens on its overview, to be set up. The overview stays the first page of Team management.
+- **Why:** An admin is also a member who works in the team, and the same click should open the same place for everyone; Team management's folded row already carries the amber dot when something waits (ADR 0078).
+- **Breaking:** None; a bookmark to `/teams/{teamId}` opens the home for an admin now.
+- **Upgrade:** Nothing.
+- **Refs:** ADR 0078, `apps/web/src/pages/team/layout.tsx`, `apps/web/src/pages/teams.tsx`, the `/docs` admins page.
+
 ## 2026-11-30 — Team management holds what reaches others
 
 - **What:** Presets and plugins is two pages. The Workspace page (`/teams/{teamId}/presets`) is the same for an admin as for a member: add, update, pin, remove, and share and withdraw your own; an admin's new preset there is theirs, not the team's. Team management's new **Presets and plugins** (`/teams/{teamId}/assets`) recommends, moves a recommendation, renames it for the team, stops it, withdraws any item, and makes, edits and deletes the team's own presets and npm plugins, with filters for what is behind, the team's own, recommended, shared and withdrawn, and the version history in its header; the team overview's resource counts open it. Team management's sidebar groups become the overview, **Team resources** (models, presets and plugins), **Members**, **Spend** (team usage, budgets) and **Team settings** (`/teams/{teamId}/settings`), where **Delete team** moves from the foot of Members; a group of one page has no title. The Workspace's "Models and usage" is renamed **My usage** and the admin's "Usage" **Team usage**. An edition's `TeamPage.group` is `work`, `resources`, `members`, `spend` or `settings` (was `work`, `assets` or `people`).
