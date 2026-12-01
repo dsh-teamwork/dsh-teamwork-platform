@@ -1601,8 +1601,6 @@
       "loading": "Loading…",
       "loadFailed": "Could not load this.",
       "unavailable": "This artifact is not available to you: it is private, was deleted, or you left its team.",
-      "emptyTitle": "Artifacts your team and its agents make",
-      "emptyHow": "In a session on My DSH or a cloud DSH, ask the agent for a report, a deck, a dashboard or a chart and have it published as an artifact, and it shows up here. Open one full screen, share it with chosen teammates or the whole team, or ask the agent for a new version; earlier versions are kept. Until you share it, only you can see it.",
       "owner": "Owner: {name}",
       "version": "Version",
       "versionN": "Version {n}",
@@ -1612,7 +1610,6 @@
       "copied": "Link copied",
       "close": "Close",
       "versions": "Versions",
-      "showing": "Showing",
       "cardNote": "Artifact · version {n} · open",
       "sharing": {
         "private": "Private",
@@ -1665,6 +1662,58 @@
         "failed": "Could not save. Try again.",
         "artifact_sharing_widened": "An admin can only narrow who reads an artifact.",
         "artifact_member_not_in_team": "Someone you chose is no longer in the team."
+      },
+      "lead": "What your team's agents made for people to see. To change one, ask in the session it came from.",
+      "filter": "Filter by title",
+      "noMatch": "No artifact here has that in its title.",
+      "more": "Show more",
+      "openPage": "Open in Artifacts",
+      "openSession": "Change it in its session",
+      "openSessionLink": "Open the session that made it",
+      "provenance": "Where it came from",
+      "madeBy": "{name}'s agent",
+      "onComputer": "on {computer}",
+      "whatChanged": "What this version changed",
+      "compare": "Side by side",
+      "stopCompare": "One at a time",
+      "compareLeft": "Version on the left",
+      "compareRight": "Version on the right",
+      "readersTitle": "Who can read it",
+      "readersNote": "Whoever can read it can also have their own agent add a version. Artifacts never leave the team.",
+      "showRail": "Show where it came from",
+      "hideRail": "Hide where it came from",
+      "first": {
+        "title": "Your agents' artifacts will appear here",
+        "how": "Artifacts are not made here. In a session, ask your agent for a report, a dashboard or a diagram and to publish it; it shows up here, visible only to you until you share it.",
+        "step": "Step {n}",
+        "steps": {
+          "ask": "Ask in a session",
+          "publish": "The agent publishes it",
+          "share": "Open it here and share it"
+        },
+        "try": "Try one of these",
+        "copy": "Copy",
+        "copied": "Copied",
+        "prompts": {
+          "weekly": "Turn this week's git commits into a one-page report and publish it as an artifact",
+          "dashboard": "Draw data/orders.csv as a sales dashboard and publish it",
+          "diagram": "Explain how a request flows through our service in one diagram and publish it for the team"
+        },
+        "newSession": "New session",
+        "sampleTitle": "What one looks like",
+        "sampleBadge": "Sample",
+        "sampleNote": "A sample only, shown until you have an artifact of your own. It is not stored and no agent reads it."
+      },
+      "sample": {
+        "title": "Weekly growth report",
+        "subtitle": "Week 47 · new teams by channel",
+        "newTeams": "New teams",
+        "retention": "7-day retention",
+        "conversion": "Paid conversion",
+        "search": "Search",
+        "referral": "Referral",
+        "community": "Community",
+        "ads": "Ads"
       }
     },
     "knowledge": {

@@ -240,8 +240,12 @@ from the library and taking a photo with the camera.
 Ask the agent in a session for a report, a deck, a dashboard or a diagram, and
 to publish it. It appears as a card in the conversation; the card opens the
 artifact beside the conversation, and **Artifacts** under Workspace lists every artifact
-you published in this team, newest first, with its versions. Asking the agent
-for a change adds a version; the earlier ones stay. An artifact starts private to
+you published in this team, newest first. An open artifact fills the screen, with a
+panel beside it saying whose agent made the version shown, on which computer and
+what it changed; on your own versions, **Change it in its session** opens the
+session that made it. Asking the agent for a change adds a version; the earlier
+ones stay, and **Side by side** sets any two of them next to each other. Until you
+have an artifact, the page suggests a few requests to copy and shows a sample. An artifact starts private to
 you, and the agent cannot share it. **Share** offers **Only me**, **Specific
 members** and **Everyone in the team**; nobody outside the team can open an
 artifact. Whoever can read an artifact sees it under **Shared with me** and can ask

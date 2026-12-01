@@ -1,101 +1,267 @@
 /**
  * Artifacts (`/teams/{teamId}/artifacts[/{artifactId}][?list=shared|all]`, docs/tech/artifacts.md, "The clients"): what agents
- * published, in Workspace for everyone. The second column lists the reader's own, those shared with them by name or
- * with the team, or, for the team's admin, every artifact of the team (without its content unless they may read it); the
- * third shows the one open, its versions below it.
+ * published, in Workspace for everyone. The list is the reader's own, those shared with them by name or with the team,
+ * or, for the team's admin, every artifact of the team (without its content unless they may read it), 50 at a time
+ * with more on request, filtered by title. One artifact opens on a stage of its own (./artifact-stage.tsx). A reader with
+ * no artifact of their own is shown how to have an agent make one, with a sample to open.
  */
 
+import { Check, Copy, MessageSquare, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { KIND_ICON, ArtifactViewer, personName, SharingBadge } from '@/components/artifact-viewer';
-import type { Schemas } from '@/lib/api';
-import { useApi } from '@/lib/use-api';
+import { KIND_ICON, personName, SharingBadge } from '@/components/artifact-viewer';
+import { Button } from '@/components/ui/button';
+import { api, type Schemas } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
+import { ArtifactStage } from './artifact-stage';
 import { useTeam } from './layout';
 
 type List = Schemas['ArtifactList'];
+type Summary = Schemas['ArtifactSummary'];
 
 export function ArtifactsPage() {
   const { team } = useTeam();
   const { artifactId = '' } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const t = useTranslations('team.artifacts');
-  const format = useFormatter();
   const lists = team.role === 'admin' ? (['mine', 'shared', 'all'] as const) : (['mine', 'shared'] as const);
   const list = lists.find((l) => l === params.get('list')) ?? 'mine';
-  const suffix = list === 'mine' ? '' : `?list=${list}`;
   const base = `/teams/${team.id}/artifacts`;
-  const { data, error, reload } = useApi<List>(`teams/${encodeURIComponent(team.id)}/artifacts?list=${list}`);
-  const open = artifactId || data?.artifacts[0]?.id || '';
+  const back = list === 'mine' ? base : `${base}?list=${list}`;
+  const listed = useArtifactList(team.id, list);
+
+  if (artifactId) {
+    return (
+      <ArtifactStage
+        key={artifactId}
+        artifactId={artifactId}
+        back={back}
+        onChanged={(deleted) => {
+          void listed.reload();
+          if (deleted) void navigate(back);
+        }}
+      />
+    );
+  }
+  return <ArtifactList lists={lists} list={list} base={base} listed={listed} />;
+}
+
+/**
+ * One list, a page at a time: `more` reads the next page after the last, and throws when it cannot; `reload` starts
+ * again from the first.
+ */
+function useArtifactList(teamId: string, list: string) {
+  const path = `teams/${encodeURIComponent(teamId)}/artifacts?list=${list}`;
+  const [state, setState] = useState<{ path: string; items: Summary[]; next: string | null; error?: unknown } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const reload = useCallback(async () => {
+    try {
+      const page = await api<List>(path);
+      setState({ path, items: page.artifacts, next: page.next });
+    } catch (error) {
+      setState({ path, items: [], next: null, error });
+    }
+  }, [path]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+  const current = state?.path === path ? state : null;
+  const more = async () => {
+    if (!current?.next) return;
+    setLoading(true);
+    try {
+      const page = await api<List>(`${path}&before=${encodeURIComponent(current.next)}`);
+      setState({ path, items: [...current.items, ...page.artifacts], next: page.next });
+    } finally {
+      setLoading(false);
+    }
+  };
+  return { items: current?.items, next: current?.next ?? null, error: current?.error, loading, reload, more };
+}
+
+function ArtifactList({ lists, list, base, listed }: {
+  lists: readonly ('mine' | 'shared' | 'all')[];
+  list: 'mine' | 'shared' | 'all';
+  base: string;
+  listed: ReturnType<typeof useArtifactList>;
+}) {
+  const t = useTranslations('team.artifacts');
+  const format = useFormatter();
+  const [query, setQuery] = useState('');
+  const suffix = list === 'mine' ? '' : `?list=${list}`;
+  const shown = useMemo(() => {
+    const words = query.trim().toLocaleLowerCase();
+    return words ? listed.items?.filter((p) => p.title.toLocaleLowerCase().includes(words)) : listed.items;
+  }, [listed.items, query]);
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col md:flex-row">
-      <aside className="flex flex-col gap-3 border-b px-4 py-4 md:sticky md:top-0 md:h-dvh md:w-80 md:shrink-0 md:border-r md:border-b-0 md:px-3">
-        <h1 className="px-1 text-lg font-semibold tracking-tight">{t('title')}</h1>
-        <div role="tablist" aria-label={t('title')} className="grid gap-1 rounded-lg bg-muted p-1 text-sm" style={{ gridTemplateColumns: `repeat(${lists.length}, minmax(0, 1fr))` }}>
+    <div className="flex min-w-0 flex-1 justify-center px-4 pt-6 pb-10 md:px-10 md:pt-9">
+      <div className="flex w-full max-w-5xl flex-col gap-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+            <p className="text-sm text-muted-foreground">{t('lead')}</p>
+          </div>
+          {listed.items && listed.items.length > 0 && (
+            <label className="flex h-9 w-full items-center gap-2 rounded-md border px-3 text-muted-foreground sm:w-72">
+              <Search className="size-4 shrink-0" aria-hidden />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('filter')}
+                aria-label={t('filter')}
+                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
+              />
+            </label>
+          )}
+        </header>
+        <div role="tablist" aria-label={t('title')} className="flex gap-6 border-b text-sm">
           {lists.map((l) => (
             <Link
               key={l}
               role="tab"
               aria-selected={l === list}
               to={l === 'mine' ? base : `${base}?list=${l}`}
-              className={cn('truncate rounded-md px-2 py-1.5 text-center', l === list ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground')}
+              className={cn('-mb-px border-b-2 py-2.5', l === list ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
             >
               {t(`lists.${l}`)}
             </Link>
           ))}
         </div>
-        <nav aria-label={t('title')} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto text-sm">
-          {error ? <p className="px-2.5 text-destructive">{t('loadFailed')}</p> : null}
-          {data?.artifacts.length === 0 && <p className="px-2.5 text-muted-foreground">{t(`empty.${list}`)}</p>}
-          {data?.artifacts.map((p) => {
-            const Icon = KIND_ICON[p.kind];
-            return (
-              <Link
-                key={p.id}
-                to={`${base}/${p.id}${suffix}`}
-                aria-current={p.id === open ? 'page' : undefined}
-                className={cn('flex gap-2.5 rounded-md px-2.5 py-2', p.id === open ? 'bg-accent' : 'hover:bg-accent/50')}
-              >
-                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="truncate font-medium">{p.title}</span>
-                  <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                    {p.via ? (
-                      <span className="rounded-md border px-1.5 py-0.5">{t(`via.${p.via}`, { name: personName(p.owner) })}</span>
-                    ) : (
-                      <SharingBadge sharing={p.sharing} />
-                    )}
-                    <span>v{p.currentVersion} · {personName(p.updatedBy)} · {format.relativeTime(new Date(p.updatedAt), new Date())}</span>
-                  </span>
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
-      <section className="flex min-w-0 flex-1 flex-col gap-4 px-4 pt-6 pb-8 md:px-8 md:pt-8">
-        {open ? (
-          <ArtifactViewer
-            key={open}
-            teamId={team.id}
-            artifactId={open}
-            versions
-            onChanged={(deleted) => {
-              void reload();
-              if (deleted) void navigate(`${base}${suffix}`);
-            }}
-          />
-        ) : data ? (
-          <div className="flex max-w-prose flex-col gap-2 text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">{t('emptyTitle')}</p>
-            <p>{t('emptyHow')}</p>
+        {listed.error ? <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p> : null}
+        {listed.items?.length === 0 && !listed.error && (list === 'mine' ? <FirstArtifact /> : <p className="text-sm text-muted-foreground">{t(`empty.${list}`)}</p>)}
+        {shown && shown.length === 0 && listed.items && listed.items.length > 0 && <p className="text-sm text-muted-foreground">{t('noMatch')}</p>}
+        {shown && shown.length > 0 && (
+          <ul className="flex flex-col divide-y">
+            {shown.map((p) => {
+              const Icon = KIND_ICON[p.kind];
+              return (
+                <li key={p.id}>
+                  <Link to={`${base}/${p.id}${suffix}`} className="flex items-center gap-4 rounded-md px-2 py-3.5 hover:bg-accent/50">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="truncate font-medium">{p.title}</span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        {p.via ? <span>{t(`via.${p.via}`, { name: personName(p.owner) })}</span> : <SharingBadge sharing={p.sharing} />}
+                        <span>{t('versionN', { n: p.currentVersion })} · {personName(p.updatedBy)} · {format.relativeTime(new Date(p.updatedAt), new Date())}</span>
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {listed.next && !query && (
+          <div className="flex justify-center">
+            <Button variant="outline" disabled={listed.loading} onClick={() => void listed.more().catch(() => toast.error(t('loadFailed')))}>{t('more')}</Button>
           </div>
-        ) : null}
-      </section>
+        )}
+      </div>
     </div>
   );
+}
+
+/**
+ * The list's empty state: artifacts are made by an agent, never here, so it says how to ask for one, offers three
+ * requests to copy, opens a new session, and shows a sample. The sample is drawn from the console's own words, lives in
+ * no database, and is never synced to an agent.
+ */
+function FirstArtifact() {
+  const { team } = useTeam();
+  const t = useTranslations('team.artifacts.first');
+  const prompts = [t('prompts.weekly'), t('prompts.dashboard'), t('prompts.diagram')];
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex max-w-3xl flex-col gap-2">
+        <h2 className="text-xl font-semibold tracking-tight">{t('title')}</h2>
+        <p className="leading-relaxed text-muted-foreground">{t('how')}</p>
+      </div>
+      <ol className="grid gap-3 sm:grid-cols-3">
+        {(['ask', 'publish', 'share'] as const).map((step, i) => (
+          <li key={step} className="flex flex-col gap-1 rounded-lg border p-4">
+            <span className="text-xs text-muted-foreground">{t('step', { n: i + 1 })}</span>
+            <span className="font-medium">{t(`steps.${step}`)}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap items-start gap-8">
+        <section className="flex min-w-0 flex-[999_1_22rem] flex-col gap-3">
+          <h3 className="font-medium">{t('try')}</h3>
+          <ul className="flex flex-col gap-2">
+            {prompts.map((prompt) => <Prompt key={prompt} text={prompt} />)}
+          </ul>
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <Button asChild>
+              <Link to={`/teams/${team.id}/my-dsh`}><MessageSquare className="size-4" aria-hidden />{t('newSession')}</Link>
+            </Button>
+          </div>
+        </section>
+        <section className="flex min-w-0 flex-[1_1_18rem] flex-col gap-3">
+          <h3 className="font-medium">{t('sampleTitle')}</h3>
+          <div className="relative overflow-hidden rounded-lg border border-dashed">
+            <span className="absolute top-2 left-2 rounded-full bg-foreground px-2 py-0.5 text-xs text-background">{t('sampleBadge')}</span>
+            <iframe title={t('sampleTitle')} sandbox="" srcDoc={sampleArtifact(t)} className="h-80 w-full bg-white" />
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">{t('sampleNote')}</p>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Prompt({ text }: { text: string }) {
+  const t = useTranslations('team.artifacts.first');
+  const [copied, setCopied] = useState(false);
+  return (
+    <li className="flex items-center gap-3 rounded-lg border py-2.5 pr-2.5 pl-4 text-sm">
+      <span className="flex-1 leading-relaxed">{text}</span>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label={t('copy')}
+        title={t('copy')}
+        onClick={() => void navigator.clipboard.writeText(text).then(() => {
+          setCopied(true);
+          toast.success(t('copied'));
+        })}
+      >
+        {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+      </Button>
+    </li>
+  );
+}
+
+const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/**
+ * The sample, as an agent might have made it: a weekly report on one page. Its colours are the page's own, not the
+ * console's, as any artifact's are; its words are the reader's language.
+ */
+function sampleArtifact(t: (key: string) => string) {
+  const bars = [['search', 42], ['referral', 58], ['community', 74], ['ads', 36]] as const;
+  const metric = (key: string, value: string) =>
+    `<div class="m"><span>${escape(t(`sample.${key}`))}</span><b>${value}</b></div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font:14px/1.5 system-ui,sans-serif;color:#18181b;background:#fff}
+main{padding:24px 28px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:22px}p{margin:0;color:#52525b}
+.ms{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.m{border:1px solid #e4e4e7;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column}
+.m span{font-size:12px;color:#52525b}.m b{font-size:20px}
+.bars{display:flex;align-items:flex-end;gap:14px;height:90px;border-bottom:1px solid #e4e4e7}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:11px;color:#52525b}
+.bar i{display:block;width:100%;background:#1e2f6d;border-radius:4px 4px 0 0}
+</style></head><body><main>
+<div><h1>${escape(t('sample.title'))}</h1><p>${escape(t('sample.subtitle'))}</p></div>
+<div class="ms">${metric('newTeams', '128')}${metric('retention', '41%')}${metric('conversion', '6.2%')}</div>
+<div class="bars">${bars.map(([key, h]) => `<div class="bar"><i style="height:${h}%"></i>${escape(t(`sample.${key}`))}</div>`).join('')}</div>
+</main></body></html>`;
 }

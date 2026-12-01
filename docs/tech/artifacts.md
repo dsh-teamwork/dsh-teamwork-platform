@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews · **Updated:** 2026-11-24
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews · **Updated:** 2026-12-01
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -329,13 +329,13 @@ In the plugin repository, beside the other `teamwork_*` tools
   (`xl`) the viewer is a panel beside the conversation; narrower, it covers
   the conversation, with a close button. An artifact of another team, or one the
   member can no longer read, says so instead of opening.
-- **The viewer** (`apps/web/src/components/artifact-viewer.tsx`, shared by the
-  column and the Artifacts screen): mints a view address, frames it
+- **The viewer** (`apps/web/src/components/artifact-viewer.tsx`, the column
+  beside a conversation; its view address and frame are the Artifacts screen's
+  too): mints a view address, frames it
   (`<iframe sandbox="allow-scripts allow-popups allow-forms allow-modals
   allow-downloads" allow="fullscreen">`, matching the header, so a deck can
   present full screen and save the files it makes), renews it before its hour runs out by reloading, and
-  shows the title, the sharing, the version picker, **Share** (the owner; an admin sees **Restrict** instead, offering only
-  narrower choices),
+  shows the title, the sharing, the version picker, **Open in Artifacts**,
   **Open in a new tab** and **Copy link** (to the console's screen for it,
   never the view address).
 - **Artifacts in the sidebar**: `GROUPS`' `work` group in
@@ -343,11 +343,20 @@ In the plugin repository, beside the other `teamwork_*` tools
   everyone in every team, always listed; `/teams/{teamId}/artifacts` (**Mine**),
   `?list=shared` (**Shared with me**), `?list=all` (**All**, a third tab an
   admin alone sees: rows they cannot read show no viewer, only **Restrict**
-  and **Delete**), `/teams/{teamId}/artifacts/{id}` (one artifact), in `apps/web/src/pages/team/artifacts.tsx`, laid out as My DSH: the
-  list with a title filter, and the viewer with the versions (author, time,
-  note, where made, with a link to the session where the reader can open
-  it), **Restore** for the owner and **Delete** for the owner and admins. Empty, it says how to make
-  one.
+  and **Delete**), in `apps/web/src/pages/team/artifacts.tsx`: rows divided by
+  hairlines, 50 at a time with **Show more**, filtered by title. Empty, **Mine**
+  says how to have an agent make one, offers three requests to copy and a
+  **New session** link, and shows a sample drawn from the console's own words,
+  stored nowhere and read by no agent. `/teams/{teamId}/artifacts/{id}` (one
+  artifact, `artifact-stage.tsx`) gives the version the whole stage, with a rail
+  that folds away: where it came from (whose agent, the computer, when, the
+  version's note), every version (any shown, any two **Side by side**,
+  **Restore** for the owner), who can read it, and **Delete** for the owner and
+  admins. **Share** (the owner; an admin sees **Restrict** instead, offering only
+  narrower choices) is in its header, with **Change it in its session** first
+  on the reader's own version: a version records the computer by its plugin's
+  name, so the link names the reader's computer of that name and none once it
+  is renamed (`sessionAddress`).
 - **Share** is one dialog: **Only me**, **Specific members** (a picker over
   this team's members by name or email, the chosen listed with a way to
   remove each) and **Everyone in the team**; readers see who can read.

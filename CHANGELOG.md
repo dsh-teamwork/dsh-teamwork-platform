@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — An artifact opens on a stage of its own
+
+- **What:** The console's Artifacts screen is a list (hairline rows, a title filter, **Show more** past 50) and each artifact opens full width at `/teams/{teamId}/artifacts/{id}`, with a rail saying whose agent made the version, on which computer and what it changed, every version with **Side by side**, and who can read it. On the reader's own version, **Change it in its session** opens the session that made it. An empty **Mine** suggests requests to copy and shows a sample. The column beside a conversation keeps the compact viewer and gains **Open in Artifacts**.
+- **Why:** The screen read as a file manager; people come to it to look at what their team made and to have it changed.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `docs/tech/artifacts.md` ("The clients")
+
 ## 2026-11-30 — A team model has a readable id
 
 - **What:** Every team model has a `model_id`, what DSH, session logs and usage tools call it and what the gateway takes as `model`: the upstream model's own name (`deepseek-v4-pro`; the last path segment of `data.model`, other characters turned into `-`, at most 64), `-2` and on after one the team already has, unique per team. An admin sees it under the model's name and changes it in **Edit**; another model holding it is `409 model_id_taken`. `GET /api/configs` and the config routes carry `modelId`, and a config write may send it. The gateway moves to `POST /api/llm/teams/{teamId}/chat/completions` and finds the model by its id in that team; `POST /api/llm/chat/completions` is gone. Usage still records the configuration id.

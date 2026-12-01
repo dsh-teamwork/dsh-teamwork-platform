@@ -1601,8 +1601,6 @@
       "loading": "加载中…",
       "loadFailed": "加载失败。",
       "unavailable": "你无法查看这个页面：它是私有的、已被删除，或你已离开它所在的团队。",
-      "emptyTitle": "团队成员和 agent 一起产出的页面",
-      "emptyHow": "在我的 DSH 或云端 DSH 的会话里，让 agent 做一份报告、演示稿、看板或图表并发布为页面，它就会出现在这里。可以全屏查看、分享给指定队友或全队，也可以让 agent 改出新版本，旧版本都会保留。共享之前只有你能看到。",
       "owner": "所有者：{name}",
       "version": "版本",
       "versionN": "版本 {n}",
@@ -1612,7 +1610,6 @@
       "copied": "链接已复制",
       "close": "关闭",
       "versions": "版本",
-      "showing": "正在查看",
       "cardNote": "页面 · 版本 {n} · 打开",
       "sharing": {
         "private": "私有",
@@ -1665,6 +1662,58 @@
         "failed": "保存失败，请重试。",
         "artifact_sharing_widened": "管理员只能收紧页面的读者范围。",
         "artifact_member_not_in_team": "你选择的成员已不在团队中。"
+      },
+      "lead": "团队的智能体做出来、给人看的成果。想改哪一页，回到它的会话里说一句。",
+      "filter": "按标题筛选",
+      "noMatch": "这里没有标题包含它的页面。",
+      "more": "显示更多",
+      "openPage": "在共享页面中打开",
+      "openSession": "在会话里修改",
+      "openSessionLink": "打开做出它的会话",
+      "provenance": "来历",
+      "madeBy": "{name}的智能体",
+      "onComputer": "在 {computer} 上",
+      "whatChanged": "这一版改了什么",
+      "compare": "并排对比",
+      "stopCompare": "退出对比",
+      "compareLeft": "左侧版本",
+      "compareRight": "右侧版本",
+      "readersTitle": "谁能看",
+      "readersNote": "能看的人也能让自己的智能体基于它出新版本。页面从不对团队之外开放。",
+      "showRail": "显示来历",
+      "hideRail": "收起来历",
+      "first": {
+        "title": "这里会放你的智能体做出来的页面",
+        "how": "页面不在这里新建。在会话里让智能体做一份报告、一个看板或一张图解并发布，它就会出现在这里；在你分享之前，只有你能看到。",
+        "step": "第 {n} 步",
+        "steps": {
+          "ask": "在会话里说一句",
+          "publish": "智能体发布页面",
+          "share": "在这里看，分享给同事"
+        },
+        "try": "试试这几句",
+        "copy": "复制",
+        "copied": "已复制",
+        "prompts": {
+          "weekly": "把这周的 git 提交整理成一页周报，发布成共享页面",
+          "dashboard": "把 data/orders.csv 画成一个销售看板，发布出来",
+          "diagram": "用一张图讲清楚我们服务的请求链路，发布出来给团队看"
+        },
+        "newSession": "新建会话",
+        "sampleTitle": "页面长什么样",
+        "sampleBadge": "示例",
+        "sampleNote": "这只是示例，你有了自己的页面就不再显示。它不会被保存，也不会被智能体读到。"
+      },
+      "sample": {
+        "title": "增长周报",
+        "subtitle": "第 47 周 · 按渠道的新增团队",
+        "newTeams": "新增团队",
+        "retention": "七日留存",
+        "conversion": "付费转化",
+        "search": "搜索",
+        "referral": "推荐",
+        "community": "社区",
+        "ads": "广告"
       }
     },
     "knowledge": {
