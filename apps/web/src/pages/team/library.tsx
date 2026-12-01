@@ -3,13 +3,15 @@
  * in one list for every member (docs/tech/team-assistant.md, "Member-owned assets"). A row says whether the item
  * is on the reader's DSH and adds, updates or removes it in one click; it opens its details beside the list. The
  * team's own items and the ones an admin recommends are on everyone's DSH until they remove them; a member's other
- * items are added by choice and follow their latest version unless pinned. An admin also recommends, updates a
- * recommendation, withdraws, and edits or deletes the team's own. What a member has reaches every computer they sign
- * in on, a new one included, except the ones they keep it off (`PUT …/asset-choices/{id}/hosts`).
+ * items are added by choice and follow their latest version unless pinned. What a member has reaches every computer
+ * they sign in on, a new one included, except the ones they keep it off (`PUT …/asset-choices/{id}/hosts`).
+ *
+ * It is the same page for an admin: what they create here is theirs to share, as a member's is. Recommending,
+ * withdrawing others' items and the team's own are Team management's (./assets.tsx, ADR 0077).
  */
 
-import { assetName, isBehind, isRecommended, reachOf, type AssetUse } from '@dsh-teamwork/shared';
-import { ArrowRight, Check, Download, History, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
+import { assetName, isRecommended, reachOf, type AssetUse } from '@dsh-teamwork/shared';
+import { ArrowRight, Check, Download, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -21,8 +23,7 @@ import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { api, type ConfigOf, type Schemas, type TeamConfig } from '@/lib/api';
+import { api, type ConfigOf, type Schemas, type Team, type TeamConfig } from '@/lib/api';
 import { diffResource } from '@/lib/config-diff';
 import { PRESET_TEMPLATES, type PresetTemplate } from '@/lib/preset-templates';
 import { useApi } from '@/lib/use-api';
@@ -31,15 +32,14 @@ import { cn } from '@/lib/utils';
 import { downloadPreset, PluginDialog, PresetDialog } from './library-upload';
 import { useOwnDsh } from './connect-dsh';
 import { useTeam } from './layout';
-import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, Tools, type Draft } from './presets';
 
-type Preset = ConfigOf<'preset'>;
-type Plugin = ConfigOf<'plugin'>;
-type Model = ConfigOf<'model'>;
-type Item = Preset | Plugin;
-type Choices = Omit<Schemas['AssetChoices'], 'archived'> & { archived: TeamConfig[] };
-type Filter = 'all' | 'onDsh' | 'mine' | 'behind';
+export type Preset = ConfigOf<'preset'>;
+export type Plugin = ConfigOf<'plugin'>;
+export type Model = ConfigOf<'model'>;
+export type Item = Preset | Plugin;
+export type Choices = Omit<Schemas['AssetChoices'], 'archived'> & { archived: TeamConfig[] };
+type Filter = 'all' | 'onDsh' | 'mine';
 type Choose = (item: Item, body: Schemas['PersonalChoice'], message: string) => Promise<boolean>;
 type Host = Schemas['RelayHost'];
 
@@ -55,9 +55,8 @@ export function TeamLibraryPage() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; template?: string; imported?: boolean; memberAsset: boolean } | null>(null);
+  const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; template?: string; imported?: boolean } | null>(null);
   const [uploading, setUploading] = useState<{ kind: Item['kind']; target?: Item } | null>(null);
-  const [npm, setNpm] = useState<Plugin | true | null>(null);
   const reload = () => Promise.all([configs.reload(), choices.reload()]);
   const { pending, run } = useMutation(reload);
   const setParam = (key: string, value: string | null) =>
@@ -71,7 +70,6 @@ export function TeamLibraryPage() {
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
   if (!choices.data) return choices.error ? <Failure message={word(choices.error)} /> : null;
   const c = choices.data;
-  const admin = team.role === 'admin';
   const kind: Item['kind'] = params.get('tab') === 'plugins' ? 'plugin' : 'preset';
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
@@ -79,28 +77,20 @@ export function TeamLibraryPage() {
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
   const base = `/teams/${team.id}`;
 
-  const author = (item: Item) => {
-    if (!item.assetOwnerId) return t('team');
-    if (item.assetOwnerId === me) return t('me');
-    const member = team.members.find((m) => m.userId === item.assetOwnerId);
-    return member?.name || member?.email || t('formerMember');
-  };
+  const author = (item: Item) => authorOf(item, team, me, t);
   const choose: Choose = (item, body, message) => run(() => api(`teams/${team.id}/asset-choices/${item.id}`, { method: 'PUT', body }), message);
   const add = (item: Item) => choose(item, { mode: isRecommended(item, c) ? 'default' : 'latest' }, t('added'));
   const update = (item: Item) => choose(item, { mode: 'latest' }, t('updated'));
 
-  const behind = items.filter((i) => i.kind === kind && isBehind(i, c)).length;
   const q = query.trim().toLocaleLowerCase();
   const shown = items.filter((item) => {
     if (item.kind !== kind) return false;
     const use = reachOf(item, c);
-    // A withdrawn item stays in view for whoever still has it, its author and the admin.
-    if (item.assetArchived && !use.on && item.assetOwnerId !== me && !admin) return false;
+    // A withdrawn item stays in view for whoever still has it and its author.
+    if (item.assetArchived && !use.on && item.assetOwnerId !== me) return false;
     if (filter === 'onDsh' && !use.on) return false;
     if (filter === 'mine' && item.assetOwnerId !== me) return false;
-    if (filter === 'behind' && !isBehind(item, c)) return false;
-    const description = item.kind === 'preset' ? item.data.description : item.data.description ?? '';
-    return !q || `${assetName(item, c)} ${item.name} ${description} ${author(item)}`.toLocaleLowerCase().includes(q);
+    return matches(item, c, q, author(item));
   });
   const recommended = shown.filter((i) => isRecommended(i, c));
   const others = shown.filter((i) => !isRecommended(i, c)).sort((a, b) => (c.users[b.id] ?? 0) - (c.users[a.id] ?? 0));
@@ -117,8 +107,8 @@ export function TeamLibraryPage() {
     required: [...template.requiredTools],
     optional: [...template.optionalTools],
   });
-  // What an admin creates here is the team's own; what a member creates is theirs to share.
-  const create = (draft: Draft, template?: string) => setEditing({ draft, template, memberAsset: !admin });
+  // What anyone creates here, an admin included, is theirs to share; the team's own are made in Team management.
+  const create = (draft: Draft, template?: string) => setEditing({ draft, template });
 
   const row = (item: Item) => (
     <Row
@@ -129,7 +119,6 @@ export function TeamLibraryPage() {
       users={c.users[item.id] ?? 0}
       use={reachOf(item, c)}
       mine={item.assetOwnerId === me}
-      behind={admin && isBehind(item, c)}
       hosts={dsh.hosts ?? []}
       off={c.off[item.id] ?? []}
       pending={pending}
@@ -143,17 +132,9 @@ export function TeamLibraryPage() {
     <>
       <PageHeader
         title={t('title')}
-        description={t(admin ? 'adminDescription' : 'description')}
+        description={t('description')}
         action={
           <div className="flex flex-wrap gap-2">
-            {admin && (
-              <Button asChild variant="ghost">
-                <Link to={`${base}/history`}>
-                  <History />
-                  {t('history')}
-                </Link>
-              </Button>
-            )}
             {kind === 'preset' ? (
               <>
                 <Button variant="outline" onClick={() => setUploading({ kind: 'preset' })}>
@@ -166,22 +147,23 @@ export function TeamLibraryPage() {
                 </Button>
               </>
             ) : (
-              <>
-                {admin && (
-                  <Button variant="outline" onClick={() => setNpm(true)}>
-                    <Plus />
-                    {t('addNpm')}
-                  </Button>
-                )}
-                <Button onClick={() => setUploading({ kind: 'plugin' })}>
-                  <Upload />
-                  {t('uploadPlugin')}
-                </Button>
-              </>
+              <Button onClick={() => setUploading({ kind: 'plugin' })}>
+                <Upload />
+                {t('uploadPlugin')}
+              </Button>
             )}
           </div>
         }
       />
+      {/* The admin's own actions on what everyone gets are a page of Team management, not this one. */}
+      {team.role === 'admin' && (
+        <p className="text-sm text-muted-foreground">
+          {t('manageHint')}{' '}
+          <Link to={`${base}/assets${kind === 'plugin' ? '?tab=plugins' : ''}`} className="text-foreground underline underline-offset-4">
+            {t('manageLink')}
+          </Link>
+        </p>
+      )}
       {/* Until one of the reader's computers signs in, none of this reaches them: say where it shows up, and how. */}
       {dsh.hosts && !dsh.computer && (
         <Link to={`${base}/home`} className="flex items-center gap-3 rounded-lg border bg-muted px-4 py-3 text-sm hover:bg-accent">
@@ -212,11 +194,9 @@ export function TeamLibraryPage() {
       <div className="flex flex-wrap items-center gap-2">
         <Input className="max-w-xs" aria-label={t('search')} placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
         <div role="group" aria-label={t('filter')} className="flex flex-wrap gap-2">
-          {(['all', 'onDsh', 'mine', ...(admin ? (['behind'] as const) : [])] as const).map((f) => (
+          {(['all', 'onDsh', 'mine'] as const).map((f) => (
             <Button key={f} size="sm" variant={filter === f ? 'secondary' : 'outline'} aria-pressed={filter === f} onClick={() => setFilter(f)} className="rounded-full">
               {t(`filters.${f}`)}
-              {/* Amber, as a dot: recommendations waiting on this admin (docs/design.md, "Component rules"). */}
-              {f === 'behind' && behind > 0 && <span className="size-1.5 rounded-full bg-signal" role="img" aria-label={t('waiting', { count: behind })} />}
             </Button>
           ))}
         </div>
@@ -265,7 +245,6 @@ export function TeamLibraryPage() {
           item={open}
           teamId={team.id}
           choices={c}
-          admin={admin}
           mine={open.assetOwnerId === me}
           author={author(open)}
           models={models}
@@ -278,10 +257,10 @@ export function TeamLibraryPage() {
           onAdd={() => void add(open)}
           onUpdate={() => void update(open)}
           close={() => setParam('item', null)}
+          // Only the author edits here, and what they share is a published preset or an uploaded plugin.
           edit={() => {
-            if (open.kind === 'preset') setEditing({ draft: presetDraft(open), preset: open, memberAsset: !!open.assetOwnerId });
-            else if (open.assetOwnerId || open.data.packageId) setUploading({ kind: 'plugin', target: open });
-            else setNpm(open);
+            if (open.kind === 'preset') setEditing({ draft: presetDraft(open), preset: open });
+            else setUploading({ kind: 'plugin', target: open });
           }}
           upload={() => setUploading({ kind: open.kind, target: open })}
         />
@@ -289,7 +268,7 @@ export function TeamLibraryPage() {
       {editing && (
         <PresetEditor
           teamId={team.id}
-          memberAsset={editing.memberAsset}
+          memberAsset
           reload={reload}
           initial={editing.draft}
           preset={editing.preset}
@@ -303,7 +282,7 @@ export function TeamLibraryPage() {
       {uploading?.kind === 'plugin' && (
         <PluginDialog
           teamId={team.id}
-          configs={live.filter((i) => i.assetOwnerId === me || (admin && !i.assetOwnerId))}
+          configs={live.filter((i) => i.assetOwnerId === me)}
           initialTarget={uploading.target?.id}
           reload={reload}
           onClose={() => setUploading(null)}
@@ -316,16 +295,29 @@ export function TeamLibraryPage() {
           onImport={draft => {
             const target = uploading.target?.kind === 'preset' ? uploading.target : undefined;
             setUploading(null);
-            setEditing({ draft, preset: target, imported: true, memberAsset: target ? !!target.assetOwnerId : !admin });
+            setEditing({ draft, preset: target, imported: true });
           }}
         />
       )}
-      {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} onClose={() => setNpm(null)} />}
     </>
   );
 }
 
-function Group({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+/** Who shares an item, as a list names them: the team, the reader, a member, or someone who has left. */
+export function authorOf(item: Item, team: Team, me: string, t: ReturnType<typeof useTranslations<'team.library'>>): string {
+  if (!item.assetOwnerId) return t('team');
+  if (item.assetOwnerId === me) return t('me');
+  const member = team.members.find((m) => m.userId === item.assetOwnerId);
+  return member?.name || member?.email || t('formerMember');
+}
+
+/** Whether an item answers a search, by its shown and own name, its description and its author. */
+export function matches(item: Item, choices: Choices, q: string, author: string): boolean {
+  const description = item.kind === 'preset' ? item.data.description : item.data.description ?? '';
+  return !q || `${assetName(item, choices)} ${item.name} ${description} ${author}`.toLocaleLowerCase().includes(q);
+}
+
+export function Group({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
       <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
@@ -337,7 +329,7 @@ function Group({ title, hint, children }: { title: string; hint: string; childre
   );
 }
 
-function ItemIcon({ item, className }: { item: Item; className?: string }) {
+export function ItemIcon({ item, className }: { item: Item; className?: string }) {
   return item.kind === 'preset' ? (
     <PresetAvatar avatar={item.data.avatar} name={item.name} className={className ?? 'size-9'} />
   ) : (
@@ -347,7 +339,7 @@ function ItemIcon({ item, className }: { item: Item; className?: string }) {
   );
 }
 
-function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommended: boolean; withdrawn: boolean }) {
+export function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommended: boolean; withdrawn: boolean }) {
   const t = useTranslations('team.library.tags');
   return (
     <>
@@ -367,7 +359,6 @@ function Row(props: {
   users: number;
   use: AssetUse;
   mine: boolean;
-  behind: boolean;
   hosts: Host[];
   off: string[];
   pending: boolean;
@@ -395,7 +386,6 @@ function Row(props: {
         </span>
       </button>
       <div className="flex shrink-0 items-center gap-2 pl-12 sm:pl-0">
-        {props.behind && <span className="text-xs text-warning">{t('state.behind')}</span>}
         {use.update ? (
           <>
             <span className="text-xs text-warning">{t('state.update', { version: item.version })}</span>
@@ -425,12 +415,11 @@ function Row(props: {
   );
 }
 
-/** One item in full, beside the list: what it needs, the reader's use of it, its author's and admin's actions, and its versions. */
+/** One item in full, beside the list: what it needs, the reader's use of it, its author's actions, and its versions. */
 function Details(props: {
   item: Item;
   teamId: string;
   choices: Choices;
-  admin: boolean;
   mine: boolean;
   author: string;
   models: Model[];
@@ -446,16 +435,12 @@ function Details(props: {
   edit: () => void;
   upload: () => void;
 }) {
-  const { item, choices, use, pending, admin } = props;
+  const { item, choices, use, pending } = props;
   const t = useTranslations('team.library');
   const name = assetName(item, choices);
   const recommendation = choices.defaults[item.id];
   const recommended = isRecommended(item, choices);
-  const [confirm, setConfirm] = useState<'withdraw' | 'delete' | null>(null);
-  const [shownName, setShownName] = useState(recommendation?.name ?? '');
-  const path = `teams/${props.teamId}`;
-  const recommend = (version: number, message: string) =>
-    props.run(() => api(`${path}/asset-defaults/${item.id}`, { method: 'PUT', body: { version, name: version ? shownName.trim() : '', revision: recommendation?.revision ?? 0 } }), message);
+  const [confirm, setConfirm] = useState(false);
   // The team assistant is how a member reaches Teamwork from DSH, so it stays on every DSH.
   const removable = use.on && item.builtin !== 'team-assistant';
   const removeBody: Schemas['PersonalChoice'] = { mode: recommended ? 'removed' : 'default' };
@@ -540,92 +525,23 @@ function Details(props: {
                   {t('author.import')}
                 </Button>
               )}
-              {!admin && (
-                <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm('withdraw')}>
-                  {t('withdraw')}
-                </Button>
-              )}
+              <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm(true)}>
+                {t('withdraw')}
+              </Button>
             </div>
-          </Panel>
-        )}
-
-        {admin && (
-          <Panel title={t('manage.title')} team>
-            {!item.assetOwnerId ? (
-              <>
-                <p className="text-sm text-muted-foreground">{t('manage.teamOwned')}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" disabled={pending} onClick={props.edit}>
-                    {t('manage.edit')}
-                  </Button>
-                  <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm('delete')}>
-                    {t('manage.delete')}
-                  </Button>
-                </div>
-              </>
-            ) : item.assetArchived ? (
-              <p className="text-sm text-muted-foreground">{t('withdrawnNotice')}</p>
-            ) : (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  {recommendation?.version ? t('manage.recommended', { version: recommendation.version }) : t('manage.notRecommended')}
-                </p>
-                {isBehind(item, choices) && (
-                  // Amber, as a line: this recommendation waits on the admin (docs/design.md, "Component rules").
-                  <p className="border-l-[3px] border-signal bg-muted px-3 py-2 text-sm">
-                    {t('manage.behind', { author: props.author, latest: item.version, version: recommendation?.version ?? 0 })}
-                  </p>
-                )}
-                {!!recommendation?.version && (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="shown-name">{t('manage.displayName')}</Label>
-                    <Input id="shown-name" maxLength={120} placeholder={item.name} value={shownName} onChange={(e) => setShownName(e.target.value)} />
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {(!recommendation?.version || isBehind(item, choices)) && (
-                    <Button size="sm" disabled={pending} onClick={() => void recommend(item.version, t('manage.recommendedToast', { version: item.version }))}>
-                      {recommendation?.version ? t('manage.recommendVersion', { version: item.version }) : t('manage.recommend')}
-                    </Button>
-                  )}
-                  {!!recommendation?.version && shownName.trim() !== recommendation.name && (
-                    <Button size="sm" variant="outline" disabled={pending} onClick={() => void recommend(recommendation.version, t('manage.nameSaved'))}>
-                      {t('manage.saveName')}
-                    </Button>
-                  )}
-                  {!!recommendation?.version && (
-                    <Button size="sm" variant="ghost" disabled={pending} onClick={() => void recommend(0, t('manage.unrecommendedToast'))}>
-                      {t('manage.unrecommend')}
-                    </Button>
-                  )}
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirm('withdraw')}>
-                    {t('withdraw')}
-                  </Button>
-                </div>
-              </>
-            )}
           </Panel>
         )}
 
         {confirm && (
-          <section aria-label={t(confirm === 'withdraw' ? 'withdraw' : 'manage.delete')} className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
-            <p>{t(confirm === 'withdraw' ? 'withdrawConfirm' : 'manage.deleteConfirm', { name })}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" disabled={pending} onClick={() => setConfirm(null)}>
-                {t('cancel')}
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                disabled={pending}
-                onClick={async () => {
-                  if (await props.run(() => api(`${path}/configs/${item.id}`, { method: 'DELETE' }), t(confirm === 'withdraw' ? 'withdrawn' : 'manage.deleted'))) props.close();
-                }}
-              >
-                {t(confirm === 'withdraw' ? 'withdraw' : 'manage.delete')}
-              </Button>
-            </div>
-          </section>
+          <Confirm
+            message={t('withdrawConfirm', { name })}
+            action={t('withdraw')}
+            pending={pending}
+            cancel={() => setConfirm(false)}
+            confirm={async () => {
+              if (await props.run(() => api(`teams/${props.teamId}/configs/${item.id}`, { method: 'DELETE' }), t('withdrawn'))) props.close();
+            }}
+          />
         )}
 
         {item.assetOwnerId && <Versions item={item} names={new Map([...props.models, ...props.items].map((i) => [i.id, i.name]))} teamId={props.teamId} use={use} recommended={recommendation?.version} follow={recommended ? 'default' : 'latest'} pending={pending} choose={props.choose} />}
@@ -634,7 +550,25 @@ function Details(props: {
   );
 }
 
-function Panel({ title, team = false, children }: { title: string; team?: boolean; children: ReactNode }) {
+/** Asks before an item leaves the list: what will happen, and the action, in the destructive colour. */
+export function Confirm({ message, action, pending, cancel, confirm }: { message: string; action: string; pending: boolean; cancel: () => void; confirm: () => void }) {
+  const t = useTranslations('team.library');
+  return (
+    <section aria-label={action} className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+      <p>{message}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" disabled={pending} onClick={cancel}>
+          {t('cancel')}
+        </Button>
+        <Button variant="destructive" size="sm" disabled={pending} onClick={confirm}>
+          {action}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+export function Panel({ title, team = false, children }: { title: string; team?: boolean; children: ReactNode }) {
   return (
     <section className={cn('flex flex-col gap-2.5 rounded-lg border p-3', team && 'border-brand/40')}>
       <h3 className={cn('text-sm font-semibold', team && 'text-brand dark:text-foreground')}>{title}</h3>
@@ -644,7 +578,7 @@ function Panel({ title, team = false, children }: { title: string; team?: boolea
 }
 
 /** What the item asks of the reader's DSH: its model and tools, and the plugins it depends on and whether they have them. */
-function Needs({ item, models, items, choices }: { item: Item; models: Model[]; items: Item[]; choices: Choices }) {
+export function Needs({ item, models, items, choices }: { item: Item; models: Model[]; items: Item[]; choices: Choices }) {
   const t = useTranslations('team.library.needs');
   const rows: [string, ReactNode][] = [];
   if (item.kind === 'preset') {

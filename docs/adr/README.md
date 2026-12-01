@@ -67,6 +67,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0074 — Relay presence and daily host activity](0074-relay-presence-and-daily-host-activity.md) — shared presence leases and retained daily host aggregates cross the management boundary.
 - [0075 — Output capability is not a request default](0075-output-capability-is-not-a-request-default.md) — catalogue limits stay off uncapped requests while accounting reserves their full capability.
 - [0076 — Usage exceptions settle automatically](0076-usage-exceptions-settle-automatically.md) — supplier evidence or local estimates replace team-admin usage reconciliation.
+- [0077 — Team management holds what reaches others](0077-team-management-holds-what-reaches-others.md) — presets split by audience; management groups named; team settings page.
 
 The template:
 

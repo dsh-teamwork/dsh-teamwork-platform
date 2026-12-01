@@ -319,8 +319,8 @@ function Resources({ configs, base }: { configs: TeamConfig[]; base: string }) {
   const t = useTranslations('team');
   const kinds = [
     { kind: 'model', path: 'models', label: 'nav.models' },
-    { kind: 'preset', path: 'presets', label: 'library.presets' },
-    { kind: 'plugin', path: 'presets?tab=plugins', label: 'library.plugins' },
+    { kind: 'preset', path: 'assets', label: 'library.presets' },
+    { kind: 'plugin', path: 'assets?tab=plugins', label: 'library.plugins' },
   ] as const;
   return (
     <Recent

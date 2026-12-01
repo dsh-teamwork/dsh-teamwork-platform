@@ -521,6 +521,10 @@
       "makeAdminConfirm": "Make {email} the team's admin? You become a member, and only they can make you admin again.",
       "madeAdmin": "Admin handed over."
     },
+    "settings": {
+      "title": "Team settings",
+      "description": "The team itself, apart from its resources, members and spend."
+    },
     "deleteTeam": {
       "title": "Delete team",
       "hint": "Delete the team with everyone in it, its models, presets, history and usage. This cannot be undone.",
@@ -547,45 +551,45 @@
       "overview": "Team overview",
       "members": "Members",
       "models": "Models",
-      "usage": "Usage",
+      "usage": "Team usage",
       "budgets": "Budgets",
       "groups": {
         "work": "Workspace",
-        "people": "Members and spend",
-        "manage": "Team management"
+        "manage": "Team management",
+        "resources": "Team resources",
+        "members": "Members",
+        "spend": "Spend",
+        "settings": "Settings"
       },
       "open": "Open navigation",
       "close": "Close navigation",
       "waiting": "Something waits on you",
       "fold": "Hide the computers under {name}",
       "unfold": "Show the computers under {name}",
-      "myUsage": "Models and usage",
+      "myUsage": "My usage",
       "myDsh": "My DSH",
       "artifacts": "Artifacts",
       "knowledge": "Knowledge",
-      "library": "Presets and plugins"
+      "library": "Presets and plugins",
+      "assets": "Presets and plugins",
+      "settings": "Team settings"
     },
     "library": {
       "title": "Presets and plugins",
       "description": "Presets and plugins your team shares. What you add shows up in your DSH; the team's recommendations are already there.",
-      "adminDescription": "Recommended items reach everyone's DSH. You can recommend an item, move a recommendation to a new version, or withdraw any item.",
       "presets": "Presets",
       "plugins": "Plugins",
       "newPreset": "New preset",
       "importPreset": "Import a preset",
       "uploadPlugin": "Upload a plugin",
-      "addNpm": "Add from npm",
-      "history": "Version history",
       "connect": "These presets and plugins show up in your own DSH. Yours is not connected yet: Home has the steps.",
       "search": "Search by name, purpose or author",
       "filter": "Show",
       "filters": {
         "all": "All",
         "onDsh": "On my DSH",
-        "mine": "Shared by me",
-        "behind": "Recommendation behind"
+        "mine": "Shared by me"
       },
-      "waiting": "{count, plural, one {# recommendation} other {# recommendations}} behind the latest version",
       "groups": {
         "recommended": "Recommended by the team",
         "recommendedHint": "Already on everyone's DSH",
@@ -607,7 +611,6 @@
         "onDsh": "On my DSH",
         "pinned": "Pinned at v{version}",
         "update": "v{version} available",
-        "behind": "Recommendation behind",
         "onSome": "On {on} of {all} DSHs"
       },
       "add": "Add",
@@ -659,25 +662,6 @@
         "edit": "Edit and publish",
         "import": "Import a new version",
         "upload": "Upload a new version"
-      },
-      "manage": {
-        "title": "Team management",
-        "teamOwned": "The team's own: on everyone's DSH unless they remove it.",
-        "edit": "Edit",
-        "delete": "Delete",
-        "deleteConfirm": "Delete “{name}”? It leaves everyone's DSH at their next sync.",
-        "deleted": "Deleted.",
-        "recommended": "Recommended at v{version}: on everyone's DSH unless they remove it.",
-        "notRecommended": "Not recommended. Recommending puts it on everyone's DSH.",
-        "behind": "{author} published v{latest}; the team still gets v{version}.",
-        "recommend": "Recommend to the team",
-        "recommendVersion": "Recommend v{version}",
-        "unrecommend": "Stop recommending",
-        "displayName": "Name the team sees",
-        "saveName": "Save name",
-        "nameSaved": "Name saved.",
-        "recommendedToast": "Recommended v{version} to the team.",
-        "unrecommendedToast": "No longer recommended; whoever added it keeps it."
       },
       "versions": {
         "title": "Versions",
@@ -738,6 +722,51 @@
         "turnedOn": "Back on {name}.",
         "neededBy": "{presets} on this DSH still need it and will ask to install it.",
         "separator": ", "
+      },
+      "manageHint": "Recommending, withdrawing, the team's own items and their version history are in Team management.",
+      "manageLink": "Open them there"
+    },
+    "assets": {
+      "title": "Presets and plugins",
+      "description": "What reaches everyone's DSH: the team's own presets and plugins, and which of the members' the team recommends.",
+      "history": "Version history",
+      "newPreset": "New team preset",
+      "importPreset": "Import a preset",
+      "addNpm": "Add from npm",
+      "filters": {
+        "all": "All",
+        "behind": "Recommendation behind",
+        "team": "The team's own",
+        "recommended": "Recommended",
+        "shared": "Shared by members",
+        "withdrawn": "Withdrawn"
+      },
+      "state": {
+        "team": "On everyone's DSH",
+        "recommended": "Recommended v{version}",
+        "notRecommended": "Not recommended",
+        "behind": "v{latest} published, team gets v{version}"
+      },
+      "hint": "What waits on you first, then the team's own, then by how many use it",
+      "waiting": "{count, plural, one {# recommendation} other {# recommendations}} behind the latest version",
+      "manage": {
+        "title": "For the team",
+        "teamOwned": "The team's own: on everyone's DSH unless they remove it.",
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleteConfirm": "Delete “{name}”? It leaves everyone's DSH at their next sync.",
+        "deleted": "Deleted.",
+        "recommended": "Recommended at v{version}: on everyone's DSH unless they remove it.",
+        "notRecommended": "Not recommended. Recommending puts it on everyone's DSH.",
+        "behind": "{author} published v{latest}; the team still gets v{version}.",
+        "recommend": "Recommend to the team",
+        "recommendVersion": "Recommend v{version}",
+        "unrecommend": "Stop recommending",
+        "displayName": "Name the team sees",
+        "saveName": "Save name",
+        "nameSaved": "Name saved.",
+        "recommendedToast": "Recommended v{version} to the team.",
+        "unrecommendedToast": "No longer recommended; whoever added it keeps it."
       }
     },
     "catalog": {
@@ -988,9 +1017,9 @@
       "allAuthors": "All authors",
       "range": "Time",
       "ranges": {
-        "any": "Any time",
         "7": "Last 7 days",
         "30": "Last 30 days",
+        "any": "Any time",
         "custom": "Custom range"
       },
       "from": "From",
@@ -1047,7 +1076,7 @@
       "no": "No"
     },
     "myUsage": {
-      "title": "Models and usage",
+      "title": "My usage",
       "description": "The team's models and their rates, and your own use of the team: the limits that apply to you, the points you spent and the models you spent them on.",
       "period": "Period",
       "days": "{count} days",
@@ -1982,7 +2011,7 @@
     "export": "Export CSV",
     "cacheWrite": "Cache write tokens",
     "reasoning": "Reasoning tokens",
-    "title": "Usage",
+    "title": "Team usage",
     "description": "The team's model calls, in tokens and points. Points are the team's own measure of cost: CNY 1 = 1,000 points at the reference rates, and budgets count them. With your own provider key, the provider still bills you directly.",
     "rate": "Point rates",
     "setRate": "Set rates",

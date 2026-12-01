@@ -11,7 +11,7 @@ at one version. Immutable publication history backs both.
 ## Ownership and provisioning
 
 The community server owns authorization, submissions, publication history and
-private packages. The console's Presets and plugins page (`apps/web/src/pages/team/library.tsx`) lists, adds, publishes and recommends; administrators also edit the team's own items there and open the version history from it. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
+private packages. The console's Workspace page Presets and plugins (`apps/web/src/pages/team/library.tsx`) lists, adds and publishes, the same for everyone; Team management's page of the same name (`apps/web/src/pages/team/assets.tsx`, ADR 0077) is where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
 The DSH plugin owns local inspection, package preparation, authenticated
 package download and host-approved assistant tools. Its panel's Plugins tab
 also lists readable profile-installed bundles and offers Share to Teamwork:

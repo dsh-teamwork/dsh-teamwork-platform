@@ -12,7 +12,7 @@ for the last 30 days and what the team changed lately. **Presets and plugins**
 lists what the team shares: the team's recommendations, already on your DSH,
 then what members share, most used first. **On my DSH** shows what syncs to
 your DSH and **Shared by me** what you share.
-**Models and usage** lists the team's models
+**My usage** lists the team's models
 with their rates, then shows the limits that apply to you, the points you spent
 by model and by day, and your latest calls, with a CSV of the period.
 
@@ -40,7 +40,7 @@ an update.
 
 Team models appear among your models. Calls go through the team's server, so
 your computer needs no key. Your team's budget applies to them. The console's
-**Models and usage** lists each team model's rate and what you spent on it.
+**My usage** lists each team model's rate and what you spent on it.
 
 ## Install a pinned plugin
 
