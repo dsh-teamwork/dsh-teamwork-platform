@@ -1,8 +1,9 @@
 /**
- * The top of a knowledge document's page, as Notion's: a cover across the text's width and an icon over the title,
- * both properties of the document (`cover`, `icon` in its front matter, `@dsh-teamwork/shared/knowledge-properties`).
- * A cover is an image attached to the document or one of COVERS. An editor adds, changes or removes either from here;
- * a reader sees them.
+ * The top of a knowledge document's page, as Notion's: a cover and an icon, both properties of the document (`cover`,
+ * `icon` in its front matter, `@dsh-teamwork/shared/knowledge-properties`). The cover is the page header's background,
+ * full width from the top of the page to a little above the title (`CoverBand`), so the title and the text stand where
+ * they stand without one. A cover is an image attached to the document or one of COVERS. An editor adds, changes or
+ * removes either from here; a reader sees them.
  */
 
 import { ImageIcon, ImageUp, SmilePlus, Trash2 } from 'lucide-react';
@@ -28,29 +29,30 @@ const ICONS = ['📄', '📘', '📋', '✅', '🧭', '🚀', '💡', '📌', '�
 
 const tool = 'flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground';
 
-export function PageTop({ icon, cover, editable, coverImage, onIcon, onCover, onUpload, uploading, children }: {
-  icon: string;
+/**
+ * A cover's CSS background, or null for none (or an image the document no longer has). An image is shaded at its top,
+ * so the page header's words read over any picture.
+ */
+export function coverBackground(cover: string, coverImage: (name: string) => string | null): string | null {
+  if (cover.startsWith(COVER_COLOR)) return COVER_STYLE[cover.slice(COVER_COLOR.length) as (typeof COVERS)[number]] ?? null;
+  const image = cover ? coverImage(cover) : null;
+  return image ? `linear-gradient(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.1)), center / cover no-repeat url("${image}")` : null;
+}
+
+interface CoverEdit {
   cover: string;
-  editable: boolean;
-  /** Where an attached image named as the cover is read from, or null for a name with no such image. */
-  coverImage: (name: string) => string | null;
-  onIcon: (icon: string) => void;
   onCover: (cover: string) => void;
   /** Uploads an image to the document as its cover. */
   onUpload: (file: File) => void;
   uploading: boolean;
-  /** The title, under the icon. */
-  children: ReactNode;
-}) {
-  const t = useTranslations('team.knowledge.document.top');
-  const picker = useRef<HTMLInputElement>(null);
-  const color = cover.startsWith(COVER_COLOR) ? (cover.slice(COVER_COLOR.length) as (typeof COVERS)[number]) : null;
-  const image = cover && !color ? coverImage(cover) : null;
-  const background = color && COVER_STYLE[color] ? COVER_STYLE[color] : image ? `center / cover no-repeat url("${image}")` : null;
+}
 
-  const coverChoices = (
+/** The choices of a cover: the colours, an image of one's own, and removing it. */
+function CoverMenu({ cover, onCover, uploading, upload, align }: Omit<CoverEdit, 'onUpload'> & { upload: () => void; align: 'start' | 'end' }) {
+  const t = useTranslations('team.knowledge.document.top');
+  return (
     <Popover.Portal>
-      <Popover.Content align="end" sideOffset={6} className="z-50 flex w-64 flex-col gap-2 rounded-lg border bg-card p-3 text-sm text-card-foreground shadow-lg">
+      <Popover.Content align={align} sideOffset={6} className="z-50 flex w-64 flex-col gap-2 rounded-lg border bg-card p-3 text-sm text-card-foreground shadow-lg">
         <span className="text-xs text-muted-foreground">{t('colors')}</span>
         <div className="grid grid-cols-6 gap-1.5">
           {COVERS.map((name) => (
@@ -60,13 +62,13 @@ export function PageTop({ icon, cover, editable, coverImage, onIcon, onCover, on
                 aria-label={t(`color.${name}`)}
                 title={t(`color.${name}`)}
                 onClick={() => onCover(`${COVER_COLOR}${name}`)}
-                className={cn('h-8 rounded-md ring-offset-2 ring-offset-card hover:ring-2 hover:ring-ring', color === name && 'ring-2 ring-foreground')}
+                className={cn('h-8 rounded-md ring-offset-2 ring-offset-card hover:ring-2 hover:ring-ring', cover === `${COVER_COLOR}${name}` && 'ring-2 ring-foreground')}
                 style={{ background: COVER_STYLE[name] }}
               />
             </Popover.Close>
           ))}
         </div>
-        <button type="button" disabled={uploading} onClick={() => picker.current?.click()} className={cn(tool, 'justify-start')}>
+        <button type="button" disabled={uploading} onClick={upload} className={cn(tool, 'justify-start')}>
           <ImageUp className="size-4" aria-hidden />
           {t('upload')}
         </button>
@@ -81,7 +83,66 @@ export function PageTop({ icon, cover, editable, coverImage, onIcon, onCover, on
       </Popover.Content>
     </Popover.Portal>
   );
+}
 
+/** The file picker a cover's image comes from; outside the menu, which closes while the browser's dialog is open. */
+function useImagePicker(onUpload: (file: File) => void) {
+  const picker = useRef<HTMLInputElement>(null);
+  const input = (
+    <input
+      ref={picker}
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/gif"
+      hidden
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        if (file) onUpload(file);
+        e.target.value = '';
+      }}
+    />
+  );
+  return { input, open: () => picker.current?.click() };
+}
+
+/**
+ * The cover across the page's whole width behind its pinned header, down to just above the title: the header's
+ * background rather than a block of its own, so it moves nothing below it: the header's 76px and 16px more, ending
+ * above the column's top padding. Its article is the positioned box it fills.
+ */
+export function CoverBand({ background, editable, ...edit }: CoverEdit & { background: string; editable: boolean }) {
+  const t = useTranslations('team.knowledge.document.top');
+  const { input, open } = useImagePicker(edit.onUpload);
+  return (
+    <div className="group/cover absolute inset-x-0 top-0 h-[92px]" style={{ background }}>
+      {editable && (
+        <>
+          {input}
+          <Popover.Root>
+            <Popover.Trigger className="absolute right-4 bottom-1.5 rounded-md bg-background/85 px-2 py-0.5 text-xs opacity-0 shadow-sm backdrop-blur group-hover/cover:opacity-100 focus-visible:opacity-100">
+              {t('changeCover')}
+            </Popover.Trigger>
+            <CoverMenu {...edit} upload={open} align="end" />
+          </Popover.Root>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The icon over the title, and for an editor the offer to add an icon or a cover, which takes no room of its own: it
+ * floats in the space above the title, so the title stands in one place whatever the page has.
+ */
+export function PageTop({ icon, editable, hasCover, onIcon, children, ...edit }: CoverEdit & {
+  icon: string;
+  editable: boolean;
+  hasCover: boolean;
+  onIcon: (icon: string) => void;
+  /** The title, under the icon. */
+  children: ReactNode;
+}) {
+  const t = useTranslations('team.knowledge.document.top');
+  const { input, open } = useImagePicker(edit.onUpload);
   const iconChoices = (
     <Popover.Portal>
       <Popover.Content align="start" sideOffset={6} className="z-50 flex w-72 flex-col gap-2 rounded-lg border bg-card p-3 text-sm text-card-foreground shadow-lg">
@@ -113,35 +174,33 @@ export function PageTop({ icon, cover, editable, coverImage, onIcon, onCover, on
       </Popover.Content>
     </Popover.Portal>
   );
-
   return (
-    <div className="group/top flex flex-col">
-      <input
-        ref={picker}
-        type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) onUpload(file);
-          e.target.value = '';
-        }}
-      />
-      {background && (
-        <div className="relative mb-2 h-40 overflow-hidden rounded-lg md:h-48" style={{ background }}>
-          {editable && (
+    <div className="group/top relative flex flex-col">
+      {editable && (!icon || !hasCover) && (
+        <div className="absolute -top-8 -left-2 z-10 flex h-7 items-center gap-1 opacity-0 transition-opacity group-hover/top:opacity-100 focus-within:opacity-100">
+          {input}
+          {!icon && (
             <Popover.Root>
-              <Popover.Trigger className="absolute right-3 bottom-3 rounded-md bg-background/85 px-2 py-1 text-xs opacity-0 shadow-sm backdrop-blur group-hover/top:opacity-100 focus-visible:opacity-100">
-                {t('changeCover')}
+              <Popover.Trigger className={cn(tool, 'bg-background/85')}>
+                <SmilePlus className="size-4" aria-hidden />
+                {t('addIcon')}
               </Popover.Trigger>
-              {coverChoices}
+              {iconChoices}
+            </Popover.Root>
+          )}
+          {!hasCover && (
+            <Popover.Root>
+              <Popover.Trigger className={cn(tool, 'bg-background/85')}>
+                <ImageIcon className="size-4" aria-hidden />
+                {t('addCover')}
+              </Popover.Trigger>
+              <CoverMenu {...edit} upload={open} align="start" />
             </Popover.Root>
           )}
         </div>
       )}
       {icon && (
-        // Over the cover's lower edge when there is one, as Notion places it.
-        <div className={cn('relative z-10 mb-1 w-fit', background && '-mt-10 ml-3')}>
+        <div className="mb-1 w-fit">
           {editable ? (
             <Popover.Root>
               <Popover.Trigger aria-label={t('changeIcon')} title={t('changeIcon')} className="rounded-lg text-5xl leading-none hover:bg-accent">
@@ -151,28 +210,6 @@ export function PageTop({ icon, cover, editable, coverImage, onIcon, onCover, on
             </Popover.Root>
           ) : (
             <span className="text-5xl leading-none" role="img" aria-hidden>{icon}</span>
-          )}
-        </div>
-      )}
-      {editable && (!icon || !background) && (
-        <div className="-ml-2 flex h-7 items-center gap-1 opacity-0 transition-opacity group-hover/top:opacity-100 focus-within:opacity-100">
-          {!icon && (
-            <Popover.Root>
-              <Popover.Trigger className={tool}>
-                <SmilePlus className="size-4" aria-hidden />
-                {t('addIcon')}
-              </Popover.Trigger>
-              {iconChoices}
-            </Popover.Root>
-          )}
-          {!background && (
-            <Popover.Root>
-              <Popover.Trigger className={tool}>
-                <ImageIcon className="size-4" aria-hidden />
-                {t('addCover')}
-              </Popover.Trigger>
-              {coverChoices}
-            </Popover.Root>
           )}
         </div>
       )}

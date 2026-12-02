@@ -92,7 +92,7 @@ since people and agents already know them.
 | Callouts and folding | `> [!warning] Title`; `-` after the kind folds it until opened, `+` lets it fold | A box coloured by its kind; a collapsible one | Built |
 | Diagrams | a `mermaid` code block | The diagram; an agent reads and edits its source | Built |
 | Properties | YAML front matter: `owner` (a member, `@[Name](member-id)`), `status`, `tags`, `summary` | A row of properties under the title | Built |
-| Icon and cover | Front matter `icon` (an emoji) and `cover` (an image attached to the document, or `color:{indigo\|sky\|teal\|amber\|rose\|slate}`) | An icon over the title and a cover across the text, as Notion's (`pages/team/knowledge/page-top.tsx`) | Built |
+| Icon and cover | Front matter `icon` (an emoji) and `cover` (an image attached to the document, or `color:{indigo\|sky\|teal\|amber\|rose\|slate}`) | An icon over the title, and a cover as the page header's background, full width down to a little above the title, so the title and text stand where they stand without one (`pages/team/knowledge/page-top.tsx`) | Built |
 | Templates | ordinary documents in the folder a space names for them; `{{title}}` and `{{date}}` are filled in | A choice when creating a document | Built |
 | Backlinks | computed from links | The documents linking here, at the foot | Built |
 | Mentions | `@[Name](member-id)` | Pick by display name or email. The saved ID is the account ID. Mentions lists the documents naming the reader | Built |
