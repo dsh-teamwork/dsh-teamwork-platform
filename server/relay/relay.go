@@ -348,6 +348,14 @@ func (r *relay) accept(w http.ResponseWriter, req *http.Request) (*socket, func(
 	}
 }
 
+// minPongWait is the least a ping waits for its pong. A socket reads its pong
+// only between its own frames, and handling one can wait on the database (a
+// phone's first frame for a pairing records its use), so a socket busy with
+// a slow frame would otherwise be dropped as gone. Production's ping, every
+// thirty seconds, waits as long as its interval; a test's short one does not
+// make the pong's window as short.
+const minPongWait = 10 * time.Second
+
 // keepAlive pings a socket and drops it when a ping goes unanswered, and
 // closes it once its token no longer names a member.
 func (r *relay) keepAlive(s *socket) {
@@ -358,7 +366,7 @@ func (r *relay) keepAlive(s *socket) {
 		case <-s.ctx.Done():
 			return
 		case <-t.C:
-			ctx, cancel := context.WithTimeout(s.ctx, r.pingEvery)
+			ctx, cancel := context.WithTimeout(s.ctx, max(r.pingEvery, minPongWait))
 			err := s.c.Ping(ctx)
 			cancel()
 			if err != nil {
