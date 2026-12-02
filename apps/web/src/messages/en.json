@@ -1911,7 +1911,28 @@
         "titlePlaceholder": "Untitled",
         "discardConfirm": "Discard your changes?",
         "previewLine": "Version {n} · {at}",
-        "previewEmpty": "Nothing written yet."
+        "previewEmpty": "Nothing written yet.",
+        "top": {
+          "addIcon": "Add an icon",
+          "addCover": "Add a cover",
+          "changeIcon": "Change the icon",
+          "changeCover": "Change the cover",
+          "removeIcon": "Remove the icon",
+          "removeCover": "Remove the cover",
+          "colors": "Colours",
+          "upload": "Upload an image",
+          "typeIcon": "Or type an emoji, then Enter",
+          "color": {
+            "indigo": "Indigo",
+            "sky": "Sky",
+            "teal": "Teal",
+            "amber": "Amber",
+            "rose": "Rose",
+            "slate": "Slate"
+          }
+        },
+        "discardMine": "Discard mine",
+        "discardMineConfirm": "Discard your unsaved change and open the current version? It cannot be brought back."
       },
       "proposals": {
         "title": "Proposals",
@@ -2054,7 +2075,10 @@
         "tagsHint": "Separate with commas",
         "summary": "Summary",
         "summaryPlaceholder": "One line an agent reads before the text",
-        "unreadable": "This document's front matter is not a list of properties, so it is kept exactly as written."
+        "unreadable": "This document's front matter is not a list of properties, so it is kept exactly as written.",
+        "add": "Add a property",
+        "statusEmpty": "No status",
+        "tagsEmpty": "No tags"
       },
       "openTable": "Open as a table",
       "inText": "In the text",

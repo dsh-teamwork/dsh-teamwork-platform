@@ -1,6 +1,8 @@
 /**
  * A document's properties (docs/tech/knowledge.md, "Format"): `owner`,
- * `status`, `tags` and `summary` in its YAML front matter, which an agent
+ * `status`, `tags` and `summary` in its YAML front matter, and the page's
+ * `icon` (an emoji) and `cover` (an image attached to the document, or one of
+ * COVERS), which an agent
  * reads as text and a person sees as a row under the title. Editing them
  * rewrites only the keys that changed, so any other key, comment or order a
  * person or an agent wrote stays as it was. The owner is a member, written as a mention
@@ -15,9 +17,15 @@ export interface Properties {
   status: string;
   tags: string[];
   summary: string;
+  icon: string;
+  cover: string;
 }
 
-export const NO_PROPERTIES: Properties = { owner: '', status: '', tags: [], summary: '' };
+export const NO_PROPERTIES: Properties = { owner: '', status: '', tags: [], summary: '', icon: '', cover: '' };
+
+/** The covers a page may take without an image of its own, written `cover: color:{name}`. */
+export const COVERS = ['indigo', 'sky', 'teal', 'amber', 'rose', 'slate'] as const;
+export const COVER_COLOR = 'color:';
 
 /** The front matter's parts: its YAML, and the line breaks after its closing `---`. */
 const PARTS = /^---\r?\n([\s\S]*?)\r?\n?---(?:\r?\n|$)((?:\r?\n)*)$/;
@@ -54,6 +62,8 @@ export function readProperties(frontMatter: string): Properties | null {
     status: text(doc.get('status')),
     tags: list.map((tag) => tag.trim()).filter(Boolean),
     summary: text(doc.get('summary')),
+    icon: text(doc.get('icon')),
+    cover: text(doc.get('cover')),
   };
 }
 
@@ -69,7 +79,7 @@ export function writeProperties(frontMatter: string, props: Properties): string 
   const before = readProperties(frontMatter) ?? NO_PROPERTIES;
   if (doc.contents === null) doc.contents = doc.createNode({});
   // A key whose value did not change keeps how it was written.
-  const set = (key: 'owner' | 'status' | 'summary', value: string) => {
+  const set = (key: 'owner' | 'status' | 'summary' | 'icon' | 'cover', value: string) => {
     if (value.trim() === before[key]) return;
     if (value.trim()) doc.set(key, value.trim());
     else doc.delete(key);
@@ -87,6 +97,8 @@ export function writeProperties(frontMatter: string, props: Properties): string 
     }
   }
   set('summary', props.summary);
+  set('icon', props.icon);
+  set('cover', props.cover);
   if (isMap(doc.contents) && doc.contents.items.length === 0 && !doc.commentBefore && !doc.contents.commentBefore) return '';
   return `---\n${doc.toString({ lineWidth: 0, flowCollectionPadding: false })}---\n${parts.after}`;
 }

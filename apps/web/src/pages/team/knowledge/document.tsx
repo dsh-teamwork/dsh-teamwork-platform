@@ -48,7 +48,7 @@ import { Select } from '@/components/ui/select';
 import { forgetDraft, keepDraft, readDraft } from '@/lib/knowledge-drafts';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
 import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
-import { readProperties, writeProperties } from '@dsh-teamwork/shared/knowledge-properties';
+import { NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
@@ -57,6 +57,7 @@ import { AttachButton, AttachmentList, shownInline, useAttach, useFileSize, type
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
+import { PageTop } from './page-top';
 import { CompareView, HistoryList, SourceBadge } from './history';
 import { PropertiesForm, PropertiesRow } from './properties';
 import { ActionMenu, personName } from './shared';
@@ -228,6 +229,17 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
       setAdded((list) => [...list.filter((a) => a.name !== file.name), file]);
       editor.current?.insert(file.name, isImageName(file.name));
       editor.current?.redraw();
+    },
+  });
+  // An image uploaded as the cover is attached to the document like any other, and named as its cover.
+  const coverUpload = useAttach({
+    teamId: team.id,
+    documentId,
+    known: () => [...known.current.keys()],
+    onAttached: (file) => {
+      known.current = new Map(known.current).set(file.name, file);
+      setAdded((list) => [...list.filter((a) => a.name !== file.name), file]);
+      setProperty({ cover: file.name });
     },
   });
   const current = doc && doc.version === doc.currentVersion;
@@ -427,6 +439,30 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
     clearTimeout(idle.current);
     clearTimeout(drafting.current);
   }, []);
+
+  // Properties changed in place: the front matter the next version carries.
+  function setProperty(change: Partial<Properties>) {
+    const e = editingNow.current;
+    if (!e) return;
+    const now = readProperties(e.frontMatter);
+    if (!now) return;
+    const frontMatter = writeProperties(e.frontMatter, { ...now, ...change });
+    editingNow.current = { ...e, frontMatter };
+    setEditing((was) => (was ? { ...was, frontMatter } : was));
+    changed();
+  }
+
+  // Gives up this tab's change after a conflict: its draft goes, and the page opens the current version.
+  async function discardMine() {
+    if (!(await confirmAction(t('discardMineConfirm'), { destructive: true }))) return;
+    forgetDraft(documentId);
+    clearTimeout(idle.current);
+    clearTimeout(drafting.current);
+    await reload();
+    setStatus('saved');
+    setShowConflict(false);
+    setEditing(null);
+  }
 
   // The title, renamed where it stands. A hidden opening heading that repeated it is renamed with it, as part of the
   // next version.
@@ -649,36 +685,45 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
 
       <div className={cn(PAGE_COLUMN, 'gap-4')}>
       {!editing && !showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
-      {!showHistory && !compare && (
-        <TitleField title={doc.title} editable={!!editing && doc.canEdit} onRename={(title) => void rename(title)} />
-      )}
+      {!showHistory && !compare && (() => {
+        const shown = (editing ? readProperties(editing.frontMatter) : properties) ?? NO_PROPERTIES;
+        const ours = !!editing && doc.canEdit;
+        return (
+          <PageTop
+            icon={shown.icon}
+            cover={shown.cover}
+            editable={ours}
+            coverImage={(name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null)}
+            onIcon={(icon) => setProperty({ icon })}
+            onCover={(cover) => setProperty({ cover })}
+            onUpload={(file) => void coverUpload.attach([file], false)}
+            uploading={coverUpload.busy}
+          >
+            <TitleField title={doc.title} editable={ours} onRename={(title) => void rename(title)} />
+          </PageTop>
+        );
+      })()}
       {!editing && !showHistory && !compare && properties && <PropertiesRow team={team} properties={properties} />}
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}
       {editing && (
         <PropertiesForm
           team={team}
           properties={readProperties(editing.frontMatter)}
-          onChange={(next) => {
-            const e = editingNow.current;
-            if (!e) return;
-            const frontMatter = writeProperties(e.frontMatter, next);
-            editingNow.current = { ...e, frontMatter };
-            setEditing((now) => (now ? { ...now, frontMatter } : now));
-            changed();
-          }}
+          onChange={(next) => setProperty(next)}
         />
       )}
       {editing?.conflict && (
-        <div role="alert" className="flex flex-col gap-3 rounded-lg border border-l-[3px] border-l-signal px-4 py-3 text-sm">
-          <p>
+        <div role="alert" className="flex flex-col gap-2 border-l-2 border-signal py-0.5 pl-3 text-sm">
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+          <p className="mr-2 min-w-0 text-muted-foreground">
             {editing.conflict.rebased
               ? t('rebased', { n: editing.conflict.current.version })
               : t('stale', { n: editing.conflict.current.version, name: personName(editing.conflict.current.versions.find((v) => v.number === editing.conflict?.current.version)?.author ?? { id: '', name: null, email: null }) })}
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => setShowConflict(!showConflict)}>{showConflict ? t('hideDifference') : t('showDifference')}</Button>
-            {!editing.conflict.rebased && <Button size="sm" onClick={rebase}>{t('rebase', { n: editing.conflict.current.version })}</Button>}
-            <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(mine()).then(() => toast.success(t('copiedText')))}>{t('copyMine')}</Button>
+            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setShowConflict(!showConflict)}>{showConflict ? t('hideDifference') : t('showDifference')}</Button>
+            {!editing.conflict.rebased && <Button size="sm" variant="ghost" className="h-7 px-2 text-foreground" onClick={rebase}>{t('rebase', { n: editing.conflict.current.version })}</Button>}
+            {doc.canEdit && !editing.conflict.rebased && <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => void discardMine()}>{t('discardMine')}</Button>}
+            <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => void navigator.clipboard.writeText(mine()).then(() => toast.success(t('copiedText')))}>{t('copyMine')}</Button>
           </div>
           {showConflict && (
             <KnowledgeDiff before={editing.conflict.current.text} after={mine()} beforeLabel={t('theirs', { n: editing.conflict.current.version })} afterLabel={t('yours')} />
@@ -822,6 +867,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
       {!showHistory && !compare && <DocumentAttachments teamId={team.id} documentId={documentId} files={files} linked={linked} editing={!!editing} />}
       {!editing && !showHistory && !compare && <Backlinks tree={tree} page={page} links={doc.backlinks} />}
       {attachDialog}
+      {coverUpload.dialog}
 
       {asking === 'note' && editing && (
         <SaveDialog busy={saving} onClose={() => setAsking(null)} onSave={(text) => void propose(text)} />

@@ -16,7 +16,7 @@ import { useTeamError } from '@/components/team/use-mutation';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import type { Schemas, Team } from '@/lib/api';
-import { parseOwner, readProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
+import { NO_PROPERTIES, parseOwner, readProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { folderPaths, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
@@ -50,7 +50,7 @@ export function TableView({ team, tree, spaceId, folderId }: { team: Team; tree:
     return team.members.find((m) => m.userId === id)?.email ?? name;
   };
   const rows: Row[] = (data?.rows ?? []).map((row) => {
-    const properties = readProperties(row.frontMatter) ?? { owner: '', status: '', tags: [], summary: '' };
+    const properties = readProperties(row.frontMatter) ?? NO_PROPERTIES;
     return { row, properties, owner: properties.owner ? ownerName(properties.owner) : '' };
   });
   const statuses = [...new Set(rows.map((r) => r.properties.status).filter(Boolean))].sort();

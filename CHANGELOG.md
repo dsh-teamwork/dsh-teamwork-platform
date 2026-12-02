@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — A knowledge page's top is lighter, with an icon and a cover
+
+- **What:** A knowledge document's properties are one row of chips under the title, each opening to change it, with unset ones behind **Add a property**; a conflict is one quiet line that can also discard the person's change. A document takes an icon and a cover, as in Notion: front matter `icon` (an emoji) and `cover` (an attached image or `color:{name}`), set from above the title.
+- **Why:** Four rows of properties and a boxed notice pushed the text below the fold.
+- **Breaking:** None. Two front matter keys are added; readers that do not know them leave them as written.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/knowledge.md`, "Format" and "Editing in place".
+
 ## 2026-12-01 — Link documents and artifacts as you write
 
 - **What:** Editing a knowledge document, `[[` lists the documents the reader reads and `#` after a title its headings, inserting `[[Title]]` or `[[Title#Heading]]`; a pasted console address of a document becomes a link to it and of an artifact its card; resting on a link to another document shows a card with where it is, when it changed and its summary or opening words. An artifact can be inserted as a card (`![[artifact:…]]`), as a preview of the page itself (`![[artifact:…|preview]]`, a new form that a reader not knowing it takes for the card), or as a link in the line (`[[artifact:…]]`, which an unembedded one now draws as).

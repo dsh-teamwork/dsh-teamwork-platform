@@ -92,6 +92,7 @@ since people and agents already know them.
 | Callouts and folding | `> [!warning] Title`; `-` after the kind folds it until opened, `+` lets it fold | A box coloured by its kind; a collapsible one | Built |
 | Diagrams | a `mermaid` code block | The diagram; an agent reads and edits its source | Built |
 | Properties | YAML front matter: `owner` (a member, `@[Name](member-id)`), `status`, `tags`, `summary` | A row of properties under the title | Built |
+| Icon and cover | Front matter `icon` (an emoji) and `cover` (an image attached to the document, or `color:{indigo\|sky\|teal\|amber\|rose\|slate}`) | An icon over the title and a cover across the text, as Notion's (`pages/team/knowledge/page-top.tsx`) | Built |
 | Templates | ordinary documents in the folder a space names for them; `{{title}}` and `{{date}}` are filled in | A choice when creating a document | Built |
 | Backlinks | computed from links | The documents linking here, at the foot | Built |
 | Mentions | `@[Name](member-id)` | Pick by display name or email. The saved ID is the account ID. Mentions lists the documents naming the reader | Built |
@@ -265,8 +266,10 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   unchanged, and renamed with the title (`splitLeadingTitle` in
   `@dsh-teamwork/shared/knowledge-format`).
 - **Editing in place**: an editor opens the current version already
-  editable, as in Notion or Feishu: the title renames where it stands, the
-  properties are a list edited in place, and a task's box ticks in the text.
+  editable, as in Notion or Feishu: the title renames where it stands, an
+  icon and a cover are added from above it, the properties are one row of
+  chips each opening to change it (one not set waits behind **Add a
+  property**), and a task's box ticks in the text.
   The header says whether the text is saved. Selected words get a bar
   (`components/knowledge-format-bar.tsx`): what the block is and what to turn
   it into, bold, italic, strikethrough, code, a link (Ctrl+K) and a comment.
@@ -291,8 +294,9 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   becomes a version, noted "Edited", once it rests for a minute, the tab is
   hidden, the page is left or Ctrl+S asks; a draft a closed tab left (one no
   tab has touched for two minutes) opens again in its place, and one written on an older version opens as a
-  conflict. A version saved meanwhile is never overwritten: the person sees
-  the difference and saves on top of it. A reader still asks with **Edit**
+  conflict. A version saved meanwhile is never overwritten: one quiet line
+  says so, and the person sees the difference and saves on top of it, or
+  discards theirs and opens the current version. A reader still asks with **Edit**
   (or E), and sends their change as a proposal with a note.
 - **Deciding a proposal** (`pages/team/knowledge/proposals.tsx`) shows its
   change in the text by default: lines both sides changed are diffed word by

@@ -1911,7 +1911,28 @@
         "titlePlaceholder": "无标题",
         "discardConfirm": "放弃你的修改？",
         "previewLine": "版本 {n} · {at}",
-        "previewEmpty": "还没有内容。"
+        "previewEmpty": "还没有内容。",
+        "top": {
+          "addIcon": "添加图标",
+          "addCover": "添加封面",
+          "changeIcon": "更换图标",
+          "changeCover": "更换封面",
+          "removeIcon": "移除图标",
+          "removeCover": "移除封面",
+          "colors": "颜色",
+          "upload": "上传图片",
+          "typeIcon": "或输入一个表情，按回车",
+          "color": {
+            "indigo": "靛蓝",
+            "sky": "天蓝",
+            "teal": "青绿",
+            "amber": "琥珀",
+            "rose": "玫红",
+            "slate": "石板灰"
+          }
+        },
+        "discardMine": "放弃我的修改",
+        "discardMineConfirm": "放弃你未保存的修改，打开最新版本？放弃后无法找回。"
       },
       "proposals": {
         "title": "修改建议",
@@ -2054,7 +2075,10 @@
         "tagsHint": "用逗号分隔",
         "summary": "摘要",
         "summaryPlaceholder": "智能体读正文前先读的一句话",
-        "unreadable": "此文档的前置信息不是属性列表，将按原样保留。"
+        "unreadable": "此文档的前置信息不是属性列表，将按原样保留。",
+        "add": "添加属性",
+        "statusEmpty": "未设置状态",
+        "tagsEmpty": "未设置标签"
       },
       "openTable": "以表格打开",
       "inText": "正文中",
