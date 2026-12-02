@@ -1,9 +1,11 @@
 package httpapi
 
 import (
+	"io"
 	"net/http"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -357,6 +359,66 @@ func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) error {
 	}
 	writeJSON(w, http.StatusOK, profileOf(u))
 	return nil
+}
+
+// uploadAvatar is PUT /api/profile/avatar: the body is the picture itself,
+// a PNG, JPEG or WebP of at most team.AvatarMaxBytes (ADR 0085).
+func (s *Server) uploadAvatar(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	b, err := readBody(r, team.AvatarMaxBytes)
+	if err != nil {
+		return err
+	}
+	u, err := s.Team.SetAvatar(r.Context(), c.user.ID, b)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, profileOf(u))
+	return nil
+}
+
+// removeAvatar is DELETE /api/profile/avatar: the initial shows again.
+func (s *Server) removeAvatar(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	u, err := s.Team.ClearAvatar(r.Context(), c.user.ID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, profileOf(u))
+	return nil
+}
+
+// serveAvatar is GET /api/avatars/{id}, readable by anyone holding the
+// address. An upload never changes under its id, so it is cached for good;
+// it is served as the image its bytes say it is, never sniffed again by the
+// browser, and sandboxed should it be opened on its own.
+func (s *Server) serveAvatar(w http.ResponseWriter, r *http.Request) error {
+	rc, err := s.Team.OpenAvatar(r.Context(), r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	defer rc.Close()
+	b, err := io.ReadAll(io.LimitReader(rc, team.AvatarMaxBytes+1))
+	if err != nil {
+		return err
+	}
+	kind := team.AvatarType(b)
+	if kind == "" || len(b) > team.AvatarMaxBytes {
+		return wire.E(http.StatusNotFound, "not_found")
+	}
+	h := w.Header()
+	h.Set("Content-Type", kind)
+	h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	_, err = w.Write(b)
+	return err
 }
 
 func (s *Server) handOverAdmin(w http.ResponseWriter, r *http.Request) error {

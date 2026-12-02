@@ -22,6 +22,11 @@ type Store interface {
 	PutObject(ctx context.Context, teamID, kind, id string, body io.ReadSeeker, size int64) error
 	OpenObject(ctx context.Context, teamID, kind, id string) (io.ReadCloser, error)
 	DeleteObject(ctx context.Context, teamID, kind, id string) error
+	// PutAvatar, OpenAvatar and DeleteAvatar keep account avatars, which
+	// belong to no team: avatars/{id} (ADR 0085).
+	PutAvatar(ctx context.Context, id string, body io.ReadSeeker, size int64) error
+	OpenAvatar(ctx context.Context, id string) (io.ReadCloser, error)
+	DeleteAvatar(ctx context.Context, id string) error
 }
 
 var (
@@ -36,6 +41,13 @@ func objectKey(teamID, kind, id string) (string, error) {
 		return "", errors.New("invalid object key")
 	}
 	return "teams/" + teamID + "/" + kind + "/" + id, nil
+}
+
+func avatarKey(id string) (string, error) {
+	if !validID.MatchString(id) {
+		return "", errors.New("invalid avatar id")
+	}
+	return "avatars/" + id, nil
 }
 
 func legacyKey(id string) (string, error) {
@@ -83,6 +95,24 @@ func (s Local) PutObject(ctx context.Context, teamID, kind, id string, body io.R
 		return err
 	}
 	return write(ctx, target, body, size)
+}
+
+func (s Local) PutAvatar(ctx context.Context, id string, body io.ReadSeeker, size int64) error {
+	target, err := s.filename(avatarKey(id))
+	if err != nil {
+		return err
+	}
+	return write(ctx, target, body, size)
+}
+
+func (s Local) OpenAvatar(ctx context.Context, id string) (io.ReadCloser, error) {
+	name, err := s.filename(avatarKey(id))
+	return open(ctx, name, err)
+}
+
+func (s Local) DeleteAvatar(ctx context.Context, id string) error {
+	name, err := s.filename(avatarKey(id))
+	return remove(ctx, name, err)
 }
 
 func write(ctx context.Context, target string, body io.ReadSeeker, size int64) error {

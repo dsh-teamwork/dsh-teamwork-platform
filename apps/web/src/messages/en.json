@@ -335,6 +335,15 @@
     "editHandle": "Click to change your handle",
     "handleHint": "Unique on this server: 2 to 32 lowercase letters, digits, - or _. Mentions saved before a change still reach you.",
     "handleSaved": "Handle saved.",
+    "avatarChange": "Change your picture",
+    "avatarRemove": "Remove",
+    "avatarTitle": "Your picture",
+    "avatarHint": "Drag to place it and zoom with the slider. What is inside the circle is what your team sees.",
+    "avatarZoom": "Zoom",
+    "avatarSave": "Save picture",
+    "avatarSaved": "Picture saved.",
+    "avatarRemoved": "Picture removed.",
+    "avatarUnreadable": "This file cannot be opened as a picture here. Choose a PNG, JPEG or WebP.",
     "preferences": "Preferences",
     "language": "Language",
     "theme": "Theme",
@@ -2478,6 +2487,7 @@
     "model_id_taken": "Another model of this team already has that ID in DSH.",
     "handle_taken": "Someone else already has that handle.",
     "handle_invalid": "A handle is 2 to 32 lowercase letters, digits, - or _, starting and ending with a letter or digit, and not a reserved word.",
+    "avatar_invalid": "That file is not a PNG, JPEG or WebP picture.",
     "too_many_attempts": "Too many attempts. Wait a while and try again."
   },
   "docs": {

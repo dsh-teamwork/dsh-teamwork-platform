@@ -96,6 +96,13 @@ export async function uploadPackage<T>(teamId:string,file:File):Promise<T>{
  await checkResponse(response);return response.json() as Promise<T>;
 }
 
+/** Uploads the account's avatar, the picture itself (`PUT /api/profile/avatar`, ADR 0085). */
+export async function uploadAvatar(picture: Blob): Promise<Schemas['Profile']> {
+  const response = await fetch('/api/profile/avatar', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': picture.type || 'image/png' }, body: picture });
+  await checkResponse(response);
+  return (await response.json()) as Schemas['Profile'];
+}
+
 /**
  * Uploads one file to a knowledge document as the attachment `name`
  * (`POST …/documents/{id}/attachments`, multipart, part `file`). `created`

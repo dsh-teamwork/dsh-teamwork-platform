@@ -2460,6 +2460,123 @@ export interface paths {
         };
         trace?: never;
     };
+    "/profile/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload the account's avatar (ADR 0085)
+         * @description The body is the picture itself: a PNG, JPEG or WebP of at most 512 KiB, which the console crops to a square of at most 512 pixels. It replaces the account's picture, an earlier upload's or Google's. Bytes that are none of the three are 400 avatar_invalid; a larger body is 413 payload_too_large.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/webp": string;
+                    "image/png": string;
+                    "image/jpeg": string;
+                };
+            };
+            responses: {
+                /** @description The profile, its image the new avatar's address */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Profile"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                413: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** Take the account's picture away, so its initial shows */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile, with no image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Profile"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/avatars/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * An uploaded avatar, to anyone holding its address (ADR 0085)
+         * @description An upload never changes under its id, so it is cached for good.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The picture */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/webp": string;
+                        "image/png": string;
+                        "image/jpeg": string;
+                    };
+                };
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{teamId}/submissions": {
         parameters: {
             query?: never;
@@ -5512,6 +5629,8 @@ export interface components {
                 name: string | null;
                 /** @description The account's handle, unique across the instance (ADR 0083) */
                 handle: string;
+                /** @description The account's picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085) */
+                image: string | null;
                 mustChangePassword: boolean;
                 /** @description This session signed in with the admin-set password, so it replaces it without the current one */
                 changeWithoutCurrent: boolean;
@@ -5705,6 +5824,7 @@ export interface components {
             members: {
                 name?: string;
                 handle: string;
+                image: string | null;
                 userId: string;
                 email: string | null;
                 /** @enum {string} */

@@ -335,6 +335,15 @@
     "editHandle": "点击修改用户名",
     "handleHint": "在本服务器内唯一：2–32 位小写字母、数字、- 或 _。修改后，之前的 @提及 仍指向你。",
     "handleSaved": "用户名已保存。",
+    "avatarChange": "更换头像",
+    "avatarRemove": "移除",
+    "avatarTitle": "你的头像",
+    "avatarHint": "拖动调整位置，用滑块缩放。圆圈里的部分就是团队看到的头像。",
+    "avatarZoom": "缩放",
+    "avatarSave": "保存头像",
+    "avatarSaved": "头像已保存。",
+    "avatarRemoved": "头像已移除。",
+    "avatarUnreadable": "这个文件无法作为图片打开，请选择 PNG、JPEG 或 WebP 图片。",
     "preferences": "偏好",
     "language": "语言",
     "theme": "主题",
@@ -2478,6 +2487,7 @@
     "model_id_taken": "团队里已有模型使用这个 ID。",
     "handle_taken": "这个用户名已被他人使用。",
     "handle_invalid": "用户名为 2–32 位小写字母、数字、- 或 _，首尾须为字母或数字，且不能是保留词。",
+    "avatar_invalid": "这个文件不是 PNG、JPEG 或 WebP 图片。",
     "too_many_attempts": "尝试次数过多，请稍后再试。"
   },
   "docs": {

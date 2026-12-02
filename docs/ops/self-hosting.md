@@ -1,6 +1,6 @@
 # Self-hosting the community server
 
-> **Status:** Current · **Updated:** 2026-11-26
+> **Status:** Current · **Updated:** 2026-12-02
 
 Run a community instance, connect a member's DSH, and retain the database,
 private plugin bytes and secrets across upgrades.
@@ -92,6 +92,8 @@ The default `ARTIFACT_STORAGE_PROVIDER=local` stores archives under the data
 directory's `artifacts/`, or `ARTIFACT_LOCAL_DIR` if specified. A disposable
 container directory is not retained storage. Multiple package-serving processes
 must read the same bytes; independent volumes do not provide a shared store.
+The same storage keeps the pictures members upload as their avatars, under
+`avatars/`, so a backup that leaves it out loses those too.
 
 For S3-compatible private storage, configure the supported `ARTIFACT_S3_*`
 settings and follow the verified offline migration in

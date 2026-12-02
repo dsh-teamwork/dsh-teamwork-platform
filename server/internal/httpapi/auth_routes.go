@@ -33,6 +33,7 @@ type SessionUser struct {
 	Email              *string `json:"email"`
 	Name               *string `json:"name"`
 	Handle             string  `json:"handle"`
+	Image              *string `json:"image"`
 	MustChangePassword bool    `json:"mustChangePassword"`
 	// ChangeWithoutCurrent: this session signed in with the admin-set password,
 	// so it replaces it without typing it again (auth.FirstPasswordProven).
@@ -67,7 +68,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		v.User = &SessionUser{ID: c.user.ID, Email: c.user.Email, Name: c.user.Name, Handle: handleOf(c.user), MustChangePassword: must, ChangeWithoutCurrent: proven}
+		v.User = &SessionUser{ID: c.user.ID, Email: c.user.Email, Name: c.user.Name, Handle: handleOf(c.user), Image: c.user.Image, MustChangePassword: must, ChangeWithoutCurrent: proven}
 	}
 	if v.Doors.Password {
 		if v.SetupOpen, err = s.Auth.SetupOpen(r.Context()); err != nil {
