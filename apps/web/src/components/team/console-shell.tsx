@@ -27,7 +27,6 @@ import {
   Layers,
   Lock,
   Plus,
-  Shapes,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -45,6 +44,7 @@ import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
 
 import { AccountRow } from '@/components/account';
+import { ARTIFACT_ICON } from '@/components/artifact-viewer';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { api, type Schemas, type Team, type TeamSummary } from '@/lib/api';
 import { editionTeamNotice, editionTeamPages, navPath, type SubnavProps, type TeamGroup, type TeamPage } from '@/lib/edition';
@@ -178,7 +178,7 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
       // DSH (the hosted service's cloud DSH) follows it.
       { path: 'my-dsh', key: 'myDsh', icon: Laptop, fill: true, subnav: MyDshNav, editions: true },
       // What agents published (docs/tech/artifacts.md); in every team, always listed.
-      { path: 'artifacts', key: 'artifacts', icon: Shapes, fill: true },
+      { path: 'artifacts', key: 'artifacts', icon: ARTIFACT_ICON, fill: true },
       // What the team knows, as documents people and agents keep (docs/tech/knowledge.md); in every team.
       // Its spaces fold out beneath it.
       { path: 'knowledge', key: 'knowledge', icon: LibraryBig, fill: true, subnav: KnowledgeNav },

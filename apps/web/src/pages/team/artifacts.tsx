@@ -12,7 +12,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { artifactPath, KIND_ICON, personName, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
+import { artifactPath, ARTIFACT_ICON, personName, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -186,7 +186,7 @@ function ArtifactList({ lists, list, base, listed }: {
         {shown && shown.length > 0 && layout === 'list' && (
           <ul aria-busy={listed.stale} className={cn('flex flex-col divide-y transition-opacity', listed.stale && 'opacity-50')}>
             {shown.map((p) => {
-              const Icon = KIND_ICON[p.kind];
+              const Icon = ARTIFACT_ICON;
               return (
                 <li key={p.id}>
                   <Link to={`${base}/${p.id}${suffix}`} className="flex items-center gap-4 rounded-md px-2 py-3.5 hover:bg-accent/50">
@@ -255,7 +255,7 @@ function Preview({ artifact }: { artifact: Summary }) {
     return () => observer.disconnect();
   }, [box, near]);
   const view = useArtifactView(artifactPath(team.id, artifact.id), near ? artifact.currentVersion : undefined);
-  const Icon = KIND_ICON[artifact.kind];
+  const Icon = ARTIFACT_ICON;
   return (
     <span ref={ref} className="relative block aspect-[16/10] overflow-hidden rounded-lg border bg-muted transition-shadow group-hover:shadow-md">
       {view.url && scale > 0 ? (

@@ -5,7 +5,7 @@
  * screen lays the same pieces out on a stage of its own (pages/team/artifact-stage.tsx).
  */
 
-import { Copy, ExternalLink, FileCode2, Image, Lock, Maximize2, Users, UsersRound, X } from 'lucide-react';
+import { Copy, ExternalLink, Lock, Maximize2, Shapes, Users, UsersRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -19,8 +19,8 @@ import { cn } from '@/lib/utils';
 type Detail = Schemas['ArtifactDetail'];
 type View = Schemas['ArtifactView'];
 
-/** Each kind of page's icon. */
-export const KIND_ICON = { html: FileCode2, svg: Image } as const;
+/** An artifact's icon wherever one is named: the sidebar's Artifacts icon, whatever its kind. */
+export const ARTIFACT_ICON = Shapes;
 
 /** A person as an artifact names them: their name, else their email. */
 export function personName(p: Schemas['ArtifactPerson']) {

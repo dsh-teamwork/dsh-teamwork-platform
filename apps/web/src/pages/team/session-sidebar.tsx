@@ -15,7 +15,7 @@ import { createPortal } from 'react-dom';
 import { useTranslations } from 'use-intl';
 
 import { baseName, FileTypeIcon } from '@/components/file-type-icon';
-import { KIND_ICON } from '@/components/artifact-viewer';
+import { ARTIFACT_ICON } from '@/components/artifact-viewer';
 import { cn } from '@/lib/utils';
 import {
   closeOtherTabs, closeTab, closeTabsToRight, emptySidebar, loadSidebar, MAX_PANES, moveTab, openTab, saveSidebar, selectTab, setFullscreen, setOpen, setRatio, splitPane,
@@ -451,7 +451,7 @@ function TabIcon({ tab }: { tab: Tab }) {
   if (tab.kind === 'files') return <FileTypeIcon kind="folder" size={16} />;
   if (tab.kind === 'changes') return <FileTypeIcon kind="code" size={16} />;
   if (tab.kind === 'artifact') {
-    const Icon = KIND_ICON[tab.artifact.kind];
+    const Icon = ARTIFACT_ICON;
     return <Icon className="size-4 shrink-0" aria-hidden />;
   }
   return null;
