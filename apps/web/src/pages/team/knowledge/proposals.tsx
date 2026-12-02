@@ -74,7 +74,7 @@ function ProposalList({ team, me, state, setState, proposals, error }: {
   const note = useNote();
   const page = `/teams/${team.id}/knowledge/proposals`;
   return (
-    <section className="flex max-w-3xl flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="min-w-0 flex-1 text-xl font-semibold tracking-tight">{t('title')}</h1>
         <div role="tablist" aria-label={t('title')} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">

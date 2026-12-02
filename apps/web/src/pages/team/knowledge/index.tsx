@@ -18,6 +18,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
+import { PAGE_COLUMN } from '@/components/page';
 import { api, type Schemas } from '@/lib/api';
 import { publishKnowledgeNav } from '@/lib/knowledge-nav';
 import { findDocument, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
@@ -97,8 +98,8 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
           />
         </section>
       ) : (
-      <section className="flex min-w-0 flex-1 flex-col gap-4 px-4 pt-6 pb-8 md:px-8 md:pt-8">
-        <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-4">
+      <section className="flex min-w-0 flex-1 flex-col">
+        <div className={PAGE_COLUMN}>
           {view === 'proposals' ? (
             <ProposalsView key={proposalId} team={team} me={me} proposalId={proposalId} onChanged={changed} />
           ) : view === 'mentions' && tree.data ? (

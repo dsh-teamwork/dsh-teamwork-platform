@@ -32,6 +32,7 @@ import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'rea
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { KnowledgeDiff } from '@/components/knowledge-diff';
 import type { MemberResolver } from '@/components/knowledge-blocks';
@@ -456,7 +457,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         )}
       </header>
 
-      <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 px-4 pt-6 pb-12 md:px-8">
+      <div className={cn(PAGE_COLUMN, 'gap-4')}>
       {!editing && !showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
       {!editing && !showHistory && !compare && properties && <PropertiesRow team={team} properties={properties} />}
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}

@@ -58,6 +58,7 @@ import {
   type SessionSummary,
 } from '@dsh-teamwork/relay-client';
 import type { PublishedArtifact } from '@dsh-teamwork/relay-client';
+import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { ARTIFACT_ICON, ArtifactViewer } from '@/components/artifact-viewer';
 import { PresetAvatar } from '@/components/preset-avatar';
@@ -224,7 +225,7 @@ export function DshColumns({ header, list, children, contained = true }: { heade
           )}
           <SidebarSlotContext.Provider value={{ slot, room }}>
             <div className="flex min-w-0 flex-1 flex-col">
-              {contained ? <section className="mx-auto flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-5 px-4 pt-6 md:px-8 md:pt-6">{children}</section> : children}
+              {contained ? <section className={cn(PAGE_COLUMN, 'flex-1 gap-5')}>{children}</section> : children}
             </div>
             {/* A session's sidebar is drawn beside the conversation, which moves over for it. */}
             <div ref={setSlot} className="contents" />

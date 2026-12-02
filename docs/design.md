@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-11-30
+> **Status:** Current · **Updated:** 2026-12-01
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -154,6 +154,14 @@ borrows it. Each token is exposed to Tailwind as `--color-*` in the file's
 - **Radius** is one variable and four steps: `sm` = `--radius` − 4px, `md` =
   − 2px, `lg` = `--radius`, `xl` = + 4px; `--radius` is `0.5rem`. The logo's
   own corner (22 % of its side) is the mark's, not this scale's.
+- **Page width** is one column for every page of content in the console
+  (`PAGE_COLUMN` in `apps/web/src/components/page.tsx`): 64rem wide, centred,
+  16px gutters (32px from `md`) and 24px above (32px from `md`), in the area
+  beside the sidebar or beside a page's own column, such as Knowledge's tree.
+  Such a page keeps the window's scrollbar room, so its column does not move
+  between a long page and a short one. Only a page that is a workspace (a
+  session, an open artifact) fills the area instead. A form or a line of
+  explanation inside a page may be narrower for reading; a page is not.
 
 ## Icons
 
