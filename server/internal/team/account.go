@@ -142,6 +142,7 @@ func (s *Service) DeleteAccount(ctx context.Context, userID, confirm string) err
 		return err
 	}
 	s.forgetStored(ctx, packages, objects)
+	s.forgetAvatar(ctx, u.Image)
 	return nil
 }
 

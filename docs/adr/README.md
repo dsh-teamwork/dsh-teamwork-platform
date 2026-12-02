@@ -75,6 +75,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0082 — A team's admin reads every artifact](0082-a-team-admin-reads-every-artifact.md) — admins open any artifact of their team; adding a version still follows sharing.
 - [0083 — An account has a handle](0083-an-account-has-a-handle.md) — one required, instance-unique handle per account; mentions still save the id.
 - [0084 — The app's token acts for its person](0084-the-apps-token-acts-for-its-person.md) — a token issued to the phone app is not an agent's; the plugin's still is.
+- [0085 — An account uploads its avatar](0085-an-account-uploads-its-avatar.md) — avatars in object storage, readable by address; users.image holds where.
 
 The template:
 

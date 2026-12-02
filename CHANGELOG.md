@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — An account uploads its avatar
+
+- **What:** The account page uploads a picture, cropped to a square in the browser and sent at 512 pixels (`PUT /api/profile/avatar`: PNG, JPEG or WebP, at most 512 KiB, `400 avatar_invalid` otherwise), and removes it (`DELETE /api/profile/avatar`). The bytes are kept in object storage under `avatars/{id}`, served at `GET /api/avatars/{id}` to anyone holding the address, and `users.image` holds that address. Every avatar in the console draws the picture, Google's included, with the initial as before when there is none; the session's user and a team's members carry `image`.
+- **Why:** Every avatar was an initial; people who share a first letter looked alike, and only Google sign-ins had a picture at all.
+- **Breaking:** None. `image` is a new field in `Session.user` and a team's members.
+- **Upgrade:** Nothing. A self-hosted backup should include object storage (`ARTIFACT_LOCAL_DIR` or the S3 bucket) to keep avatars.
+- **Refs:** `docs/adr/0085-an-account-uploads-its-avatar.md`, `server/internal/team/avatar.go`, `apps/web/src/components/avatar-crop.tsx`
+
 ## 2026-12-02 — Every account has a handle
 
 - **What:** `users` gains `handle`: unique across the instance, required, and changed by its owner at any time with `PATCH /api/profile` (`409 handle_taken`, `400 handle_invalid`, 20 tries an hour). A new account gets one from its email's local part or its name (`-2`, `-3` on a clash, `user-` and six random characters when neither gives one); `Profile`, the session's user and a team's member rows carry it. The account page edits it in place, a team's members list shows it, and a knowledge mention is picked by name or handle and shows the handle on hover. Mentions are still saved by account id.

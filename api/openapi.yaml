@@ -1037,6 +1037,57 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+  /profile/avatar:
+    put:
+      summary: Upload the account's avatar (ADR 0085)
+      description: "The body is the picture itself: a PNG, JPEG or WebP of at most 512 KiB, which the console crops to a square of at most 512 pixels. It replaces the account's picture, an earlier upload's or Google's. Bytes that are none of the three are 400 avatar_invalid; a larger body is 413 payload_too_large."
+      requestBody:
+        required: true
+        content:
+          image/webp:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/jpeg:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: The profile, its image the new avatar's address
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Take the account's picture away, so its initial shows
+      responses:
+        '200':
+          description: The profile, with no image
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /avatars/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: An uploaded avatar, to anyone holding its address (ADR 0085)
+      description: "An upload never changes under its id, so it is cached for good."
+      security: []
+      responses:
+        '200':
+          description: The picture
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/Error' }
   /teams/{teamId}/submissions:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -2634,12 +2685,13 @@ components:
         user:
           type: object
           nullable: true
-          required: [id, email, name, handle, mustChangePassword, changeWithoutCurrent]
+          required: [id, email, name, handle, image, mustChangePassword, changeWithoutCurrent]
           properties:
             id: { type: string }
             email: { type: string, nullable: true }
             name: { type: string, nullable: true }
             handle: { type: string, description: "The account's handle, unique across the instance (ADR 0083)" }
+            image: { type: string, nullable: true, description: "The account's picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085)" }
             mustChangePassword: { type: boolean }
             changeWithoutCurrent:
               type: boolean
@@ -2882,10 +2934,11 @@ components:
           type: array
           items:
             type: object
-            required: [userId, email, handle, role]
+            required: [userId, email, handle, image, role]
             properties:
               name: { type: string }
               handle: { type: string }
+              image: { type: string, nullable: true }
               userId: { type: string }
               email: { type: string, nullable: true }
               role: { type: string, enum: [admin, member] }

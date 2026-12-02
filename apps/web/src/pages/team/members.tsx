@@ -11,6 +11,7 @@
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { Avatar } from '@/components/account';
 import { confirmAction } from '@/components/confirm';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
@@ -70,9 +71,14 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
               {team.members.map((m) => (
                 <tr key={m.userId} className="border-b last:border-b-0">
                   <td className="px-4 py-3">
-                    <span className="font-medium [overflow-wrap:anywhere]">{m.email}</span>
-                    {m.userId === me && <span className="ml-2 text-xs text-muted-foreground">{t('members.you')}</span>}
-                    <span className="block font-mono text-xs text-muted-foreground">@{m.handle}</span>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={m.name} email={m.email} image={m.image} />
+                      <div className="min-w-0">
+                        <span className="font-medium [overflow-wrap:anywhere]">{m.email}</span>
+                        {m.userId === me && <span className="ml-2 text-xs text-muted-foreground">{t('members.you')}</span>}
+                        <span className="block font-mono text-xs text-muted-foreground">@{m.handle}</span>
+                      </div>
+                    </div>
                   </td>
                   <td className="w-0 px-4 py-3">
                     <span

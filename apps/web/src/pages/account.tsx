@@ -1,20 +1,21 @@
 /**
  * `/account`: the account settings, where every way to the account leads
  * (components/account.tsx). One page in sections divided by hairlines, after
- * Router9 Studio's settings: who you are (the name and the handle, edited in
- * place, and the email), preferences (language and theme), the password where the instance
+ * Router9 Studio's settings: who you are (the avatar, uploaded and cropped
+ * here; the name and the handle, edited in place; and the email), preferences (language and theme), the password where the instance
  * holds passwords, your teams, signing out, and deleting the account
  * (docs/adr/0039-deleting-an-account.md).
  */
 
 import { editionSecurity } from '@/lib/edition';
-import { Check, LogOut, Moon, Pencil, Sun, Trash2 } from 'lucide-react';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Camera, Check, LogOut, Moon, Pencil, Sun, Trash2 } from 'lucide-react';
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import { Avatar } from '@/components/account';
+import { AvatarCrop } from '@/components/avatar-crop';
 import { LocalePicker } from '@/components/locale-picker';
 import { Failure, useTitle } from '@/components/page';
 import { SiteFrame } from '@/components/site-frame';
@@ -23,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { api, type TeamSummary } from '@/lib/api';
+import { api, uploadAvatar, type TeamSummary } from '@/lib/api';
 import { authError, type AuthError } from '@/lib/auth-error';
 import { useSession } from '@/lib/session';
 import { readTheme, setTheme, subscribeTheme, type Theme } from '@/lib/theme';
@@ -45,7 +46,7 @@ export function AccountPage() {
     <SiteFrame>
       <div className="mx-auto flex w-full max-w-3xl flex-col">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t('title')}</h1>
-        <Identity name={user.name} handle={user.handle} email={user.email} />
+        <Identity name={user.name} handle={user.handle} email={user.email} image={user.image} />
         <Section title={t('preferences')}>
           <Row label={t('language')}>
             <LocalePicker className="min-w-40" />
@@ -93,10 +94,34 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
  * The avatar, the name and the handle, each changed in place (click it; Enter
  * or leaving the field saves, Escape cancels), and the email.
  */
-function Identity({ name, handle, email }: { name: string | null; handle: string; email: string | null }) {
+function Identity({ name, handle, email, image }: { name: string | null; handle: string; email: string | null; image: string | null }) {
   const t = useTranslations('account');
   const word = useTeamError();
   const { refresh } = useSession();
+  const picker = useRef<HTMLInputElement>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
+
+  async function upload(picture: Blob) {
+    try {
+      await uploadAvatar(picture);
+      await refresh();
+      toast.success(t('avatarSaved'));
+      return true;
+    } catch (error) {
+      toast.error(word(error));
+      return false;
+    }
+  }
+
+  async function removeAvatar() {
+    try {
+      await api('profile/avatar', { method: 'DELETE' });
+      await refresh();
+      toast.success(t('avatarRemoved'));
+    } catch (error) {
+      toast.error(word(error));
+    }
+  }
 
   async function save(body: { name: string | null } | { handle: string }, saved: string, failed?: string) {
     try {
@@ -112,7 +137,36 @@ function Identity({ name, handle, email }: { name: string | null; handle: string
 
   return (
     <div className="flex items-center gap-5 py-8">
-      <Avatar name={name} email={email} size="lg" />
+      <div className="flex shrink-0 flex-col items-center gap-1.5">
+        <div className="relative">
+          <Avatar name={name} email={email} image={image} size="lg" />
+          <button
+            type="button"
+            aria-label={t('avatarChange')}
+            title={t('avatarChange')}
+            onClick={() => picker.current?.click()}
+            className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground hover:opacity-90"
+          >
+            <Camera className="size-3.5" aria-hidden />
+          </button>
+          <input
+            ref={picker}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={(e) => {
+              setCropping(e.target.files?.[0] ?? null);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        {image && (
+          <button type="button" onClick={() => void removeAvatar()} className="text-xs text-muted-foreground hover:text-foreground">
+            {t('avatarRemove')}
+          </button>
+        )}
+      </div>
+      {cropping && <AvatarCrop key={`${cropping.name}:${cropping.lastModified}:${cropping.size}`} file={cropping} onCancel={() => setCropping(null)} onSave={upload} />}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <InPlace
           value={name ?? ''}

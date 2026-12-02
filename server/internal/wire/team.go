@@ -21,6 +21,7 @@ const (
 	ModelIDTaken            = "model_id_taken"
 	HandleTaken             = "handle_taken"
 	HandleInvalid           = "handle_invalid"
+	AvatarInvalid           = "avatar_invalid"
 	ModelNotFound           = "model_not_found"
 	PluginDependencyInvalid = "plugin_dependency_invalid"
 	MaxTokensExceedsContext = "max_tokens_exceeds_context"
