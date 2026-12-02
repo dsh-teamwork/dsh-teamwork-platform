@@ -32,6 +32,7 @@ import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'rea
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { KnowledgeDiff } from '@/components/knowledge-diff';
 import type { MemberResolver } from '@/components/knowledge-blocks';
 import type { Quote } from '@/components/knowledge-comments';
@@ -234,10 +235,16 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   };
   // Leaving with unsaved changes asks first, inside the console and out of it.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname && dirty());
+  // Asked once per blocked move: the effect runs again while the dialog is open.
+  const askingToLeave = useRef(false);
   useEffect(() => {
-    if (blocker.state !== 'blocked') return;
-    if (window.confirm(t('leaveConfirm'))) blocker.proceed();
-    else blocker.reset();
+    if (blocker.state !== 'blocked' || askingToLeave.current) return;
+    askingToLeave.current = true;
+    void confirmAction(t('leaveConfirm'), { destructive: true }).then((yes) => {
+      askingToLeave.current = false;
+      if (yes) blocker.proceed();
+      else blocker.reset();
+    });
   }, [blocker, t]);
   useEffect(() => {
     if (!editing) return;
@@ -309,8 +316,8 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
     setEditing({ ...editing, base: latest.version, stored: latest.text, normalised: undefined, conflict: { ...editing.conflict, rebased: true } });
   }
 
-  function cancel() {
-    if (dirty() && !window.confirm(t('discardConfirm'))) return;
+  async function cancel() {
+    if (dirty() && !(await confirmAction(t('discardConfirm'), { destructive: true }))) return;
     setEditing(null);
     setShowConflict(false);
     void reload();
@@ -329,7 +336,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   }
 
   async function restore(n: number) {
-    if (!window.confirm(t('restoreConfirm', { n }))) return;
+    if (!(await confirmAction(t('restoreConfirm', { n })))) return;
     await act(async () => {
       await api(`${path}/versions/${n}/restore`, { method: 'POST' });
       setParams({}, { replace: true });
@@ -338,7 +345,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   }
 
   async function remove() {
-    if (!doc || !window.confirm(t('deleteConfirm', { title: doc.title }))) return;
+    if (!doc || !(await confirmAction(t('deleteConfirm', { title: doc.title }), { destructive: true }))) return;
     await act(async () => {
       await api(path, { method: 'DELETE' });
       await onTreeChanged();

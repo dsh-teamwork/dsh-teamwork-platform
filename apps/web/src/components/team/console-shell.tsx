@@ -43,6 +43,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { AccountRow } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -600,8 +601,8 @@ export function SubnavLink({ to, name, twin, online, current, onNavigate }: { to
 function TeamSwitcher({ team, teams, section }: { team: Team; teams: TeamSummary[]; section: string }) {
   const t = useTranslations('team');
   const navigate = useNavigate();
-  const leave = () => {
-    if (!confirm(t('leave.confirm'))) return;
+  const leave = async () => {
+    if (!(await confirmAction(t('leave.confirm'), { destructive: true }))) return;
     api(`teams/${team.id}/membership`, { method: 'DELETE' }).then(
       () => {
         toast.success(t('leave.done'));

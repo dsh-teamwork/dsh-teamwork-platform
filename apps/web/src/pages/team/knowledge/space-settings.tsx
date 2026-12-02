@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -85,7 +86,7 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
   }
 
   async function remove() {
-    if (!window.confirm(t('deleteConfirm', { name: space.name, documents: space.documents.length }))) return;
+    if (!(await confirmAction(t('deleteConfirm', { name: space.name, documents: space.documents.length }), { destructive: true }))) return;
     setBusy(true);
     try {
       await api(base, { method: 'DELETE' });

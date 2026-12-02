@@ -18,6 +18,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { KnowledgeDiff, KnowledgeInlineDiff } from '@/components/knowledge-diff';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
@@ -187,7 +188,7 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
         {pending && (
           <div className="flex flex-wrap items-center gap-2">
             {mine && (
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => window.confirm(t('withdrawConfirm')) && void decide('withdraw')}>
+              <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await confirmAction(t('withdrawConfirm'))) && void decide('withdraw')}>
                 <Undo2 className="size-4" aria-hidden />
                 {t('withdraw')}
               </Button>

@@ -25,7 +25,10 @@
       "title": "This page could not load",
       "description": "The site may have just been updated. Reload to get the latest version.",
       "reload": "Reload"
-    }
+    },
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "delete": "Delete"
   },
   "signIn": {
     "title": "Sign in",

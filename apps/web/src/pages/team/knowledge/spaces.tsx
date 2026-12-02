@@ -19,6 +19,7 @@ import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas, type Team } from '@/lib/api';
 import { headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
@@ -223,7 +224,7 @@ function Waiting({ team, me, tree, pending, changes, onChanged }: {
   const current = (c: Schemas['KnowledgeChange']) => owned.get(c.spaceId)?.documents.find((d) => d.id === c.documentId)?.currentVersion === c.number;
   const told = changes.filter((c) => c.source === 'agent' && c.author.id !== me && owned.has(c.spaceId) && c.number > 1 && Date.now() - Date.parse(c.createdAt) < TOLD_FOR);
   async function undo(c: Schemas['KnowledgeChange']) {
-    if (!window.confirm(t('home.undoConfirm', { title: c.title, n: c.number - 1 }))) return;
+    if (!(await confirmAction(t('home.undoConfirm', { title: c.title, n: c.number - 1 })))) return;
     setUndoing(`${c.documentId}-${c.number}`);
     try {
       await api(`teams/${encodeURIComponent(team.id)}/knowledge/documents/${encodeURIComponent(c.documentId)}/versions/${c.number - 1}/restore`, { method: 'POST' });

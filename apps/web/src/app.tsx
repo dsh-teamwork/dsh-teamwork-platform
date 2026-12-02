@@ -14,6 +14,7 @@ import { createBrowserRouter, Navigate, RouterProvider, useLocation, useRouteErr
 import { Toaster } from 'sonner';
 import { IntlProvider, useTranslations } from 'use-intl';
 
+import { ConfirmHost } from '@/components/confirm';
 import { CardPage, Loading } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { startAnalytics } from '@/lib/analytics';
@@ -211,6 +212,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
         <SessionProvider>
           <Suspense fallback={<Loading />}><RouterProvider router={router} /></Suspense>
           <Toaster richColors />
+          <ConfirmHost />
         </SessionProvider>
       </IntlProvider>
     </StrictMode>,

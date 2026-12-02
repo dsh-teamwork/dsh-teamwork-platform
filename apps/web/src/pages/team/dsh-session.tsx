@@ -58,6 +58,7 @@ import {
   type SessionSummary,
 } from '@dsh-teamwork/relay-client';
 import type { PublishedArtifact } from '@dsh-teamwork/relay-client';
+import { confirmAction } from '@/components/confirm';
 import { ARTIFACT_ICON, ArtifactViewer } from '@/components/artifact-viewer';
 import { PresetAvatar } from '@/components/preset-avatar';
 import { ProviderMark } from '@/components/provider-mark';
@@ -1408,7 +1409,7 @@ function PermissionSettings({ computerId, sessionId, config, setConfig, disabled
   async function choose(id: string) {
     const option = permissions!.options.find((item) => item.id === id);
     if (!option || id === current) return;
-    if (option.risky && !confirm(t('confirm', { name: nameOf(option) }))) return;
+    if (option.risky && !(await confirmAction(t('confirm', { name: nameOf(option) }), { destructive: true }))) return;
     if (!sessionId) return onChange(id);
     setSaving(true);
     setFailed(null);
