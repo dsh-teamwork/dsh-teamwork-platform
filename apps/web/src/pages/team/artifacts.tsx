@@ -52,7 +52,8 @@ export function ArtifactsPage() {
 
 /**
  * One list, a page at a time: `more` reads the next page after the last, and throws when it cannot; `reload` starts
- * again from the first.
+ * again from the first. Switching lists keeps the last answer of the team on screen, marked `stale`, until the new one
+ * arrives, so the tabs' counts and the rows do not blink out and back.
  */
 function useArtifactList(teamId: string, list: string) {
   const path = `teams/${encodeURIComponent(teamId)}/artifacts?list=${list}`;
@@ -70,6 +71,7 @@ function useArtifactList(teamId: string, list: string) {
     void reload();
   }, [reload]);
   const current = state?.path === path ? state : null;
+  const shown = current ?? (state?.path.startsWith(`teams/${encodeURIComponent(teamId)}/`) ? state : null);
   const more = async () => {
     if (!current?.next) return;
     setLoading(true);
@@ -80,7 +82,7 @@ function useArtifactList(teamId: string, list: string) {
       setLoading(false);
     }
   };
-  return { items: current?.items, next: current?.next ?? null, counts: current?.counts, error: current?.error, loading, reload, more };
+  return { items: shown?.items, next: current?.next ?? null, counts: shown?.counts, error: current?.error, stale: !current && !!shown, loading, reload, more };
 }
 
 function ArtifactList({ lists, list, base, listed }: {
@@ -161,10 +163,10 @@ function ArtifactList({ lists, list, base, listed }: {
           </div>
         </div>
         {listed.error ? <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p> : null}
-        {listed.items?.length === 0 && !listed.error && (list === 'mine' ? <FirstArtifact /> : <p className="text-sm text-muted-foreground">{t(`empty.${list}`)}</p>)}
+        {listed.items?.length === 0 && !listed.error && !listed.stale && (list === 'mine' ? <FirstArtifact /> : <p className="text-sm text-muted-foreground">{t(`empty.${list}`)}</p>)}
         {shown && shown.length === 0 && listed.items && listed.items.length > 0 && <p className="text-sm text-muted-foreground">{t('noMatch')}</p>}
         {shown && shown.length > 0 && layout === 'grid' && (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5">
+          <ul aria-busy={listed.stale} className={cn('grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5 transition-opacity', listed.stale && 'opacity-50')}>
             {shown.map((p) => (
               <li key={p.id}>
                 <Link to={`${base}/${p.id}${suffix}`} className="group flex flex-col gap-2.5 rounded-lg">
@@ -182,7 +184,7 @@ function ArtifactList({ lists, list, base, listed }: {
           </ul>
         )}
         {shown && shown.length > 0 && layout === 'list' && (
-          <ul className="flex flex-col divide-y">
+          <ul aria-busy={listed.stale} className={cn('flex flex-col divide-y transition-opacity', listed.stale && 'opacity-50')}>
             {shown.map((p) => {
               const Icon = KIND_ICON[p.kind];
               return (
