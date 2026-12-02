@@ -331,6 +331,10 @@
     "editName": "Click to change your name",
     "nameSaved": "Name saved.",
     "nameFailed": "Could not save your name. Try again.",
+    "handle": "Handle",
+    "editHandle": "Click to change your handle",
+    "handleHint": "Unique on this server: 2 to 32 lowercase letters, digits, - or _. Mentions saved before a change still reach you.",
+    "handleSaved": "Handle saved.",
     "preferences": "Preferences",
     "language": "Language",
     "theme": "Theme",
@@ -2471,7 +2475,10 @@
     "knowledge_storage_unavailable": "This server has no file storage set up, so files cannot be attached.",
     "host_not_found": "That computer is not one of yours. Reload the page and try again.",
     "host_unknown": "This DSH has not connected to the team yet. Wait a moment and try again.",
-    "model_id_taken": "Another model of this team already has that ID in DSH."
+    "model_id_taken": "Another model of this team already has that ID in DSH.",
+    "handle_taken": "Someone else already has that handle.",
+    "handle_invalid": "A handle is 2 to 32 lowercase letters, digits, - or _, starting and ending with a letter or digit, and not a reserved word.",
+    "too_many_attempts": "Too many attempts. Wait a while and try again."
   },
   "docs": {
     "title": "Docs",

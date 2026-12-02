@@ -2231,6 +2231,10 @@ func init() {
 	userDescLocale := userFields[3].Descriptor()
 	// user.LocaleValidator is a validator for the "locale" field. It is called by the builders before save.
 	user.LocaleValidator = userDescLocale.Validators[0].(func(string) error)
+	// userDescHandle is the schema descriptor for handle field.
+	userDescHandle := userFields[4].Descriptor()
+	// user.HandleValidator is a validator for the "handle" field. It is called by the builders before save.
+	user.HandleValidator = userDescHandle.Validators[0].(func(string) error)
 	// userDescID is the schema descriptor for id field.
 	userDescID := userMixinFields0[0].Descriptor()
 	// user.DefaultID holds the default value on creation for the id field.

@@ -31,7 +31,7 @@ func TestProfile(t *testing.T) {
 
 		t.Run("answers in the wire shape", func(t *testing.T) {
 			v := must(t, b.get("/api/profile"), 200)
-			if len(v) != 5 || v["id"] == "" || v["email"] != "a@x.io" || v["name"] != nil || v["image"] != nil || v["locale"] != nil {
+			if len(v) != 6 || v["id"] == "" || v["handle"] == "" || v["email"] != "a@x.io" || v["name"] != nil || v["image"] != nil || v["locale"] != nil {
 				t.Fatalf("profile: %v", v)
 			}
 		})

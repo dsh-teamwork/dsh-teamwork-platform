@@ -442,8 +442,8 @@ export const mentionNode = $node('mention', () => ({
   },
 }));
 
-/** Who a mention is to the reader: the team's name for them now, or null for someone no longer in it; and whether it is the reader. */
-export type MemberResolver = (id: string) => { name: string; me: boolean } | null;
+/** Who a mention is to the reader: the team's name and handle for them now, or null for someone no longer in it; and whether it is the reader. */
+export type MemberResolver = (id: string) => { name: string; handle: string; me: boolean } | null;
 
 /** Mentions drawn as the team names each member now, the reader's own marked. */
 export function mentionView(members: { current: MemberResolver }) {
@@ -453,6 +453,7 @@ export function mentionView(members: { current: MemberResolver }) {
     dom.dataset.mention = String(node.attrs.id);
     const who = members.current(String(node.attrs.id));
     dom.textContent = `@${who?.name ?? String(node.attrs.name)}`;
+    if (who) dom.title = `@${who.handle}`;
     dom.classList.toggle('is-me', who?.me === true);
     dom.classList.toggle('is-gone', who === null);
     return { dom, ignoreMutation: () => true };

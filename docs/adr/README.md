@@ -73,6 +73,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0080 — A team model has a readable id](0080-a-team-model-has-a-readable-id.md) — model ids from the upstream name, unique per team; the team moves into the gateway path.
 - [0081 — An editor's agent may write a document directly](0081-an-editors-agent-may-write-directly.md) — a space saves its editors' agents' changes at once, owner told, or reviews them.
 - [0082 — A team's admin reads every artifact](0082-a-team-admin-reads-every-artifact.md) — admins open any artifact of their team; adding a version still follows sharing.
+- [0083 — An account has a handle](0083-an-account-has-a-handle.md) — one required, instance-unique handle per account; mentions still save the id.
 - [0084 — The app's token acts for its person](0084-the-apps-token-acts-for-its-person.md) — a token issued to the phone app is not an agent's; the plugin's still is.
 
 The template:

@@ -2419,7 +2419,10 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Change the name or the locale; null clears it */
+        /**
+         * Change the name, the locale or the handle; null clears the name or the locale
+         * @description A handle is unique across the instance (ADR 0083): another account holding it is 409 handle_taken, a malformed or reserved one 400 handle_invalid, and more than 20 tries in an hour 429 too_many_attempts.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -2433,6 +2436,8 @@ export interface paths {
                         name?: string | null;
                         /** @enum {string|null} */
                         locale?: "en" | "zh-CN" | null;
+                        /** @description 2 to 32 of a-z, 0-9, - and _, starting and ending with a letter or digit; a leading @ and upper case are accepted and dropped */
+                        handle?: string;
                     };
                 };
             };
@@ -2449,6 +2454,8 @@ export interface paths {
                 400: components["responses"]["Error"];
                 401: components["responses"]["Error"];
                 403: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                429: components["responses"]["Error"];
             };
         };
         trace?: never;
@@ -5503,6 +5510,8 @@ export interface components {
                 id: string;
                 email: string | null;
                 name: string | null;
+                /** @description The account's handle, unique across the instance (ADR 0083) */
+                handle: string;
                 mustChangePassword: boolean;
                 /** @description This session signed in with the admin-set password, so it replaces it without the current one */
                 changeWithoutCurrent: boolean;
@@ -5695,6 +5704,7 @@ export interface components {
             role: "admin" | "member";
             members: {
                 name?: string;
+                handle: string;
                 userId: string;
                 email: string | null;
                 /** @enum {string} */
@@ -5712,6 +5722,8 @@ export interface components {
             id: string;
             email: string | null;
             name: string | null;
+            /** @description Unique across the instance (ADR 0083) */
+            handle: string;
             image: string | null;
             /** @enum {string|null} */
             locale: "en" | "zh-CN" | null;

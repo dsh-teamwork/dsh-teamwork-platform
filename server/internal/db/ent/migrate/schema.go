@@ -1172,6 +1172,7 @@ var (
 		{Name: "name", Type: field.TypeString, Nullable: true, Size: 320},
 		{Name: "image", Type: field.TypeString, Nullable: true, Size: 2048},
 		{Name: "locale", Type: field.TypeString, Nullable: true, Size: 16},
+		{Name: "handle", Type: field.TypeString, Unique: true, Nullable: true, Size: 128},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{

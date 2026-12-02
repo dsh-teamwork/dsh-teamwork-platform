@@ -331,6 +331,10 @@
     "editName": "点击修改名字",
     "nameSaved": "名字已保存。",
     "nameFailed": "名字保存失败，请重试。",
+    "handle": "用户名",
+    "editHandle": "点击修改用户名",
+    "handleHint": "在本服务器内唯一：2–32 位小写字母、数字、- 或 _。修改后，之前的 @提及 仍指向你。",
+    "handleSaved": "用户名已保存。",
     "preferences": "偏好",
     "language": "语言",
     "theme": "主题",
@@ -2471,7 +2475,10 @@
     "knowledge_storage_unavailable": "这台服务器没有配置文件存储，无法附加文件。",
     "host_not_found": "这台电脑不是你的。刷新页面后再试。",
     "host_unknown": "这台 DSH 还没有连上团队服务。稍等片刻再试。",
-    "model_id_taken": "团队里已有模型使用这个 ID。"
+    "model_id_taken": "团队里已有模型使用这个 ID。",
+    "handle_taken": "这个用户名已被他人使用。",
+    "handle_invalid": "用户名为 2–32 位小写字母、数字、- 或 _，首尾须为字母或数字，且不能是保留词。",
+    "too_many_attempts": "尝试次数过多，请稍后再试。"
   },
   "docs": {
     "title": "文档",

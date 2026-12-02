@@ -32266,6 +32266,7 @@ type UserMutation struct {
 	name                 *string
 	image                *string
 	locale               *string
+	handle               *string
 	clearedFields        map[string]struct{}
 	identities           map[string]struct{}
 	removedidentities    map[string]struct{}
@@ -32655,6 +32656,55 @@ func (m *UserMutation) ResetLocale() {
 	delete(m.clearedFields, user.FieldLocale)
 }
 
+// SetHandle sets the "handle" field.
+func (m *UserMutation) SetHandle(s string) {
+	m.handle = &s
+}
+
+// Handle returns the value of the "handle" field in the mutation.
+func (m *UserMutation) Handle() (r string, exists bool) {
+	v := m.handle
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHandle returns the old "handle" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldHandle(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHandle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHandle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHandle: %w", err)
+	}
+	return oldValue.Handle, nil
+}
+
+// ClearHandle clears the value of the "handle" field.
+func (m *UserMutation) ClearHandle() {
+	m.handle = nil
+	m.clearedFields[user.FieldHandle] = struct{}{}
+}
+
+// HandleCleared returns if the "handle" field was cleared in this mutation.
+func (m *UserMutation) HandleCleared() bool {
+	_, ok := m.clearedFields[user.FieldHandle]
+	return ok
+}
+
+// ResetHandle resets all changes to the "handle" field.
+func (m *UserMutation) ResetHandle() {
+	m.handle = nil
+	delete(m.clearedFields, user.FieldHandle)
+}
+
 // AddIdentityIDs adds the "identities" edge to the Identity entity by ids.
 func (m *UserMutation) AddIdentityIDs(ids ...string) {
 	if m.identities == nil {
@@ -32890,7 +32940,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, user.FieldCreatedAt)
 	}
@@ -32908,6 +32958,9 @@ func (m *UserMutation) Fields() []string {
 	}
 	if m.locale != nil {
 		fields = append(fields, user.FieldLocale)
+	}
+	if m.handle != nil {
+		fields = append(fields, user.FieldHandle)
 	}
 	return fields
 }
@@ -32929,6 +32982,8 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.Image()
 	case user.FieldLocale:
 		return m.Locale()
+	case user.FieldHandle:
+		return m.Handle()
 	}
 	return nil, false
 }
@@ -32950,6 +33005,8 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldImage(ctx)
 	case user.FieldLocale:
 		return m.OldLocale(ctx)
+	case user.FieldHandle:
+		return m.OldHandle(ctx)
 	}
 	return nil, fmt.Errorf("unknown User field %s", name)
 }
@@ -33001,6 +33058,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetLocale(v)
 		return nil
+	case user.FieldHandle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHandle(v)
+		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)
 }
@@ -33043,6 +33107,9 @@ func (m *UserMutation) ClearedFields() []string {
 	if m.FieldCleared(user.FieldLocale) {
 		fields = append(fields, user.FieldLocale)
 	}
+	if m.FieldCleared(user.FieldHandle) {
+		fields = append(fields, user.FieldHandle)
+	}
 	return fields
 }
 
@@ -33069,6 +33136,9 @@ func (m *UserMutation) ClearField(name string) error {
 	case user.FieldLocale:
 		m.ClearLocale()
 		return nil
+	case user.FieldHandle:
+		m.ClearHandle()
+		return nil
 	}
 	return fmt.Errorf("unknown User nullable field %s", name)
 }
@@ -33094,6 +33164,9 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldLocale:
 		m.ResetLocale()
+		return nil
+	case user.FieldHandle:
+		m.ResetHandle()
 		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)

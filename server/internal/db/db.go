@@ -23,6 +23,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/contentfence"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/hook"
 )
 
 // Target is a database to open: its dialect and the driver's own DSN.
@@ -120,5 +121,7 @@ func Open(ctx context.Context, t Target, extra ...Set) (*ent.Client, *sql.DB, er
 		conn.Close()
 		return nil, nil, err
 	}
-	return ent.NewClient(ent.Driver(contentfence.NewDriver(entsql.OpenDB(t.Dialect, conn), t.Dialect))), conn, nil
+	client := ent.NewClient(ent.Driver(contentfence.NewDriver(entsql.OpenDB(t.Dialect, conn), t.Dialect)))
+	client.User.Use(hook.On(handles, ent.OpCreate))
+	return client, conn, nil
 }

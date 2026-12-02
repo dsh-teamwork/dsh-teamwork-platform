@@ -183,10 +183,10 @@ describe('the knowledge editor', () => {
 
   it('shows a mention as the team names the member now, and an artifact as its card or, unembedded, a link', async () => {
     const { html } = await open(TOGETHER, true, {
-      member: (id: string) => (id === 'user1' ? { name: 'Ada Lovelace', me: true } : null),
+      member: (id: string) => (id === 'user1' ? { name: 'Ada Lovelace', handle: 'ada', me: true } : null),
       artifact: (id: string) => (id === 'a1' ? { href: '/teams/t/artifacts/a1', title: 'Latency report', note: 'HTML', missing: false } : { href: '#', title: 'An artifact you cannot open', note: '', missing: true }),
     });
-    expect(html).toContain('<span class="knowledge-mention is-me" data-mention="user1">@Ada Lovelace</span>');
+    expect(html).toContain('<span class="knowledge-mention is-me" data-mention="user1" title="@ada">@Ada Lovelace</span>');
     expect(html).toContain('<span class="knowledge-mention is-gone" data-mention="u2gone">@Bo</span>');
     expect(html).toMatch(/<a data-wikilink="artifact:a1" data-embed="true" href="\/teams\/t\/artifacts\/a1" class="knowledge-artifact"><span class="knowledge-artifact-title">Latency report<\/span><span class="knowledge-artifact-note">HTML<\/span><\/a>/);
     // One the reader cannot open, linked in the line rather than embedded, reads as a broken link.

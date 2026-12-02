@@ -5,6 +5,13 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — Every account has a handle
+
+- **What:** `users` gains `handle`: unique across the instance, required, and changed by its owner at any time with `PATCH /api/profile` (`409 handle_taken`, `400 handle_invalid`, 20 tries an hour). A new account gets one from its email's local part or its name (`-2`, `-3` on a clash, `user-` and six random characters when neither gives one); `Profile`, the session's user and a team's member rows carry it. The account page edits it in place, a team's members list shows it, and a knowledge mention is picked by name or handle and shows the handle on hover. Mentions are still saved by account id.
+- **Why:** Members sharing a name, or with no email, could not be told apart or mentioned by an agent or a chat bot.
+- **Breaking:** None. `handle` is a new field in `Profile`, `Session.user` and a team's members.
+- **Upgrade:** Migration `user_handles` (all three dialects). Accounts from before it get their handle at the server's next start, before it serves.
+- **Refs:** `docs/adr/0083-an-account-has-a-handle.md`, `server/internal/db/handles.go`
 ## 2026-12-02 — The phone app's token acts for its person
 
 - **What:** A hand-off code sent back to the app (`dshteamwork://sign-in`), and the Bearer it is traded for, carry `client: "app"` inside the sealed token. The knowledge routes treat a Bearer as an agent's unless it is the app's, so the app comments and decides proposals as its person; the plugin's and a computer's token stay an agent's.

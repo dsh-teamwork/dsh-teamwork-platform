@@ -216,3 +216,32 @@ func TestModelIDOf(t *testing.T) {
 		}
 	}
 }
+
+func TestHandleOf(t *testing.T) {
+	s := func(v string) *string { return &v }
+	for _, c := range []struct {
+		email, name *string
+		want        string
+	}{
+		{s("Kerwin.Li+dsh@example.com"), s("Kerwin"), "kerwin-li-dsh"},
+		{nil, s("Wei Zhang"), "wei-zhang"},
+		{s("a@x.io"), s("Ann"), "ann"},
+		{s("admin@x.io"), nil, ""},
+		{nil, s("\u5f20\u4f1f"), ""},
+		{s("_" + strings.Repeat("b", 40) + "@x.io"), nil, strings.Repeat("b", 28)},
+		{nil, nil, ""},
+	} {
+		if got := wire.HandleOf(c.email, c.name); got != c.want {
+			t.Errorf("HandleOf(%v, %v) = %q, want %q", c.email, c.name, got, c.want)
+		}
+	}
+	for h, ok := range map[string]bool{
+		"kerwin": true, "w2": true, "a_b-c": true, strings.Repeat("x", 32): true,
+		"k": false, "-kerwin": false, "kerwin_": false, "Kerwin": false, "ker win": false,
+		strings.Repeat("x", 33): false, "everyone": false, "admin": false,
+	} {
+		if wire.IsHandle(h) != ok {
+			t.Errorf("IsHandle(%q) = %v", h, !ok)
+		}
+	}
+}

@@ -117,6 +117,11 @@ func run(version string) error {
 	// After the server stops taking requests, and before the deferred close
 	// of the database.
 	defer stopExtensions()
+	if count, err := db.AssignHandles(ctx, client); err != nil {
+		return err
+	} else if count > 0 {
+		slog.Info("handles assigned", "count", count)
+	}
 	if count, err := srv.Team.AssignModelIDs(ctx); err != nil {
 		return err
 	} else if count > 0 {
