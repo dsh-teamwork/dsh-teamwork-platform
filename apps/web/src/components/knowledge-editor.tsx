@@ -544,7 +544,19 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
         if (handle) {
           ctx.set(block.key, {
             view: () => {
-              const provider = new BlockProvider({ ctx, content: handle, getOffset: () => 6 });
+              // Always in the margin left of the text, centred on the block's first line, as Notion's: a list item or a
+              // quote is indented, and the handle placed by the block alone would stand inside the text.
+              const provider = new BlockProvider({
+                ctx,
+                content: handle,
+                getOffset: () => 6,
+                getPosition: ({ active, editorDom }) => {
+                  const block = active.el.getBoundingClientRect();
+                  const left = editorDom.getBoundingClientRect().left;
+                  const line = Math.min(block.height, parseFloat(getComputedStyle(active.el).lineHeight) || block.height);
+                  return { x: left, y: block.top, left, top: block.top, right: left, bottom: block.top + line, width: 0, height: line };
+                },
+              });
               placer.current = provider;
               // It attaches its element on its first update; the pointer may reach a block before any edit does.
               provider.update();
