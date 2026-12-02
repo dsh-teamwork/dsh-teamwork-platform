@@ -7,7 +7,7 @@
  * Knowledge (lib/knowledge-nav.ts), and this page tells it which is open: the
  * one chosen there, or the one holding the open document or table. The first
  * column is that space's tree, or every space's while none is open or while
- * finding; the second shows the overview of spaces, a space's own page, the
+ * finding, and the home has none; the second shows the overview of spaces, a space's own page, the
  * open document, the proposals, the reader's mentions or a folder as a
  * table. This page and its editor load only when opened, so Milkdown stays
  * out of the console's main bundle.
@@ -61,6 +61,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
     });
   }, [tree.data, team.id, currentSpace]);
 
+  const home = !view && !documentId;
   const creating = params.has('newSpace') && !!tree.data?.canCreateSpace;
   const stopCreating = () => {
     const next = new URLSearchParams(params);
@@ -70,7 +71,8 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
 
   return (
     <div className="flex min-w-0 flex-1 flex-col md:flex-row">
-      <KnowledgeTreePanel
+      {/* The home is every space at once, which the sidebar already lists: no tree column beside it. */}
+      {!home && <KnowledgeTreePanel
         team={team}
         tree={tree.data}
         error={tree.error}
@@ -79,7 +81,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
         openId={view ? '' : documentId}
         open={view === 'proposals' || view === 'mentions' ? view : ''}
         pending={pending}
-      />
+      />}
       <section className="flex min-w-0 flex-1 flex-col gap-4 px-4 pt-6 pb-8 md:px-8 md:pt-8">
         <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-4">
           {view === 'proposals' ? (

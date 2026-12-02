@@ -228,8 +228,13 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   home (`pages/team/knowledge/spaces.tsx`): a search over every document the
   reader reads; what waits on them, the proposals for them to decide and the
   documents that mention them; what changed lately, the newest versions by
-  day, each opening its difference; and the spaces. A space opens on its own
-  page and its tree alone; an empty one offers its editors a first document
+  day, each opening its difference; and the spaces. The home has no tree
+  column, the sidebar listing the spaces already, and its waiting card leads
+  to every proposal and mention. A space opens on its own page and its tree
+  alone, in a column laid out as DSH's session column
+  (`pages/team/knowledge/tree.tsx`): the space's name and who reads it, with
+  Proposals, Mentions and the space's settings as buttons beside it; **New
+  document**; then the documents, whose search button opens the find box; an empty one offers its editors a first document
   in one of four shapes (common questions, a team handbook, a decision
   record, a checklist) or blank, written with a guide to the space beside it,
   both from the console's words in the reader's language and ordinary

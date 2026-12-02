@@ -1735,7 +1735,7 @@
       "noSpacesAdmin": "No spaces yet. Create one for the team's glossary, rules or runbooks.",
       "restricted": "Only chosen members read this space",
       "emptySpace": "Nothing here yet.",
-      "emptySpaceEditor": "Nothing here yet. Add a document from the space's menu.",
+      "emptySpaceEditor": "Nothing here yet. Start with New document above.",
       "newSpace": "New space",
       "newSpaceTitle": "New space",
       "newSpaceNote": "The whole team reads a new space; narrow it to chosen members, and choose its editors, in its settings.",
@@ -2134,7 +2134,9 @@
             "body": "---\nstatus: draft\ntags: [process]\nsummary: \n---\n\n# Process checklist\n\n## When to use it\n\nThe moment this process starts.\n\n## Steps\n\n- [ ] The first step.\n- [ ] The next step.\n\n## If something goes wrong\n\n> [!warning]\n> How to stop safely, and who to call.\n"
           }
         }
-      }
+      },
+      "documents": "Documents",
+      "clearFind": "Clear"
     }
   },
   "usage": {
