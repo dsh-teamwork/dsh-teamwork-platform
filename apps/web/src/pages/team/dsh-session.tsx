@@ -1136,8 +1136,10 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
       </div>
   );
 
+  // One width container for the conversation and the composer below it, so `.session-content` resolves to the same
+  // width in both and the docks line up with the text.
   return (
-    <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
+    <div className="@container flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
       {!hero && (
         <header className="flex h-[76px] shrink-0 flex-col justify-center gap-1 border-b-[0.5px] border-border bg-background px-5 md:px-7">
           <div className="flex h-[30px] shrink-0 items-center gap-3">
@@ -1158,7 +1160,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
           )}
         </header>
       )}
-      <div ref={scroll.frame} className="@container relative flex min-h-0 flex-1 flex-col">
+      <div ref={scroll.frame} className="relative flex min-h-0 flex-1 flex-col">
         <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll absolute inset-0 overflow-y-auto">
           <section className="session-content mx-auto flex min-h-full min-w-0 flex-col gap-5 py-5">
             {notice}
@@ -1782,8 +1784,9 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   };
   return (
     <form
-      // Native ConversationRoot allows the card 32px beyond its text column: one 16px step per side on desktop.
-      className="@min-[1024px]:-mx-4"
+      // Native ConversationRoot allows the card 32px beyond its text column: one step per side, 12px where the column
+      // leaves only 16px of margin and 16px on desktop. The tasks and the goal above it keep the column's width.
+      className="-mx-3 @min-[1024px]:-mx-4"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();

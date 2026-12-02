@@ -1,8 +1,8 @@
-import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
+import { Atom, ChevronDown, ChevronRight, ChevronUp, FilePenLine, FilePlus2, FileText, Globe, ListChecks, Loader, Search, SquareTerminal, Wrench, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
-import type { ConversationItem, FileDiff, FileTarget, Row, ToolStatus, TurnChanges } from '@dsh-teamwork/relay-client';
+import { toolKey, type ConversationItem, type FileDiff, type FileTarget, type Row, type ToolStatus, type TurnChanges } from '@dsh-teamwork/relay-client';
 import { baseName, fileExtension, FileTypeIcon } from '@/components/file-type-icon';
 import { cn } from '@/lib/utils';
 import { SessionMarkdown } from './session-markdown';
@@ -271,45 +271,106 @@ export function WorkToggle({ count, open, onToggle }: { count: number; open: boo
   );
 }
 
+/** Each kind of tool's icon in a step's row, by its `toolKey`; any other tool is a wrench. */
+const STEP_ICON: Record<string, LucideIcon> = {
+  'tools.command': SquareTerminal,
+  'tools.read': FileText,
+  'tools.write': FilePlus2,
+  'tools.edit': FilePenLine,
+  'tools.search': Search,
+  'tools.web': Globe,
+  'tools.plan': ListChecks,
+};
+
+/** A text's first line without Markdown marks, for a row that shows one line of it. */
+function firstLine(text: string): string {
+  return (text.split('\n').find((line) => line.trim()) ?? '').replace(/[*_`#>]+/g, '').trim();
+}
+
+/**
+ * A turn's steps as DSH lays them out: folded under one line saying how many ran, and open, one quiet line per action
+ * (its icon, what it did, and the agent's own line saying why, else what it acted on). A step opens to its command,
+ * its file and its output. A step that settled well says nothing more; one running or that went wrong says so.
+ */
 export function SessionSteps({ row, openFile }: { row: Extract<Row, { kind: 'steps' }>; openFile?: (file: FileTarget) => void }) {
   const t = useTranslations('team.dsh');
-  const status = (value: ToolStatus) => t(value === 'done' ? 'stepDone' : value);
   return (
-    <details className="min-w-0 rounded-md border px-3 py-2 text-xs text-muted-foreground">
-      <summary className="cursor-pointer">{row.count ? t('steps', { count: row.count }) : t('reasoningLabel')} · {status(row.status)}</summary>
-      <ul className="mt-2 flex flex-col gap-2">
-        {row.entries.map((tool) => {
-          if (tool.kind === 'reasoning') {
-            return <li key={tool.id}><details>
-              <summary className="cursor-pointer">{t('reasoningDetails')}</summary>
-              <div className="mt-1 border-s-2 ps-2"><SessionMarkdown text={tool.text} passive /></div>
-            </details></li>;
-          }
-          const { file, detail } = tool;
-          const target = file?.line ? `${file.path}:${file.line}` : file?.path ?? tool.summary;
-          return (
-            <li key={tool.id} className="min-w-0 [overflow-wrap:anywhere]">
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-medium text-foreground">{tool.name}</span>
-                <span>{status(tool.status)}</span>
-                {detail?.exitCode !== undefined && <span>{t('exitCode', { code: detail.exitCode })}</span>}
-              </div>
-              {file && openFile ? (
-                <button type="button" className="max-w-full cursor-pointer text-start font-mono underline decoration-dotted underline-offset-2" onClick={() => openFile(file)}>
-                  {target}
-                </button>
-              ) : target && <p className="whitespace-pre-wrap font-mono">{target}</p>}
-              {detail?.output && (
-                <details className="mt-1">
-                  <summary className="cursor-pointer">{t('stepOutput')}</summary>
-                  <pre className="mt-1 max-h-52 overflow-auto rounded bg-muted p-2 text-foreground">{detail.output}</pre>
-                  {detail.truncated && <p className="mt-1">{t('stepOutputTruncated')}</p>}
-                </details>
-              )}
-            </li>
-          );
-        })}
+    <details className="group/steps min-w-0 text-sm text-muted-foreground">
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight aria-hidden className="size-4 transition-transform group-open/steps:rotate-90" />
+        {row.count ? t('steps', { count: row.count }) : t('reasoningLabel')}
+        {row.status !== 'done' && <StepStatus status={row.status} />}
+      </summary>
+      <ul className="mt-1 flex flex-col">
+        {row.entries.map((entry) => <StepRow key={entry.id} entry={entry} openFile={openFile} />)}
       </ul>
     </details>
+  );
+}
+
+function StepStatus({ status, exitCode }: { status: ToolStatus; exitCode?: number }) {
+  const t = useTranslations('team.dsh');
+  if (status === 'running') return <Loader className="size-3.5 shrink-0 animate-spin" aria-label={t('running')} />;
+  return (
+    <span className={cn('shrink-0', status !== 'stopped' && 'text-destructive')}>
+      {[t(status === 'done' ? 'stepDone' : status), exitCode !== undefined && exitCode !== 0 && t('exitCode', { code: exitCode })].filter(Boolean).join(' · ')}
+    </span>
+  );
+}
+
+function StepRow({ entry, openFile }: { entry: Extract<Row, { kind: 'steps' }>['entries'][number]; openFile?: (file: FileTarget) => void }) {
+  const t = useTranslations('team.dsh');
+  const line = 'flex min-w-0 items-center gap-2 rounded-md py-1';
+  if (entry.kind === 'reasoning') {
+    return (
+      <li>
+        <details className="group/step">
+          <summary className={cn(line, 'cursor-pointer list-none hover:text-foreground [&::-webkit-details-marker]:hidden')}>
+            <Atom className="size-4 shrink-0" aria-hidden />
+            <span className="shrink-0">{t('step.thinking')}</span>
+            <span aria-hidden>·</span>
+            <span className="min-w-0 truncate">{firstLine(entry.text)}</span>
+          </summary>
+          <div className="mb-2 ml-6 border-s-2 ps-3 text-xs"><SessionMarkdown text={entry.text} passive /></div>
+        </details>
+      </li>
+    );
+  }
+  const key = toolKey(entry.name);
+  const Icon = STEP_ICON[key ?? ''] ?? Wrench;
+  const { file, detail } = entry;
+  const target = file?.line ? `${file.path}:${file.line}` : file?.path;
+  const said = entry.description || target || firstLine(entry.summary);
+  // What the step acted on, shown open when the row's own line does not already say it.
+  const command = entry.summary && entry.summary !== said && entry.summary !== file?.path ? entry.summary : '';
+  const head = (
+    <>
+      {entry.status === 'running' ? <Loader className="size-4 shrink-0 animate-spin" aria-hidden /> : <Icon className="size-4 shrink-0" aria-hidden />}
+      <span className="shrink-0">{key ? t(`step.${key.slice('tools.'.length)}`) : entry.name}</span>
+      {said && <><span aria-hidden>·</span><span className="min-w-0 truncate">{said}</span></>}
+      {entry.status !== 'done' && entry.status !== 'running' && <StepStatus status={entry.status} exitCode={detail?.exitCode} />}
+    </>
+  );
+  if (!command && !file && !detail?.output) return <li className={line}>{head}</li>;
+  return (
+    <li>
+      <details className="group/step">
+        <summary className={cn(line, 'cursor-pointer list-none hover:text-foreground [&::-webkit-details-marker]:hidden')}>{head}</summary>
+        <div className="mb-2 ml-6 flex min-w-0 flex-col gap-1.5 text-xs [overflow-wrap:anywhere]">
+          {command && <pre className="whitespace-pre-wrap rounded bg-muted px-2 py-1.5 font-mono text-foreground">{command}</pre>}
+          {file && openFile && (
+            <button type="button" className="w-fit max-w-full cursor-pointer text-start font-mono underline decoration-dotted underline-offset-2 hover:text-foreground" onClick={() => openFile(file)}>
+              {target}
+            </button>
+          )}
+          {detail?.output && (
+            <>
+              <pre className="max-h-52 overflow-auto rounded bg-muted p-2 text-foreground">{detail.output}</pre>
+              {detail.truncated && <p>{t('stepOutputTruncated')}</p>}
+            </>
+          )}
+        </div>
+      </details>
+    </li>
   );
 }

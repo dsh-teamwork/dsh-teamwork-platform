@@ -125,8 +125,11 @@ message box, the computer's folders and presets (a team preset included; one
 the computer cannot run yet says why), and in its bottom row the model, before
 its first message; leave them as they are for the computer's defaults. Once
 the first message is sent, the session opens in place. On desktop, the composer
-extends 16px beyond the text column on each side, as DSH's does; narrow screens
-keep the page's safe gutter.
+extends 16px beyond the text column on each side, as DSH's does (12px on narrow
+screens), while the task list and the goal above it keep the column's width. A
+reply's steps fold under one line saying how many ran; open, each is one line
+with its icon, what it did and the agent's note on why, and opens to its
+command, file and output.
 The folder starts as this team's default workspace on that computer, which
 you set in DSH's Teamwork panel under **My teams**.
 A session's sidebar, laid out and used as DSH's own, opens at the right from

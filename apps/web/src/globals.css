@@ -736,7 +736,8 @@ body:has(.tide-story) {
   margin-right: 2px;
   overflow-anchor: none;
   overscroll-behavior-y: none;
-  scrollbar-gutter: stable;
+  /* Both edges, so the text centres on the same line as the docks and the composer below the scroller. */
+  scrollbar-gutter: stable both-edges;
 }
 .session-content { width: min(calc(100% - 2rem), clamp(680px, 64cqw, 920px)); }
 .session-chat-flow > * + * { margin-top: 0.75rem; }

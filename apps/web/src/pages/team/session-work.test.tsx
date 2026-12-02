@@ -26,6 +26,13 @@ describe('session execution records', () => {
     expect(html).toContain('Exit code 2');
     expect(html).toContain('Output truncated');
     expect(html).toContain('>denied<');
+    // A command says what it was for in its row, and keeps the command itself folded under it.
+    expect(html).toContain('Ran a command</span><span aria-hidden="true">·</span><span class="min-w-0 truncate">Run tests</span>');
+    expect(html).toMatch(/<pre[^>]*>pnpm test<\/pre>/);
+    // One the agent did not describe shows its command on the row instead.
+    expect(html).toContain('<span class="min-w-0 truncate">pnpm lint</span>');
+    // A step that went well says nothing more.
+    expect(html).not.toContain('Done');
   });
 
   it('renders the same thinking and file sample with reasoning in a disclosure and deliverables actionable', () => {
@@ -38,7 +45,7 @@ describe('session execution records', () => {
         <TurnFiles turn={1} delivered={[artifact]} openFile={vi.fn()} />
       </IntlProvider>,
     );
-    expect(html).toContain('Thinking details');
+    expect(html).toContain('Thinking</span>');
     expect(html).toContain('<strong>test results</strong>');
     expect(html).not.toContain('Opaque provider signature');
     expect(html).toContain('Workspace check report');
