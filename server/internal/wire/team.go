@@ -3,6 +3,7 @@ package wire
 import (
 	"bytes"
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
@@ -18,6 +19,8 @@ const (
 	AdminRequired           = "admin_required"
 	ConfigExists            = "config_exists"
 	ModelIDTaken            = "model_id_taken"
+	HandleTaken             = "handle_taken"
+	HandleInvalid           = "handle_invalid"
 	ModelNotFound           = "model_not_found"
 	PluginDependencyInvalid = "plugin_dependency_invalid"
 	MaxTokensExceedsContext = "max_tokens_exceeds_context"
@@ -444,10 +447,12 @@ func (r *RedeemInvite) Validate() error {
 // Locales are the interface languages (packages/shared/src/locales.ts).
 var Locales = []string{"en", "zh-CN"}
 
-// UpdateProfile is PATCH /api/profile: either field, a value or null.
+// UpdateProfile is PATCH /api/profile: any field, a value or null; a
+// handle cannot be cleared.
 type UpdateProfile struct {
 	Name   Optional[string] `json:"name"`
 	Locale Optional[string] `json:"locale"`
+	Handle Optional[string] `json:"handle"`
 }
 
 func (u *UpdateProfile) Validate() error {
@@ -461,7 +466,59 @@ func (u *UpdateProfile) Validate() error {
 	if u.Locale.Set && u.Locale.Value != nil && !IsLocale(*u.Locale.Value) {
 		is.Add("One of en, zh-CN", "locale")
 	}
-	return is.Err()
+	if err := is.Err(); err != nil {
+		return err
+	}
+	if u.Handle.Set {
+		if u.Handle.Value == nil {
+			return E(http.StatusBadRequest, HandleInvalid)
+		}
+		*u.Handle.Value = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(*u.Handle.Value), "@")))
+		if !IsHandle(*u.Handle.Value) {
+			return E(http.StatusBadRequest, HandleInvalid)
+		}
+	}
+	return nil
+}
+
+// A handle (ADR 0083) is 2 to 32 of a-z, 0-9, - and _, starting and ending
+// with a letter or digit, and not one of the reserved words: those that
+// address a group or could pass for the product.
+var (
+	handleShape     = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,30}[a-z0-9]$`)
+	notInHandle     = regexp.MustCompile(`[^a-z0-9_-]+`)
+	reservedHandles = []string{
+		"all", "everyone", "here", "channel", "team", "members", "admin", "admins", "administrator",
+		"root", "system", "support", "privacy", "security", "dsh", "teamwork", "deepseek", "me", "you",
+		"null", "undefined", "none",
+	}
+)
+
+// IsHandle is whether h is a handle an account may hold.
+func IsHandle(h string) bool {
+	return handleShape.MatchString(h) && !slices.Contains(reservedHandles, h)
+}
+
+// HandleOf is the handle an account starts from: its email's local part,
+// else its name, lower-cased, each run of other characters turned into -,
+// at most 28 characters so a -2 still fits. It is "" when neither gives a
+// handle; the account then gets a random one (db.FreeHandle).
+func HandleOf(email, name *string) string {
+	for i, v := range []*string{email, name} {
+		if v == nil {
+			continue
+		}
+		s := strings.ToLower(*v)
+		if at := strings.LastIndexByte(s, '@'); i == 0 && at >= 0 {
+			s = s[:at]
+		}
+		h := strings.Trim(notInHandle.ReplaceAllString(s, "-"), "_-")
+		h = strings.TrimRight(h[:min(len(h), 28)], "_-")
+		if IsHandle(h) {
+			return h
+		}
+	}
+	return ""
 }
 
 // IsLocale is whether s is one of Locales.

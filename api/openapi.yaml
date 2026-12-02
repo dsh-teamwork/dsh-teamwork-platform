@@ -997,7 +997,8 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
     patch:
-      summary: Change the name or the locale; null clears it
+      summary: Change the name, the locale or the handle; null clears the name or the locale
+      description: "A handle is unique across the instance (ADR 0083): another account holding it is 409 handle_taken, a malformed or reserved one 400 handle_invalid, and more than 20 tries in an hour 429 too_many_attempts."
       requestBody:
         required: true
         content:
@@ -1007,6 +1008,7 @@ paths:
               properties:
                 name: { type: string, nullable: true, minLength: 1, maxLength: 80 }
                 locale: { type: string, nullable: true, enum: [en, zh-CN, null] }
+                handle: { type: string, minLength: 2, maxLength: 33, description: "2 to 32 of a-z, 0-9, - and _, starting and ending with a letter or digit; a leading @ and upper case are accepted and dropped" }
       responses:
         '200':
           description: The profile
@@ -1016,6 +1018,8 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
     delete:
       summary: "Delete the account, from a session or the app's token, with every team it is alone in; refused while it administers a team with others"
       requestBody:
@@ -2630,11 +2634,12 @@ components:
         user:
           type: object
           nullable: true
-          required: [id, email, name, mustChangePassword, changeWithoutCurrent]
+          required: [id, email, name, handle, mustChangePassword, changeWithoutCurrent]
           properties:
             id: { type: string }
             email: { type: string, nullable: true }
             name: { type: string, nullable: true }
+            handle: { type: string, description: "The account's handle, unique across the instance (ADR 0083)" }
             mustChangePassword: { type: boolean }
             changeWithoutCurrent:
               type: boolean
@@ -2877,9 +2882,10 @@ components:
           type: array
           items:
             type: object
-            required: [userId, email, role]
+            required: [userId, email, handle, role]
             properties:
               name: { type: string }
+              handle: { type: string }
               userId: { type: string }
               email: { type: string, nullable: true }
               role: { type: string, enum: [admin, member] }
@@ -2892,12 +2898,13 @@ components:
         usedAt: { type: string, format: date-time, nullable: true }
     Profile:
       type: object
-      required: [id, email, name, image, locale]
+      required: [id, email, name, handle, image, locale]
       additionalProperties: false
       properties:
         id: { type: string }
         email: { type: string, nullable: true }
         name: { type: string, nullable: true }
+        handle: { type: string, description: "Unique across the instance (ADR 0083)" }
         image: { type: string, nullable: true }
         locale: { type: string, nullable: true, enum: [en, zh-CN, null] }
     ResourceSubmission:

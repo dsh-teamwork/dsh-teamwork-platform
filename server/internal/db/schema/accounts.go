@@ -19,6 +19,11 @@ func (User) Fields() []ent.Field {
 		field.String("name").Optional().Nillable().MaxLen(runes(80)),
 		field.String("image").Optional().Nillable().MaxLen(2048),
 		field.String("locale").Optional().Nillable().MaxLen(16),
+		// Handle is the account's name for mentions, unique across the
+		// instance (ADR 0083). Every account has one: db.Open's hook gives
+		// a new account one and db.AssignHandles the accounts from before
+		// the column, so it is empty only until the server's first start.
+		field.String("handle").Optional().Nillable().Unique().MaxLen(runes(32)),
 	}
 }
 func (User) Edges() []ent.Edge {

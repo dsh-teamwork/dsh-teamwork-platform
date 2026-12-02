@@ -108,19 +108,38 @@ func guessKey(email string) string { return "password:" + email }
 // it while under the limit. Each is one conditional update, atomic on every
 // dialect.
 func (s *Service) claimGuess(ctx context.Context, email string) (bool, error) {
-	key, now := guessKey(email), s.now()
+	return s.claim(ctx, guessKey(email), MaxFailures, FailureWindow)
+}
+
+// Handle changes an account may try in a window (ADR 0083): enough to find a
+// free one, too few to list the instance's handles by trying them.
+const (
+	MaxHandleTries  = 20
+	HandleTryWindow = time.Hour
+)
+
+// ClaimHandleTry spends one of the account's tries at a new handle, or
+// answers that they are used up.
+func (s *Service) ClaimHandleTry(ctx context.Context, userID string) (bool, error) {
+	return s.claim(ctx, "handle:"+userID, MaxHandleTries, HandleTryWindow)
+}
+
+// claim counts one event against key, or answers that max were counted in
+// the window already.
+func (s *Service) claim(ctx context.Context, key string, max int, window time.Duration) (bool, error) {
+	now := s.now()
 	if err := s.DB.RateWindow.Create().SetKey(key).SetWindowStart(now).SetCount(0).
 		OnConflictColumns(ratewindow.FieldKey).Ignore().Exec(ctx); err != nil {
 		return false, err
 	}
 	fresh, err := s.DB.RateWindow.Update().
-		Where(ratewindow.Key(key), ratewindow.WindowStartLTE(now.Add(-FailureWindow))).
+		Where(ratewindow.Key(key), ratewindow.WindowStartLTE(now.Add(-window))).
 		SetCount(1).SetWindowStart(now).Save(ctx)
 	if err != nil || fresh > 0 {
 		return fresh > 0, err
 	}
 	counted, err := s.DB.RateWindow.Update().
-		Where(ratewindow.Key(key), ratewindow.CountLT(MaxFailures)).
+		Where(ratewindow.Key(key), ratewindow.CountLT(max)).
 		AddCount(1).Save(ctx)
 	return counted > 0, err
 }

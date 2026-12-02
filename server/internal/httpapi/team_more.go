@@ -3,6 +3,7 @@ package httpapi
 import (
 	"net/http"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -288,8 +289,22 @@ type Profile struct {
 	ID     string  `json:"id"`
 	Email  *string `json:"email"`
 	Name   *string `json:"name"`
+	Handle string  `json:"handle"`
 	Image  *string `json:"image"`
 	Locale *string `json:"locale"`
+}
+
+func profileOf(u *ent.User) Profile {
+	return Profile{ID: u.ID, Email: u.Email, Name: u.Name, Handle: handleOf(u), Image: u.Image, Locale: u.Locale}
+}
+
+// handleOf is the account's handle; every account has one once the server
+// has started (db.AssignHandles).
+func handleOf(u *ent.User) string {
+	if u.Handle == nil {
+		return ""
+	}
+	return *u.Handle
 }
 
 func (s *Server) getProfile(w http.ResponseWriter, r *http.Request) error {
@@ -297,8 +312,7 @@ func (s *Server) getProfile(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	u := c.user
-	writeJSON(w, http.StatusOK, Profile{ID: u.ID, Email: u.Email, Name: u.Name, Image: u.Image, Locale: u.Locale})
+	writeJSON(w, http.StatusOK, profileOf(c.user))
 	return nil
 }
 
@@ -324,11 +338,24 @@ func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) error {
 			update.ClearLocale()
 		}
 	}
+	if in.Handle.Set && *in.Handle.Value != handleOf(c.user) {
+		ok, err := s.Auth.ClaimHandleTry(r.Context(), c.user.ID)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return wire.E(http.StatusTooManyRequests, wire.TooManyAttempts)
+		}
+		update.SetHandle(*in.Handle.Value)
+	}
 	u, err := update.Save(r.Context())
+	if ent.IsConstraintError(err) {
+		return wire.E(http.StatusConflict, wire.HandleTaken)
+	}
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, Profile{ID: u.ID, Email: u.Email, Name: u.Name, Image: u.Image, Locale: u.Locale})
+	writeJSON(w, http.StatusOK, profileOf(u))
 	return nil
 }
 

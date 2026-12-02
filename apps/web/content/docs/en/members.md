@@ -347,7 +347,7 @@ do not read them.
 A space opens with its documents in a column, headed by its name, who reads it
 and three buttons: **Proposals**, **Mentions** and, for an editor, the space's
 settings; under them, **New document**. The Knowledge home has no such column
-and reaches both lists from **Waiting on you**. Type `@` to mention a member;
+and reaches both lists from **Waiting on you**. Type `@` to mention a member by name or handle (yours is on your account page);
 **Mentions** lists the documents that mention you or name you their owner. The
 search button beside **Documents** finds a document by its title and, under
 **In the text**, by the words in it. A

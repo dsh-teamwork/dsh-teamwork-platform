@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-11-30
+> **Status:** Current · **Updated:** 2026-12-02
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -93,7 +93,7 @@ Instance administration is shared by all editions: [system management](system-ma
 
 | Table | What it holds | Invariant |
 | --- | --- | --- |
-| `users` | An account: email, name, image, locale | Created by the first sign-in through any door, or by an admin adding a member by email |
+| `users` | An account: email, name, handle (unique, ADR 0083), image, locale | Created by the first sign-in through any door, or by an admin adding a member by email |
 | `identities` | Each door that reached an account: `provider`, `subject` | `(provider, subject)` unique; an account is joined by email only on an email the door verified |
 | `teams` | A name and `content_generation`, incremented by a seeded reset | A write admitted at an older generation cannot commit after the reset |
 | `memberships` | Who is in which team, as `admin` or `member` | `(user_id, team_id)` is the key: a person may be in several teams, once in each (ADR 0013) |

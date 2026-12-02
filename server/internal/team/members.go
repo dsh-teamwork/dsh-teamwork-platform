@@ -57,6 +57,7 @@ type MemberView struct {
 	UserID string  `json:"userId"`
 	Email  *string `json:"email"`
 	Name   *string `json:"name,omitempty"`
+	Handle string  `json:"handle"`
 	Role   string  `json:"role"`
 }
 
@@ -85,7 +86,12 @@ func (s *Service) TeamOf(ctx context.Context, userID, teamID string) (View, erro
 	}
 	v := View{ID: t.ID, Name: t.Name, Role: string(m.Role), Members: make([]MemberView, 0, len(members))}
 	for _, mm := range members {
-		v.Members = append(v.Members, MemberView{UserID: mm.UserID, Email: mm.Edges.User.Email, Name: mm.Edges.User.Name, Role: string(mm.Role)})
+		u := mm.Edges.User
+		handle := ""
+		if u.Handle != nil {
+			handle = *u.Handle
+		}
+		v.Members = append(v.Members, MemberView{UserID: mm.UserID, Email: u.Email, Name: u.Name, Handle: handle, Role: string(mm.Role)})
 	}
 	return v, nil
 }

@@ -72,6 +72,7 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                   <td className="px-4 py-3">
                     <span className="font-medium [overflow-wrap:anywhere]">{m.email}</span>
                     {m.userId === me && <span className="ml-2 text-xs text-muted-foreground">{t('members.you')}</span>}
+                    <span className="block font-mono text-xs text-muted-foreground">@{m.handle}</span>
                   </td>
                   <td className="w-0 px-4 py-3">
                     <span
