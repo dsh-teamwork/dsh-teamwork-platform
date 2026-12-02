@@ -1,6 +1,6 @@
 /**
  * One artifact on the Artifacts screen (`/teams/{teamId}/artifacts/{id}`, docs/tech/artifacts.md, "The clients"): the
- * version takes the stage, and a rail beside it, which folds away, says where it came from. That is whose agent made
+ * version takes the stage edge to edge, and a rail beside it, which folds away, says where it came from. That is whose agent made
  * the version shown, on which computer, when, what it changed and, for the reader's own version, a way back to the
  * session that made it (lib/session-link.ts); then every version, any of which can be shown or set side by side with another; then who can
  * read it. Changes are asked of an agent, never made here, so the way back to the session is the page's first action.
@@ -115,11 +115,13 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-wrap">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-3 bg-muted p-3 md:p-6">
+        {/* One version sits edge to edge, as the page it is: it brings its own background and margins. Set side by side,
+            two versions are framed on a muted ground so the line between them is clear. */}
+        <div className={cn('flex min-w-0 flex-[999_1_560px] flex-col gap-3', (!reads || against !== null) && 'bg-muted p-3 md:p-6')}>
           {!reads ? (
             <p className="max-w-prose rounded-lg border bg-background p-4 text-sm text-muted-foreground">{t('governOnly')}</p>
           ) : against === null ? (
-            <Stage title={artifact.title} view={view} />
+            <Stage title={artifact.title} view={view} bare />
           ) : (
             <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
               {[against, shown].map((n, side) => (
@@ -214,12 +216,12 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   );
 }
 
-/** One version in its frame, filling the stage. */
-function Stage({ title, view }: { title: string; view: ReturnType<typeof useArtifactView> }) {
+/** One version filling the stage: bare, with no frame of its own, or framed beside another. */
+function Stage({ title, view, bare }: { title: string; view: ReturnType<typeof useArtifactView>; bare?: boolean }) {
   const t = useTranslations('team.artifacts');
-  if (view.failed) return <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p>;
-  if (!view.url) return <p className="text-sm text-muted-foreground">{t('loading')}</p>;
-  return <ArtifactFrame title={title} url={view.url} className="min-h-[70vh] flex-1 shadow-sm" />;
+  if (view.failed) return <p role="alert" className={cn('text-sm text-destructive', bare && 'p-6')}>{t('loadFailed')}</p>;
+  if (!view.url) return <p className={cn('text-sm text-muted-foreground', bare && 'p-6')}>{t('loading')}</p>;
+  return <ArtifactFrame title={title} url={view.url} className={cn('min-h-[70vh] flex-1', bare ? 'rounded-none border-0' : 'shadow-sm')} />;
 }
 
 /** The version set beside the one shown, with a view address of its own. */
