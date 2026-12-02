@@ -1244,7 +1244,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
             body={({ tab, pane, reload, onReload }) => {
               if (tab.kind === 'artifact') {
                 return (
-                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+                  <div className="flex min-h-0 flex-1 flex-col">
                     <ArtifactViewer key={`${tab.artifact.artifactId}-${tab.artifact.version}`} teamId={tab.artifact.teamId} artifactId={tab.artifact.artifactId} version={tab.artifact.version} />
                   </div>
                 );
