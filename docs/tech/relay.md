@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-12-01
+> **Status:** Current · **Updated:** 2026-12-02
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -265,7 +265,11 @@ being written comes first, and the twenty seconds outlast a large record on a
 slow link, so it is not mistaken for a dead socket. A network change can leave
 a socket half open, reading nothing and refusing nothing; without this a call
 waited out its own timeout and the relay's own ping found the socket only
-after up to a minute. A new socket not
+after up to a minute. That ping, a WebSocket ping every thirty seconds
+(`keepAlive` in `server/relay/relay.go`), drops a socket whose pong does not
+come within the interval, and never within less than ten seconds: a socket
+reads its pong only between its own frames, and handling one may wait on the
+database, so a busy socket is not taken for a gone one. A new socket not
 welcomed within ten seconds is given up the same way. The app and the console
 also ask at once when they come back to the foreground (`checkConnection`).
 A screen listing the member's computers watches them (`watchComputers`)

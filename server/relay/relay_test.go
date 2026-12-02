@@ -517,6 +517,28 @@ func sealed(id, data string) obj {
 	return obj{"t": "sealed", "pairingId": id, "channelId": "abcdefghijklmnopqrstuv", "kind": "noise", "data": data}
 }
 
+// A frame whose handling waits on the database for longer than a ping does
+// not cost its socket. The socket reads no pong while one of its frames is
+// handled, and a slow database is not a gone peer: CI's MySQL once took over
+// the tests' 200 ms to record a pairing's use, and the phone was dropped.
+func TestASlowFrameKeepsItsSocket(t *testing.T) {
+	each(t, func(t *testing.T, w *world) {
+		laptop := w.host(w.ada, "slow-client")
+		id := w.paired(w.adaID, laptop.hostID(), true)
+		phone := w.phone(w.adaPhone)
+		w.r.db.RelayPairing.Use(func(next ent.Mutator) ent.Mutator {
+			return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+				time.Sleep(4 * w.r.pingEvery)
+				return next.Mutate(ctx, m)
+			})
+		})
+		phone.send(sealed(id, "slow"))
+		equal(t, laptop.next(is("sealed")), sealed(id, "slow"))
+		phone.send(sealed(id, "after"))
+		equal(t, laptop.next(is("sealed")), sealed(id, "after"))
+	})
+}
+
 func TestForwarding(t *testing.T) {
 	each(t, func(t *testing.T, w *world) {
 		laptop := w.host(w.ada, "fwd-client")
