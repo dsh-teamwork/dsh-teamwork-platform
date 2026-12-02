@@ -9,7 +9,7 @@ are in `CLAUDE.md`, "The changelog".
 
 - **What:** `/account` is now six pages under one nav: profile (`/account`), `/account/preferences`, `/account/security` (the sign-in email, an edition's security, the password, signing this browser out), `/account/devices`, `/account/teams` and `/account/delete`. The devices page lists every DSH plugin and phone app signed in to the account, with when each signed in, was last used and lapses, and signs out one or all: `GET /api/grants`, `DELETE /api/grants/{id}`, `DELETE /api/grants`, open to a browser session and the phone app's token and refused to a plugin's (`403 agent_not_allowed`). `plugin_grants` gains `client`, so a grant says whether the plugin or the app signed in.
 - **Why:** One long page had no structure, and nobody could see or end a DSH or phone sign-in without the device itself.
-- **Breaking:** A link to `/account#passkeys`, such as the hosted edition's after signing in again, now opens the profile; the passkeys are on `/account/security`. A grant from before the migration reads as the plugin's.
+- **Breaking:** None for a link from before the split: `/account` with an anchor goes on to `/account/security` with it where the edition has a security section, so a phone app already installed still reaches its passkeys (`/account#passkeys`). A grant from before the migration reads as the plugin's.
 - **Upgrade:** Migration `plugin_grant_client` (all three dialects).
 - **Refs:** `apps/web/src/pages/account/`, `server/internal/httpapi/grants.go`, `docs/adr/0060-plugin-tokens-are-revocable-grants.md`
 

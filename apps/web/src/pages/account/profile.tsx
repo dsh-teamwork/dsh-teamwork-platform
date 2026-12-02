@@ -3,10 +3,16 @@
  * cropped here (docs/adr/0085-an-account-uploads-its-avatar.md); the name and
  * the handle (docs/adr/0083-an-account-has-a-handle.md), each edited in place;
  * and the email, which signing in owns.
+ *
+ * Before account settings were split into pages, an edition's security
+ * section sat on this one under its own anchor, and a phone app already
+ * installed still opens it there (`/account#…`). The profile has no anchors,
+ * so such a link goes on to the security page, anchor and all.
  */
 
 import { Camera, Pencil } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { Navigate, useLocation } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
@@ -15,6 +21,7 @@ import { AvatarCrop } from '@/components/avatar-crop';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Input } from '@/components/ui/input';
 import { api, uploadAvatar } from '@/lib/api';
+import { editionSecurity } from '@/lib/edition';
 import { useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 
@@ -23,7 +30,9 @@ import { AccountHeading } from './layout';
 export function ProfilePage() {
   const t = useTranslations('account');
   const { session } = useSession();
+  const { hash } = useLocation();
   const user = session.user;
+  if (hash && editionSecurity()?.account) return <Navigate to={`/account/security${hash}`} replace />;
   if (!user) return null; // RequireUser sends a stranger to sign in
   return (
     <>
