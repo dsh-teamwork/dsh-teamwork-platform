@@ -6,7 +6,7 @@
  * read it. Changes are asked of an agent, never made here, so the way back to the session is the page's first action.
  */
 
-import { ArrowLeft, Columns2, Copy, ExternalLink, MessageSquare, PanelRightClose, PanelRightOpen, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Columns2, Copy, ExternalLink, Lock, MessageSquare, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -77,6 +77,10 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   if (!artifact || !shown) return <p className="px-4 py-6 text-sm text-muted-foreground md:px-8">{t('loading')}</p>;
 
   const page = `${window.location.origin}/teams/${team.id}/artifacts/${artifactId}`;
+  const SharingIcon = artifact.sharing === 'private' ? Lock : artifact.sharing === 'members' ? Users : UsersRound;
+  const sharingNow = artifact.sharing === 'members' && artifact.members.length > 0
+    ? `${t('shareDialog.members.label')} · ${artifact.members.length}`
+    : t(`shareDialog.${artifact.sharing}.label`);
   return (
     <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 md:px-4">
@@ -100,9 +104,18 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
             </Button>
           )}
           {artifact.access !== 'reader' && (
-            <Button size="sm" variant="outline" disabled={acting} onClick={() => setSharing(true)}>
-              <Share2 className="size-4" aria-hidden />
-              {artifact.access === 'owner' ? t('share') : t('restrict')}
+            // The button says who reads it now; clicking it changes that (an admin only narrows it).
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={acting}
+              onClick={() => setSharing(true)}
+              title={artifact.access === 'owner' ? t('share') : t('restrict')}
+              aria-label={`${artifact.access === 'owner' ? t('share') : t('restrict')}: ${sharingNow}`}
+            >
+              <SharingIcon className="size-4" aria-hidden />
+              {sharingNow}
+              <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
             </Button>
           )}
           <Button variant="outline" size="sm" aria-label={t('copyLink')} title={t('copyLink')} onClick={() => void navigator.clipboard.writeText(page).then(() => toast.success(t('copied')))}>

@@ -360,7 +360,7 @@ In the plugin repository, beside the other `teamwork_*` tools
   that folds away: where it came from (whose agent, the computer, when, the
   version's note), every version (any shown, any two **Side by side**,
   **Restore** for the owner), who can read it, and **Delete** for the owner and
-  admins. **Share** (the owner; an admin sees **Restrict** instead, offering only
+  admins. **Share**, labelled with who reads it now (**Only me**, **Specific members · N**, **Everyone in the team**) and opening the dialog that changes it (the owner; an admin's opens as **Restrict**, offering only
   narrower choices) is in its header, with **Change it in its session** first
   on the reader's own version: a version records the computer by its plugin's
   name, so the link names the reader's computer of that name and none once it
