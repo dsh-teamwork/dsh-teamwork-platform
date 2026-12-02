@@ -69,6 +69,20 @@ func (_c *KnowledgeDocumentCreate) SetTitle(v string) *KnowledgeDocumentCreate {
 	return _c
 }
 
+// SetIcon sets the "icon" field.
+func (_c *KnowledgeDocumentCreate) SetIcon(v string) *KnowledgeDocumentCreate {
+	_c.mutation.SetIcon(v)
+	return _c
+}
+
+// SetNillableIcon sets the "icon" field if the given value is not nil.
+func (_c *KnowledgeDocumentCreate) SetNillableIcon(v *string) *KnowledgeDocumentCreate {
+	if v != nil {
+		_c.SetIcon(*v)
+	}
+	return _c
+}
+
 // SetCurrentVersion sets the "current_version" field.
 func (_c *KnowledgeDocumentCreate) SetCurrentVersion(v int) *KnowledgeDocumentCreate {
 	_c.mutation.SetCurrentVersion(v)
@@ -146,6 +160,10 @@ func (_c *KnowledgeDocumentCreate) defaults() {
 		v := knowledgedocument.DefaultFolderID
 		_c.mutation.SetFolderID(v)
 	}
+	if _, ok := _c.mutation.Icon(); !ok {
+		v := knowledgedocument.DefaultIcon
+		_c.mutation.SetIcon(v)
+	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		v := knowledgedocument.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
@@ -191,6 +209,14 @@ func (_c *KnowledgeDocumentCreate) check() error {
 	if v, ok := _c.mutation.Title(); ok {
 		if err := knowledgedocument.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.title": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Icon(); !ok {
+		return &ValidationError{Name: "icon", err: errors.New(`ent: missing required field "KnowledgeDocument.icon"`)}
+	}
+	if v, ok := _c.mutation.Icon(); ok {
+		if err := knowledgedocument.IconValidator(v); err != nil {
+			return &ValidationError{Name: "icon", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.icon": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.CurrentVersion(); !ok {
@@ -259,6 +285,10 @@ func (_c *KnowledgeDocumentCreate) createSpec() (*KnowledgeDocument, *sqlgraph.C
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(knowledgedocument.FieldTitle, field.TypeString, value)
 		_node.Title = value
+	}
+	if value, ok := _c.mutation.Icon(); ok {
+		_spec.SetField(knowledgedocument.FieldIcon, field.TypeString, value)
+		_node.Icon = value
 	}
 	if value, ok := _c.mutation.CurrentVersion(); ok {
 		_spec.SetField(knowledgedocument.FieldCurrentVersion, field.TypeInt, value)
@@ -353,6 +383,18 @@ func (u *KnowledgeDocumentUpsert) SetTitle(v string) *KnowledgeDocumentUpsert {
 // UpdateTitle sets the "title" field to the value that was provided on create.
 func (u *KnowledgeDocumentUpsert) UpdateTitle() *KnowledgeDocumentUpsert {
 	u.SetExcluded(knowledgedocument.FieldTitle)
+	return u
+}
+
+// SetIcon sets the "icon" field.
+func (u *KnowledgeDocumentUpsert) SetIcon(v string) *KnowledgeDocumentUpsert {
+	u.Set(knowledgedocument.FieldIcon, v)
+	return u
+}
+
+// UpdateIcon sets the "icon" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsert) UpdateIcon() *KnowledgeDocumentUpsert {
+	u.SetExcluded(knowledgedocument.FieldIcon)
 	return u
 }
 
@@ -479,6 +521,20 @@ func (u *KnowledgeDocumentUpsertOne) SetTitle(v string) *KnowledgeDocumentUpsert
 func (u *KnowledgeDocumentUpsertOne) UpdateTitle() *KnowledgeDocumentUpsertOne {
 	return u.Update(func(s *KnowledgeDocumentUpsert) {
 		s.UpdateTitle()
+	})
+}
+
+// SetIcon sets the "icon" field.
+func (u *KnowledgeDocumentUpsertOne) SetIcon(v string) *KnowledgeDocumentUpsertOne {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.SetIcon(v)
+	})
+}
+
+// UpdateIcon sets the "icon" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsertOne) UpdateIcon() *KnowledgeDocumentUpsertOne {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.UpdateIcon()
 	})
 }
 
@@ -777,6 +833,20 @@ func (u *KnowledgeDocumentUpsertBulk) SetTitle(v string) *KnowledgeDocumentUpser
 func (u *KnowledgeDocumentUpsertBulk) UpdateTitle() *KnowledgeDocumentUpsertBulk {
 	return u.Update(func(s *KnowledgeDocumentUpsert) {
 		s.UpdateTitle()
+	})
+}
+
+// SetIcon sets the "icon" field.
+func (u *KnowledgeDocumentUpsertBulk) SetIcon(v string) *KnowledgeDocumentUpsertBulk {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.SetIcon(v)
+	})
+}
+
+// UpdateIcon sets the "icon" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsertBulk) UpdateIcon() *KnowledgeDocumentUpsertBulk {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.UpdateIcon()
 	})
 }
 

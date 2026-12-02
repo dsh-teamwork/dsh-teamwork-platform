@@ -2,6 +2,10 @@ package knowledge
 
 import (
 	"context"
+	"strings"
+	"unicode/utf8"
+
+	"gopkg.in/yaml.v3"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -130,7 +134,7 @@ func (s *Service) CreateDocument(ctx context.Context, c Caller, teamID string, i
 	defer tx.Rollback()
 	at := s.now()
 	d, err := tx.KnowledgeDocument.Create().SetTeamID(teamID).SetSpaceID(in.SpaceID).SetFolderID(in.FolderID).
-		SetTitle(title).SetCurrentVersion(1).SetUpdatedAt(at).Save(ctx)
+		SetTitle(title).SetIcon(iconOf(in.Text)).SetCurrentVersion(1).SetUpdatedAt(at).Save(ctx)
 	if ent.IsConstraintError(err) {
 		return Document{}, taken()
 	}
@@ -246,6 +250,29 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, documentID s
 	return s.Get(ctx, c, teamID, d.ID, 0)
 }
 
+// iconOf is a text's front matter `icon` (docs/tech/knowledge.md, "Format"),
+// which the tree shows beside the title: empty for none, for front matter that
+// does not parse, or for a value longer than the column holds.
+func iconOf(text string) string {
+	fm := frontMatter.FindString(text)
+	if fm == "" {
+		return ""
+	}
+	var props struct {
+		Icon any `yaml:"icon"`
+	}
+	body := strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(fm), "---"), "---")
+	if yaml.Unmarshal([]byte(body), &props) != nil {
+		return ""
+	}
+	icon, _ := props.Icon.(string)
+	icon = strings.TrimSpace(icon)
+	if utf8.RuneCountInString(icon) > 32 {
+		return ""
+	}
+	return icon
+}
+
 // write adds version base+1 by a conditional update of the document's
 // current version, in one transaction with after (an acceptance's own
 // update), so two writes on one base make exactly one version.
@@ -260,7 +287,7 @@ func (s *Service) write(ctx context.Context, documentID string, base int, author
 	defer tx.Rollback()
 	at := s.now()
 	moved, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(documentID), knowledgedocument.CurrentVersion(base)).
-		SetCurrentVersion(base + 1).SetUpdatedAt(at).Save(ctx)
+		SetCurrentVersion(base + 1).SetIcon(iconOf(body)).SetUpdatedAt(at).Save(ctx)
 	if err != nil {
 		return err
 	}

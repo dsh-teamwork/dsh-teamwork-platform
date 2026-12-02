@@ -1009,8 +1009,14 @@ func init() {
 	knowledgedocumentDescTitle := knowledgedocumentFields[3].Descriptor()
 	// knowledgedocument.TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	knowledgedocument.TitleValidator = knowledgedocumentDescTitle.Validators[0].(func(string) error)
+	// knowledgedocumentDescIcon is the schema descriptor for icon field.
+	knowledgedocumentDescIcon := knowledgedocumentFields[4].Descriptor()
+	// knowledgedocument.DefaultIcon holds the default value on creation for the icon field.
+	knowledgedocument.DefaultIcon = knowledgedocumentDescIcon.Default.(string)
+	// knowledgedocument.IconValidator is a validator for the "icon" field. It is called by the builders before save.
+	knowledgedocument.IconValidator = knowledgedocumentDescIcon.Validators[0].(func(string) error)
 	// knowledgedocumentDescUpdatedAt is the schema descriptor for updated_at field.
-	knowledgedocumentDescUpdatedAt := knowledgedocumentFields[5].Descriptor()
+	knowledgedocumentDescUpdatedAt := knowledgedocumentFields[6].Descriptor()
 	// knowledgedocument.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	knowledgedocument.DefaultUpdatedAt = knowledgedocumentDescUpdatedAt.Default.(func() time.Time)
 	// knowledgedocumentDescID is the schema descriptor for id field.

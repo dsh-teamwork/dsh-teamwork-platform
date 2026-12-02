@@ -14139,6 +14139,7 @@ type KnowledgeDocumentMutation struct {
 	space_id           *string
 	folder_id          *string
 	title              *string
+	icon               *string
 	current_version    *int
 	addcurrent_version *int
 	updated_at         *time.Time
@@ -14432,6 +14433,42 @@ func (m *KnowledgeDocumentMutation) ResetTitle() {
 	m.title = nil
 }
 
+// SetIcon sets the "icon" field.
+func (m *KnowledgeDocumentMutation) SetIcon(s string) {
+	m.icon = &s
+}
+
+// Icon returns the value of the "icon" field in the mutation.
+func (m *KnowledgeDocumentMutation) Icon() (r string, exists bool) {
+	v := m.icon
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIcon returns the old "icon" field's value of the KnowledgeDocument entity.
+// If the KnowledgeDocument object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeDocumentMutation) OldIcon(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIcon is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIcon requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIcon: %w", err)
+	}
+	return oldValue.Icon, nil
+}
+
+// ResetIcon resets all changes to the "icon" field.
+func (m *KnowledgeDocumentMutation) ResetIcon() {
+	m.icon = nil
+}
+
 // SetCurrentVersion sets the "current_version" field.
 func (m *KnowledgeDocumentMutation) SetCurrentVersion(i int) {
 	m.current_version = &i
@@ -14558,7 +14595,7 @@ func (m *KnowledgeDocumentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KnowledgeDocumentMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, knowledgedocument.FieldCreatedAt)
 	}
@@ -14573,6 +14610,9 @@ func (m *KnowledgeDocumentMutation) Fields() []string {
 	}
 	if m.title != nil {
 		fields = append(fields, knowledgedocument.FieldTitle)
+	}
+	if m.icon != nil {
+		fields = append(fields, knowledgedocument.FieldIcon)
 	}
 	if m.current_version != nil {
 		fields = append(fields, knowledgedocument.FieldCurrentVersion)
@@ -14598,6 +14638,8 @@ func (m *KnowledgeDocumentMutation) Field(name string) (ent.Value, bool) {
 		return m.FolderID()
 	case knowledgedocument.FieldTitle:
 		return m.Title()
+	case knowledgedocument.FieldIcon:
+		return m.Icon()
 	case knowledgedocument.FieldCurrentVersion:
 		return m.CurrentVersion()
 	case knowledgedocument.FieldUpdatedAt:
@@ -14621,6 +14663,8 @@ func (m *KnowledgeDocumentMutation) OldField(ctx context.Context, name string) (
 		return m.OldFolderID(ctx)
 	case knowledgedocument.FieldTitle:
 		return m.OldTitle(ctx)
+	case knowledgedocument.FieldIcon:
+		return m.OldIcon(ctx)
 	case knowledgedocument.FieldCurrentVersion:
 		return m.OldCurrentVersion(ctx)
 	case knowledgedocument.FieldUpdatedAt:
@@ -14668,6 +14712,13 @@ func (m *KnowledgeDocumentMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTitle(v)
+		return nil
+	case knowledgedocument.FieldIcon:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIcon(v)
 		return nil
 	case knowledgedocument.FieldCurrentVersion:
 		v, ok := value.(int)
@@ -14761,6 +14812,9 @@ func (m *KnowledgeDocumentMutation) ResetField(name string) error {
 		return nil
 	case knowledgedocument.FieldTitle:
 		m.ResetTitle()
+		return nil
+	case knowledgedocument.FieldIcon:
+		m.ResetIcon()
 		return nil
 	case knowledgedocument.FieldCurrentVersion:
 		m.ResetCurrentVersion()

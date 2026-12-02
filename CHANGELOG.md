@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — The knowledge tree shows each document's icon
+
+- **What:** `knowledge_documents` gains `icon`, the current version's front matter `icon`, written with every version. The tree, a document and a folder's rows carry it as `icon`, and the console's document list shows it in place of the plain page mark.
+- **Why:** A page's icon should identify it in the list as well as on the page, and reading every document's text to list a tree would not scale.
+- **Breaking:** None. `icon` is a new field in `KnowledgeDocumentSummary`, `KnowledgeDocument` and `KnowledgeRow`.
+- **Upgrade:** Migration `knowledge_document_icon` (all three dialects). A document written before it shows its icon in the list from its next version.
+- **Refs:** `docs/tech/knowledge.md`, `server/internal/knowledge/documents.go`
+
 ## 2026-12-01 — A knowledge page's top is lighter, with an icon and a cover
 
 - **What:** A knowledge document's properties are one row of chips under the title, each opening to change it, with unset ones behind **Add a property**; a conflict is one quiet line that can also discard the person's change. A document takes an icon and a cover, as in Notion: front matter `icon` (one of Teamwork's 24 drawn icons, `tw:{id}`, in the preset avatars' style, or any emoji) and `cover` (one of Teamwork's 6 drawn covers, `tw:{id}`, or an attached image), set from above the title. The cover is a band under the page's header across its whole width, behind the icon and the title, which stand on it in white, with the properties under it; it moves neither the title nor the text. The icon sits left of the title.

@@ -4933,6 +4933,8 @@ export interface components {
             /** @description Empty at the space's root */
             folderId: string;
             title: string;
+            /** @description The current version's front matter `icon` (a Teamwork icon, `tw:{id}`, or an emoji), or empty */
+            icon: string;
             currentVersion: number;
             /** Format: date-time */
             updatedAt: string;
@@ -4996,6 +4998,8 @@ export interface components {
             id: string;
             folderId: string;
             title: string;
+            /** @description Its front matter `icon`, or empty */
+            icon: string;
             currentVersion: number;
             /** Format: date-time */
             updatedAt: string;
@@ -5027,6 +5031,8 @@ export interface components {
             id: string;
             folderId: string;
             title: string;
+            /** @description Its front matter `icon`, or empty */
+            icon: string;
             currentVersion: number;
             /** Format: date-time */
             updatedAt: string;
