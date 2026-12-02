@@ -284,10 +284,16 @@ func ChallengeOf(verifier string) string {
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
+// ClientApp marks a hand-off code, and the Bearer it is traded for, as the
+// phone app's rather than the plugin's (ADR 0084): the app acts for its
+// person, the plugin's token for an agent.
+const ClientApp = "app"
+
 // MintHandoff is a two-minute code for the user, bound to the plugin's
-// challenge. Not while an admin-set password is unchanged: its owner has not
-// yet proved they hold it alone.
-func (s *Service) MintHandoff(ctx context.Context, user *ent.User, via, challenge string) (string, error) {
+// challenge, and to client: ClientApp for the app, empty for the plugin. Not
+// while an admin-set password is unchanged: its owner has not yet proved they
+// hold it alone.
+func (s *Service) MintHandoff(ctx context.Context, user *ent.User, via, challenge, client string) (string, error) {
 	if !wire.PluginChallenge.MatchString(challenge) {
 		return "", refuse(wire.InvalidCode)
 	}
@@ -298,7 +304,7 @@ func (s *Service) MintHandoff(ctx context.Context, user *ent.User, via, challeng
 	if must {
 		return "", refuse(wire.PasswordChangeRequired)
 	}
-	code, _, err := s.Sealer.Seal(PluginHandoff, Claims{Sub: user.ID, Via: via, Challenge: challenge}, HandoffTTL)
+	code, _, err := s.Sealer.Seal(PluginHandoff, Claims{Sub: user.ID, Via: via, Challenge: challenge, Client: client}, HandoffTTL)
 	return code, err
 }
 
@@ -318,12 +324,13 @@ func (s *Service) RedeemHandoff(ctx context.Context, code, verifier string) (str
 	if exists, err := s.DB.User.Query().Where(user.ID(c.Sub)).Exist(ctx); err != nil || !exists {
 		return "", time.Time{}, ErrInvalidCode
 	}
-	return s.IssueBearer(ctx, c.Sub, c.Via)
+	return s.IssueBearer(ctx, c.Sub, c.Via, c.Client)
 }
 
 // IssueBearer records a new grant for an existing account, signed in through
-// door via, and seals the token that names it.
-func (s *Service) IssueBearer(ctx context.Context, userID, via string) (string, time.Time, error) {
+// door via, and seals the token that names it for client (ClientApp, or empty
+// for the plugin).
+func (s *Service) IssueBearer(ctx context.Context, userID, via, client string) (string, time.Time, error) {
 	now := s.now()
 	// The account's lapsed grants go here, so abandoned sign-ins do not pile up.
 	if _, err := s.DB.PluginGrant.Delete().Where(plugingrant.UserID(userID), plugingrant.UsedAtLTE(now.Add(-GrantIdle))).Exec(ctx); err != nil {
@@ -333,7 +340,7 @@ func (s *Service) IssueBearer(ctx context.Context, userID, via string) (string, 
 	if err != nil {
 		return "", time.Time{}, err
 	}
-	token, sealedUntil, err := s.Sealer.Seal(PluginBearer, Claims{Sub: userID, Via: via, Grant: g.ID}, GrantMaxTTL)
+	token, sealedUntil, err := s.Sealer.Seal(PluginBearer, Claims{Sub: userID, Via: via, Grant: g.ID, Client: client}, GrantMaxTTL)
 	if err != nil {
 		return "", time.Time{}, err
 	}

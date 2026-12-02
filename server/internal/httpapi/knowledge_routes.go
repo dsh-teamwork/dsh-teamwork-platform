@@ -12,10 +12,11 @@ import (
 )
 
 // knowledgeCaller is who a knowledge route answers: a member, and whether it
-// is their plugin or computer, whose every change is a proposal
-// (docs/tech/knowledge.md, "Rules").
+// is their plugin or computer, an agent whose every change is a proposal
+// (docs/tech/knowledge.md, "Rules"). The app's token acts for its person, as
+// the browser does (ADR 0084).
 func knowledgeCaller(c *caller) knowledge.Caller {
-	return knowledge.Caller{UserID: c.user.ID, TeamID: c.team, Agent: c.bearer}
+	return knowledge.Caller{UserID: c.user.ID, TeamID: c.team, Agent: c.bearer && !c.app}
 }
 
 // decodeText reads a JSON body that carries a document's text, which may be

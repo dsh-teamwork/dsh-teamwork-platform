@@ -474,7 +474,10 @@ expires** — the price of having no session table, chosen deliberately; team
 access is still re-checked on every request. The phone app adds `&redirect_uri=dshteamwork://sign-in`,
 which every server accepts with no setting, and after the same confirmation
 the code goes back to it instead of being shown
-(`docs/adr/0046-every-server-sends-the-app-its-code.md`).
+(`docs/adr/0046-every-server-sends-the-app-its-code.md`). A code sent back
+there, and the token it buys, say they are the app's, which acts for its
+person; every other Bearer is an agent's to the knowledge rules
+(`docs/adr/0084-the-apps-token-acts-for-its-person.md`).
 
 ### Locale
 

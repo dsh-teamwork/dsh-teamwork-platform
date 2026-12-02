@@ -611,3 +611,43 @@ func TestKnowledgeTreeShowsEachDocumentsIcon(t *testing.T) {
 		}
 	})
 }
+
+// The phone app's token acts for its person, as the browser does: it comments
+// and decides a proposal; the plugin's, the same person's agent, does neither
+// (ADR 0084).
+func TestTheAppActsForItsPersonAndThePluginForAnAgent(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, _, b, _, _ := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, admin.post(base+"/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
+		docID := must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "title": "Deploys", "text": "## Window\n\nv1"}), 201)["id"].(string)
+		doc := base + "/documents/" + docID
+		app, agent := e.appFor(admin), e.pluginFor(admin)
+
+		comment := map[string]any{"body": "Which window?", "version": 1, "quote": "v1", "anchor": "window"}
+		if got := must(t, app.post(doc+"/comments", comment), 201); got["quote"] != "v1" {
+			t.Fatalf("the app's comment %v", got)
+		}
+		refused(t, "an agent comments", agent.post(doc+"/comments", comment), 403, "knowledge_agent_proposes")
+
+		if got := must(t, app.get(doc), 200); got["canEdit"] != true {
+			t.Fatalf("the app reads the document as its editor's: %v", got)
+		}
+		if got := must(t, agent.get(doc), 200); got["canEdit"] != false {
+			t.Fatalf("the agent reads the document as an editor's: %v", got)
+		}
+
+		fromB := must(t, b.post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "## Window\n\nv2", "note": "typo"}), 201)["id"].(string)
+		if got := must(t, agent.get(base+"/proposals/"+fromB), 200); got["canDecide"] != false {
+			t.Fatalf("the agent may decide: %v", got)
+		}
+		refused(t, "an agent accepts", agent.post(base+"/proposals/"+fromB+"/accept", nil), 403, "knowledge_agent_proposes")
+		if got := must(t, app.get(base+"/proposals/"+fromB), 200); got["canDecide"] != true {
+			t.Fatalf("the app may not decide: %v", got)
+		}
+		if got := must(t, app.post(base+"/proposals/"+fromB+"/accept", nil), 200); got["state"] != "accepted" {
+			t.Fatalf("the app's acceptance %v", got)
+		}
+	})
+}
