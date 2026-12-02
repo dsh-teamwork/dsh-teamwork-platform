@@ -125,8 +125,9 @@ message box, the computer's folders and presets (a team preset included; one
 the computer cannot run yet says why), and in its bottom row the model, before
 its first message; leave them as they are for the computer's defaults. Once
 the first message is sent, the session opens in place. On desktop, the composer
-extends 16px beyond the text column on each side, as DSH's does (12px on narrow
-screens), while the task list and the goal above it keep the column's width. A
+extends 16px beyond the text column on each side, as DSH's does; when the column
+is narrow, as with the session's sidebar open, it keeps the text's width. The task
+list and the goal above it always keep the text's width. A
 reply's steps fold under one line saying how many ran; open, each is one line
 with its icon, what it did and the agent's note on why, and opens to its
 command, file and output.

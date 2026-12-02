@@ -850,7 +850,9 @@ to reach a DSH, beside, in the hosted edition, Cloud DSH.
   sit under its title. The conversation, the task Dock, the goal and the
   composer share one width container (`dsh-session.tsx`), so the docks keep
   the text column's width and the composer reaches 16px past it each side
-  (12px on narrow screens).
+  where the column is at least 1024px wide (narrower, as with the sidebar
+  open, it keeps the text's width). `.session-content` reads the column from
+  that container, so the conversation's scrollbar gutters do not narrow it.
 - **A turn's steps are laid out as DSH's**: folded under one line counting
   them; open, one quiet line per action with its kind's icon, a verb and the
   agent's own `description` of the call (kept beside `summary` by

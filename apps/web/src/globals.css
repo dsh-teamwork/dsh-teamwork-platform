@@ -739,7 +739,10 @@ body:has(.tide-story) {
   /* Both edges, so the text centres on the same line as the docks and the composer below the scroller. */
   scrollbar-gutter: stable both-edges;
 }
-.session-content { width: min(calc(100% - 2rem), clamp(680px, 64cqw, 920px)); }
+/* The column's width, read from the session's one container rather than the box around it: the conversation sits in
+   a scroller that keeps a scrollbar gutter each side, the docks and the composer do not, and all of them must be one
+   width. 1.25rem each side clears a classic scrollbar's gutter. */
+.session-content { width: min(calc(100cqw - 2.5rem), clamp(680px, 64cqw, 920px)); }
 .session-chat-flow > * + * { margin-top: 0.75rem; }
 .session-user-row { max-width: min(70.2%, 42rem); }
 @container (max-width: 600px) {

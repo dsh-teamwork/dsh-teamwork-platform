@@ -1784,9 +1784,9 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   };
   return (
     <form
-      // Native ConversationRoot allows the card 32px beyond its text column: one step per side, 12px where the column
-      // leaves only 16px of margin and 16px on desktop. The tasks and the goal above it keep the column's width.
-      className="-mx-3 @min-[1024px]:-mx-4"
+      // Native ConversationRoot allows the card 32px beyond its text column: one 16px step per side on desktop. A
+      // narrower column, as with the session's sidebar open, keeps the card at the text's width, with the tasks and goal.
+      className="@min-[1024px]:-mx-4"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();

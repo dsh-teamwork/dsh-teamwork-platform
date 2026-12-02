@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-01 — A session's steps and widths follow DSH's
 
-- **What:** The web console draws a reply's steps as DSH does: folded under "Ran N steps"; open, one line per action with its icon, a verb and the agent's own description of the call, opening to the command, file and output, with no status when it went well. A tool call keeps its `description` beside `summary` in `packages/relay-client`. The task Dock and the goal now keep the text column's width, and the composer reaches 16px past it (12px on narrow screens); they had resolved their width against the window, not the column.
+- **What:** The web console draws a reply's steps as DSH does: folded under "Ran N steps"; open, one line per action with its icon, a verb and the agent's own description of the call, opening to the command, file and output, with no status when it went well. A tool call keeps its `description` beside `summary` in `packages/relay-client`. The task Dock and the goal now keep the text column's width, and the composer reaches 16px past it on a wide column and keeps the text's width on a narrow one, as with the sidebar open; they had resolved their width against the window, not the column.
 - **Why:** Steps read as raw tool names, exit codes and whole commands, and the composer and docks stood two steps wider than the text.
 - **Breaking:** None.
 - **Upgrade:** Nothing.
