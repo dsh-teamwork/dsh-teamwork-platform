@@ -18,6 +18,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { KnowledgeDiff, KnowledgeInlineDiff } from '@/components/knowledge-diff';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
@@ -73,7 +74,7 @@ function ProposalList({ team, me, state, setState, proposals, error }: {
   const note = useNote();
   const page = `/teams/${team.id}/knowledge/proposals`;
   return (
-    <section className="flex max-w-3xl flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="min-w-0 flex-1 text-xl font-semibold tracking-tight">{t('title')}</h1>
         <div role="tablist" aria-label={t('title')} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">
@@ -187,7 +188,7 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
         {pending && (
           <div className="flex flex-wrap items-center gap-2">
             {mine && (
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => window.confirm(t('withdrawConfirm')) && void decide('withdraw')}>
+              <Button size="sm" variant="outline" disabled={busy} onClick={async () => (await confirmAction(t('withdrawConfirm'))) && void decide('withdraw')}>
                 <Undo2 className="size-4" aria-hidden />
                 {t('withdraw')}
               </Button>

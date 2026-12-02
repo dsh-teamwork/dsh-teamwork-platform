@@ -16,6 +16,7 @@ import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { Field } from '@/components/team/field';
 import { Button } from '@/components/ui/button';
 import { useTeamError } from '@/components/team/use-mutation';
@@ -76,7 +77,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   });
 
   async function deleteFolder(folder: Schemas['KnowledgeFolder']) {
-    if (!window.confirm(t('folderDeleteConfirm', { name: folder.name }))) return;
+    if (!(await confirmAction(t('folderDeleteConfirm', { name: folder.name }), { destructive: true }))) return;
     try {
       await api(`${base}/folders/${encodeURIComponent(folder.id)}`, { method: 'DELETE' });
       toast.success(t('folderDeleted', { name: folder.name }));

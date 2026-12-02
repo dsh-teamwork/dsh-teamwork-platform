@@ -174,5 +174,7 @@
   "opsOpenCommercial": "打开商业指标",
   "opsOverviewBasis": "活跃指成功的模型调用，不是网站访问。充值是现金流入而非确认收入，消费价差不是净利润。缺失或不完整的数据不会按零值展示。",
   "opsOverviewCommunityBasis": "活跃指成功的模型调用，不是网站访问。缺失或不完整的数据不会按零值展示。商业及 edition 特有资源在没有数据时不显示。",
-  "languageSettingHelp": "选择管理控制台的语言。此设置会保存到当前账户，并记住在当前浏览器中。"
+  "languageSettingHelp": "选择管理控制台的语言。此设置会保存到当前账户，并记住在当前浏览器中。",
+  "cancel": "取消",
+  "save": "保存"
 }

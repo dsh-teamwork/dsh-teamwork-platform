@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import type { Quote } from '@/components/knowledge-comments';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -128,9 +129,9 @@ export function CommentsPanel({ path, version, comments, placed, active, draft, 
                     type="button"
                     aria-label={t('delete')}
                     className="rounded p-0.5 hover:bg-accent"
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
-                      if (window.confirm(c.parentId ? t('deleteReplyConfirm') : t('deleteThreadConfirm'))) void act(() => api(`${commentsPath}/${encodeURIComponent(c.id)}`, { method: 'DELETE' }));
+                      if (await confirmAction(c.parentId ? t('deleteReplyConfirm') : t('deleteThreadConfirm'), { destructive: true })) void act(() => api(`${commentsPath}/${encodeURIComponent(c.id)}`, { method: 'DELETE' }));
                     }}
                   >
                     <Trash2 className="size-3.5" aria-hidden />

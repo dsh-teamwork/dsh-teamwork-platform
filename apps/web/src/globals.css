@@ -478,6 +478,12 @@ body:has(.tide-story) {
   * {
     @apply border-border outline-ring/50;
   }
+  /* On a page of content the window keeps room for its scrollbar whether the page is long or short, so its centred
+     column does not move sideways between pages (PAGE_COLUMN, components/page.tsx). A page that is a workspace, which
+     scrolls inside itself, keeps the window's full width. */
+  html:has(.page-column) {
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-background text-foreground antialiased;
   }

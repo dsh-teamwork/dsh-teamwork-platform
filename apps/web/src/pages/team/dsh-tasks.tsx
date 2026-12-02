@@ -29,6 +29,7 @@ import {
   type TaskHistory,
   type TaskRepeat,
 } from '@dsh-teamwork/relay-client';
+import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -281,8 +282,8 @@ function TaskDetail({ computerId, task, base, sessionsBase, sessions, note }: {
             </Button>
           </>
         )}
-        <Button size="sm" variant="outline" className="text-destructive" disabled={busy} onClick={() => {
-          if (!confirm(t('deleteConfirm', { title: task.title }))) return;
+        <Button size="sm" variant="outline" className="text-destructive" disabled={busy} onClick={async () => {
+          if (!(await confirmAction(t('deleteConfirm', { title: task.title }), { destructive: true }))) return;
           void act(async () => {
             await client.deleteTask(computerId, task);
             navigate(base, { replace: true });

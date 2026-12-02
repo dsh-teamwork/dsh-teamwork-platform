@@ -25,7 +25,10 @@
       "title": "页面加载失败",
       "description": "网站可能刚刚更新，请刷新以加载最新版本。",
       "reload": "刷新"
-    }
+    },
+    "confirm": "确认",
+    "cancel": "取消",
+    "delete": "删除"
   },
   "signIn": {
     "title": "登录",
