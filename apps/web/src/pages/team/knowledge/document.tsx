@@ -38,6 +38,7 @@ import { KnowledgeDiff } from '@/components/knowledge-diff';
 import type { MemberResolver } from '@/components/knowledge-blocks';
 import type { Quote } from '@/components/knowledge-comments';
 import { KnowledgeEditor, type AttachmentResolver, type KnowledgeEditorHandle } from '@/components/knowledge-editor';
+import type { Linkable } from '@/components/knowledge-slash';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,7 @@ import { cn } from '@/lib/utils';
 import { AttachButton, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
 import { ArtifactPicker, useArtifactCards } from './embed-artifact';
+import { useLinkPreview } from './link-preview';
 import { CompareView, HistoryList, SourceBadge } from './history';
 import { PropertiesForm, PropertiesRow } from './properties';
 import { ActionMenu, personName } from './shared';
@@ -127,6 +129,48 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
     },
     [tree, spaceId, documentId, page],
   );
+  // What a `[[` may link to: every other document the reader reads, named by where it is.
+  const documents = useMemo<Linkable[]>(() => tree.spaces.flatMap((space) => {
+    const folders = folderPaths(space);
+    return space.documents
+      .filter((d) => d.id !== documentId)
+      .map((d) => ({ id: d.id, title: d.title, detail: [space.name, ...(folders.find((f) => f.id === d.folderId)?.path ?? [])].join(' / ') }));
+  }), [tree, documentId]);
+  // A document's headings for `[[Title#`, read once each; the empty title is this one's.
+  const headingsRead = useRef(new Map<string, Promise<string[]>>());
+  const headingsOfTitle = useCallback((title: string) => {
+    const link = title ? resolveWikiLink(tree, title, { spaceId, documentId }) : { documentId };
+    if (!link) return Promise.resolve([]);
+    const known = headingsRead.current.get(link.documentId);
+    if (known) return known;
+    const read = api<Doc>(`${teamPath}/documents/${encodeURIComponent(link.documentId)}`).then((d) => headingsOf(splitLeadingTitle(splitFrontMatter(d.text).body, d.title).rest).map((h) => h.text));
+    headingsRead.current.set(link.documentId, read);
+    read.catch(() => headingsRead.current.delete(link.documentId));
+    return read;
+  }, [tree, spaceId, documentId, teamPath]);
+  // A pasted address of this team's document or artifact becomes a link to it, in the line or as a card.
+  const linkFor = useCallback((address: string) => {
+    let url: URL;
+    try {
+      url = new URL(address);
+    } catch {
+      return null;
+    }
+    if (url.origin !== window.location.origin) return null;
+    const artifactId = new RegExp(`^/teams/${team.id}/artifacts/([^/]+)$`).exec(url.pathname)?.[1];
+    if (artifactId) return { target: `${ARTIFACT_EMBED}${decodeURIComponent(artifactId)}`, embed: true };
+    const id = new RegExp(`^/teams/${team.id}/knowledge/([^/]+)$`).exec(url.pathname)?.[1];
+    const found = id ? findDocument(tree, decodeURIComponent(id)) : null;
+    if (!found) return null;
+    const anchor = decodeURIComponent(url.hash.slice(1));
+    return { target: anchor ? `${found.document.title}#${anchor}` : found.document.title, embed: false };
+  }, [team.id, tree]);
+  // A card over a link to another document while the pointer rests on it.
+  const preview = useLinkPreview(team.id, tree, (raw) => {
+    if (raw.startsWith(ARTIFACT_EMBED) || isAttachmentName(parseWikiTarget(raw).title)) return null;
+    const link = resolveWikiLink(tree, raw, { spaceId, documentId });
+    return link && link.documentId !== documentId ? link.documentId : null;
+  });
   const { body, properties, outline } = useMemo(() => {
     const split = splitFrontMatter(doc?.text ?? '');
     const { rest } = splitLeadingTitle(split.body, doc?.title ?? '');
@@ -668,7 +712,21 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
       ) : (
         <div className={cn('grid min-w-0 gap-6', (commentsOpen || outline.length > 1) && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
         {/* Reading, a heading offers a link to itself; editing, the block handle's menu does instead. */}
-        <div className="relative min-w-0" onMouseOver={editing ? undefined : (e) => anchors.over(e.target as Element, e.currentTarget)} onMouseLeave={anchors.leave}>
+        <div
+          className="relative min-w-0"
+          onMouseOver={(e) => {
+            preview.over(e.target as Element);
+            if (!editing) anchors.over(e.target as Element, e.currentTarget);
+          }}
+          onMouseOut={(e) => {
+            if ((e.target as Element).closest('a[data-wikilink]')) preview.out();
+          }}
+          onMouseLeave={() => {
+            anchors.leave();
+            preview.out();
+          }}
+        >
+        {preview.card}
         {!editing && anchors.shown && (
           <button
             type="button"
@@ -708,6 +766,9 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
             setCommentsOpen(true);
           } : undefined}
           onChange={editing && doc.canEdit ? changed : undefined}
+          documents={documents}
+          headings={headingsOfTitle}
+          linkFor={linkFor}
           onCopyHeading={(id) => void navigator.clipboard.writeText(`${window.location.origin}${page}/${doc.id}#${encodeURIComponent(id)}`).then(() => toast.success(t('sectionCopied')))}
           onNavigate={(href) => void navigate(href)}
           label={editing ? editing.label : doc.title}
@@ -752,9 +813,9 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         <ArtifactPicker
           teamId={team.id}
           onClose={() => setPickingArtifact(false)}
-          onPick={(id) => {
+          onPick={(id, card) => {
             setPickingArtifact(false);
-            editor.current?.insert(`${ARTIFACT_EMBED}${id}`, true);
+            editor.current?.insert(`${ARTIFACT_EMBED}${id}`, card);
           }}
         />
       )}

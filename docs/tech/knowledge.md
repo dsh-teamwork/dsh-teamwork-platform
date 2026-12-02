@@ -274,8 +274,15 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   turn into, duplicate, delete and, for a heading, a link to it. Markdown's
   own shortcuts (`# `, `- `, `1. `, `[ ] `, `> `, three backticks, `---`,
   `**…**`) and the presets' keys apply, and an empty line says what can be
-  typed on it. Every format is Markdown, so it survives the save and reaches
-  agents. A moment after each change the text is kept as a draft in the
+  typed on it. `[[` lists the documents the reader reads, and `#` after a
+  title that document's headings, and inserts `[[Title]]` or
+  `[[Title#Heading]]`; a pasted console address of a document becomes such a
+  link, and of an artifact its card. Resting on a link to another document
+  shows a card of it (`pages/team/knowledge/link-preview.tsx`): where it is,
+  when it changed, and its summary or opening words, read once. An artifact
+  is inserted as a card (`![[artifact:…]]`) or as a link in the line
+  (`[[artifact:…]]`). Every format is Markdown, so it survives the save and
+  reaches agents. A moment after each change the text is kept as a draft in the
   browser (`lib/knowledge-drafts.ts`, `localStorage`, never sent), one per
   tab so two tabs never take each other's text, and it
   becomes a version, noted "Edited", once it rests for a minute, the tab is

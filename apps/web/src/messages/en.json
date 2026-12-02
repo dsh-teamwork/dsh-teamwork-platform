@@ -1909,7 +1909,9 @@
         "statusConflict": "Not saved: changed meanwhile",
         "autoNote": "Edited",
         "titlePlaceholder": "Untitled",
-        "discardConfirm": "Discard your changes?"
+        "discardConfirm": "Discard your changes?",
+        "previewLine": "Version {n} · {at}",
+        "previewEmpty": "Nothing written yet."
       },
       "proposals": {
         "title": "Proposals",
@@ -2033,6 +2035,10 @@
           "duplicate": "Duplicate",
           "delete": "Delete",
           "copyLink": "Copy a link to this heading"
+        },
+        "link": {
+          "label": "Link a document",
+          "empty": "No document has that title. Close with ]] to link it anyway."
         }
       },
       "template": "Start from",
@@ -2094,11 +2100,12 @@
         "missing": "An artifact you cannot open",
         "loading": "Loading…",
         "pickTitle": "Embed an artifact",
-        "pickNote": "Readers see its card; only those it is shared with can open it.",
+        "pickNote": "A card shows its title in its own block; a link sits in the line. Only those it is shared with can open it.",
         "find": "Find by title",
         "none": "No artifact of yours or shared with you.",
         "cancel": "Cancel",
-        "embed": "Embed"
+        "embed": "Insert as a card",
+        "asLink": "Insert as a link"
       },
       "overview": {
         "readTeam": "The whole team reads it",

@@ -61,7 +61,8 @@ export function useArtifactCards(teamId: string, targets: string[], onLoaded: ()
 }
 
 /** Chooses one of the reader's artifacts to embed. */
-export function ArtifactPicker({ teamId, onPick, onClose }: { teamId: string; onPick: (id: string) => void; onClose: () => void }) {
+/** Chooses one of the reader's artifacts, to embed as a card or to link to in the line. */
+export function ArtifactPicker({ teamId, onPick, onClose }: { teamId: string; onPick: (id: string, card: boolean) => void; onClose: () => void }) {
   const t = useTranslations('team.knowledge.artifacts');
   const [list, setList] = useState<Schemas['ArtifactSummary'][] | null>(null);
   const [query, setQuery] = useState('');
@@ -97,7 +98,7 @@ export function ArtifactPicker({ teamId, onPick, onClose }: { teamId: string; on
                 role="option"
                 aria-selected={chosen === a.id}
                 onClick={() => setChosen(a.id)}
-                onDoubleClick={() => onPick(a.id)}
+                onDoubleClick={() => onPick(a.id, true)}
                 className={cn('flex w-full items-baseline gap-2 rounded-md px-2 py-1.5 text-left text-sm', chosen === a.id ? 'bg-accent' : 'hover:bg-accent/50')}
               >
                 <span className="min-w-0 flex-1 truncate">{a.title}</span>
@@ -108,7 +109,8 @@ export function ArtifactPicker({ teamId, onPick, onClose }: { teamId: string; on
         </ul>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
-          <Button disabled={!chosen} onClick={() => onPick(chosen)}>{t('embed')}</Button>
+          <Button variant="outline" disabled={!chosen} onClick={() => onPick(chosen, false)}>{t('asLink')}</Button>
+          <Button disabled={!chosen} onClick={() => onPick(chosen, true)}>{t('embed')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

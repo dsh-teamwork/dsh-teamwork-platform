@@ -57,7 +57,7 @@ import {
 import { commentsPlugin, refreshComments, selectedQuote, type CommentMark, type Quote } from './knowledge-comments';
 import { BlockHandle } from './knowledge-block-handle';
 import { FormatBar, findFormat, formatPlugin, type FormatOpen } from './knowledge-format-bar';
-import { insertMention, mentionItems, runSlash, slashItems, SlashMenu, slashPlugin, type Mentionable, type SlashItemId, type SlashOpen } from './knowledge-slash';
+import { headingQuery, insertMention, linkItems, mentionItems, type Linkable, runSlash, slashItems, SlashMenu, slashPlugin, type Mentionable, type SlashItemId, type SlashOpen } from './knowledge-slash';
 
 /** Where a `[[link]]` goes: a console path, or null for a title no document has (a broken link). */
 export type WikiResolver = (raw: string) => string | null;
@@ -118,6 +118,8 @@ function drawWikiLink(raw: string, embed: boolean, { resolve, attachment, artifa
   const own = { 'data-wikilink': raw, ...(embed ? { 'data-embed': 'true' } : {}) };
   if (title.startsWith(ARTIFACT_EMBED)) {
     const card = artifact(title.slice(ARTIFACT_EMBED.length));
+    // `[[artifact:…]]` is a link to it in the line; `![[artifact:…]]` its card.
+    if (!embed) return ['a', { ...own, href: card.missing ? '#' : card.href, class: card.missing ? 'knowledge-wikilink knowledge-wikilink-broken' : 'knowledge-wikilink knowledge-artifact-link' }, card.title];
     return [
       'a',
       { ...own, href: card.missing ? '#' : card.href, class: card.missing ? 'knowledge-artifact knowledge-artifact-missing' : 'knowledge-artifact' },
@@ -250,6 +252,11 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   onCommentClick?: (id: string) => void;
   /** Words selected while reading, to comment on, or null once none are. */
   onQuote?: (quote: Quote | null) => void;
+  /** Editing, the documents a `[[` may link to, and a document's headings by its title (empty for this one). */
+  documents?: Linkable[];
+  headings?: (title: string) => Promise<string[]>;
+  /** Editing, a pasted address of a document or artifact in the console, as the link to put in its place; null to paste as is. */
+  linkFor?: (address: string) => { target: string; embed: boolean } | null;
   /** Editing, the block handle's copy of a link to a heading, by its id. */
   onCopyHeading?: (id: string) => void;
   /** Editing, comment on the selected words from the format bar; unset, the bar offers no comment. */
@@ -258,7 +265,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   onChange?: () => void;
   className?: string;
   label?: string;
-}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, onComment, onCopyHeading, onChange, className, label }, ref) {
+}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, onComment, onCopyHeading, documents = [], headings, linkFor, onChange, className, label }, ref) {
   const t = useTranslations('team.knowledge.editor');
   const root = useRef<HTMLDivElement>(null);
   // Read through a ref, so the editor is not rebuilt for a new callback.
@@ -326,9 +333,11 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   }, [showingFormat]);
   const commented = useRef(onComment);
   const copiedHeading = useRef(onCopyHeading);
+  const linkAddress = useRef(linkFor);
   useEffect(() => {
     commented.current = onComment;
     copiedHeading.current = onCopyHeading;
+    linkAddress.current = linkFor;
   });
 
   // The menus: where one is open, which item is chosen, and which `/` or `@` was dismissed with Escape.
@@ -339,7 +348,27 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   const slashName = (id: SlashItemId) => t(`slash.${id}`);
   const blocks = slash?.kind === 'block' ? slashItems(slash.query, slashName, { attach: !!onAttach, artifact: !!onArtifact }) : [];
   const people = slash?.kind === 'mention' ? mentionItems(slash.query, members) : [];
-  const items = slash?.kind === 'mention' ? people.map((m) => ({ key: m.id, label: m.name, detail: m.detail })) : blocks.map((id) => ({ key: id, label: slashName(id) }));
+  // `[[` lists documents; after a title and `#`, that document's headings, read when first asked for.
+  const inDocument = slash?.kind === 'link' ? headingQuery(slash.query) : null;
+  const [headingList, setHeadingList] = useState<{ title: string; list: string[] } | null>(null);
+  const wantedTitle = inDocument?.title;
+  useEffect(() => {
+    if (wantedTitle === undefined || !headings) return;
+    let live = true;
+    void headings(wantedTitle).then((list) => live && setHeadingList({ title: wantedTitle, list }), () => live && setHeadingList({ title: wantedTitle, list: [] }));
+    return () => {
+      live = false;
+    };
+  }, [wantedTitle, headings]);
+  const sections = inDocument && headingList?.title === inDocument.title
+    ? headingList.list.filter((h) => h.toLocaleLowerCase().includes(inDocument.heading.trim().toLocaleLowerCase())).slice(0, 8)
+    : [];
+  const linked = slash?.kind === 'link' && !inDocument ? linkItems(slash.query, documents) : [];
+  const items = slash?.kind === 'mention'
+    ? people.map((m) => ({ key: m.id, label: m.name, detail: m.detail }))
+    : slash?.kind === 'link'
+      ? (inDocument ? sections.map((h) => ({ key: `#${h}`, label: h, detail: inDocument.title })) : linked.map((d) => ({ key: d.id, label: d.title, detail: d.detail })))
+      : blocks.map((id) => ({ key: id, label: slashName(id) }));
   const menu = useRef({ slash, items, active });
   const pick = (index: number) => {
     const open = menu.current.slash;
@@ -347,6 +376,16 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     if (open.kind === 'mention') {
       const chosen = people[index];
       if (chosen) editor.current?.action((ctx) => insertMention(ctx, open, chosen));
+    } else if (open.kind === 'link') {
+      const target = inDocument ? (sections[index] !== undefined ? `${inDocument.title}#${sections[index]}` : '') : (linked[index]?.title ?? '');
+      const node = linkNode.current;
+      if (target && node) {
+        editor.current?.action((ctx) => {
+          const view = ctx.get(editorViewCtx);
+          view.dispatch(view.state.tr.replaceWith(open.from, open.to, node.type(ctx).create({ target, embed: false })).scrollIntoView());
+          view.focus();
+        });
+      }
     } else {
       const id = blocks[index];
       if (id) editor.current?.action((ctx) => runSlash(ctx, open, id, () => attachFiles.current?.(), () => chooseArtifact.current?.()));
@@ -505,7 +544,15 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
           ...options,
           editable: () => !readOnly,
           attributes: { class: 'knowledge-document', ...(label ? { 'aria-label': label } : {}) },
-          handlePaste: (_view, event) => {
+          handlePaste: (view, event) => {
+            // An address of a document or artifact in this console becomes a link to it, as Notion does.
+            const text = event.clipboardData?.getData('text/plain').trim() ?? '';
+            const link = !readOnly && /^https?:\/\/\S+$/.test(text) ? linkAddress.current?.(text) : null;
+            if (link) {
+              event.preventDefault();
+              view.dispatch(view.state.tr.replaceSelectionWith(wikiLink.type(ctx).create(link), false).scrollIntoView());
+              return true;
+            }
             const pasted = [...(event.clipboardData?.files ?? [])];
             if (readOnly || pasted.length === 0 || !files.current) return false;
             event.preventDefault();
@@ -638,8 +685,8 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
       )}
       {slash && (
         <SlashMenu
-          label={slash.kind === 'mention' ? t('mention.label') : t('slash.label')}
-          empty={slash.kind === 'mention' ? t('mention.empty') : t('slash.empty')}
+          label={t(`${slash.kind === 'block' ? 'slash' : slash.kind}.label`)}
+          empty={t(`${slash.kind === 'block' ? 'slash' : slash.kind}.empty`)}
           items={items}
           active={active}
           top={slash.top}

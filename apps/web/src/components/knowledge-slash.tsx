@@ -29,9 +29,9 @@ import { cn } from '@/lib/utils';
 
 import { insertCallout, mentionNode } from './knowledge-blocks';
 
-/** Where a menu is open: the `/` or `@` and what follows it, and where to draw it. */
+/** Where a menu is open: the `/`, `@` or `[[` and what follows it, and where to draw it. */
 export interface SlashOpen {
-  kind: 'block' | 'mention';
+  kind: 'block' | 'mention' | 'link';
   from: number;
   to: number;
   query: string;
@@ -74,6 +74,13 @@ export function findSlash(view: EditorView): SlashOpen | null {
     const coords = view.coordsAtPos($from.start());
     return { kind: 'block', from: $from.start(), to: selection.from, query: block[1], left: coords.left, top: coords.bottom };
   }
+  // `[[` and a title not yet closed, with `#` and a heading after it.
+  const link = /\[\[([^[\]\n|]{0,120})$/.exec(before);
+  if (link) {
+    const from = selection.from - link[1].length - 2;
+    const coords = view.coordsAtPos(from);
+    return { kind: 'link', from, to: selection.from, query: link[1], left: coords.left, top: coords.bottom };
+  }
   const mention = /(?:^|[\s(])@([^\s[\]()@]*(?: +[^\s[\]()@]+|@[^\s[\]()@]+)* *)$/.exec(before);
   if (!mention || mention[1].length > 80) return null;
   const from = selection.from - mention[1].length - 1;
@@ -103,6 +110,26 @@ export function mentionItems(query: string, members: Mentionable[]): Mentionable
   return members.filter((m) => m.name.toLocaleLowerCase().includes(q) || m.detail?.toLocaleLowerCase().includes(q)).slice(0, 8);
 }
 
+/** A document a `[[` may link to: its id, title and where it is (its space and folder). */
+export interface Linkable {
+  id: string;
+  title: string;
+  detail: string;
+}
+
+/** The documents a `[[` query keeps, by title, those starting with it first, at most eight. */
+export function linkItems(query: string, documents: Linkable[]): Linkable[] {
+  const q = query.trim().toLocaleLowerCase();
+  const found = documents.filter((d) => d.title.toLocaleLowerCase().includes(q));
+  return [...found.filter((d) => d.title.toLocaleLowerCase().startsWith(q)), ...found.filter((d) => !d.title.toLocaleLowerCase().startsWith(q))].slice(0, 8);
+}
+
+/** A `[[Title#…` query's two parts: the title it names and what follows the `#`, or null before a `#` is typed. */
+export function headingQuery(query: string): { title: string; heading: string } | null {
+  const hash = query.indexOf('#');
+  return hash === -1 ? null : { title: query.slice(0, hash).trim(), heading: query.slice(hash + 1) };
+}
+
 /** The plugin that reports the menu's state and gives its keys to `keys` first. */
 export function slashPlugin(report: (open: SlashOpen | null) => void, keys: { current: (event: KeyboardEvent) => boolean }) {
   return $prose(() => new Plugin({
@@ -114,7 +141,6 @@ export function slashPlugin(report: (open: SlashOpen | null) => void, keys: { cu
   }));
 }
 
-/** Runs an item where the menu was open, the `/` and its query first removed. */
 /** What a block can be turned into, from the `/` menu, the format bar or a block's handle. */
 export type Turn = 'paragraph' | 'heading1' | 'heading2' | 'heading3' | 'bulletList' | 'orderedList' | 'taskList' | 'quote' | 'codeBlock';
 
@@ -158,6 +184,7 @@ export function turnInto(ctx: Ctx, kind: Turn) {
   }
 }
 
+/** Runs an item where the menu was open, the `/` and its query first removed. */
 export function runSlash(ctx: Ctx, open: SlashOpen, id: SlashItemId, attach?: () => void, artifact?: () => void) {
   const view = ctx.get(editorViewCtx);
   const commands = ctx.get(commandsCtx);

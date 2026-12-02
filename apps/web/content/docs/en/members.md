@@ -285,7 +285,10 @@ through, code or a link (Ctrl+K), or comments on them. Beside each block, `+`
 adds a line with the `/` menu, and `⋮⋮` drags it or turns it into another kind,
 duplicates or deletes it. Markdown's shortcuts work as you type: `# ` for a
 heading, `- ` or `1. ` for a list, `[ ] ` for a task, `> ` for a quote, and
-`**bold**`. The header says whether your change is saved: it
+`**bold**`. Type `[[` to link another document from a list, then `#` to link
+one of its headings; pasting a document's or an artifact's address from the
+console links it too, and resting on a link shows that document's summary. The
+header says whether your change is saved: it
 becomes a version once you pause for a minute or leave the page, and Ctrl+S
 saves it at once; until then it is kept in your browser, so a closed tab loses
 nothing. Hovering a heading offers a link that opens the document at it, and

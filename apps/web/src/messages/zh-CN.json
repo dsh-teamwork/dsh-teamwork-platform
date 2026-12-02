@@ -1909,7 +1909,9 @@
         "statusConflict": "未保存：期间有人修改",
         "autoNote": "编辑",
         "titlePlaceholder": "无标题",
-        "discardConfirm": "放弃你的修改？"
+        "discardConfirm": "放弃你的修改？",
+        "previewLine": "版本 {n} · {at}",
+        "previewEmpty": "还没有内容。"
       },
       "proposals": {
         "title": "修改建议",
@@ -2033,6 +2035,10 @@
           "duplicate": "复制一份",
           "delete": "删除",
           "copyLink": "复制这一节的链接"
+        },
+        "link": {
+          "label": "引用文档",
+          "empty": "没有这个标题的文档。输入 ]] 也可以先写上链接。"
         }
       },
       "template": "从模板开始",
@@ -2094,11 +2100,12 @@
         "missing": "你无法打开的共享页面",
         "loading": "加载中……",
         "pickTitle": "嵌入共享页面",
-        "pickNote": "读者会看到它的卡片；只有被共享的人才能打开。",
+        "pickNote": "卡片单独占一块并显示标题，链接嵌在文字里。只有被共享的人才能打开。",
         "find": "按标题查找",
         "none": "没有你的或共享给你的共享页面。",
         "cancel": "取消",
-        "embed": "嵌入"
+        "embed": "插入为卡片",
+        "asLink": "插入为链接"
       },
       "overview": {
         "readTeam": "全队可读",
