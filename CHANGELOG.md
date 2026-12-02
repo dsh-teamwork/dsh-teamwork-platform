@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — The phone app's token acts for its person
+
+- **What:** A hand-off code sent back to the app (`dshteamwork://sign-in`), and the Bearer it is traded for, carry `client: "app"` inside the sealed token. The knowledge routes treat a Bearer as an agent's unless it is the app's, so the app comments and decides proposals as its person; the plugin's and a computer's token stay an agent's.
+- **Why:** Every Bearer counted as an agent, so the phone's comments were refused and its proposals never offered a decision.
+- **Breaking:** None for the plugin. An app token issued before this stays an agent's until the app signs in again.
+- **Upgrade:** Nothing; the app's next sign-in gets the new token.
+- **Refs:** `docs/adr/0084-the-apps-token-acts-for-its-person.md`, `server/internal/auth/auth.go`.
+
 ## 2026-12-02 — The knowledge tree shows each document's icon
 
 - **What:** `knowledge_documents` gains `icon`, the current version's front matter `icon`, written with every version. The tree, a document and a folder's rows carry it as `icon`, and the console's document list shows it in place of the plain page mark.

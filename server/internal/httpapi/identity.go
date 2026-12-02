@@ -21,7 +21,10 @@ import (
 type caller struct {
 	user   *ent.User
 	via    string
-	bearer bool // the plugin's token, rather than the browser's cookie
+	bearer bool // the plugin's or the app's token, rather than the browser's cookie
+	// app is a Bearer issued to the phone app (ADR 0084), which acts for its
+	// person; any other Bearer is the plugin's, whose caller is an agent.
+	app    bool
 	issued time.Time
 	// grant is a plugin token's sign-in (ADR 0060), which names its computer once it has connected to the relay.
 	grant string
@@ -72,7 +75,7 @@ func (s *Server) identify(r *http.Request) (*caller, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &caller{user: user, via: claims.Via, bearer: bearer, issued: time.Unix(claims.Iat, 0), grant: claims.Grant}, nil
+	return &caller{user: user, via: claims.Via, bearer: bearer, app: bearer && claims.Client == auth.ClientApp, issued: time.Unix(claims.Iat, 0), grant: claims.Grant}, nil
 }
 
 // openToken is a sealed value's claims and when it stops opening, or nil
