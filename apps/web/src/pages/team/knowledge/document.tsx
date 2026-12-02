@@ -590,31 +590,33 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
     <article className="@container flex min-w-0 flex-1 flex-col">
       {/* Laid out as a DSH session's header: where the document lives and what it is now, and what to do with it,
           pinned while the text scrolls under it. */}
-      <header className="sticky top-0 z-20 flex min-h-[76px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b-[0.5px] border-border bg-background/95 px-5 py-3 backdrop-blur md:px-7">
-        <div className="flex min-w-48 flex-1 flex-col gap-1">
-          {/* The title closes the path: a document's text usually opens with it as a heading already. */}
-          <h1 className="flex min-w-0 items-center gap-1 text-base">
-            {space && (
-              <>
-                <Link to={`${page}/spaces/${space.id}`} className="shrink-0 text-muted-foreground hover:text-foreground hover:underline">{space.name}</Link>
-                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-              </>
-            )}
-            {(folder?.path ?? []).map((name, i) => (
-              <span key={i} className="flex shrink-0 items-center gap-1 text-muted-foreground">
-                {name}
-                <ChevronRight className="size-3.5" aria-hidden />
-              </span>
-            ))}
-            <span className="min-w-0 truncate font-medium">{doc.title}</span>
-          </h1>
-          {latest && (
-            <p className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span>{t('versionLine', { n: latest.number, name: personName(latest.author), at: format.relativeTime(new Date(latest.createdAt), new Date()) })}</span>
-              <SourceBadge source={latest.source} />
-            </p>
-          )}
-        </div>
+      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-background/95 px-3 py-2.5 backdrop-blur md:px-4">
+        {/* One row, as an artifact's stage heads its page: back to the space, then where the document is and what it is now. */}
+        {space && (
+          <>
+            <Link to={`${page}/spaces/${space.id}`} className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
+              <ArrowLeft className="size-4" aria-hidden />
+              {space.name}
+            </Link>
+            <span className="h-5 w-px shrink-0 bg-border" aria-hidden />
+          </>
+        )}
+        <h1 className="flex min-w-0 items-center gap-1 px-1 text-base">
+          {(folder?.path ?? []).map((name, i) => (
+            <span key={i} className="flex shrink-0 items-center gap-1 text-muted-foreground">
+              {name}
+              <ChevronRight className="size-3.5" aria-hidden />
+            </span>
+          ))}
+          <span className="min-w-0 truncate font-semibold">{doc.title}</span>
+        </h1>
+        {latest && (
+          <span className="flex min-w-0 items-center gap-2 truncate text-sm text-muted-foreground">
+            <span className="truncate">{t('versionLine', { n: latest.number, name: personName(latest.author), at: format.relativeTime(new Date(latest.createdAt), new Date()) })}</span>
+            <SourceBadge source={latest.source} />
+          </span>
+        )}
+        <span className="ml-auto" aria-hidden />
         {editing && !doc.canEdit ? (
           <div className="flex flex-wrap items-center gap-2">
             <AttachButton busy={attaching} picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
@@ -978,7 +980,7 @@ function Outline({ headings }: { headings: { level: number; text: string; id: st
       let current = '';
       for (const h of headings) {
         const el = document.getElementById(h.id);
-        if (el && el.getBoundingClientRect().top <= 120) current = h.id;
+        if (el && el.getBoundingClientRect().top <= 96) current = h.id;
       }
       setActive(current || headings[0]?.id || '');
     };
@@ -991,7 +993,7 @@ function Outline({ headings }: { headings: { level: number; text: string; id: st
     };
   }, [headings]);
   return (
-    <nav aria-label={t('outline')} className="hidden self-start text-sm xl:sticky xl:top-[100px] xl:flex xl:flex-col xl:gap-0.5">
+    <nav aria-label={t('outline')} className="hidden self-start text-sm xl:sticky xl:top-[76px] xl:flex xl:flex-col xl:gap-0.5">
       <span className="pb-2 text-xs text-muted-foreground">{t('outline')}</span>
       {headings.map((h, i) => (
         <a

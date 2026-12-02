@@ -255,9 +255,10 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   `yaml` (`@dsh-teamwork/shared/knowledge-properties`), which keeps every other key and
   comment as written. Rendering is the console's, never the server's: a document's text is
   never HTML, so it needs no sandbox origin.
-- **A document's page** (`pages/team/knowledge/document.tsx`): a header
-  pinned as a DSH session's is, with the document's path, its version line
-  and its actions; the title, large, above the text, and the properties
+- **A document's page** (`pages/team/knowledge/document.tsx`): a pinned
+  header of one row, as an artifact's stage has (back to the space, the
+  document's folders and title, its version line, its actions); the title,
+  large, above the text, and the properties
   under it; a notice of the proposals still pending on it; and beside the
   text, on a wide screen, an outline of its headings to the third level
   marking the one being read, which comments replace while they are open. A
