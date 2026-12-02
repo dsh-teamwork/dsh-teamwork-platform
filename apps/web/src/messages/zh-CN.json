@@ -2002,6 +2002,37 @@
         "mention": {
           "label": "提到成员",
           "empty": "没有匹配的成员"
+        },
+        "format": {
+          "label": "格式",
+          "bold": "加粗",
+          "italic": "斜体",
+          "strike": "删除线",
+          "code": "代码",
+          "link": "链接",
+          "linkPlaceholder": "粘贴或输入链接，按回车",
+          "unlink": "移除链接",
+          "comment": "评论",
+          "turnInto": "转换为"
+        },
+        "turn": {
+          "paragraph": "正文",
+          "heading1": "标题 1",
+          "heading2": "标题 2",
+          "heading3": "标题 3",
+          "bulletList": "无序列表",
+          "orderedList": "有序列表",
+          "taskList": "待办列表",
+          "quote": "引用",
+          "codeBlock": "代码块"
+        },
+        "placeholder": "输入 / 插入内容，@ 提到成员，[[ 引用文档",
+        "handle": {
+          "add": "在下方添加一行",
+          "menu": "拖动可移动，点击查看更多",
+          "duplicate": "复制一份",
+          "delete": "删除",
+          "copyLink": "复制这一节的链接"
         }
       },
       "template": "从模板开始",

@@ -12,6 +12,7 @@ import { commandsCtx, editorViewCtx } from '@milkdown/kit/core';
 import {
   createCodeBlockCommand,
   insertHrCommand,
+  turnIntoTextCommand,
   wrapInBlockquoteCommand,
   wrapInBulletListCommand,
   wrapInHeadingCommand,
@@ -114,15 +115,21 @@ export function slashPlugin(report: (open: SlashOpen | null) => void, keys: { cu
 }
 
 /** Runs an item where the menu was open, the `/` and its query first removed. */
-export function runSlash(ctx: Ctx, open: SlashOpen, id: SlashItemId, attach?: () => void, artifact?: () => void) {
+/** What a block can be turned into, from the `/` menu, the format bar or a block's handle. */
+export type Turn = 'paragraph' | 'heading1' | 'heading2' | 'heading3' | 'bulletList' | 'orderedList' | 'taskList' | 'quote' | 'codeBlock';
+
+/** Turns the block holding the cursor into another kind, as Notion's "Turn into" does. */
+export function turnInto(ctx: Ctx, kind: Turn) {
   const view = ctx.get(editorViewCtx);
   const commands = ctx.get(commandsCtx);
-  view.dispatch(view.state.tr.delete(open.from, open.to));
-  switch (id) {
+  switch (kind) {
+    case 'paragraph':
+      commands.call(turnIntoTextCommand.key);
+      break;
     case 'heading1':
     case 'heading2':
     case 'heading3':
-      commands.call(wrapInHeadingCommand.key, Number(id.slice(-1)));
+      commands.call(wrapInHeadingCommand.key, Number(kind.slice(-1)));
       break;
     case 'bulletList':
       commands.call(wrapInBulletListCommand.key);
@@ -145,11 +152,29 @@ export function runSlash(ctx: Ctx, open: SlashOpen, id: SlashItemId, attach?: ()
     case 'quote':
       commands.call(wrapInBlockquoteCommand.key);
       break;
-    case 'callout':
-      insertCallout(view, ctx);
-      break;
     case 'codeBlock':
       commands.call(createCodeBlockCommand.key);
+      break;
+  }
+}
+
+export function runSlash(ctx: Ctx, open: SlashOpen, id: SlashItemId, attach?: () => void, artifact?: () => void) {
+  const view = ctx.get(editorViewCtx);
+  const commands = ctx.get(commandsCtx);
+  view.dispatch(view.state.tr.delete(open.from, open.to));
+  switch (id) {
+    case 'heading1':
+    case 'heading2':
+    case 'heading3':
+    case 'bulletList':
+    case 'orderedList':
+    case 'taskList':
+    case 'quote':
+    case 'codeBlock':
+      turnInto(ctx, id);
+      break;
+    case 'callout':
+      insertCallout(view, ctx);
       break;
     case 'diagram':
       commands.call(createCodeBlockCommand.key, DIAGRAM_LANGUAGE);

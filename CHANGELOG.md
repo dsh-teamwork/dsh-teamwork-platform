@@ -5,9 +5,17 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — Format, turn and move knowledge blocks in place
+
+- **What:** Editing a knowledge document, selected words get a bar (block type, bold, italic, strikethrough, code, link with Ctrl+K, comment), and the block under the pointer a handle: `+` adds a line with the `/` menu, `⋮⋮` drags the block or turns it into another kind, duplicates or deletes it, or copies a heading's link. An empty line says what can be typed on it. Drafts are kept per tab, so two tabs on one document never take each other's text.
+- **Why:** Formatting and arranging blocks needed Markdown by hand; and in testing, a second tab on the same document picked up the first tab's draft.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/knowledge.md`, "Editing in place".
+
 ## 2026-12-01 — Knowledge documents are edited in place
 
-- **What:** An editor opens a document already editable: the title renames where it stands, properties are a list edited in place, a task's box ticks in the text, and the header says whether the text is saved. A change is kept as a draft in the browser (`localStorage`) a moment after each keystroke and saved as a version, noted "Edited", once the text rests for a minute, the tab is hidden, the page is left or Ctrl+S asks; a draft left by a closed tab opens again. An opening `# Title` that repeats the title is shown once, as the title. Readers still press **Edit** and send a proposal.
+- **What:** An editor opens a document already editable: the title renames where it stands, properties are a list edited in place, a task's box ticks in the text, and the header says whether the text is saved. A change is kept as a draft in the browser (`localStorage`, one per tab) a moment after each keystroke and saved as a version, noted "Edited", once the text rests for a minute, the tab is hidden, the page is left or Ctrl+S asks; a draft left by a closed tab opens again. An opening `# Title` that repeats the title is shown once, as the title. Readers still press **Edit** and send a proposal.
 - **Why:** Editing was a mode behind a button, a form and a note dialog, where Notion, Feishu and Yuque let the page itself be written in.
 - **Breaking:** None. The stored text and the API are unchanged; a version now covers a round of editing rather than a press of Save.
 - **Upgrade:** Nothing.

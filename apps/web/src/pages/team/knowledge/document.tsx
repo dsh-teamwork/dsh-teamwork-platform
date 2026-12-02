@@ -44,6 +44,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { forgetDraft, keepDraft, readDraft } from '@/lib/knowledge-drafts';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
 import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
 import { readProperties, writeProperties } from '@dsh-teamwork/shared/knowledge-properties';
@@ -64,34 +65,6 @@ type Doc = Schemas['KnowledgeDocument'];
 const DRAFT_AFTER = 800;
 const SAVE_AFTER = 60_000;
 
-/**
- * An editor's unsaved text, kept in this browser until it is a version: what survives a closed tab or a lost
- * connection, read when the document opens again. It never leaves the browser.
- */
-type Draft = { base: number; text: string };
-const draftKey = (documentId: string) => `knowledge-draft:${documentId}`;
-function readDraft(documentId: string): Draft | null {
-  try {
-    const draft = JSON.parse(localStorage.getItem(draftKey(documentId)) ?? 'null') as Draft | null;
-    return draft && typeof draft.base === 'number' && typeof draft.text === 'string' ? draft : null;
-  } catch {
-    return null;
-  }
-}
-function keepDraft(documentId: string, draft: Draft) {
-  try {
-    localStorage.setItem(draftKey(documentId), JSON.stringify(draft));
-  } catch {
-    // A full or blocked storage keeps no draft; the version saved within the minute still keeps the text.
-  }
-}
-function forgetDraft(documentId: string) {
-  try {
-    localStorage.removeItem(draftKey(documentId));
-  } catch {
-    // Nothing kept, nothing to forget.
-  }
-}
 
 /** A document open in the editor. */
 interface Editing {
@@ -223,7 +196,13 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
       const { lead, rest } = splitLeadingTitle(all, d.title);
       return { frontMatter, lead, body: rest };
     };
-    const draft = d.canEdit ? readDraft(d.id) : null;
+    const found = d.canEdit ? readDraft(d.id) : null;
+    // A draft taken over from a tab left behind becomes this tab's own.
+    if (found) {
+      forgetDraft(d.id, found.key);
+      if (found.draft.text !== d.text) keepDraft(d.id, found.draft);
+    }
+    const draft = found?.draft;
     if (draft && draft.text !== d.text) {
       const mine = parts(draft.text);
       setEditing(draft.base === d.version
@@ -688,8 +667,9 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         </div>
       ) : (
         <div className={cn('grid min-w-0 gap-6', (commentsOpen || outline.length > 1) && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
-        <div className="relative min-w-0" onMouseOver={(e) => anchors.over(e.target as Element, e.currentTarget)} onMouseLeave={anchors.leave}>
-        {anchors.shown && (
+        {/* Reading, a heading offers a link to itself; editing, the block handle's menu does instead. */}
+        <div className="relative min-w-0" onMouseOver={editing ? undefined : (e) => anchors.over(e.target as Element, e.currentTarget)} onMouseLeave={anchors.leave}>
+        {!editing && anchors.shown && (
           <button
             type="button"
             aria-label={t('copySection')}
@@ -722,8 +702,13 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
             setCommentsOpen(true);
             setActiveComment(id);
           }}
-          onQuote={setQuote}
+          onQuote={editing ? undefined : setQuote}
+          onComment={editing ? (words) => {
+            setDraft(words);
+            setCommentsOpen(true);
+          } : undefined}
           onChange={editing && doc.canEdit ? changed : undefined}
+          onCopyHeading={(id) => void navigator.clipboard.writeText(`${window.location.origin}${page}/${doc.id}#${encodeURIComponent(id)}`).then(() => toast.success(t('sectionCopied')))}
           onNavigate={(href) => void navigate(href)}
           label={editing ? editing.label : doc.title}
           onReady={(normalisedBody) => {
@@ -752,7 +737,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         {!commentsOpen && outline.length > 1 && <Outline headings={outline} key={doc.version} />}
         </div>
       )}
-      {quote && (
+      {quote && !editing && (
         <QuoteButton
           quote={quote}
           onComment={() => {

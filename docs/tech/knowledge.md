@@ -265,11 +265,22 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 - **Editing in place**: an editor opens the current version already
   editable, as in Notion or Feishu: the title renames where it stands, the
   properties are a list edited in place, and a task's box ticks in the text.
-  The header says whether the text is saved. A moment after each change the
-  text is kept as a draft in the browser (`localStorage`, never sent), and it
+  The header says whether the text is saved. Selected words get a bar
+  (`components/knowledge-format-bar.tsx`): what the block is and what to turn
+  it into, bold, italic, strikethrough, code, a link (Ctrl+K) and a comment.
+  The block under the pointer gets a handle
+  (`components/knowledge-block-handle.tsx`, over Milkdown's block plugin): `+`
+  opens a line below with the `/` menu, and `⋮⋮` drags the block or opens
+  turn into, duplicate, delete and, for a heading, a link to it. Markdown's
+  own shortcuts (`# `, `- `, `1. `, `[ ] `, `> `, three backticks, `---`,
+  `**…**`) and the presets' keys apply, and an empty line says what can be
+  typed on it. Every format is Markdown, so it survives the save and reaches
+  agents. A moment after each change the text is kept as a draft in the
+  browser (`lib/knowledge-drafts.ts`, `localStorage`, never sent), one per
+  tab so two tabs never take each other's text, and it
   becomes a version, noted "Edited", once it rests for a minute, the tab is
-  hidden, the page is left or Ctrl+S asks; a draft left by a closed tab opens
-  again in its place, and one written on an older version opens as a
+  hidden, the page is left or Ctrl+S asks; a draft a closed tab left (one no
+  tab has touched for two minutes) opens again in its place, and one written on an older version opens as a
   conflict. A version saved meanwhile is never overwritten: the person sees
   the difference and saves on top of it. A reader still asks with **Edit**
   (or E), and sends their change as a proposal with a note.

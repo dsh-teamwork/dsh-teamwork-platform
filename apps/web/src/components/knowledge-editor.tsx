@@ -28,9 +28,12 @@ import { gfm } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { InputRule } from '@milkdown/kit/prose/inputrules';
 import { DOMSerializer, type DOMOutputSpec, type Node as ProseNode } from '@milkdown/kit/prose/model';
+import { block, BlockProvider } from '@milkdown/kit/plugin/block';
 import { Plugin, TextSelection } from '@milkdown/kit/prose/state';
+import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { $inputRule, $node, $prose, $remark, $view, getMarkdown } from '@milkdown/kit/utils';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'use-intl';
 
 import { ARTIFACT_EMBED, headingSlug, isAttachmentName, isImageName, knownCalloutKind, parseWikiTarget, WIKILINK } from '@dsh-teamwork/shared/knowledge-format';
@@ -52,6 +55,8 @@ import {
   type MemberResolver,
 } from './knowledge-blocks';
 import { commentsPlugin, refreshComments, selectedQuote, type CommentMark, type Quote } from './knowledge-comments';
+import { BlockHandle } from './knowledge-block-handle';
+import { FormatBar, findFormat, formatPlugin, type FormatOpen } from './knowledge-format-bar';
 import { insertMention, mentionItems, runSlash, slashItems, SlashMenu, slashPlugin, type Mentionable, type SlashItemId, type SlashOpen } from './knowledge-slash';
 
 /** Where a `[[link]]` goes: a console path, or null for a title no document has (a broken link). */
@@ -245,11 +250,15 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   onCommentClick?: (id: string) => void;
   /** Words selected while reading, to comment on, or null once none are. */
   onQuote?: (quote: Quote | null) => void;
+  /** Editing, the block handle's copy of a link to a heading, by its id. */
+  onCopyHeading?: (id: string) => void;
+  /** Editing, comment on the selected words from the format bar; unset, the bar offers no comment. */
+  onComment?: (quote: Quote) => void;
   /** Editing, the text changed (each keystroke, paste or command). */
   onChange?: () => void;
   className?: string;
   label?: string;
-}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, onChange, className, label }, ref) {
+}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, onComment, onCopyHeading, onChange, className, label }, ref) {
   const t = useTranslations('team.knowledge.editor');
   const root = useRef<HTMLDivElement>(null);
   // Read through a ref, so the editor is not rebuilt for a new callback.
@@ -282,6 +291,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     diagramError: t('diagramError'),
   });
   const words = useRef<BlockWords>(blockWords());
+  const hint = useRef(t('placeholder'));
   useEffect(() => {
     resolvers.current = { resolve, attachment, artifact };
     memberOf.current = member;
@@ -293,6 +303,32 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     files.current = onFiles;
     attachFiles.current = onAttach;
     words.current = blockWords();
+    hint.current = t('placeholder');
+  });
+
+  // The format bar over selected words, shown while the text or the bar's own link field has the focus.
+  const [format, setFormat] = useState<FormatOpen | null>(null);
+  const [linking, setLinking] = useState(false);
+  const [focused, setFocused] = useState(false);
+  // The block handle: the element Milkdown's block plugin places beside the block under the pointer, and its placer.
+  const [handleHost, setHandleHost] = useState<HTMLElement | null>(null);
+  const placer = useRef<BlockProvider | null>(null);
+  // Scrolling moves the selected words under a bar placed against the window: it follows them.
+  const showingFormat = !!format;
+  useEffect(() => {
+    if (!showingFormat) return;
+    const follow = () => editor.current?.action((ctx) => {
+      const open = findFormat(ctx.get(editorViewCtx));
+      setFormat((was) => (JSON.stringify(was) === JSON.stringify(open) ? was : open));
+    });
+    window.addEventListener('scroll', follow, true);
+    return () => window.removeEventListener('scroll', follow, true);
+  }, [showingFormat]);
+  const commented = useRef(onComment);
+  const copiedHeading = useRef(onCopyHeading);
+  useEffect(() => {
+    commented.current = onComment;
+    copiedHeading.current = onCopyHeading;
   });
 
   // The menus: where one is open, which item is chosen, and which `/` or `@` was dismissed with Escape.
@@ -423,11 +459,48 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
       shownSlash.current = open;
       setSlash(open);
     };
+    const reportFormat = (open: FormatOpen | null) => {
+      if (!live) return;
+      setFormat((was) => (JSON.stringify(was) === JSON.stringify(open) ? was : open));
+      if (!open) setLinking(false);
+    };
+    const handle = readOnly ? null : document.createElement('div');
+    if (handle) handle.className = 'knowledge-block-handle';
+    setHandleHost(handle);
+    // An empty line says what can be typed on it while the cursor is there.
+    const emptyLine = $prose(() => new Plugin({
+      props: {
+        decorations: (state) => {
+          const { $from, empty } = state.selection;
+          const line = $from.parent;
+          if (readOnly || !empty || line.type.name !== 'paragraph' || line.content.size > 0) return null;
+          return DecorationSet.create(state.doc, [Decoration.node($from.before(), $from.after(), { class: 'knowledge-empty-line', 'data-hint': hint.current })]);
+        },
+      },
+    }));
     const made = Editor.make()
       .config((ctx) => {
         ctx.set(rootCtx, host);
         ctx.set(defaultValueCtx, body);
         ctx.set(headingIdGenerator.key, (node) => headingSlug(node.textContent));
+        if (handle) {
+          ctx.set(block.key, {
+            view: () => {
+              const provider = new BlockProvider({ ctx, content: handle, getOffset: () => 6 });
+              placer.current = provider;
+              // It attaches its element on its first update; the pointer may reach a block before any edit does.
+              provider.update();
+              return {
+                update: provider.update,
+                destroy: () => {
+                  provider.destroy();
+                  // An editor torn down after the next one was made leaves the next one's placer alone.
+                  if (placer.current === provider) placer.current = null;
+                },
+              };
+            },
+          });
+        }
         ctx.update(editorViewOptionsCtx, (options) => ({
           ...options,
           editable: () => !readOnly,
@@ -474,6 +547,9 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
       .use(calloutInputRule)
       .use(codeBlockView(words))
       .use(slashPlugin(reportSlash, slashKeys))
+      .use(formatPlugin(reportFormat, () => setLinking(true)))
+      .use(handle ? block : [])
+      .use(emptyLine)
       .use(remarkWikiLink)
       .use(wikiLink)
       .use(wikiLinkView(wikiLink, resolvers, views.current))
@@ -536,7 +612,30 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
 
   return (
     <>
-      <div ref={root} onClick={click} className={cn('knowledge-editor', !readOnly && 'knowledge-editing knowledge-tasks-tick', className)} />
+      <div
+        ref={root}
+        onClick={click}
+        onFocus={() => setFocused(true)}
+        // Focus moving into the format bar or its menu still counts: the bar stays while it is used.
+        onBlur={(e) => setFocused(!!(e.relatedTarget as Element | null)?.closest('[data-format-bar]'))}
+        className={cn('knowledge-editor', !readOnly && 'knowledge-editing knowledge-tasks-tick', className)}
+      />
+      {handleHost && createPortal(
+        <BlockHandle provider={placer} run={(edit) => editor.current?.action(edit)} onCopyLink={(id) => copiedHeading.current?.(id)} />,
+        handleHost,
+      )}
+      {format && !slash && (focused || linking) && (
+        <FormatBar
+          open={format}
+          run={(edit) => editor.current?.action(edit)}
+          linking={linking}
+          onLinking={setLinking}
+          onComment={onComment && (() => {
+            const quote = root.current ? selectedQuote(root.current) : null;
+            if (quote) commented.current?.(quote);
+          })}
+        />
+      )}
       {slash && (
         <SlashMenu
           label={slash.kind === 'mention' ? t('mention.label') : t('slash.label')}

@@ -279,7 +279,13 @@ Each space says who reads it: the whole team, or chosen members. Its
 **editors** (the team's admin, whoever created the space, and the members it
 names) open a document ready to write in, as in Notion: click into the text,
 rename it in its title, set its owner, status, tags and summary under the
-title, and tick a task's box. The header says whether your change is saved: it
+title, and tick a task's box. Select words for a bar that turns their block
+into a heading, list, quote or code and makes them bold, italic, struck
+through, code or a link (Ctrl+K), or comments on them. Beside each block, `+`
+adds a line with the `/` menu, and `⋮⋮` drags it or turns it into another kind,
+duplicates or deletes it. Markdown's shortcuts work as you type: `# ` for a
+heading, `- ` or `1. ` for a list, `[ ] ` for a task, `> ` for a quote, and
+`**bold**`. The header says whether your change is saved: it
 becomes a version once you pause for a minute or leave the page, and Ctrl+S
 saves it at once; until then it is kept in your browser, so a closed tab loses
 nothing. Hovering a heading offers a link that opens the document at it, and

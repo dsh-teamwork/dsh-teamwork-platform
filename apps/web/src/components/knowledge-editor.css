@@ -423,3 +423,23 @@
 .knowledge-document .knowledge-comment-mark.is-active {
   background: color-mix(in oklch, var(--signal) 22%, transparent);
 }
+
+/* The block handle beside the block under the pointer while editing (knowledge-block-handle.tsx); Milkdown's block
+   plugin places it and says when it shows. */
+.knowledge-editor { position: relative; }
+.knowledge-block-handle {
+  position: absolute;
+  z-index: 10;
+  transition: opacity 120ms ease;
+}
+.knowledge-block-handle[data-show='false'] { opacity: 0; pointer-events: none; }
+
+/* What can be typed on an empty line, while the cursor is on it. */
+.knowledge-document .knowledge-empty-line::before {
+  content: attr(data-hint);
+  float: left;
+  height: 0;
+  color: var(--muted-foreground);
+  opacity: 0.7;
+  pointer-events: none;
+}
