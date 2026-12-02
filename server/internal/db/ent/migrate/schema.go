@@ -776,6 +776,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "via", Type: field.TypeString, Size: 32},
+		{Name: "client", Type: field.TypeString, Size: 16, Default: ""},
 		{Name: "used_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
 	}
@@ -787,7 +788,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "plugin_grants_users_plugin_grants",
-				Columns:    []*schema.Column{PluginGrantsColumns[4]},
+				Columns:    []*schema.Column{PluginGrantsColumns[5]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -796,7 +797,7 @@ var (
 			{
 				Name:    "plugingrant_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{PluginGrantsColumns[4]},
+				Columns: []*schema.Column{PluginGrantsColumns[5]},
 			},
 		},
 	}

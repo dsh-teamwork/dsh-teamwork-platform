@@ -2531,6 +2531,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's devices: every sign-in of the DSH plugin or the phone app that still opens, most recently used first (ADR 0060)
+         * @description A browser session or the phone app's token; a plugin's token, an agent's (ADR 0084), is 403 agent_not_allowed.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The sign-ins */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Grant"][];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Revoke every sign-in of the account; each plugin and phone app signs in again */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/grants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke one sign-in; its token opens nothing from the next request on */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/avatars/{id}": {
         parameters: {
             query?: never;
@@ -5837,6 +5939,27 @@ export interface components {
             expiresAt: string;
             /** Format: date-time */
             usedAt: string | null;
+        };
+        Grant: {
+            id: string;
+            /**
+             * @description What signed in; a sign-in from before this was recorded reads as the plugin
+             * @enum {string}
+             */
+            client: "plugin" | "app";
+            /** @description The door it signed in through: password, email, google or feishu */
+            via: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            usedAt: string;
+            /**
+             * Format: date-time
+             * @description When it stops opening unless used again: 30 days after its last use, never past a year after it was issued
+             */
+            lapsesAt: string;
+            /** @description The phone app's own sign-in, when the app is asking */
+            current: boolean;
         };
         Profile: {
             id: string;

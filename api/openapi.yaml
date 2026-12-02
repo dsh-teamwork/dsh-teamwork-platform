@@ -1070,6 +1070,34 @@ paths:
               schema: { $ref: '#/components/schemas/Profile' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /grants:
+    get:
+      summary: "The account's devices: every sign-in of the DSH plugin or the phone app that still opens, most recently used first (ADR 0060)"
+      description: "A browser session or the phone app's token; a plugin's token, an agent's (ADR 0084), is 403 agent_not_allowed."
+      responses:
+        '200':
+          description: The sign-ins
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Grant' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Revoke every sign-in of the account; each plugin and phone app signs in again
+      responses:
+        '204': { description: Revoked }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /grants/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: Revoke one sign-in; its token opens nothing from the next request on
+      responses:
+        '204': { description: Revoked }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /avatars/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -2949,6 +2977,18 @@ components:
         id: { type: string }
         expiresAt: { type: string, format: date-time }
         usedAt: { type: string, format: date-time, nullable: true }
+    Grant:
+      type: object
+      required: [id, client, via, createdAt, usedAt, lapsesAt, current]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        client: { type: string, enum: [plugin, app], description: "What signed in; a sign-in from before this was recorded reads as the plugin" }
+        via: { type: string, description: "The door it signed in through: password, email, google or feishu" }
+        createdAt: { type: string, format: date-time }
+        usedAt: { type: string, format: date-time }
+        lapsesAt: { type: string, format: date-time, description: "When it stops opening unless used again: 30 days after its last use, never past a year after it was issued" }
+        current: { type: boolean, description: "The phone app's own sign-in, when the app is asking" }
     Profile:
       type: object
       required: [id, email, name, handle, image, locale]

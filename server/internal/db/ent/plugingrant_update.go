@@ -58,6 +58,20 @@ func (_u *PluginGrantUpdate) SetNillableVia(v *string) *PluginGrantUpdate {
 	return _u
 }
 
+// SetClient sets the "client" field.
+func (_u *PluginGrantUpdate) SetClient(v string) *PluginGrantUpdate {
+	_u.mutation.SetClient(v)
+	return _u
+}
+
+// SetNillableClient sets the "client" field if the given value is not nil.
+func (_u *PluginGrantUpdate) SetNillableClient(v *string) *PluginGrantUpdate {
+	if v != nil {
+		_u.SetClient(*v)
+	}
+	return _u
+}
+
 // SetUsedAt sets the "used_at" field.
 func (_u *PluginGrantUpdate) SetUsedAt(v time.Time) *PluginGrantUpdate {
 	_u.mutation.SetUsedAt(v)
@@ -127,6 +141,11 @@ func (_u *PluginGrantUpdate) check() error {
 			return &ValidationError{Name: "via", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.via": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.GetClient(); ok {
+		if err := plugingrant.ClientValidator(v); err != nil {
+			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.client": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "PluginGrant.user"`)
 	}
@@ -153,6 +172,9 @@ func (_u *PluginGrantUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.Via(); ok {
 		_spec.SetField(plugingrant.FieldVia, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GetClient(); ok {
+		_spec.SetField(plugingrant.FieldClient, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.UsedAt(); ok {
 		_spec.SetField(plugingrant.FieldUsedAt, field.TypeTime, value)
@@ -232,6 +254,20 @@ func (_u *PluginGrantUpdateOne) SetVia(v string) *PluginGrantUpdateOne {
 func (_u *PluginGrantUpdateOne) SetNillableVia(v *string) *PluginGrantUpdateOne {
 	if v != nil {
 		_u.SetVia(*v)
+	}
+	return _u
+}
+
+// SetClient sets the "client" field.
+func (_u *PluginGrantUpdateOne) SetClient(v string) *PluginGrantUpdateOne {
+	_u.mutation.SetClient(v)
+	return _u
+}
+
+// SetNillableClient sets the "client" field if the given value is not nil.
+func (_u *PluginGrantUpdateOne) SetNillableClient(v *string) *PluginGrantUpdateOne {
+	if v != nil {
+		_u.SetClient(*v)
 	}
 	return _u
 }
@@ -318,6 +354,11 @@ func (_u *PluginGrantUpdateOne) check() error {
 			return &ValidationError{Name: "via", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.via": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.GetClient(); ok {
+		if err := plugingrant.ClientValidator(v); err != nil {
+			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.client": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "PluginGrant.user"`)
 	}
@@ -361,6 +402,9 @@ func (_u *PluginGrantUpdateOne) sqlSave(ctx context.Context) (_node *PluginGrant
 	}
 	if value, ok := _u.mutation.Via(); ok {
 		_spec.SetField(plugingrant.FieldVia, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.GetClient(); ok {
+		_spec.SetField(plugingrant.FieldClient, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.UsedAt(); ok {
 		_spec.SetField(plugingrant.FieldUsedAt, field.TypeTime, value)

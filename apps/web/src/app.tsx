@@ -43,7 +43,13 @@ import zhCN from '@/messages/zh-CN.json';
 
 // Team administration loads only when opened, keeping sign-in and plugin
 // confirmation independent of the model, usage and budget forms.
-const AccountPage = lazy(() => import('@/pages/account').then((m) => ({ default: m.AccountPage })));
+const AccountLayout = lazy(() => import('@/pages/account/layout').then((m) => ({ default: m.AccountLayout })));
+const ProfilePage = lazy(() => import('@/pages/account/profile').then((m) => ({ default: m.ProfilePage })));
+const PreferencesPage = lazy(() => import('@/pages/account/preferences').then((m) => ({ default: m.PreferencesPage })));
+const SecurityPage = lazy(() => import('@/pages/account/security').then((m) => ({ default: m.SecurityPage })));
+const DevicesPage = lazy(() => import('@/pages/account/devices').then((m) => ({ default: m.DevicesPage })));
+const AccountTeamsPage = lazy(() => import('@/pages/account/teams').then((m) => ({ default: m.TeamsPage })));
+const DeleteAccountPage = lazy(() => import('@/pages/account/delete').then((m) => ({ default: m.DeletePage })));
 const PasswordPage = lazy(() => import('@/pages/password').then((m) => ({ default: m.PasswordPage })));
 const PluginPage = lazy(() => import('@/pages/plugin').then((m) => ({ default: m.PluginPage })));
 const SetupPage = lazy(() => import('@/pages/setup').then((m) => ({ default: m.SetupPage })));
@@ -193,7 +199,18 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
             {
               element: <RequireUser />,
               children: [
-                { path: '/account', element: <AccountPage /> },
+                {
+                  path: '/account',
+                  element: <AccountLayout />,
+                  children: [
+                    { index: true, element: <ProfilePage /> },
+                    { path: 'preferences', element: <PreferencesPage /> },
+                    { path: 'security', element: <SecurityPage /> },
+                    { path: 'devices', element: <DevicesPage /> },
+                    { path: 'teams', element: <AccountTeamsPage /> },
+                    { path: 'delete', element: <DeleteAccountPage /> },
+                  ],
+                },
                 { path: '/teams', element: <TeamsPage /> },
                 { path: '/teams/:teamId', element: <TeamLayout />, children: team },
               ],

@@ -224,3 +224,25 @@ func TestHandoffCarriesItsClientIntoTheBearer(t *testing.T) {
 		}
 	})
 }
+
+// The devices page lists a sign-in while it still opens, with when it lapses,
+// and drops it once it has gone unused for GrantIdle.
+func TestGrantsListOnlySignInsThatOpen(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		ctx := context.Background()
+		c := newClock()
+		s := newService(d, c)
+		userID, code := handoff(t, s, d)
+		if _, _, err := s.RedeemHandoff(ctx, code, verifier); err != nil {
+			t.Fatal(err)
+		}
+		grants, err := s.Grants(ctx, userID)
+		if err != nil || len(grants) != 1 || grants[0].Client != "" || grants[0].Via != "google" || !grants[0].LapsesAt.Equal(c.Now().Add(auth.GrantIdle)) {
+			t.Fatalf("grants %+v, %v", grants, err)
+		}
+		c.Advance(auth.GrantIdle)
+		if grants, err := s.Grants(ctx, userID); err != nil || len(grants) != 0 {
+			t.Fatalf("a lapsed sign-in is listed: %+v, %v", grants, err)
+		}
+	})
+}

@@ -344,7 +344,6 @@
     "avatarSaved": "Picture saved.",
     "avatarRemoved": "Picture removed.",
     "avatarUnreadable": "This file cannot be opened as a picture here. Choose a PNG, JPEG or WebP.",
-    "preferences": "Preferences",
     "language": "Language",
     "theme": "Theme",
     "themes": {
@@ -355,11 +354,10 @@
     "passwordHint": "Used to sign in on this server.",
     "passwordSubmit": "Change password",
     "passwordChanged": "Password changed.",
-    "teams": "Your teams",
     "allTeams": "All teams",
     "noTeams": "You are not in a team yet.",
     "session": "Session",
-    "sessionHint": "Sign out of this browser. Your DSH stays signed in until its token expires.",
+    "sessionHint": "Sign out of this browser only. DSH plugins and the phone app stay signed in; end them under <devices>Devices</devices>.",
     "delete": "Delete account",
     "deleteHint": "Your profile, your sign-in and your place in every team. What you did in a team you leave (usage, published versions) stays with that team.",
     "deleteBlocked": "You administer these teams with other people in them. Make someone else the admin of each before you delete your account:",
@@ -370,7 +368,38 @@
     "deleteSubmit": "Delete my account",
     "deleted": "Your account is deleted.",
     "openMembers": "Members",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "pages": {
+      "profile": "Profile",
+      "preferences": "Preferences",
+      "security": "Sign-in & security",
+      "devices": "Devices",
+      "teams": "Teams",
+      "delete": "Delete account"
+    },
+    "profileHint": "How your teams see you: in member lists, mentions and sessions.",
+    "preferencesHint": "These apply as soon as you choose them.",
+    "languageHint": "For the console, sign-in emails and the plugin. It follows your account to every browser.",
+    "themeHint": "Kept in this browser.",
+    "securityHint": "Every way into this account.",
+    "email": "Sign-in email",
+    "emailHint": "Your account is known by how you sign in, not by this address, which cannot be changed here.",
+    "noEmail": "This account signs in without an email.",
+    "devicesHint": "Every DSH plugin and phone app signed in to your account. Each stops working after 30 days unused, and after a year at most.",
+    "noDevices": "No DSH plugin or phone app is signed in to your account.",
+    "clients": {
+      "plugin": "DSH plugin",
+      "app": "Phone app"
+    },
+    "thisDevice": "This device",
+    "deviceDates": "Signed in {signedIn} · used {used} · lapses {lapses} unless used",
+    "revoke": "Sign out",
+    "revokeConfirm": "Sign this {client} out? It will have to sign in again.",
+    "revoked": "Signed out.",
+    "revokeAll": "Sign out everywhere",
+    "revokeAllConfirm": "Sign out {count, plural, one {the one device} other {all # devices}}? Each will have to sign in again.",
+    "revokedAll": "Every device is signed out.",
+    "teamsHint": "The teams you are in and your role in each. A team admin invites you to join one."
   },
   "team": {
     "list": {
@@ -2488,7 +2517,9 @@
     "handle_taken": "Someone else already has that handle.",
     "handle_invalid": "A handle is 2 to 32 lowercase letters, digits, - or _, starting and ending with a letter or digit, and not a reserved word.",
     "avatar_invalid": "That file is not a PNG, JPEG or WebP picture.",
-    "too_many_attempts": "Too many attempts. Wait a while and try again."
+    "too_many_attempts": "Too many attempts. Wait a while and try again.",
+    "agent_not_allowed": "An agent cannot do that; sign in to the console yourself.",
+    "grant_not_found": "That device is already signed out. Reload the page."
   },
   "docs": {
     "title": "Docs",
