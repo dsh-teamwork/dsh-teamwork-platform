@@ -145,7 +145,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   membership on every request. Nothing in it is shared with `artifacts` by
   import. A caller is `Agent` when it holds a plugin or computer token: such
   a caller reads and proposes, and every other change answers
-  `knowledge_agent_proposes`.
+  `knowledge_agent_proposes`. The phone app's token is not an agent's: it
+  acts for its person, as the browser does (ADR 0084).
 - **The schema** (`internal/db/schema/knowledge.go`), ids nanoids set by the
   application, each table `Base`. A version's text is a column: at most
   1 MiB, and the copy and the console read it whole.

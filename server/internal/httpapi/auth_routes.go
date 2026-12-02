@@ -232,7 +232,12 @@ func (s *Server) pluginCode(w http.ResponseWriter, r *http.Request) error {
 	if c == nil || c.bearer {
 		return errUnauthorized
 	}
-	code, err := s.Auth.MintHandoff(r.Context(), c.user, c.via, in.Challenge)
+	// A code sent back to the app is the app's, which acts for its person; any other is the plugin's (ADR 0084).
+	client := ""
+	if back != nil && back.To == "app" {
+		client = auth.ClientApp
+	}
+	code, err := s.Auth.MintHandoff(r.Context(), c.user, c.via, in.Challenge, client)
 	if err != nil {
 		return err
 	}

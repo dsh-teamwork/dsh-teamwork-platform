@@ -12,6 +12,13 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None. `handle` is a new field in `Profile`, `Session.user` and a team's members.
 - **Upgrade:** Migration `user_handles` (all three dialects). Accounts from before it get their handle at the server's next start, before it serves.
 - **Refs:** `docs/adr/0083-an-account-has-a-handle.md`, `server/internal/db/handles.go`
+## 2026-12-02 — The phone app's token acts for its person
+
+- **What:** A hand-off code sent back to the app (`dshteamwork://sign-in`), and the Bearer it is traded for, carry `client: "app"` inside the sealed token. The knowledge routes treat a Bearer as an agent's unless it is the app's, so the app comments and decides proposals as its person; the plugin's and a computer's token stay an agent's.
+- **Why:** Every Bearer counted as an agent, so the phone's comments were refused and its proposals never offered a decision.
+- **Breaking:** None for the plugin. An app token issued before this stays an agent's until the app signs in again.
+- **Upgrade:** Nothing; the app's next sign-in gets the new token.
+- **Refs:** `docs/adr/0084-the-apps-token-acts-for-its-person.md`, `server/internal/auth/auth.go`.
 
 ## 2026-12-02 — The knowledge tree shows each document's icon
 

@@ -27,6 +27,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
 const secret = "test-auth-secret-at-least-32-characters"
@@ -221,6 +222,15 @@ func (e *env) admin(email string) *browser {
 func (e *env) pluginFor(b *browser) *plugin {
 	verifier := strings.Repeat("v", 43)
 	code := must(e.t, b.post("/api/auth/plugin/code", map[string]string{"challenge": auth.ChallengeOf(verifier)}), 200)["code"].(string)
+	tok := must(e.t, do(e.t, http.DefaultClient, "POST", e.url+"/api/auth/plugin/token", map[string]string{"code": code, "verifier": verifier}, nil), 200)
+	return &plugin{e: e, token: tok["token"].(string)}
+}
+
+// appFor signs b in on the phone app: the same hand-off, sent back to the
+// app's own address, so its token acts for b rather than for an agent (ADR 0084).
+func (e *env) appFor(b *browser) *plugin {
+	verifier := strings.Repeat("a", 43)
+	code := must(e.t, b.post("/api/auth/plugin/code", map[string]string{"challenge": auth.ChallengeOf(verifier), "redirectUri": wire.AppReturn}), 200)["code"].(string)
 	tok := must(e.t, do(e.t, http.DefaultClient, "POST", e.url+"/api/auth/plugin/token", map[string]string{"code": code, "verifier": verifier}, nil), 200)
 	return &plugin{e: e, token: tok["token"].(string)}
 }

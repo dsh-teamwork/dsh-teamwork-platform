@@ -21,7 +21,7 @@ func handoff(t *testing.T, s *auth.Service, d *testdb.DB) (userID, code string) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, err = s.MintHandoff(ctx, u, "google", auth.ChallengeOf(verifier))
+	code, err = s.MintHandoff(ctx, u, "google", auth.ChallengeOf(verifier), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestBearerLapsesOnlyWhenUnused(t *testing.T) {
 		}
 
 		// However often it is used, no token outlives GrantMaxTTL.
-		token, _, err = s.IssueBearer(ctx, userID, "google")
+		token, _, err = s.IssueBearer(ctx, userID, "google", "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -97,11 +97,11 @@ func TestRevokedBearerDoesNotOpen(t *testing.T) {
 		ctx := context.Background()
 		s := newService(d, newClock())
 		userID, _ := handoff(t, s, d)
-		one, _, err := s.IssueBearer(ctx, userID, "google")
+		one, _, err := s.IssueBearer(ctx, userID, "google", "")
 		if err != nil {
 			t.Fatal(err)
 		}
-		other, _, err := s.IssueBearer(ctx, userID, "google")
+		other, _, err := s.IssueBearer(ctx, userID, "google", "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -195,6 +195,32 @@ func TestExpiredHandoffDoesNotRedeem(t *testing.T) {
 		c.Advance(auth.HandoffTTL)
 		if _, _, err := s.RedeemHandoff(context.Background(), code, verifier); !errors.Is(err, auth.ErrInvalidCode) {
 			t.Fatalf("an expired code redeemed: %v", err)
+		}
+	})
+}
+
+// A code minted for the app is traded for a Bearer that says so; the plugin's
+// says nothing, as every token did before (ADR 0084).
+func TestHandoffCarriesItsClientIntoTheBearer(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		ctx := context.Background()
+		s := newService(d, newClock())
+		u, err := ensureUser(ctx, d.Client, "a@example.test")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, client := range []string{auth.ClientApp, ""} {
+			code, err := s.MintHandoff(ctx, u, "google", auth.ChallengeOf(verifier), client)
+			if err != nil {
+				t.Fatal(err)
+			}
+			token, _, err := s.RedeemHandoff(ctx, code, verifier)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c, _, err := s.OpenBearer(ctx, token); err != nil || c.Client != client {
+				t.Fatalf("a %q code's bearer: %+v, %v", client, c, err)
+			}
 		}
 	})
 }
