@@ -446,10 +446,10 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
         {admin && (
           <div
             className={cn(
-              'relative z-10 mt-auto flex max-h-[50dvh] shrink-0 flex-col pb-1.5 text-foreground',
+              'relative z-10 mt-auto flex max-h-[50dvh] shrink-0 flex-col text-foreground',
               open
                 ? 'rounded-t-xl bg-brand shadow-[0_-6px_16px_-6px_rgb(0_0_0/0.25)] dark:shadow-[0_-8px_20px_-4px_rgb(0_0_0/0.6)] [--accent:color-mix(in_oklab,var(--brand-foreground)_12%,transparent)] [--foreground:var(--brand-foreground)] [--muted-foreground:color-mix(in_oklab,var(--brand-foreground)_65%,transparent)] [--ring:var(--brand-foreground)] [--secondary:color-mix(in_oklab,var(--brand-foreground)_16%,transparent)]'
-                : 'border-t pt-1.5',
+                : 'border-t',
             )}
           >
             <div
@@ -464,30 +464,34 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
                 <div className="flex flex-col gap-4 px-3 pt-3 pb-3">{GROUPS.slice(1).map(group)}</div>
               </div>
             </div>
-            <div className="px-3 pt-1.5">
-              <button
-                type="button"
-                onClick={() => setOpen(!open)}
-                aria-expanded={open}
-                aria-controls={managementId}
-                aria-keyshortcuts={open ? 'Alt+M Escape' : 'Alt+M'}
-                title={`${t('nav.groups.manage')} (${shortcut})`}
-                // Folded, a row like the workspace's; open, the navy sheet's title. Its keys are always shown, in the muted
-                // foreground, which the navy sheet redraws.
+            {/* The whole bar is the button, its padding included, so a click anywhere on it folds or opens the sheet;
+                the row inside draws the hover and the focus ring. */}
+            <button
+              type="button"
+              onClick={() => setOpen(!open)}
+              aria-expanded={open}
+              aria-controls={managementId}
+              aria-keyshortcuts={open ? 'Alt+M Escape' : 'Alt+M'}
+              title={`${t('nav.groups.manage')} (${shortcut})`}
+              className={cn('group/manage block w-full px-3 pb-1.5 text-left focus-visible:outline-none', open ? 'pt-1.5' : 'pt-3')}
+            >
+              {/* Folded, a row like the workspace's; open, the navy sheet's title. Its keys are always shown, in the muted
+                  foreground, which the navy sheet redraws. */}
+              <span
                 className={cn(
-                  'group/manage flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                  open ? 'font-medium' : 'hover:bg-accent',
+                  'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm group-focus-visible/manage:ring-2 group-focus-visible/manage:ring-ring',
+                  open ? 'font-medium' : 'group-hover/manage:bg-accent',
                 )}
               >
                 <ShieldCheck className="size-4" aria-hidden />
-                <span className="flex-1 text-left">{t('nav.groups.manage')}</span>
+                <span className="flex-1">{t('nav.groups.manage')}</span>
                 <kbd className="rounded border border-foreground/25 px-1 font-sans text-[11px] leading-4 text-muted-foreground" aria-hidden>
                   {shortcut}
                 </kbd>
                 {!open && waiting.overview && <span className="size-1.5 rounded-full bg-signal" role="img" aria-label={t('nav.waiting')} />}
                 <ChevronUp className={cn('size-4 text-muted-foreground transition-transform group-hover/manage:text-foreground duration-300 motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
-              </button>
-            </div>
+              </span>
+            </button>
           </div>
         )}
     </nav>
