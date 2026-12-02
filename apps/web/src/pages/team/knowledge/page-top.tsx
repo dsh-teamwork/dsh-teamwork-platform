@@ -2,9 +2,9 @@
  * The top of a knowledge document's page, as Notion's: a cover and an icon, both properties of the document (`cover`,
  * `icon` in its front matter, `@dsh-teamwork/shared/knowledge-properties`). The cover is a band under the page's
  * header, across the page's whole width, behind the icon and the title, which stand on it; the properties follow
- * under it. It takes no room of its own, so the title and the text stand where they stand without one. A cover is an
- * image attached to the document or one of COVERS. An editor adds, changes or removes either from here; a reader sees
- * them.
+ * under it. It takes no room of its own, so the title and the text stand where they stand without one. A cover is one
+ * of Teamwork's (`@dsh-teamwork/shared/page-art`) or an image attached to the document; an icon is one of Teamwork's
+ * or an emoji. An editor adds, changes or removes either from here; a reader sees them.
  */
 
 import { ImageIcon, ImageUp, SmilePlus, Trash2 } from 'lucide-react';
@@ -12,32 +12,42 @@ import { Popover } from 'radix-ui';
 import { useRef, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
-import { COVER_COLOR, COVERS } from '@dsh-teamwork/shared/knowledge-properties';
+import { PAGE_ART, PAGE_COVERS, PAGE_ICONS, pageCover, pageIcon } from '@dsh-teamwork/shared/page-art';
+import { AvatarArt } from '@/components/preset-avatar';
 import { cn } from '@/lib/utils';
-
-/** Each built-in cover's colours, light and dark alike. */
-const COVER_STYLE: Record<(typeof COVERS)[number], string> = {
-  indigo: 'linear-gradient(120deg, #1e2f6d, #4f5fb5)',
-  sky: 'linear-gradient(120deg, #0f5c8f, #6fb6e3)',
-  teal: 'linear-gradient(120deg, #0f5f5a, #5fb3a6)',
-  amber: 'linear-gradient(120deg, #9a5b0c, #e3b25f)',
-  rose: 'linear-gradient(120deg, #8f2b4f, #e48aa6)',
-  slate: 'linear-gradient(120deg, #2f3542, #8590a3)',
-};
-
-/** Icons offered first; any other emoji can be typed. */
-const ICONS = ['📄', '📘', '📋', '✅', '🧭', '🚀', '💡', '📌', '🛠️', '⚙️', '📈', '🧪', '🗂️', '📝', '🔒', '🤝', '🎯', '🧩', '📣', '❓', '⚠️', '🗺️', '🧠', '⭐'];
 
 const tool = 'flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground';
 
 /**
- * A cover's CSS background, or null for none (or an image the document no longer has). An image is shaded toward its
- * foot, so the title reads over any picture.
+ * A Teamwork cover's artwork, served by the console. Each keeps its subject right of centre, clear of the title, so a
+ * frame narrower than the art (a thumbnail) keeps the right of it.
  */
-export function coverBackground(cover: string, coverImage: (name: string) => string | null): string | null {
-  if (cover.startsWith(COVER_COLOR)) return COVER_STYLE[cover.slice(COVER_COLOR.length) as (typeof COVERS)[number]] ?? null;
+const coverArt = (id: string) => `75% 50% / cover no-repeat url("/knowledge-covers/${id}.svg")`;
+
+/** A cover as the page draws it: its CSS background, and whether words on it are ink (`light`) rather than white. */
+export interface CoverLook {
+  background: string;
+  light: boolean;
+}
+
+/**
+ * A cover's look, or null for none (or an image the document no longer has). An image is shaded toward its foot, so
+ * the title reads over any picture.
+ */
+export function coverLook(cover: string, coverImage: (name: string) => string | null): CoverLook | null {
+  if (cover.startsWith(PAGE_ART)) {
+    const art = pageCover(cover);
+    return art ? { background: coverArt(art.id), light: art.tone === 'light' } : null;
+  }
   const image = cover ? coverImage(cover) : null;
-  return image ? `linear-gradient(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.45)), center / cover no-repeat url("${image}")` : null;
+  return image ? { background: `linear-gradient(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.45)), center / cover no-repeat url("${image}")`, light: false } : null;
+}
+
+/** A page's icon: one of Teamwork's drawn, an emoji as written. */
+function PageIcon({ icon }: { icon: string }) {
+  const art = pageIcon(icon);
+  if (art) return <AvatarArt art={art} className="size-10 drop-shadow-sm" />;
+  return <span className="text-4xl leading-none" role="img" aria-hidden>{icon}</span>;
 }
 
 interface CoverEdit {
@@ -53,18 +63,18 @@ function CoverMenu({ cover, onCover, uploading, upload, align }: Omit<CoverEdit,
   const t = useTranslations('team.knowledge.document.top');
   return (
     <Popover.Portal>
-      <Popover.Content align={align} sideOffset={6} className="z-50 flex w-64 flex-col gap-2 rounded-lg border bg-card p-3 text-sm text-card-foreground shadow-lg">
-        <span className="text-xs text-muted-foreground">{t('colors')}</span>
-        <div className="grid grid-cols-6 gap-1.5">
-          {COVERS.map((name) => (
-            <Popover.Close key={name} asChild>
+      <Popover.Content align={align} sideOffset={6} className="z-50 flex w-72 flex-col gap-2 rounded-lg border bg-card p-3 text-sm text-card-foreground shadow-lg">
+        <span className="text-xs text-muted-foreground">{t('covers')}</span>
+        <div className="grid grid-cols-3 gap-1.5">
+          {PAGE_COVERS.map(({ id }) => (
+            <Popover.Close key={id} asChild>
               <button
                 type="button"
-                aria-label={t(`color.${name}`)}
-                title={t(`color.${name}`)}
-                onClick={() => onCover(`${COVER_COLOR}${name}`)}
-                className={cn('h-8 rounded-md ring-offset-2 ring-offset-card hover:ring-2 hover:ring-ring', cover === `${COVER_COLOR}${name}` && 'ring-2 ring-foreground')}
-                style={{ background: COVER_STYLE[name] }}
+                aria-label={t(`cover.${id}`)}
+                title={t(`cover.${id}`)}
+                onClick={() => onCover(`${PAGE_ART}${id}`)}
+                className={cn('h-10 rounded-md ring-offset-2 ring-offset-card hover:ring-2 hover:ring-ring', cover === `${PAGE_ART}${id}` && 'ring-2 ring-foreground')}
+                style={{ background: coverArt(id) }}
               />
             </Popover.Close>
           ))}
@@ -111,24 +121,35 @@ function useImagePicker(onUpload: (file: File) => void) {
  * past the room left above the title to 24px under it, across the page's whole width (its article is a width
  * container), and the properties follow 16px under the cover; the offer floats in the room above the title.
  */
-export function PageTop({ icon, editable, background, onIcon, children, ...edit }: CoverEdit & {
+export function PageTop({ icon: written, editable, look, onIcon, children, ...edit }: CoverEdit & {
   icon: string;
   editable: boolean;
-  /** The cover's CSS background (`coverBackground`), or null for none. */
-  background: string | null;
+  /** The cover as drawn (`coverLook`), or null for none. */
+  look: CoverLook | null;
   onIcon: (icon: string) => void;
   /** The title, under the icon. */
   children: ReactNode;
 }) {
   const t = useTranslations('team.knowledge.document.top');
   const { input, open } = useImagePicker(edit.onUpload);
+  // An icon of Teamwork's this console does not know (a newer one) is shown as none, and can be replaced.
+  const icon = written.startsWith(PAGE_ART) && !pageIcon(written) ? '' : written;
   const iconChoices = (
     <Popover.Portal>
       <Popover.Content align="start" sideOffset={6} className="z-50 flex w-72 flex-col gap-2 rounded-lg border bg-card p-3 text-sm text-card-foreground shadow-lg">
-        <div className="grid grid-cols-8 gap-1">
-          {ICONS.map((emoji) => (
-            <Popover.Close key={emoji} asChild>
-              <button type="button" onClick={() => onIcon(emoji)} className="grid size-8 place-items-center rounded-md text-lg hover:bg-accent">{emoji}</button>
+        <span className="text-xs text-muted-foreground">{t('icons')}</span>
+        <div className="grid grid-cols-6 gap-1.5">
+          {PAGE_ICONS.map(({ id }) => (
+            <Popover.Close key={id} asChild>
+              <button
+                type="button"
+                aria-label={t(`icon.${id}`)}
+                title={t(`icon.${id}`)}
+                onClick={() => onIcon(`${PAGE_ART}${id}`)}
+                className={cn('grid place-items-center rounded-lg p-1 hover:bg-accent', icon === `${PAGE_ART}${id}` && 'bg-accent ring-1 ring-foreground')}
+              >
+                <AvatarArt art={pageIcon(`${PAGE_ART}${id}`)!} className="size-8" />
+              </button>
             </Popover.Close>
           ))}
         </div>
@@ -155,8 +176,8 @@ export function PageTop({ icon, editable, background, onIcon, children, ...edit 
   );
   return (
     <div className="group/top relative mb-6 flex flex-col pt-10">
-      {background && (
-        <div className="absolute -top-6 -bottom-6 left-1/2 w-[100cqw] -translate-x-1/2 md:-top-8" style={{ background }}>
+      {look && (
+        <div className="absolute -top-6 -bottom-6 left-1/2 w-[100cqw] -translate-x-1/2 md:-top-8" style={{ background: look.background }}>
           {editable && (
             <Popover.Root>
               <Popover.Trigger className="absolute right-4 bottom-2 rounded-md bg-background/85 px-2 py-0.5 text-xs opacity-0 shadow-sm backdrop-blur group-hover/top:opacity-100 focus-visible:opacity-100">
@@ -167,7 +188,7 @@ export function PageTop({ icon, editable, background, onIcon, children, ...edit 
           )}
         </div>
       )}
-      {editable && (!icon || !background) && (
+      {editable && (!icon || !look) && (
         <div className="absolute top-1.5 -left-2 z-10 flex h-7 items-center gap-1 opacity-0 transition-opacity group-hover/top:opacity-100 focus-within:opacity-100">
           {input}
           {!icon && (
@@ -179,7 +200,7 @@ export function PageTop({ icon, editable, background, onIcon, children, ...edit 
               {iconChoices}
             </Popover.Root>
           )}
-          {!background && (
+          {!look && (
             <Popover.Root>
               <Popover.Trigger className={cn(tool, 'bg-background/85')}>
                 <ImageIcon className="size-4" aria-hidden />
@@ -190,18 +211,18 @@ export function PageTop({ icon, editable, background, onIcon, children, ...edit 
           )}
         </div>
       )}
-      {/* The icon left of the title; over a cover both stand on it in white. */}
-      <div className={cn('relative flex min-w-0 items-center gap-3', background && 'text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]')}>
+      {/* The icon left of the title; over a cover both stand on it, in white or, on a light one, in ink. */}
+      <div className={cn('relative flex min-w-0 items-center gap-3', look && !look.light && 'text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]', look?.light && 'text-[#1e2f6d]')}>
         {icon && (
           editable ? (
             <Popover.Root>
-              <Popover.Trigger aria-label={t('changeIcon')} title={t('changeIcon')} className="shrink-0 rounded-lg text-4xl leading-none hover:bg-black/10">
-                {icon}
+              <Popover.Trigger aria-label={t('changeIcon')} title={t('changeIcon')} className="shrink-0 rounded-lg hover:bg-black/10">
+                <PageIcon icon={icon} />
               </Popover.Trigger>
               {iconChoices}
             </Popover.Root>
           ) : (
-            <span className="shrink-0 text-4xl leading-none" role="img" aria-hidden>{icon}</span>
+            <span className="shrink-0"><PageIcon icon={icon} /></span>
           )
         )}
         <div className="min-w-0 flex-1">{children}</div>

@@ -222,6 +222,26 @@ a person or a character, which at this size reads as clip art.
   like the share card, the avatar is drawn outside the stylesheet and the same
   in both themes, as the logo is.
 
+### Page icons and covers
+
+A knowledge page's icon and cover are Teamwork's own before they are anyone's
+(`packages/shared/src/page-art.ts`, drawn by `AvatarArt` in
+`apps/web/src/components/preset-avatar.tsx`).
+
+- **The 24 icons speak the preset avatars' language** above: an abstract
+  emblem of a kind of page (a winding way to a goal for a roadmap, layers for
+  architecture, a signal that jumps for an incident) in paper and one accent
+  on its own plate. A page may also take any emoji instead.
+- **The 6 covers are wide artworks**, `apps/web/public/knowledge-covers/{id}.svg`,
+  each a scene in flat shapes and soft gradients: tide, dawn, grove, harbor,
+  aurora and paper. The band shows only a strip of each, so its subject sits
+  in the middle third of the height and right of centre, clear of the title on
+  the left. Five are dark and carry the title in white; paper is light and
+  carries it in navy ink. Like the avatars, their hexes are drawn outside the
+  stylesheet and are the same in both themes.
+- An id is the stored contract (`icon: tw:{id}`, `cover: tw:{id}`): a drawing
+  may be redrawn, an id is never renamed or reused.
+
 ## Component rules
 
 - **Never a literal colour.** No Tailwind palette step (`text-gray-600`,

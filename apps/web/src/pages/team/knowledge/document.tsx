@@ -57,7 +57,7 @@ import { AttachButton, AttachmentList, shownInline, useAttach, useFileSize, type
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
-import { coverBackground, PageTop } from './page-top';
+import { coverLook, PageTop } from './page-top';
 import { CompareView, HistoryList, SourceBadge } from './history';
 import { PropertiesForm, PropertiesRow } from './properties';
 import { ActionMenu, personName } from './shared';
@@ -593,7 +593,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   // The page's icon and cover, as the text on screen has them, and what an editor changes them with.
   const top = (editing ? readProperties(editing.frontMatter) : properties) ?? NO_PROPERTIES;
   const ours = !!editing && doc.canEdit;
-  const coverStyle = !showHistory && !compare ? coverBackground(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null)) : null;
+  const look = !showHistory && !compare ? coverLook(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null)) : null;
   const coverEdit = { cover: top.cover, onCover: (cover: string) => setProperty({ cover }), onUpload: (file: File) => void coverUpload.attach([file], false), uploading: coverUpload.busy };
 
   return (
@@ -710,7 +710,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         <PageTop
           icon={top.icon}
           editable={ours}
-          background={coverStyle}
+          look={look}
           onIcon={(icon) => setProperty({ icon })}
           {...coverEdit}
         >
