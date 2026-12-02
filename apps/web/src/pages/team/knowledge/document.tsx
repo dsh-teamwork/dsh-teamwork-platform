@@ -67,6 +67,8 @@ type Doc = Schemas['KnowledgeDocument'];
 /** How long after a keystroke the draft is written, and how long the text rests before it is saved as a version. */
 const DRAFT_AFTER = 800;
 const SAVE_AFTER = 60_000;
+/** How often a tab holding an unsaved change keeps its draft fresh; well inside the drafts' LIVE_FOR. */
+const DRAFT_BEAT = 30_000;
 
 
 /** A document open in the editor. */
@@ -440,6 +442,15 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
     clearTimeout(idle.current);
     clearTimeout(drafting.current);
   }, []);
+  // While this tab holds a change it has not saved (a conflict waiting on the person, say), it keeps its draft fresh,
+  // so another tab never takes it for one a closed tab left behind (lib/knowledge-drafts.ts, LIVE_FOR).
+  useEffect(() => {
+    if (!editing || !doc?.canEdit) return;
+    const beat = setInterval(() => {
+      if (dirty()) writeDraft();
+    }, DRAFT_BEAT);
+    return () => clearInterval(beat);
+  });
 
   // Properties changed in place: the front matter the next version carries.
   function setProperty(change: Partial<Properties>) {

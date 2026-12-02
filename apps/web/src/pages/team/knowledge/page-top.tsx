@@ -107,9 +107,9 @@ function useImagePicker(onUpload: (file: File) => void) {
 
 /**
  * The icon beside the title, the cover behind them, and for an editor the offer to add an icon or a cover. Neither the
- * cover nor the offer takes room of its own: the cover reaches from the header's foot (the column's top padding) to
- * a little under the title, and across the page's whole width (its article is a width container); the offer floats
- * above the title.
+ * cover nor the offer takes room of its own: the cover reaches from the header's foot (the column's top padding)
+ * past the room left above the title to 24px under it, across the page's whole width (its article is a width
+ * container), and the properties follow 16px under the cover; the offer floats in the room above the title.
  */
 export function PageTop({ icon, editable, background, onIcon, children, ...edit }: CoverEdit & {
   icon: string;
@@ -154,9 +154,9 @@ export function PageTop({ icon, editable, background, onIcon, children, ...edit 
     </Popover.Portal>
   );
   return (
-    <div className="group/top relative flex flex-col">
+    <div className="group/top relative mb-6 flex flex-col pt-10">
       {background && (
-        <div className="absolute -top-6 -bottom-4 left-1/2 w-[100cqw] -translate-x-1/2 md:-top-8" style={{ background }}>
+        <div className="absolute -top-6 -bottom-6 left-1/2 w-[100cqw] -translate-x-1/2 md:-top-8" style={{ background }}>
           {editable && (
             <Popover.Root>
               <Popover.Trigger className="absolute right-4 bottom-2 rounded-md bg-background/85 px-2 py-0.5 text-xs opacity-0 shadow-sm backdrop-blur group-hover/top:opacity-100 focus-visible:opacity-100">
@@ -168,7 +168,7 @@ export function PageTop({ icon, editable, background, onIcon, children, ...edit 
         </div>
       )}
       {editable && (!icon || !background) && (
-        <div className="absolute -top-8 -left-2 z-10 flex h-7 items-center gap-1 opacity-0 transition-opacity group-hover/top:opacity-100 focus-within:opacity-100">
+        <div className="absolute top-1.5 -left-2 z-10 flex h-7 items-center gap-1 opacity-0 transition-opacity group-hover/top:opacity-100 focus-within:opacity-100">
           {input}
           {!icon && (
             <Popover.Root>
