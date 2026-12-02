@@ -57,7 +57,7 @@ import { AttachButton, AttachmentList, shownInline, useAttach, useFileSize, type
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
-import { CoverBand, coverBackground, PageTop } from './page-top';
+import { coverBackground, PageTop } from './page-top';
 import { CompareView, HistoryList, SourceBadge } from './history';
 import { PropertiesForm, PropertiesRow } from './properties';
 import { ActionMenu, personName } from './shared';
@@ -294,13 +294,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   }, [doc, editing, current, compare, showHistory, edit]);
 
   const anchors = useHeadingAnchor();
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const read = () => setScrolled(window.scrollY > 8);
-    read();
-    window.addEventListener('scroll', read, { passive: true });
-    return () => window.removeEventListener('scroll', read);
-  }, []);
+
 
   // The whole text on screen, read through the ref so a timer set in an earlier render sees the latest properties.
   const mine = () => {
@@ -590,22 +584,13 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   const ours = !!editing && doc.canEdit;
   const coverStyle = !showHistory && !compare ? coverBackground(top.cover, (name) => (files.has(name) && isImageName(name) ? attachmentUrl(team.id, documentId, name) : null)) : null;
   const coverEdit = { cover: top.cover, onCover: (cover: string) => setProperty({ cover }), onUpload: (file: File) => void coverUpload.attach([file], false), uploading: coverUpload.busy };
-  // Over a cover, the header is the cover's own words until the page scrolls under it.
-  const overCover = !!coverStyle && !scrolled;
 
   return (
-    <article className="relative flex min-w-0 flex-1 flex-col">
-      {coverStyle && <CoverBand background={coverStyle} editable={ours} {...coverEdit} />}
+    // A width container, so a cover spans the whole page while the title stays in the column (page-top.tsx).
+    <article className="@container flex min-w-0 flex-1 flex-col">
       {/* Laid out as a DSH session's header: where the document lives and what it is now, and what to do with it,
           pinned while the text scrolls under it. */}
-      <header
-        className={cn(
-          'sticky top-0 z-20 flex min-h-[76px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b-[0.5px] px-5 py-3 transition-colors md:px-7',
-          overCover
-            ? 'border-transparent bg-transparent text-white [--accent:rgb(255_255_255/0.16)] [--background:rgb(255_255_255/0.12)] [--foreground:#fff] [--input:rgb(255_255_255/0.4)] [--muted-foreground:rgb(255_255_255/0.85)]'
-            : 'border-border bg-background/95 backdrop-blur',
-        )}
-      >
+      <header className="sticky top-0 z-20 flex min-h-[76px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b-[0.5px] border-border bg-background/95 px-5 py-3 backdrop-blur md:px-7">
         <div className="flex min-w-48 flex-1 flex-col gap-1">
           {/* The title closes the path: a document's text usually opens with it as a heading already. */}
           <h1 className="flex min-w-0 items-center gap-1 text-base">
@@ -711,7 +696,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         <PageTop
           icon={top.icon}
           editable={ours}
-          hasCover={!!coverStyle}
+          background={coverStyle}
           onIcon={(icon) => setProperty({ icon })}
           {...coverEdit}
         >

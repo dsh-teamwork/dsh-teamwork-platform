@@ -278,8 +278,8 @@ shows as a broken link.
 Each space says who reads it: the whole team, or chosen members. Its
 **editors** (the team's admin, whoever created the space, and the members it
 names) open a document ready to write in, as in Notion: click into the text,
-rename it in its title, give it an icon and a cover (a colour or an image) from
-above the title, set its owner, status, tags and summary in the row under it,
+rename it in its title, give it an icon (beside the title) and a cover (a colour or
+an image behind the title) from above the title, set its owner, status, tags and summary in the row under it,
 and tick a task's box. Select words for a bar that turns their block
 into a heading, list, quote or code and makes them bold, italic, struck
 through, code or a link (Ctrl+K), or comments on them. Beside each block, `+`

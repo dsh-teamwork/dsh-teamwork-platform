@@ -1,9 +1,10 @@
 /**
  * The top of a knowledge document's page, as Notion's: a cover and an icon, both properties of the document (`cover`,
- * `icon` in its front matter, `@dsh-teamwork/shared/knowledge-properties`). The cover is the page header's background,
- * full width from the top of the page to a little above the title (`CoverBand`), so the title and the text stand where
- * they stand without one. A cover is an image attached to the document or one of COVERS. An editor adds, changes or
- * removes either from here; a reader sees them.
+ * `icon` in its front matter, `@dsh-teamwork/shared/knowledge-properties`). The cover is a band under the page's
+ * header, across the page's whole width, behind the icon and the title, which stand on it; the properties follow
+ * under it. It takes no room of its own, so the title and the text stand where they stand without one. A cover is an
+ * image attached to the document or one of COVERS. An editor adds, changes or removes either from here; a reader sees
+ * them.
  */
 
 import { ImageIcon, ImageUp, SmilePlus, Trash2 } from 'lucide-react';
@@ -30,13 +31,13 @@ const ICONS = ['📄', '📘', '📋', '✅', '🧭', '🚀', '💡', '📌', '�
 const tool = 'flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground';
 
 /**
- * A cover's CSS background, or null for none (or an image the document no longer has). An image is shaded at its top,
- * so the page header's words read over any picture.
+ * A cover's CSS background, or null for none (or an image the document no longer has). An image is shaded toward its
+ * foot, so the title reads over any picture.
  */
 export function coverBackground(cover: string, coverImage: (name: string) => string | null): string | null {
   if (cover.startsWith(COVER_COLOR)) return COVER_STYLE[cover.slice(COVER_COLOR.length) as (typeof COVERS)[number]] ?? null;
   const image = cover ? coverImage(cover) : null;
-  return image ? `linear-gradient(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.1)), center / cover no-repeat url("${image}")` : null;
+  return image ? `linear-gradient(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.45)), center / cover no-repeat url("${image}")` : null;
 }
 
 interface CoverEdit {
@@ -105,38 +106,16 @@ function useImagePicker(onUpload: (file: File) => void) {
 }
 
 /**
- * The cover across the page's whole width behind its pinned header, down to just above the title: the header's
- * background rather than a block of its own, so it moves nothing below it: the header's 76px and 16px more, ending
- * above the column's top padding. Its article is the positioned box it fills.
+ * The icon beside the title, the cover behind them, and for an editor the offer to add an icon or a cover. Neither the
+ * cover nor the offer takes room of its own: the cover reaches from the header's foot (the column's top padding) to
+ * a little under the title, and across the page's whole width (its article is a width container); the offer floats
+ * above the title.
  */
-export function CoverBand({ background, editable, ...edit }: CoverEdit & { background: string; editable: boolean }) {
-  const t = useTranslations('team.knowledge.document.top');
-  const { input, open } = useImagePicker(edit.onUpload);
-  return (
-    <div className="group/cover absolute inset-x-0 top-0 h-[92px]" style={{ background }}>
-      {editable && (
-        <>
-          {input}
-          <Popover.Root>
-            <Popover.Trigger className="absolute right-4 bottom-1.5 rounded-md bg-background/85 px-2 py-0.5 text-xs opacity-0 shadow-sm backdrop-blur group-hover/cover:opacity-100 focus-visible:opacity-100">
-              {t('changeCover')}
-            </Popover.Trigger>
-            <CoverMenu {...edit} upload={open} align="end" />
-          </Popover.Root>
-        </>
-      )}
-    </div>
-  );
-}
-
-/**
- * The icon over the title, and for an editor the offer to add an icon or a cover, which takes no room of its own: it
- * floats in the space above the title, so the title stands in one place whatever the page has.
- */
-export function PageTop({ icon, editable, hasCover, onIcon, children, ...edit }: CoverEdit & {
+export function PageTop({ icon, editable, background, onIcon, children, ...edit }: CoverEdit & {
   icon: string;
   editable: boolean;
-  hasCover: boolean;
+  /** The cover's CSS background (`coverBackground`), or null for none. */
+  background: string | null;
   onIcon: (icon: string) => void;
   /** The title, under the icon. */
   children: ReactNode;
@@ -176,7 +155,19 @@ export function PageTop({ icon, editable, hasCover, onIcon, children, ...edit }:
   );
   return (
     <div className="group/top relative flex flex-col">
-      {editable && (!icon || !hasCover) && (
+      {background && (
+        <div className="absolute -top-6 -bottom-4 left-1/2 w-[100cqw] -translate-x-1/2 md:-top-8" style={{ background }}>
+          {editable && (
+            <Popover.Root>
+              <Popover.Trigger className="absolute right-4 bottom-2 rounded-md bg-background/85 px-2 py-0.5 text-xs opacity-0 shadow-sm backdrop-blur group-hover/top:opacity-100 focus-visible:opacity-100">
+                {t('changeCover')}
+              </Popover.Trigger>
+              <CoverMenu {...edit} upload={open} align="end" />
+            </Popover.Root>
+          )}
+        </div>
+      )}
+      {editable && (!icon || !background) && (
         <div className="absolute -top-8 -left-2 z-10 flex h-7 items-center gap-1 opacity-0 transition-opacity group-hover/top:opacity-100 focus-within:opacity-100">
           {input}
           {!icon && (
@@ -188,7 +179,7 @@ export function PageTop({ icon, editable, hasCover, onIcon, children, ...edit }:
               {iconChoices}
             </Popover.Root>
           )}
-          {!hasCover && (
+          {!background && (
             <Popover.Root>
               <Popover.Trigger className={cn(tool, 'bg-background/85')}>
                 <ImageIcon className="size-4" aria-hidden />
@@ -199,21 +190,22 @@ export function PageTop({ icon, editable, hasCover, onIcon, children, ...edit }:
           )}
         </div>
       )}
-      {icon && (
-        <div className="mb-1 w-fit">
-          {editable ? (
+      {/* The icon left of the title; over a cover both stand on it in white. */}
+      <div className={cn('relative flex min-w-0 items-center gap-3', background && 'text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]')}>
+        {icon && (
+          editable ? (
             <Popover.Root>
-              <Popover.Trigger aria-label={t('changeIcon')} title={t('changeIcon')} className="rounded-lg text-5xl leading-none hover:bg-accent">
+              <Popover.Trigger aria-label={t('changeIcon')} title={t('changeIcon')} className="shrink-0 rounded-lg text-4xl leading-none hover:bg-black/10">
                 {icon}
               </Popover.Trigger>
               {iconChoices}
             </Popover.Root>
           ) : (
-            <span className="text-5xl leading-none" role="img" aria-hidden>{icon}</span>
-          )}
-        </div>
-      )}
-      {children}
+            <span className="shrink-0 text-4xl leading-none" role="img" aria-hidden>{icon}</span>
+          )
+        )}
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
     </div>
   );
 }
