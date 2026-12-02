@@ -355,7 +355,8 @@ In the plugin repository, beside the other `teamwork_*` tools
   **New session** link, and shows a sample drawn from the console's own words, laid out at a window's width
   and scaled to fit,
   stored nowhere and read by no agent. `/teams/{teamId}/artifacts/{id}` (one
-  artifact, `artifact-stage.tsx`) gives the version the whole stage, edge to edge and unframed, with a rail
+  artifact, `artifact-stage.tsx`) gives the version the whole stage, edge to edge and unframed (its owner
+  renames it by clicking the title in the header), with a rail
   that folds away: where it came from (whose agent, the computer, when, the
   version's note), every version (any shown, any two **Side by side**,
   **Restore** for the owner), who can read it, and **Delete** for the owner and

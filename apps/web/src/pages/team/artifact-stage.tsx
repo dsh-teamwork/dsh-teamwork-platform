@@ -7,7 +7,7 @@
  */
 
 import { ArrowLeft, Columns2, Copy, ExternalLink, MessageSquare, PanelRightClose, PanelRightOpen, Share2, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -83,7 +83,14 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 md:px-4">
         {backLink}
         <span className="h-5 w-px bg-border" aria-hidden />
-        <h1 className="min-w-0 truncate px-1 text-base font-semibold">{artifact.title}</h1>
+        {artifact.access === 'owner' ? (
+          <TitleEditor
+            title={artifact.title}
+            onSave={(title) => act(() => api(base, { method: 'PATCH', body: { title } }))}
+          />
+        ) : (
+          <h1 className="min-w-0 truncate px-1 text-base font-semibold">{artifact.title}</h1>
+        )}
         {reads && (
           <span className="text-sm text-muted-foreground">
             {shown === artifact.currentVersion ? t('latest', { n: shown }) : t('versionN', { n: shown })}
@@ -213,6 +220,59 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
       </div>
       {sharing && <ShareDialog teamId={team.id} artifact={artifact} open={sharing} onOpenChange={setSharing} onSaved={() => void reload().then(() => onChanged(false))} />}
     </div>
+  );
+}
+
+/** The longest title the server takes (api/openapi.yaml, the artifact's PATCH). */
+const TITLE_MAX = 120;
+
+/**
+ * The owner's title, renamed where it stands: a click (or Enter on it) turns it into a field; Enter or leaving the field
+ * saves, Escape puts it back. An empty or unchanged title saves nothing.
+ */
+function TitleEditor({ title, onSave }: { title: string; onSave: (title: string) => Promise<void> }) {
+  const t = useTranslations('team.artifacts');
+  const [draft, setDraft] = useState<string | null>(null);
+  // Enter and Escape both leave the field, so the one save happens on blur; Escape marks it as not to be saved.
+  const keep = useRef(true);
+  const finish = () => {
+    const next = draft?.trim() ?? '';
+    setDraft(null);
+    if (keep.current && next && next !== title) void onSave(next);
+  };
+  if (draft === null) {
+    return (
+      <h1 className="min-w-0 text-base font-semibold">
+        <button
+          type="button"
+          title={t('rename')}
+          aria-label={t('renameTitle', { title })}
+          onClick={() => {
+            keep.current = true;
+            setDraft(title);
+          }}
+          className="max-w-full truncate rounded-md px-1 py-0.5 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {title}
+        </button>
+      </h1>
+    );
+  }
+  return (
+    <input
+      autoFocus
+      value={draft}
+      maxLength={TITLE_MAX}
+      aria-label={t('rename')}
+      onChange={(e) => setDraft(e.target.value)}
+      onFocus={(e) => e.target.select()}
+      onBlur={finish}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') keep.current = false;
+        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+      }}
+      className="h-8 min-w-0 flex-[0_1_28rem] rounded-md border bg-background px-1 text-base font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    />
   );
 }
 

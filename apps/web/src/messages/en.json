@@ -1720,7 +1720,9 @@
         "label": "Show as",
         "list": "List",
         "grid": "Grid"
-      }
+      },
+      "rename": "Rename",
+      "renameTitle": "Rename {title}"
     },
     "knowledge": {
       "title": "Knowledge",
