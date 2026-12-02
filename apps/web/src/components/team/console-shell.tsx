@@ -464,8 +464,8 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
                 <div className="flex flex-col gap-4 px-3 pt-3 pb-3">{GROUPS.slice(1).map(group)}</div>
               </div>
             </div>
-            {/* The whole bar is the button, its padding included, so a click anywhere on it folds or opens the sheet;
-                the row inside draws the hover and the focus ring. */}
+            {/* The whole bar is the button, its padding included, so a click anywhere on it folds or opens the sheet,
+                and the bar itself draws the hover and the focus ring. */}
             <button
               type="button"
               onClick={() => setOpen(!open)}
@@ -473,14 +473,17 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
               aria-controls={managementId}
               aria-keyshortcuts={open ? 'Alt+M Escape' : 'Alt+M'}
               title={`${t('nav.groups.manage')} (${shortcut})`}
-              className={cn('group/manage block w-full px-3 pb-1.5 text-left focus-visible:outline-none', open ? 'pt-1.5' : 'pt-3')}
+              className={cn(
+                'group/manage block w-full px-3 pb-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+                open ? 'pt-1.5' : 'pt-3 hover:bg-accent',
+              )}
             >
               {/* Folded, a row like the workspace's; open, the navy sheet's title. Its keys are always shown, in the muted
                   foreground, which the navy sheet redraws. */}
               <span
                 className={cn(
-                  'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm group-focus-visible/manage:ring-2 group-focus-visible/manage:ring-ring',
-                  open ? 'font-medium' : 'group-hover/manage:bg-accent',
+                  'flex items-center gap-2.5 px-2.5 py-1.5 text-sm',
+                  open && 'font-medium',
                 )}
               >
                 <ShieldCheck className="size-4" aria-hidden />
