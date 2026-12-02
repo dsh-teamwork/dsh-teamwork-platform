@@ -1,4 +1,4 @@
-h1:6XwIaizzf9J2lqxI8UsUsLdPMKkVQESA2SgYeY0xOOk=
+h1:oHmtiRCVA8KyqwrbRVxyeP9ZWBTOGMLqMOHj0LcPvjc=
 20261114012021_init.sql h1:iMOUyNDjsoN2pj1dEAgWtcpU2a5fByVlZgoCXiaOC0s=
 20261115041609_usage_metering.sql h1:hmiNJMr1kxsgtgVBku/vxrvrU1Hqyzw2Q0wEosNSm30=
 20261115044856_budget_reservations.sql h1:4ZPHNOx9bCw/rSuKnOs0NRy2fMJfOBPyohDlmcPtQUI=
@@ -36,3 +36,4 @@ h1:6XwIaizzf9J2lqxI8UsUsLdPMKkVQESA2SgYeY0xOOk=
 20261130120000_presets_name_no_model.sql h1:OVrbsATu3sgKtDoC7HDYR8WM3djt/YOZq0pGZq0Lvog=
 20261201041048_team_model_ids.sql h1:JZPTIwkOths3nWAp2kO3A8f6LGduMXxxtrPJegFJpdE=
 20261201141011_knowledge_space_owner_and_edits.sql h1:x20tnHIZ5l+9JArF04GmPABXDCHcdA/+Sigq5Sylthw=
+20261202053012_knowledge_document_icon.sql h1:Mua/tzcmQllqMX/+rQTTvqg/8cWRNwpizdRnASA5CCk=

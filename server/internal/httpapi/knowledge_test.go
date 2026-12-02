@@ -573,3 +573,41 @@ func TestKnowledgeSearchMentionsAndRows(t *testing.T) {
 		refused(t, "b's rows of the private space", b.get(base+"/spaces/"+closed+"/documents"), 404, "knowledge_not_found")
 	})
 }
+
+// The tree carries each document's icon from its current version's front
+// matter, so the list beside a page shows it without reading every text.
+func TestKnowledgeTreeShowsEachDocumentsIcon(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, _, _, _, _ := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, admin.post(base+"/spaces", map[string]string{"name": "Handbook"}), 201)["id"].(string)
+		doc := must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "title": "Roadmap", "text": "---\nstatus: draft\nicon: tw:roadmap\n---\n\nNext.\n"}), 201)["id"].(string)
+		icon := func() any {
+			t.Helper()
+			for _, sp := range must(t, admin.get(base), 200)["spaces"].([]any) {
+				for _, dd := range sp.(map[string]any)["documents"].([]any) {
+					if dd.(map[string]any)["id"] == doc {
+						return dd.(map[string]any)["icon"]
+					}
+				}
+			}
+			t.Fatalf("%s is not in the tree", doc)
+			return nil
+		}
+		if got := icon(); got != "tw:roadmap" {
+			t.Fatalf("a new document's icon %v", got)
+		}
+		for i, step := range []struct{ text, want string }{
+			{"---\nicon: \"🚀\"\n---\n\nNext.\n", "🚀"},
+			{"Nothing on top.\n", ""},
+			{"---\nicon: [unclosed\n---\n\nBroken.\n", ""},
+			{"---\nicon: " + strings.Repeat("x", 33) + "\n---\n", ""},
+		} {
+			must(t, admin.post(base+"/documents/"+doc+"/versions", map[string]any{"baseVersion": i + 1, "text": step.text}), 201)
+			if got := icon(); got != step.want {
+				t.Fatalf("after version %d the icon is %v, want %q", i+2, got, step.want)
+			}
+		}
+	})
+}

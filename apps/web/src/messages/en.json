@@ -1850,17 +1850,14 @@
       "document": {
         "loading": "Loading…",
         "unavailable": "This document is not available to you: it was deleted, or you do not read its space.",
-        "versionLine": "Version {n} · {name} · {at}",
+        "versionLine": "Version {n} · {at}",
         "edit": "Edit",
-        "save": "Save",
         "propose": "Propose",
         "cancel": "Cancel",
         "history": "History",
         "more": "More actions",
         "copyLink": "Copy link",
         "copied": "Link copied",
-        "rename": "Rename",
-        "renameTitle": "Rename document",
         "titleLabel": "Title",
         "move": "Move",
         "moveTitle": "Move document",
@@ -1871,16 +1868,12 @@
         "deleteConfirm": "Delete \"{title}\" with every version and proposal? This cannot be undone.",
         "deleted": "Deleted {title}",
         "readerEditing": "You read this space but do not edit it, so your save becomes a proposal that an editor accepts or declines.",
-        "saveTitle": "Save a new version",
-        "saveNote": "Everyone who reads this space sees the new version, and their agents read it on their next sync.",
         "proposeTitle": "Propose this change",
         "proposeNote": "An editor of this space sees the difference and accepts or declines it.",
         "noteLabel": "Note",
         "noteHint": "Optional: one line saying what changed and why.",
         "notePlaceholder": "Updated the refund window",
         "nothingChanged": "Nothing changed, so nothing was saved.",
-        "saved": "Saved as version {n}",
-        "savedFormatted": "Saved as version {n}, after a formatting version",
         "proposed": "Change proposed",
         "proposedNote": "It awaits an editor of this space.",
         "stale": "Version {n} was saved by {name} while you were editing, so your save was not made. Your text is still here.",
@@ -1892,7 +1885,6 @@
         "copiedText": "Your text is copied",
         "theirs": "Version {n}",
         "yours": "Your text",
-        "discardConfirm": "Discard your changes?",
         "leaveConfirm": "You have unsaved changes. Leave and lose them?",
         "oldVersion": "You are reading version {n}; the current one is {current}.",
         "compare": "Compare with the one before",
@@ -1911,9 +1903,63 @@
         "editKey": "Edit (E)",
         "copySection": "Copy a link to this section",
         "sectionCopied": "Link to the section copied.",
-        "taskDone": "Ticked \"{item}\"",
-        "taskUndone": "Unticked \"{item}\"",
-        "taskStale": "The document changed meanwhile; this is now its latest version."
+        "statusSaved": "Saved",
+        "statusDirty": "Unsaved changes",
+        "statusSaving": "Saving…",
+        "statusConflict": "Not saved: changed meanwhile",
+        "autoNote": "Edited",
+        "titlePlaceholder": "Untitled",
+        "discardConfirm": "Discard your changes?",
+        "previewLine": "Version {n} · {at}",
+        "previewEmpty": "Nothing written yet.",
+        "top": {
+          "addIcon": "Add an icon",
+          "addCover": "Add a cover",
+          "changeIcon": "Change the icon",
+          "changeCover": "Change the cover",
+          "removeIcon": "Remove the icon",
+          "removeCover": "Remove the cover",
+          "covers": "Covers",
+          "icons": "Icons",
+          "upload": "Upload an image",
+          "typeIcon": "Or type an emoji, then Enter",
+          "icon": {
+            "page": "Page",
+            "handbook": "Handbook",
+            "checklist": "Checklist",
+            "decision": "Decision",
+            "roadmap": "Roadmap",
+            "meeting": "Meeting notes",
+            "faq": "Questions",
+            "policy": "Policy",
+            "onboarding": "Onboarding",
+            "release": "Release",
+            "incident": "Incident",
+            "research": "Research",
+            "idea": "Idea",
+            "glossary": "Glossary",
+            "metrics": "Metrics",
+            "process": "Process",
+            "architecture": "Architecture",
+            "customer": "Customers",
+            "contract": "Contract",
+            "schedule": "Schedule",
+            "archive": "Archive",
+            "launch": "Launch",
+            "team": "Team",
+            "strategy": "Strategy"
+          },
+          "cover": {
+            "tide": "Tide",
+            "dawn": "Dawn",
+            "grove": "Grove",
+            "harbor": "Harbor",
+            "aurora": "Aurora",
+            "paper": "Paper"
+          }
+        },
+        "discardMine": "Discard mine",
+        "discardMineConfirm": "Discard your unsaved change and open the current version? It cannot be brought back."
       },
       "proposals": {
         "title": "Proposals",
@@ -2006,6 +2052,41 @@
         "mention": {
           "label": "Mention a member",
           "empty": "No member matches"
+        },
+        "format": {
+          "label": "Format",
+          "bold": "Bold",
+          "italic": "Italic",
+          "strike": "Strikethrough",
+          "code": "Code",
+          "link": "Link",
+          "linkPlaceholder": "Paste or type a link, then Enter",
+          "unlink": "Remove the link",
+          "comment": "Comment",
+          "turnInto": "Turn into"
+        },
+        "turn": {
+          "paragraph": "Text",
+          "heading1": "Heading 1",
+          "heading2": "Heading 2",
+          "heading3": "Heading 3",
+          "bulletList": "Bulleted list",
+          "orderedList": "Numbered list",
+          "taskList": "To-do list",
+          "quote": "Quote",
+          "codeBlock": "Code"
+        },
+        "placeholder": "Type / to insert, @ to mention, [[ to link a document",
+        "handle": {
+          "add": "Add a line below",
+          "menu": "Drag to move, or click for more",
+          "duplicate": "Duplicate",
+          "delete": "Delete",
+          "copyLink": "Copy a link to this heading"
+        },
+        "link": {
+          "label": "Link a document",
+          "empty": "No document has that title. Close with ]] to link it anyway."
         }
       },
       "template": "Start from",
@@ -2018,10 +2099,13 @@
         "status": "Status",
         "statusPlaceholder": "Draft, current, outdated…",
         "tags": "Tags",
-        "tagsHint": "Separated by commas.",
+        "tagsHint": "Separate with commas",
         "summary": "Summary",
         "summaryPlaceholder": "One line an agent reads before the text",
-        "unreadable": "This document's front matter is not a list of properties, so it is kept exactly as written."
+        "unreadable": "This document's front matter is not a list of properties, so it is kept exactly as written.",
+        "add": "Add a property",
+        "statusEmpty": "No status",
+        "tagsEmpty": "No tags"
       },
       "openTable": "Open as a table",
       "inText": "In the text",
@@ -2067,11 +2151,13 @@
         "missing": "An artifact you cannot open",
         "loading": "Loading…",
         "pickTitle": "Embed an artifact",
-        "pickNote": "Readers see its card; only those it is shared with can open it.",
+        "pickNote": "A card shows its title in its own block, a preview the page itself, and a link sits in the line. Only those it is shared with can open it.",
         "find": "Find by title",
         "none": "No artifact of yours or shared with you.",
         "cancel": "Cancel",
-        "embed": "Embed"
+        "embed": "Insert as a card",
+        "asLink": "Insert as a link",
+        "asPreview": "Insert as a preview"
       },
       "overview": {
         "readTeam": "The whole team reads it",
@@ -2115,7 +2201,7 @@
         "guideNote": "Either way, a short guide to the space is added too; delete it whenever you like.",
         "guide": {
           "title": "How to use this space",
-          "body": "# How to use this space\n\n{space} keeps what the team knows on one subject. Everyone who can read it, and their agents, read the same documents.\n\n## Write\n\n- Press **Edit**, write in Markdown, then **Save** with a one-line note on what changed.\n- Type `/` for headings, lists, tables, callouts and diagrams.\n- Set an owner, a status and tags above the text, so everyone knows who keeps it true.\n\n## Link\n\n- Write `[[Another document]]` to link to it; that document then lists this one among those linking to it.\n- Write `[[Another document#A heading]]` to link to one of its sections.\n\n## Work together\n\n- Type `@` to mention a teammate; they find it under Mentions.\n- Select words to comment on them; the thread sits beside the text.\n- Someone who can read but not edit can still press **Edit**: their save becomes a suggested change for an editor to accept.\n\n## Agents\n\nYour agent reads a synced copy of every space you can read and cites the document and heading its answer comes from. When this space saves changes directly, an editor's agent saves its change at once and the space's owner is told and can undo it; otherwise it suggests a change for an editor to accept.\n"
+          "body": "# How to use this space\n\n{space} keeps what the team knows on one subject. Everyone who can read it, and their agents, read the same documents.\n\n## Write\n\n- Click into the text and write; each pause of a minute, or leaving the page, saves a version (Ctrl+S saves at once).\n- Type `/` for headings, lists, tables, callouts and diagrams.\n- Set an owner, a status and tags under the title, so everyone knows who keeps it true.\n\n## Link\n\n- Write `[[Another document]]` to link to it; that document then lists this one among those linking to it.\n- Write `[[Another document#A heading]]` to link to one of its sections.\n\n## Work together\n\n- Type `@` to mention a teammate; they find it under Mentions.\n- Select words to comment on them; the thread sits beside the text.\n- Someone who can read but not edit can still press **Edit**: their save becomes a suggested change for an editor to accept.\n\n## Agents\n\nYour agent reads a synced copy of every space you can read and cites the document and heading its answer comes from. When this space saves changes directly, an editor's agent saves its change at once and the space's owner is told and can undo it; otherwise it suggests a change for an editor to accept.\n"
         },
         "shapes": {
           "faq": {

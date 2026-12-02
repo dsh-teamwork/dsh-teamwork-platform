@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-01
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-02
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -92,11 +92,14 @@ since people and agents already know them.
 | Callouts and folding | `> [!warning] Title`; `-` after the kind folds it until opened, `+` lets it fold | A box coloured by its kind; a collapsible one | Built |
 | Diagrams | a `mermaid` code block | The diagram; an agent reads and edits its source | Built |
 | Properties | YAML front matter: `owner` (a member, `@[Name](member-id)`), `status`, `tags`, `summary` | A row of properties under the title | Built |
+| Icon and cover | Front matter `icon` (one of Teamwork's 24, `tw:{id}`, or an emoji) and `cover` (one of Teamwork's 6, `tw:{id}`, or an image attached to the document; `packages/shared/src/page-art.ts`) | An icon left of the title and beside the document in the tree, and a cover as a band under the page's header across its whole width, behind the icon and the title, which stand on it in white (in ink on a light cover), with the properties under it; it takes no room, so the title and text stand where they stand without one (`pages/team/knowledge/page-top.tsx`) | Built |
 | Templates | ordinary documents in the folder a space names for them; `{{title}}` and `{{date}}` are filled in | A choice when creating a document | Built |
 | Backlinks | computed from links | The documents linking here, at the foot | Built |
 | Mentions | `@[Name](member-id)` | Pick by display name or email. The saved ID is the account ID. Mentions lists the documents naming the reader | Built |
 | A folder as a table | the front matter of its documents | A table, filtered and sorted by property | Built |
 | An embedded artifact | `![[artifact:ID]]` | The artifact's card, opened only by those it is shared with | Built |
+| An artifact previewed | `![[artifact:ID\|preview]]` | The artifact itself, its current version in its own sandbox under its title, for those it is shared with; a reader that does not know `preview` takes it for the card | Built |
+| A linked artifact | `[[artifact:ID]]` | A link to the artifact in the line, its title as the text | Built |
 | Comments | not in the file: kept beside the version, anchored to the words they quote | Threads beside the text, their words marked | Built |
 
 **Headings are stable anchors**, so a citation names the document, its
@@ -152,7 +155,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `knowledge_spaces` | `team_id`, `name` (unique in the team), `reading` (`team`, `members`), `created_by`, `templates_folder_id` (one of its folders, or empty) |
   | `knowledge_space_members` | `space_id`, `user_id`, `role` (`reader`, `editor`); readers kept only while `reading` is `members`, editors always |
   | `knowledge_folders` | `space_id`, `parent_id` (empty at the space's root), `name`, unique among its siblings |
-  | `knowledge_documents` | `team_id`, `space_id`, `folder_id`, `title` (unique in its folder), `current_version` (moved by a conditional update), `updated_at` |
+  | `knowledge_documents` | `team_id`, `space_id`, `folder_id`, `title` (unique in its folder), `icon` (the current version's front matter `icon`, written with each version so the tree shows it without reading texts), `current_version` (moved by a conditional update), `updated_at` |
   | `knowledge_versions` | `document_id`, `number`, `author_id`, `source` (`console`, `agent`), `computer` and `session_id` (an agent's accepted proposal's), `note`, `text` |
   | `knowledge_attachments` | `team_id`, `document_id`, `name` (unique in its document), `content_type`, `size`, `digest` (its object), `created_by` |
   | `knowledge_comments` | `team_id`, `document_id`, `parent_id` (empty for a thread's first), `author_id`, `version`, `quote`, `anchor` (the heading's slug), `body`, `resolved_by`, `resolved_at` |
@@ -252,18 +255,51 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   `yaml` (`@dsh-teamwork/shared/knowledge-properties`), which keeps every other key and
   comment as written. Rendering is the console's, never the server's: a document's text is
   never HTML, so it needs no sandbox origin.
-- **Reading a document** (`pages/team/knowledge/document.tsx`): a header
-  pinned as a DSH session's is, with the document's path, its version line
-  and its actions (**Edit**, also on E; comments; history; more); its summary
-  set apart above the row of owner, status and tags; above them, a notice of
-  the proposals on it still pending, to decide or the reader's own, leading
-  to them; and beside the text, on a wide screen, an outline of its headings
-  to the third level marking the one being read, which comments replace
-  while they are open. A heading offers a link to itself on hover. An editor
-  reading the current version ticks a task's box and the document saves that
-  one change as its next version (`toggleTask` in
-  `@dsh-teamwork/shared/knowledge-format`, noted "Ticked …"); a version saved
-  meanwhile wins, and the page shows it.
+- **A document's page** (`pages/team/knowledge/document.tsx`): a pinned
+  header of one row, as an artifact's stage has (back to the space, the
+  document's folders and title, its version and when it was saved, its
+  actions; who saved it shows on hover); the title,
+  large, above the text, and the properties
+  under it; a notice of the proposals still pending on it; and beside the
+  text, on a wide screen, an outline of its headings to the third level
+  marking the one being read, which comments replace while they are open. A
+  heading offers a link to itself on hover. An opening `# Title` that only
+  repeats the title is not shown twice: it is kept aside and saved back
+  unchanged, and renamed with the title (`splitLeadingTitle` in
+  `@dsh-teamwork/shared/knowledge-format`).
+- **Editing in place**: an editor opens the current version already
+  editable, as in Notion or Feishu: the title renames where it stands, an
+  icon (left of it) and a cover (behind it) are added from above it, the properties are one row of
+  chips each opening to change it (one not set waits behind **Add a
+  property**), and a task's box ticks in the text.
+  The header says whether the text is saved. Selected words get a bar
+  (`components/knowledge-format-bar.tsx`): what the block is and what to turn
+  it into, bold, italic, strikethrough, code, a link (Ctrl+K) and a comment.
+  The block under the pointer gets a handle
+  (`components/knowledge-block-handle.tsx`, over Milkdown's block plugin): `+`
+  opens a line below with the `/` menu, and `⋮⋮` drags the block or opens
+  turn into, duplicate, delete and, for a heading, a link to it. Markdown's
+  own shortcuts (`# `, `- `, `1. `, `[ ] `, `> `, three backticks, `---`,
+  `**…**`) and the presets' keys apply, and an empty line says what can be
+  typed on it. `[[` lists the documents the reader reads, and `#` after a
+  title that document's headings, and inserts `[[Title]]` or
+  `[[Title#Heading]]`; a pasted console address of a document becomes such a
+  link, and of an artifact its card. Resting on a link to another document
+  shows a card of it (`pages/team/knowledge/link-preview.tsx`): where it is,
+  when it changed, and its summary or opening words, read once. An artifact
+  is inserted as a card (`![[artifact:…]]`), as a preview of the page itself
+  (`![[artifact:…|preview]]`, its view address minted and renewed by
+  `embed-artifact.tsx`), or as a link in the line (`[[artifact:…]]`). Every format is Markdown, so it survives the save and
+  reaches agents. A moment after each change the text is kept as a draft in the
+  browser (`lib/knowledge-drafts.ts`, `localStorage`, never sent), one per
+  tab so two tabs never take each other's text, and it
+  becomes a version, noted "Edited", once it rests for a minute, the tab is
+  hidden, the page is left or Ctrl+S asks; a draft a closed tab left (one no
+  tab has touched for two minutes) opens again in its place, and one written on an older version opens as a
+  conflict. A version saved meanwhile is never overwritten: one quiet line
+  says so, and the person sees the difference and saves on top of it, or
+  discards theirs and opens the current version. A reader still asks with **Edit**
+  (or E), and sends their change as a proposal with a note.
 - **Deciding a proposal** (`pages/team/knowledge/proposals.tsx`) shows its
   change in the text by default: lines both sides changed are diffed word by
   word, each Han, kana or Hangul character a word of its own, the words that
@@ -314,7 +350,8 @@ tables. Cheap: the limits, the console's screens, the editor library.
 ## Rules
 
 - **Versions**: every save of a document by an editor is a new version on
-  the version it started from; a save on a stale version is refused. Every
+  the version it started from, one per round of editing rather than per
+  keystroke; a save on a stale version is refused. Every
   version can be compared with the one before it and restored.
 - **Reading** is every member of the team by default; a space can be
   narrowed to chosen members. A member who left the team reads nothing, on

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f6"/><stop offset="1" stop-color="#dfe7ef"/></linearGradient>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="720"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="1600" height="320" fill="url(#bg)"/>
+  <g filter="url(#soft)">
+    <path d="M-120 196C200 172 400 214 620 192S1040 160 1260 186 1500 208 1600 196H1720V440H-120Z" fill="#d3deea"/>
+    <path d="M-120 230C240 208 460 250 700 226S1120 198 1340 222 1520 238 1600 230H1720V440H-120Z" fill="#c6d4e3"/>
+    <path d="M-120 264C220 248 480 282 760 262S1180 240 1400 260 1540 270 1600 266H1720V440H-120Z" fill="#b9cadc"/>
+  </g>
+  <circle cx="1210" cy="118" r="38" fill="#f7efe2" opacity=".9" filter="url(#soft)"/>
+</svg>

@@ -27,6 +27,7 @@ import { fillTemplate, headingSlug, readableLine } from '@dsh-teamwork/shared/kn
 import { nestSpace, type FolderNode, type KnowledgeDocumentSummary, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { cn } from '@/lib/utils';
 
+import { PageIcon } from './page-top';
 import { ActionMenu, NameDialog } from './shared';
 import { SpaceSettingsDialog } from './space-settings';
 
@@ -95,7 +96,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
       className={cn('flex items-center gap-2 rounded-md py-1.5 pr-2 text-sm', d.id === openId ? 'bg-accent font-medium' : 'hover:bg-accent/50')}
       style={{ paddingLeft: `${0.5 + depth * 0.875}rem` }}
     >
-      <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <PageIcon icon={d.icon} small fallback={<FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />} />
       <span className="min-w-0 flex-1 truncate">{d.title}</span>
     </Link>
   );
@@ -302,8 +303,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
               body: { spaceId: naming.space.id, folderId: naming.folderId, title, text },
             });
             await reload();
-            // A new document opens ready to write in.
-            void navigate(`${page}/${created.id}`, { state: { edit: true } });
+            // A new document opens ready to write in, as every document does for its editors.
+            void navigate(`${page}/${created.id}`);
           }}
         />
       )}

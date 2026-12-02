@@ -10,7 +10,8 @@
  * the pages that read documents: `@dsh-teamwork/shared/knowledge-format`
  * (front matter, `[[links]]`, attachments), `/knowledge-properties` (its
  * YAML properties), `/knowledge-tree` (a space's folders nested, links
- * resolved) and `/knowledge-diff` (the line difference). The wire is `api/openapi.yaml`, not this
+ * resolved), `/knowledge-diff` (the line difference) and `/page-art` (a page's
+ * icons and covers). The wire is `api/openapi.yaml`, not this
  * package.
  */
 

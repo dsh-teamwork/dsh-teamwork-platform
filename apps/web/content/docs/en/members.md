@@ -277,11 +277,25 @@ shows as a broken link.
 
 Each space says who reads it: the whole team, or chosen members. Its
 **editors** (the team's admin, whoever created the space, and the members it
-names) choose **Edit** (or press E), change the text and **Save** it with an
-optional one-line note; every save is a new version. While reading, an editor
-ticks a task's box and it is saved at once as the next version, and hovering a
-heading offers a link that opens the document at it; the outline beside the
-text marks the section you are reading. **History** lists every version
+names) open a document ready to write in, as in Notion: click into the text,
+rename it in its title, give it an icon (beside the title) and a cover (a colour or
+an image behind the title) from above the title, set its owner, status, tags and summary in the row under it,
+and tick a task's box. Select words for a bar that turns their block
+into a heading, list, quote or code and makes them bold, italic, struck
+through, code or a link (Ctrl+K), or comments on them. Beside each block, `+`
+adds a line with the `/` menu, and `⋮⋮` drags it or turns it into another kind,
+duplicates or deletes it. Markdown's shortcuts work as you type: `# ` for a
+heading, `- ` or `1. ` for a list, `[ ] ` for a task, `> ` for a quote, and
+`**bold**`. Type `[[` to link another document from a list, then `#` to link
+one of its headings; pasting a document's or an artifact's address from the
+console links it too, and resting on a link shows that document's summary. An
+artifact goes in as a card, as a preview showing the page itself, or as a link
+in the line. The
+header says whether your change is saved: it
+becomes a version once you pause for a minute or leave the page, and Ctrl+S
+saves it at once; until then it is kept in your browser, so a closed tab loses
+nothing. Hovering a heading offers a link that opens the document at it, and
+the outline beside the text marks the section you are reading. **History** lists every version
 with its author, where it came from and its note, opens any one, compares it
 with the one before it, and lets an editor restore it as a new version. If
 someone saved while you were editing, your text stays on screen: compare it

@@ -14,12 +14,12 @@ import {
   planSave,
   splitFrontMatter,
   suggestAttachmentName,
-  toggleTask,
+  splitLeadingTitle,
 } from '../knowledge-format';
 import { findDocument, folderPaths, nestSpace, resolveWikiLink, type KnowledgeSpace, type KnowledgeTree } from '../knowledge-tree';
 
 const at = '2026-11-24T00:00:00Z';
-const doc = (id: string, title: string, folderId = '') => ({ id, title, folderId, currentVersion: 1, updatedAt: at });
+const doc = (id: string, title: string, folderId = '') => ({ id, title, folderId, icon: '', currentVersion: 1, updatedAt: at });
 const ops: KnowledgeSpace = {
   id: 'ops',
   name: 'Ops',
@@ -170,31 +170,21 @@ describe('saving over the editor normalisation', () => {
   });
 });
 
-describe('toggleTask', () => {
-  const text = [
-    '# Steps',
-    '- [ ] First',
-    '  - [x] Nested done',
-    '```md',
-    '- [ ] Not a task, in code',
-    '```',
-    '> - [ ] Quoted',
-    '1. [ ] Numbered',
-    '- [] not a box',
-  ].join('\n');
-
-  it('ticks and unticks one item in reading order, leaving every other line as it was', () => {
-    const first = toggleTask(text, 0)!;
-    expect(first).toMatchObject({ item: 'First', done: true });
-    expect(first.text.split('\n')[1]).toBe('- [x] First');
-    expect(first.text.split('\n').filter((_, i) => i !== 1)).toEqual(text.split('\n').filter((_, i) => i !== 1));
-    expect(toggleTask(text, 1)).toMatchObject({ item: 'Nested done', done: false });
-    expect(toggleTask(text, 1)!.text.split('\n')[2]).toBe('  - [ ] Nested done');
+describe('splitLeadingTitle', () => {
+  it('keeps aside an opening heading that repeats the title, with the blank lines after it', () => {
+    expect(splitLeadingTitle('# Runbook\n\nFirst line.\n', 'Runbook')).toEqual({ lead: '# Runbook\n\n', rest: 'First line.\n' });
+    expect(splitLeadingTitle('# Runbook', ' Runbook ')).toEqual({ lead: '# Runbook', rest: '' });
   });
 
-  it('skips fenced code and counts quoted and numbered items', () => {
-    expect(toggleTask(text, 2)).toMatchObject({ item: 'Quoted', done: true });
-    expect(toggleTask(text, 3)).toMatchObject({ item: 'Numbered', done: true });
-    expect(toggleTask(text, 4)).toBeNull();
+  it('leaves a body whose opening says anything else as it is', () => {
+    for (const body of ['# Another title\n\nText', '## Runbook\n', 'Intro\n# Runbook\n', '']) {
+      expect(splitLeadingTitle(body, 'Runbook')).toEqual({ lead: '', rest: body });
+    }
+  });
+
+  it('puts the text back exactly as it was', () => {
+    const body = '# Runbook  \n\n\nSteps\n';
+    const { lead, rest } = splitLeadingTitle(body, 'Runbook');
+    expect(lead + rest).toBe(body);
   });
 });

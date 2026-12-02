@@ -97,34 +97,15 @@ const extension = (name: string) => {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 };
 
-/** A task item's line: its list marker (in a quote or not), then `[ ]` or `[x]`. */
-const TASK = /^((?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+)\[([ xX])\](?=\s|$)(.*)$/;
-
 /**
- * The text with its `index`th task item (counted in reading order, outside fenced code) ticked or unticked, what
- * the item says, and whether it is now done; null when the text has no such item. A reader ticks a box while
- * reading and the document saves this as its next version, so only that item's mark changes.
+ * A body's opening heading when it only repeats the document's title (`# Title`, then any blank lines), and the rest.
+ * The page shows the title once, above the text, so that heading is kept aside and put back on save unchanged; a
+ * heading that says anything else is the text's own and stays in it.
  */
-export function toggleTask(text: string, index: number): { text: string; item: string; done: boolean } | null {
-  const lines = text.split('\n');
-  let fence = '';
-  let seen = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const open = /^\s*(`{3,}|~{3,})/.exec(lines[i]);
-    if (open) {
-      if (!fence) fence = open[1][0].repeat(open[1].length);
-      else if (lines[i].trim().startsWith(fence)) fence = '';
-      continue;
-    }
-    if (fence) continue;
-    const task = TASK.exec(lines[i]);
-    if (!task) continue;
-    if (seen++ !== index) continue;
-    const done = task[2] === ' ';
-    lines[i] = `${task[1]}[${done ? 'x' : ' '}]${task[3]}`;
-    return { text: lines.join('\n'), item: task[3].trim(), done };
-  }
-  return null;
+export function splitLeadingTitle(body: string, title: string): { lead: string; rest: string } {
+  const match = /^(\s*#[ \t]+(.+?)[ \t]*#*[ \t]*(?:\r?\n|$)(?:[ \t]*\r?\n)*)/.exec(body);
+  if (!match || match[2].trim() !== title.trim()) return { lead: '', rest: body };
+  return { lead: match[1], rest: body.slice(match[1].length) };
 }
 
 /** Whether a link's target names an attachment: an allowed extension, in any case. */

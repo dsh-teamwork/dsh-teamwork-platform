@@ -80,7 +80,7 @@
   box-shadow: inset 0 0 0 2px var(--background);
 }
 /* Clear of a pinned page header when a link or the outline jumps to a heading. */
-.knowledge-document :is(h1, h2, h3, h4) { scroll-margin-top: 96px; }
+.knowledge-document :is(h1, h2, h3, h4) { scroll-margin-top: 72px; }
 .knowledge-tasks-tick li[data-item-type='task']::before { cursor: pointer; }
 .knowledge-tasks-tick li[data-item-type='task']:hover::before { border-color: var(--foreground); }
 .knowledge-document li[data-item-type='task'][data-checked='true'] {
@@ -422,4 +422,54 @@
 }
 .knowledge-document .knowledge-comment-mark.is-active {
   background: color-mix(in oklch, var(--signal) 22%, transparent);
+}
+
+/* The block handle beside the block under the pointer while editing (knowledge-block-handle.tsx); Milkdown's block
+   plugin places it and says when it shows. */
+.knowledge-editor { position: relative; }
+.knowledge-block-handle {
+  position: absolute;
+  z-index: 10;
+  transition: opacity 120ms ease;
+}
+.knowledge-block-handle[data-show='false'] { opacity: 0; pointer-events: none; }
+
+/* What can be typed on an empty line, while the cursor is on it. */
+.knowledge-document .knowledge-empty-line::before {
+  content: attr(data-hint);
+  float: left;
+  height: 0;
+  color: var(--muted-foreground);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* `![[artifact:…|preview]]`: the artifact itself under its title, as wide as the text (embed-artifact.tsx). */
+.knowledge-document .knowledge-artifact-preview {
+  display: block;
+  margin: 0.5rem 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.knowledge-document .knowledge-artifact-preview-head {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--foreground);
+}
+.knowledge-document .knowledge-artifact-preview iframe {
+  display: block;
+  width: 100%;
+  height: 28rem;
+  border: 0;
+  background: white;
+}
+.knowledge-document .knowledge-artifact-preview-wait {
+  display: block;
+  padding: 2rem 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }

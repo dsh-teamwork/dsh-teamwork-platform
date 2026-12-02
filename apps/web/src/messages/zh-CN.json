@@ -1850,17 +1850,14 @@
       "document": {
         "loading": "加载中…",
         "unavailable": "你无法查看这篇文档：它已被删除，或你没有所在空间的阅读权限。",
-        "versionLine": "版本 {n} · {name} · {at}",
+        "versionLine": "版本 {n} · {at}",
         "edit": "编辑",
-        "save": "保存",
         "propose": "提交建议",
         "cancel": "取消",
         "history": "历史版本",
         "more": "更多操作",
         "copyLink": "复制链接",
         "copied": "链接已复制",
-        "rename": "重命名",
-        "renameTitle": "重命名文档",
         "titleLabel": "标题",
         "move": "移动",
         "moveTitle": "移动文档",
@@ -1871,16 +1868,12 @@
         "deleteConfirm": "删除「{title}」及其所有版本和修改建议？此操作无法撤销。",
         "deleted": "已删除 {title}",
         "readerEditing": "你能阅读这个空间但不能编辑，所以保存时会变成一条修改建议，由编辑者接受或拒绝。",
-        "saveTitle": "保存为新版本",
-        "saveNote": "能阅读此空间的人都会看到新版本，他们的智能体在下次同步时读到。",
         "proposeTitle": "提交这项修改",
         "proposeNote": "此空间的编辑者会看到差异，并决定接受还是拒绝。",
         "noteLabel": "说明",
         "noteHint": "可选：用一句话说明改了什么、为什么改。",
         "notePlaceholder": "更新了退款期限",
         "nothingChanged": "内容没有变化，没有保存。",
-        "saved": "已保存为版本 {n}",
-        "savedFormatted": "已保存为版本 {n}，之前先保存了一个格式整理版本",
         "proposed": "已提交修改建议",
         "proposedNote": "等待此空间的编辑者处理。",
         "stale": "你编辑期间，{name} 保存了版本 {n}，所以你的保存没有成功。你写的内容仍在这里。",
@@ -1892,7 +1885,6 @@
         "copiedText": "已复制你的内容",
         "theirs": "版本 {n}",
         "yours": "你的内容",
-        "discardConfirm": "放弃你的修改？",
         "leaveConfirm": "还有未保存的修改，确定离开并丢弃吗？",
         "oldVersion": "你正在查看版本 {n}，当前版本是 {current}。",
         "compare": "与上一版对比",
@@ -1911,9 +1903,63 @@
         "editKey": "编辑（E）",
         "copySection": "复制这一节的链接",
         "sectionCopied": "已复制这一节的链接。",
-        "taskDone": "勾选“{item}”",
-        "taskUndone": "取消勾选“{item}”",
-        "taskStale": "文档刚被别人改过，已显示最新版本。"
+        "statusSaved": "已保存",
+        "statusDirty": "有未保存的修改",
+        "statusSaving": "正在保存…",
+        "statusConflict": "未保存：期间有人修改",
+        "autoNote": "编辑",
+        "titlePlaceholder": "无标题",
+        "discardConfirm": "放弃你的修改？",
+        "previewLine": "版本 {n} · {at}",
+        "previewEmpty": "还没有内容。",
+        "top": {
+          "addIcon": "添加图标",
+          "addCover": "添加封面",
+          "changeIcon": "更换图标",
+          "changeCover": "更换封面",
+          "removeIcon": "移除图标",
+          "removeCover": "移除封面",
+          "covers": "封面",
+          "icons": "图标",
+          "upload": "上传图片",
+          "typeIcon": "或输入一个表情，按回车",
+          "icon": {
+            "page": "页面",
+            "handbook": "手册",
+            "checklist": "清单",
+            "decision": "决策",
+            "roadmap": "路线图",
+            "meeting": "会议纪要",
+            "faq": "问答",
+            "policy": "制度",
+            "onboarding": "入职",
+            "release": "发布",
+            "incident": "故障",
+            "research": "研究",
+            "idea": "想法",
+            "glossary": "术语表",
+            "metrics": "指标",
+            "process": "流程",
+            "architecture": "架构",
+            "customer": "客户",
+            "contract": "合同",
+            "schedule": "日程",
+            "archive": "归档",
+            "launch": "上线",
+            "team": "团队",
+            "strategy": "战略"
+          },
+          "cover": {
+            "tide": "潮汐",
+            "dawn": "破晓",
+            "grove": "林间",
+            "harbor": "港湾",
+            "aurora": "极光",
+            "paper": "纸面"
+          }
+        },
+        "discardMine": "放弃我的修改",
+        "discardMineConfirm": "放弃你未保存的修改，打开最新版本？放弃后无法找回。"
       },
       "proposals": {
         "title": "修改建议",
@@ -2006,6 +2052,41 @@
         "mention": {
           "label": "提到成员",
           "empty": "没有匹配的成员"
+        },
+        "format": {
+          "label": "格式",
+          "bold": "加粗",
+          "italic": "斜体",
+          "strike": "删除线",
+          "code": "代码",
+          "link": "链接",
+          "linkPlaceholder": "粘贴或输入链接，按回车",
+          "unlink": "移除链接",
+          "comment": "评论",
+          "turnInto": "转换为"
+        },
+        "turn": {
+          "paragraph": "正文",
+          "heading1": "标题 1",
+          "heading2": "标题 2",
+          "heading3": "标题 3",
+          "bulletList": "无序列表",
+          "orderedList": "有序列表",
+          "taskList": "待办列表",
+          "quote": "引用",
+          "codeBlock": "代码块"
+        },
+        "placeholder": "输入 / 插入内容，@ 提到成员，[[ 引用文档",
+        "handle": {
+          "add": "在下方添加一行",
+          "menu": "拖动可移动，点击查看更多",
+          "duplicate": "复制一份",
+          "delete": "删除",
+          "copyLink": "复制这一节的链接"
+        },
+        "link": {
+          "label": "引用文档",
+          "empty": "没有这个标题的文档。输入 ]] 也可以先写上链接。"
         }
       },
       "template": "从模板开始",
@@ -2018,10 +2099,13 @@
         "status": "状态",
         "statusPlaceholder": "草稿、生效、已过时……",
         "tags": "标签",
-        "tagsHint": "用逗号分隔。",
+        "tagsHint": "用逗号分隔",
         "summary": "摘要",
         "summaryPlaceholder": "智能体读正文前先读的一句话",
-        "unreadable": "此文档的前置信息不是属性列表，将按原样保留。"
+        "unreadable": "此文档的前置信息不是属性列表，将按原样保留。",
+        "add": "添加属性",
+        "statusEmpty": "未设置状态",
+        "tagsEmpty": "未设置标签"
       },
       "openTable": "以表格打开",
       "inText": "正文中",
@@ -2067,11 +2151,13 @@
         "missing": "你无法打开的共享页面",
         "loading": "加载中……",
         "pickTitle": "嵌入共享页面",
-        "pickNote": "读者会看到它的卡片；只有被共享的人才能打开。",
+        "pickNote": "卡片单独占一块并显示标题，预览直接显示页面本身，链接嵌在文字里。只有被共享的人才能打开。",
         "find": "按标题查找",
         "none": "没有你的或共享给你的共享页面。",
         "cancel": "取消",
-        "embed": "嵌入"
+        "embed": "插入为卡片",
+        "asLink": "插入为链接",
+        "asPreview": "插入为预览"
       },
       "overview": {
         "readTeam": "全队可读",
@@ -2115,7 +2201,7 @@
         "guideNote": "无论选哪个，都会同时加上一篇简短的使用指南，随时可以删。",
         "guide": {
           "title": "怎么用这个空间",
-          "body": "# 怎么用这个空间\n\n「{space}」存放团队在一个主题上知道的事。能读这个空间的人和他们的智能体，读的是同一批文档。\n\n## 写\n\n- 点**编辑**，用 Markdown 写，然后**保存**，用一句话说明改了什么。\n- 输入 `/` 插入标题、列表、表格、提示框和图表。\n- 在正文上方设置负责人、状态和标签，让大家知道谁在维护它。\n\n## 链接\n\n- 写 `[[另一篇文档]]` 就能链接过去，那篇文档会在“被引用”里列出这一篇。\n- 写 `[[另一篇文档#某个标题]]` 链接到它的某一节。\n\n## 一起改\n\n- 输入 `@` 提到同事，他会在“提到我的”里看到。\n- 选中一段文字就能评论，讨论贴在那段旁边。\n- 只能阅读、不能编辑的人也可以点**编辑**：保存时会变成一条修改建议，由编辑者采纳。\n\n## 智能体\n\n你的智能体会读取你能读的所有空间的同步副本，回答时注明依据的文档和标题。这个空间设为直接修改时，编辑者的智能体改完即保存，空间负责人会收到告知并可以撤回；否则它提出修改建议，由编辑者采纳。\n"
+          "body": "# 怎么用这个空间\n\n「{space}」存放团队在一个主题上知道的事。能读这个空间的人和他们的智能体，读的是同一批文档。\n\n## 写\n\n- 点进正文直接写；停下一分钟或离开页面就会保存为一个版本，按 Ctrl+S 立即保存。\n- 输入 `/` 插入标题、列表、表格、提示框和图表。\n- 在标题下方直接设置负责人、状态和标签，让大家知道谁在维护它。\n\n## 链接\n\n- 写 `[[另一篇文档]]` 就能链接过去，那篇文档会在“被引用”里列出这一篇。\n- 写 `[[另一篇文档#某个标题]]` 链接到它的某一节。\n\n## 一起改\n\n- 输入 `@` 提到同事，他会在“提到我的”里看到。\n- 选中一段文字就能评论，讨论贴在那段旁边。\n- 只能阅读、不能编辑的人也可以点**编辑**：保存时会变成一条修改建议，由编辑者采纳。\n\n## 智能体\n\n你的智能体会读取你能读的所有空间的同步副本，回答时注明依据的文档和标题。这个空间设为直接修改时，编辑者的智能体改完即保存，空间负责人会收到告知并可以撤回；否则它提出修改建议，由编辑者采纳。\n"
         },
         "shapes": {
           "faq": {
