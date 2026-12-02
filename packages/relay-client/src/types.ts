@@ -227,7 +227,8 @@ export type ConversationItem =
   | { kind: 'deliverable'; id: string; turn: number; file: FileTarget; description?: string }
   /** DSH summarised what a turn changed (`workspace/changes`); `seq` asks the computer for it (`turnChanges`). */
   | { kind: 'changes'; id: string; turn: number; seq: number }
-  | { kind: 'tool'; id: string; name: string; summary: string; status: ToolStatus; turn?: number; file?: FileTarget; background?: true; detail?: ToolDetail }
+  /** `summary` is what the call acts on (its command, path, query or address); `description` is the agent's own line saying why, when it gave one. */
+  | { kind: 'tool'; id: string; name: string; summary: string; description?: string; status: ToolStatus; turn?: number; file?: FileTarget; background?: true; detail?: ToolDetail }
   /** A result whose call was outside the loaded history window. */
   | { kind: 'tool-result'; id: string; callId: string; result: ToolResult }
   | { kind: 'turn-end'; id: string; turn: number; completed: boolean }

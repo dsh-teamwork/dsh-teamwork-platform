@@ -356,9 +356,11 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Pa
       const file = key === 'tools.read' || key === 'tools.write' || key === 'tools.edit'
         ? fileTarget(target, key === 'tools.read' ? args.offset : undefined) : undefined;
       const summary = [args.command, target, args.query, args.url, args.description].find((value): value is string => typeof value === 'string');
+      const description = typeof args.description === 'string' && args.description !== summary ? args.description.trim() : '';
       const item: ConversationItem = {
         kind: 'tool', id: data.callId, name, status: 'running',
         summary: preview(summary ?? '', TOOL_SUMMARY_LIMIT),
+        ...(description ? { description: preview(description, TOOL_SUMMARY_LIMIT) } : {}),
         ...(typeof data.turn === 'number' ? { turn: data.turn } : {}),
         ...(file ? { file } : {}),
         ...(key === 'tools.command' && args.run_in_background === true ? { background: true } : {}),

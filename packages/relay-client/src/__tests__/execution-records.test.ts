@@ -15,7 +15,7 @@ describe('execution records', () => {
     expect(rows[1]).toMatchObject({ kind: 'work', id: 'work-1', count: 4 });
     expect(rows[2]).toMatchObject({ status: 'failed', workId: 'work-1', entries: [
       { id: 'read', file: { path: 'src/check notes.ts', line: 120 }, status: 'done' },
-      { id: 'test', status: 'failed', detail: { exitCode: 2, truncated: true, output: expect.stringContaining('Sample test output') } },
+      { id: 'test', summary: 'pnpm test', description: 'Run tests', status: 'failed', detail: { exitCode: 2, truncated: true, output: expect.stringContaining('Sample test output') } },
     ] });
     expect(rows[4]).toMatchObject({ status: 'denied', workId: 'work-1', entries: [
       { id: 'write', file: { path: 'report.md' }, status: 'done' },

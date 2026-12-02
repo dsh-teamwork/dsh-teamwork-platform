@@ -1,11 +1,12 @@
 /**
- * One artifact an agent published (docs/tech/artifacts.md), as the column beside a conversation shows it: its title,
- * sharing and a version picker, and the chosen version itself in a frame from its view address, sandboxed as the
+ * One artifact an agent published (docs/tech/artifacts.md), as the column beside a conversation shows it: under the tab
+ * that names it, one quiet row (who reads it, the version, and where else to open it), then the chosen version edge to
+ * edge in a frame from its view address, sandboxed as the
  * server's own headers sandbox it. The address lasts an hour, so it is minted again before it ends. The Artifacts
  * screen lays the same pieces out on a stage of its own (pages/team/artifact-stage.tsx).
  */
 
-import { Copy, ExternalLink, Lock, Maximize2, Shapes, Users, UsersRound, X } from 'lucide-react';
+import { Copy, ExternalLink, Lock, Maximize2, Shapes, Users, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -92,12 +93,11 @@ export function ArtifactFrame({ title, url, className }: { title: string; url: s
   );
 }
 
-export function ArtifactViewer({ teamId, artifactId, version, onClose }: {
+export function ArtifactViewer({ teamId, artifactId, version }: {
   teamId: string;
   artifactId: string;
   /** The version to open first; the newest when unset. */
   version?: number;
-  onClose?: () => void;
 }) {
   const t = useTranslations('team.artifacts');
   const base = artifactPath(teamId, artifactId);
@@ -108,30 +108,25 @@ export function ArtifactViewer({ teamId, artifactId, version, onClose }: {
 
   if (error) {
     const gone = error instanceof ApiError && error.status === 404;
-    return (
-      <div className="flex flex-col gap-3">
-        {onClose && <CloseButton onClose={onClose} />}
-        <p role="alert" className="text-sm text-muted-foreground">{gone ? t('unavailable') : t('loadFailed')}</p>
-      </div>
-    );
+    return <p role="alert" className="p-4 text-sm text-muted-foreground">{gone ? t('unavailable') : t('loadFailed')}</p>;
   }
-  if (!artifact) return <p className="text-sm text-muted-foreground">{t('loading')}</p>;
+  if (!artifact) return <p className="p-4 text-sm text-muted-foreground">{t('loading')}</p>;
 
   const page = `/teams/${teamId}/artifacts/${artifactId}`;
+  const SharingIcon = artifact.sharing === 'private' ? Lock : artifact.sharing === 'members' ? Users : UsersRound;
+  const sharing = `${t(`sharing.${artifact.sharing}`)} · ${t('owner', { name: personName(artifact.owner) })}`;
+  const quiet = 'size-7 text-muted-foreground hover:text-foreground';
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <header className="flex flex-wrap items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h2 className="text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">{artifact.title}</h2>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <SharingBadge sharing={artifact.sharing} />
-            <span>{t('owner', { name: personName(artifact.owner) })}</span>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* The tab above already names it: one quiet row of what it is and what to do with it, then the page itself. */}
+      <div className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
+        <span title={sharing} aria-label={sharing} role="img" className="flex size-7 items-center justify-center text-muted-foreground">
+          <SharingIcon className="size-4" aria-hidden />
+        </span>
+        {artifact.versions.length > 1 ? (
           <select
             aria-label={t('version')}
-            className="h-8 rounded-md border bg-background px-2 text-sm"
+            className="h-7 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
             value={shown}
             onChange={(e) => setChosen(Number(e.target.value))}
           >
@@ -141,40 +136,35 @@ export function ArtifactViewer({ teamId, artifactId, version, onClose }: {
               </option>
             ))}
           </select>
-          <Button asChild variant="outline" size="sm" aria-label={t('openPage')} title={t('openPage')}>
+        ) : (
+          <span className="px-1.5 text-xs text-muted-foreground">{t('versionN', { n: artifact.currentVersion })}</span>
+        )}
+        <div className="ml-auto flex items-center">
+          <Button asChild variant="ghost" size="icon" className={quiet} aria-label={t('openPage')} title={t('openPage')}>
             <Link to={page}><Maximize2 className="size-4" aria-hidden /></Link>
           </Button>
-          <Button variant="outline" size="sm" aria-label={t('openTab')} title={t('openTab')} disabled={!view.url} onClick={() => view.url && window.open(view.url, '_blank', 'noopener,noreferrer')}>
+          <Button variant="ghost" size="icon" className={quiet} aria-label={t('openTab')} title={t('openTab')} disabled={!view.url} onClick={() => view.url && window.open(view.url, '_blank', 'noopener,noreferrer')}>
             <ExternalLink className="size-4" aria-hidden />
           </Button>
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon"
+            className={quiet}
             aria-label={t('copyLink')}
             title={t('copyLink')}
             onClick={() => void navigator.clipboard.writeText(`${window.location.origin}${page}`).then(() => toast.success(t('copied')))}
           >
             <Copy className="size-4" aria-hidden />
           </Button>
-          {onClose && <CloseButton onClose={onClose} />}
         </div>
-      </header>
+      </div>
       {view.failed ? (
-        <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p>
+        <p role="alert" className="p-4 text-sm text-destructive">{t('loadFailed')}</p>
       ) : view.url ? (
-        <ArtifactFrame title={artifact.title} url={view.url} className="min-h-[60vh] flex-1" />
+        <ArtifactFrame title={artifact.title} url={view.url} className="min-h-0 flex-1 rounded-none border-0" />
       ) : (
-        <p className="text-sm text-muted-foreground">{t('loading')}</p>
+        <p className="p-4 text-sm text-muted-foreground">{t('loading')}</p>
       )}
     </div>
-  );
-}
-
-function CloseButton({ onClose }: { onClose: () => void }) {
-  const t = useTranslations('team.artifacts');
-  return (
-    <Button variant="ghost" size="sm" aria-label={t('close')} title={t('close')} onClick={onClose}>
-      <X className="size-4" aria-hidden />
-    </Button>
   );
 }

@@ -1180,16 +1180,14 @@
       "newTitle": "What should it do?",
       "heroSubtitle": "Describe a task and start a new session on this DSH.",
       "firstPlaceholder": "Describe the task. You can keep sending messages once it starts.",
-      "steps": "{count, plural, one {# step} other {# steps}}",
+      "steps": "Ran {count, plural, one {# step} other {# steps}}",
       "earlier": "Show earlier messages",
       "failed": "failed",
       "denied": "denied",
       "thinkingWorkDetails": "Work details",
-      "reasoningDetails": "Thinking details",
       "reasoningLabel": "Thinking",
       "workDetails": "Work details · {count, plural, one {# step} other {# steps}}",
       "exitCode": "Exit code {code}",
-      "stepOutput": "Output",
       "stepOutputTruncated": "Output truncated",
       "stepDone": "Done",
       "stopped": "Stopped",
@@ -1425,7 +1423,17 @@
       "diffOversized": "Too large to compare.",
       "diffSame": "No line changed.",
       "diffTruncated": "The comparison is cut here: it is too long to show whole.",
-      "diffCoarse": "Shown as replaced throughout: the comparison took too long."
+      "diffCoarse": "Shown as replaced throughout: the comparison took too long.",
+      "step": {
+        "thinking": "Thinking",
+        "command": "Ran a command",
+        "read": "Read",
+        "write": "Wrote",
+        "edit": "Edited",
+        "search": "Searched",
+        "web": "Looked up",
+        "plan": "Updated the plan"
+      }
     },
     "myDsh": {
       "title": "My DSH",

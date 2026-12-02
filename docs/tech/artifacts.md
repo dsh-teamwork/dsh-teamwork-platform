@@ -326,10 +326,9 @@ In the plugin repository, beside the other `teamwork_*` tools
   `rowsOf` makes it a row of its own between steps. Every client that follows
   a session reads it from the package; each draws the row (the console's
   sessions here, the hosted edition's cloud sessions and phone app there).
-- **The card** (`apps/web/src/pages/team/dsh-session.tsx`): the kind's icon,
-  the title, "version N"; clicking it opens the viewer. On a wide screen
-  (`xl`) the viewer is a panel beside the conversation; narrower, it covers
-  the conversation, with a close button. An artifact of another team, or one the
+- **The card** (`apps/web/src/pages/team/dsh-session.tsx`): the Artifacts
+  icon, the title, "version N"; clicking it opens the viewer as a tab of the
+  session's sidebar, which names it. An artifact of another team, or one the
   member can no longer read, says so instead of opening.
 - **The viewer** (`apps/web/src/components/artifact-viewer.tsx`, the column
   beside a conversation; its view address and frame are the Artifacts screen's
@@ -337,9 +336,10 @@ In the plugin repository, beside the other `teamwork_*` tools
   (`<iframe sandbox="allow-scripts allow-popups allow-forms allow-modals
   allow-downloads" allow="fullscreen">`, matching the header, so a deck can
   present full screen and save the files it makes), renews it before its hour runs out by reloading, and
-  shows the title, the sharing, the version picker, **Open in Artifacts**,
+  shows it edge to edge under one quiet row: who reads it (an icon, the owner
+  on hover), the version (a picker once there are two), **Open in Artifacts**,
   **Open in a new tab** and **Copy link** (to the console's screen for it,
-  never the view address).
+  never the view address). The tab carries the title.
 - **Artifacts in the sidebar**: `GROUPS`' `work` group in
   `apps/web/src/components/team/console-shell.tsx`, after Team resources, for
   everyone in every team, always listed; `/teams/{teamId}/artifacts` (**Mine**),
@@ -360,7 +360,7 @@ In the plugin repository, beside the other `teamwork_*` tools
   that folds away: where it came from (whose agent, the computer, when, the
   version's note), every version (any shown, any two **Side by side**,
   **Restore** for the owner), who can read it, and **Delete** for the owner and
-  admins. **Share** (the owner; an admin sees **Restrict** instead, offering only
+  admins. **Share**, labelled with who reads it now (**Only me**, **Specific members · N**, **Everyone in the team**) and opening the dialog that changes it (the owner; an admin's opens as **Restrict**, offering only
   narrower choices) is in its header, with **Change it in its session** first
   on the reader's own version: a version records the computer by its plugin's
   name, so the link names the reader's computer of that name and none once it

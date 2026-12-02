@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-11-30
+> **Status:** Current · **Updated:** 2026-12-01
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -847,7 +847,18 @@ to reach a DSH, beside, in the hosted edition, Cloud DSH.
   bottom row holds the attachment control on the left and the model, its
   effort and the round Send (Stop while it runs) on the right, and moves to
   the foot once the session starts; a started session's folder and preset
-  sit under its title.
+  sit under its title. The conversation, the task Dock, the goal and the
+  composer share one width container (`dsh-session.tsx`), so the docks keep
+  the text column's width and the composer reaches 16px past it each side
+  where the column is at least 1024px wide (narrower, as with the sidebar
+  open, it keeps the text's width). `.session-content` reads the column from
+  that container, so the conversation's scrollbar gutters do not narrow it.
+- **A turn's steps are laid out as DSH's**: folded under one line counting
+  them; open, one quiet line per action with its kind's icon, a verb and the
+  agent's own `description` of the call (kept beside `summary` by
+  `packages/relay-client`), else what it acted on. A step opens to its
+  command, file and output; one that settled well shows no status, one
+  running spins, one that went wrong says so with a non-zero exit code.
 - **A new session** offers the computer's folders, presets and models (with a
   model's reasoning efforts where it has them) before its first message, and a
   session's model and effort change while it is idle, through

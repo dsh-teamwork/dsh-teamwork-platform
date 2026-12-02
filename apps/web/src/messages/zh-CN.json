@@ -1180,16 +1180,14 @@
       "newTitle": "要它做什么？",
       "heroSubtitle": "描述一个任务，在这台 DSH 上开始新的会话。",
       "firstPlaceholder": "描述任务。开始后还可以继续发消息。",
-      "steps": "{count} 个步骤",
+      "steps": "执行了 {count} 个步骤",
       "earlier": "显示更早的消息",
       "failed": "失败",
       "denied": "已拒绝",
       "thinkingWorkDetails": "执行记录",
-      "reasoningDetails": "思考详情",
       "reasoningLabel": "思考过程",
       "workDetails": "执行记录 · {count} 步",
       "exitCode": "退出码 {code}",
-      "stepOutput": "输出",
       "stepOutputTruncated": "输出已截断",
       "stepDone": "已完成",
       "stopped": "已停止",
@@ -1425,7 +1423,17 @@
       "diffOversized": "文件太大，无法对比。",
       "diffSame": "没有行被改动。",
       "diffTruncated": "对比太长，只显示到这里。",
-      "diffCoarse": "对比耗时过长，全部显示为替换。"
+      "diffCoarse": "对比耗时过长，全部显示为替换。",
+      "step": {
+        "thinking": "思考",
+        "command": "运行命令",
+        "read": "读取文件",
+        "write": "写入文件",
+        "edit": "编辑文件",
+        "search": "搜索",
+        "web": "联网查询",
+        "plan": "更新任务"
+      }
     },
     "myDsh": {
       "title": "我的 DSH",
