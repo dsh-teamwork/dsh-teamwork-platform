@@ -1735,7 +1735,7 @@
       "noSpacesAdmin": "还没有空间。为团队的术语表、规则或操作手册建一个吧。",
       "restricted": "只有选定成员能阅读此空间",
       "emptySpace": "这里还没有内容。",
-      "emptySpaceEditor": "这里还没有内容。可以从空间菜单添加文档。",
+      "emptySpaceEditor": "这里还没有内容。点上方的“新建文档”开始。",
       "newSpace": "新建空间",
       "newSpaceTitle": "新建空间",
       "newSpaceNote": "新空间对全队可读；可以在空间设置里限定给选定成员，并指定编辑者。",
@@ -1904,7 +1904,13 @@
         "outline": "本文",
         "pendingToDecide": "这篇有 {n} 条修改建议等你审阅",
         "pendingMine": "你对这篇的 {n} 条修改建议正在等编辑者处理",
-        "pendingOpen": "去看看"
+        "pendingOpen": "去看看",
+        "editKey": "编辑（E）",
+        "copySection": "复制这一节的链接",
+        "sectionCopied": "已复制这一节的链接。",
+        "taskDone": "勾选“{item}”",
+        "taskUndone": "取消勾选“{item}”",
+        "taskStale": "文档刚被别人改过，已显示最新版本。"
       },
       "proposals": {
         "title": "修改建议",
@@ -2134,7 +2140,9 @@
             "body": "---\nstatus: 草稿\ntags: [流程]\nsummary: \n---\n\n# 流程清单\n\n## 什么时候用\n\n这个流程从哪一刻开始。\n\n## 步骤\n\n- [ ] 第一步。\n- [ ] 下一步。\n\n## 出了问题\n\n> [!warning]\n> 怎么安全地停下来，找谁。\n"
           }
         }
-      }
+      },
+      "documents": "文档",
+      "clearFind": "清除"
     }
   },
   "usage": {

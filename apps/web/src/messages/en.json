@@ -1735,7 +1735,7 @@
       "noSpacesAdmin": "No spaces yet. Create one for the team's glossary, rules or runbooks.",
       "restricted": "Only chosen members read this space",
       "emptySpace": "Nothing here yet.",
-      "emptySpaceEditor": "Nothing here yet. Add a document from the space's menu.",
+      "emptySpaceEditor": "Nothing here yet. Start with New document above.",
       "newSpace": "New space",
       "newSpaceTitle": "New space",
       "newSpaceNote": "The whole team reads a new space; narrow it to chosen members, and choose its editors, in its settings.",
@@ -1904,7 +1904,13 @@
         "outline": "On this page",
         "pendingToDecide": "{n, plural, one {A suggested change to this document waits for you} other {# suggested changes to this document wait for you}}",
         "pendingMine": "{n, plural, one {Your suggested change is waiting for an editor} other {Your # suggested changes are waiting for an editor}}",
-        "pendingOpen": "Review"
+        "pendingOpen": "Review",
+        "editKey": "Edit (E)",
+        "copySection": "Copy a link to this section",
+        "sectionCopied": "Link to the section copied.",
+        "taskDone": "Ticked \"{item}\"",
+        "taskUndone": "Unticked \"{item}\"",
+        "taskStale": "The document changed meanwhile; this is now its latest version."
       },
       "proposals": {
         "title": "Proposals",
@@ -2134,7 +2140,9 @@
             "body": "---\nstatus: draft\ntags: [process]\nsummary: \n---\n\n# Process checklist\n\n## When to use it\n\nThe moment this process starts.\n\n## Steps\n\n- [ ] The first step.\n- [ ] The next step.\n\n## If something goes wrong\n\n> [!warning]\n> How to stop safely, and who to call.\n"
           }
         }
-      }
+      },
+      "documents": "Documents",
+      "clearFind": "Clear"
     }
   },
   "usage": {

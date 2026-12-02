@@ -13,7 +13,7 @@
  * change. The team's admin creates a space here or from the sidebar.
  */
 
-import { BookText, Bot, FileText, GitPullRequestArrow, Lock, Plus, Search, Table2, Undo2, UsersRound } from 'lucide-react';
+import { AtSign, BookText, Bot, FileText, GitPullRequestArrow, Lock, Plus, Search, Table2, Undo2, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -242,10 +242,19 @@ function Waiting({ team, me, tree, pending, changes, onChanged }: {
   const nameOf = (id: string) => team.members.find((m) => m.userId === id)?.email ?? null;
   return (
     <section className="flex flex-col overflow-hidden rounded-xl border">
-      <h2 className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold">
-        {toDecide.length > 0 && <span className="size-1.5 rounded-full bg-signal" aria-hidden />}
-        {t('home.waiting')}
-      </h2>
+      <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
+        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
+          {toDecide.length > 0 && <span className="size-1.5 rounded-full bg-signal" aria-hidden />}
+          {t('home.waiting')}
+        </h2>
+        {/* The home has no tree column, so every proposal and every mention are reached from here. */}
+        <Link to={`${page}/proposals`} aria-label={t('proposals.title')} title={t('proposals.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+          <GitPullRequestArrow className="size-4" aria-hidden />
+        </Link>
+        <Link to={`${page}/mentions`} aria-label={t('mentions.title')} title={t('mentions.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+          <AtSign className="size-4" aria-hidden />
+        </Link>
+      </div>
       {toDecide.length === 0 && told.length === 0 && named.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{t('home.nothingWaiting')}</p>}
       <ul className="flex flex-col divide-y">
         {toDecide.slice(0, 5).map((p) => (

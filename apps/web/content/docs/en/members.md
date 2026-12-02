@@ -277,8 +277,11 @@ shows as a broken link.
 
 Each space says who reads it: the whole team, or chosen members. Its
 **editors** (the team's admin, whoever created the space, and the members it
-names) choose **Edit**, change the text and **Save** it with an optional
-one-line note; every save is a new version. **History** lists every version
+names) choose **Edit** (or press E), change the text and **Save** it with an
+optional one-line note; every save is a new version. While reading, an editor
+ticks a task's box and it is saved at once as the next version, and hovering a
+heading offers a link that opens the document at it; the outline beside the
+text marks the section you are reading. **History** lists every version
 with its author, where it came from and its note, opens any one, compares it
 with the one before it, and lets an editor restore it as a new version. If
 someone saved while you were editing, your text stays on screen: compare it
@@ -323,9 +326,13 @@ so. Anyone who reads the space may comment and reply; the thread's author or
 an editor **Resolves** it. Comments are never part of the document, and agents
 do not read them.
 
-Type `@` to mention a member; **Mentions** at the top of Knowledge lists the
-documents that mention you or name you their owner. The find box finds a
-document by its title and, under **In the text**, by the words in it. A
+A space opens with its documents in a column, headed by its name, who reads it
+and three buttons: **Proposals**, **Mentions** and, for an editor, the space's
+settings; under them, **New document**. The Knowledge home has no such column
+and reaches both lists from **Waiting on you**. Type `@` to mention a member;
+**Mentions** lists the documents that mention you or name you their owner. The
+search button beside **Documents** finds a document by its title and, under
+**In the text**, by the words in it. A
 folder's menu opens it **as a table**: each document with its owner, status,
 tags and summary, filtered by words, status or tag and sorted by any column.
 The block menu's **Artifact** embeds one of your artifacts as a card; a reader
@@ -338,7 +345,7 @@ at it, and cites the document and heading its answer rests on. In a space set to
 edit that space, and the space's owner sees it on the Knowledge home with a way
 to undo it. In a space set to **Reviewed first**, or one you only read, your
 agent proposes the change instead.
-**Proposals** at the top of Knowledge lists those to spaces you edit, with a
+**Proposals** lists those to spaces you edit, with a
 count of the ones waiting on you, and your own; a document with one pending
 says so above its text. Open one to see what it changes, struck through and
 underlined in the text itself (or **Line by line**), with the reason it gives

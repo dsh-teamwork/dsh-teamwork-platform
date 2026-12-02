@@ -26,7 +26,7 @@
  * (./comments.tsx), marking the words each thread quotes.
  */
 
-import { ArrowLeft, Copy, FolderInput, GitPullRequestArrow, History, MessageSquare, Pencil, Trash2, Type } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Trash2, Type } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -43,7 +43,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
-import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter } from '@dsh-teamwork/shared/knowledge-format';
+import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, toggleTask } from '@dsh-teamwork/shared/knowledge-format';
 import { readProperties, writeProperties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
@@ -179,6 +179,44 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
     setParams({}, { replace: true });
   }, [setParams]);
 
+  // Reading, an editor ticks a task's box and the document saves it as its next version at once, as Notion does.
+  async function tick(index: number) {
+    if (!doc) return;
+    const { frontMatter, body: text } = splitFrontMatter(doc.text);
+    const toggled = toggleTask(text, index);
+    if (!toggled) return;
+    setBusy(true);
+    try {
+      await api<Doc>(`${path}/versions`, { body: { baseVersion: doc.version, text: frontMatter + toggled.text, note: t(toggled.done ? 'taskDone' : 'taskUndone', { item: toggled.item }) } });
+      await Promise.all([reload(), onTreeChanged()]);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'knowledge_stale') {
+        toast.message(t('taskStale'));
+        await reload();
+      } else {
+        toast.error(word(error));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // E edits the version on screen, as long as nothing else has the keys.
+  useEffect(() => {
+    if (!doc || editing || !current || compare || showHistory) return;
+    const key = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.key.toLowerCase() !== 'e' || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      event.preventDefault();
+      edit(doc);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [doc, editing, current, compare, showHistory, edit]);
+
+  const anchors = useHeadingAnchor();
+
   // A document just made opens ready to write in.
   const startEdit = (location.state as { edit?: boolean } | null)?.edit === true;
   useEffect(() => {
@@ -310,9 +348,9 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
 
   if (error) {
     const gone = error instanceof ApiError && error.status === 404;
-    return <p role="alert" className="text-sm text-muted-foreground">{gone ? t('unavailable') : word(error)}</p>;
+    return <p role="alert" className="px-5 py-6 text-sm text-muted-foreground md:px-7">{gone ? t('unavailable') : word(error)}</p>;
   }
-  if (!doc) return <p className="text-sm text-muted-foreground">{t('loading')}</p>;
+  if (!doc) return <p className="px-5 py-6 text-sm text-muted-foreground md:px-7">{t('loading')}</p>;
 
   const space = where?.space;
   const folders = space ? folderPaths(space) : [];
@@ -321,24 +359,29 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   const viewing = (next: Record<string, string>) => setParams(next);
 
   return (
-    <article className="flex min-w-0 flex-col gap-4">
-      <header className="flex flex-wrap items-start gap-3">
+    <article className="flex min-w-0 flex-1 flex-col">
+      {/* Laid out as a DSH session's header: where the document lives and what it is now, and what to do with it,
+          pinned while the text scrolls under it. */}
+      <header className="sticky top-0 z-20 flex min-h-[76px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b-[0.5px] border-border bg-background/95 px-5 py-3 backdrop-blur md:px-7">
         <div className="flex min-w-48 flex-1 flex-col gap-1">
           {/* The title closes the path: a document's text usually opens with it as a heading already. */}
-          <h1 className="text-sm [overflow-wrap:anywhere]">
-            <span className="text-muted-foreground">
-              {space && (
-                <>
-                  <Link to={`${page}/spaces/${space.id}`} className="hover:text-foreground hover:underline">{space.name}</Link>
-                  {' / '}
-                </>
-              )}
-              {[...(folder?.path ?? []), ''].join(' / ')}
-            </span>
-            <span className="font-medium">{doc.title}</span>
+          <h1 className="flex min-w-0 items-center gap-1 text-base">
+            {space && (
+              <>
+                <Link to={`${page}/spaces/${space.id}`} className="shrink-0 text-muted-foreground hover:text-foreground hover:underline">{space.name}</Link>
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              </>
+            )}
+            {(folder?.path ?? []).map((name, i) => (
+              <span key={i} className="flex shrink-0 items-center gap-1 text-muted-foreground">
+                {name}
+                <ChevronRight className="size-3.5" aria-hidden />
+              </span>
+            ))}
+            <span className="min-w-0 truncate font-medium">{doc.title}</span>
           </h1>
           {latest && (
-            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <p className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>{t('versionLine', { n: latest.number, name: personName(latest.author), at: format.relativeTime(new Date(latest.createdAt), new Date()) })}</span>
               <SourceBadge source={latest.source} />
             </p>
@@ -353,22 +396,37 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
             </Button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1">
             {current && !compare && !showHistory && (
-              <Button size="sm" onClick={() => edit(doc)}>
+              <Button size="sm" className="mr-1" onClick={() => edit(doc)} title={t('editKey')} aria-keyshortcuts="E">
                 <Pencil className="size-4" aria-hidden />
                 {t('edit')}
               </Button>
             )}
             {!showHistory && !compare && (
-              <Button size="sm" variant={commentsOpen ? 'secondary' : 'outline'} onClick={() => setCommentsOpen(!commentsOpen)} aria-pressed={commentsOpen}>
+              <Button
+                size="icon"
+                variant="ghost"
+                className={cn('relative size-8', commentsOpen && 'bg-accent text-foreground')}
+                onClick={() => setCommentsOpen(!commentsOpen)}
+                aria-pressed={commentsOpen}
+                aria-label={openCount > 0 ? t('commentsCount', { n: openCount }) : t('comments')}
+                title={openCount > 0 ? t('commentsCount', { n: openCount }) : t('comments')}
+              >
                 <MessageSquare className="size-4" aria-hidden />
-                {openCount > 0 ? t('commentsCount', { n: openCount }) : t('comments')}
+                {openCount > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-foreground px-1 text-[10px] leading-4 text-background">{openCount}</span>}
               </Button>
             )}
-            <Button size="sm" variant={showHistory ? 'secondary' : 'outline'} onClick={() => viewing(showHistory ? {} : { history: '' })}>
+            <Button
+              size="icon"
+              variant="ghost"
+              className={cn('size-8', showHistory && 'bg-accent text-foreground')}
+              onClick={() => viewing(showHistory ? {} : { history: '' })}
+              aria-pressed={showHistory}
+              aria-label={t('history')}
+              title={t('history')}
+            >
               <History className="size-4" aria-hidden />
-              {t('history')}
             </Button>
             <ActionMenu
               label={t('more')}
@@ -391,6 +449,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         )}
       </header>
 
+      <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 px-4 pt-6 pb-12 md:px-8">
       {!editing && !showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
       {!editing && !showHistory && !compare && properties && <PropertiesRow team={team} properties={properties} />}
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}
@@ -444,6 +503,19 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         </div>
       ) : (
         <div className={cn('grid min-w-0 gap-6', !editing && (commentsOpen || outline.length > 1) && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
+        <div className="relative min-w-0" onMouseOver={editing ? undefined : (e) => anchors.over(e.target as Element, e.currentTarget)} onMouseLeave={anchors.leave}>
+        {!editing && anchors.shown && (
+          <button
+            type="button"
+            aria-label={t('copySection')}
+            title={t('copySection')}
+            onClick={() => anchors.copy(`${window.location.origin}${page}/${doc.id}`)}
+            className="absolute -left-7 z-10 grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            style={{ top: anchors.shown.top }}
+          >
+            <Link2 className="size-3.5" aria-hidden />
+          </button>
+        )}
         <KnowledgeEditor
           key={editing ? 'edit' : `read-${doc.version}`}
           ref={editor}
@@ -466,6 +538,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
             setActiveComment(id);
           }}
           onQuote={editing ? undefined : setQuote}
+          onTask={!editing && current && doc.canEdit && !busy ? (index) => void tick(index) : undefined}
           onNavigate={(href) => void navigate(href)}
           label={doc.title}
           onReady={(normalisedBody) => {
@@ -474,6 +547,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
           }}
           className={editing ? 'min-h-[50vh] rounded-lg border px-5 py-4' : undefined}
         />
+        </div>
         {commentsOpen && !editing && (
           <CommentsPanel
             path={path}
@@ -488,7 +562,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
             onClose={() => setCommentsOpen(false)}
           />
         )}
-        {!commentsOpen && !editing && outline.length > 1 && <Outline headings={outline} />}
+        {!commentsOpen && !editing && outline.length > 1 && <Outline headings={outline} key={doc.version} />}
         </div>
       )}
       {quote && !editing && (
@@ -544,6 +618,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
           }}
         />
       )}
+      </div>
     </article>
   );
 }
@@ -568,17 +643,65 @@ function headingsOf(body: string) {
   return out;
 }
 
-/** The document's headings beside its text, each jumping to its place. */
+/**
+ * The heading the pointer rests on while reading, and where to draw its link beside it: hovering a heading offers to
+ * copy a link that opens the document at it, as Notion and Feishu do.
+ */
+function useHeadingAnchor() {
+  const t = useTranslations('team.knowledge.document');
+  const [shown, setShown] = useState<{ id: string; top: number } | null>(null);
+  const over = (target: Element, frame: Element) => {
+    const heading = target.closest('h1[id], h2[id], h3[id], h4[id]');
+    if (!heading || !frame.contains(heading)) return;
+    const box = heading.getBoundingClientRect();
+    const top = box.top - frame.getBoundingClientRect().top + (box.height - 24) / 2;
+    setShown((was) => (was?.id === heading.id && was.top === top ? was : { id: heading.id, top }));
+  };
+  const leave = () => setShown(null);
+  const copy = (address: string) => {
+    if (!shown) return;
+    const link = `${address}#${encodeURIComponent(shown.id)}`;
+    void navigator.clipboard.writeText(link).then(() => toast.success(t('sectionCopied')));
+    window.history.replaceState(null, '', `#${encodeURIComponent(shown.id)}`);
+  };
+  return { shown, over, leave, copy };
+}
+
+/**
+ * The document's headings beside its text, each jumping to its place, and the one being read marked as the reader
+ * scrolls: the last heading above the top of the window, under the pinned header.
+ */
 function Outline({ headings }: { headings: { level: number; text: string; id: string }[] }) {
   const t = useTranslations('team.knowledge.document');
   const top = Math.min(...headings.map((h) => h.level));
+  const [active, setActive] = useState('');
+  useEffect(() => {
+    let frame = 0;
+    const find = () => {
+      frame = 0;
+      let current = '';
+      for (const h of headings) {
+        const el = document.getElementById(h.id);
+        if (el && el.getBoundingClientRect().top <= 120) current = h.id;
+      }
+      setActive(current || headings[0]?.id || '');
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(find); };
+    find();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [headings]);
   return (
-    <nav aria-label={t('outline')} className="hidden self-start text-sm xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-0.5">
+    <nav aria-label={t('outline')} className="hidden self-start text-sm xl:sticky xl:top-[100px] xl:flex xl:flex-col xl:gap-0.5">
       <span className="pb-2 text-xs text-muted-foreground">{t('outline')}</span>
       {headings.map((h, i) => (
         <a
           key={`${h.id}-${i}`}
           href={`#${encodeURIComponent(h.id)}`}
+          aria-current={h.id === active ? 'location' : undefined}
           onClick={(e) => {
             const target = document.getElementById(h.id);
             if (!target) return;
@@ -586,7 +709,10 @@ function Outline({ headings }: { headings: { level: number; text: string; id: st
             target.scrollIntoView({ block: 'start', behavior: 'smooth' });
             window.history.replaceState(null, '', `#${encodeURIComponent(h.id)}`);
           }}
-          className="truncate rounded-md py-1 pr-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+          className={cn(
+            'truncate rounded-md border-l-2 py-1 pr-2 hover:bg-accent hover:text-foreground',
+            h.id === active ? 'border-brand font-medium text-foreground' : 'border-transparent text-muted-foreground',
+          )}
           style={{ paddingLeft: `${0.5 + (h.level - top) * 0.75}rem` }}
         >
           {h.text}

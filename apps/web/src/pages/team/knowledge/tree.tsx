@@ -10,13 +10,14 @@
  * name the reader; any folder opens as a table of its documents' properties.
  */
 
-import { AtSign, ChevronRight, FilePlus, FileText, Folder, FolderPlus, GitPullRequestArrow, Lock, Pencil, Search, Settings, Table2, TextSearch, Trash2 } from 'lucide-react';
+import { AtSign, ChevronRight, FilePlus, FileText, Folder, FolderPlus, GitPullRequestArrow, Lock, Pencil, Plus, Search, Settings, Table2, TextSearch, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import { Field } from '@/components/team/field';
+import { Button } from '@/components/ui/button';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -27,6 +28,12 @@ import { cn } from '@/lib/utils';
 
 import { ActionMenu, NameDialog } from './shared';
 import { SpaceSettingsDialog } from './space-settings';
+
+/** A round icon button in the column's header, as DSH's column draws its own. */
+const columnButton = (active: boolean) => cn(
+  'relative grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+  active && 'bg-accent text-foreground',
+);
 
 /** What a name dialog is open for. */
 type Naming =
@@ -52,6 +59,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   const word = useTeamError();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  const [finding, setFinding] = useState(false);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [settings, setSettings] = useState<KnowledgeSpace | null>(null);
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
@@ -126,43 +134,83 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
     );
   };
 
+  const current = tree?.spaces.find((sp) => sp.id === spaceId);
   const nested = (tree?.spaces ?? []).map((space) => nestSpace(space, query));
   // One space while one is open; every space while finding, so a title in another space is found too.
   const shown = searching ? nested.filter((n) => n.documents.length > 0 || n.folders.length > 0) : spaceId ? nested.filter((n) => n.space.id === spaceId) : nested;
 
   return (
-    <aside className="flex flex-col gap-3 border-b px-4 py-4 md:sticky md:top-0 md:h-dvh md:w-80 md:shrink-0 md:border-r md:border-b-0 md:px-3">
-      <div className="flex items-center gap-2 px-1">
-        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">
-          <Link to={page}>{t('title')}</Link>
-        </h1>
-      </div>
-      <Link
-        to={`${page}/proposals`}
-        aria-current={open === 'proposals' ? 'page' : undefined}
-        className={cn('flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm', open === 'proposals' ? 'bg-accent font-medium' : 'hover:bg-accent/50')}
-      >
-        <GitPullRequestArrow className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{t('proposals.title')}</span>
-        {pending > 0 && (
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label={t('proposals.waiting', { n: pending })}>
-            {/* Amber, as a dot: proposals wait on this reader (docs/design.md, "Component rules"). */}
-            <span className="size-1.5 rounded-full bg-signal" aria-hidden />
-            {pending}
-          </span>
+    <aside className="flex flex-col gap-2 border-b px-3 py-4 md:sticky md:top-0 md:h-dvh md:w-[280px] md:shrink-0 md:border-r md:border-b-0">
+      {/* Laid out as DSH's session column: the space's name and who reads it, with what waits on the reader and the
+          space's settings beside it; then the one thing to start, a new document; then the list's own row. */}
+      <div className="flex items-start gap-1 px-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h1 className="truncate text-lg font-semibold tracking-tight">
+            {current ? <Link to={`${page}/spaces/${current.id}`}>{current.name}</Link> : <Link to={page}>{t('title')}</Link>}
+          </h1>
+          {current && (
+            <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+              {current.reading === 'members' ? <Lock className="size-3 shrink-0" aria-hidden /> : <Users className="size-3 shrink-0" aria-hidden />}
+              <span className="truncate">{t(current.reading === 'members' ? 'overview.readMembers' : 'overview.readTeam')}</span>
+            </p>
+          )}
+        </div>
+        <Link to={`${page}/proposals`} aria-label={pending > 0 ? `${t('proposals.title')} · ${t('proposals.waiting', { n: pending })}` : t('proposals.title')} title={t('proposals.title')} aria-current={open === 'proposals' ? 'page' : undefined} className={columnButton(open === 'proposals')}>
+          <GitPullRequestArrow className="size-4" aria-hidden />
+          {/* Amber, as a dot: proposals wait on this reader (docs/design.md, "Component rules"). */}
+          {pending > 0 && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-signal" aria-hidden />}
+        </Link>
+        <Link to={`${page}/mentions`} aria-label={t('mentions.title')} title={t('mentions.title')} aria-current={open === 'mentions' ? 'page' : undefined} className={columnButton(open === 'mentions')}>
+          <AtSign className="size-4" aria-hidden />
+        </Link>
+        {current?.canEdit && (
+          <button type="button" aria-label={t('spaceSettings')} title={t('spaceSettings')} onClick={() => setSettings(current)} className={columnButton(false)}>
+            <Settings className="size-4" aria-hidden />
+          </button>
         )}
-      </Link>
-      <Link
-        to={`${page}/mentions`}
-        aria-current={open === 'mentions' ? 'page' : undefined}
-        className={cn('-mt-2 flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm', open === 'mentions' ? 'bg-accent font-medium' : 'hover:bg-accent/50')}
-      >
-        <AtSign className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{t('mentions.title')}</span>
-      </Link>
-      <div className="relative">
-        <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
-        <Input className="pl-8" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('find')} aria-label={t('find')} />
+      </div>
+      {current?.canEdit && (
+        <Button variant="outline" className="h-[38px] w-full rounded-xl" onClick={() => setNaming({ kind: 'document', space: current, folderId: '' })}>
+          <Plus className="size-4" aria-hidden />
+          {t('newDocument')}
+        </Button>
+      )}
+      <div className="flex h-9 items-center gap-1 text-muted-foreground">
+        {finding ? (
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" aria-hidden />
+            <Input
+              autoFocus
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); setFinding(false); } }}
+              placeholder={t('find')}
+              aria-label={t('find')}
+              className="h-8 rounded-lg pr-8 pl-8 text-[13px]"
+            />
+            <button type="button" aria-label={t('clearFind')} title={t('clearFind')} onClick={() => { setQuery(''); setFinding(false); }}
+              className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center rounded-md hover:bg-accent hover:text-foreground">
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </div>
+        ) : (
+          <>
+            <span className="mr-auto truncate px-1 text-sm">{t('documents')}</span>
+            <Button type="button" size="icon" variant="ghost" className="size-8" aria-label={t('find')} title={t('find')} onClick={() => setFinding(true)}>
+              <Search className="size-4" aria-hidden />
+            </Button>
+            {current && (
+              <ActionMenu
+                label={t('spaceActions', { name: current.name })}
+                items={[
+                  { label: t('openTable'), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/table/${current.id}`) },
+                  ...(current.canEdit ? [{ label: t('newFolder'), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: current, parentId: '' }) }] : []),
+                ]}
+              />
+            )}
+          </>
+        )}
       </div>
       <nav aria-label={t('title')} className="scrollbar-quiet flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
         {error ? <p className="px-2.5 text-sm text-destructive">{word(error)}</p> : null}
@@ -170,7 +218,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
         {searching && tree && shown.length === 0 && (found?.length ?? 0) === 0 && <p className="px-2.5 text-sm text-muted-foreground">{t('noMatch')}</p>}
         {shown.map((node) => (
           <section key={node.space.id} className="flex flex-col gap-0.5">
-            <div className="flex items-center gap-1 px-1">
+            {shown.length > 1 && <div className="flex items-center gap-1 px-1">
               <h2 className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-xs font-medium text-muted-foreground">
                 <span className="truncate">{node.space.name}</span>
                 {node.space.reading === 'members' && <Lock className="size-3 shrink-0" aria-label={t('restricted')} />}
@@ -188,7 +236,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
                     : []),
                 ]}
               />
-            </div>
+            </div>}
             {node.folders.map((f) => folder(node.space, f, 0))}
             {node.documents.map((d) => documentLink(d, 0))}
             {!searching && node.folders.length === 0 && node.documents.length === 0 && (

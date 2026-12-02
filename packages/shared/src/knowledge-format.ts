@@ -97,6 +97,36 @@ const extension = (name: string) => {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 };
 
+/** A task item's line: its list marker (in a quote or not), then `[ ]` or `[x]`. */
+const TASK = /^((?:\s*>)*\s*(?:[-*+]|\d+[.)])\s+)\[([ xX])\](?=\s|$)(.*)$/;
+
+/**
+ * The text with its `index`th task item (counted in reading order, outside fenced code) ticked or unticked, what
+ * the item says, and whether it is now done; null when the text has no such item. A reader ticks a box while
+ * reading and the document saves this as its next version, so only that item's mark changes.
+ */
+export function toggleTask(text: string, index: number): { text: string; item: string; done: boolean } | null {
+  const lines = text.split('\n');
+  let fence = '';
+  let seen = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^\s*(`{3,}|~{3,})/.exec(lines[i]);
+    if (open) {
+      if (!fence) fence = open[1][0].repeat(open[1].length);
+      else if (lines[i].trim().startsWith(fence)) fence = '';
+      continue;
+    }
+    if (fence) continue;
+    const task = TASK.exec(lines[i]);
+    if (!task) continue;
+    if (seen++ !== index) continue;
+    const done = task[2] === ' ';
+    lines[i] = `${task[1]}[${done ? 'x' : ' '}]${task[3]}`;
+    return { text: lines.join('\n'), item: task[3].trim(), done };
+  }
+  return null;
+}
+
 /** Whether a link's target names an attachment: an allowed extension, in any case. */
 export function isAttachmentName(name: string): boolean {
   return ATTACHMENT_EXTENSIONS.has(extension(name.trim()));

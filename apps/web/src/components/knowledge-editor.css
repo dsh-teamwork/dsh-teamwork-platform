@@ -79,6 +79,10 @@
   /* Filled, with a ring of the ground inside its border. */
   box-shadow: inset 0 0 0 2px var(--background);
 }
+/* Clear of a pinned page header when a link or the outline jumps to a heading. */
+.knowledge-document :is(h1, h2, h3, h4) { scroll-margin-top: 96px; }
+.knowledge-tasks-tick li[data-item-type='task']::before { cursor: pointer; }
+.knowledge-tasks-tick li[data-item-type='task']:hover::before { border-color: var(--foreground); }
 .knowledge-document li[data-item-type='task'][data-checked='true'] {
   color: var(--muted-foreground);
   text-decoration: line-through;
