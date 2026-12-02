@@ -34,8 +34,10 @@ export function AccountLayout() {
     );
   return (
     <SiteFrame>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:flex-row md:items-start md:gap-12">
-        <nav aria-label={t('title')} className="-mx-1 flex gap-1 overflow-x-auto px-1 md:sticky md:top-24 md:w-52 md:shrink-0 md:flex-col md:overflow-visible">
+      {/* As wide as the header and footer (SiteFrame); in the side nav each item's
+          padding is pulled out, so its text lines up with the header's edge. */}
+      <div className="flex w-full flex-col gap-6 md:flex-row md:items-start md:gap-12">
+        <nav aria-label={t('title')} className="-mx-1 flex gap-1 overflow-x-auto px-1 md:sticky md:top-24 md:-ml-3 md:w-52 md:shrink-0 md:flex-col md:overflow-visible md:px-0">
           <span className="mb-3 hidden px-3 text-sm font-semibold text-muted-foreground md:block">{t('title')}</span>
           {PAGES.map(({ to, key, icon: Icon, ...rest }) => (
             <NavLink key={to} to={to} end={'end' in rest} className={({ isActive }) => item(isActive)}>
