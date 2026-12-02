@@ -252,11 +252,18 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   `yaml` (`@dsh-teamwork/shared/knowledge-properties`), which keeps every other key and
   comment as written. Rendering is the console's, never the server's: a document's text is
   never HTML, so it needs no sandbox origin.
-- **Reading a document** (`pages/team/knowledge/document.tsx`): its summary
+- **Reading a document** (`pages/team/knowledge/document.tsx`): a header
+  pinned as a DSH session's is, with the document's path, its version line
+  and its actions (**Edit**, also on E; comments; history; more); its summary
   set apart above the row of owner, status and tags; above them, a notice of
   the proposals on it still pending, to decide or the reader's own, leading
   to them; and beside the text, on a wide screen, an outline of its headings
-  to the third level, which comments replace while they are open.
+  to the third level marking the one being read, which comments replace
+  while they are open. A heading offers a link to itself on hover. An editor
+  reading the current version ticks a task's box and the document saves that
+  one change as its next version (`toggleTask` in
+  `@dsh-teamwork/shared/knowledge-format`, noted "Ticked …"); a version saved
+  meanwhile wins, and the page shows it.
 - **Deciding a proposal** (`pages/team/knowledge/proposals.tsx`) shows its
   change in the text by default: lines both sides changed are diffed word by
   word, each Han, kana or Hangul character a word of its own, the words that

@@ -245,9 +245,11 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   onCommentClick?: (id: string) => void;
   /** Words selected while reading, to comment on, or null once none are. */
   onQuote?: (quote: Quote | null) => void;
+  /** Reading, a click on a task's box: which task, counted in reading order. Unset, the boxes only show. */
+  onTask?: (index: number) => void;
   className?: string;
   label?: string;
-}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, className, label }, ref) {
+}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, onTask, className, label }, ref) {
   const t = useTranslations('team.knowledge.editor');
   const root = useRef<HTMLDivElement>(null);
   const editor = useRef<Editor | null>(null);
@@ -488,6 +490,12 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   // A link inside the console opens without a reload; one to another site, or to a file shown in the browser,
   // opens beside it, and any other file downloads. While editing, a click places the cursor instead.
   function click(event: React.MouseEvent) {
+    // A task's box is drawn before its item, so a click left of the item's own box is a click on the box.
+    const task = readOnly && onTask ? (event.target as Element).closest('li[data-item-type="task"]') : null;
+    if (task && root.current && event.clientX < task.getBoundingClientRect().left) {
+      onTask?.([...root.current.querySelectorAll('li[data-item-type="task"]')].indexOf(task));
+      return;
+    }
     const mark = (event.target as Element).closest('[data-comment]');
     if (mark && readOnly) onCommentClick?.(mark.getAttribute('data-comment') ?? '');
     const link = (event.target as Element).closest('a[href]');
@@ -508,7 +516,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
 
   return (
     <>
-      <div ref={root} onClick={click} className={cn('knowledge-editor', !readOnly && 'knowledge-editing', className)} />
+      <div ref={root} onClick={click} className={cn('knowledge-editor', !readOnly && 'knowledge-editing', readOnly && onTask && 'knowledge-tasks-tick', className)} />
       {slash && (
         <SlashMenu
           label={slash.kind === 'mention' ? t('mention.label') : t('slash.label')}

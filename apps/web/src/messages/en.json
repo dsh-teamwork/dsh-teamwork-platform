@@ -1904,7 +1904,13 @@
         "outline": "On this page",
         "pendingToDecide": "{n, plural, one {A suggested change to this document waits for you} other {# suggested changes to this document wait for you}}",
         "pendingMine": "{n, plural, one {Your suggested change is waiting for an editor} other {Your # suggested changes are waiting for an editor}}",
-        "pendingOpen": "Review"
+        "pendingOpen": "Review",
+        "editKey": "Edit (E)",
+        "copySection": "Copy a link to this section",
+        "sectionCopied": "Link to the section copied.",
+        "taskDone": "Ticked \"{item}\"",
+        "taskUndone": "Unticked \"{item}\"",
+        "taskStale": "The document changed meanwhile; this is now its latest version."
       },
       "proposals": {
         "title": "Proposals",

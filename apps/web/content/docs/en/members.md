@@ -277,8 +277,11 @@ shows as a broken link.
 
 Each space says who reads it: the whole team, or chosen members. Its
 **editors** (the team's admin, whoever created the space, and the members it
-names) choose **Edit**, change the text and **Save** it with an optional
-one-line note; every save is a new version. **History** lists every version
+names) choose **Edit** (or press E), change the text and **Save** it with an
+optional one-line note; every save is a new version. While reading, an editor
+ticks a task's box and it is saved at once as the next version, and hovering a
+heading offers a link that opens the document at it; the outline beside the
+text marks the section you are reading. **History** lists every version
 with its author, where it came from and its note, opens any one, compares it
 with the one before it, and lets an editor restore it as a new version. If
 someone saved while you were editing, your text stays on screen: compare it

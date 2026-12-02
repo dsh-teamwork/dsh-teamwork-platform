@@ -1904,7 +1904,13 @@
         "outline": "本文",
         "pendingToDecide": "这篇有 {n} 条修改建议等你审阅",
         "pendingMine": "你对这篇的 {n} 条修改建议正在等编辑者处理",
-        "pendingOpen": "去看看"
+        "pendingOpen": "去看看",
+        "editKey": "编辑（E）",
+        "copySection": "复制这一节的链接",
+        "sectionCopied": "已复制这一节的链接。",
+        "taskDone": "勾选“{item}”",
+        "taskUndone": "取消勾选“{item}”",
+        "taskStale": "文档刚被别人改过，已显示最新版本。"
       },
       "proposals": {
         "title": "修改建议",

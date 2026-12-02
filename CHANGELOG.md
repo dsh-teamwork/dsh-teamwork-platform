@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — Knowledge reads as a workspace page
+
+- **What:** The Knowledge home has no tree column; a space's column is headed as DSH's session column (its name and who reads it, Proposals, Mentions and settings as buttons, **New document**, a Documents row whose search button opens the find box). A document has a pinned header with its path, version line and compact actions; its outline marks the section being read; a heading offers a link to itself; E edits; and an editor ticks a task's box while reading, saved as the next version (`toggleTask`).
+- **Why:** The pages read as a form: a duplicated column on the home, a crowded column header, and a document without layers or anything to do but open the editor.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/knowledge.md`, "The console" and "Reading a document".
+
 ## 2026-12-01 — A team's default workspace shows its folder name in a new session
 
 - **What:** In the web console's new session, a team's default workspace reads `Team · folder` (the first-use folder as the localized "Default workspace") instead of `Default from Team: <absolute path>`, as the phone app shows it.

@@ -14,6 +14,7 @@ import {
   planSave,
   splitFrontMatter,
   suggestAttachmentName,
+  toggleTask,
 } from '../knowledge-format';
 import { findDocument, folderPaths, nestSpace, resolveWikiLink, type KnowledgeSpace, type KnowledgeTree } from '../knowledge-tree';
 
@@ -166,5 +167,34 @@ describe('saving over the editor normalisation', () => {
   it('saves the normalisation alone when nothing else changed, and nothing when nothing did', () => {
     expect(planSave(stored, normalised, normalised, 'Fix')).toEqual([{ text: normalised, note: FORMATTING_NOTE }]);
     expect(planSave(normalised, normalised, normalised, 'Fix')).toEqual([]);
+  });
+});
+
+describe('toggleTask', () => {
+  const text = [
+    '# Steps',
+    '- [ ] First',
+    '  - [x] Nested done',
+    '```md',
+    '- [ ] Not a task, in code',
+    '```',
+    '> - [ ] Quoted',
+    '1. [ ] Numbered',
+    '- [] not a box',
+  ].join('\n');
+
+  it('ticks and unticks one item in reading order, leaving every other line as it was', () => {
+    const first = toggleTask(text, 0)!;
+    expect(first).toMatchObject({ item: 'First', done: true });
+    expect(first.text.split('\n')[1]).toBe('- [x] First');
+    expect(first.text.split('\n').filter((_, i) => i !== 1)).toEqual(text.split('\n').filter((_, i) => i !== 1));
+    expect(toggleTask(text, 1)).toMatchObject({ item: 'Nested done', done: false });
+    expect(toggleTask(text, 1)!.text.split('\n')[2]).toBe('  - [ ] Nested done');
+  });
+
+  it('skips fenced code and counts quoted and numbered items', () => {
+    expect(toggleTask(text, 2)).toMatchObject({ item: 'Quoted', done: true });
+    expect(toggleTask(text, 3)).toMatchObject({ item: 'Numbered', done: true });
+    expect(toggleTask(text, 4)).toBeNull();
   });
 });
