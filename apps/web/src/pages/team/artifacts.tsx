@@ -2,17 +2,17 @@
  * Artifacts (`/teams/{teamId}/artifacts[/{artifactId}][?list=shared|all]`, docs/tech/artifacts.md, "The clients"): what agents
  * published, in Workspace for everyone. The list is the reader's own, those shared with them by name or with the team,
  * or, for the team's admin, every artifact of the team (without its content unless they may read it), 50 at a time
- * with more on request, filtered by title; each list's tab carries how many it holds. One artifact opens on a stage of its own (./artifact-stage.tsx). A reader with
+ * with more on request, filtered by title, as rows or as a grid of previews; each list's tab carries how many it holds. One artifact opens on a stage of its own (./artifact-stage.tsx). A reader with
  * no artifact of their own is shown how to have an agent make one, with a sample to open.
  */
 
-import { Check, Copy, MessageSquare, Search } from 'lucide-react';
+import { Check, Copy, LayoutGrid, List as ListIcon, MessageSquare, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { KIND_ICON, personName, SharingBadge } from '@/components/artifact-viewer';
+import { artifactPath, KIND_ICON, personName, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -93,6 +93,11 @@ function ArtifactList({ lists, list, base, listed }: {
   const format = useFormatter();
   const [query, setQuery] = useState('');
   const suffix = list === 'mine' ? '' : `?list=${list}`;
+  const [layout, setLayout] = useState<'list' | 'grid'>(() => (localStorage.getItem(LAYOUT_KEY) === 'grid' ? 'grid' : 'list'));
+  const chooseLayout = (l: 'list' | 'grid') => {
+    setLayout(l);
+    localStorage.setItem(LAYOUT_KEY, l);
+  };
   const shown = useMemo(() => {
     const words = query.trim().toLocaleLowerCase();
     return words ? listed.items?.filter((p) => p.title.toLocaleLowerCase().includes(words)) : listed.items;
@@ -120,25 +125,64 @@ function ArtifactList({ lists, list, base, listed }: {
             </label>
           )}
         </header>
-        <div role="tablist" aria-label={t('title')} className="flex gap-6 border-b text-sm">
-          {lists.map((l) => (
-            <Link
-              key={l}
-              role="tab"
-              aria-selected={l === list}
-              to={l === 'mine' ? base : `${base}?list=${l}`}
-              className={cn('-mb-px border-b-2 py-2.5', l === list ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
-            >
-              {t(`lists.${l}`)}
-              {listed.counts?.[l] != null && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{listed.counts[l]}</span>}
-            </Link>
-          ))}
+        <div className="flex items-end gap-6 border-b text-sm">
+          <div role="tablist" aria-label={t('title')} className="flex flex-1 gap-6">
+            {lists.map((l) => (
+              <Link
+                key={l}
+                role="tab"
+                aria-selected={l === list}
+                to={l === 'mine' ? base : `${base}?list=${l}`}
+                className={cn('-mb-px border-b-2 py-2.5', l === list ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
+              >
+                {t(`lists.${l}`)}
+                {listed.counts?.[l] != null && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{listed.counts[l]}</span>}
+              </Link>
+            ))}
+          </div>
+          <div role="radiogroup" aria-label={t('layout.label')} className="mb-1.5 flex rounded-md border p-0.5">
+            {(['list', 'grid'] as const).map((l) => {
+              const Icon = l === 'list' ? ListIcon : LayoutGrid;
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  role="radio"
+                  aria-checked={layout === l}
+                  aria-label={t(`layout.${l}`)}
+                  title={t(`layout.${l}`)}
+                  onClick={() => chooseLayout(l)}
+                  className={cn('rounded-sm p-1', layout === l ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}
+                >
+                  <Icon className="size-4" aria-hidden />
+                </button>
+              );
+            })}
+          </div>
         </div>
         {list === 'all' && <p className="-mt-2 text-sm text-muted-foreground">{t('allHint')}</p>}
         {listed.error ? <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p> : null}
         {listed.items?.length === 0 && !listed.error && (list === 'mine' ? <FirstArtifact /> : <p className="text-sm text-muted-foreground">{t(`empty.${list}`)}</p>)}
         {shown && shown.length === 0 && listed.items && listed.items.length > 0 && <p className="text-sm text-muted-foreground">{t('noMatch')}</p>}
-        {shown && shown.length > 0 && (
+        {shown && shown.length > 0 && layout === 'grid' && (
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5">
+            {shown.map((p) => (
+              <li key={p.id}>
+                <Link to={`${base}/${p.id}${suffix}`} className="group flex flex-col gap-2.5 rounded-lg">
+                  <Preview artifact={p} />
+                  <span className="flex min-w-0 flex-col gap-1 px-0.5">
+                    <span className="truncate font-medium group-hover:underline">{p.title}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      {p.via ? <span>{t(`via.${p.via}`, { name: personName(p.owner) })}</span> : <SharingBadge sharing={p.sharing} />}
+                      <span>{format.relativeTime(new Date(p.updatedAt), new Date())}</span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {shown && shown.length > 0 && layout === 'list' && (
           <ul className="flex flex-col divide-y">
             {shown.map((p) => {
               const Icon = KIND_ICON[p.kind];
@@ -168,6 +212,70 @@ function ArtifactList({ lists, list, base, listed }: {
         )}
       </div>
     </div>
+  );
+}
+
+/** Where the reader's choice of list or grid is kept, in this browser. */
+const LAYOUT_KEY = 'artifacts.layout';
+
+/** The width a page is drawn at before it is scaled to fit: a page is laid out for a window, not a card. */
+const PAGE_WIDTH = 1280;
+
+/** How far a box of `width` pixels drawn into the element must shrink to fit its width, kept as the element resizes. */
+function useFitScale(width: number) {
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  const [scale, setScale] = useState(0);
+  useEffect(() => {
+    if (!box) return;
+    const fit = () => setScale(Math.min(1, box.clientWidth / width));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box, width]);
+  return { ref: setBox, box, scale };
+}
+
+/**
+ * A card's preview: the current version itself, drawn at a window's width and scaled down, inert to the pointer and the
+ * keyboard. Its view address is minted only once the card scrolls near, so a long grid does not mint fifty at once; one
+ * the reader may not open (an admin's row not shared with them) shows its kind's icon instead.
+ */
+function Preview({ artifact }: { artifact: Summary }) {
+  const { team } = useTeam();
+  const { ref, box, scale } = useFitScale(PAGE_WIDTH);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!box || near) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setNear(true);
+    }, { rootMargin: '200px' });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box, near]);
+  const view = useArtifactView(artifactPath(team.id, artifact.id), near ? artifact.currentVersion : undefined);
+  const Icon = KIND_ICON[artifact.kind];
+  return (
+    <span ref={ref} className="relative block aspect-[16/10] overflow-hidden rounded-lg border bg-muted transition-shadow group-hover:shadow-md">
+      {view.url && scale > 0 ? (
+        <iframe
+          title={artifact.title}
+          src={view.url}
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          tabIndex={-1}
+          aria-hidden
+          className="pointer-events-none origin-top-left border-0 bg-white"
+          // 20 pixels wider than the width it is scaled by, so the page's own scrollbar falls outside the card.
+          style={{ width: PAGE_WIDTH + 20, height: PAGE_WIDTH / 1.6, transform: `scale(${scale})` }}
+        />
+      ) : (
+        <span className="flex size-full items-center justify-center text-muted-foreground">
+          <Icon className="size-8" aria-hidden />
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -221,25 +329,16 @@ const SAMPLE_WIDTH = 880;
 const SAMPLE_HEIGHT = 520;
 
 function SamplePage({ t }: { t: (key: string) => string }) {
-  const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState(0.5);
-  useEffect(() => {
-    if (!box) return;
-    const fit = () => setScale(Math.min(1, box.clientWidth / SAMPLE_WIDTH));
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [box]);
+  const { ref, scale } = useFitScale(SAMPLE_WIDTH);
   return (
-    <div ref={setBox} className="relative overflow-hidden rounded-lg border border-dashed bg-white" style={{ height: SAMPLE_HEIGHT * scale }}>
+    <div ref={ref} className="relative overflow-hidden rounded-lg border border-dashed bg-white" style={{ height: SAMPLE_HEIGHT * (scale || 0.5) }}>
       <iframe
         title={t('sampleTitle')}
         sandbox=""
         tabIndex={-1}
         srcDoc={sampleArtifact(t)}
         className="pointer-events-none origin-top-left border-0"
-        style={{ width: SAMPLE_WIDTH, height: SAMPLE_HEIGHT, transform: `scale(${scale})` }}
+        style={{ width: SAMPLE_WIDTH, height: SAMPLE_HEIGHT, transform: `scale(${scale || 0.5})` }}
       />
       <span className="absolute top-2 right-2 rounded-full bg-foreground px-2 py-0.5 text-xs text-background">{t('sampleBadge')}</span>
     </div>

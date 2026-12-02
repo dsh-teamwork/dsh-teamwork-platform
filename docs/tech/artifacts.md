@@ -346,8 +346,11 @@ In the plugin repository, beside the other `teamwork_*` tools
   `?list=shared` (**Shared with me**), `?list=all` (**Whole team**, a third tab an
   admin alone sees, which says so under the tabs: rows they cannot read show no viewer, only **Restrict**
   and **Delete**), in `apps/web/src/pages/team/artifacts.tsx`: rows divided by
-  hairlines, 50 at a time with **Show more**, filtered by title, each tab with its
-  count. Empty, **Mine**
+  hairlines or, by a switch at the tabs' right kept in the browser, a grid of
+  cards whose preview is the current version drawn at 1280 pixels and scaled
+  down (its view address minted only as the card nears the screen; a row the
+  reader may not open shows its kind's icon), 50 at a time with **Show more**,
+  filtered by title, each tab with its count. Empty, **Mine**
   says how to have an agent make one, offers three requests to copy and a
   **New session** link, and shows a sample drawn from the console's own words, laid out at a window's width
   and scaled to fit,

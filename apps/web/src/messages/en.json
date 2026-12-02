@@ -1715,7 +1715,12 @@
           "ads": "Ads"
         }
       },
-      "allHint": "As the team's admin you see every artifact here. One not shared with you can be governed, not opened."
+      "allHint": "As the team's admin you see every artifact here. One not shared with you can be governed, not opened.",
+      "layout": {
+        "label": "Show as",
+        "list": "List",
+        "grid": "Grid"
+      }
     },
     "knowledge": {
       "title": "Knowledge",
