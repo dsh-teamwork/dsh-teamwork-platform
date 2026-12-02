@@ -2,7 +2,7 @@
  * Artifacts (`/teams/{teamId}/artifacts[/{artifactId}][?list=shared|all]`, docs/tech/artifacts.md, "The clients"): what agents
  * published, in Workspace for everyone. The list is the reader's own, those shared with them by name or with the team,
  * or, for the team's admin, every artifact of the team (without its content unless they may read it), 50 at a time
- * with more on request, filtered by title. One artifact opens on a stage of its own (./artifact-stage.tsx). A reader with
+ * with more on request, filtered by title; each list's tab carries how many it holds. One artifact opens on a stage of its own (./artifact-stage.tsx). A reader with
  * no artifact of their own is shown how to have an agent make one, with a sample to open.
  */
 
@@ -56,12 +56,12 @@ export function ArtifactsPage() {
  */
 function useArtifactList(teamId: string, list: string) {
   const path = `teams/${encodeURIComponent(teamId)}/artifacts?list=${list}`;
-  const [state, setState] = useState<{ path: string; items: Summary[]; next: string | null; error?: unknown } | null>(null);
+  const [state, setState] = useState<{ path: string; items: Summary[]; next: string | null; counts?: List['counts']; error?: unknown } | null>(null);
   const [loading, setLoading] = useState(false);
   const reload = useCallback(async () => {
     try {
       const page = await api<List>(path);
-      setState({ path, items: page.artifacts, next: page.next });
+      setState({ path, items: page.artifacts, next: page.next, counts: page.counts });
     } catch (error) {
       setState({ path, items: [], next: null, error });
     }
@@ -75,12 +75,12 @@ function useArtifactList(teamId: string, list: string) {
     setLoading(true);
     try {
       const page = await api<List>(`${path}&before=${encodeURIComponent(current.next)}`);
-      setState({ path, items: [...current.items, ...page.artifacts], next: page.next });
+      setState({ path, items: [...current.items, ...page.artifacts], next: page.next, counts: page.counts });
     } finally {
       setLoading(false);
     }
   };
-  return { items: current?.items, next: current?.next ?? null, error: current?.error, loading, reload, more };
+  return { items: current?.items, next: current?.next ?? null, counts: current?.counts, error: current?.error, loading, reload, more };
 }
 
 function ArtifactList({ lists, list, base, listed }: {
@@ -130,9 +130,11 @@ function ArtifactList({ lists, list, base, listed }: {
               className={cn('-mb-px border-b-2 py-2.5', l === list ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
             >
               {t(`lists.${l}`)}
+              {listed.counts?.[l] != null && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{listed.counts[l]}</span>}
             </Link>
           ))}
         </div>
+        {list === 'all' && <p className="-mt-2 text-sm text-muted-foreground">{t('allHint')}</p>}
         {listed.error ? <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p> : null}
         {listed.items?.length === 0 && !listed.error && (list === 'mine' ? <FirstArtifact /> : <p className="text-sm text-muted-foreground">{t(`empty.${list}`)}</p>)}
         {shown && shown.length === 0 && listed.items && listed.items.length > 0 && <p className="text-sm text-muted-foreground">{t('noMatch')}</p>}
@@ -193,7 +195,7 @@ function FirstArtifact() {
         ))}
       </ol>
       <div className="flex flex-wrap items-start gap-8">
-        <section className="flex min-w-0 flex-[999_1_22rem] flex-col gap-3">
+        <section className="flex min-w-0 flex-[1_1_22rem] flex-col gap-3">
           <h3 className="font-medium">{t('try')}</h3>
           <ul className="flex flex-col gap-2">
             {prompts.map((prompt) => <Prompt key={prompt} text={prompt} />)}
@@ -204,15 +206,42 @@ function FirstArtifact() {
             </Button>
           </div>
         </section>
-        <section className="flex min-w-0 flex-[1_1_18rem] flex-col gap-3">
+        <section className="flex min-w-0 flex-[1_1_24rem] flex-col gap-3">
           <h3 className="font-medium">{t('sampleTitle')}</h3>
-          <div className="relative overflow-hidden rounded-lg border border-dashed">
-            <span className="absolute top-2 left-2 rounded-full bg-foreground px-2 py-0.5 text-xs text-background">{t('sampleBadge')}</span>
-            <iframe title={t('sampleTitle')} sandbox="" srcDoc={sampleArtifact(t)} className="h-80 w-full bg-white" />
-          </div>
+          <SamplePage t={t} />
           <p className="text-xs leading-relaxed text-muted-foreground">{t('sampleNote')}</p>
         </section>
       </div>
+    </div>
+  );
+}
+
+/** The page an agent publishes is laid out for a full window, so the sample is drawn at that width and scaled to fit. */
+const SAMPLE_WIDTH = 880;
+const SAMPLE_HEIGHT = 520;
+
+function SamplePage({ t }: { t: (key: string) => string }) {
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(0.5);
+  useEffect(() => {
+    if (!box) return;
+    const fit = () => setScale(Math.min(1, box.clientWidth / SAMPLE_WIDTH));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box]);
+  return (
+    <div ref={setBox} className="relative overflow-hidden rounded-lg border border-dashed bg-white" style={{ height: SAMPLE_HEIGHT * scale }}>
+      <iframe
+        title={t('sampleTitle')}
+        sandbox=""
+        tabIndex={-1}
+        srcDoc={sampleArtifact(t)}
+        className="pointer-events-none origin-top-left border-0"
+        style={{ width: SAMPLE_WIDTH, height: SAMPLE_HEIGHT, transform: `scale(${scale})` }}
+      />
+      <span className="absolute top-2 right-2 rounded-full bg-foreground px-2 py-0.5 text-xs text-background">{t('sampleBadge')}</span>
     </div>
   );
 }
@@ -251,13 +280,13 @@ function sampleArtifact(t: (key: string) => string) {
     `<div class="m"><span>${escape(t(`sample.${key}`))}</span><b>${value}</b></div>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 body{margin:0;font:14px/1.5 system-ui,sans-serif;color:#18181b;background:#fff}
-main{padding:24px 28px;display:flex;flex-direction:column;gap:18px}
-h1{margin:0;font-size:22px}p{margin:0;color:#52525b}
-.ms{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.m{border:1px solid #e4e4e7;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column}
-.m span{font-size:12px;color:#52525b}.m b{font-size:20px}
-.bars{display:flex;align-items:flex-end;gap:14px;height:90px;border-bottom:1px solid #e4e4e7}
-.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:11px;color:#52525b}
+main{padding:36px 44px;display:flex;flex-direction:column;gap:28px}
+h1{margin:0;font-size:30px}p{margin:0;color:#52525b}
+.ms{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.m{border:1px solid #e4e4e7;border-radius:10px;padding:14px 18px;display:flex;flex-direction:column}
+.m span{font-size:14px;color:#52525b}.m b{font-size:30px}
+.bars{display:flex;align-items:flex-end;gap:24px;height:170px;border-bottom:1px solid #e4e4e7}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%;font-size:13px;color:#52525b}
 .bar i{display:block;width:100%;background:#1e2f6d;border-radius:4px 4px 0 0}
 </style></head><body><main>
 <div><h1>${escape(t('sample.title'))}</h1><p>${escape(t('sample.subtitle'))}</p></div>

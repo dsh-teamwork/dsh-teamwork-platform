@@ -61,10 +61,20 @@ type Detail struct {
 	Versions []VersionView `json:"versions"`
 }
 
-// List is an artifact of a list and where the next one starts.
+// List is an artifact of a list, where the next one starts, and how many each
+// list the caller may open holds.
 type List struct {
 	Artifacts []Summary `json:"artifacts"`
 	Next      *string   `json:"next"`
+	Counts    Counts    `json:"counts"`
+}
+
+// Counts is how many artifacts each list holds; All is null for a member who is
+// not the team's admin.
+type Counts struct {
+	Mine   int  `json:"mine"`
+	Shared int  `json:"shared"`
+	All    *int `json:"all"`
 }
 
 const listSize = 50
@@ -78,24 +88,49 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	if err != nil {
 		return List{}, err
 	}
-	q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID))
+	if which == "" {
+		which = "mine"
+	}
+	admin := m.Role == membership.RoleAdmin
 	switch which {
-	case "", "mine":
-		q = q.Where(artifact.OwnerID(c.UserID))
-	case "shared":
-		named, err := s.DB.ArtifactMember.Query().Where(artifactmember.UserID(c.UserID)).Select(artifactmember.FieldArtifactID).Strings(ctx)
-		if err != nil {
-			return List{}, err
-		}
-		q = q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
-			artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
+	case "mine", "shared":
 	case "all":
-		if m.Role != membership.RoleAdmin {
+		if !admin {
 			return List{}, wire.E(http.StatusForbidden, wire.AdminRequired)
 		}
 	default:
 		return List{}, invalid("mine, shared or all", "list")
 	}
+	named, err := s.DB.ArtifactMember.Query().Where(artifactmember.UserID(c.UserID)).Select(artifactmember.FieldArtifactID).Strings(ctx)
+	if err != nil {
+		return List{}, err
+	}
+	query := func(which string) *ent.ArtifactQuery {
+		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID))
+		switch which {
+		case "mine":
+			return q.Where(artifact.OwnerID(c.UserID))
+		case "shared":
+			return q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
+				artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
+		}
+		return q
+	}
+	out := List{Artifacts: []Summary{}}
+	if out.Counts.Mine, err = query("mine").Count(ctx); err != nil {
+		return List{}, err
+	}
+	if out.Counts.Shared, err = query("shared").Count(ctx); err != nil {
+		return List{}, err
+	}
+	if admin {
+		all, err := query("all").Count(ctx)
+		if err != nil {
+			return List{}, err
+		}
+		out.Counts.All = &all
+	}
+	q := query(which)
 	if before != "" {
 		at, id, err := cursor(before)
 		if err != nil {
@@ -107,7 +142,6 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	if err != nil {
 		return List{}, err
 	}
-	out := List{Artifacts: []Summary{}}
 	if len(rows) > listSize {
 		rows = rows[:listSize]
 		last := rows[listSize-1]

@@ -314,6 +314,19 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 		if via := must(t, b.get(base+"?list=shared"), 200)["artifacts"].([]any)[0].(map[string]any)["via"]; via != "you" {
 			t.Fatalf("via %v", via)
 		}
+		// Counts follow the same rule: c, who may not read it, does not count it.
+		counts := func(who *browser) map[string]any {
+			return must(t, who.get(base+"?list=mine"), 200)["counts"].(map[string]any)
+		}
+		if got := counts(b); got["mine"] != 0.0 || got["shared"] != 1.0 || got["all"] != nil {
+			t.Fatalf("b's counts %v", got)
+		}
+		if got := counts(c); got["shared"] != 0.0 {
+			t.Fatalf("c's counts %v", got)
+		}
+		if got := counts(admin); got["all"] != 1.0 || got["shared"] != 0.0 {
+			t.Fatalf("admin's counts %v", got)
+		}
 		refused(t, "c views", c.post(artifact+"/versions/1/view", nil), 404, "artifact_not_found")
 		must(t, publish(t, pb, artifact+"/versions", map[string]any{"kind": "html", "baseVersion": 1}, map[string]string{"index.html": "<h1>v2</h1>", "logo.svg": "<svg/>"}), 201)
 

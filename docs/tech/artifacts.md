@@ -227,11 +227,13 @@ a 403, so its existence is not told.
   address with 404.
 - **The lists**: **Mine** is `owner_id = caller`; **Shared with me** is
   `owner_id ≠ caller AND (sharing = team OR (sharing = members AND a
-  artifact_members row names the caller))`; **All**, for an admin alone, is every
+  artifact_members row names the caller))`; **Whole team**, for an admin alone, is every
   artifact of the team, so one can be narrowed or deleted without being read. Each is
   within the team and paged by `(updated_at, id)`. Each row: id, title, kind, sharing, member count (for
   the owner), owner, current version, its author and time, and how the reader
-  got it (`you` or `team`).
+  got it (`you` or `team`). Every page also counts each list the caller may
+  open (`counts`: `mine`, `shared`, and `all`, null for a member), so each tab
+  shows how many it holds.
 
 ## The view address
 
@@ -341,12 +343,14 @@ In the plugin repository, beside the other `teamwork_*` tools
 - **Artifacts in the sidebar**: `GROUPS`' `work` group in
   `apps/web/src/components/team/console-shell.tsx`, after Team resources, for
   everyone in every team, always listed; `/teams/{teamId}/artifacts` (**Mine**),
-  `?list=shared` (**Shared with me**), `?list=all` (**All**, a third tab an
-  admin alone sees: rows they cannot read show no viewer, only **Restrict**
+  `?list=shared` (**Shared with me**), `?list=all` (**Whole team**, a third tab an
+  admin alone sees, which says so under the tabs: rows they cannot read show no viewer, only **Restrict**
   and **Delete**), in `apps/web/src/pages/team/artifacts.tsx`: rows divided by
-  hairlines, 50 at a time with **Show more**, filtered by title. Empty, **Mine**
+  hairlines, 50 at a time with **Show more**, filtered by title, each tab with its
+  count. Empty, **Mine**
   says how to have an agent make one, offers three requests to copy and a
-  **New session** link, and shows a sample drawn from the console's own words,
+  **New session** link, and shows a sample drawn from the console's own words, laid out at a window's width
+  and scaled to fit,
   stored nowhere and read by no agent. `/teams/{teamId}/artifacts/{id}` (one
   artifact, `artifact-stage.tsx`) gives the version the whole stage, with a rail
   that folds away: where it came from (whose agent, the computer, when, the
@@ -486,12 +490,12 @@ rather than parsing text. What each spike set out to check:
 
 ### Step 4 — sharing (L; platform and plugin)
 
-- Server: `PUT …/sharing`, `artifact_members`, **Shared with me**, **All** for
+- Server: `PUT …/sharing`, `artifact_members`, **Shared with me**, **Whole team** for
   admins, readers adding
   versions, `PATCH`, restore, delete and collection, the owner's and admins'
   rights (an admin narrows, never widens).
 - Plugin: `open` (a view address, then each file into `directory`).
-- Console: Share, **Shared with me**, **All**, version picker, Restore, Delete.
+- Console: Share, **Shared with me**, **Whole team**, version picker, Restore, Delete.
 - Done when the Goal's four steps pass by hand with two accounts on a
   self-hosted server, and on the hosted one with `artifacts.dshteam.work`.
 
@@ -516,7 +520,7 @@ step 0 ─┬─▶ step 1 ─▶ step 2 ─▶ step 3 ─▶ step 4 ─▶ step
 
 - **Go tests on every dialect** (`internal/artifacts`, `internal/httpapi`):
   - neither a teammate nor an admin can read a private artifact (view address
-    and content 404); an admin lists it under **All**, which a member cannot
+    and content 404); an admin lists it under **Whole team**, which a member cannot
     list, and can make it narrower or delete it;
   - an admin's change that would admit anyone new (to `team`, to `members`
     from `private`, or adding a member) is `artifact_sharing_widened`, and leaves

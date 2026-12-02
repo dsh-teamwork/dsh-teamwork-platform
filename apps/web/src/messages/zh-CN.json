@@ -1619,7 +1619,7 @@
       "lists": {
         "mine": "我的",
         "shared": "共享给我的",
-        "all": "全部"
+        "all": "团队全部"
       },
       "empty": {
         "mine": "还没有页面。",
@@ -1702,19 +1702,20 @@
         "newSession": "新建会话",
         "sampleTitle": "页面长什么样",
         "sampleBadge": "示例",
-        "sampleNote": "这只是示例，你有了自己的页面就不再显示。它不会被保存，也不会被智能体读到。"
+        "sampleNote": "这只是示例，你有了自己的页面就不再显示。它不会被保存，也不会被智能体读到。",
+        "sample": {
+          "title": "增长周报",
+          "subtitle": "第 47 周 · 按渠道的新增团队",
+          "newTeams": "新增团队",
+          "retention": "七日留存",
+          "conversion": "付费转化",
+          "search": "搜索",
+          "referral": "推荐",
+          "community": "社区",
+          "ads": "广告"
+        }
       },
-      "sample": {
-        "title": "增长周报",
-        "subtitle": "第 47 周 · 按渠道的新增团队",
-        "newTeams": "新增团队",
-        "retention": "七日留存",
-        "conversion": "付费转化",
-        "search": "搜索",
-        "referral": "推荐",
-        "community": "社区",
-        "ads": "广告"
-      }
+      "allHint": "你是团队管理员，这里能看到团队里的每一个页面；没有共享给你的页面只能管理，打不开内容。"
     },
     "knowledge": {
       "title": "知识库",

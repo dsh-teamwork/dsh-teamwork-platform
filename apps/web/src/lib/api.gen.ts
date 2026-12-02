@@ -5179,6 +5179,12 @@ export interface components {
         ArtifactList: {
             artifacts: components["schemas"]["ArtifactSummary"][];
             next: string | null;
+            /** @description How many artifacts each list holds; all is null for a member who is not the team's admin */
+            counts: {
+                mine: number;
+                shared: number;
+                all: number | null;
+            };
         };
         ArtifactDetail: {
             id: string;

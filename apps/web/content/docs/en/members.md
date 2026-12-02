@@ -251,7 +251,7 @@ members** and **Everyone in the team**; nobody outside the team can open an
 artifact. Whoever can read an artifact sees it under **Shared with me** and can ask
 their own agent to change it, which adds a version under their name. As the
 owner you can also rename an artifact, restore an earlier version, or delete it.
-The team's admin sees every artifact under **All** and can narrow who reads one or
+Each tab shows how many artifacts it holds. The team's admin sees every artifact under **Whole team** and can narrow who reads one or
 delete it, but reads its content only if it is shared with them. Artifacts run in
 a sandbox on their own address, so an artifact cannot act as you in Teamwork. An artifact
 may still go full screen and save a file it makes, such as a deck's PDF or

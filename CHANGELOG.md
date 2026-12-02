@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — Artifact tabs count what they hold
+
+- **What:** `GET …/artifacts` answers `counts` (`mine`, `shared`, and `all`, null for a member), and each tab shows its count. The admin's **All** tab is now **Whole team**, with a line saying rows not shared with them can be governed, not opened. The empty list's sample is drawn at a window's width and scaled to fit, and shows its words instead of message keys.
+- **Why:** "All" read as "everything I can see", a tab gave no sense of what was in it, and the sample showed a sliver of a page with untranslated keys.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/artifacts.md`, "The lists" and "The clients".
+
 ## 2026-12-01 — An editor's agent may write a document directly
 
 - **What:** Knowledge spaces gain `owner_id` and `edits` (`direct` | `review`; migration `knowledge_space_owner_and_edits`). In a `direct` space, the default for a new one, an editor's agent's proposal on the current version is saved at once as an accepted proposal; the space's owner sees it on the Knowledge home for 14 days with **Undo**. `PATCH …/knowledge/spaces/{id}` takes `ownerId` (one who edits it, else `knowledge_owner_not_editor`) and `edits`; the tree's spaces carry both. Space settings choose the owner and **Saved directly** or **Reviewed first**.

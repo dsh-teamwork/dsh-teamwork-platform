@@ -1619,7 +1619,7 @@
       "lists": {
         "mine": "Mine",
         "shared": "Shared with me",
-        "all": "All"
+        "all": "Whole team"
       },
       "empty": {
         "mine": "No artifacts yet.",
@@ -1702,19 +1702,20 @@
         "newSession": "New session",
         "sampleTitle": "What one looks like",
         "sampleBadge": "Sample",
-        "sampleNote": "A sample only, shown until you have an artifact of your own. It is not stored and no agent reads it."
+        "sampleNote": "A sample only, shown until you have an artifact of your own. It is not stored and no agent reads it.",
+        "sample": {
+          "title": "Weekly growth report",
+          "subtitle": "Week 47 · new teams by channel",
+          "newTeams": "New teams",
+          "retention": "7-day retention",
+          "conversion": "Paid conversion",
+          "search": "Search",
+          "referral": "Referral",
+          "community": "Community",
+          "ads": "Ads"
+        }
       },
-      "sample": {
-        "title": "Weekly growth report",
-        "subtitle": "Week 47 · new teams by channel",
-        "newTeams": "New teams",
-        "retention": "7-day retention",
-        "conversion": "Paid conversion",
-        "search": "Search",
-        "referral": "Referral",
-        "community": "Community",
-        "ads": "Ads"
-      }
+      "allHint": "As the team's admin you see every artifact here. One not shared with you can be governed, not opened."
     },
     "knowledge": {
       "title": "Knowledge",

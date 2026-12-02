@@ -2303,11 +2303,20 @@ components:
         via: { type: string, enum: [you, team], nullable: true }
     ArtifactList:
       type: object
-      required: [artifacts, next]
+      required: [artifacts, next, counts]
       additionalProperties: false
       properties:
         artifacts: { type: array, items: { $ref: '#/components/schemas/ArtifactSummary' } }
         next: { type: string, nullable: true }
+        counts:
+          description: How many artifacts each list holds; all is null for a member who is not the team's admin
+          type: object
+          required: [mine, shared, all]
+          additionalProperties: false
+          properties:
+            mine: { type: integer }
+            shared: { type: integer }
+            all: { type: integer, nullable: true }
     ArtifactDetail:
       type: object
       required: [id, title, kind, sharing, owner, currentVersion, updatedAt, updatedBy, via, access, members, versions]
