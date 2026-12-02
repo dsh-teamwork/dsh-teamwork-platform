@@ -261,7 +261,7 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, artifactID s
 	if err != nil {
 		return Published{}, err
 	}
-	p, err := s.readable(ctx, author, teamID, artifactID)
+	p, err := s.readable(ctx, author, teamID, artifactID, false)
 	if err != nil {
 		return Published{}, err
 	}

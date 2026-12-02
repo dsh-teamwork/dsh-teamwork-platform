@@ -610,6 +610,8 @@ var (
 		{Name: "reading", Type: field.TypeEnum, Enums: []string{"team", "members"}, Default: "team"},
 		{Name: "created_by", Type: field.TypeString, Size: 32},
 		{Name: "templates_folder_id", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "owner_id", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "edits", Type: field.TypeEnum, Enums: []string{"direct", "review"}, Default: "direct"},
 	}
 	// KnowledgeSpacesTable holds the schema information for the "knowledge_spaces" table.
 	KnowledgeSpacesTable = &schema.Table{

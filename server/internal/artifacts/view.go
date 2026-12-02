@@ -28,12 +28,13 @@ type View struct {
 	Files     []FileView `json:"files"`
 }
 
-// View mints a view address of version n for a member who may read the artifact.
+// View mints a view address of version n for a member who may read the artifact,
+// or an admin of its team.
 func (s *Service) View(ctx context.Context, c Caller, teamID, artifactID string, n int) (View, error) {
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return View{}, err
 	}
-	p, err := s.readable(ctx, c.UserID, teamID, artifactID)
+	p, err := s.readable(ctx, c.UserID, teamID, artifactID, true)
 	if err != nil {
 		return View{}, err
 	}
@@ -123,7 +124,8 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, appURL string) {
 }
 
 // file is the file a view token and path name, if its reader may still read
-// it: a member of the team now, admitted by the artifact's sharing now.
+// it: a member of the team now, admitted by the artifact's sharing or an admin
+// of the team now.
 func (s *Service) file(ctx context.Context, token, path string) (*ent.ArtifactFile, error) {
 	claims, err := s.Sealer.Open(auth.ArtifactView, token)
 	if err != nil || claims.Artifact == "" || claims.Team == "" {
@@ -132,7 +134,7 @@ func (s *Service) file(ctx context.Context, token, path string) (*ent.ArtifactFi
 	if _, err := s.Team.RequireMembership(ctx, claims.Sub, claims.Team, false); err != nil {
 		return nil, notFound()
 	}
-	p, err := s.readable(ctx, claims.Sub, claims.Team, claims.Artifact)
+	p, err := s.readable(ctx, claims.Sub, claims.Team, claims.Artifact, true)
 	if err != nil {
 		return nil, err
 	}

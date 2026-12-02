@@ -58,7 +58,7 @@ import {
   type SessionSummary,
 } from '@dsh-teamwork/relay-client';
 import type { PublishedArtifact } from '@dsh-teamwork/relay-client';
-import { KIND_ICON, ArtifactViewer } from '@/components/artifact-viewer';
+import { ARTIFACT_ICON, ArtifactViewer } from '@/components/artifact-viewer';
 import { PresetAvatar } from '@/components/preset-avatar';
 import { ProviderMark } from '@/components/provider-mark';
 import { Button } from '@/components/ui/button';
@@ -1923,7 +1923,7 @@ export function PinGate({ computerId, state, lockedHint, enterHint }: { computer
 /** An artifact the agent published in this conversation: a card that opens it. */
 function ArtifactCard({ artifact, onOpen }: { artifact: PublishedArtifact; onOpen: () => void }) {
   const t = useTranslations('team.artifacts');
-  const Icon = KIND_ICON[artifact.kind];
+  const Icon = ARTIFACT_ICON;
   return (
     <button type="button" onClick={onOpen} className="flex max-w-md items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors hover:border-ring">
       <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />

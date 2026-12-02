@@ -54,17 +54,27 @@ type VersionView struct {
 // its owner, its readers and the team's admins.
 type Detail struct {
 	Summary
-	// Access is "owner", "reader" or "admin" (an admin who may not read it,
-	// who sees no version and no content).
+	// Access is "owner", "reader" or "admin" (the team's admin, who reads it
+	// and governs it, but is not its owner).
 	Access   string        `json:"access"`
 	Members  []Person      `json:"members"`
 	Versions []VersionView `json:"versions"`
 }
 
-// List is an artifact of a list and where the next one starts.
+// List is an artifact of a list, where the next one starts, and how many each
+// list the caller may open holds.
 type List struct {
 	Artifacts []Summary `json:"artifacts"`
 	Next      *string   `json:"next"`
+	Counts    Counts    `json:"counts"`
+}
+
+// Counts is how many artifacts each list holds; All is null for a member who is
+// not the team's admin.
+type Counts struct {
+	Mine   int  `json:"mine"`
+	Shared int  `json:"shared"`
+	All    *int `json:"all"`
 }
 
 const listSize = 50
@@ -72,30 +82,55 @@ const listSize = 50
 // List is a list of the team's artifacts, newest version first, 50 at a time from
 // before (a previous answer's next): the member's own ("mine"), those shared
 // with them by name or with the team ("shared"), or, for an admin, every artifact
-// of the team ("all"), which lists an artifact without opening it.
+// of the team ("all").
 func (s *Service) List(ctx context.Context, c Caller, teamID, which, before string) (List, error) {
 	m, err := s.member(ctx, c, teamID)
 	if err != nil {
 		return List{}, err
 	}
-	q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID))
+	if which == "" {
+		which = "mine"
+	}
+	admin := m.Role == membership.RoleAdmin
 	switch which {
-	case "", "mine":
-		q = q.Where(artifact.OwnerID(c.UserID))
-	case "shared":
-		named, err := s.DB.ArtifactMember.Query().Where(artifactmember.UserID(c.UserID)).Select(artifactmember.FieldArtifactID).Strings(ctx)
-		if err != nil {
-			return List{}, err
-		}
-		q = q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
-			artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
+	case "mine", "shared":
 	case "all":
-		if m.Role != membership.RoleAdmin {
+		if !admin {
 			return List{}, wire.E(http.StatusForbidden, wire.AdminRequired)
 		}
 	default:
 		return List{}, invalid("mine, shared or all", "list")
 	}
+	named, err := s.DB.ArtifactMember.Query().Where(artifactmember.UserID(c.UserID)).Select(artifactmember.FieldArtifactID).Strings(ctx)
+	if err != nil {
+		return List{}, err
+	}
+	query := func(which string) *ent.ArtifactQuery {
+		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID))
+		switch which {
+		case "mine":
+			return q.Where(artifact.OwnerID(c.UserID))
+		case "shared":
+			return q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
+				artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
+		}
+		return q
+	}
+	out := List{Artifacts: []Summary{}}
+	if out.Counts.Mine, err = query("mine").Count(ctx); err != nil {
+		return List{}, err
+	}
+	if out.Counts.Shared, err = query("shared").Count(ctx); err != nil {
+		return List{}, err
+	}
+	if admin {
+		all, err := query("all").Count(ctx)
+		if err != nil {
+			return List{}, err
+		}
+		out.Counts.All = &all
+	}
+	q := query(which)
 	if before != "" {
 		at, id, err := cursor(before)
 		if err != nil {
@@ -107,7 +142,6 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	if err != nil {
 		return List{}, err
 	}
-	out := List{Artifacts: []Summary{}}
 	if len(rows) > listSize {
 		rows = rows[:listSize]
 		last := rows[listSize-1]
@@ -136,7 +170,8 @@ func cursor(before string) (time.Time, string, error) {
 	return time.UnixMicro(us).UTC(), id, nil
 }
 
-// Get is one artifact the member may read or, as the team's admin, govern.
+// Get is one artifact the member may read; the team's admin reads and governs
+// every one.
 func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) (Detail, error) {
 	p, r, err := s.governed(ctx, c, teamID, artifactID)
 	if err != nil {
@@ -145,12 +180,6 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) 
 	sums, err := s.summaries(ctx, []*ent.Artifact{p})
 	if err != nil {
 		return Detail{}, err
-	}
-	reads := r != admin
-	if r == admin {
-		if reads, err = s.reads(ctx, c.UserID, p); err != nil {
-			return Detail{}, err
-		}
 	}
 	d := Detail{Summary: sums[0], Access: map[role]string{owner: "owner", admin: "admin", other: "reader"}[r], Members: []Person{}, Versions: []VersionView{}}
 	named, err := s.DB.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).Select(artifactmember.FieldUserID).Strings(ctx)
@@ -167,9 +196,6 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) 
 	}
 	for _, id := range named {
 		d.Members = append(d.Members, members(id))
-	}
-	if !reads {
-		return d, nil
 	}
 	versions, err := s.DB.ArtifactVersion.Query().Where(artifactversion.ArtifactID(p.ID)).Order(ent.Desc(artifactversion.FieldNumber)).All(ctx)
 	if err != nil {

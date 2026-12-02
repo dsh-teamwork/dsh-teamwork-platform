@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -63,7 +64,7 @@ type ProposalList struct {
 // current version. A plugin's or computer's change is an agent's; the
 // console's is a reader's.
 func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID string, in ProposalInput) (ProposalDetail, error) {
-	d, _, err := s.document(ctx, c, teamID, documentID)
+	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return ProposalDetail{}, err
 	}
@@ -90,6 +91,17 @@ func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID stri
 		SetNote(n).SetText(in.Text).Save(ctx)
 	if err != nil {
 		return ProposalDetail{}, err
+	}
+	// An editor's agent in a space that takes its edits directly writes the
+	// version now: the proposal is accepted as it is made, by its own author,
+	// and the space's owner sees it among the changes (ADR 0081). A version
+	// saved since the check above leaves it pending, a proposal like any
+	// other, so nobody's change is written over.
+	if c.Agent && a.edit && a.space.Edits == knowledgespace.EditsDirect {
+		var lost *wire.Error
+		if err := s.accept(ctx, p, c.UserID); err != nil && !(errors.As(err, &lost) && lost.Code == "knowledge_stale") {
+			return ProposalDetail{}, err
+		}
 	}
 	return s.GetProposal(ctx, c, teamID, p.ID)
 }
@@ -220,22 +232,29 @@ func (s *Service) Accept(ctx context.Context, c Caller, teamID, proposalID strin
 	if p.BaseVersion != d.CurrentVersion {
 		return ProposalDetail{}, stale()
 	}
+	if err := s.accept(ctx, p, c.UserID); err != nil {
+		return ProposalDetail{}, err
+	}
+	return s.GetProposal(ctx, c, teamID, p.ID)
+}
+
+// accept writes a pending proposal's text as the next version of its
+// document, under its author's name, and closes it as accepted by `by`. A
+// version saved meanwhile makes it knowledge_stale, and a proposal decided
+// meanwhile knowledge_proposal_decided.
+func (s *Service) accept(ctx context.Context, p *ent.KnowledgeProposal, by string) error {
 	source := knowledgeversion.SourceConsole
 	if p.Source == knowledgeproposal.SourceAgent {
 		source = knowledgeversion.SourceAgent
 	}
-	err = s.write(ctx, d.ID, p.BaseVersion, p.AuthorID, source, origin{p.Computer, p.SessionID}, p.Note, p.Text, func(tx *ent.Tx) error {
+	return s.write(ctx, p.DocumentID, p.BaseVersion, p.AuthorID, source, origin{p.Computer, p.SessionID}, p.Note, p.Text, func(tx *ent.Tx) error {
 		n, err := tx.KnowledgeProposal.Update().Where(knowledgeproposal.ID(p.ID), knowledgeproposal.StateEQ(knowledgeproposal.StatePending)).
-			SetState(knowledgeproposal.StateAccepted).SetDecidedBy(c.UserID).SetDecidedAt(s.now()).SetVersion(p.BaseVersion + 1).Save(ctx)
+			SetState(knowledgeproposal.StateAccepted).SetDecidedBy(by).SetDecidedAt(s.now()).SetVersion(p.BaseVersion + 1).Save(ctx)
 		if err == nil && n == 0 {
 			return wire.E(http.StatusConflict, "knowledge_proposal_decided")
 		}
 		return err
 	})
-	if err != nil {
-		return ProposalDetail{}, err
-	}
-	return s.GetProposal(ctx, c, teamID, p.ID)
 }
 
 // Decline closes a pending proposal with a reason; an editor's.

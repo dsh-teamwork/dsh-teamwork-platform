@@ -1178,6 +1178,12 @@ func init() {
 	knowledgespace.DefaultTemplatesFolderID = knowledgespaceDescTemplatesFolderID.Default.(string)
 	// knowledgespace.TemplatesFolderIDValidator is a validator for the "templates_folder_id" field. It is called by the builders before save.
 	knowledgespace.TemplatesFolderIDValidator = knowledgespaceDescTemplatesFolderID.Validators[0].(func(string) error)
+	// knowledgespaceDescOwnerID is the schema descriptor for owner_id field.
+	knowledgespaceDescOwnerID := knowledgespaceFields[5].Descriptor()
+	// knowledgespace.DefaultOwnerID holds the default value on creation for the owner_id field.
+	knowledgespace.DefaultOwnerID = knowledgespaceDescOwnerID.Default.(string)
+	// knowledgespace.OwnerIDValidator is a validator for the "owner_id" field. It is called by the builders before save.
+	knowledgespace.OwnerIDValidator = knowledgespaceDescOwnerID.Validators[0].(func(string) error)
 	// knowledgespaceDescID is the schema descriptor for id field.
 	knowledgespaceDescID := knowledgespaceMixinFields0[0].Descriptor()
 	// knowledgespace.DefaultID holds the default value on creation for the id field.

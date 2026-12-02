@@ -16505,6 +16505,8 @@ type KnowledgeSpaceMutation struct {
 	reading             *knowledgespace.Reading
 	created_by          *string
 	templates_folder_id *string
+	owner_id            *string
+	edits               *knowledgespace.Edits
 	clearedFields       map[string]struct{}
 	done                bool
 	oldValue            func(context.Context) (*KnowledgeSpace, error)
@@ -16831,6 +16833,78 @@ func (m *KnowledgeSpaceMutation) ResetTemplatesFolderID() {
 	m.templates_folder_id = nil
 }
 
+// SetOwnerID sets the "owner_id" field.
+func (m *KnowledgeSpaceMutation) SetOwnerID(s string) {
+	m.owner_id = &s
+}
+
+// OwnerID returns the value of the "owner_id" field in the mutation.
+func (m *KnowledgeSpaceMutation) OwnerID() (r string, exists bool) {
+	v := m.owner_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOwnerID returns the old "owner_id" field's value of the KnowledgeSpace entity.
+// If the KnowledgeSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeSpaceMutation) OldOwnerID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOwnerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOwnerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOwnerID: %w", err)
+	}
+	return oldValue.OwnerID, nil
+}
+
+// ResetOwnerID resets all changes to the "owner_id" field.
+func (m *KnowledgeSpaceMutation) ResetOwnerID() {
+	m.owner_id = nil
+}
+
+// SetEdits sets the "edits" field.
+func (m *KnowledgeSpaceMutation) SetEdits(k knowledgespace.Edits) {
+	m.edits = &k
+}
+
+// Edits returns the value of the "edits" field in the mutation.
+func (m *KnowledgeSpaceMutation) Edits() (r knowledgespace.Edits, exists bool) {
+	v := m.edits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEdits returns the old "edits" field's value of the KnowledgeSpace entity.
+// If the KnowledgeSpace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeSpaceMutation) OldEdits(ctx context.Context) (v knowledgespace.Edits, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEdits is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEdits requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEdits: %w", err)
+	}
+	return oldValue.Edits, nil
+}
+
+// ResetEdits resets all changes to the "edits" field.
+func (m *KnowledgeSpaceMutation) ResetEdits() {
+	m.edits = nil
+}
+
 // Where appends a list predicates to the KnowledgeSpaceMutation builder.
 func (m *KnowledgeSpaceMutation) Where(ps ...predicate.KnowledgeSpace) {
 	m.predicates = append(m.predicates, ps...)
@@ -16865,7 +16939,7 @@ func (m *KnowledgeSpaceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KnowledgeSpaceMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, knowledgespace.FieldCreatedAt)
 	}
@@ -16883,6 +16957,12 @@ func (m *KnowledgeSpaceMutation) Fields() []string {
 	}
 	if m.templates_folder_id != nil {
 		fields = append(fields, knowledgespace.FieldTemplatesFolderID)
+	}
+	if m.owner_id != nil {
+		fields = append(fields, knowledgespace.FieldOwnerID)
+	}
+	if m.edits != nil {
+		fields = append(fields, knowledgespace.FieldEdits)
 	}
 	return fields
 }
@@ -16904,6 +16984,10 @@ func (m *KnowledgeSpaceMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedBy()
 	case knowledgespace.FieldTemplatesFolderID:
 		return m.TemplatesFolderID()
+	case knowledgespace.FieldOwnerID:
+		return m.OwnerID()
+	case knowledgespace.FieldEdits:
+		return m.Edits()
 	}
 	return nil, false
 }
@@ -16925,6 +17009,10 @@ func (m *KnowledgeSpaceMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldCreatedBy(ctx)
 	case knowledgespace.FieldTemplatesFolderID:
 		return m.OldTemplatesFolderID(ctx)
+	case knowledgespace.FieldOwnerID:
+		return m.OldOwnerID(ctx)
+	case knowledgespace.FieldEdits:
+		return m.OldEdits(ctx)
 	}
 	return nil, fmt.Errorf("unknown KnowledgeSpace field %s", name)
 }
@@ -16975,6 +17063,20 @@ func (m *KnowledgeSpaceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTemplatesFolderID(v)
+		return nil
+	case knowledgespace.FieldOwnerID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOwnerID(v)
+		return nil
+	case knowledgespace.FieldEdits:
+		v, ok := value.(knowledgespace.Edits)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEdits(v)
 		return nil
 	}
 	return fmt.Errorf("unknown KnowledgeSpace field %s", name)
@@ -17042,6 +17144,12 @@ func (m *KnowledgeSpaceMutation) ResetField(name string) error {
 		return nil
 	case knowledgespace.FieldTemplatesFolderID:
 		m.ResetTemplatesFolderID()
+		return nil
+	case knowledgespace.FieldOwnerID:
+		m.ResetOwnerID()
+		return nil
+	case knowledgespace.FieldEdits:
+		m.ResetEdits()
 		return nil
 	}
 	return fmt.Errorf("unknown KnowledgeSpace field %s", name)

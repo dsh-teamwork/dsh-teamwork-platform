@@ -26,8 +26,13 @@ export function PropertiesRow({ team, properties }: { team: Team; properties: Pr
   const { owner, status, tags, summary } = properties;
   if (!owner && !status && tags.length === 0 && !summary) return null;
   return (
-    <div className="flex flex-col gap-1.5 text-sm">
-      {summary && <p className="text-muted-foreground">{summary}</p>}
+    <div className="flex flex-col gap-3 text-sm">
+      {summary && (
+        <p className="rounded-lg bg-muted px-4 py-3 leading-relaxed">
+          <span className="block text-xs text-muted-foreground">{t('summary')}</span>
+          {summary}
+        </p>
+      )}
       <dl className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
         {owner && (
           <div className="flex items-center gap-1.5">

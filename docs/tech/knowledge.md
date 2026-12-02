@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-11-25
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-01
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -45,7 +45,8 @@ The first version, on a self-hosted server as on the hosted one:
 The names below are the code's as well as the docs', in every repository.
 
 - **Knowledge**: the module, and a team's whole tree. The console calls it
-  "Knowledge" (in Chinese "knowledge documents"). Package `knowledge`, tables
+  "Knowledge" (in Chinese "knowledge base", as the phone app does), and a
+  proposal a "suggested change" in Chinese. Package `knowledge`, tables
   `knowledge_*`, routes under `/knowledge`.
 - **Space**: a top-level folder, the one thing that carries access (readers
   and editors). A team has any number; what is below a space follows it.
@@ -180,6 +181,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `GET …/knowledge/documents/{id}/attachments/{name}` | reader, or their plugin | Its bytes, sandboxed; an image or PDF inline, anything else downloaded |
   | `GET …/knowledge/search?q=` | member | The documents the caller reads whose title or current text holds `q`, with the line found, title matches first, at most 30 |
   | `GET …/knowledge/mentions` | member | The documents the caller reads whose current text mentions them |
+  | `GET …/knowledge/changes` | member | The newest versions of documents the caller reads, newest first, at most 30, each with its document's title and space |
   | `GET …/knowledge/spaces/{id}/documents?folderId=` | reader | The documents directly in a folder, or at the root, with their front matter, for a table |
   | `GET`, `POST …/knowledge/documents/{id}/comments` | reader, never an agent | Every comment, oldest first; a new thread on a quote of a version, or a reply |
   | `PATCH`, `DELETE …/knowledge/comments/{id}` | the thread's author or an editor | Resolve or reopen a thread; delete a comment, a thread with its replies |
@@ -222,9 +224,17 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 - **The console** adds `knowledge` to Workspace's sections
   (`components/team/console-shell.tsx`), with the spaces the reader reads
   folded out beneath it as they are under My DSH; the knowledge page tells
-  the sidebar which is open (`lib/knowledge-nav.ts`). Knowledge opens on an
-  overview of the spaces, a space on its own page and its tree alone; the
-  admin creates a space from the sidebar or the overview. Its pages are under
+  the sidebar which is open (`lib/knowledge-nav.ts`). Knowledge opens on a
+  home (`pages/team/knowledge/spaces.tsx`): a search over every document the
+  reader reads; what waits on them, the proposals for them to decide and the
+  documents that mention them; what changed lately, the newest versions by
+  day, each opening its difference; and the spaces. A space opens on its own
+  page and its tree alone; an empty one offers its editors a first document
+  in one of four shapes (common questions, a team handbook, a decision
+  record, a checklist) or blank, written with a guide to the space beside it,
+  both from the console's words in the reader's language and ordinary
+  documents once saved. The admin creates a space from the sidebar or the
+  home. Its pages are under
   `apps/web/src/pages/team/knowledge/`, and its words under `knowledge.*` in
   both locales. The editor is one component, `KnowledgeEditor`, over
   Milkdown (`@milkdown/kit` with its commonmark and gfm presets), loaded
@@ -237,6 +247,19 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   `yaml` (`@dsh-teamwork/shared/knowledge-properties`), which keeps every other key and
   comment as written. Rendering is the console's, never the server's: a document's text is
   never HTML, so it needs no sandbox origin.
+- **Reading a document** (`pages/team/knowledge/document.tsx`): its summary
+  set apart above the row of owner, status and tags; above them, a notice of
+  the proposals on it still pending, to decide or the reader's own, leading
+  to them; and beside the text, on a wide screen, an outline of its headings
+  to the third level, which comments replace while they are open.
+- **Deciding a proposal** (`pages/team/knowledge/proposals.tsx`) shows its
+  change in the text by default: lines both sides changed are diffed word by
+  word, each Han, kana or Hangul character a word of its own, the words that
+  went struck and those that came underlined, the rest kept, added or removed
+  whole (`diffInline` in `@dsh-teamwork/shared/knowledge-diff`); **Line by
+  line** shows the numbered difference instead. Beside it are who proposed
+  it, the agent's computer, its note as the reason, and for the reader's own
+  proposal a link to the session that made it (`lib/session-link.ts`).
 - **Attachments** belong to a document, which names them by name in the
   Obsidian form: `![[diagram.png]]` embeds an image, `[[spec.pdf]]` links a
   file, and an extension the server allows (png, jpg, gif, webp, avif, svg,
@@ -287,12 +310,16 @@ tables. Cheap: the limits, the console's screens, the editor library.
 - **Editing** belongs to a space's editors: whoever created it and the
   team's admins, who may add other members. A reader who edits in the
   console still can; the save becomes a proposal instead of a version.
-- **An agent's change is always a proposal**, even in its editor's own
-  session, so no text an agent read can change a document without a person.
-  An editor accepts it (a new version under the proposer's name) or declines
-  it with a reason, as a member's preset submission is reviewed
-  ([team assistant](team-assistant.md), "Submissions and approval"), and
-  accepts their own agent's proposal in one step.
+- **An agent's change lands as its space decides** (ADR 0081). In a
+  `direct` space, the default for a new one, an editor's agent's change on
+  the current version is saved at once, recorded as a proposal its author
+  accepted, and the space's owner (one who edits it, its creator until an
+  editor names another) is told on the Knowledge home and may undo it while
+  nothing came after. In a `review` space, and from a reader's agent in
+  either, the change is a proposal: an editor accepts it (a new version
+  under the proposer's name) or declines it with a reason, as a member's
+  preset submission is reviewed ([team assistant](team-assistant.md),
+  "Submissions and approval"). Spaces made before ADR 0081 are `review`.
 - **Agents read the synced copy** with their own file tools, so the server
   needs no search index to serve them; the console finds a document by its
   title in the first version.

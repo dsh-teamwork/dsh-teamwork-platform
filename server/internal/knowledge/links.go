@@ -169,6 +169,15 @@ func currentIn(ids []any) predicate.KnowledgeVersion {
 	})
 }
 
+// inSpaces is the versions, any of them, of the documents in the given spaces.
+func inSpaces(ids []any) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(func(sel *sql.Selector) {
+		d := sql.Table(knowledgedocument.Table)
+		sel.Join(d).On(sel.C(knowledgeversion.FieldDocumentID), d.C(knowledgedocument.FieldID))
+		sel.Where(sql.In(d.C(knowledgedocument.FieldSpaceID), ids...))
+	})
+}
+
 // ArtifactEmbed opens the target of a link that embeds an artifact,
 // `![[artifact:{id}]]`, which links no document.
 const ArtifactEmbed = "artifact:"

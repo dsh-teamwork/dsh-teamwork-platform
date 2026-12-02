@@ -178,6 +178,10 @@ func (s *Server) knowledgeRoutes(get, post func(string, handler), write func(str
 		found, err := k.Mentions(r.Context(), c, team(r))
 		return map[string]any{"documents": found}, err
 	})(s))
+	get("/api/teams/{teamId}/knowledge/changes", knowledgeRoute(user, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
+		changes, err := k.Changes(r.Context(), c, team(r))
+		return map[string]any{"changes": changes}, err
+	})(s))
 	get("/api/teams/{teamId}/knowledge/spaces/{id}/documents", knowledgeRoute(user, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
 		rows, err := k.Rows(r.Context(), c, team(r), id(r), r.URL.Query().Get("folderId"))
 		return map[string]any{"rows": rows}, err

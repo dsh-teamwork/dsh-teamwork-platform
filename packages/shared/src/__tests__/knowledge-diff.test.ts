@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { diffStats, diffText, foldDiff } from '../knowledge-diff';
+import { diffInline, diffStats, diffText, diffWords, foldDiff } from '../knowledge-diff';
 
 describe('the line difference', () => {
   it('numbers each side and marks what changed', () => {
@@ -25,5 +25,47 @@ describe('the line difference', () => {
 
   it('is empty for equal texts', () => {
     expect(foldDiff(diffText('same\n', 'same\n'))).toEqual([]);
+  });
+});
+
+describe('the difference in the text', () => {
+  it('shows the words a changed line lost and gained', () => {
+    expect(diffWords('Refunds arrive in seven days.', 'Refunds arrive in three days.')).toEqual([
+      { kind: 'same', text: 'Refunds arrive in ' },
+      { kind: 'removed', text: 'seven' },
+      { kind: 'added', text: 'three' },
+      { kind: 'same', text: ' days.' },
+    ]);
+  });
+
+  it('treats each Han character as a word, since the script puts no space between words', () => {
+    // "seven working days" becomes "three working days".
+    expect(diffWords('\u4e03\u4e2a\u5de5\u4f5c\u65e5', '\u4e09\u4e2a\u5de5\u4f5c\u65e5')).toEqual([
+      { kind: 'removed', text: '\u4e03' },
+      { kind: 'added', text: '\u4e09' },
+      { kind: 'same', text: '\u4e2a\u5de5\u4f5c\u65e5' },
+    ]);
+  });
+
+  it('pairs changed lines in order and keeps the rest whole', () => {
+    expect(diffInline('a\nold one\nc\n', 'a\nnew one\nadded\nc\n')).toEqual([
+      { kind: 'same', text: 'a' },
+      { kind: 'changed', parts: [{ kind: 'removed', text: 'old' }, { kind: 'added', text: 'new' }, { kind: 'same', text: ' one' }] },
+      { kind: 'added', text: 'added' },
+      { kind: 'same', text: 'c' },
+    ]);
+    expect(diffInline('a\nb\n', 'a\n')).toEqual([{ kind: 'same', text: 'a' }, { kind: 'removed', text: 'b' }]);
+  });
+
+  it('folds long unchanged runs and is empty when nothing changed', () => {
+    const before = ['1', '2', '3', '4', '5', '6', 'x'].join('\n');
+    const after = ['1', '2', '3', '4', '5', '6', 'y'].join('\n');
+    expect(diffInline(before, after)).toEqual([
+      { kind: 'gap', lines: 4 },
+      { kind: 'same', text: '5' },
+      { kind: 'same', text: '6' },
+      { kind: 'changed', parts: [{ kind: 'removed', text: 'x' }, { kind: 'added', text: 'y' }] },
+    ]);
+    expect(diffInline('same\n', 'same\n')).toEqual([]);
   });
 });

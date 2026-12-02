@@ -13,6 +13,54 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing
 - **Refs:** `apps/web/src/pages/team/dsh-session.tsx`
 
+## 2026-12-01 — A team's admin reads every artifact
+
+- **What:** The team's admins read every artifact of the team, private ones included: the detail lists its versions and a view address is minted for them. Adding a version still follows the sharing, and an admin still only narrows it. The console drops the "managed but hidden" notice and the line under **Whole team**; the share dialog's **Only me** says admins can open it.
+- **Why:** An admin is a member of the team, and deciding to restrict or delete a page they could not open was deciding blind (ADR 0082).
+- **Breaking:** A page a member kept private is now readable by the team's admins. The hosted privacy policy changes with it.
+- **Upgrade:** Nothing.
+- **Refs:** ADR 0082, `docs/tech/artifacts.md`, "Terms".
+
+## 2026-12-01 — Artifact tabs count what they hold
+
+- **What:** `GET …/artifacts` answers `counts` (`mine`, `shared`, and `all`, null for a member), and each tab shows its count. The admin's **All** tab is now **Whole team**, with a line saying rows not shared with them can be governed, not opened. The empty list's sample is drawn at a window's width and scaled to fit, and shows its words instead of message keys.
+- **Why:** "All" read as "everything I can see", a tab gave no sense of what was in it, and the sample showed a sliver of a page with untranslated keys.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/artifacts.md`, "The lists" and "The clients".
+
+## 2026-12-01 — An editor's agent may write a document directly
+
+- **What:** Knowledge spaces gain `owner_id` and `edits` (`direct` | `review`; migration `knowledge_space_owner_and_edits`). In a `direct` space, the default for a new one, an editor's agent's proposal on the current version is saved at once as an accepted proposal; the space's owner sees it on the Knowledge home for 14 days with **Undo**. `PATCH …/knowledge/spaces/{id}` takes `ownerId` (one who edits it, else `knowledge_owner_not_editor`) and `edits`; the tree's spaces carry both. Space settings choose the owner and **Saved directly** or **Reviewed first**.
+- **Why:** Every agent edit waited on an editor, mostly the editor whose own agent wrote it (ADR 0081).
+- **Breaking:** None for existing spaces, which the migration sets to `review` with their creator as owner. A plugin before the release alongside tells its member "proposed" for a change that was saved.
+- **Upgrade:** The binary applies the migration. Release the plugin with the server.
+- **Refs:** ADR 0081, `docs/tech/knowledge.md` ("Rules")
+
+## 2026-12-01 — Knowledge opens on what moved and what waits
+
+- **What:** `GET /api/teams/{teamId}/knowledge/changes` lists the newest versions (at most 30) of the documents the caller reads. The console's Knowledge home now has a search over every readable document, what waits on the reader (proposals to decide, documents mentioning them), those changes by day, each opening its difference, and the spaces. An empty space offers its editors a first document in one of four shapes, or blank, with a guide to the space beside it, written from the console's own words.
+- **Why:** The home was a grid of space cards with counts; it did not answer what a reader should look at, and a new space started as a blank page.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `docs/tech/knowledge.md` ("Architecture"), `api/openapi.yaml`
+
+## 2026-12-01 — A suggested change reads in the text
+
+- **What:** Deciding a knowledge proposal shows its change in the text by default, the words that went struck and those that came underlined (`diffInline`, `diffWords` in `@dsh-teamwork/shared/knowledge-diff`), with **Line by line** beside it, and a rail with who proposed it, the reason and, for your own, the session that made it. A document says above its text when a proposal on it is pending, sets its summary apart, and shows an outline of its headings. The Chinese console calls the module "knowledge base" and a proposal a "suggested change", as the phone app will.
+- **Why:** Reviewing an agent's proposal read like a code review; a reader wants to see what the sentence now says.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `docs/tech/knowledge.md` ("Architecture")
+
+## 2026-12-01 — An artifact opens on a stage of its own
+
+- **What:** The console's Artifacts screen is a list (hairline rows, a title filter, **Show more** past 50) and each artifact opens full width at `/teams/{teamId}/artifacts/{id}`, with a rail saying whose agent made the version, on which computer and what it changed, every version with **Side by side**, and who can read it. On the reader's own version, **Change it in its session** opens the session that made it. An empty **Mine** suggests requests to copy and shows a sample. The column beside a conversation keeps the compact viewer and gains **Open in Artifacts**.
+- **Why:** The screen read as a file manager; people come to it to look at what their team made and to have it changed.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `docs/tech/artifacts.md` ("The clients")
+
 ## 2026-11-30 — A team model has a readable id
 
 - **What:** Every team model has a `model_id`, what DSH, session logs and usage tools call it and what the gateway takes as `model`: the upstream model's own name (`deepseek-v4-pro`; the last path segment of `data.model`, other characters turned into `-`, at most 64), `-2` and on after one the team already has, unique per team. An admin sees it under the model's name and changes it in **Edit**; another model holding it is `409 model_id_taken`. `GET /api/configs` and the config routes carry `modelId`, and a config write may send it. The gateway moves to `POST /api/llm/teams/{teamId}/chat/completions` and finds the model by its id in that team; `POST /api/llm/chat/completions` is gone. Usage still records the configuration id.

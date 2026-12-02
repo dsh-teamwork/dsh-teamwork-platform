@@ -569,7 +569,7 @@
       "myUsage": "我的用量",
       "myDsh": "我的 DSH",
       "artifacts": "共享页面",
-      "knowledge": "知识文档",
+      "knowledge": "知识库",
       "library": "预设和插件",
       "assets": "预设和插件",
       "settings": "团队设置"
@@ -914,7 +914,7 @@
       "ask_user_question": "向用户提问",
       "skill": "调用技能",
       "teamwork_artifact": "发布页面",
-      "teamwork_knowledge": "提议修改知识文档"
+      "teamwork_knowledge": "建议修改知识库"
     },
     "avatars": {
       "assistant": "团队助理",
@@ -1600,8 +1600,6 @@
       "loading": "加载中…",
       "loadFailed": "加载失败。",
       "unavailable": "你无法查看这个页面：它是私有的、已被删除，或你已离开它所在的团队。",
-      "emptyTitle": "团队成员和 agent 一起产出的页面",
-      "emptyHow": "在我的 DSH 或云端 DSH 的会话里，让 agent 做一份报告、演示稿、看板或图表并发布为页面，它就会出现在这里。可以全屏查看、分享给指定队友或全队，也可以让 agent 改出新版本，旧版本都会保留。共享之前只有你能看到。",
       "owner": "所有者：{name}",
       "version": "版本",
       "versionN": "版本 {n}",
@@ -1611,7 +1609,6 @@
       "copied": "链接已复制",
       "close": "关闭",
       "versions": "版本",
-      "showing": "正在查看",
       "cardNote": "页面 · 版本 {n} · 打开",
       "sharing": {
         "private": "私有",
@@ -1621,7 +1618,7 @@
       "lists": {
         "mine": "我的",
         "shared": "共享给我的",
-        "all": "全部"
+        "all": "团队全部"
       },
       "empty": {
         "mine": "还没有页面。",
@@ -1635,7 +1632,6 @@
       "readers": "可读：{names}",
       "share": "共享",
       "restrict": "限制",
-      "governOnly": "你以团队管理员身份管理这个页面，但它没有共享给你，所以看不到内容。你可以收紧它的共享范围或删除它。",
       "restore": "恢复版本 {n}",
       "delete": "删除页面",
       "deleteConfirm": "删除“{title}”及其所有版本？此操作无法撤销。",
@@ -1647,7 +1643,7 @@
         "restrictNote": "作为团队管理员，你只能收紧这个页面的读者范围，不能放宽。",
         "private": {
           "label": "仅自己",
-          "note": "只有所有者能打开。"
+          "note": "只有所有者和团队管理员能打开。"
         },
         "members": {
           "label": "指定成员",
@@ -1664,10 +1660,69 @@
         "failed": "保存失败，请重试。",
         "artifact_sharing_widened": "管理员只能收紧页面的读者范围。",
         "artifact_member_not_in_team": "你选择的成员已不在团队中。"
-      }
+      },
+      "lead": "团队的智能体做出来、给人看的成果。想改哪一页，回到它的会话里说一句。",
+      "filter": "按标题筛选",
+      "noMatch": "这里没有标题包含它的页面。",
+      "more": "显示更多",
+      "openPage": "在共享页面中打开",
+      "openSession": "在会话里修改",
+      "openSessionLink": "打开做出它的会话",
+      "provenance": "来历",
+      "madeBy": "{name}的智能体",
+      "onComputer": "在 {computer} 上",
+      "whatChanged": "这一版改了什么",
+      "compare": "并排对比",
+      "stopCompare": "退出对比",
+      "compareLeft": "左侧版本",
+      "compareRight": "右侧版本",
+      "readersTitle": "谁能看",
+      "readersNote": "能看的人也能让自己的智能体基于它出新版本。页面从不对团队之外开放。",
+      "showRail": "显示来历",
+      "hideRail": "收起来历",
+      "first": {
+        "title": "这里会放你的智能体做出来的页面",
+        "how": "页面不在这里新建。在会话里让智能体做一份报告、一个看板或一张图解并发布，它就会出现在这里；在你分享之前，只有你能看到。",
+        "step": "第 {n} 步",
+        "steps": {
+          "ask": "在会话里说一句",
+          "publish": "智能体发布页面",
+          "share": "在这里看，分享给同事"
+        },
+        "try": "试试这几句",
+        "copy": "复制",
+        "copied": "已复制",
+        "prompts": {
+          "weekly": "把这周的 git 提交整理成一页周报，发布成共享页面",
+          "dashboard": "把 data/orders.csv 画成一个销售看板，发布出来",
+          "diagram": "用一张图讲清楚我们服务的请求链路，发布出来给团队看"
+        },
+        "newSession": "新建会话",
+        "sampleTitle": "页面长什么样",
+        "sampleBadge": "示例",
+        "sampleNote": "这只是示例，你有了自己的页面就不再显示。它不会被保存，也不会被智能体读到。",
+        "sample": {
+          "title": "增长周报",
+          "subtitle": "第 47 周 · 按渠道的新增团队",
+          "newTeams": "新增团队",
+          "retention": "七日留存",
+          "conversion": "付费转化",
+          "search": "搜索",
+          "referral": "推荐",
+          "community": "社区",
+          "ads": "广告"
+        }
+      },
+      "layout": {
+        "label": "显示方式",
+        "list": "列表",
+        "grid": "网格"
+      },
+      "rename": "重命名",
+      "renameTitle": "重命名“{title}”"
     },
     "knowledge": {
-      "title": "知识文档",
+      "title": "知识库",
       "formattingNote": "格式整理",
       "nameSlash": "名称不能包含斜杠。",
       "nameHint": "最多 {max} 个字符。",
@@ -1703,8 +1758,8 @@
       "agent": "智能体",
       "agentOn": "{computer} 上的智能体",
       "emptyTitle": "团队知道的事，集中放在一处",
-      "emptyHow": "知识文档按空间和文件夹整理：术语表、产品规则、操作手册。在左侧选择一篇，或按标题查找。写 [[文档标题]] 就能链接到另一篇文档。",
-      "emptyAgents": "每位成员的智能体都会读取一份同步副本，范围是该成员能读的空间，并注明回答依据的文档。智能体从不直接修改文档：它只提出修改，由空间的编辑者接受或拒绝。",
+      "emptyHow": "知识库按空间和文件夹整理：术语表、产品规则、操作手册。在左侧选择一篇，或按标题查找。写 [[文档标题]] 就能链接到另一篇文档。",
+      "emptyAgents": "每位成员的智能体都会读取一份同步副本，范围是该成员能读的空间，并注明回答依据的文档。在直接修改的空间里，编辑者的智能体改完即保存，并告知空间负责人；其他情况下，智能体提出修改建议，由编辑者接受或拒绝。",
       "diff": {
         "between": "{before} → {after}",
         "stats": "新增 {added} 行，删除 {removed} 行",
@@ -1721,7 +1776,7 @@
         "named": "正文中已引用",
         "unnamed": "正文未引用",
         "missing": "未上传",
-        "newInProposal": "此提议新引用",
+        "newInProposal": "此建议新引用",
         "download": "下载 {name}",
         "proposalTitle": "引用的文件",
         "editingNote": "点“附加文件”、粘贴或拖入文件，即可把它加到这里并插入光标处：![[文件名]] 显示图片，[[文件名]] 链接其他文件。文件名一经上传，在文档存在期间始终对应同一份内容。",
@@ -1754,19 +1809,30 @@
         "readers": "阅读者",
         "readersHint": "可以阅读空间并提出修改。",
         "editors": "编辑者",
-        "editorsHint": "可以保存版本、设置权限、处理修改提议。",
+        "editorsHint": "可以保存版本、设置权限、处理修改建议。",
         "find": "按邮箱查找成员",
         "noMatch": "没有匹配的成员。",
         "remove": "移除 {name}",
         "save": "保存",
         "saved": "空间已保存",
         "delete": "删除空间",
-        "deleteConfirm": "删除「{name}」及其中的 {documents} 篇文档、所有版本和修改提议？此操作无法撤销。",
+        "deleteConfirm": "删除「{name}」及其中的 {documents} 篇文档、所有版本和修改建议？此操作无法撤销。",
         "deleted": "已删除 {name}",
         "cancel": "取消",
         "templates": "模板文件夹",
         "noTemplates": "不使用模板",
-        "templatesNote": "任何空间中的新文档都可以从此文件夹中的文档开始。"
+        "templatesNote": "任何空间中的新文档都可以从此文件夹中的文档开始。",
+        "owner": "负责人",
+        "ownerHint": "为这个空间负责，编辑者的智能体每次直接保存修改都会告知他。必须是能编辑这个空间的人。",
+        "edits": "智能体的修改",
+        "direct": {
+          "label": "直接修改",
+          "note": "编辑者的智能体改完即保存，并告知负责人，负责人可以撤回。只读成员的智能体仍然只能提建议。"
+        },
+        "review": {
+          "label": "严格审核",
+          "note": "所有智能体的修改都是修改建议，由编辑者采纳后才写入。适合对外口径、财务、合规这类改错代价大的内容。"
+        }
       },
       "history": {
         "title": "历史版本",
@@ -1784,7 +1850,7 @@
         "versionLine": "版本 {n} · {name} · {at}",
         "edit": "编辑",
         "save": "保存",
-        "propose": "提交提议",
+        "propose": "提交建议",
         "cancel": "取消",
         "history": "历史版本",
         "more": "更多操作",
@@ -1799,9 +1865,9 @@
         "moveTo": "文件夹",
         "spaceRoot": "空间根目录（不放进文件夹）",
         "delete": "删除文档",
-        "deleteConfirm": "删除「{title}」及其所有版本和修改提议？此操作无法撤销。",
+        "deleteConfirm": "删除「{title}」及其所有版本和修改建议？此操作无法撤销。",
         "deleted": "已删除 {title}",
-        "readerEditing": "你能阅读这个空间但不能编辑，所以保存时会变成一条修改提议，由编辑者接受或拒绝。",
+        "readerEditing": "你能阅读这个空间但不能编辑，所以保存时会变成一条修改建议，由编辑者接受或拒绝。",
         "saveTitle": "保存为新版本",
         "saveNote": "能阅读此空间的人都会看到新版本，他们的智能体在下次同步时读到。",
         "proposeTitle": "提交这项修改",
@@ -1812,7 +1878,7 @@
         "nothingChanged": "内容没有变化，没有保存。",
         "saved": "已保存为版本 {n}",
         "savedFormatted": "已保存为版本 {n}，之前先保存了一个格式整理版本",
-        "proposed": "已提交修改提议",
+        "proposed": "已提交修改建议",
         "proposedNote": "等待此空间的编辑者处理。",
         "stale": "你编辑期间，{name} 保存了版本 {n}，所以你的保存没有成功。你写的内容仍在这里。",
         "rebased": "你的内容现在会基于版本 {n} 保存，并覆盖它。请先查看差异，别丢掉它的改动。",
@@ -1834,19 +1900,23 @@
         "backToHistory": "返回历史版本",
         "backlinks": "被 {n} 篇文档引用",
         "comments": "评论",
-        "commentsCount": "{n} 条评论"
+        "commentsCount": "{n} 条评论",
+        "outline": "本文",
+        "pendingToDecide": "这篇有 {n} 条修改建议等你审阅",
+        "pendingMine": "你对这篇的 {n} 条修改建议正在等编辑者处理",
+        "pendingOpen": "去看看"
       },
       "proposals": {
-        "title": "修改提议",
-        "waiting": "有 {n} 条修改提议等你处理",
-        "note": "尚未并入文档的修改：提给你能编辑的空间的，以及你自己提的。智能体的修改一律是提议。",
+        "title": "修改建议",
+        "waiting": "有 {n} 条修改建议等你处理",
+        "note": "尚未并入文档的修改：提给你能编辑的空间的，以及你自己提的。在严格审核的空间里，智能体的修改都是建议；只读成员的修改在哪里都是建议。",
         "lists": {
           "pending": "待处理",
           "all": "全部"
         },
         "empty": {
-          "pending": "没有待处理的修改提议。",
-          "all": "还没有修改提议。"
+          "pending": "没有待处理的修改建议。",
+          "all": "还没有修改建议。"
         },
         "states": {
           "pending": "待处理",
@@ -1858,27 +1928,33 @@
         "by": "由 {name} 提出",
         "byYou": "由你提出",
         "onVersion": "基于版本 {n}",
-        "session": "会话 {id}",
         "loading": "加载中…",
-        "unavailable": "你无法查看这条修改提议。",
-        "back": "全部修改提议",
+        "unavailable": "你无法查看这条修改建议。",
+        "back": "全部修改建议",
         "accept": "接受",
         "accepted": "已接受为版本 {n}",
         "acceptedAs": "已接受为<link>版本 {n}</link>。",
         "decline": "拒绝",
-        "declined": "已拒绝修改提议",
-        "declineTitle": "拒绝这条修改提议",
-        "declineNote": "提议人会看到你的理由。",
+        "declined": "已拒绝修改建议",
+        "declineTitle": "拒绝这条修改建议",
+        "declineNote": "提出人会看到你的理由。",
         "reasonLabel": "理由",
         "reason": "已拒绝：{reason}",
         "withdraw": "撤回",
-        "withdrawn": "已撤回修改提议",
-        "withdrawConfirm": "撤回这条修改提议？",
-        "staleNote": "提出这条修改后文档又有了新版本，所以不能按原样接受。需要提议人基于当前版本重新提交。",
+        "withdrawn": "已撤回修改建议",
+        "withdrawConfirm": "撤回这条修改建议？",
+        "staleNote": "提出这条修改后文档又有了新版本，所以不能按原样接受。需要提出人基于当前版本重新提交。",
         "staleMine": "你提出后文档又有了新版本，所以无法接受。请撤回，并基于当前版本重新提交。",
         "baseLabel": "版本 {n}",
-        "proposedLabel": "提议内容",
-        "cancel": "取消"
+        "proposedLabel": "建议内容",
+        "cancel": "取消",
+        "showAs": "查看方式",
+        "inText": "在正文里看",
+        "byLine": "逐行对比",
+        "agentOf": "{name}的智能体",
+        "onComputer": "在 {computer} 上",
+        "why": "为什么这样改",
+        "openSession": "打开提出它的会话"
       },
       "editor": {
         "kinds": {
@@ -1919,7 +1995,7 @@
           "artifact": "共享页面"
         },
         "mention": {
-          "label": "提及成员",
+          "label": "提到成员",
           "empty": "没有匹配的成员"
         }
       },
@@ -1941,7 +2017,7 @@
       "openTable": "以表格打开",
       "inText": "正文中",
       "mentions": {
-        "title": "提及我的",
+        "title": "提到我的",
         "note": "提到你或把你设为负责人的文档，按最近修改排序。",
         "none": "还没有文档提到你。",
         "owner": "你是这篇文档的负责人。"
@@ -1994,6 +2070,70 @@
         "holds": "{documents} 篇文档 · {folders, plural, =0 {没有文件夹} other {# 个文件夹}}",
         "changed": "{when}更新",
         "recent": "最近更新"
+      },
+      "home": {
+        "search": "搜索你能读到的所有文档的标题和正文",
+        "searching": "正在搜索…",
+        "searchFailed": "搜索失败，请重试。",
+        "noResults": "你能读到的文档里没有这些字。",
+        "changes": "最近变化",
+        "noChanges": "还没有任何保存。",
+        "today": "今天",
+        "yesterday": "昨天",
+        "created": "新文档",
+        "noNote": "没有说明",
+        "byAgent": "{name}的智能体",
+        "version": "版本 {n}",
+        "waiting": "待我处理",
+        "nothingWaiting": "没有等你处理的事。",
+        "proposedBy": "{name} 建议修改《{title}》",
+        "proposedByAgent": "{name}的智能体建议修改《{title}》",
+        "mentioned": "《{title}》提到了你",
+        "allProposals": "全部修改建议",
+        "allMentions": "全部提到我的",
+        "spaces": "空间",
+        "savedByAgent": "{name}的智能体直接修改了《{title}》",
+        "seeChange": "查看改动",
+        "undo": "撤回",
+        "undoConfirm": "撤回对《{title}》的这次修改？版本 {n} 会被恢复为一个新版本，不会丢失任何内容。",
+        "undone": "已撤回对《{title}》的修改"
+      },
+      "starter": {
+        "title": "从这里开始",
+        "note": "这里的每篇文档，能读这个空间的成员的智能体都会读到，回答问题时会注明出处。先放最常被问到的。为第一篇文档选个样子：它会直接打开让你写，旁边再放一篇空间使用指南。",
+        "blank": "空白文档",
+        "blankTitle": "未命名",
+        "guideNote": "无论选哪个，都会同时加上一篇简短的使用指南，随时可以删。",
+        "guide": {
+          "title": "怎么用这个空间",
+          "body": "# 怎么用这个空间\n\n「{space}」存放团队在一个主题上知道的事。能读这个空间的人和他们的智能体，读的是同一批文档。\n\n## 写\n\n- 点**编辑**，用 Markdown 写，然后**保存**，用一句话说明改了什么。\n- 输入 `/` 插入标题、列表、表格、提示框和图表。\n- 在正文上方设置负责人、状态和标签，让大家知道谁在维护它。\n\n## 链接\n\n- 写 `[[另一篇文档]]` 就能链接过去，那篇文档会在“被引用”里列出这一篇。\n- 写 `[[另一篇文档#某个标题]]` 链接到它的某一节。\n\n## 一起改\n\n- 输入 `@` 提到同事，他会在“提到我的”里看到。\n- 选中一段文字就能评论，讨论贴在那段旁边。\n- 只能阅读、不能编辑的人也可以点**编辑**：保存时会变成一条修改建议，由编辑者采纳。\n\n## 智能体\n\n你的智能体会读取你能读的所有空间的同步副本，回答时注明依据的文档和标题。这个空间设为直接修改时，编辑者的智能体改完即保存，空间负责人会收到告知并可以撤回；否则它提出修改建议，由编辑者采纳。\n"
+        },
+        "shapes": {
+          "faq": {
+            "name": "常见问题",
+            "about": "一个问题一篇：答案、例外、找谁。",
+            "title": "常见问题",
+            "body": "---\nstatus: 草稿\ntags: [常见问题]\nsummary: \n---\n\n# 常见问题\n\n## 问题\n\n按大家实际问的方式写下这个问题。\n\n## 答案\n\n先给一句话的答案，再写细节。\n\n## 例外\n\n- 什么情况下答案不同，为什么。\n\n## 找谁\n\n用 `@` 提到维护这条答案的人。\n"
+          },
+          "handbook": {
+            "name": "团队手册",
+            "about": "我们是谁、怎么协作、工具与账号、入职第一周。",
+            "title": "团队手册",
+            "body": "---\nstatus: 草稿\ntags: [手册]\nsummary: \n---\n\n# 团队手册\n\n## 我们是谁\n\n团队做什么、为谁做。\n\n## 怎么协作\n\n- 决定在哪里做出、记在哪里。\n- 工作怎么计划、评审和交付。\n\n## 工具与账号\n\n| 工具 | 用来做什么 | 找谁开通 |\n| --- | --- | --- |\n|  |  |  |\n\n## 入职第一周\n\n- [ ] 第一天：开通账号，领第一个任务。\n- [ ] 周五前：交付一件小事。\n"
+          },
+          "decision": {
+            "name": "决策记录",
+            "about": "每个重要决定一篇：背景、选了什么、放弃了什么。",
+            "title": "决策记录",
+            "body": "---\nstatus: 草稿\ntags: [决策]\nsummary: \n---\n\n# 决策记录\n\n## 背景\n\n是什么逼着我们做选择，什么时候。\n\n## 决定\n\n用一句话写下我们选了什么。\n\n## 放弃的选项\n\n- 一个选项，以及为什么没选。\n\n## 后果\n\n它的代价，以及它排除了什么。\n"
+          },
+          "checklist": {
+            "name": "流程与清单",
+            "about": "发版、上线、值班，一步一行，可以勾选。",
+            "title": "流程清单",
+            "body": "---\nstatus: 草稿\ntags: [流程]\nsummary: \n---\n\n# 流程清单\n\n## 什么时候用\n\n这个流程从哪一刻开始。\n\n## 步骤\n\n- [ ] 第一步。\n- [ ] 下一步。\n\n## 出了问题\n\n> [!warning]\n> 怎么安全地停下来，找谁。\n"
+          }
+        }
       }
     }
   },
@@ -2211,15 +2351,16 @@
     "provider_address_unresolved": "找不到这个主机，请检查地址。",
     "provider_key_rejected": "提供商拒绝了这个 API 密钥，请检查它是否完整、是否仍然有效。",
     "model_metadata_unavailable": "无法读取公开模型目录。请重试，或手动填写。",
-    "knowledge_not_found": "知识文档里没有这项内容，或你没有所在空间的阅读权限。",
+    "knowledge_not_found": "知识库里没有这项内容，或你没有所在空间的阅读权限。",
     "knowledge_not_editor": "只有此空间的编辑者可以这样做。",
     "knowledge_stale": "打开后文档已有新版本。请加载当前版本后重试。",
     "knowledge_name_taken": "这里已有同名的内容。",
     "knowledge_folder_not_empty": "只能删除空文件夹。请先移走或删除其中的内容。",
-    "knowledge_proposal_decided": "这条修改提议已经处理过了。",
+    "knowledge_proposal_decided": "这条修改建议已经处理过了。",
     "knowledge_member_not_in_team": "你选的某位成员已不在团队中。",
+    "knowledge_owner_not_editor": "空间负责人必须是能编辑这个空间的人。",
     "knowledge_too_large": "文档太大：正文最多 1 MiB。",
-    "knowledge_not_author": "只有提议人可以撤回修改提议。",
+    "knowledge_not_author": "只有提出人可以撤回修改建议。",
     "knowledge_agent_proposes": "智能体只能提出修改。",
     "knowledge_team_full": "团队的附件已达 2 GiB 上限。请先删除带有不再需要的文件的文档。",
     "knowledge_storage_unavailable": "这台服务器没有配置文件存储，无法附加文件。",

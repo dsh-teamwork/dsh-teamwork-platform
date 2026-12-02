@@ -1145,7 +1145,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     get:
-      summary: An artifact the caller may read, with its versions; or, for the team's admin, the artifact without its content
+      summary: An artifact the caller may read, with its versions; the team's admin reads every one
       responses:
         '200':
           description: The artifact
@@ -1288,7 +1288,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     patch:
-      summary: Rename a space or name its templates folder; an editor's
+      summary: Rename a space, name its templates folder, its owner, or how an editor's agent's change lands; an editor's
       requestBody:
         required: true
         content:
@@ -1299,6 +1299,8 @@ paths:
               properties:
                 name: { type: string }
                 templatesFolderId: { type: string, description: 'A folder of the space, or empty for no templates' }
+                ownerId: { type: string, description: 'A member who can edit the space (knowledge_owner_not_editor otherwise)' }
+                edits: { type: string, enum: [direct, review], description: "direct: an editor's agent's change is written at once and its owner told (ADR 0081); review: it is a proposal an editor accepts" }
       responses:
         '204': { description: Changed }
         default: { $ref: '#/components/responses/Error' }
@@ -1538,6 +1540,23 @@ paths:
                 additionalProperties: false
                 properties:
                   documents: { type: array, items: { $ref: '#/components/schemas/KnowledgeFound' } }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/knowledge/changes:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The newest versions saved to documents the caller reads, newest first, at most 30
+      responses:
+        '200':
+          description: The versions, each with its document
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changes]
+                additionalProperties: false
+                properties:
+                  changes: { type: array, items: { $ref: '#/components/schemas/KnowledgeChange' } }
         default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/knowledge/spaces/{id}/documents:
     parameters:
@@ -2019,7 +2038,7 @@ components:
         updatedAt: { type: string, format: date-time }
     KnowledgeSpace:
       type: object
-      required: [id, name, reading, canEdit, templatesFolderId, folders, documents]
+      required: [id, name, reading, canEdit, templatesFolderId, ownerId, edits, folders, documents]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2027,6 +2046,8 @@ components:
         reading: { type: string, enum: [team, members] }
         canEdit: { type: boolean }
         templatesFolderId: { type: string, description: 'The folder whose documents a new document may start from; empty for none' }
+        ownerId: { type: string, description: 'The member who answers for the space, told of each change an editor''s agent writes straight in' }
+        edits: { type: string, enum: [direct, review], description: "How an editor's agent's change lands: written at once, or a proposal" }
         folders: { type: array, items: { $ref: '#/components/schemas/KnowledgeFolder' } }
         documents: { type: array, items: { $ref: '#/components/schemas/KnowledgeDocumentSummary' } }
     KnowledgeTree:
@@ -2053,6 +2074,21 @@ components:
         author: { $ref: '#/components/schemas/KnowledgePerson' }
         source: { type: string, enum: [console, agent] }
         computer: { type: string, description: The computer an agent's accepted proposal came from; empty otherwise }
+        sessionId: { type: string }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+    KnowledgeChange:
+      type: object
+      required: [documentId, title, spaceId, number, author, source, computer, sessionId, note, createdAt]
+      additionalProperties: false
+      properties:
+        documentId: { type: string }
+        title: { type: string }
+        spaceId: { type: string }
+        number: { type: integer }
+        author: { $ref: '#/components/schemas/KnowledgePerson' }
+        source: { type: string, enum: [console, agent] }
+        computer: { type: string }
         sessionId: { type: string }
         note: { type: string }
         createdAt: { type: string, format: date-time }
@@ -2267,11 +2303,20 @@ components:
         via: { type: string, enum: [you, team], nullable: true }
     ArtifactList:
       type: object
-      required: [artifacts, next]
+      required: [artifacts, next, counts]
       additionalProperties: false
       properties:
         artifacts: { type: array, items: { $ref: '#/components/schemas/ArtifactSummary' } }
         next: { type: string, nullable: true }
+        counts:
+          description: How many artifacts each list holds; all is null for a member who is not the team's admin
+          type: object
+          required: [mine, shared, all]
+          additionalProperties: false
+          properties:
+            mine: { type: integer }
+            shared: { type: integer }
+            all: { type: integer, nullable: true }
     ArtifactDetail:
       type: object
       required: [id, title, kind, sharing, owner, currentVersion, updatedAt, updatedBy, via, access, members, versions]
