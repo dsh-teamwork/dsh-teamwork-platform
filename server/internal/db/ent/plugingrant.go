@@ -24,6 +24,8 @@ type PluginGrant struct {
 	UserID string `json:"user_id,omitempty"`
 	// Via holds the value of the "via" field.
 	Via string `json:"via,omitempty"`
+	// Client holds the value of the "client" field.
+	Client string `json:"client,omitempty"`
 	// UsedAt holds the value of the "used_at" field.
 	UsedAt time.Time `json:"used_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -57,7 +59,7 @@ func (*PluginGrant) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case plugingrant.FieldID, plugingrant.FieldUserID, plugingrant.FieldVia:
+		case plugingrant.FieldID, plugingrant.FieldUserID, plugingrant.FieldVia, plugingrant.FieldClient:
 			values[i] = new(sql.NullString)
 		case plugingrant.FieldCreatedAt, plugingrant.FieldUsedAt:
 			values[i] = new(sql.NullTime)
@@ -99,6 +101,12 @@ func (_m *PluginGrant) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field via", values[i])
 			} else if value.Valid {
 				_m.Via = value.String
+			}
+		case plugingrant.FieldClient:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field client", values[i])
+			} else if value.Valid {
+				_m.Client = value.String
 			}
 		case plugingrant.FieldUsedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -155,6 +163,9 @@ func (_m *PluginGrant) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("via=")
 	builder.WriteString(_m.Via)
+	builder.WriteString(", ")
+	builder.WriteString("client=")
+	builder.WriteString(_m.Client)
 	builder.WriteString(", ")
 	builder.WriteString("used_at=")
 	builder.WriteString(_m.UsedAt.Format(time.ANSIC))

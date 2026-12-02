@@ -50,6 +50,20 @@ func (_c *PluginGrantCreate) SetVia(v string) *PluginGrantCreate {
 	return _c
 }
 
+// SetClient sets the "client" field.
+func (_c *PluginGrantCreate) SetClient(v string) *PluginGrantCreate {
+	_c.mutation.SetClient(v)
+	return _c
+}
+
+// SetNillableClient sets the "client" field if the given value is not nil.
+func (_c *PluginGrantCreate) SetNillableClient(v *string) *PluginGrantCreate {
+	if v != nil {
+		_c.SetClient(*v)
+	}
+	return _c
+}
+
 // SetUsedAt sets the "used_at" field.
 func (_c *PluginGrantCreate) SetUsedAt(v time.Time) *PluginGrantCreate {
 	_c.mutation.SetUsedAt(v)
@@ -114,6 +128,10 @@ func (_c *PluginGrantCreate) defaults() {
 		v := plugingrant.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		v := plugingrant.DefaultClient
+		_c.mutation.SetClient(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := plugingrant.DefaultID()
 		_c.mutation.SetID(v)
@@ -139,6 +157,14 @@ func (_c *PluginGrantCreate) check() error {
 	if v, ok := _c.mutation.Via(); ok {
 		if err := plugingrant.ViaValidator(v); err != nil {
 			return &ValidationError{Name: "via", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.via": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		return &ValidationError{Name: "client", err: errors.New(`ent: missing required field "PluginGrant.client"`)}
+	}
+	if v, ok := _c.mutation.GetClient(); ok {
+		if err := plugingrant.ClientValidator(v); err != nil {
+			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.client": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.UsedAt(); !ok {
@@ -195,6 +221,10 @@ func (_c *PluginGrantCreate) createSpec() (*PluginGrant, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Via(); ok {
 		_spec.SetField(plugingrant.FieldVia, field.TypeString, value)
 		_node.Via = value
+	}
+	if value, ok := _c.mutation.GetClient(); ok {
+		_spec.SetField(plugingrant.FieldClient, field.TypeString, value)
+		_node.Client = value
 	}
 	if value, ok := _c.mutation.UsedAt(); ok {
 		_spec.SetField(plugingrant.FieldUsedAt, field.TypeTime, value)
@@ -293,6 +323,18 @@ func (u *PluginGrantUpsert) UpdateVia() *PluginGrantUpsert {
 	return u
 }
 
+// SetClient sets the "client" field.
+func (u *PluginGrantUpsert) SetClient(v string) *PluginGrantUpsert {
+	u.Set(plugingrant.FieldClient, v)
+	return u
+}
+
+// UpdateClient sets the "client" field to the value that was provided on create.
+func (u *PluginGrantUpsert) UpdateClient() *PluginGrantUpsert {
+	u.SetExcluded(plugingrant.FieldClient)
+	return u
+}
+
 // SetUsedAt sets the "used_at" field.
 func (u *PluginGrantUpsert) SetUsedAt(v time.Time) *PluginGrantUpsert {
 	u.Set(plugingrant.FieldUsedAt, v)
@@ -381,6 +423,20 @@ func (u *PluginGrantUpsertOne) SetVia(v string) *PluginGrantUpsertOne {
 func (u *PluginGrantUpsertOne) UpdateVia() *PluginGrantUpsertOne {
 	return u.Update(func(s *PluginGrantUpsert) {
 		s.UpdateVia()
+	})
+}
+
+// SetClient sets the "client" field.
+func (u *PluginGrantUpsertOne) SetClient(v string) *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetClient(v)
+	})
+}
+
+// UpdateClient sets the "client" field to the value that was provided on create.
+func (u *PluginGrantUpsertOne) UpdateClient() *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateClient()
 	})
 }
 
@@ -641,6 +697,20 @@ func (u *PluginGrantUpsertBulk) SetVia(v string) *PluginGrantUpsertBulk {
 func (u *PluginGrantUpsertBulk) UpdateVia() *PluginGrantUpsertBulk {
 	return u.Update(func(s *PluginGrantUpsert) {
 		s.UpdateVia()
+	})
+}
+
+// SetClient sets the "client" field.
+func (u *PluginGrantUpsertBulk) SetClient(v string) *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetClient(v)
+	})
+}
+
+// UpdateClient sets the "client" field to the value that was provided on create.
+func (u *PluginGrantUpsertBulk) UpdateClient() *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateClient()
 	})
 }
 

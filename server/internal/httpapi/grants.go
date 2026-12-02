@@ -1,0 +1,86 @@
+package httpapi
+
+import (
+	"net/http"
+
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
+)
+
+// The account's devices: every sign-in of the DSH plugin or the phone app
+// that still opens (ADR 0060), listed and revoked by its person. A plugin's
+// token is an agent's (ADR 0084), and an agent neither sees nor ends its
+// person's sign-ins.
+
+// GrantView is one sign-in in GET /api/grants.
+type GrantView struct {
+	ID        string `json:"id"`
+	Client    string `json:"client"`
+	Via       string `json:"via"`
+	CreatedAt string `json:"createdAt"`
+	UsedAt    string `json:"usedAt"`
+	LapsesAt  string `json:"lapsesAt"`
+	// Current is the phone app's own sign-in, when the app is asking.
+	Current bool `json:"current"`
+}
+
+func (s *Server) requirePerson(r *http.Request) (*caller, error) {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return nil, err
+	}
+	if c.bearer && !c.app {
+		return nil, wire.E(http.StatusForbidden, "agent_not_allowed")
+	}
+	return c, nil
+}
+
+func (s *Server) listGrants(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requirePerson(r)
+	if err != nil {
+		return err
+	}
+	grants, err := s.Auth.Grants(r.Context(), c.user.ID)
+	if err != nil {
+		return err
+	}
+	out := make([]GrantView, len(grants))
+	for i, g := range grants {
+		client := "plugin"
+		if g.Client == auth.ClientApp {
+			client = "app"
+		}
+		out[i] = GrantView{ID: g.ID, Client: client, Via: g.Via, CreatedAt: team.Time(g.CreatedAt), UsedAt: team.Time(g.UsedAt),
+			LapsesAt: team.Time(g.LapsesAt), Current: c.bearer && c.grant == g.ID}
+	}
+	noStore(w)
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) revokeGrant(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requirePerson(r)
+	if err != nil {
+		return err
+	}
+	found, err := s.Auth.RevokeGrant(r.Context(), c.user.ID, r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	if !found {
+		return wire.E(http.StatusNotFound, "grant_not_found")
+	}
+	return noContent(w)
+}
+
+func (s *Server) revokeGrants(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requirePerson(r)
+	if err != nil {
+		return err
+	}
+	if err := s.Auth.RevokeGrants(r.Context(), c.user.ID); err != nil {
+		return err
+	}
+	return noContent(w)
+}

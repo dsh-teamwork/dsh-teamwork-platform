@@ -80,6 +80,11 @@ func Via(v string) predicate.PluginGrant {
 	return predicate.PluginGrant(sql.FieldEQ(FieldVia, v))
 }
 
+// Client applies equality check predicate on the "client" field. It's identical to ClientEQ.
+func Client(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldClient, v))
+}
+
 // UsedAt applies equality check predicate on the "used_at" field. It's identical to UsedAtEQ.
 func UsedAt(v time.Time) predicate.PluginGrant {
 	return predicate.PluginGrant(sql.FieldEQ(FieldUsedAt, v))
@@ -253,6 +258,71 @@ func ViaEqualFold(v string) predicate.PluginGrant {
 // ViaContainsFold applies the ContainsFold predicate on the "via" field.
 func ViaContainsFold(v string) predicate.PluginGrant {
 	return predicate.PluginGrant(sql.FieldContainsFold(FieldVia, v))
+}
+
+// ClientEQ applies the EQ predicate on the "client" field.
+func ClientEQ(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldClient, v))
+}
+
+// ClientNEQ applies the NEQ predicate on the "client" field.
+func ClientNEQ(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNEQ(FieldClient, v))
+}
+
+// ClientIn applies the In predicate on the "client" field.
+func ClientIn(vs ...string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldIn(FieldClient, vs...))
+}
+
+// ClientNotIn applies the NotIn predicate on the "client" field.
+func ClientNotIn(vs ...string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNotIn(FieldClient, vs...))
+}
+
+// ClientGT applies the GT predicate on the "client" field.
+func ClientGT(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldGT(FieldClient, v))
+}
+
+// ClientGTE applies the GTE predicate on the "client" field.
+func ClientGTE(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldGTE(FieldClient, v))
+}
+
+// ClientLT applies the LT predicate on the "client" field.
+func ClientLT(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldLT(FieldClient, v))
+}
+
+// ClientLTE applies the LTE predicate on the "client" field.
+func ClientLTE(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldLTE(FieldClient, v))
+}
+
+// ClientContains applies the Contains predicate on the "client" field.
+func ClientContains(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldContains(FieldClient, v))
+}
+
+// ClientHasPrefix applies the HasPrefix predicate on the "client" field.
+func ClientHasPrefix(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldHasPrefix(FieldClient, v))
+}
+
+// ClientHasSuffix applies the HasSuffix predicate on the "client" field.
+func ClientHasSuffix(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldHasSuffix(FieldClient, v))
+}
+
+// ClientEqualFold applies the EqualFold predicate on the "client" field.
+func ClientEqualFold(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEqualFold(FieldClient, v))
+}
+
+// ClientContainsFold applies the ContainsFold predicate on the "client" field.
+func ClientContainsFold(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldContainsFold(FieldClient, v))
 }
 
 // UsedAtEQ applies the EQ predicate on the "used_at" field.

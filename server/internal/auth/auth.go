@@ -355,7 +355,7 @@ func (s *Service) IssueBearer(ctx context.Context, userID, via, client string) (
 	if _, err := s.DB.PluginGrant.Delete().Where(plugingrant.UserID(userID), plugingrant.UsedAtLTE(now.Add(-GrantIdle))).Exec(ctx); err != nil {
 		return "", time.Time{}, err
 	}
-	g, err := s.DB.PluginGrant.Create().SetUserID(userID).SetVia(via).SetUsedAt(now).Save(ctx)
+	g, err := s.DB.PluginGrant.Create().SetUserID(userID).SetVia(via).SetClient(client).SetCreatedAt(now).SetUsedAt(now).Save(ctx)
 	if err != nil {
 		return "", time.Time{}, err
 	}
@@ -409,6 +409,51 @@ func (s *Service) RevokeBearer(ctx context.Context, token string) error {
 		return nil
 	}
 	_, err = s.DB.PluginGrant.Delete().Where(plugingrant.ID(c.Grant), plugingrant.UserID(c.Sub)).Exec(ctx)
+	return err
+}
+
+// Grant is one sign-in of the DSH plugin or the phone app, as its person
+// sees it on the account's devices page.
+type Grant struct {
+	ID        string
+	Client    string // ClientApp, or empty for the plugin
+	Via       string // the door it signed in through
+	CreatedAt time.Time
+	UsedAt    time.Time
+	// LapsesAt is when it stops opening unless it is used again: GrantIdle
+	// after its last use, and never past GrantMaxTTL after it was issued.
+	LapsesAt time.Time
+}
+
+// Grants is every sign-in of the account that still opens, the most
+// recently used first.
+func (s *Service) Grants(ctx context.Context, userID string) ([]Grant, error) {
+	now := s.now()
+	rows, err := s.DB.PluginGrant.Query().
+		Where(plugingrant.UserID(userID), plugingrant.UsedAtGT(now.Add(-GrantIdle)), plugingrant.CreatedAtGT(now.Add(-GrantMaxTTL))).
+		Order(ent.Desc(plugingrant.FieldUsedAt), ent.Desc(plugingrant.FieldID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Grant, len(rows))
+	for i, g := range rows {
+		out[i] = Grant{ID: g.ID, Client: g.Client, Via: g.Via, CreatedAt: g.CreatedAt, UsedAt: g.UsedAt,
+			LapsesAt: earlier(g.UsedAt.Add(GrantIdle), g.CreatedAt.Add(GrantMaxTTL))}
+	}
+	return out, nil
+}
+
+// RevokeGrant deletes one of the account's sign-ins; its token opens nothing
+// from the next request on. It answers whether the account had it.
+func (s *Service) RevokeGrant(ctx context.Context, userID, id string) (bool, error) {
+	n, err := s.DB.PluginGrant.Delete().Where(plugingrant.ID(id), plugingrant.UserID(userID)).Exec(ctx)
+	return n > 0, err
+}
+
+// RevokeGrants deletes every sign-in of the account: each plugin and phone
+// app it was signed in to has to sign in again.
+func (s *Service) RevokeGrants(ctx context.Context, userID string) error {
+	_, err := s.DB.PluginGrant.Delete().Where(plugingrant.UserID(userID)).Exec(ctx)
 	return err
 }
 

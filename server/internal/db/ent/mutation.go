@@ -20849,6 +20849,7 @@ type PluginGrantMutation struct {
 	id            *string
 	created_at    *time.Time
 	via           *string
+	client        *string
 	used_at       *time.Time
 	clearedFields map[string]struct{}
 	user          *string
@@ -21070,6 +21071,42 @@ func (m *PluginGrantMutation) ResetVia() {
 	m.via = nil
 }
 
+// SetClient sets the "client" field.
+func (m *PluginGrantMutation) SetClient(s string) {
+	m.client = &s
+}
+
+// GetClient returns the value of the "client" field in the mutation.
+func (m *PluginGrantMutation) GetClient() (r string, exists bool) {
+	v := m.client
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClient returns the old "client" field's value of the PluginGrant entity.
+// If the PluginGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PluginGrantMutation) OldClient(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClient is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClient requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClient: %w", err)
+	}
+	return oldValue.Client, nil
+}
+
+// ResetClient resets all changes to the "client" field.
+func (m *PluginGrantMutation) ResetClient() {
+	m.client = nil
+}
+
 // SetUsedAt sets the "used_at" field.
 func (m *PluginGrantMutation) SetUsedAt(t time.Time) {
 	m.used_at = &t
@@ -21167,7 +21204,7 @@ func (m *PluginGrantMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PluginGrantMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 5)
 	if m.created_at != nil {
 		fields = append(fields, plugingrant.FieldCreatedAt)
 	}
@@ -21176,6 +21213,9 @@ func (m *PluginGrantMutation) Fields() []string {
 	}
 	if m.via != nil {
 		fields = append(fields, plugingrant.FieldVia)
+	}
+	if m.client != nil {
+		fields = append(fields, plugingrant.FieldClient)
 	}
 	if m.used_at != nil {
 		fields = append(fields, plugingrant.FieldUsedAt)
@@ -21194,6 +21234,8 @@ func (m *PluginGrantMutation) Field(name string) (ent.Value, bool) {
 		return m.UserID()
 	case plugingrant.FieldVia:
 		return m.Via()
+	case plugingrant.FieldClient:
+		return m.GetClient()
 	case plugingrant.FieldUsedAt:
 		return m.UsedAt()
 	}
@@ -21211,6 +21253,8 @@ func (m *PluginGrantMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldUserID(ctx)
 	case plugingrant.FieldVia:
 		return m.OldVia(ctx)
+	case plugingrant.FieldClient:
+		return m.OldClient(ctx)
 	case plugingrant.FieldUsedAt:
 		return m.OldUsedAt(ctx)
 	}
@@ -21242,6 +21286,13 @@ func (m *PluginGrantMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetVia(v)
+		return nil
+	case plugingrant.FieldClient:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClient(v)
 		return nil
 	case plugingrant.FieldUsedAt:
 		v, ok := value.(time.Time)
@@ -21307,6 +21358,9 @@ func (m *PluginGrantMutation) ResetField(name string) error {
 		return nil
 	case plugingrant.FieldVia:
 		m.ResetVia()
+		return nil
+	case plugingrant.FieldClient:
+		m.ResetClient()
 		return nil
 	case plugingrant.FieldUsedAt:
 		m.ResetUsedAt()

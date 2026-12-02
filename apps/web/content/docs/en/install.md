@@ -114,7 +114,8 @@ Signing in syncs the team's resources at once, then every 60 seconds.
 
 DSH stays signed in when it restarts. The sign-in lapses only after 30 days
 unused; `/teamwork logout` ends it on the server too, so a copy of it opens
-nothing.
+nothing. To sign a DSH out from elsewhere, say a computer you no longer have,
+open **Account settings → Devices** in the console.
 
 ### Choose the server
 

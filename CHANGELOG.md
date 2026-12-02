@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — Account settings are pages, and an account sees its devices
+
+- **What:** `/account` is now six pages under one nav: profile (`/account`), `/account/preferences`, `/account/security` (the sign-in email, an edition's security, the password, signing this browser out), `/account/devices`, `/account/teams` and `/account/delete`. The devices page lists every DSH plugin and phone app signed in to the account, with when each signed in, was last used and lapses, and signs out one or all: `GET /api/grants`, `DELETE /api/grants/{id}`, `DELETE /api/grants`, open to a browser session and the phone app's token and refused to a plugin's (`403 agent_not_allowed`). `plugin_grants` gains `client`, so a grant says whether the plugin or the app signed in.
+- **Why:** One long page had no structure, and nobody could see or end a DSH or phone sign-in without the device itself.
+- **Breaking:** A link to `/account#passkeys`, such as the hosted edition's after signing in again, now opens the profile; the passkeys are on `/account/security`. A grant from before the migration reads as the plugin's.
+- **Upgrade:** Migration `plugin_grant_client` (all three dialects).
+- **Refs:** `apps/web/src/pages/account/`, `server/internal/httpapi/grants.go`, `docs/adr/0060-plugin-tokens-are-revocable-grants.md`
+
 ## 2026-12-02 — An account uploads its avatar
 
 - **What:** The account page uploads a picture, cropped to a square in the browser and sent at 512 pixels (`PUT /api/profile/avatar`: PNG, JPEG or WebP, at most 512 KiB, `400 avatar_invalid` otherwise), and removes it (`DELETE /api/profile/avatar`). The bytes are kept in object storage under `avatars/{id}`, served at `GET /api/avatars/{id}` to anyone holding the address, and `users.image` holds that address. Every avatar in the console draws the picture, Google's included, with the initial as before when there is none; the session's user and a team's members carry `image`.

@@ -468,7 +468,10 @@ stays on screen to paste (`/teamwork authorize <code>`). The plugin trades code
 and verifier at `POST /api/auth/plugin/token` for a Bearer token that names
 a row in `plugin_grants` (`docs/adr/0060-plugin-tokens-are-revocable-grants.md`):
 it lapses after 30 days unused, every use renews it, none outlives a year, and
-`DELETE` on the same route revokes it. The plugin keeps it beside its cache, so
+`DELETE` on the same route revokes it. The account's devices page
+(`/account/devices`) lists every plugin and app sign-in, recording which of
+the two signed in, and revokes one or all (`GET`/`DELETE /api/grants`); a
+plugin's own token, an agent's, may not. The plugin keeps it beside its cache, so
 a restart stays signed in. A browser session **cannot be revoked before it
 expires** — the price of having no session table, chosen deliberately; team
 access is still re-checked on every request. The phone app adds `&redirect_uri=dshteamwork://sign-in`,

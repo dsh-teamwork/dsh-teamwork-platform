@@ -1474,6 +1474,12 @@ func init() {
 	plugingrantDescVia := plugingrantFields[1].Descriptor()
 	// plugingrant.ViaValidator is a validator for the "via" field. It is called by the builders before save.
 	plugingrant.ViaValidator = plugingrantDescVia.Validators[0].(func(string) error)
+	// plugingrantDescClient is the schema descriptor for client field.
+	plugingrantDescClient := plugingrantFields[2].Descriptor()
+	// plugingrant.DefaultClient holds the default value on creation for the client field.
+	plugingrant.DefaultClient = plugingrantDescClient.Default.(string)
+	// plugingrant.ClientValidator is a validator for the "client" field. It is called by the builders before save.
+	plugingrant.ClientValidator = plugingrantDescClient.Validators[0].(func(string) error)
 	// plugingrantDescID is the schema descriptor for id field.
 	plugingrantDescID := plugingrantMixinFields0[0].Descriptor()
 	// plugingrant.DefaultID holds the default value on creation for the id field.
