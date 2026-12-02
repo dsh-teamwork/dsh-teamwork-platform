@@ -522,6 +522,7 @@ var (
 		{Name: "space_id", Type: field.TypeString, Size: 32},
 		{Name: "folder_id", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "title", Type: field.TypeString, Size: 480},
+		{Name: "icon", Type: field.TypeString, Size: 128, Default: ""},
 		{Name: "current_version", Type: field.TypeInt},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 	}
@@ -539,7 +540,7 @@ var (
 			{
 				Name:    "knowledgedocument_team_id_updated_at",
 				Unique:  false,
-				Columns: []*schema.Column{KnowledgeDocumentsColumns[2], KnowledgeDocumentsColumns[7]},
+				Columns: []*schema.Column{KnowledgeDocumentsColumns[2], KnowledgeDocumentsColumns[8]},
 			},
 		},
 	}

@@ -11,6 +11,7 @@
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
 import { PageHeader } from '@/components/team/console-shell';
@@ -90,8 +91,8 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                             size="sm"
                             variant="ghost"
                             disabled={pending}
-                            onClick={() => {
-                              if (!confirm(t('members.resetConfirm'))) return;
+                            onClick={async () => {
+                              if (!(await confirmAction(t('members.resetConfirm')))) return;
                               run(async () => {
                                 const reset = await api<{ password: string }>(path(`members/${m.userId}/password`), { method: 'POST' });
                                 setHandover({ email: m.email ?? '', password: reset.password });
@@ -105,8 +106,8 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                           size="sm"
                           variant="ghost"
                           disabled={pending}
-                          onClick={() => {
-                            if (confirm(t('members.makeAdminConfirm', { email: m.email ?? '' }))) run(() => api(path(`members/${m.userId}/admin`), { method: 'POST' }), t('members.madeAdmin'));
+                          onClick={async () => {
+                            if (await confirmAction(t('members.makeAdminConfirm', { email: m.email ?? '' }))) run(() => api(path(`members/${m.userId}/admin`), { method: 'POST' }), t('members.madeAdmin'));
                           }}
                         >
                           {t('members.makeAdmin')}
@@ -115,8 +116,8 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                           size="sm"
                           variant="ghost"
                           disabled={pending}
-                          onClick={() => {
-                            if (confirm(t('members.removeConfirm'))) run(() => api(path(`members/${m.userId}`), { method: 'DELETE' }), t('members.removed'));
+                          onClick={async () => {
+                            if (await confirmAction(t('members.removeConfirm'), { destructive: true })) run(() => api(path(`members/${m.userId}`), { method: 'DELETE' }), t('members.removed'));
                           }}
                         >
                           {t('members.remove')}

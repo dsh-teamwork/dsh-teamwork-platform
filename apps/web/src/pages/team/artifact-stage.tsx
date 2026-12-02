@@ -12,6 +12,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { ShareDialog } from '@/components/artifact-share';
 import { ArtifactFrame, artifactPath, personName, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
 import { Button } from '@/components/ui/button';
@@ -212,7 +213,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
                   variant="ghost"
                   className="text-destructive"
                   disabled={acting}
-                  onClick={() => window.confirm(t('deleteConfirm', { title: artifact.title })) && void act(() => api(base, { method: 'DELETE' }), true)}
+                  onClick={async () => (await confirmAction(t('deleteConfirm', { title: artifact.title }), { destructive: true })) && void act(() => api(base, { method: 'DELETE' }), true)}
                 >
                   <Trash2 className="size-4" aria-hidden />
                   {t('delete')}

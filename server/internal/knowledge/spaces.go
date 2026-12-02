@@ -26,9 +26,11 @@ type FolderView struct {
 
 // DocumentSummary is a document as the tree shows it.
 type DocumentSummary struct {
-	ID             string `json:"id"`
-	FolderID       string `json:"folderId"`
-	Title          string `json:"title"`
+	ID       string `json:"id"`
+	FolderID string `json:"folderId"`
+	Title    string `json:"title"`
+	// Icon is its front matter's `icon`, or empty.
+	Icon           string `json:"icon"`
 	CurrentVersion int    `json:"currentVersion"`
 	UpdatedAt      string `json:"updatedAt"`
 }
@@ -107,7 +109,7 @@ func (s *Service) spaceView(ctx context.Context, a access, agent bool) (SpaceVie
 }
 
 func summary(d *ent.KnowledgeDocument) DocumentSummary {
-	return DocumentSummary{ID: d.ID, FolderID: d.FolderID, Title: d.Title, CurrentVersion: d.CurrentVersion, UpdatedAt: team.Time(d.UpdatedAt)}
+	return DocumentSummary{ID: d.ID, FolderID: d.FolderID, Title: d.Title, Icon: d.Icon, CurrentVersion: d.CurrentVersion, UpdatedAt: team.Time(d.UpdatedAt)}
 }
 
 // CreateSpace makes a space of teamID, read by the whole team. Only the

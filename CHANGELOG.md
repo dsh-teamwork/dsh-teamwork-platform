@@ -5,6 +5,54 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — The knowledge tree shows each document's icon
+
+- **What:** `knowledge_documents` gains `icon`, the current version's front matter `icon`, written with every version. The tree, a document and a folder's rows carry it as `icon`, and the console's document list shows it in place of the plain page mark.
+- **Why:** A page's icon should identify it in the list as well as on the page, and reading every document's text to list a tree would not scale.
+- **Breaking:** None. `icon` is a new field in `KnowledgeDocumentSummary`, `KnowledgeDocument` and `KnowledgeRow`.
+- **Upgrade:** Migration `knowledge_document_icon` (all three dialects). A document written before it shows its icon in the list from its next version.
+- **Refs:** `docs/tech/knowledge.md`, `server/internal/knowledge/documents.go`
+
+## 2026-12-01 — A knowledge page's top is lighter, with an icon and a cover
+
+- **What:** A knowledge document's properties are one row of chips under the title, each opening to change it, with unset ones behind **Add a property**; a conflict is one quiet line that can also discard the person's change. A document takes an icon and a cover, as in Notion: front matter `icon` (one of Teamwork's 24 drawn icons, `tw:{id}`, in the preset avatars' style, or any emoji) and `cover` (one of Teamwork's 6 quiet drawn backdrops, `tw:{id}`, or an attached image), set from above the title. The cover is a band under the page's header across its whole width, behind the icon and the title, which stand on it (in ink on a light cover, in white on a dark one), with the properties under it; it moves neither the title nor the text. The icon sits left of the title.
+- **Why:** Four rows of properties and a boxed notice pushed the text below the fold.
+- **Breaking:** None. Two front matter keys are added; readers that do not know them leave them as written.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/knowledge.md`, "Format" and "Editing in place".
+
+## 2026-12-01 — Link documents and artifacts as you write
+
+- **What:** Editing a knowledge document, `[[` lists the documents the reader reads and `#` after a title its headings, inserting `[[Title]]` or `[[Title#Heading]]`; a pasted console address of a document becomes a link to it and of an artifact its card; resting on a link to another document shows a card with where it is, when it changed and its summary or opening words. An artifact can be inserted as a card (`![[artifact:…]]`), as a preview of the page itself (`![[artifact:…|preview]]`, a new form that a reader not knowing it takes for the card), or as a link in the line (`[[artifact:…]]`, which an unembedded one now draws as).
+- **Why:** A link had to be typed by its exact title, and nothing showed where it led before opening it.
+- **Breaking:** None. `[[artifact:…]]` without `!` was drawn as a card and is now a link in the line.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/knowledge.md`, "Editing in place".
+
+## 2026-12-01 — Format, turn and move knowledge blocks in place
+
+- **What:** Editing a knowledge document, selected words get a bar (block type, bold, italic, strikethrough, code, link with Ctrl+K, comment), and the block under the pointer a handle: `+` adds a line with the `/` menu, `⋮⋮` drags the block or turns it into another kind, duplicates or deletes it, or copies a heading's link. An empty line says what can be typed on it. Drafts are kept per tab, so two tabs on one document never take each other's text.
+- **Why:** Formatting and arranging blocks needed Markdown by hand; and in testing, a second tab on the same document picked up the first tab's draft.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/knowledge.md`, "Editing in place".
+
+## 2026-12-01 — Knowledge documents are edited in place
+
+- **What:** An editor opens a document already editable: the title renames where it stands, properties are a list edited in place, a task's box ticks in the text, and the header says whether the text is saved. A change is kept as a draft in the browser (`localStorage`, one per tab) a moment after each keystroke and saved as a version, noted "Edited", once the text rests for a minute, the tab is hidden, the page is left or Ctrl+S asks; a draft left by a closed tab opens again. An opening `# Title` that repeats the title is shown once, as the title. Readers still press **Edit** and send a proposal.
+- **Why:** Editing was a mode behind a button, a form and a note dialog, where Notion, Feishu and Yuque let the page itself be written in.
+- **Breaking:** None. The stored text and the API are unchanged; a version now covers a round of editing rather than a press of Save.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/knowledge.md`, "A document's page" and "Editing in place".
+
+## 2026-12-01 — Knowledge reads as a workspace page
+
+- **What:** The Knowledge home has no tree column; a space's column is headed as DSH's session column (its name and who reads it, Proposals, Mentions and settings as buttons, **New document**, a Documents row whose search button opens the find box). A document has a pinned header with its path, version line and compact actions; its outline marks the section being read; and a heading offers a link to itself.
+- **Why:** The pages read as a form: a duplicated column on the home, a crowded column header, and a document without layers or anything to do but open the editor.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/knowledge.md`, "The console" and "Reading a document".
+
 ## 2026-12-01 — A session's steps and widths follow DSH's
 
 - **What:** The web console draws a reply's steps as DSH does: folded under "Ran N steps"; open, one line per action with its icon, a verb and the agent's own description of the call, opening to the command, file and output, with no status when it went well. A tool call keeps its `description` beside `summary` in `packages/relay-client`. The task Dock and the goal now keep the text column's width, and the composer reaches 16px past it on a wide column and keeps the text's width on a narrow one, as with the sidebar open; they had resolved their width against the window, not the column.

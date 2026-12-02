@@ -8,7 +8,7 @@ import { joinFrontMatter, splitFrontMatter } from '@dsh-teamwork/shared/knowledg
 import messages from '@/messages/en.json';
 
 import { KnowledgeEditor, type KnowledgeEditorHandle } from './knowledge-editor';
-import { findSlash, mentionItems, slashItems } from './knowledge-slash';
+import { findSlash, headingQuery, linkItems, mentionItems, slashItems } from './knowledge-slash';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 // jsdom lays nothing out; ProseMirror measures the cursor to scroll it into view after an insert.
@@ -181,7 +181,7 @@ describe('the knowledge editor', () => {
     expect(normalised).toBe(TOGETHER);
   });
 
-  it('shows a mention as the team names the member now, and an artifact as its card', async () => {
+  it('shows a mention as the team names the member now, and an artifact as its card or, unembedded, a link', async () => {
     const { html } = await open(TOGETHER, true, {
       member: (id: string) => (id === 'user1' ? { name: 'Ada Lovelace', me: true } : null),
       artifact: (id: string) => (id === 'a1' ? { href: '/teams/t/artifacts/a1', title: 'Latency report', note: 'HTML', missing: false } : { href: '#', title: 'An artifact you cannot open', note: '', missing: true }),
@@ -189,7 +189,8 @@ describe('the knowledge editor', () => {
     expect(html).toContain('<span class="knowledge-mention is-me" data-mention="user1">@Ada Lovelace</span>');
     expect(html).toContain('<span class="knowledge-mention is-gone" data-mention="u2gone">@Bo</span>');
     expect(html).toMatch(/<a data-wikilink="artifact:a1" data-embed="true" href="\/teams\/t\/artifacts\/a1" class="knowledge-artifact"><span class="knowledge-artifact-title">Latency report<\/span><span class="knowledge-artifact-note">HTML<\/span><\/a>/);
-    expect(html).toContain('class="knowledge-artifact knowledge-artifact-missing"');
+    // One the reader cannot open, linked in the line rather than embedded, reads as a broken link.
+    expect(html).toContain('href="#" class="knowledge-wikilink knowledge-wikilink-broken">An artifact you cannot open</a>');
   });
 
   it('marks the words a thread quotes, within one block, and says which it placed', async () => {
@@ -203,6 +204,18 @@ describe('the knowledge editor', () => {
     });
     expect(placed).toEqual(['c1']);
     expect(html).toContain('<span data-comment="c1" class="knowledge-comment-mark is-active">deploys on </span><strong><span data-comment="c1" class="knowledge-comment-mark is-active">Friday</span></strong>');
+  });
+
+  it('embeds an artifact itself with |preview, in the sandbox its page uses, and keeps the syntax', async () => {
+    const body = 'Report:\n\n![[artifact:a1|preview]]\n\nCard: ![[artifact:a1]]\n';
+    const { html, handle } = await open(body, true, {
+      artifact: () => ({ href: '/teams/t/artifacts/a1', title: 'Latency report', note: 'HTML', missing: false, view: 'https://artifacts.example/a/token/' }),
+    });
+    expect(html).toContain('class="knowledge-artifact-preview"><a href="/teams/t/artifacts/a1" class="knowledge-artifact-preview-head">Latency report</a><iframe src="https://artifacts.example/a/token/"');
+    expect(html).toContain('sandbox="allow-scripts allow-popups allow-forms allow-modals allow-downloads"');
+    // The card beside it is still a card.
+    expect(html).toContain('<span class="knowledge-artifact-title">Latency report</span>');
+    expect(handle.markdown()).toBe(body);
   });
 
   it('finds a member to mention by name', () => {
@@ -226,6 +239,22 @@ describe('the knowledge editor', () => {
       coordsAtPos: () => ({ left: 0, bottom: 20 }),
     } as unknown as Parameters<typeof findSlash>[0];
     expect(findSlash(view)).toMatchObject({ kind: 'mention', query: 'Ada Lovelace', from: text.lastIndexOf('@') + 1 });
+  });
+
+  it('opens the link menu on an unclosed [[, and lists titles starting with the words first', () => {
+    const at = (text: string) => ({
+      editable: true,
+      state: { selection: { empty: true, from: text.length + 1, $from: { parentOffset: text.length, parent: { isTextblock: true, type: { name: 'paragraph', spec: {} }, textBetween: () => text } } } },
+      coordsAtPos: () => ({ left: 0, bottom: 20 }),
+    }) as unknown as Parameters<typeof findSlash>[0];
+    expect(findSlash(at('See [[Run'))).toMatchObject({ kind: 'link', query: 'Run', from: 5 });
+    expect(findSlash(at('See [[Runbook#Roll'))).toMatchObject({ kind: 'link', query: 'Runbook#Roll' });
+    // A link already closed is a link, not a menu.
+    expect(findSlash(at('See [[Runbook]] and'))).toBeNull();
+    expect(headingQuery('Runbook#Roll back')).toEqual({ title: 'Runbook', heading: 'Roll back' });
+    expect(headingQuery('Runbook')).toBeNull();
+    const docs = [{ id: 'a', title: 'Release runbook', detail: 'Ops' }, { id: 'b', title: 'Runbook', detail: 'Ops' }, { id: 'c', title: 'Glossary', detail: 'Ops' }];
+    expect(linkItems('run', docs).map((d) => d.id)).toEqual(['b', 'a']);
   });
 
   it('narrows the block menu by either word, and offers files only with somewhere to put them', () => {

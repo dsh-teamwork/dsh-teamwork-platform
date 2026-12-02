@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { HOST_OS_NAMES, normalizePairingCode, PAIRING_CODE_LENGTH, RelayError, type Pairing } from '@dsh-teamwork/relay-client';
+import { confirmAction } from '@/components/confirm';
 import { twinOf } from '@/components/team/console-shell';
 import { Button } from '@/components/ui/button';
 import { CodePrompt, CodeSlots } from '@/components/ui/code-entry';
@@ -321,7 +322,7 @@ function RemoveComputer({ host, removed }: { host: MyComputer; removed: () => vo
   const t = useTranslations('team.myDsh');
   const [busy, setBusy] = useState(false);
   async function remove() {
-    if (!confirm(t('removeComputerConfirm', { name: host.name }))) return;
+    if (!(await confirmAction(t('removeComputerConfirm', { name: host.name }), { destructive: true }))) return;
     setBusy(true);
     try {
       await removeComputer(me, host);
@@ -377,7 +378,7 @@ function SettingsView({ host, back, changed, removed }: { host: MyComputer; back
   const format = useFormatter();
   const [busy, setBusy] = useState(false);
   async function remove(device: MyComputer['pairings'][number]) {
-    if (!confirm(t('revokeConfirm', { device: device.deviceName, name: host.name }))) return;
+    if (!(await confirmAction(t('revokeConfirm', { device: device.deviceName, name: host.name }), { destructive: true }))) return;
     setBusy(true);
     try {
       // This browser's own pairing tells the desktop first; any other goes through the relay alone.

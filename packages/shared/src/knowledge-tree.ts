@@ -19,6 +19,8 @@ export interface KnowledgeDocumentSummary {
   /** Empty at the space's root. */
   folderId: string;
   title: string;
+  /** Its front matter `icon` (`./page-art.ts`), or empty. */
+  icon: string;
   currentVersion: number;
   updatedAt: string;
 }

@@ -20,7 +20,8 @@
     "./knowledge-diff": "./src/knowledge-diff.ts",
     "./knowledge-format": "./src/knowledge-format.ts",
     "./knowledge-properties": "./src/knowledge-properties.ts",
-    "./knowledge-tree": "./src/knowledge-tree.ts"
+    "./knowledge-tree": "./src/knowledge-tree.ts",
+    "./page-art": "./src/page-art.ts"
   },
   "dependencies": {
     "diff": "9.0.0",

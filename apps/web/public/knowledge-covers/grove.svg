@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2ea"/><stop offset="1" stop-color="#e2eadb"/></linearGradient>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="720"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <rect width="1600" height="320" fill="url(#bg)"/>
+  <g filter="url(#soft)">
+    <path d="M700 320C820 220 960 170 1100 176S1360 230 1500 200 1600 180 1600 180H1720V440H-120Z" fill="#d6e2cc"/>
+    <path d="M-120 320V246C200 220 380 236 560 226S900 250 1080 236 1420 214 1600 230H1720V440H-120Z" fill="#cbdabe"/>
+    <path d="M-120 320V280C260 264 520 284 820 272S1340 258 1600 270H1720V440H-120Z" fill="#bfd0b1"/>
+  </g>
+</svg>

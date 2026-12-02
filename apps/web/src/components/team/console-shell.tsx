@@ -43,6 +43,8 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
 
+import { PAGE_COLUMN } from '@/components/page';
+import { confirmAction } from '@/components/confirm';
 import { AccountRow } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -368,7 +370,7 @@ export function ConsoleShell({
         </Dialog.Portal>
       </Dialog.Root>
 
-      <main className={fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : 'mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6 px-4 py-6 md:px-8 md:py-8'}>{children}</main>
+      <main className={fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN}>{children}</main>
     </div>
   );
 }
@@ -600,8 +602,8 @@ export function SubnavLink({ to, name, twin, online, current, onNavigate }: { to
 function TeamSwitcher({ team, teams, section }: { team: Team; teams: TeamSummary[]; section: string }) {
   const t = useTranslations('team');
   const navigate = useNavigate();
-  const leave = () => {
-    if (!confirm(t('leave.confirm'))) return;
+  const leave = async () => {
+    if (!(await confirmAction(t('leave.confirm'), { destructive: true }))) return;
     api(`teams/${team.id}/membership`, { method: 'DELETE' }).then(
       () => {
         toast.success(t('leave.done'));

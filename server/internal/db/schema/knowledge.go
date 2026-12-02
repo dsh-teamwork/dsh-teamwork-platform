@@ -79,6 +79,10 @@ func (KnowledgeDocument) Fields() []ent.Field {
 		// folder_id is empty at the space's root.
 		field.String("folder_id").MaxLen(32).Default(""),
 		field.String("title").MaxLen(runes(120)),
+		// icon is the current version's front matter `icon` (a Teamwork icon,
+		// `tw:{id}`, or an emoji), kept here so the tree shows it without
+		// reading every text; empty for none.
+		field.String("icon").MaxLen(runes(32)).Default(""),
 		// current_version moves by a conditional update, never a lock.
 		field.Int("current_version"),
 		field.Time("updated_at").SchemaType(mysqlTime).Default(now),

@@ -27,6 +27,8 @@ type KnowledgeDocument struct {
 	FolderID string `json:"folder_id,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
+	// Icon holds the value of the "icon" field.
+	Icon string `json:"icon,omitempty"`
 	// CurrentVersion holds the value of the "current_version" field.
 	CurrentVersion int `json:"current_version,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -41,7 +43,7 @@ func (*KnowledgeDocument) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case knowledgedocument.FieldCurrentVersion:
 			values[i] = new(sql.NullInt64)
-		case knowledgedocument.FieldID, knowledgedocument.FieldTeamID, knowledgedocument.FieldSpaceID, knowledgedocument.FieldFolderID, knowledgedocument.FieldTitle:
+		case knowledgedocument.FieldID, knowledgedocument.FieldTeamID, knowledgedocument.FieldSpaceID, knowledgedocument.FieldFolderID, knowledgedocument.FieldTitle, knowledgedocument.FieldIcon:
 			values[i] = new(sql.NullString)
 		case knowledgedocument.FieldCreatedAt, knowledgedocument.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -95,6 +97,12 @@ func (_m *KnowledgeDocument) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field title", values[i])
 			} else if value.Valid {
 				_m.Title = value.String
+			}
+		case knowledgedocument.FieldIcon:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field icon", values[i])
+			} else if value.Valid {
+				_m.Icon = value.String
 			}
 		case knowledgedocument.FieldCurrentVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -158,6 +166,9 @@ func (_m *KnowledgeDocument) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)
+	builder.WriteString(", ")
+	builder.WriteString("icon=")
+	builder.WriteString(_m.Icon)
 	builder.WriteString(", ")
 	builder.WriteString("current_version=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CurrentVersion))

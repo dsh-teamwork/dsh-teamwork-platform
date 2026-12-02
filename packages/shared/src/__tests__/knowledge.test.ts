@@ -14,11 +14,12 @@ import {
   planSave,
   splitFrontMatter,
   suggestAttachmentName,
+  splitLeadingTitle,
 } from '../knowledge-format';
 import { findDocument, folderPaths, nestSpace, resolveWikiLink, type KnowledgeSpace, type KnowledgeTree } from '../knowledge-tree';
 
 const at = '2026-11-24T00:00:00Z';
-const doc = (id: string, title: string, folderId = '') => ({ id, title, folderId, currentVersion: 1, updatedAt: at });
+const doc = (id: string, title: string, folderId = '') => ({ id, title, folderId, icon: '', currentVersion: 1, updatedAt: at });
 const ops: KnowledgeSpace = {
   id: 'ops',
   name: 'Ops',
@@ -166,5 +167,24 @@ describe('saving over the editor normalisation', () => {
   it('saves the normalisation alone when nothing else changed, and nothing when nothing did', () => {
     expect(planSave(stored, normalised, normalised, 'Fix')).toEqual([{ text: normalised, note: FORMATTING_NOTE }]);
     expect(planSave(normalised, normalised, normalised, 'Fix')).toEqual([]);
+  });
+});
+
+describe('splitLeadingTitle', () => {
+  it('keeps aside an opening heading that repeats the title, with the blank lines after it', () => {
+    expect(splitLeadingTitle('# Runbook\n\nFirst line.\n', 'Runbook')).toEqual({ lead: '# Runbook\n\n', rest: 'First line.\n' });
+    expect(splitLeadingTitle('# Runbook', ' Runbook ')).toEqual({ lead: '# Runbook', rest: '' });
+  });
+
+  it('leaves a body whose opening says anything else as it is', () => {
+    for (const body of ['# Another title\n\nText', '## Runbook\n', 'Intro\n# Runbook\n', '']) {
+      expect(splitLeadingTitle(body, 'Runbook')).toEqual({ lead: '', rest: body });
+    }
+  });
+
+  it('puts the text back exactly as it was', () => {
+    const body = '# Runbook  \n\n\nSteps\n';
+    const { lead, rest } = splitLeadingTitle(body, 'Runbook');
+    expect(lead + rest).toBe(body);
   });
 });

@@ -15,6 +15,7 @@ import { createElement, useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { ProviderMark } from '@/components/provider-mark';
 import { ModelMetadataLookup } from '@/components/team/model-metadata';
 import { Select } from '@/components/ui/select';
@@ -222,8 +223,8 @@ function ProviderCard({ teamId, reload, provider, count, onAddModels }: { teamId
           size="sm"
           variant="ghost"
           disabled={pending}
-          onClick={() => {
-            if (confirm(t('removeProviderConfirm', { name: provider.name }))) void run(() => api(`teams/${teamId}/providers/${provider.id}`, { method: 'DELETE' }), t('providerRemoved'));
+          onClick={async () => {
+            if (await confirmAction(t('removeProviderConfirm', { name: provider.name }), { destructive: true })) void run(() => api(`teams/${teamId}/providers/${provider.id}`, { method: 'DELETE' }), t('providerRemoved'));
           }}
         >
           {t('remove')}
@@ -319,8 +320,8 @@ function ModelRow({ teamId, reload, model, referenceProvider, baseUrl }: { teamI
             size="sm"
             variant="ghost"
             disabled={pending}
-            onClick={() => {
-              if (confirm(t('removeModelConfirm', { name: model.name }))) void run(() => api(`teams/${teamId}/configs/${model.id}`, { method: 'DELETE' }), t('modelRemoved'));
+            onClick={async () => {
+              if (await confirmAction(t('removeModelConfirm', { name: model.name }), { destructive: true })) void run(() => api(`teams/${teamId}/configs/${model.id}`, { method: 'DELETE' }), t('modelRemoved'));
             }}
           >
             {t('remove')}

@@ -5,8 +5,8 @@ import { NO_PROPERTIES, ownerMention, parseOwner, readProperties, writePropertie
 describe("a knowledge document's properties", () => {
   const front = '---\n# who to ask\nowner: "@[Ada](u1)"\nreviewed: 2026-11-01\ntags: [deploys, ops]\n---\n\n';
 
-  it('reads the four it knows, a tag list or a line of tags', () => {
-    expect(readProperties(front)).toEqual({ owner: '@[Ada](u1)', status: '', tags: ['deploys', 'ops'], summary: '' });
+  it('reads the ones it knows, a tag list or a line of tags', () => {
+    expect(readProperties(front)).toEqual({ ...NO_PROPERTIES, owner: '@[Ada](u1)', tags: ['deploys', 'ops'] });
     expect(readProperties('---\ntags: a, b\nstatus: draft\n---\n')?.tags).toEqual(['a', 'b']);
     expect(readProperties('')).toEqual(NO_PROPERTIES);
   });
@@ -18,12 +18,19 @@ describe("a knowledge document's properties", () => {
   });
 
   it('changes only its own keys, keeping comments, order and the rest', () => {
-    const out = writeProperties(front, { owner: '@[Ada](u1)', status: 'current', tags: ['deploys'], summary: 'How we ship.' });
+    const out = writeProperties(front, { ...NO_PROPERTIES, owner: '@[Ada](u1)', status: 'current', tags: ['deploys'], summary: 'How we ship.' });
     expect(out).toBe('---\n# who to ask\nowner: "@[Ada](u1)"\nreviewed: 2026-11-01\ntags: [deploys]\nstatus: current\nsummary: How we ship.\n---\n\n');
     expect(readProperties(out)?.summary).toBe('How we ship.');
     // A list written as a block stays one while its tags stay the same.
     const block = '---\ntags:\n  - a\n  - b\n---\n';
     expect(writeProperties(block, { ...NO_PROPERTIES, tags: ['a', 'b'], status: 'draft' })).toBe('---\ntags:\n  - a\n  - b\nstatus: draft\n---\n');
+  });
+
+  it("keeps a page's icon and cover beside the rest", () => {
+    const out = writeProperties(front, { ...readProperties(front)!, icon: '\u{1F680}', cover: 'color:indigo' });
+    expect(out).toBe('---\n# who to ask\nowner: "@[Ada](u1)"\nreviewed: 2026-11-01\ntags: [deploys, ops]\nicon: \u{1F680}\ncover: color:indigo\n---\n\n');
+    expect(readProperties(out)).toMatchObject({ icon: '\u{1F680}', cover: 'color:indigo' });
+    expect(writeProperties(out, { ...readProperties(out)!, icon: '', cover: '' })).toBe(front);
   });
 
   it('adds front matter only for a property, and drops it with the last key', () => {

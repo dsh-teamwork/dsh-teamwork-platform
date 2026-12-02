@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-11-30
+> **Status:** Current · **Updated:** 2026-12-01
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -154,6 +154,14 @@ borrows it. Each token is exposed to Tailwind as `--color-*` in the file's
 - **Radius** is one variable and four steps: `sm` = `--radius` − 4px, `md` =
   − 2px, `lg` = `--radius`, `xl` = + 4px; `--radius` is `0.5rem`. The logo's
   own corner (22 % of its side) is the mark's, not this scale's.
+- **Page width** is one column for every page of content in the console
+  (`PAGE_COLUMN` in `apps/web/src/components/page.tsx`): 64rem wide, centred,
+  16px gutters (32px from `md`) and 24px above (32px from `md`), in the area
+  beside the sidebar or beside a page's own column, such as Knowledge's tree.
+  Such a page keeps the window's scrollbar room, so its column does not move
+  between a long page and a short one. Only a page that is a workspace (a
+  session, an open artifact) fills the area instead. A form or a line of
+  explanation inside a page may be narrower for reading; a page is not.
 
 ## Icons
 
@@ -213,6 +221,29 @@ a person or a character, which at this size reads as clip art.
 - These hexes, in that file, are an exception to "never a literal colour":
   like the share card, the avatar is drawn outside the stylesheet and the same
   in both themes, as the logo is.
+
+### Page icons and covers
+
+A knowledge page's icon and cover are Teamwork's own before they are anyone's
+(`packages/shared/src/page-art.ts`, drawn by `AvatarArt` in
+`apps/web/src/components/preset-avatar.tsx`).
+
+- **The 24 icons speak the preset avatars' language** above: an abstract
+  emblem of a kind of page (a winding way to a goal for a roadmap, layers for
+  architecture, a signal that jumps for an incident) in paper and one accent
+  on its own plate. A page may also take any emoji instead.
+- **The 6 covers are quiet backdrops**, `apps/web/public/knowledge-covers/{id}.svg`:
+  tide, dawn, grove, harbor, aurora and paper. A cover sets the page's mood
+  and never competes with it: pale, low-contrast tones close to one another,
+  soft blurred forms rather than objects, nothing with a hard edge or a
+  saturated colour. The band shows only a strip of each, so what form there is
+  sits in the middle of the height and right of centre, away from the title.
+  Five are light and carry the title in a neutral ink; harbor is a muted dusk
+  and carries it in white. In the dark theme every cover is dimmed, so a light
+  one is not a bright band across a dark page. Their hexes, like the avatars',
+  are drawn outside the stylesheet.
+- An id is the stored contract (`icon: tw:{id}`, `cover: tw:{id}`): a drawing
+  may be redrawn, an id is never renamed or reused.
 
 ## Component rules
 

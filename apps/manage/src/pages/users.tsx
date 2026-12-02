@@ -1,9 +1,12 @@
 import { t } from '../lib/copy';
+import { Dialog } from 'radix-ui';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import {
   BUTTON_SM,
+  BUTTON_PRIMARY,
   CONTROL,
   EmptyState,
   ErrorBanner,
@@ -28,12 +31,13 @@ export function UsersPage() {
     },
   );
 
-  async function rename(id: string, current: string | null) {
-    const name = window.prompt(t('displayNameEmptyToClear'), current ?? '');
-    if (name === null) return;
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+
+  async function rename(id: string, name: string) {
     try {
       await api.patch(`/api/admin/users/${id}`, { name: name.trim() || null });
       toast.success(t('nameUpdated'));
+      setRenaming(null);
       refetch();
     } catch (e) {
       toast.error(
@@ -44,6 +48,13 @@ export function UsersPage() {
 
   return (
     <div>
+      {renaming && (
+        <RenameDialog
+          initial={renaming.name}
+          onClose={() => setRenaming(null)}
+          onSave={(name) => rename(renaming.id, name)}
+        />
+      )}
       <PageHeader
         title={t('users')}
         description={t('everyoneWhoHasSignedInNewestFirst')}
@@ -94,7 +105,7 @@ export function UsersPage() {
                       <button
                         type="button"
                         className={BUTTON_SM}
-                        onClick={() => rename(user.id, user.name)}
+                        onClick={() => setRenaming({ id: user.id, name: user.name ?? '' })}
                       >
                         {t('rename')}
                       </button>
@@ -124,5 +135,48 @@ export function UsersPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** A user's display name, changed in place of the browser's prompt; an empty name clears it. */
+function RenameDialog({ initial, onClose, onSave }: { initial: string; onClose: () => void; onSave: (name: string) => Promise<void> }) {
+  const [name, setName] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await onSave(name);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/30" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed top-1/2 left-1/2 z-50 flex w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-lg"
+        >
+          <Dialog.Title className="text-base font-semibold">{t('rename')}</Dialog.Title>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit();
+            }}
+          >
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="text-muted-foreground">{t('displayNameEmptyToClear')}</span>
+              <input autoFocus className={`${CONTROL} w-full`} value={name} onChange={(event) => setName(event.target.value)} />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" className={BUTTON_SM} onClick={onClose}>{t('cancel')}</button>
+              <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>{t('save')}</button>
+            </div>
+          </form>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

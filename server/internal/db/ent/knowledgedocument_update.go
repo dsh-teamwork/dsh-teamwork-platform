@@ -71,6 +71,20 @@ func (_u *KnowledgeDocumentUpdate) SetNillableTitle(v *string) *KnowledgeDocumen
 	return _u
 }
 
+// SetIcon sets the "icon" field.
+func (_u *KnowledgeDocumentUpdate) SetIcon(v string) *KnowledgeDocumentUpdate {
+	_u.mutation.SetIcon(v)
+	return _u
+}
+
+// SetNillableIcon sets the "icon" field if the given value is not nil.
+func (_u *KnowledgeDocumentUpdate) SetNillableIcon(v *string) *KnowledgeDocumentUpdate {
+	if v != nil {
+		_u.SetIcon(*v)
+	}
+	return _u
+}
+
 // SetCurrentVersion sets the "current_version" field.
 func (_u *KnowledgeDocumentUpdate) SetCurrentVersion(v int) *KnowledgeDocumentUpdate {
 	_u.mutation.ResetCurrentVersion()
@@ -155,6 +169,11 @@ func (_u *KnowledgeDocumentUpdate) check() error {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.title": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Icon(); ok {
+		if err := knowledgedocument.IconValidator(v); err != nil {
+			return &ValidationError{Name: "icon", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.icon": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -184,6 +203,9 @@ func (_u *KnowledgeDocumentUpdate) sqlSave(ctx context.Context) (_node int, err 
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(knowledgedocument.FieldTitle, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Icon(); ok {
+		_spec.SetField(knowledgedocument.FieldIcon, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CurrentVersion(); ok {
 		_spec.SetField(knowledgedocument.FieldCurrentVersion, field.TypeInt, value)
@@ -254,6 +276,20 @@ func (_u *KnowledgeDocumentUpdateOne) SetTitle(v string) *KnowledgeDocumentUpdat
 func (_u *KnowledgeDocumentUpdateOne) SetNillableTitle(v *string) *KnowledgeDocumentUpdateOne {
 	if v != nil {
 		_u.SetTitle(*v)
+	}
+	return _u
+}
+
+// SetIcon sets the "icon" field.
+func (_u *KnowledgeDocumentUpdateOne) SetIcon(v string) *KnowledgeDocumentUpdateOne {
+	_u.mutation.SetIcon(v)
+	return _u
+}
+
+// SetNillableIcon sets the "icon" field if the given value is not nil.
+func (_u *KnowledgeDocumentUpdateOne) SetNillableIcon(v *string) *KnowledgeDocumentUpdateOne {
+	if v != nil {
+		_u.SetIcon(*v)
 	}
 	return _u
 }
@@ -355,6 +391,11 @@ func (_u *KnowledgeDocumentUpdateOne) check() error {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.title": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Icon(); ok {
+		if err := knowledgedocument.IconValidator(v); err != nil {
+			return &ValidationError{Name: "icon", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.icon": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -401,6 +442,9 @@ func (_u *KnowledgeDocumentUpdateOne) sqlSave(ctx context.Context) (_node *Knowl
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(knowledgedocument.FieldTitle, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Icon(); ok {
+		_spec.SetField(knowledgedocument.FieldIcon, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CurrentVersion(); ok {
 		_spec.SetField(knowledgedocument.FieldCurrentVersion, field.TypeInt, value)

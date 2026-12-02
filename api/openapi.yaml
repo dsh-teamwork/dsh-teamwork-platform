@@ -2028,12 +2028,13 @@ components:
         name: { type: string }
     KnowledgeDocumentSummary:
       type: object
-      required: [id, folderId, title, currentVersion, updatedAt]
+      required: [id, folderId, title, icon, currentVersion, updatedAt]
       additionalProperties: false
       properties:
         id: { type: string }
         folderId: { type: string, description: Empty at the space's root }
         title: { type: string }
+        icon: { type: string, description: "The current version's front matter `icon` (a Teamwork icon, `tw:{id}`, or an emoji), or empty" }
         currentVersion: { type: integer }
         updatedAt: { type: string, format: date-time }
     KnowledgeSpace:
@@ -2094,12 +2095,13 @@ components:
         createdAt: { type: string, format: date-time }
     KnowledgeDocument:
       type: object
-      required: [id, folderId, title, currentVersion, updatedAt, spaceId, canEdit, version, text, versions, attachments, backlinks]
+      required: [id, folderId, title, icon, currentVersion, updatedAt, spaceId, canEdit, version, text, versions, attachments, backlinks]
       additionalProperties: false
       properties:
         id: { type: string }
         folderId: { type: string }
         title: { type: string }
+        icon: { type: string, description: "Its front matter `icon`, or empty" }
         currentVersion: { type: integer }
         updatedAt: { type: string, format: date-time }
         spaceId: { type: string }
@@ -2124,12 +2126,13 @@ components:
         updatedAt: { type: string, format: date-time }
     KnowledgeRow:
       type: object
-      required: [id, folderId, title, currentVersion, updatedAt, frontMatter]
+      required: [id, folderId, title, icon, currentVersion, updatedAt, frontMatter]
       additionalProperties: false
       properties:
         id: { type: string }
         folderId: { type: string }
         title: { type: string }
+        icon: { type: string, description: "Its front matter `icon`, or empty" }
         currentVersion: { type: integer }
         updatedAt: { type: string, format: date-time }
         frontMatter: { type: string, description: 'The current text''s YAML front matter with its fences, or empty' }

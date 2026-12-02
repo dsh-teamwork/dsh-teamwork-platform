@@ -97,6 +97,17 @@ const extension = (name: string) => {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 };
 
+/**
+ * A body's opening heading when it only repeats the document's title (`# Title`, then any blank lines), and the rest.
+ * The page shows the title once, above the text, so that heading is kept aside and put back on save unchanged; a
+ * heading that says anything else is the text's own and stays in it.
+ */
+export function splitLeadingTitle(body: string, title: string): { lead: string; rest: string } {
+  const match = /^(\s*#[ \t]+(.+?)[ \t]*#*[ \t]*(?:\r?\n|$)(?:[ \t]*\r?\n)*)/.exec(body);
+  if (!match || match[2].trim() !== title.trim()) return { lead: '', rest: body };
+  return { lead: match[1], rest: body.slice(match[1].length) };
+}
+
 /** Whether a link's target names an attachment: an allowed extension, in any case. */
 export function isAttachmentName(name: string): boolean {
   return ATTACHMENT_EXTENSIONS.has(extension(name.trim()));
