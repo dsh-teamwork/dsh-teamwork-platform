@@ -1,16 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#05141f"/><stop offset="1" stop-color="#0b2a3d"/></linearGradient>
-    <linearGradient id="r1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5ee0a0" stop-opacity="0"/><stop offset=".6" stop-color="#5ee0a0"/><stop offset="1" stop-color="#7f8cf0" stop-opacity=".2"/></linearGradient>
-    <linearGradient id="r2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7fd3f0" stop-opacity="0"/><stop offset=".7" stop-color="#9b7ff0"/><stop offset="1" stop-color="#e9b8c8" stop-opacity=".3"/></linearGradient>
-    <filter id="blur" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f1f0f6"/><stop offset="1" stop-color="#ebeef3"/></linearGradient>
+    <filter id="blur" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="40"/></filter>
   </defs>
   <rect width="1600" height="320" fill="url(#bg)"/>
-  <g filter="url(#blur)" opacity=".85">
-    <path d="M-50 190C300 170 600 220 900 140S1300 60 1650 120" stroke="url(#r1)" stroke-width="64" fill="none"/>
-    <path d="M-50 240C320 230 640 260 980 190S1350 140 1650 200" stroke="url(#r2)" stroke-width="50" fill="none"/>
+  <g filter="url(#blur)" opacity=".8">
+    <ellipse cx="1000" cy="150" rx="260" ry="80" fill="#d9d3ef"/>
+    <ellipse cx="1280" cy="190" rx="240" ry="80" fill="#cfe6e0"/>
+    <ellipse cx="700" cy="210" rx="240" ry="70" fill="#e9dbe6"/>
   </g>
-  <path d="M-50 190C300 170 600 220 900 140S1300 60 1650 120" stroke="#c9f5df" stroke-width="2" fill="none" opacity=".4"/>
-  <g fill="#f8f5ef"><circle cx="140" cy="50" r="2" opacity=".7"/><circle cx="380" cy="30" r="1.6" opacity=".5"/><circle cx="610" cy="76" r="2.2" opacity=".6"/><circle cx="1020" cy="40" r="1.8" opacity=".55"/><circle cx="1300" cy="200" r="2.4" opacity=".6"/><circle cx="1510" cy="34" r="1.6" opacity=".5"/></g>
-  <path d="M0 290L180 262L300 280L470 252L640 278L820 258L1010 284L1200 254L1380 280L1600 262V320H0Z" fill="#03101a"/>
 </svg>

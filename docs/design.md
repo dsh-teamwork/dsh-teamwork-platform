@@ -232,13 +232,16 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   emblem of a kind of page (a winding way to a goal for a roadmap, layers for
   architecture, a signal that jumps for an incident) in paper and one accent
   on its own plate. A page may also take any emoji instead.
-- **The 6 covers are wide artworks**, `apps/web/public/knowledge-covers/{id}.svg`,
-  each a scene in flat shapes and soft gradients: tide, dawn, grove, harbor,
-  aurora and paper. The band shows only a strip of each, so its subject sits
-  in the middle third of the height and right of centre, clear of the title on
-  the left. Five are dark and carry the title in white; paper is light and
-  carries it in navy ink. Like the avatars, their hexes are drawn outside the
-  stylesheet and are the same in both themes.
+- **The 6 covers are quiet backdrops**, `apps/web/public/knowledge-covers/{id}.svg`:
+  tide, dawn, grove, harbor, aurora and paper. A cover sets the page's mood
+  and never competes with it: pale, low-contrast tones close to one another,
+  soft blurred forms rather than objects, nothing with a hard edge or a
+  saturated colour. The band shows only a strip of each, so what form there is
+  sits in the middle of the height and right of centre, away from the title.
+  Five are light and carry the title in a neutral ink; harbor is a muted dusk
+  and carries it in white. In the dark theme every cover is dimmed, so a light
+  one is not a bright band across a dark page. Their hexes, like the avatars',
+  are drawn outside the stylesheet.
 - An id is the stored contract (`icon: tw:{id}`, `cover: tw:{id}`): a drawing
   may be redrawn, an id is never renamed or reused.
 

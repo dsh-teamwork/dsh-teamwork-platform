@@ -80,11 +80,11 @@ export interface PageCover {
 
 /** The covers, each an artwork at `/knowledge-covers/{id}.svg` on the console. */
 export const PAGE_COVERS: readonly PageCover[] = [
-  { id: 'tide', tone: 'dark' },
-  { id: 'dawn', tone: 'dark' },
-  { id: 'grove', tone: 'dark' },
+  { id: 'tide', tone: 'light' },
+  { id: 'dawn', tone: 'light' },
+  { id: 'grove', tone: 'light' },
   { id: 'harbor', tone: 'dark' },
-  { id: 'aurora', tone: 'dark' },
+  { id: 'aurora', tone: 'light' },
   { id: 'paper', tone: 'light' },
 ];
 

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1f4d"/><stop offset=".55" stop-color="#8f2b4f"/><stop offset="1" stop-color="#e07a3f"/></linearGradient>
-    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
-    <clipPath id="sea"><rect width="1600" height="232"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8efe6"/><stop offset=".6" stop-color="#f5e3d6"/><stop offset="1" stop-color="#efd6cc"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fbe4c4"/><stop offset="1" stop-color="#fbe4c4" stop-opacity="0"/></radialGradient>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="720"><feGaussianBlur stdDeviation="8"/></filter>
   </defs>
-  <rect width="1600" height="320" fill="url(#sky)"/>
-  <ellipse cx="1200" cy="232" rx="520" ry="200" fill="url(#glow)" opacity=".75"/>
-  <circle cx="1200" cy="232" r="96" fill="#ffd27a" clip-path="url(#sea)"/>
-  <g stroke="#8f2b4f" stroke-width="7" opacity=".6"><line x1="1100" y1="198" x2="1300" y2="198"/><line x1="1112" y1="216" x2="1288" y2="216"/></g>
-  <rect y="232" width="1600" height="88" fill="#2a1438"/>
-  <g stroke="#ffd27a" stroke-linecap="round" stroke-width="4"><line x1="1120" y1="250" x2="1280" y2="250" opacity=".55"/><line x1="1150" y1="268" x2="1250" y2="268" opacity=".35"/><line x1="1180" y1="286" x2="1220" y2="286" opacity=".2"/></g>
-  <g fill="none" stroke="#f8f5ef" stroke-linecap="round" opacity=".18" stroke-width="2"><path d="M80 80C280 56 440 100 640 70"/><path d="M900 60C1100 36 1300 80 1540 54"/><path d="M260 150C410 132 540 164 700 146"/></g>
+  <rect width="1600" height="320" fill="url(#bg)"/>
+  <ellipse cx="1180" cy="200" rx="420" ry="190" fill="url(#glow)"/>
+  <circle cx="1180" cy="196" r="64" fill="#f6d3b0" opacity=".75" filter="url(#soft)"/>
+  <g filter="url(#soft)" opacity=".7">
+    <path d="M-120 250C300 236 600 262 900 246S1400 228 1600 242H1720V440H-120Z" fill="#ecd0c4"/>
+    <path d="M-120 282C320 272 640 292 960 280S1420 266 1600 276H1720V440H-120Z" fill="#e5c3b8"/>
+  </g>
 </svg>

@@ -1,20 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 320" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1330"/><stop offset="1" stop-color="#1d3a63"/></linearGradient>
-    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1.5" fill="#a8dadc" opacity=".3"/></pattern>
-    <linearGradient id="tower" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a5f8f"/><stop offset="1" stop-color="#22406a"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e4a63"/><stop offset=".65" stop-color="#55617a"/><stop offset="1" stop-color="#6b6f82"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c9a98e" stop-opacity=".45"/><stop offset="1" stop-color="#c9a98e" stop-opacity="0"/></radialGradient>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="720"><feGaussianBlur stdDeviation="6"/></filter>
   </defs>
   <rect width="1600" height="320" fill="url(#bg)"/>
-  <rect width="1600" height="210" fill="url(#dots)"/>
-  <g fill="url(#tower)">
-    <rect x="880" y="120" width="70" height="90" rx="4"/><rect x="960" y="70" width="56" height="140" rx="4"/><rect x="1026" y="130" width="80" height="80" rx="4"/>
-    <rect x="1116" y="90" width="48" height="120" rx="4"/><rect x="1174" y="146" width="90" height="64" rx="4"/><rect x="1274" y="104" width="60" height="106" rx="4"/><rect x="1344" y="140" width="44" height="70" rx="4"/>
+  <ellipse cx="1150" cy="220" rx="520" ry="120" fill="url(#glow)"/>
+  <g filter="url(#soft)">
+    <path d="M-120 232C300 222 620 240 920 228S1400 216 1600 226H1720V440H-120Z" fill="#4a5670"/>
+    <path d="M-120 268C340 258 700 276 1020 264S1440 254 1600 262H1720V440H-120Z" fill="#414c64"/>
   </g>
-  <g fill="#f6b26b">
-    <rect x="976" y="88" width="9" height="9" rx="2"/><rect x="994" y="118" width="9" height="9" rx="2"/><rect x="976" y="148" width="9" height="9" rx="2"/><rect x="898" y="138" width="9" height="9" rx="2"/>
-    <rect x="1130" y="108" width="9" height="9" rx="2"/><rect x="1130" y="140" width="9" height="9" rx="2"/><rect x="1290" y="122" width="9" height="9" rx="2"/><rect x="1046" y="150" width="9" height="9" rx="2"/><rect x="1200" y="164" width="9" height="9" rx="2"/><rect x="1356" y="158" width="9" height="9" rx="2"/>
-  </g>
-  <rect y="210" width="1600" height="110" fill="#0b1c30"/>
-  <g fill="#f6b26b"><rect x="976" y="222" width="9" height="46" rx="4.5" opacity=".4"/><rect x="1130" y="222" width="9" height="60" rx="4.5" opacity=".4"/><rect x="1290" y="222" width="9" height="36" rx="4.5" opacity=".35"/><rect x="898" y="222" width="9" height="28" rx="4.5" opacity=".3"/><rect x="1200" y="222" width="9" height="30" rx="4.5" opacity=".3"/></g>
-  <g stroke="#a8dadc" stroke-linecap="round" opacity=".22" stroke-width="2"><line x1="120" y1="250" x2="320" y2="250"/><line x1="420" y1="276" x2="700" y2="276"/><line x1="1420" y1="260" x2="1560" y2="260"/></g>
 </svg>

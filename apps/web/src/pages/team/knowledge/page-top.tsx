@@ -181,7 +181,9 @@ export function PageTop({ icon: written, editable, look, onIcon, children, ...ed
   return (
     <div className="group/top relative mb-6 flex flex-col pt-10">
       {look && (
-        <div className="absolute -top-6 -bottom-6 left-1/2 w-[100cqw] -translate-x-1/2 md:-top-8" style={{ background: look.background }}>
+        <div className="absolute -top-6 -bottom-6 left-1/2 w-[100cqw] -translate-x-1/2 md:-top-8">
+          {/* Quieter in the dark theme, so a light cover is not a bright band across a dark page. */}
+          <div className="absolute inset-0 dark:brightness-[0.7] dark:saturate-[0.85]" style={{ background: look.background }} />
           {editable && (
             <Popover.Root>
               <Popover.Trigger className="absolute right-4 bottom-2 rounded-md bg-background/85 px-2 py-0.5 text-xs opacity-0 shadow-sm backdrop-blur group-hover/top:opacity-100 focus-visible:opacity-100">
@@ -215,8 +217,8 @@ export function PageTop({ icon: written, editable, look, onIcon, children, ...ed
           )}
         </div>
       )}
-      {/* The icon left of the title; over a cover both stand on it, in white or, on a light one, in ink. */}
-      <div className={cn('relative flex min-w-0 items-center gap-3', look && !look.light && 'text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]', look?.light && 'text-[#1e2f6d]')}>
+      {/* The icon left of the title; over a cover both stand on it, in white or, on a light one, in the page's own ink (fixed: a light cover stays light in the dark theme). */}
+      <div className={cn('relative flex min-w-0 items-center gap-3', look && !look.light && 'text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]', look?.light && 'text-[#23262d]')}>
         {icon && (
           editable ? (
             <Popover.Root>
