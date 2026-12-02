@@ -97,6 +97,8 @@ since people and agents already know them.
 | Mentions | `@[Name](member-id)` | Pick by display name or email. The saved ID is the account ID. Mentions lists the documents naming the reader | Built |
 | A folder as a table | the front matter of its documents | A table, filtered and sorted by property | Built |
 | An embedded artifact | `![[artifact:ID]]` | The artifact's card, opened only by those it is shared with | Built |
+| An artifact previewed | `![[artifact:ID\|preview]]` | The artifact itself, its current version in its own sandbox under its title, for those it is shared with; a reader that does not know `preview` takes it for the card | Built |
+| A linked artifact | `[[artifact:ID]]` | A link to the artifact in the line, its title as the text | Built |
 | Comments | not in the file: kept beside the version, anchored to the words they quote | Threads beside the text, their words marked | Built |
 
 **Headings are stable anchors**, so a citation names the document, its
@@ -280,8 +282,9 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   link, and of an artifact its card. Resting on a link to another document
   shows a card of it (`pages/team/knowledge/link-preview.tsx`): where it is,
   when it changed, and its summary or opening words, read once. An artifact
-  is inserted as a card (`![[artifact:…]]`) or as a link in the line
-  (`[[artifact:…]]`). Every format is Markdown, so it survives the save and
+  is inserted as a card (`![[artifact:…]]`), as a preview of the page itself
+  (`![[artifact:…|preview]]`, its view address minted and renewed by
+  `embed-artifact.tsx`), or as a link in the line (`[[artifact:…]]`). Every format is Markdown, so it survives the save and
   reaches agents. A moment after each change the text is kept as a draft in the
   browser (`lib/knowledge-drafts.ts`, `localStorage`, never sent), one per
   tab so two tabs never take each other's text, and it

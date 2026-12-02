@@ -55,7 +55,7 @@ import { cn } from '@/lib/utils';
 
 import { AttachButton, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
-import { ArtifactPicker, useArtifactCards } from './embed-artifact';
+import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
 import { CompareView, HistoryList, SourceBadge } from './history';
 import { PropertiesForm, PropertiesRow } from './properties';
@@ -813,9 +813,9 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         <ArtifactPicker
           teamId={team.id}
           onClose={() => setPickingArtifact(false)}
-          onPick={(id, card) => {
+          onPick={(id, as) => {
             setPickingArtifact(false);
-            editor.current?.insert(`${ARTIFACT_EMBED}${id}`, card);
+            editor.current?.insert(`${ARTIFACT_EMBED}${id}${as === 'preview' ? `|${PREVIEW}` : ''}`, as !== 'link');
           }}
         />
       )}

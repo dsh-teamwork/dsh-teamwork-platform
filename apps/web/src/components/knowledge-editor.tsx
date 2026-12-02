@@ -72,7 +72,8 @@ export type AttachmentResolver = (name: string) => {
 } | null;
 
 /** An artifact a document embeds, `![[artifact:{id}]]`, as its card shows it: where it opens, its title, and a line under it, all worded by the page. */
-export type ArtifactResolver = (id: string) => { href: string; title: string; note: string; missing: boolean };
+/** An artifact a document embeds, as the page knows it; `view` is a view address of its current version, once minted, for a preview. */
+export type ArtifactResolver = (id: string) => { href: string; title: string; note: string; missing: boolean; view?: string };
 
 interface MdNode {
   type: string;
@@ -118,7 +119,18 @@ function drawWikiLink(raw: string, embed: boolean, { resolve, attachment, artifa
   const own = { 'data-wikilink': raw, ...(embed ? { 'data-embed': 'true' } : {}) };
   if (title.startsWith(ARTIFACT_EMBED)) {
     const card = artifact(title.slice(ARTIFACT_EMBED.length));
-    // `[[artifact:…]]` is a link to it in the line; `![[artifact:…]]` its card.
+    // `[[artifact:…]]` is a link to it in the line; `![[artifact:…|preview]]` the artifact itself under its title, in the
+    // sandbox the artifact's own page uses; `![[artifact:…]]` its card.
+    if (embed && label === 'preview') {
+      return [
+        'span',
+        { ...own, class: card.missing ? 'knowledge-artifact-preview knowledge-artifact-missing' : 'knowledge-artifact-preview' },
+        ['a', { href: card.missing ? '#' : card.href, class: 'knowledge-artifact-preview-head' }, card.title],
+        card.view
+          ? ['iframe', { src: card.view, title: card.title, sandbox: 'allow-scripts allow-popups allow-forms allow-modals allow-downloads', referrerpolicy: 'no-referrer', loading: 'lazy' }]
+          : ['span', { class: 'knowledge-artifact-preview-wait' }, card.note],
+      ];
+    }
     if (!embed) return ['a', { ...own, href: card.missing ? '#' : card.href, class: card.missing ? 'knowledge-wikilink knowledge-wikilink-broken' : 'knowledge-wikilink knowledge-artifact-link' }, card.title];
     return [
       'a',
@@ -188,6 +200,13 @@ function wikiLinkView(node: ReturnType<typeof wikiLinkNode>, resolvers: { curren
     const dom = draw();
     const redraw = () => {
       const fresh = draw();
+      // A preview whose address has not changed keeps its frame, so redrawing does not reload the artifact.
+      const frame = dom.querySelector('iframe');
+      if (frame && frame.getAttribute('src') === fresh.querySelector('iframe')?.getAttribute('src')) {
+        const head = fresh.querySelector('.knowledge-artifact-preview-head');
+        if (head) dom.querySelector('.knowledge-artifact-preview-head')?.replaceWith(head);
+        return;
+      }
       const selected = dom.classList.contains('ProseMirror-selectednode');
       for (const attr of [...dom.attributes]) dom.removeAttribute(attr.name);
       for (const attr of [...fresh.attributes]) dom.setAttribute(attr.name, attr.value);

@@ -206,6 +206,18 @@ describe('the knowledge editor', () => {
     expect(html).toContain('<span data-comment="c1" class="knowledge-comment-mark is-active">deploys on </span><strong><span data-comment="c1" class="knowledge-comment-mark is-active">Friday</span></strong>');
   });
 
+  it('embeds an artifact itself with |preview, in the sandbox its page uses, and keeps the syntax', async () => {
+    const body = 'Report:\n\n![[artifact:a1|preview]]\n\nCard: ![[artifact:a1]]\n';
+    const { html, handle } = await open(body, true, {
+      artifact: () => ({ href: '/teams/t/artifacts/a1', title: 'Latency report', note: 'HTML', missing: false, view: 'https://artifacts.example/a/token/' }),
+    });
+    expect(html).toContain('class="knowledge-artifact-preview"><a href="/teams/t/artifacts/a1" class="knowledge-artifact-preview-head">Latency report</a><iframe src="https://artifacts.example/a/token/"');
+    expect(html).toContain('sandbox="allow-scripts allow-popups allow-forms allow-modals allow-downloads"');
+    // The card beside it is still a card.
+    expect(html).toContain('<span class="knowledge-artifact-title">Latency report</span>');
+    expect(handle.markdown()).toBe(body);
+  });
+
   it('finds a member to mention by name', () => {
     expect(mentionItems('ada', [{ id: 'user1', name: 'ada@example.com' }, { id: 'u2', name: 'bo@example.com' }])).toEqual([{ id: 'user1', name: 'ada@example.com' }]);
     const members = [{ id: 'ada1', name: 'Ada', detail: 'first@example.com' }, { id: 'ada2', name: 'Ada', detail: 'second@example.com' }];

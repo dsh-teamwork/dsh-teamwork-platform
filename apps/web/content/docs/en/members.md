@@ -287,7 +287,9 @@ duplicates or deletes it. Markdown's shortcuts work as you type: `# ` for a
 heading, `- ` or `1. ` for a list, `[ ] ` for a task, `> ` for a quote, and
 `**bold**`. Type `[[` to link another document from a list, then `#` to link
 one of its headings; pasting a document's or an artifact's address from the
-console links it too, and resting on a link shows that document's summary. The
+console links it too, and resting on a link shows that document's summary. An
+artifact goes in as a card, as a preview showing the page itself, or as a link
+in the line. The
 header says whether your change is saved: it
 becomes a version once you pause for a minute or leave the page, and Ctrl+S
 saves it at once; until then it is kept in your browser, so a closed tab loses

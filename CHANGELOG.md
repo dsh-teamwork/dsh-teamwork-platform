@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-01 — Link documents and artifacts as you write
 
-- **What:** Editing a knowledge document, `[[` lists the documents the reader reads and `#` after a title its headings, inserting `[[Title]]` or `[[Title#Heading]]`; a pasted console address of a document becomes a link to it and of an artifact its card; resting on a link to another document shows a card with where it is, when it changed and its summary or opening words. An artifact can be inserted as a link in the line (`[[artifact:…]]`) as well as a card (`![[artifact:…]]`), which an unembedded one now draws as.
+- **What:** Editing a knowledge document, `[[` lists the documents the reader reads and `#` after a title its headings, inserting `[[Title]]` or `[[Title#Heading]]`; a pasted console address of a document becomes a link to it and of an artifact its card; resting on a link to another document shows a card with where it is, when it changed and its summary or opening words. An artifact can be inserted as a card (`![[artifact:…]]`), as a preview of the page itself (`![[artifact:…|preview]]`, a new form that a reader not knowing it takes for the card), or as a link in the line (`[[artifact:…]]`, which an unembedded one now draws as).
 - **Why:** A link had to be typed by its exact title, and nothing showed where it led before opening it.
 - **Breaking:** None. `[[artifact:…]]` without `!` was drawn as a card and is now a link in the line.
 - **Upgrade:** Nothing.

@@ -2100,12 +2100,13 @@
         "missing": "An artifact you cannot open",
         "loading": "Loading…",
         "pickTitle": "Embed an artifact",
-        "pickNote": "A card shows its title in its own block; a link sits in the line. Only those it is shared with can open it.",
+        "pickNote": "A card shows its title in its own block, a preview the page itself, and a link sits in the line. Only those it is shared with can open it.",
         "find": "Find by title",
         "none": "No artifact of yours or shared with you.",
         "cancel": "Cancel",
         "embed": "Insert as a card",
-        "asLink": "Insert as a link"
+        "asLink": "Insert as a link",
+        "asPreview": "Insert as a preview"
       },
       "overview": {
         "readTeam": "The whole team reads it",

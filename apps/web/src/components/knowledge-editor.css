@@ -443,3 +443,33 @@
   opacity: 0.7;
   pointer-events: none;
 }
+
+/* `![[artifact:…|preview]]`: the artifact itself under its title, as wide as the text (embed-artifact.tsx). */
+.knowledge-document .knowledge-artifact-preview {
+  display: block;
+  margin: 0.5rem 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.knowledge-document .knowledge-artifact-preview-head {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--foreground);
+}
+.knowledge-document .knowledge-artifact-preview iframe {
+  display: block;
+  width: 100%;
+  height: 28rem;
+  border: 0;
+  background: white;
+}
+.knowledge-document .knowledge-artifact-preview-wait {
+  display: block;
+  padding: 2rem 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
