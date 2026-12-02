@@ -1850,7 +1850,7 @@
       "document": {
         "loading": "Loading…",
         "unavailable": "This document is not available to you: it was deleted, or you do not read its space.",
-        "versionLine": "Version {n} · {name} · {at}",
+        "versionLine": "Version {n} · {at}",
         "edit": "Edit",
         "propose": "Propose",
         "cancel": "Cancel",

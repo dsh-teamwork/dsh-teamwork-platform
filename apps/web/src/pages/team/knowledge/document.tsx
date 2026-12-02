@@ -623,7 +623,8 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         </h1>
         {latest && (
           <span className="flex min-w-0 items-center gap-2 truncate text-sm text-muted-foreground">
-            <span className="truncate">{t('versionLine', { n: latest.number, name: personName(latest.author), at: format.relativeTime(new Date(latest.createdAt), new Date()) })}</span>
+            {/* Who saved it is a hover away, and in the history; the row says only which version and when. */}
+            <span className="truncate" title={personName(latest.author)}>{t('versionLine', { n: latest.number, at: format.relativeTime(new Date(latest.createdAt), new Date()) })}</span>
             <SourceBadge source={latest.source} />
           </span>
         )}
