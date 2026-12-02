@@ -28,6 +28,10 @@ export interface KnowledgeSpace {
   reading: 'team' | 'members';
   canEdit: boolean;
   templatesFolderId: string;
+  /** The member who answers for the space, told of each change an editor's agent saves directly. */
+  ownerId: string;
+  /** How an editor's agent's change lands: saved at once (`direct`) or kept as a proposal (`review`). */
+  edits: 'direct' | 'review';
   folders: KnowledgeFolder[];
   documents: KnowledgeDocumentSummary[];
 }

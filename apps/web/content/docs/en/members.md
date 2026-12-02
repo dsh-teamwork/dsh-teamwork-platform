@@ -240,15 +240,19 @@ from the library and taking a photo with the camera.
 Ask the agent in a session for a report, a deck, a dashboard or a diagram, and
 to publish it. It appears as a card in the conversation; the card opens the
 artifact beside the conversation, and **Artifacts** under Workspace lists every artifact
-you published in this team, newest first, with its versions. Asking the agent
-for a change adds a version; the earlier ones stay. An artifact starts private to
+you published in this team, newest first. An open artifact fills the screen, with a
+panel beside it saying whose agent made the version shown, on which computer and
+what it changed; on your own versions, **Change it in its session** opens the
+session that made it. Asking the agent for a change adds a version; the earlier
+ones stay, and **Side by side** sets any two of them next to each other. Until you
+have an artifact, the page suggests a few requests to copy and shows a sample. An artifact starts private to
 you, and the agent cannot share it. **Share** offers **Only me**, **Specific
 members** and **Everyone in the team**; nobody outside the team can open an
 artifact. Whoever can read an artifact sees it under **Shared with me** and can ask
 their own agent to change it, which adds a version under their name. As the
 owner you can also rename an artifact, restore an earlier version, or delete it.
-The team's admin sees every artifact under **All** and can narrow who reads one or
-delete it, but reads its content only if it is shared with them. Artifacts run in
+Each tab shows how many artifacts it holds, and the switch at their right shows them as a list or as a grid of previews. The team's admin sees and opens every artifact under **Whole team**, private ones
+included, and can narrow who reads one or delete it. Artifacts run in
 a sandbox on their own address, so an artifact cannot act as you in Teamwork. An artifact
 may still go full screen and save a file it makes, such as a deck's PDF or
 PowerPoint export; your browser shows each download.
@@ -261,9 +265,12 @@ version in your browser. Tap **Close** to return to the conversation.
 
 **Knowledge** under Workspace is where the team keeps what it knows: a
 glossary, the product's rules, a runbook, as documents in spaces and folders.
-Its spaces are listed beneath it in the sidebar: Knowledge itself opens an
-overview of them, and a space opens its own folders and documents, the most
-recently changed first. Find a document by its title in the box at the top. A document is Markdown,
+Its spaces are listed beneath it in the sidebar. Knowledge itself opens on a
+search over every document you can read, what waits on you (suggested changes to
+decide and documents mentioning you), what changed lately and the spaces; a
+space opens its own folders and documents, the most recently changed first. An
+empty space offers its editors a first document in one of a few shapes, with a
+short guide to the space beside it. Find a document by its title in the box at the top. A document is Markdown,
 shown formatted; `[[Another document]]` or `[[Another document#A heading]]`
 links to the document with that title in the team, and a title no document has
 shows as a broken link.
@@ -326,11 +333,16 @@ opens it only if it is shared with them.
 
 Your agent, in DSH on your computer or a cloud DSH, reads a synced, read-only
 copy of every space you may read, finds what it needs without being pointed
-at it, and cites the document and heading its answer rests on. An agent never
-changes a document itself, even in an editor's session: it proposes a change.
+at it, and cites the document and heading its answer rests on. In a space set to
+**Saved directly**, the default, your agent's change is saved at once if you
+edit that space, and the space's owner sees it on the Knowledge home with a way
+to undo it. In a space set to **Reviewed first**, or one you only read, your
+agent proposes the change instead.
 **Proposals** at the top of Knowledge lists those to spaces you edit, with a
-count of the ones waiting on you, and your own. Open one to see what it
-changes; an editor **Accepts** it, which makes it the next version under its
+count of the ones waiting on you, and your own; a document with one pending
+says so above its text. Open one to see what it changes, struck through and
+underlined in the text itself (or **Line by line**), with the reason it gives
+beside it; an editor **Accepts** it, which makes it the next version under its
 author's name, or **Declines** it with a reason, and its author can
 **Withdraw** it. A proposal made on a version that has since changed is
 **stale** and cannot be accepted; its author proposes again on the current

@@ -1,12 +1,14 @@
 /**
  * A space's settings, an editor's (docs/tech/knowledge.md, "Rules"): its
  * name, who reads it (the whole team, or chosen members) and who edits it
- * besides its creator and the team's admins, who always do; the folder its
- * templates are in, whose documents a new document may start from; and
- * deleting it with everything in it.
+ * besides its creator and the team's admins, who always do; its owner, one
+ * who edits it; how an editor's agent's change lands, written at once with
+ * the owner told or kept as a proposal (ADR 0081); the folder its templates
+ * are in, whose documents a new document may start from; and deleting it
+ * with everything in it.
  */
 
-import { Check, Search, Trash2, Users, UsersRound, X } from 'lucide-react';
+import { Check, PenLine, Search, ShieldCheck, Trash2, Users, UsersRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
@@ -35,6 +37,8 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
   const base = `teams/${encodeURIComponent(team.id)}/knowledge/spaces/${encodeURIComponent(space.id)}`;
   const [name, setName] = useState(space.name);
   const [templates, setTemplates] = useState(space.templatesFolderId);
+  const [owner, setOwner] = useState(space.ownerId);
+  const [edits, setEdits] = useState(space.edits);
   const [access, setAccess] = useState<Access | null>(null);
   const [loadFailed, setLoadFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,9 +68,12 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
       const patch = {
         ...(name.trim() !== space.name ? { name: name.trim() } : {}),
         ...(templates !== space.templatesFolderId ? { templatesFolderId: templates } : {}),
+        ...(owner !== space.ownerId ? { ownerId: owner } : {}),
+        ...(edits !== space.edits ? { edits } : {}),
       };
-      if (Object.keys(patch).length > 0) await api(base, { method: 'PATCH', body: patch });
+      // Access first, so an owner just made an editor is one when named.
       await api(`${base}/access`, { method: 'PUT', body: access.reading === 'team' ? { ...access, readers: [] } : access });
+      if (Object.keys(patch).length > 0) await api(base, { method: 'PATCH', body: patch });
       toast.success(t('saved'));
       onChanged();
       onClose();
@@ -96,6 +103,8 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
     { mode: 'team' as const, Icon: UsersRound },
     { mode: 'members' as const, Icon: Users },
   ];
+  // The owner is one who edits the space: an admin, a named editor, or whoever owns it now.
+  const owners = access ? team.members.filter((m) => admins.has(m.userId) || access.editors.includes(m.userId) || m.userId === space.ownerId) : [];
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -163,6 +172,38 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
               change={(editors) => setAccess({ ...access, editors, readers: access.readers.filter((id) => !editors.includes(id)) })}
               all={team.members}
             />
+            <Field id="space-owner" label={t('owner')} hint={t('ownerHint')}>
+              <Select
+                id="space-owner"
+                label={t('owner')}
+                value={owner}
+                options={owners.map((m) => ({ value: m.userId, label: [m.name, m.email ?? m.userId].filter(Boolean).join(' · ') }))}
+                change={setOwner}
+                className="w-full"
+              />
+            </Field>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-medium">{t('edits')}</legend>
+              <div role="radiogroup" aria-label={t('edits')} className="flex flex-col gap-2">
+                {([['direct', PenLine], ['review', ShieldCheck]] as const).map(([mode, Icon]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={edits === mode}
+                    onClick={() => setEdits(mode)}
+                    className={cn('flex items-start gap-3 rounded-lg border p-3 text-left transition-colors', edits === mode ? 'border-primary bg-accent' : 'hover:bg-accent/50')}
+                  >
+                    <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span className="flex flex-1 flex-col">
+                      <span className="text-sm font-medium">{t(`${mode}.label`)}</span>
+                      <span className="text-xs text-muted-foreground">{t(`${mode}.note`)}</span>
+                    </span>
+                    {edits === mode && <Check className="size-4 text-primary" aria-hidden />}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
           </>
         )}
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}

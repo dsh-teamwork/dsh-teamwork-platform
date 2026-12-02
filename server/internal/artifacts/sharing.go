@@ -24,7 +24,7 @@ type Sharing struct {
 
 // role is how the caller stands to an artifact of their team: its owner, the
 // team's admin, or neither. Only an owner widens an artifact's sharing; an admin
-// governs every artifact without reading it (docs/tech/artifacts.md, "Terms").
+// reads and governs every artifact (docs/tech/artifacts.md, "Terms").
 type role int
 
 const (
@@ -87,7 +87,7 @@ func (s *Service) admitted(ctx context.Context, p *ent.Artifact) (ids map[string
 
 // SetSharing sets an artifact's sharing: private, chosen members of its team, or
 // the whole team. The owner sets any; an admin only narrows it, admitting no
-// one it did not admit before, so an admin cannot share an artifact to read it.
+// one it did not admit before: an owner's page is shown to others by its owner.
 func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID string, in Sharing) error {
 	p, r, err := s.governed(ctx, c, teamID, artifactID)
 	if err != nil {

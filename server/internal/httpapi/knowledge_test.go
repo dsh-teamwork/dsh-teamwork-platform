@@ -105,7 +105,8 @@ func TestKnowledgeChangesOnlyThroughAnEditor(t *testing.T) {
 			t.Fatalf("b's proposal %v", fromB)
 		}
 
-		// An agent never saves, even an editor's: its change is a proposal too.
+		// An agent never saves, even an editor's: in a space under review its change is a proposal too.
+		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]any{"edits": "review"}), 204)
 		must(t, admin.send("PUT", base+"/spaces/"+space+"/access", map[string]any{"reading": "team", "readers": []string{}, "editors": []string{aID}}), 200)
 		pa := e.pluginFor(a)
 		refused(t, "an agent saves", pa.post(doc+"/versions", map[string]any{"baseVersion": 1, "text": "agent's"}), 403, "knowledge_agent_proposes")
@@ -153,6 +154,57 @@ func TestKnowledgeChangesOnlyThroughAnEditor(t *testing.T) {
 		}
 		if old := must(t, b.get(doc+"?version=2"), 200); old["text"] != "agent's" || old["version"].(float64) != 2 {
 			t.Fatalf("version 2 %v", old)
+		}
+	})
+}
+
+func TestAnEditorsAgentWritesStraightIntoADirectSpace(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, aID, bID := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID + "/knowledge"
+		made := must(t, admin.post(base+"/spaces", map[string]string{"name": "Runbooks"}), 201)
+		space := made["id"].(string)
+		adminID := made["ownerId"].(string)
+		if made["edits"] != "direct" || adminID == "" {
+			t.Fatalf("a new space %v", made)
+		}
+		docID := must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "title": "Deploys", "text": "v1"}), 201)["id"].(string)
+		doc := base + "/documents/" + docID
+		must(t, admin.send("PUT", base+"/spaces/"+space+"/access", map[string]any{"reading": "team", "readers": []string{}, "editors": []string{aID}}), 200)
+
+		// The editor's agent writes version 2 at once, under the editor's name, with where it came from.
+		direct := must(t, e.pluginFor(a).post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "agent's", "note": "Fix", "computer": "MacBook", "sessionId": "s-1"}), 201)
+		if direct["state"] != "accepted" || direct["version"].(float64) != 2 || direct["source"] != "agent" {
+			t.Fatalf("the editor's agent's change %v", direct)
+		}
+		got := must(t, b.get(doc), 200)
+		top := got["versions"].([]any)[0].(map[string]any)
+		if got["text"] != "agent's" || top["source"] != "agent" || top["sessionId"] != "s-1" || top["author"].(map[string]any)["id"] != aID {
+			t.Fatalf("after the direct write %v", got)
+		}
+
+		// A reader's agent still proposes, and so does an agent on a version no longer current.
+		fromReader := must(t, e.pluginFor(b).post(doc+"/proposals", map[string]any{"baseVersion": 2, "text": "b's agent"}), 201)
+		if fromReader["state"] != "pending" {
+			t.Fatalf("the reader's agent's change %v", fromReader)
+		}
+		refused(t, "a stale direct write", e.pluginFor(a).post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "late"}), 409, "knowledge_stale")
+
+		// Under review, the editor's agent proposes like anyone.
+		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]any{"edits": "review"}), 204)
+		if p := must(t, e.pluginFor(a).post(doc+"/proposals", map[string]any{"baseVersion": 2, "text": "again"}), 201); p["state"] != "pending" {
+			t.Fatalf("under review %v", p)
+		}
+		refused(t, "an unknown mode", admin.send("PATCH", base+"/spaces/"+space, map[string]any{"edits": "sometimes"}), 400, "invalid_request")
+
+		// The owner is someone who can edit it: a, the editor, but not b.
+		refused(t, "a reader as owner", admin.send("PATCH", base+"/spaces/"+space, map[string]any{"ownerId": bID}), 400, "knowledge_owner_not_editor")
+		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]any{"ownerId": aID}), 204)
+		for _, sp := range must(t, a.get(base), 200)["spaces"].([]any) {
+			if v := sp.(map[string]any); v["id"] == space && (v["ownerId"] != aID || v["edits"] != "review") {
+				t.Fatalf("the space %v", v)
+			}
 		}
 	})
 }
@@ -489,6 +541,25 @@ func TestKnowledgeSearchMentionsAndRows(t *testing.T) {
 		}
 		if got := must(t, a.get(base+"/mentions"), 200)["documents"].([]any); len(got) != 1 || got[0].(map[string]any)["id"] != refunds {
 			t.Fatalf("a's mentions %v", got)
+		}
+
+		// What changed lately: every version b may read, newest first, and none of the private space's.
+		must(t, admin.post(base+"/documents/"+refunds+"/versions", map[string]any{"baseVersion": 1, "text": "---\nowner: \"@[a](" + aID + ")\"\nstatus: current\n---\n\n# Refunds\n\nWithin seven days.\n", "note": "Shorter window"}), 201)
+		changes := must(t, b.get(base+"/changes"), 200)["changes"].([]any)
+		if len(changes) != 4 {
+			t.Fatalf("b's changes %v", changes)
+		}
+		newest := changes[0].(map[string]any)
+		if newest["documentId"] != refunds || newest["title"] != "Refunds" || newest["spaceId"] != open || newest["number"].(float64) != 2 || newest["note"] != "Shorter window" || newest["source"] != "console" {
+			t.Fatalf("the newest change %v", newest)
+		}
+		for _, c := range changes {
+			if c.(map[string]any)["title"] == "Secret" {
+				t.Fatalf("b's changes reach the private space: %v", changes)
+			}
+		}
+		if got := must(t, a.get(base+"/changes"), 200)["changes"].([]any); len(got) != 5 {
+			t.Fatalf("a's changes %v", got)
 		}
 
 		// A folder's rows carry each document's front matter; the space's root is its own.

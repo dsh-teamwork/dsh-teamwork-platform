@@ -89,11 +89,19 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
           ) : view === 'table' && tree.data ? (
             <TableView key={`${spaceId}/${folderId}`} team={team} tree={tree.data} spaceId={spaceId} folderId={folderId} />
           ) : view === 'space' && tree.data ? (
-            space ? <SpaceHome team={team} space={space} /> : <p role="alert" className="text-sm text-muted-foreground">{t('document.unavailable')}</p>
+            space ? <SpaceHome team={team} space={space} onChanged={changed} /> : <p role="alert" className="text-sm text-muted-foreground">{t('document.unavailable')}</p>
           ) : documentId && tree.data ? (
-            <DocumentView key={documentId} team={team} me={me} tree={tree.data} documentId={documentId} onTreeChanged={changed} />
+            <DocumentView
+              key={documentId}
+              team={team}
+              me={me}
+              tree={tree.data}
+              documentId={documentId}
+              pending={waiting.data?.proposals.filter((p) => p.documentId === documentId) ?? []}
+              onTreeChanged={changed}
+            />
           ) : tree.data ? (
-            <SpacesOverview team={team} tree={tree.data} onNewSpace={() => setParams({ newSpace: '' }, { replace: true })} />
+            <SpacesOverview team={team} me={me} tree={tree.data} pending={waiting.data?.proposals ?? []} onNewSpace={() => setParams({ newSpace: '' }, { replace: true })} onChanged={changed} />
           ) : null}
         </div>
       </section>

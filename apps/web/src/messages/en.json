@@ -1601,8 +1601,6 @@
       "loading": "Loading…",
       "loadFailed": "Could not load this.",
       "unavailable": "This artifact is not available to you: it is private, was deleted, or you left its team.",
-      "emptyTitle": "Artifacts your team and its agents make",
-      "emptyHow": "In a session on My DSH or a cloud DSH, ask the agent for a report, a deck, a dashboard or a chart and have it published as an artifact, and it shows up here. Open one full screen, share it with chosen teammates or the whole team, or ask the agent for a new version; earlier versions are kept. Until you share it, only you can see it.",
       "owner": "Owner: {name}",
       "version": "Version",
       "versionN": "Version {n}",
@@ -1612,7 +1610,6 @@
       "copied": "Link copied",
       "close": "Close",
       "versions": "Versions",
-      "showing": "Showing",
       "cardNote": "Artifact · version {n} · open",
       "sharing": {
         "private": "Private",
@@ -1622,7 +1619,7 @@
       "lists": {
         "mine": "Mine",
         "shared": "Shared with me",
-        "all": "All"
+        "all": "Whole team"
       },
       "empty": {
         "mine": "No artifacts yet.",
@@ -1636,7 +1633,6 @@
       "readers": "Readable by {names}",
       "share": "Share",
       "restrict": "Restrict",
-      "governOnly": "You manage this artifact as the team's admin, but it is not shared with you, so its content stays hidden. You can restrict who reads it or delete it.",
       "restore": "Restore version {n}",
       "delete": "Delete artifact",
       "deleteConfirm": "Delete \"{title}\" and every version of it? This cannot be undone.",
@@ -1648,7 +1644,7 @@
         "restrictNote": "As the team's admin you can narrow who reads this artifact, never widen it.",
         "private": {
           "label": "Only me",
-          "note": "Only the owner can open it."
+          "note": "Only the owner and the team's admins can open it."
         },
         "members": {
           "label": "Specific members",
@@ -1665,7 +1661,66 @@
         "failed": "Could not save. Try again.",
         "artifact_sharing_widened": "An admin can only narrow who reads an artifact.",
         "artifact_member_not_in_team": "Someone you chose is no longer in the team."
-      }
+      },
+      "lead": "What your team's agents made for people to see. To change one, ask in the session it came from.",
+      "filter": "Filter by title",
+      "noMatch": "No artifact here has that in its title.",
+      "more": "Show more",
+      "openPage": "Open in Artifacts",
+      "openSession": "Change it in its session",
+      "openSessionLink": "Open the session that made it",
+      "provenance": "Where it came from",
+      "madeBy": "{name}'s agent",
+      "onComputer": "on {computer}",
+      "whatChanged": "What this version changed",
+      "compare": "Side by side",
+      "stopCompare": "One at a time",
+      "compareLeft": "Version on the left",
+      "compareRight": "Version on the right",
+      "readersTitle": "Who can read it",
+      "readersNote": "Whoever can read it can also have their own agent add a version. Artifacts never leave the team.",
+      "showRail": "Show where it came from",
+      "hideRail": "Hide where it came from",
+      "first": {
+        "title": "Your agents' artifacts will appear here",
+        "how": "Artifacts are not made here. In a session, ask your agent for a report, a dashboard or a diagram and to publish it; it shows up here, visible only to you until you share it.",
+        "step": "Step {n}",
+        "steps": {
+          "ask": "Ask in a session",
+          "publish": "The agent publishes it",
+          "share": "Open it here and share it"
+        },
+        "try": "Try one of these",
+        "copy": "Copy",
+        "copied": "Copied",
+        "prompts": {
+          "weekly": "Turn this week's git commits into a one-page report and publish it as an artifact",
+          "dashboard": "Draw data/orders.csv as a sales dashboard and publish it",
+          "diagram": "Explain how a request flows through our service in one diagram and publish it for the team"
+        },
+        "newSession": "New session",
+        "sampleTitle": "What one looks like",
+        "sampleBadge": "Sample",
+        "sampleNote": "A sample only, shown until you have an artifact of your own. It is not stored and no agent reads it.",
+        "sample": {
+          "title": "Weekly growth report",
+          "subtitle": "Week 47 · new teams by channel",
+          "newTeams": "New teams",
+          "retention": "7-day retention",
+          "conversion": "Paid conversion",
+          "search": "Search",
+          "referral": "Referral",
+          "community": "Community",
+          "ads": "Ads"
+        }
+      },
+      "layout": {
+        "label": "Show as",
+        "list": "List",
+        "grid": "Grid"
+      },
+      "rename": "Rename",
+      "renameTitle": "Rename {title}"
     },
     "knowledge": {
       "title": "Knowledge",
@@ -1705,7 +1760,7 @@
       "agentOn": "Agent on {computer}",
       "emptyTitle": "What your team knows, kept in one place",
       "emptyHow": "Knowledge holds documents in spaces and folders: a glossary, the product's rules, a runbook. Choose one on the left, or find it by title. Link one document to another by writing [[its title]].",
-      "emptyAgents": "Every member's agent reads a synced copy of the spaces that member may read, and cites the document it answers from. An agent never changes a document itself: it proposes, and an editor of the space accepts or declines.",
+      "emptyAgents": "Every member's agent reads a synced copy of the spaces that member may read, and cites the document it answers from. In a space that saves changes directly, an editor's agent saves its change at once and the space's owner is told; elsewhere an agent suggests a change for an editor to accept or decline.",
       "diff": {
         "between": "{before} → {after}",
         "stats": "{added, plural, one {# line added} other {# lines added}}, {removed, plural, one {# removed} other {# removed}}",
@@ -1767,7 +1822,18 @@
         "cancel": "Cancel",
         "templates": "Templates folder",
         "noTemplates": "No templates",
-        "templatesNote": "A new document in any space may start from a document in this folder."
+        "templatesNote": "A new document in any space may start from a document in this folder.",
+        "owner": "Owner",
+        "ownerHint": "Answers for the space and is told of each change an editor's agent saves directly. One who edits it.",
+        "edits": "Changes from agents",
+        "direct": {
+          "label": "Saved directly",
+          "note": "An editor's agent saves its change at once, and the owner is told and can undo it. A reader's agent still suggests."
+        },
+        "review": {
+          "label": "Reviewed first",
+          "note": "Every agent's change is a suggestion an editor accepts. For what is costly to get wrong: what customers are told, money, compliance."
+        }
       },
       "history": {
         "title": "History",
@@ -1835,12 +1901,16 @@
         "backToHistory": "Back to history",
         "backlinks": "Linked from {n, plural, one {# document} other {# documents}}",
         "comments": "Comments",
-        "commentsCount": "{n, plural, one {# comment} other {# comments}}"
+        "commentsCount": "{n, plural, one {# comment} other {# comments}}",
+        "outline": "On this page",
+        "pendingToDecide": "{n, plural, one {A suggested change to this document waits for you} other {# suggested changes to this document wait for you}}",
+        "pendingMine": "{n, plural, one {Your suggested change is waiting for an editor} other {Your # suggested changes are waiting for an editor}}",
+        "pendingOpen": "Review"
       },
       "proposals": {
         "title": "Proposals",
         "waiting": "{n, plural, one {# proposal waits} other {# proposals wait}} on you",
-        "note": "Changes to documents not yet in them: those to spaces you edit, and your own. An agent's change is always a proposal.",
+        "note": "Changes to documents not yet in them: those to spaces you edit, and your own. In a space under review every agent's change is a suggestion, as is a reader's anywhere.",
         "lists": {
           "pending": "Pending",
           "all": "All"
@@ -1859,7 +1929,6 @@
         "by": "by {name}",
         "byYou": "by you",
         "onVersion": "on version {n}",
-        "session": "Session {id}",
         "loading": "Loading…",
         "unavailable": "This proposal is not available to you.",
         "back": "All proposals",
@@ -1879,7 +1948,14 @@
         "staleMine": "The document changed after you proposed this, so it cannot be accepted. Withdraw it and propose again on the current version.",
         "baseLabel": "Version {n}",
         "proposedLabel": "Proposed",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "showAs": "Show the change",
+        "inText": "In the text",
+        "byLine": "Line by line",
+        "agentOf": "{name}'s agent",
+        "onComputer": "on {computer}",
+        "why": "Why",
+        "openSession": "Open the session that proposed it"
       },
       "editor": {
         "kinds": {
@@ -1995,6 +2071,70 @@
         "holds": "{documents, plural, one {# document} other {# documents}} · {folders, plural, =0 {no folders} one {# folder} other {# folders}}",
         "changed": "changed {when}",
         "recent": "Recently changed"
+      },
+      "home": {
+        "search": "Search every document you can read, by title or text",
+        "searching": "Searching…",
+        "searchFailed": "Could not search. Try again.",
+        "noResults": "No document you can read holds that.",
+        "changes": "What changed lately",
+        "noChanges": "Nothing has been saved yet.",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "created": "New document",
+        "noNote": "No note",
+        "byAgent": "{name}'s agent",
+        "version": "version {n}",
+        "waiting": "Waiting on you",
+        "nothingWaiting": "Nothing waits on you.",
+        "proposedBy": "{name} suggests a change to {title}",
+        "proposedByAgent": "{name}'s agent suggests a change to {title}",
+        "mentioned": "You are mentioned in {title}",
+        "allProposals": "All suggested changes",
+        "allMentions": "Everything mentioning you",
+        "spaces": "Spaces",
+        "savedByAgent": "{name}'s agent saved a change to {title}",
+        "seeChange": "See the change",
+        "undo": "Undo",
+        "undoConfirm": "Undo this change to {title}? Version {n} is restored as a new version; nothing is lost.",
+        "undone": "Undid the change to {title}"
+      },
+      "starter": {
+        "title": "Start this space",
+        "note": "Every document here is read by the agents of everyone who can read the space, and cited when they answer. Start with what people ask most. Pick a shape for the first document: it opens ready to write in, with a guide to the space beside it.",
+        "blank": "Blank document",
+        "blankTitle": "Untitled",
+        "guideNote": "Either way, a short guide to the space is added too; delete it whenever you like.",
+        "guide": {
+          "title": "How to use this space",
+          "body": "# How to use this space\n\n{space} keeps what the team knows on one subject. Everyone who can read it, and their agents, read the same documents.\n\n## Write\n\n- Press **Edit**, write in Markdown, then **Save** with a one-line note on what changed.\n- Type `/` for headings, lists, tables, callouts and diagrams.\n- Set an owner, a status and tags above the text, so everyone knows who keeps it true.\n\n## Link\n\n- Write `[[Another document]]` to link to it; that document then lists this one among those linking to it.\n- Write `[[Another document#A heading]]` to link to one of its sections.\n\n## Work together\n\n- Type `@` to mention a teammate; they find it under Mentions.\n- Select words to comment on them; the thread sits beside the text.\n- Someone who can read but not edit can still press **Edit**: their save becomes a suggested change for an editor to accept.\n\n## Agents\n\nYour agent reads a synced copy of every space you can read and cites the document and heading its answer comes from. When this space saves changes directly, an editor's agent saves its change at once and the space's owner is told and can undo it; otherwise it suggests a change for an editor to accept.\n"
+        },
+        "shapes": {
+          "faq": {
+            "name": "Common questions",
+            "about": "One question per document: the answer, the exceptions and who to ask.",
+            "title": "Common question",
+            "body": "---\nstatus: draft\ntags: [faq]\nsummary: \n---\n\n# Common question\n\n## Question\n\nThe question as people ask it.\n\n## Answer\n\nThe short answer first, then the detail.\n\n## Exceptions\n\n- When the answer differs, and why.\n\n## Who to ask\n\nMention the person who keeps this true with `@`.\n"
+          },
+          "handbook": {
+            "name": "Team handbook",
+            "about": "Who we are, how we work, our tools and the first week.",
+            "title": "Team handbook",
+            "body": "---\nstatus: draft\ntags: [handbook]\nsummary: \n---\n\n# Team handbook\n\n## Who we are\n\nWhat the team does and for whom.\n\n## How we work\n\n- Where decisions are made and written down.\n- How work is planned, reviewed and shipped.\n\n## Tools and accounts\n\n| Tool | What for | Who grants access |\n| --- | --- | --- |\n|  |  |  |\n\n## The first week\n\n- [ ] Day one: accounts and a first task.\n- [ ] By Friday: ship something small.\n"
+          },
+          "decision": {
+            "name": "Decision record",
+            "about": "One document per decision: the context, the choice and what was given up.",
+            "title": "Decision record",
+            "body": "---\nstatus: draft\ntags: [decision]\nsummary: \n---\n\n# Decision record\n\n## Context\n\nWhat forced a choice, and when.\n\n## Decision\n\nWhat we chose, in one sentence.\n\n## Options we gave up\n\n- An option, and why not.\n\n## Consequences\n\nWhat this costs, and what it rules out.\n"
+          },
+          "checklist": {
+            "name": "Process and checklist",
+            "about": "A release, a launch or an on-call shift, one step per line to tick off.",
+            "title": "Process checklist",
+            "body": "---\nstatus: draft\ntags: [process]\nsummary: \n---\n\n# Process checklist\n\n## When to use it\n\nThe moment this process starts.\n\n## Steps\n\n- [ ] The first step.\n- [ ] The next step.\n\n## If something goes wrong\n\n> [!warning]\n> How to stop safely, and who to call.\n"
+          }
+        }
       }
     }
   },
@@ -2219,6 +2359,7 @@
     "knowledge_folder_not_empty": "Only an empty folder can be deleted. Move or delete what is in it first.",
     "knowledge_proposal_decided": "This proposal was already decided.",
     "knowledge_member_not_in_team": "Someone you chose is no longer in the team.",
+    "knowledge_owner_not_editor": "The space's owner must be someone who can edit it.",
     "knowledge_too_large": "The document is too large: its text may be at most 1 MiB.",
     "knowledge_not_author": "Only its author can withdraw a proposal.",
     "knowledge_agent_proposes": "An agent can only propose changes.",

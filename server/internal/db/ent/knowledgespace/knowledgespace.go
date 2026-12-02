@@ -26,6 +26,10 @@ const (
 	FieldCreatedBy = "created_by"
 	// FieldTemplatesFolderID holds the string denoting the templates_folder_id field in the database.
 	FieldTemplatesFolderID = "templates_folder_id"
+	// FieldOwnerID holds the string denoting the owner_id field in the database.
+	FieldOwnerID = "owner_id"
+	// FieldEdits holds the string denoting the edits field in the database.
+	FieldEdits = "edits"
 	// Table holds the table name of the knowledgespace in the database.
 	Table = "knowledge_spaces"
 )
@@ -39,6 +43,8 @@ var Columns = []string{
 	FieldReading,
 	FieldCreatedBy,
 	FieldTemplatesFolderID,
+	FieldOwnerID,
+	FieldEdits,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -64,6 +70,10 @@ var (
 	DefaultTemplatesFolderID string
 	// TemplatesFolderIDValidator is a validator for the "templates_folder_id" field. It is called by the builders before save.
 	TemplatesFolderIDValidator func(string) error
+	// DefaultOwnerID holds the default value on creation for the "owner_id" field.
+	DefaultOwnerID string
+	// OwnerIDValidator is a validator for the "owner_id" field. It is called by the builders before save.
+	OwnerIDValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -93,6 +103,32 @@ func ReadingValidator(r Reading) error {
 		return nil
 	default:
 		return fmt.Errorf("knowledgespace: invalid enum value for reading field: %q", r)
+	}
+}
+
+// Edits defines the type for the "edits" enum field.
+type Edits string
+
+// EditsDirect is the default value of the Edits enum.
+const DefaultEdits = EditsDirect
+
+// Edits values.
+const (
+	EditsDirect Edits = "direct"
+	EditsReview Edits = "review"
+)
+
+func (e Edits) String() string {
+	return string(e)
+}
+
+// EditsValidator is a validator for the "edits" field enum values. It is called by the builders before save.
+func EditsValidator(e Edits) error {
+	switch e {
+	case EditsDirect, EditsReview:
+		return nil
+	default:
+		return fmt.Errorf("knowledgespace: invalid enum value for edits field: %q", e)
 	}
 }
 
@@ -132,4 +168,14 @@ func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
 // ByTemplatesFolderID orders the results by the templates_folder_id field.
 func ByTemplatesFolderID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTemplatesFolderID, opts...).ToFunc()
+}
+
+// ByOwnerID orders the results by the owner_id field.
+func ByOwnerID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOwnerID, opts...).ToFunc()
+}
+
+// ByEdits orders the results by the edits field.
+func ByEdits(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEdits, opts...).ToFunc()
 }

@@ -150,13 +150,15 @@ try {
 } finally {await rm(artifactSpace,{recursive:true,force:true});}
 
 // Knowledge (docs/tech/knowledge.md): the plugin's KnowledgeSync writes the read-only copy, attachments beside each
-// document, and its teamwork_knowledge tool proposes a change, with the files it names, that leaves the document as it
-// was until the admin accepts it.
+// document, and its teamwork_knowledge tool proposes a change, with the files it names, that leaves a space under review
+// as it was until the admin accepts it; set to save directly (ADR 0081), the space takes the admin's agent's change at once.
 const knowledgeSpace=mkdtempSync(join(tmpdir(),'teamwork-knowledge-e2e-'));
 try {
  const {KnowledgeSync}=await import(pathToFileURL(join(PLUGIN,'lib/knowledge-sync.js')).href);
  const {registerKnowledgeTool}=await import(pathToFileURL(join(PLUGIN,'lib/knowledge-tool.js')).href);
  const space=await browser(`teams/${team.id}/knowledge/spaces`,{name:'Handbook'});
+ assert.equal(space.edits,'direct');
+ await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'review'},'PATCH');
  const folder=await browser(`teams/${team.id}/knowledge/folders`,{spaceId:space.id,parentId:'',name:'Ops'});
  const created=await browser(`teams/${team.id}/knowledge/documents`,{spaceId:space.id,folderId:folder.id,title:'Runbook',text:'# Runbook\n\n## Restart\n\nRun the restart script.\n',note:'first'});
  // The admin attaches a diagram; the browser helper speaks JSON only, so the upload goes through the admin's plugin client.
@@ -220,7 +222,15 @@ try {
  assert.deepEqual(await readFile(join(files,'diagram.png')),diagram);
  assert.deepEqual(await readFile(join(files,'chart.png')),chart);
  assert.equal((await stat(join(files,'chart.png'))).mode&0o777,0o444);
- console.log('knowledge e2e ok: synced read-only with attachments, proposed through the tool with a new attachment, unchanged until accepted, stale answered, versions 2 and 3 synced');
+
+ // Saving directly, the admin's agent's change is version 4 at once, and the tool says so.
+ await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'direct'},'PATCH');
+ const saved=await tool.execute({action:'propose',documentId:created.id,baseVersion:3,note:'Direct',content:`${withChart}\nDone.\n`},exec);
+ assert.equal(saved.saved,true);
+ assert.equal(saved.version,4);
+ assert.match(tool.output.render({},saved)[0].text,/as version 4/);
+ assert.equal((await browser(`teams/${team.id}/knowledge/documents/${created.id}`)).currentVersion,4);
+ console.log('knowledge e2e ok: synced read-only with attachments, proposed through the tool with a new attachment, unchanged until accepted, stale answered, versions 2 and 3 synced, version 4 saved directly');
 } finally {await rm(knowledgeSpace,{recursive:true,force:true});}
 
 callback.close();

@@ -83,6 +83,34 @@ func (_c *KnowledgeSpaceCreate) SetNillableTemplatesFolderID(v *string) *Knowled
 	return _c
 }
 
+// SetOwnerID sets the "owner_id" field.
+func (_c *KnowledgeSpaceCreate) SetOwnerID(v string) *KnowledgeSpaceCreate {
+	_c.mutation.SetOwnerID(v)
+	return _c
+}
+
+// SetNillableOwnerID sets the "owner_id" field if the given value is not nil.
+func (_c *KnowledgeSpaceCreate) SetNillableOwnerID(v *string) *KnowledgeSpaceCreate {
+	if v != nil {
+		_c.SetOwnerID(*v)
+	}
+	return _c
+}
+
+// SetEdits sets the "edits" field.
+func (_c *KnowledgeSpaceCreate) SetEdits(v knowledgespace.Edits) *KnowledgeSpaceCreate {
+	_c.mutation.SetEdits(v)
+	return _c
+}
+
+// SetNillableEdits sets the "edits" field if the given value is not nil.
+func (_c *KnowledgeSpaceCreate) SetNillableEdits(v *knowledgespace.Edits) *KnowledgeSpaceCreate {
+	if v != nil {
+		_c.SetEdits(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *KnowledgeSpaceCreate) SetID(v string) *KnowledgeSpaceCreate {
 	_c.mutation.SetID(v)
@@ -144,6 +172,14 @@ func (_c *KnowledgeSpaceCreate) defaults() {
 		v := knowledgespace.DefaultTemplatesFolderID
 		_c.mutation.SetTemplatesFolderID(v)
 	}
+	if _, ok := _c.mutation.OwnerID(); !ok {
+		v := knowledgespace.DefaultOwnerID
+		_c.mutation.SetOwnerID(v)
+	}
+	if _, ok := _c.mutation.Edits(); !ok {
+		v := knowledgespace.DefaultEdits
+		_c.mutation.SetEdits(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := knowledgespace.DefaultID()
 		_c.mutation.SetID(v)
@@ -193,6 +229,22 @@ func (_c *KnowledgeSpaceCreate) check() error {
 	if v, ok := _c.mutation.TemplatesFolderID(); ok {
 		if err := knowledgespace.TemplatesFolderIDValidator(v); err != nil {
 			return &ValidationError{Name: "templates_folder_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.templates_folder_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.OwnerID(); !ok {
+		return &ValidationError{Name: "owner_id", err: errors.New(`ent: missing required field "KnowledgeSpace.owner_id"`)}
+	}
+	if v, ok := _c.mutation.OwnerID(); ok {
+		if err := knowledgespace.OwnerIDValidator(v); err != nil {
+			return &ValidationError{Name: "owner_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.owner_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Edits(); !ok {
+		return &ValidationError{Name: "edits", err: errors.New(`ent: missing required field "KnowledgeSpace.edits"`)}
+	}
+	if v, ok := _c.mutation.Edits(); ok {
+		if err := knowledgespace.EditsValidator(v); err != nil {
+			return &ValidationError{Name: "edits", err: fmt.Errorf(`ent: validator failed for field "KnowledgeSpace.edits": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
@@ -259,6 +311,14 @@ func (_c *KnowledgeSpaceCreate) createSpec() (*KnowledgeSpace, *sqlgraph.CreateS
 	if value, ok := _c.mutation.TemplatesFolderID(); ok {
 		_spec.SetField(knowledgespace.FieldTemplatesFolderID, field.TypeString, value)
 		_node.TemplatesFolderID = value
+	}
+	if value, ok := _c.mutation.OwnerID(); ok {
+		_spec.SetField(knowledgespace.FieldOwnerID, field.TypeString, value)
+		_node.OwnerID = value
+	}
+	if value, ok := _c.mutation.Edits(); ok {
+		_spec.SetField(knowledgespace.FieldEdits, field.TypeEnum, value)
+		_node.Edits = value
 	}
 	return _node, _spec
 }
@@ -345,6 +405,30 @@ func (u *KnowledgeSpaceUpsert) SetTemplatesFolderID(v string) *KnowledgeSpaceUps
 // UpdateTemplatesFolderID sets the "templates_folder_id" field to the value that was provided on create.
 func (u *KnowledgeSpaceUpsert) UpdateTemplatesFolderID() *KnowledgeSpaceUpsert {
 	u.SetExcluded(knowledgespace.FieldTemplatesFolderID)
+	return u
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (u *KnowledgeSpaceUpsert) SetOwnerID(v string) *KnowledgeSpaceUpsert {
+	u.Set(knowledgespace.FieldOwnerID, v)
+	return u
+}
+
+// UpdateOwnerID sets the "owner_id" field to the value that was provided on create.
+func (u *KnowledgeSpaceUpsert) UpdateOwnerID() *KnowledgeSpaceUpsert {
+	u.SetExcluded(knowledgespace.FieldOwnerID)
+	return u
+}
+
+// SetEdits sets the "edits" field.
+func (u *KnowledgeSpaceUpsert) SetEdits(v knowledgespace.Edits) *KnowledgeSpaceUpsert {
+	u.Set(knowledgespace.FieldEdits, v)
+	return u
+}
+
+// UpdateEdits sets the "edits" field to the value that was provided on create.
+func (u *KnowledgeSpaceUpsert) UpdateEdits() *KnowledgeSpaceUpsert {
+	u.SetExcluded(knowledgespace.FieldEdits)
 	return u
 }
 
@@ -444,6 +528,34 @@ func (u *KnowledgeSpaceUpsertOne) SetTemplatesFolderID(v string) *KnowledgeSpace
 func (u *KnowledgeSpaceUpsertOne) UpdateTemplatesFolderID() *KnowledgeSpaceUpsertOne {
 	return u.Update(func(s *KnowledgeSpaceUpsert) {
 		s.UpdateTemplatesFolderID()
+	})
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (u *KnowledgeSpaceUpsertOne) SetOwnerID(v string) *KnowledgeSpaceUpsertOne {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.SetOwnerID(v)
+	})
+}
+
+// UpdateOwnerID sets the "owner_id" field to the value that was provided on create.
+func (u *KnowledgeSpaceUpsertOne) UpdateOwnerID() *KnowledgeSpaceUpsertOne {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.UpdateOwnerID()
+	})
+}
+
+// SetEdits sets the "edits" field.
+func (u *KnowledgeSpaceUpsertOne) SetEdits(v knowledgespace.Edits) *KnowledgeSpaceUpsertOne {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.SetEdits(v)
+	})
+}
+
+// UpdateEdits sets the "edits" field to the value that was provided on create.
+func (u *KnowledgeSpaceUpsertOne) UpdateEdits() *KnowledgeSpaceUpsertOne {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.UpdateEdits()
 	})
 }
 
@@ -710,6 +822,34 @@ func (u *KnowledgeSpaceUpsertBulk) SetTemplatesFolderID(v string) *KnowledgeSpac
 func (u *KnowledgeSpaceUpsertBulk) UpdateTemplatesFolderID() *KnowledgeSpaceUpsertBulk {
 	return u.Update(func(s *KnowledgeSpaceUpsert) {
 		s.UpdateTemplatesFolderID()
+	})
+}
+
+// SetOwnerID sets the "owner_id" field.
+func (u *KnowledgeSpaceUpsertBulk) SetOwnerID(v string) *KnowledgeSpaceUpsertBulk {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.SetOwnerID(v)
+	})
+}
+
+// UpdateOwnerID sets the "owner_id" field to the value that was provided on create.
+func (u *KnowledgeSpaceUpsertBulk) UpdateOwnerID() *KnowledgeSpaceUpsertBulk {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.UpdateOwnerID()
+	})
+}
+
+// SetEdits sets the "edits" field.
+func (u *KnowledgeSpaceUpsertBulk) SetEdits(v knowledgespace.Edits) *KnowledgeSpaceUpsertBulk {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.SetEdits(v)
+	})
+}
+
+// UpdateEdits sets the "edits" field to the value that was provided on create.
+func (u *KnowledgeSpaceUpsertBulk) UpdateEdits() *KnowledgeSpaceUpsertBulk {
+	return u.Update(func(s *KnowledgeSpaceUpsert) {
+		s.UpdateEdits()
 	})
 }
 

@@ -4,19 +4,21 @@
  * The list holds those to the spaces the reader edits and the reader's own,
  * pending first; an agent's carries its computer, and one on a version that
  * is no longer current is marked stale. Opening one shows its difference
- * from the version it started from, a text difference, and the files its
- * text names, resolved against the document's attachments, those it names
- * newly marked; an editor accepts it as the next version or declines it
- * with a reason, and its author may withdraw it.
+ * from the version it started from in the text itself, words struck and
+ * underlined where they changed, or line by line; beside it, why it was
+ * proposed, who proposed it, for the reader's own a way to the session that
+ * made it, and the files its text names, resolved against the document's
+ * attachments, those it names newly marked. An editor accepts it as the next
+ * version or declines it with a reason, and its author may withdraw it.
  */
 
-import { ArrowLeft, Check, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Bot, Check, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { KnowledgeDiff } from '@/components/knowledge-diff';
+import { KnowledgeDiff, KnowledgeInlineDiff } from '@/components/knowledge-diff';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from '@/components/ui/textarea';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
 import { attachmentNamesIn } from '@dsh-teamwork/shared/knowledge-format';
+import { useSessionLink } from '@/lib/session-link';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
@@ -124,6 +127,8 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
   const [busy, setBusy] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [staleRefused, setStaleRefused] = useState(false);
+  const [byLine, setByLine] = useState(false);
+  const session = useSessionLink(team.id, me, p);
 
   async function decide(action: 'accept' | 'decline' | 'withdraw', reason?: string) {
     setBusy(true);
@@ -202,8 +207,6 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
           </div>
         )}
       </header>
-      {p.note && <p className="text-sm [overflow-wrap:anywhere]">{note(p.note)}</p>}
-      {p.source === 'agent' && p.sessionId && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{t('session', { id: p.sessionId })}</p>}
       {(p.stale || staleRefused) && pending && (
         <p role="alert" className="rounded-lg border border-l-[3px] border-l-signal px-4 py-3 text-sm">{t(mine ? 'staleMine' : 'staleNote')}</p>
       )}
@@ -213,8 +216,45 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
           {t.rich('acceptedAs', { n: p.version, link: (chunks) => <Link to={`${page}/${p.documentId}?version=${p.version}`} className="underline underline-offset-4">{chunks}</Link> })}
         </p>
       )}
-      <KnowledgeDiff before={p.baseText} after={p.text} beforeLabel={t('baseLabel', { n: p.baseVersion })} afterLabel={t('proposedLabel')} />
-      <ProposalAttachments teamId={team.id} proposal={p} />
+      <div className="flex flex-wrap items-start gap-8">
+        <div className="flex min-w-0 flex-[999_1_28rem] flex-col gap-3">
+          <div role="group" aria-label={t('showAs')} className="grid grid-cols-2 gap-1 self-start rounded-lg bg-muted p-1 text-sm">
+            {[false, true].map((lines) => (
+              <button key={String(lines)} type="button" aria-pressed={byLine === lines} onClick={() => setByLine(lines)} className={cn('rounded-md px-3 py-1', byLine === lines ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground')}>
+                {lines ? t('byLine') : t('inText')}
+              </button>
+            ))}
+          </div>
+          {byLine ? (
+            <KnowledgeDiff before={p.baseText} after={p.text} beforeLabel={t('baseLabel', { n: p.baseVersion })} afterLabel={t('proposedLabel')} />
+          ) : (
+            <KnowledgeInlineDiff before={p.baseText} after={p.text} />
+          )}
+        </div>
+        <aside className="flex min-w-0 flex-[1_1_16rem] flex-col gap-5 text-sm">
+          <div className="flex items-start gap-3">
+            {p.source === 'agent' && (
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand" aria-hidden>
+                <Bot className="size-5" />
+              </span>
+            )}
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-medium [overflow-wrap:anywhere]">{p.source === 'agent' ? t('agentOf', { name: personName(p.author) }) : personName(p.author)}</span>
+              <span className="text-xs text-muted-foreground">
+                {[p.computer && p.source === 'agent' && t('onComputer', { computer: p.computer }), format.relativeTime(new Date(p.createdAt), new Date())].filter(Boolean).join(' · ')}
+              </span>
+            </div>
+          </div>
+          {p.note && (
+            <section className="flex flex-col gap-1.5">
+              <h2 className="text-xs font-medium text-muted-foreground">{t('why')}</h2>
+              <p className="leading-relaxed [overflow-wrap:anywhere]">{note(p.note)}</p>
+            </section>
+          )}
+          {session && <Link to={session} className="text-brand hover:underline">{t('openSession')}</Link>}
+          <ProposalAttachments teamId={team.id} proposal={p} />
+        </aside>
+      </div>
       {declining && <DeclineDialog busy={busy} onClose={() => setDeclining(false)} onDecline={(reason) => void decide('decline', reason)} />}
     </section>
   );

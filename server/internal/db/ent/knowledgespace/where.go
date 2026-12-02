@@ -89,6 +89,11 @@ func TemplatesFolderID(v string) predicate.KnowledgeSpace {
 	return predicate.KnowledgeSpace(sql.FieldEQ(FieldTemplatesFolderID, v))
 }
 
+// OwnerID applies equality check predicate on the "owner_id" field. It's identical to OwnerIDEQ.
+func OwnerID(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldEQ(FieldOwnerID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.KnowledgeSpace {
 	return predicate.KnowledgeSpace(sql.FieldEQ(FieldCreatedAt, v))
@@ -407,6 +412,91 @@ func TemplatesFolderIDEqualFold(v string) predicate.KnowledgeSpace {
 // TemplatesFolderIDContainsFold applies the ContainsFold predicate on the "templates_folder_id" field.
 func TemplatesFolderIDContainsFold(v string) predicate.KnowledgeSpace {
 	return predicate.KnowledgeSpace(sql.FieldContainsFold(FieldTemplatesFolderID, v))
+}
+
+// OwnerIDEQ applies the EQ predicate on the "owner_id" field.
+func OwnerIDEQ(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldEQ(FieldOwnerID, v))
+}
+
+// OwnerIDNEQ applies the NEQ predicate on the "owner_id" field.
+func OwnerIDNEQ(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldNEQ(FieldOwnerID, v))
+}
+
+// OwnerIDIn applies the In predicate on the "owner_id" field.
+func OwnerIDIn(vs ...string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldIn(FieldOwnerID, vs...))
+}
+
+// OwnerIDNotIn applies the NotIn predicate on the "owner_id" field.
+func OwnerIDNotIn(vs ...string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldNotIn(FieldOwnerID, vs...))
+}
+
+// OwnerIDGT applies the GT predicate on the "owner_id" field.
+func OwnerIDGT(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldGT(FieldOwnerID, v))
+}
+
+// OwnerIDGTE applies the GTE predicate on the "owner_id" field.
+func OwnerIDGTE(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldGTE(FieldOwnerID, v))
+}
+
+// OwnerIDLT applies the LT predicate on the "owner_id" field.
+func OwnerIDLT(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldLT(FieldOwnerID, v))
+}
+
+// OwnerIDLTE applies the LTE predicate on the "owner_id" field.
+func OwnerIDLTE(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldLTE(FieldOwnerID, v))
+}
+
+// OwnerIDContains applies the Contains predicate on the "owner_id" field.
+func OwnerIDContains(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldContains(FieldOwnerID, v))
+}
+
+// OwnerIDHasPrefix applies the HasPrefix predicate on the "owner_id" field.
+func OwnerIDHasPrefix(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldHasPrefix(FieldOwnerID, v))
+}
+
+// OwnerIDHasSuffix applies the HasSuffix predicate on the "owner_id" field.
+func OwnerIDHasSuffix(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldHasSuffix(FieldOwnerID, v))
+}
+
+// OwnerIDEqualFold applies the EqualFold predicate on the "owner_id" field.
+func OwnerIDEqualFold(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldEqualFold(FieldOwnerID, v))
+}
+
+// OwnerIDContainsFold applies the ContainsFold predicate on the "owner_id" field.
+func OwnerIDContainsFold(v string) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldContainsFold(FieldOwnerID, v))
+}
+
+// EditsEQ applies the EQ predicate on the "edits" field.
+func EditsEQ(v Edits) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldEQ(FieldEdits, v))
+}
+
+// EditsNEQ applies the NEQ predicate on the "edits" field.
+func EditsNEQ(v Edits) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldNEQ(FieldEdits, v))
+}
+
+// EditsIn applies the In predicate on the "edits" field.
+func EditsIn(vs ...Edits) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldIn(FieldEdits, vs...))
+}
+
+// EditsNotIn applies the NotIn predicate on the "edits" field.
+func EditsNotIn(vs ...Edits) predicate.KnowledgeSpace {
+	return predicate.KnowledgeSpace(sql.FieldNotIn(FieldEdits, vs...))
 }
 
 // And groups predicates with the AND operator between them.
