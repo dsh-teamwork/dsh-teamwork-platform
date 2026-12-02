@@ -2762,7 +2762,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** An artifact the caller may read, with its versions; or, for the team's admin, the artifact without its content */
+        /** An artifact the caller may read, with its versions; the team's admin reads every one */
         get: {
             parameters: {
                 query?: never;

@@ -83,18 +83,19 @@ the hosted one:
   the session it came from and a one-line note.
 - **Sharing**: one of three, set on the artifact by a person:
   - `private`, **the default** for every artifact however it is made: its owner
-    alone;
+    alone among the members (the team's admins read every artifact, below);
   - `members`: its owner and the members of its team the owner chose;
   - `team`: every member of its team.
 - **Reader**: anyone the sharing admits who is a member of the team now. An
-  admin is a reader only where the sharing admits them like anyone else.
+  admin reads every artifact, but adds a version only where the sharing admits
+  them like anyone else.
 - **Owner**: renames, shares, restores and deletes their artifact.
-- **Admin of the team**: governs every artifact of the team without reading it:
-  lists them all (title, owner, sharing, size, newest version's time),
-  **narrows** an artifact's sharing (to `private`, or removes members), and
-  deletes it. An admin never widens an artifact's sharing, so they cannot share a
-  artifact with themselves or the team to read it; widening is the owner's
-  alone.
+- **Admin of the team**: reads and governs every artifact of the team, since
+  an admin is a member of it and what its members make is the team's
+  (ADR 0082): lists them all, opens any version, **narrows** an artifact's
+  sharing (to `private`, or removes members), and deletes it. An admin never
+  widens an artifact's sharing, so an owner's page reaches other members only
+  when its owner shares it; widening is the owner's alone.
 - **View address**: an absolute URL on `CONTENT_URL` that serves one
   version's files to one reader for an hour.
 
@@ -153,12 +154,12 @@ bytes per character the API allows.
 - **A member who leaves the team** keeps their `artifact_members` rows until the
   list next changes, and reads nothing meanwhile, because every read checks
   membership. Their own artifacts stay the team's, owned by an id that is no
-  longer a member; nobody reads a private one again, and the team's admins
-  can narrow or delete them.
+  longer a member; only the team's admins read a private one again, and can
+  narrow or delete them.
 - **A deleted team** takes its artifacts, their versions, files, members and
   objects with it (`deleteTeam` in `internal/team/account.go`).
-- **A deleted account** takes its private artifacts with it, since nobody else can
-  read them, and the lists that named it forget it; the artifacts it shared stay
+- **A deleted account** takes its private artifacts with it, since nobody else
+  shared in them, and the lists that named it forget it; the artifacts it shared stay
   with their team, as its published versions do.
 
 ## Object storage
@@ -199,8 +200,8 @@ a 403, so its existence is not told.
 | --- | --- | --- |
 | `POST /api/teams/{teamId}/artifacts` | plugin or computer token | Creates an artifact at version 1, `private` |
 | `POST /api/teams/{teamId}/artifacts/{id}/versions` | the same | Adds a version on top of `baseVersion`, if the author may read the artifact |
-| `GET /api/teams/{teamId}/artifacts?list=mine\|shared\|all&before=` | session or Bearer | The reader's own, those shared with them, or (admins) every artifact of the team without its content; 50 at a time, newest version first |
-| `GET /api/teams/{teamId}/artifacts/{id}` | session or Bearer | For a reader: the artifact, its versions (author, time, note, where made), and for its owner its members. For an admin who is not a reader: the same fields as the list, and its members |
+| `GET /api/teams/{teamId}/artifacts?list=mine\|shared\|all&before=` | session or Bearer | The reader's own, those shared with them, or (admins) every artifact of the team; 50 at a time, newest version first |
+| `GET /api/teams/{teamId}/artifacts/{id}` | session or Bearer | For a reader or the team's admin: the artifact, its versions (author, time, note, where made), and its members |
 | `PATCH /api/teams/{teamId}/artifacts/{id}` | owner | `{ title }` |
 | `PUT /api/teams/{teamId}/artifacts/{id}/sharing` | owner, or an admin narrowing | `{ mode, members? }`, the whole list at once |
 | `POST /api/teams/{teamId}/artifacts/{id}/versions/{n}/restore` | owner | A new version copying version `n`'s files |
@@ -223,12 +224,11 @@ a 403, so its existence is not told.
   `artifact_too_large` 413, `artifact_team_full` 413, `artifact_invalid` 400, `artifact_member_not_in_team` 400,
   `artifact_not_owner` 403 (a reader or admin asking for the owner's change),
   `artifact_sharing_widened` 403 (an admin's change that would admit anyone not
-  already admitted). An artifact an admin cannot read still answers its view
-  address with 404.
+  already admitted).
 - **The lists**: **Mine** is `owner_id = caller`; **Shared with me** is
   `owner_id ≠ caller AND (sharing = team OR (sharing = members AND a
   artifact_members row names the caller))`; **Whole team**, for an admin alone, is every
-  artifact of the team, so one can be narrowed or deleted without being read. Each is
+  artifact of the team. Each is
   within the team and paged by `(updated_at, id)`. Each row: id, title, kind, sharing, member count (for
   the owner), owner, current version, its author and time, and how the reader
   got it (`you` or `team`). Every page also counts each list the caller may
@@ -344,12 +344,12 @@ In the plugin repository, beside the other `teamwork_*` tools
   `apps/web/src/components/team/console-shell.tsx`, after Team resources, for
   everyone in every team, always listed; `/teams/{teamId}/artifacts` (**Mine**),
   `?list=shared` (**Shared with me**), `?list=all` (**Whole team**, a third tab an
-  admin alone sees, which says so under the tabs: rows they cannot read show no viewer, only **Restrict**
-  and **Delete**), in `apps/web/src/pages/team/artifacts.tsx`: rows divided by
+  admin alone sees; on an artifact they do not own they find **Restrict**
+  instead of **Share**), in `apps/web/src/pages/team/artifacts.tsx`: rows divided by
   hairlines or, by a switch at the tabs' right kept in the browser, a grid of
   cards whose preview is the current version drawn at 1280 pixels and scaled
-  down (its view address minted only as the card nears the screen; a row the
-  reader may not open shows its kind's icon), 50 at a time with **Show more**,
+  down (its view address minted only as the card nears the screen; one that
+  cannot be minted shows its kind's icon), 50 at a time with **Show more**,
   filtered by title, each tab with its count. Empty, **Mine**
   says how to have an agent make one, offers three requests to copy and a
   **New session** link, and shows a sample drawn from the console's own words, laid out at a window's width
@@ -523,9 +523,9 @@ step 0 ─┬─▶ step 1 ─▶ step 2 ─▶ step 3 ─▶ step 4 ─▶ step
 ## How done is verified
 
 - **Go tests on every dialect** (`internal/artifacts`, `internal/httpapi`):
-  - neither a teammate nor an admin can read a private artifact (view address
-    and content 404); an admin lists it under **Whole team**, which a member cannot
-    list, and can make it narrower or delete it;
+  - a teammate cannot read a private artifact (view address and content 404);
+    the team's admin reads it under **Whole team**, which a member cannot
+    list, can make it narrower or delete it, and their agent adds no version to it;
   - an admin's change that would admit anyone new (to `team`, to `members`
     from `private`, or adding a member) is `artifact_sharing_widened`, and leaves
     the artifact as it was; under `members` a

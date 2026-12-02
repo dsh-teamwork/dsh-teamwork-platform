@@ -54,8 +54,8 @@ type VersionView struct {
 // its owner, its readers and the team's admins.
 type Detail struct {
 	Summary
-	// Access is "owner", "reader" or "admin" (an admin who may not read it,
-	// who sees no version and no content).
+	// Access is "owner", "reader" or "admin" (the team's admin, who reads it
+	// and governs it, but is not its owner).
 	Access   string        `json:"access"`
 	Members  []Person      `json:"members"`
 	Versions []VersionView `json:"versions"`
@@ -82,7 +82,7 @@ const listSize = 50
 // List is a list of the team's artifacts, newest version first, 50 at a time from
 // before (a previous answer's next): the member's own ("mine"), those shared
 // with them by name or with the team ("shared"), or, for an admin, every artifact
-// of the team ("all"), which lists an artifact without opening it.
+// of the team ("all").
 func (s *Service) List(ctx context.Context, c Caller, teamID, which, before string) (List, error) {
 	m, err := s.member(ctx, c, teamID)
 	if err != nil {
@@ -170,7 +170,8 @@ func cursor(before string) (time.Time, string, error) {
 	return time.UnixMicro(us).UTC(), id, nil
 }
 
-// Get is one artifact the member may read or, as the team's admin, govern.
+// Get is one artifact the member may read; the team's admin reads and governs
+// every one.
 func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) (Detail, error) {
 	p, r, err := s.governed(ctx, c, teamID, artifactID)
 	if err != nil {
@@ -179,12 +180,6 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) 
 	sums, err := s.summaries(ctx, []*ent.Artifact{p})
 	if err != nil {
 		return Detail{}, err
-	}
-	reads := r != admin
-	if r == admin {
-		if reads, err = s.reads(ctx, c.UserID, p); err != nil {
-			return Detail{}, err
-		}
 	}
 	d := Detail{Summary: sums[0], Access: map[role]string{owner: "owner", admin: "admin", other: "reader"}[r], Members: []Person{}, Versions: []VersionView{}}
 	named, err := s.DB.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).Select(artifactmember.FieldUserID).Strings(ctx)
@@ -201,9 +196,6 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) 
 	}
 	for _, id := range named {
 		d.Members = append(d.Members, members(id))
-	}
-	if !reads {
-		return d, nil
 	}
 	versions, err := s.DB.ArtifactVersion.Query().Where(artifactversion.ArtifactID(p.ID)).Order(ent.Desc(artifactversion.FieldNumber)).All(ctx)
 	if err != nil {

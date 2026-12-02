@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { ShareDialog } from '@/components/artifact-share';
-import { ArtifactFrame, artifactPath, personName, readsContent, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
+import { ArtifactFrame, artifactPath, personName, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
 import { Button } from '@/components/ui/button';
 import { api, ApiError, type Schemas } from '@/lib/api';
 import { useSessionLink } from '@/lib/session-link';
@@ -41,9 +41,8 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const [rail, setRail] = useState(true);
   const [sharing, setSharing] = useState(false);
   const [acting, setActing] = useState(false);
-  const reads = artifact ? readsContent(artifact) : false;
   const shown = chosen ?? artifact?.currentVersion;
-  const view = useArtifactView(base, reads ? shown : undefined);
+  const view = useArtifactView(base, shown);
   const version = artifact?.versions.find((v) => v.number === shown);
   const session = useSessionLink(team.id, me, version);
 
@@ -91,11 +90,9 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
         ) : (
           <h1 className="min-w-0 truncate px-1 text-base font-semibold">{artifact.title}</h1>
         )}
-        {reads && (
-          <span className="text-sm text-muted-foreground">
-            {shown === artifact.currentVersion ? t('latest', { n: shown }) : t('versionN', { n: shown })}
-          </span>
-        )}
+        <span className="text-sm text-muted-foreground">
+          {shown === artifact.currentVersion ? t('latest', { n: shown }) : t('versionN', { n: shown })}
+        </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {session && (
             <Button asChild size="sm">
@@ -111,11 +108,9 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
           <Button variant="outline" size="sm" aria-label={t('copyLink')} title={t('copyLink')} onClick={() => void navigator.clipboard.writeText(page).then(() => toast.success(t('copied')))}>
             <Copy className="size-4" aria-hidden />
           </Button>
-          {reads && (
-            <Button variant="outline" size="sm" aria-label={t('openTab')} title={t('openTab')} disabled={!view.url} onClick={() => view.url && window.open(view.url, '_blank', 'noopener,noreferrer')}>
-              <ExternalLink className="size-4" aria-hidden />
-            </Button>
-          )}
+          <Button variant="outline" size="sm" aria-label={t('openTab')} title={t('openTab')} disabled={!view.url} onClick={() => view.url && window.open(view.url, '_blank', 'noopener,noreferrer')}>
+            <ExternalLink className="size-4" aria-hidden />
+          </Button>
           <Button variant="ghost" size="sm" aria-pressed={rail} aria-label={rail ? t('hideRail') : t('showRail')} title={rail ? t('hideRail') : t('showRail')} onClick={() => setRail(!rail)}>
             {rail ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRightOpen className="size-4" aria-hidden />}
           </Button>
@@ -124,10 +119,8 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
       <div className="flex min-h-0 flex-1 flex-wrap">
         {/* One version sits edge to edge, as the page it is: it brings its own background and margins. Set side by side,
             two versions are framed on a muted ground so the line between them is clear. */}
-        <div className={cn('flex min-w-0 flex-[999_1_560px] flex-col gap-3', (!reads || against !== null) && 'bg-muted p-3 md:p-6')}>
-          {!reads ? (
-            <p className="max-w-prose rounded-lg border bg-background p-4 text-sm text-muted-foreground">{t('governOnly')}</p>
-          ) : against === null ? (
+        <div className={cn('flex min-w-0 flex-[999_1_560px] flex-col gap-3', against !== null && 'bg-muted p-3 md:p-6')}>
+          {against === null ? (
             <Stage title={artifact.title} view={view} bare />
           ) : (
             <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
@@ -151,45 +144,43 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
         </div>
         {rail && (
           <aside aria-label={t('provenance')} className="flex w-full flex-col gap-7 border-l bg-background p-5 text-sm md:w-80 md:shrink-0 lg:w-96">
-            {reads && version && (
+            {version && (
               <section className="flex flex-col gap-3">
                 <h2 className="text-xs font-medium text-muted-foreground">{t('provenance')}</h2>
                 <Provenance version={version} session={session} />
               </section>
             )}
-            {reads && (
-              <section className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-medium text-muted-foreground">{t('versions')}</h2>
-                  {artifact.versions.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-pressed={against !== null}
-                      onClick={() => setAgainst(against === null ? (artifact.versions.find((v) => v.number < shown)?.number ?? artifact.versions.find((v) => v.number !== shown)!.number) : null)}
-                    >
-                      <Columns2 className="size-4" aria-hidden />
-                      {against === null ? t('compare') : t('stopCompare')}
-                    </Button>
-                  )}
-                </div>
-                <ol className="flex flex-col">
-                  {artifact.versions.map((v) => (
-                    <VersionRow
-                      key={v.number}
-                      version={v}
-                      current={v.number === artifact.currentVersion}
-                      shown={v.number === shown}
-                      onShow={() => setChosen(v.number)}
-                      onRestore={artifact.access === 'owner' && v.number !== artifact.currentVersion
-                        ? () => void act(() => api(`${base}/versions/${v.number}/restore`, { method: 'POST' }).then(() => setChosen(undefined)))
-                        : undefined}
-                      acting={acting}
-                    />
-                  ))}
-                </ol>
-              </section>
-            )}
+            <section className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-medium text-muted-foreground">{t('versions')}</h2>
+                {artifact.versions.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={against !== null}
+                    onClick={() => setAgainst(against === null ? (artifact.versions.find((v) => v.number < shown)?.number ?? artifact.versions.find((v) => v.number !== shown)!.number) : null)}
+                  >
+                    <Columns2 className="size-4" aria-hidden />
+                    {against === null ? t('compare') : t('stopCompare')}
+                  </Button>
+                )}
+              </div>
+              <ol className="flex flex-col">
+                {artifact.versions.map((v) => (
+                  <VersionRow
+                    key={v.number}
+                    version={v}
+                    current={v.number === artifact.currentVersion}
+                    shown={v.number === shown}
+                    onShow={() => setChosen(v.number)}
+                    onRestore={artifact.access === 'owner' && v.number !== artifact.currentVersion
+                      ? () => void act(() => api(`${base}/versions/${v.number}/restore`, { method: 'POST' }).then(() => setChosen(undefined)))
+                      : undefined}
+                    acting={acting}
+                  />
+                ))}
+              </ol>
+            </section>
             <section className="flex flex-col gap-2">
               <h2 className="text-xs font-medium text-muted-foreground">{t('readersTitle')}</h2>
               <div className="flex flex-wrap items-center gap-2">

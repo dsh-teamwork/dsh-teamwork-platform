@@ -13,6 +13,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
@@ -74,8 +75,10 @@ func (s *Service) member(ctx context.Context, c Caller, teamID string) (*ent.Mem
 
 // readable is the artifact of teamID the member may read, or artifact_not_found:
 // its owner, everyone in the team when shared with it, or a member it names.
-// An admin is a reader only where the sharing admits them like anyone else.
-func (s *Service) readable(ctx context.Context, userID, teamID, artifactID string) (*ent.Artifact, error) {
+// With admins, the team's admins read every artifact of the team too (ADR
+// 0082); adding a version asks without it, so that stays with whom the sharing
+// admits.
+func (s *Service) readable(ctx context.Context, userID, teamID, artifactID string, admins bool) (*ent.Artifact, error) {
 	p, err := s.DB.Artifact.Query().Where(artifact.ID(artifactID), artifact.TeamID(teamID)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, notFound()
@@ -86,6 +89,12 @@ func (s *Service) readable(ctx context.Context, userID, teamID, artifactID strin
 	ok, err := s.reads(ctx, userID, p)
 	if err != nil {
 		return nil, err
+	}
+	if !ok && admins {
+		ok, err = s.DB.Membership.Query().Where(membership.TeamID(teamID), membership.UserID(userID), membership.RoleEQ(membership.RoleAdmin)).Exist(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if !ok {
 		return nil, notFound()

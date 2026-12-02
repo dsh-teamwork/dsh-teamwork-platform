@@ -1633,7 +1633,6 @@
       "readers": "Readable by {names}",
       "share": "Share",
       "restrict": "Restrict",
-      "governOnly": "You manage this artifact as the team's admin, but it is not shared with you, so its content stays hidden. You can restrict who reads it or delete it.",
       "restore": "Restore version {n}",
       "delete": "Delete artifact",
       "deleteConfirm": "Delete \"{title}\" and every version of it? This cannot be undone.",
@@ -1645,7 +1644,7 @@
         "restrictNote": "As the team's admin you can narrow who reads this artifact, never widen it.",
         "private": {
           "label": "Only me",
-          "note": "Only the owner can open it."
+          "note": "Only the owner and the team's admins can open it."
         },
         "members": {
           "label": "Specific members",
@@ -1715,7 +1714,6 @@
           "ads": "Ads"
         }
       },
-      "allHint": "As the team's admin you see every artifact here. One not shared with you can be governed, not opened.",
       "layout": {
         "label": "Show as",
         "list": "List",

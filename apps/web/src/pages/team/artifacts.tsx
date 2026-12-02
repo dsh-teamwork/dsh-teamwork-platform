@@ -1,7 +1,7 @@
 /**
  * Artifacts (`/teams/{teamId}/artifacts[/{artifactId}][?list=shared|all]`, docs/tech/artifacts.md, "The clients"): what agents
  * published, in Workspace for everyone. The list is the reader's own, those shared with them by name or with the team,
- * or, for the team's admin, every artifact of the team (without its content unless they may read it), 50 at a time
+ * or, for the team's admin, every artifact of the team, 50 at a time
  * with more on request, filtered by title, as rows or as a grid of previews; each list's tab carries how many it holds. One artifact opens on a stage of its own (./artifact-stage.tsx). A reader with
  * no artifact of their own is shown how to have an agent make one, with a sample to open.
  */
@@ -160,7 +160,6 @@ function ArtifactList({ lists, list, base, listed }: {
             })}
           </div>
         </div>
-        {list === 'all' && <p className="-mt-2 text-sm text-muted-foreground">{t('allHint')}</p>}
         {listed.error ? <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p> : null}
         {listed.items?.length === 0 && !listed.error && (list === 'mine' ? <FirstArtifact /> : <p className="text-sm text-muted-foreground">{t(`empty.${list}`)}</p>)}
         {shown && shown.length === 0 && listed.items && listed.items.length > 0 && <p className="text-sm text-muted-foreground">{t('noMatch')}</p>}
@@ -239,7 +238,7 @@ function useFitScale(width: number) {
 /**
  * A card's preview: the current version itself, drawn at a window's width and scaled down, inert to the pointer and the
  * keyboard. Its view address is minted only once the card scrolls near, so a long grid does not mint fifty at once; one
- * the reader may not open (an admin's row not shared with them) shows its kind's icon instead.
+ * that cannot be minted shows its kind's icon instead.
  */
 function Preview({ artifact }: { artifact: Summary }) {
   const { team } = useTeam();

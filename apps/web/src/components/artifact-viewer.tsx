@@ -43,11 +43,6 @@ export function artifactPath(teamId: string, artifactId: string) {
   return `teams/${encodeURIComponent(teamId)}/artifacts/${encodeURIComponent(artifactId)}`;
 }
 
-/** Whether the caller may see the content: an admin governing an artifact not shared with them sees no versions. */
-export function readsContent(artifact: Detail) {
-  return artifact.access !== 'admin' || artifact.versions.length > 0;
-}
-
 /** Renews a view address this long before it expires. */
 const RENEW_BEFORE = 5 * 60_000;
 
@@ -108,9 +103,8 @@ export function ArtifactViewer({ teamId, artifactId, version, onClose }: {
   const base = artifactPath(teamId, artifactId);
   const { data: artifact, error } = useApi<Detail>(base);
   const [chosen, setChosen] = useState<number | undefined>(version);
-  const reads = artifact ? readsContent(artifact) : false;
   const shown = chosen ?? artifact?.currentVersion;
-  const view = useArtifactView(base, reads ? shown : undefined);
+  const view = useArtifactView(base, shown);
 
   if (error) {
     const gone = error instanceof ApiError && error.status === 404;
@@ -135,7 +129,7 @@ export function ArtifactViewer({ teamId, artifactId, version, onClose }: {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {reads && <select
+          <select
             aria-label={t('version')}
             className="h-8 rounded-md border bg-background px-2 text-sm"
             value={shown}
@@ -146,15 +140,13 @@ export function ArtifactViewer({ teamId, artifactId, version, onClose }: {
                 {v.number === artifact.currentVersion ? t('latest', { n: v.number }) : t('versionN', { n: v.number })}
               </option>
             ))}
-          </select>}
+          </select>
           <Button asChild variant="outline" size="sm" aria-label={t('openPage')} title={t('openPage')}>
             <Link to={page}><Maximize2 className="size-4" aria-hidden /></Link>
           </Button>
-          {reads && (
-            <Button variant="outline" size="sm" aria-label={t('openTab')} title={t('openTab')} disabled={!view.url} onClick={() => view.url && window.open(view.url, '_blank', 'noopener,noreferrer')}>
-              <ExternalLink className="size-4" aria-hidden />
-            </Button>
-          )}
+          <Button variant="outline" size="sm" aria-label={t('openTab')} title={t('openTab')} disabled={!view.url} onClick={() => view.url && window.open(view.url, '_blank', 'noopener,noreferrer')}>
+            <ExternalLink className="size-4" aria-hidden />
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -167,9 +159,7 @@ export function ArtifactViewer({ teamId, artifactId, version, onClose }: {
           {onClose && <CloseButton onClose={onClose} />}
         </div>
       </header>
-      {!reads ? (
-        <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t('governOnly')}</p>
-      ) : view.failed ? (
+      {view.failed ? (
         <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p>
       ) : view.url ? (
         <ArtifactFrame title={artifact.title} url={view.url} className="min-h-[60vh] flex-1" />

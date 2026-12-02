@@ -83,7 +83,8 @@ func TestArtifactsArePrivateToTheirOwner(t *testing.T) {
 		}
 
 		// Its owner lists and reads it; a teammate neither lists, reads, views
-		// nor adds to it, and the team's admin sees it without its content.
+		// nor adds to it. The team's admin reads it (ADR 0082) under All, not
+		// among their own, and their agent adds no version to it.
 		mine := must(t, a.get(base), 200)["artifacts"].([]any)
 		if len(mine) != 1 || mine[0].(map[string]any)["sharing"] != "private" {
 			t.Fatalf("mine %v", mine)
@@ -92,13 +93,18 @@ func TestArtifactsArePrivateToTheirOwner(t *testing.T) {
 			if got := must(t, c.get(base), 200)["artifacts"].([]any); len(got) != 0 {
 				t.Fatalf("%s lists %v", who, got)
 			}
-			refused(t, who+" views", c.post(base+"/"+id+"/versions/1/view", nil), 404, "artifact_not_found")
 		}
+		refused(t, "teammate views", b.post(base+"/"+id+"/versions/1/view", nil), 404, "artifact_not_found")
 		refused(t, "teammate reads", b.get(base+"/"+id), 404, "artifact_not_found")
-		if gov := must(t, admin.get(base+"/"+id), 200); gov["access"] != "admin" || len(gov["versions"].([]any)) != 0 {
+		if gov := must(t, admin.get(base+"/"+id), 200); gov["access"] != "admin" || len(gov["versions"].([]any)) != 1 {
 			t.Fatalf("admin's view %v", gov)
 		}
+		adminView := must(t, admin.post(base+"/"+id+"/versions/1/view", nil), 200)["url"].(string)
+		if res, _ := fetch(t, adminView, "", nil); res.StatusCode != 200 {
+			t.Fatalf("admin's view address %d", res.StatusCode)
+		}
 		refused(t, "teammate adds a version", publish(t, pb, base+"/"+id+"/versions", map[string]any{"kind": "html", "baseVersion": 1}, files), 404, "artifact_not_found")
+		refused(t, "admin's agent adds a version", publish(t, e.pluginFor(admin), base+"/"+id+"/versions", map[string]any{"kind": "html", "baseVersion": 1}, files), 404, "artifact_not_found")
 
 		// A version goes on top of the current one only.
 		files["index.html"] = artifactHTML + "<p>v2</p>"
@@ -330,12 +336,12 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 		refused(t, "c views", c.post(artifact+"/versions/1/view", nil), 404, "artifact_not_found")
 		must(t, publish(t, pb, artifact+"/versions", map[string]any{"kind": "html", "baseVersion": 1}, map[string]string{"index.html": "<h1>v2</h1>", "logo.svg": "<svg/>"}), 201)
 
-		// The team's admin governs it without reading it.
+		// The team's admin reads and governs it.
 		gov := must(t, admin.get(artifact), 200)
-		if gov["access"] != "admin" || len(gov["versions"].([]any)) != 0 || len(gov["members"].([]any)) != 1 {
+		if gov["access"] != "admin" || len(gov["versions"].([]any)) != 2 || len(gov["members"].([]any)) != 1 {
 			t.Fatalf("admin's view %v", gov)
 		}
-		refused(t, "admin views", admin.post(artifact+"/versions/1/view", nil), 404, "artifact_not_found")
+		must(t, admin.post(artifact+"/versions/1/view", nil), 200)
 		if got := listed(t, admin, base+"?list=all"); len(got) != 1 {
 			t.Fatalf("all %v", got)
 		}

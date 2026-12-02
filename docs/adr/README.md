@@ -72,6 +72,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0079 — A preset names no model](0079-a-preset-names-no-model.md) — presets compose tools and prompts only; the session chooses its model, as in DSH.
 - [0080 — A team model has a readable id](0080-a-team-model-has-a-readable-id.md) — model ids from the upstream name, unique per team; the team moves into the gateway path.
 - [0081 — An editor's agent may write a document directly](0081-an-editors-agent-may-write-directly.md) — a space saves its editors' agents' changes at once, owner told, or reviews them.
+- [0082 — A team's admin reads every artifact](0082-a-team-admin-reads-every-artifact.md) — admins open any artifact of their team; adding a version still follows sharing.
 
 The template:
 

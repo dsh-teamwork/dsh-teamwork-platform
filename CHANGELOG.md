@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — A team's admin reads every artifact
+
+- **What:** The team's admins read every artifact of the team, private ones included: the detail lists its versions and a view address is minted for them. Adding a version still follows the sharing, and an admin still only narrows it. The console drops the "managed but hidden" notice and the line under **Whole team**; the share dialog's **Only me** says admins can open it.
+- **Why:** An admin is a member of the team, and deciding to restrict or delete a page they could not open was deciding blind (ADR 0082).
+- **Breaking:** A page a member kept private is now readable by the team's admins. The hosted privacy policy changes with it.
+- **Upgrade:** Nothing.
+- **Refs:** ADR 0082, `docs/tech/artifacts.md`, "Terms".
+
 ## 2026-12-01 — Artifact tabs count what they hold
 
 - **What:** `GET …/artifacts` answers `counts` (`mine`, `shared`, and `all`, null for a member), and each tab shows its count. The admin's **All** tab is now **Whole team**, with a line saying rows not shared with them can be governed, not opened. The empty list's sample is drawn at a window's width and scaled to fit, and shows its words instead of message keys.
