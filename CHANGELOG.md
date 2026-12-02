@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — A team's default workspace shows its folder name in a new session
+
+- **What:** In the web console's new session, a team's default workspace reads `Team · folder` (the first-use folder as the localized "Default workspace") instead of `Default from Team: <absolute path>`, as the phone app shows it.
+- **Why:** The absolute path filled the chip and said less than the folder name.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`
+
 ## 2026-12-01 — A team's admin reads every artifact
 
 - **What:** The team's admins read every artifact of the team, private ones included: the detail lists its versions and a view address is minted for them. Adding a version still follows the sharing, and an admin still only narrows it. The console drops the "managed but hidden" notice and the line under **Whole team**; the share dialog's **Only me** says admins can open it.

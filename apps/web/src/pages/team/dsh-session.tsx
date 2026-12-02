@@ -1345,7 +1345,8 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
           options={[
             ...teamChoices.map((item) => ({
               value: `team:${item.id}`,
-              label: t('teamDefault', { team: item.name, path: config.teamDirectories[item.id] }),
+              // The folder's name, as the phone shows it; the whole path is only noise in a chip.
+              label: `${item.name} · ${directoryDisplayTitle({ path: config.teamDirectories[item.id], name: directoryName(config.teamDirectories[item.id]) }, sessions, t('defaultWorkspace'))}`,
               icon: <Users className="size-4 text-muted-foreground" aria-hidden />,
             })),
             ...(requested ? [{ value: requested.id, label: workspaceDisplayTitle(requested.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),

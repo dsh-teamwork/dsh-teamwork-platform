@@ -386,9 +386,9 @@ describe('the native-shaped Web session list', () => {
     ));
     await act(async () => {});
     await click(container.querySelector<HTMLButtonElement>('button[aria-label="Workspace"]')!);
-    const other = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent === 'Default from Other Team: /work/other')!;
+    const other = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent === 'Other Team · other')!;
     await click(other);
-    expect(container.querySelector('button[aria-label="Workspace"]')?.textContent).toContain('Default from Other Team: /work/other');
+    expect(container.querySelector('button[aria-label="Workspace"]')?.textContent).toContain('Other Team · other');
     const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     await act(async () => { setter.call(input, 'Hello'); input.dispatchEvent(new Event('input', { bubbles: true })); });
