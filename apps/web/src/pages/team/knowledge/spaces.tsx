@@ -419,7 +419,7 @@ function SpaceStarter({ teamId, space, onChanged }: { teamId: string; space: Kno
       const title = starter === 'blank' ? t('blankTitle') : t(`shapes.${starter}.title`);
       const first = await create(title, starter === 'blank' ? `# ${title}\n` : t(`shapes.${starter}.body`));
       await onChanged();
-      void navigate(`/teams/${teamId}/knowledge/${first.id}`, { state: { edit: true } });
+      void navigate(`/teams/${teamId}/knowledge/${first.id}`);
     } catch (error) {
       toast.error(word(error));
       await onChanged();

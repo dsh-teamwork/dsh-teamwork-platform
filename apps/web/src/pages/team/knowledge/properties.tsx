@@ -1,14 +1,15 @@
 /**
  * A document's properties on its page (`@dsh-teamwork/shared/knowledge-properties`): a row
- * under the title while reading, and a form above the text while editing,
- * whose every change rewrites the front matter the save carries. The owner is
+ * under the title while reading, and while editing a list of the same
+ * properties edited in place, whose every change rewrites the front matter
+ * the next version carries. The owner is
  * chosen from the team's members; one written by hand, or a member who has
  * left, stays as written until someone else is chosen.
  */
 
+import type * as React from 'react';
 import { useTranslations } from 'use-intl';
 
-import { Field } from '@/components/team/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import type { Team } from '@/lib/api';
@@ -59,7 +60,11 @@ export function PropertiesRow({ team, properties }: { team: Team; properties: Pr
   );
 }
 
-/** The form above the text while editing; null properties are front matter it cannot read, left as written. */
+/**
+ * The properties while editing, laid out as Notion's: each a row of its name and its value, the value edited where it
+ * stands with no box until the pointer or the keys reach it. Null properties are front matter it cannot read, left as
+ * written.
+ */
 export function PropertiesForm({ team, properties, onChange }: { team: Team; properties: Properties | null; onChange: (next: Properties) => void }) {
   const t = useTranslations('team.knowledge.properties');
   if (!properties) return <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('unreadable')}</p>;
@@ -71,25 +76,27 @@ export function PropertiesForm({ team, properties, onChange }: { team: Team; pro
     ...team.members.map((m) => ({ value: ownerMention(m.userId, m.name || m.email || m.userId), label: [m.name, m.email || m.userId].filter(Boolean).join(' · ') })),
   ];
   const ownerValue = known ? (owners.find((o) => parseOwner(o.value).id === id)?.value ?? properties.owner) : properties.owner;
+  const quiet = 'h-8 w-full border-transparent bg-transparent px-2 shadow-none hover:bg-accent focus-visible:border-input focus-visible:bg-background';
+  const row = (key: string, label: string, control: React.ReactNode) => (
+    <div key={key} className="contents">
+      <dt className="py-1.5 text-muted-foreground"><label htmlFor={`knowledge-${key}`}>{label}</label></dt>
+      <dd className="min-w-0">{control}</dd>
+    </div>
+  );
   return (
-    <fieldset className="grid gap-3 rounded-lg border px-4 py-3 sm:grid-cols-2">
-      <legend className="px-1 text-xs text-muted-foreground">{t('title')}</legend>
-      <Field id="knowledge-owner" label={t('owner')}>
-        <Select id="knowledge-owner" label={t('owner')} value={ownerValue} options={owners} change={(owner) => onChange({ ...properties, owner })} className="w-full" />
-      </Field>
-      <Field id="knowledge-status" label={t('status')}>
-        <Input id="knowledge-status" value={properties.status} maxLength={40} placeholder={t('statusPlaceholder')} onChange={(e) => onChange({ ...properties, status: e.target.value })} />
-      </Field>
-      <Field id="knowledge-tags" label={t('tags')} hint={t('tagsHint')}>
+    <dl aria-label={t('title')} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 text-sm">
+      {row('owner', t('owner'), <Select id="knowledge-owner" label={t('owner')} value={ownerValue} options={owners} change={(owner) => onChange({ ...properties, owner })} className={quiet} />)}
+      {row('status', t('status'), <Input id="knowledge-status" value={properties.status} maxLength={40} placeholder={t('statusPlaceholder')} onChange={(e) => onChange({ ...properties, status: e.target.value })} className={quiet} />)}
+      {row('tags', t('tags'), (
         <Input
           id="knowledge-tags"
           defaultValue={properties.tags.join(', ')}
+          placeholder={t('tagsHint')}
           onChange={(e) => onChange({ ...properties, tags: e.target.value.split(/[,\uff0c]/).map((tag) => tag.trim()).filter(Boolean) })}
+          className={quiet}
         />
-      </Field>
-      <Field id="knowledge-summary" label={t('summary')}>
-        <Input id="knowledge-summary" value={properties.summary} maxLength={200} placeholder={t('summaryPlaceholder')} onChange={(e) => onChange({ ...properties, summary: e.target.value })} />
-      </Field>
-    </fieldset>
+      ))}
+      {row('summary', t('summary'), <Input id="knowledge-summary" value={properties.summary} maxLength={200} placeholder={t('summaryPlaceholder')} onChange={(e) => onChange({ ...properties, summary: e.target.value })} className={quiet} />)}
+    </dl>
   );
 }

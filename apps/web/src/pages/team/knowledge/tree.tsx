@@ -302,8 +302,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
               body: { spaceId: naming.space.id, folderId: naming.folderId, title, text },
             });
             await reload();
-            // A new document opens ready to write in.
-            void navigate(`${page}/${created.id}`, { state: { edit: true } });
+            // A new document opens ready to write in, as every document does for its editors.
+            void navigate(`${page}/${created.id}`);
           }}
         />
       )}

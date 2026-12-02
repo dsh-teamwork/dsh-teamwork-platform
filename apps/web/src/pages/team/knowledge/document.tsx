@@ -26,7 +26,7 @@
  * (./comments.tsx), marking the words each thread quotes.
  */
 
-import { ArrowLeft, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Trash2, Type } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -45,7 +45,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
-import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, toggleTask } from '@dsh-teamwork/shared/knowledge-format';
+import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
 import { readProperties, writeProperties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
@@ -56,9 +56,42 @@ import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments'
 import { ArtifactPicker, useArtifactCards } from './embed-artifact';
 import { CompareView, HistoryList, SourceBadge } from './history';
 import { PropertiesForm, PropertiesRow } from './properties';
-import { ActionMenu, NameDialog, personName } from './shared';
+import { ActionMenu, personName } from './shared';
 
 type Doc = Schemas['KnowledgeDocument'];
+
+/** How long after a keystroke the draft is written, and how long the text rests before it is saved as a version. */
+const DRAFT_AFTER = 800;
+const SAVE_AFTER = 60_000;
+
+/**
+ * An editor's unsaved text, kept in this browser until it is a version: what survives a closed tab or a lost
+ * connection, read when the document opens again. It never leaves the browser.
+ */
+type Draft = { base: number; text: string };
+const draftKey = (documentId: string) => `knowledge-draft:${documentId}`;
+function readDraft(documentId: string): Draft | null {
+  try {
+    const draft = JSON.parse(localStorage.getItem(draftKey(documentId)) ?? 'null') as Draft | null;
+    return draft && typeof draft.base === 'number' && typeof draft.text === 'string' ? draft : null;
+  } catch {
+    return null;
+  }
+}
+function keepDraft(documentId: string, draft: Draft) {
+  try {
+    localStorage.setItem(draftKey(documentId), JSON.stringify(draft));
+  } catch {
+    // A full or blocked storage keeps no draft; the version saved within the minute still keeps the text.
+  }
+}
+function forgetDraft(documentId: string) {
+  try {
+    localStorage.removeItem(draftKey(documentId));
+  } catch {
+    // Nothing kept, nothing to forget.
+  }
+}
 
 /** A document open in the editor. */
 interface Editing {
@@ -67,8 +100,14 @@ interface Editing {
   /** That version's text. */
   stored: string;
   frontMatter: string;
+  /** An opening `# Title` that only repeats the title, kept aside while the page shows the title itself. */
+  lead: string;
   /** What the editor opened with: the stored body, or after a conflict still the person's own text. */
   body: string;
+  /** The title the editor opened under, its label for the whole session so renaming does not rebuild it. */
+  label: string;
+  /** Opened from this browser's draft rather than the stored text. */
+  restored?: boolean;
   /** The stored text as the editor would save it with no edit, once it has loaded; unset after a conflict, when the body is no longer the stored one. */
   normalised?: string;
   /** A save was refused on a stale version: the current one, and whether the person chose to save on top of it. */
@@ -102,7 +141,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   const picker = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [saving, setSaving] = useState(false);
-  const [asking, setAsking] = useState<'note' | 'rename' | 'move' | null>(null);
+  const [asking, setAsking] = useState<'note' | 'move' | null>(null);
   const [showConflict, setShowConflict] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -117,7 +156,8 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   );
   const { body, properties, outline } = useMemo(() => {
     const split = splitFrontMatter(doc?.text ?? '');
-    return { body: split.body, properties: readProperties(split.frontMatter), outline: headingsOf(split.body) };
+    const { rest } = splitLeadingTitle(split.body, doc?.title ?? '');
+    return { body: rest, properties: readProperties(split.frontMatter), outline: headingsOf(rest) };
   }, [doc]);
 
   // The document's files: what it was read with, and what this page uploaded since. A ref as well, so a link
@@ -175,37 +215,38 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   });
   const current = doc && doc.version === doc.currentVersion;
 
-  const edit = useCallback((d: Doc) => {
-    const { frontMatter, body } = splitFrontMatter(d.text);
-    setEditing({ base: d.version, stored: d.text, frontMatter, body });
-    setParams({}, { replace: true });
-  }, [setParams]);
-
-  // Reading, an editor ticks a task's box and the document saves it as its next version at once, as Notion does.
-  async function tick(index: number) {
-    if (!doc) return;
-    const { frontMatter, body: text } = splitFrontMatter(doc.text);
-    const toggled = toggleTask(text, index);
-    if (!toggled) return;
-    setBusy(true);
-    try {
-      await api<Doc>(`${path}/versions`, { body: { baseVersion: doc.version, text: frontMatter + toggled.text, note: t(toggled.done ? 'taskDone' : 'taskUndone', { item: toggled.item }) } });
-      await Promise.all([reload(), onTreeChanged()]);
-    } catch (error) {
-      if (error instanceof ApiError && error.code === 'knowledge_stale') {
-        toast.message(t('taskStale'));
-        await reload();
-      } else {
-        toast.error(word(error));
-      }
-    } finally {
-      setBusy(false);
+  // Opens the text in the editor: from this browser's draft of it when one is left, else as stored. A draft written on
+  // an older version opens as a conflict, so the person sees what changed before saving theirs on top.
+  const open = useCallback((d: Doc) => {
+    const parts = (text: string) => {
+      const { frontMatter, body: all } = splitFrontMatter(text);
+      const { lead, rest } = splitLeadingTitle(all, d.title);
+      return { frontMatter, lead, body: rest };
+    };
+    const draft = d.canEdit ? readDraft(d.id) : null;
+    if (draft && draft.text !== d.text) {
+      const mine = parts(draft.text);
+      setEditing(draft.base === d.version
+        ? { base: d.version, stored: d.text, ...mine, label: d.title, restored: true }
+        : { base: draft.base, stored: d.text, ...mine, label: d.title, restored: true, conflict: { current: d, mine: draft.text, rebased: false } });
+      return;
     }
-  }
+    setEditing({ base: d.version, stored: d.text, ...parts(d.text), label: d.title });
+  }, []);
+  const edit = useCallback((d: Doc) => {
+    open(d);
+    setParams({}, { replace: true });
+  }, [open, setParams]);
 
-  // E edits the version on screen, as long as nothing else has the keys.
+  // An editor reads the current version already open to change, as in Notion and Feishu; a reader asks to edit.
+  const inPlace = !!doc && doc.canEdit && !!current && !compare && !showHistory;
   useEffect(() => {
-    if (!doc || editing || !current || compare || showHistory) return;
+    if (inPlace && !editing && doc) open(doc);
+  }, [inPlace, editing, doc, open]);
+
+  // A reader's E asks to edit the version on screen, as long as nothing else has the keys.
+  useEffect(() => {
+    if (!doc || doc.canEdit || editing || !current || compare || showHistory) return;
     const key = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (event.key.toLowerCase() !== 'e' || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
@@ -219,38 +260,39 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
 
   const anchors = useHeadingAnchor();
 
-  // A document just made opens ready to write in.
-  const startEdit = (location.state as { edit?: boolean } | null)?.edit === true;
-  useEffect(() => {
-    if (startEdit && doc && !editing && doc.canEdit && doc.version === doc.currentVersion) {
-      edit(doc);
-      void navigate(location.pathname, { replace: true, state: null });
-    }
-  }, [startEdit, doc, editing, edit, navigate, location.pathname]);
-
-  const mine = () => (editing ? editing.frontMatter + (editor.current?.markdown() ?? editing.body) : '');
+  // The whole text on screen, read through the ref so a timer set in an earlier render sees the latest properties.
+  const mine = () => {
+    const e = editingNow.current;
+    return e ? e.frontMatter + e.lead + (editor.current?.markdown() ?? e.body) : '';
+  };
   const dirty = () => {
-    if (!editing) return false;
+    const e = editingNow.current;
+    if (!e) return false;
     const text = mine();
-    return text !== editing.stored && text !== editing.normalised;
+    return text !== e.stored && text !== e.normalised;
   };
   // Leaving with unsaved changes asks first, inside the console and out of it.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname && dirty());
-  // Asked once per blocked move: the effect runs again while the dialog is open.
+  // Leaving, an editor's change is saved first; a reader's unsent proposal is asked about. Once per blocked move: the
+  // effect runs again while the save or the question is open.
   const askingToLeave = useRef(false);
   useEffect(() => {
     if (blocker.state !== 'blocked' || askingToLeave.current) return;
     askingToLeave.current = true;
-    void confirmAction(t('leaveConfirm'), { destructive: true }).then((yes) => {
+    const leaving = doc?.canEdit ? commit() : confirmAction(t('leaveConfirm'), { destructive: true });
+    void leaving.then((go) => {
       askingToLeave.current = false;
-      if (yes) blocker.proceed();
+      if (go) blocker.proceed();
       else blocker.reset();
     });
-  }, [blocker, t]);
+  });
   useEffect(() => {
     if (!editing) return;
     const warn = (event: BeforeUnloadEvent) => {
-      if (dirty()) event.preventDefault();
+      if (!dirty()) return;
+      // An editor's text is kept as a draft and saved when the page opens again; a reader is asked.
+      if (doc?.canEdit) writeDraft();
+      else event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
@@ -264,24 +306,131 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
     return () => clearTimeout(timer);
   }, [doc, editing, location.hash]);
 
-  async function save(text: string) {
+  // An editor's change: a draft in this browser a moment after each keystroke, and a version once the text rests for a
+  // minute, the tab is hidden, the page is left or Ctrl+S asks. Read through refs, as timers outlive renders.
+  const [status, setStatus] = useState<'saved' | 'dirty' | 'saving'>('saved');
+  const editingNow = useRef(editing);
+  editingNow.current = editing;
+  const committing = useRef<Promise<boolean> | null>(null);
+  const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const drafting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  function writeDraft() {
+    const e = editingNow.current;
+    if (!e || !doc?.canEdit) return;
+    const text = mine();
+    if (text === e.stored || text === e.normalised) {
+      // Not a change after all (typed and undone, or the editor redrawing itself): nothing to keep or to save.
+      forgetDraft(documentId);
+      if (!committing.current) setStatus('saved');
+    } else {
+      keepDraft(documentId, { base: e.base, text });
+    }
+  }
+  function changed() {
+    if (!doc?.canEdit) return;
+    setStatus('dirty');
+    clearTimeout(drafting.current);
+    drafting.current = setTimeout(writeDraft, DRAFT_AFTER);
+    clearTimeout(idle.current);
+    idle.current = setTimeout(() => void commit(), SAVE_AFTER);
+  }
+  // Resolves whether the text on screen is now a version: false while a conflict waits on the person, or on an error.
+  function commit(): Promise<boolean> {
+    if (committing.current) return committing.current.then(() => commit());
+    const run = async () => {
+      const e = editingNow.current;
+      clearTimeout(idle.current);
+      if (!e || !doc?.canEdit) return true;
+      if (e.conflict && !e.conflict.rebased) return false;
+      const edited = mine();
+      if (edited === e.stored || edited === e.normalised) {
+        forgetDraft(documentId);
+        setStatus('saved');
+        return true;
+      }
+      setStatus('saving');
+      try {
+        const plan = planSave(e.stored, e.normalised ?? e.stored, edited, t('autoNote'));
+        let base = e.base;
+        for (const step of plan) base = (await api<Doc>(`${path}/versions`, { body: { baseVersion: base, text: step.text, note: step.note } })).currentVersion;
+        const saved = { base, stored: edited, normalised: edited, conflict: undefined, restored: false };
+        setEditing((now) => (now ? { ...now, ...saved } : now));
+        if (editingNow.current) editingNow.current = { ...editingNow.current, ...saved };
+        forgetDraft(documentId);
+        setStatus(mine() === edited ? 'saved' : 'dirty');
+        void reload();
+        void onTreeChanged();
+        return true;
+      } catch (error) {
+        setStatus('dirty');
+        if (error instanceof ApiError && error.code === 'knowledge_stale') {
+          try {
+            const latest = await api<Doc>(path);
+            setEditing((now) => (now ? { ...now, conflict: { current: latest, mine: edited, rebased: false } } : now));
+            setShowConflict(false);
+          } catch (again) {
+            toast.error(word(again));
+          }
+        } else {
+          toast.error(word(error));
+        }
+        return false;
+      }
+    };
+    committing.current = run().finally(() => {
+      committing.current = null;
+    });
+    return committing.current;
+  }
+  // Hiding the tab saves, and Ctrl+S saves at once.
+  useEffect(() => {
+    if (!editing || !doc?.canEdit) return;
+    const hidden = () => {
+      if (document.visibilityState === 'hidden') void commit();
+    };
+    const keys = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 's' || !(event.metaKey || event.ctrlKey) || event.altKey) return;
+      event.preventDefault();
+      void commit();
+    };
+    document.addEventListener('visibilitychange', hidden);
+    window.addEventListener('keydown', keys);
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('keydown', keys);
+    };
+  });
+  useEffect(() => () => {
+    clearTimeout(idle.current);
+    clearTimeout(drafting.current);
+  }, []);
+
+  // The title, renamed where it stands. A hidden opening heading that repeated it is renamed with it, as part of the
+  // next version.
+  async function rename(title: string) {
+    const next = title.trim();
+    if (!doc || !next || next === doc.title) return;
+    try {
+      await api(path, { method: 'PATCH', body: { title: next } });
+      if (editingNow.current?.lead) {
+        const lead = editingNow.current.lead.replace(/^(\s*#[ \t]+).*/, `$1${next}`);
+        setEditing((now) => (now ? { ...now, lead } : now));
+        editingNow.current = { ...editingNow.current, lead };
+        changed();
+      }
+      await Promise.all([reload(), onTreeChanged()]);
+    } catch (error) {
+      toast.error(word(error));
+    }
+  }
+
+  // A reader's change, sent as a proposal with their note; an editor's is saved by `commit` instead.
+  async function propose(text: string) {
     if (!editing || !doc) return;
     const edited = mine();
     setSaving(true);
     try {
-      if (doc.canEdit) {
-        const plan = planSave(editing.stored, editing.normalised ?? editing.stored, edited, text);
-        if (plan.length === 0) {
-          toast.message(t('nothingChanged'));
-        } else {
-          let base = editing.base;
-          for (const step of plan) {
-            const saved = await api<Doc>(`${path}/versions`, { body: { baseVersion: base, text: step.text, note: step.note } });
-            base = saved.currentVersion;
-          }
-          toast.success(plan.length > 1 ? t('savedFormatted', { n: base }) : t('saved', { n: base }));
-        }
-      } else if (edited === editing.stored) {
+      if (edited === editing.stored) {
         toast.message(t('nothingChanged'));
       } else {
         await api(`${path}/proposals`, { body: { baseVersion: editing.base, text: edited, note: text } });
@@ -314,7 +463,12 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   function rebase() {
     if (!editing?.conflict) return;
     const latest = editing.conflict.current;
-    setEditing({ ...editing, base: latest.version, stored: latest.text, normalised: undefined, conflict: { ...editing.conflict, rebased: true } });
+    const next = { ...editing, base: latest.version, stored: latest.text, normalised: undefined, conflict: { ...editing.conflict, rebased: true } };
+    setEditing(next);
+    if (doc?.canEdit) {
+      editingNow.current = next;
+      void commit();
+    }
   }
 
   async function cancel() {
@@ -395,17 +549,25 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
             </p>
           )}
         </div>
-        {editing ? (
+        {editing && !doc.canEdit ? (
           <div className="flex flex-wrap items-center gap-2">
             <AttachButton busy={attaching} picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
             <Button variant="outline" size="sm" disabled={saving} onClick={cancel}>{t('cancel')}</Button>
             <Button size="sm" disabled={saving || (editing.conflict && !editing.conflict.rebased)} onClick={() => setAsking('note')}>
-              {doc.canEdit ? t('save') : t('propose')}
+              {t('propose')}
             </Button>
           </div>
         ) : (
           <div className="flex items-center gap-1">
-            {current && !compare && !showHistory && (
+            {editing && (
+              <>
+                <span role="status" className={cn('mr-1 text-xs', status === 'dirty' ? 'text-foreground' : 'text-muted-foreground')}>
+                  {editing.conflict && !editing.conflict.rebased ? t('statusConflict') : t(status === 'saving' ? 'statusSaving' : status === 'dirty' ? 'statusDirty' : 'statusSaved')}
+                </span>
+                <AttachButton busy={attaching} picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
+              </>
+            )}
+            {!editing && current && !compare && !showHistory && (
               <Button size="sm" className="mr-1" onClick={() => edit(doc)} title={t('editKey')} aria-keyshortcuts="E">
                 <Pencil className="size-4" aria-hidden />
                 {t('edit')}
@@ -429,7 +591,13 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
               size="icon"
               variant="ghost"
               className={cn('size-8', showHistory && 'bg-accent text-foreground')}
-              onClick={() => viewing(showHistory ? {} : { history: '' })}
+              onClick={() => void (async () => {
+                if (!showHistory && editing && doc.canEdit) {
+                  if (!(await commit())) return;
+                  setEditing(null);
+                }
+                viewing(showHistory ? {} : { history: '' });
+              })()}
               aria-pressed={showHistory}
               aria-label={t('history')}
               title={t('history')}
@@ -446,7 +614,6 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
                 },
                 ...(doc.canEdit
                   ? [
-                      { label: t('rename'), icon: <Type className="size-4" aria-hidden />, onSelect: () => setAsking('rename') },
                       { label: t('move'), icon: <FolderInput className="size-4" aria-hidden />, onSelect: () => setAsking('move') },
                       { label: t('delete'), icon: <Trash2 className="size-4" aria-hidden />, onSelect: () => void remove(), destructive: true },
                     ]
@@ -459,13 +626,23 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
 
       <div className={cn(PAGE_COLUMN, 'gap-4')}>
       {!editing && !showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
+      {!showHistory && !compare && (
+        <TitleField title={doc.title} editable={!!editing && doc.canEdit} onRename={(title) => void rename(title)} />
+      )}
       {!editing && !showHistory && !compare && properties && <PropertiesRow team={team} properties={properties} />}
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}
       {editing && (
         <PropertiesForm
           team={team}
           properties={readProperties(editing.frontMatter)}
-          onChange={(next) => setEditing((e) => (e ? { ...e, frontMatter: writeProperties(e.frontMatter, next) } : e))}
+          onChange={(next) => {
+            const e = editingNow.current;
+            if (!e) return;
+            const frontMatter = writeProperties(e.frontMatter, next);
+            editingNow.current = { ...e, frontMatter };
+            setEditing((now) => (now ? { ...now, frontMatter } : now));
+            changed();
+          }}
         />
       )}
       {editing?.conflict && (
@@ -510,9 +687,9 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
           )}
         </div>
       ) : (
-        <div className={cn('grid min-w-0 gap-6', !editing && (commentsOpen || outline.length > 1) && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
-        <div className="relative min-w-0" onMouseOver={editing ? undefined : (e) => anchors.over(e.target as Element, e.currentTarget)} onMouseLeave={anchors.leave}>
-        {!editing && anchors.shown && (
+        <div className={cn('grid min-w-0 gap-6', (commentsOpen || outline.length > 1) && 'xl:grid-cols-[minmax(0,1fr)_18rem]')}>
+        <div className="relative min-w-0" onMouseOver={(e) => anchors.over(e.target as Element, e.currentTarget)} onMouseLeave={anchors.leave}>
+        {anchors.shown && (
           <button
             type="button"
             aria-label={t('copySection')}
@@ -538,22 +715,24 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
           onArtifact={editing ? () => setPickingArtifact(true) : undefined}
           members={members}
           member={member}
-          comments={editing ? [] : marks}
+          comments={marks}
           activeComment={commentsOpen ? activeComment : ''}
           onCommentsPlaced={(ids) => setPlaced(new Set(ids))}
           onCommentClick={(id) => {
             setCommentsOpen(true);
             setActiveComment(id);
           }}
-          onQuote={editing ? undefined : setQuote}
-          onTask={!editing && current && doc.canEdit && !busy ? (index) => void tick(index) : undefined}
+          onQuote={setQuote}
+          onChange={editing && doc.canEdit ? changed : undefined}
           onNavigate={(href) => void navigate(href)}
-          label={doc.title}
+          label={editing ? editing.label : doc.title}
           onReady={(normalisedBody) => {
             // Only the stored text has a normalisation to record; after a conflict the editor holds the person's own.
-            setEditing((e) => (e && !e.conflict ? { ...e, normalised: e.frontMatter + normalisedBody } : e));
+            setEditing((e) => (e && !e.conflict && !e.restored ? { ...e, normalised: e.frontMatter + e.lead + normalisedBody } : e));
+            // A draft restored from this browser is the person's unsaved change: it is saved like one.
+            if (editingNow.current?.restored && !editingNow.current.conflict) changed();
           }}
-          className={editing ? 'min-h-[50vh] rounded-lg border px-5 py-4' : undefined}
+          className={editing ? 'min-h-[40vh]' : undefined}
         />
         </div>
         {commentsOpen && !editing && (
@@ -570,10 +749,10 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
             onClose={() => setCommentsOpen(false)}
           />
         )}
-        {!commentsOpen && !editing && outline.length > 1 && <Outline headings={outline} key={doc.version} />}
+        {!commentsOpen && outline.length > 1 && <Outline headings={outline} key={doc.version} />}
         </div>
       )}
-      {quote && !editing && (
+      {quote && (
         <QuoteButton
           quote={quote}
           onComment={() => {
@@ -599,21 +778,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
       {attachDialog}
 
       {asking === 'note' && editing && (
-        <SaveDialog proposal={!doc.canEdit} busy={saving} onClose={() => setAsking(null)} onSave={(text) => void save(text)} />
-      )}
-      {asking === 'rename' && (
-        <NameDialog
-          title={t('renameTitle')}
-          label={t('titleLabel')}
-          initial={doc.title}
-          max={120}
-          action={t('rename')}
-          onClose={() => setAsking(null)}
-          submit={async (title) => {
-            await api(path, { method: 'PATCH', body: { title } });
-            await Promise.all([reload(), onTreeChanged()]);
-          }}
-        />
+        <SaveDialog busy={saving} onClose={() => setAsking(null)} onSave={(text) => void propose(text)} />
       )}
       {asking === 'move' && (
         <MoveDialog
@@ -649,6 +814,37 @@ function headingsOf(body: string) {
     out.push({ level: heading[1].length, text, id: headingSlug(text) });
   }
   return out;
+}
+
+/** The document's title above its text, as large as a page's: an editor renames it in place, on Enter or leaving it. */
+function TitleField({ title, editable, onRename }: { title: string; editable: boolean; onRename: (title: string) => void }) {
+  const t = useTranslations('team.knowledge.document');
+  const [draft, setDraft] = useState(title);
+  const [was, setWas] = useState(title);
+  if (title !== was) {
+    setWas(title);
+    setDraft(title);
+  }
+  const heading = 'w-full text-3xl font-bold tracking-tight [overflow-wrap:anywhere]';
+  if (!editable) return <h2 className={heading}>{title}</h2>;
+  return (
+    <input
+      value={draft}
+      maxLength={120}
+      aria-label={t('titleLabel')}
+      placeholder={t('titlePlaceholder')}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => (draft.trim() ? onRename(draft) : setDraft(title))}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape') {
+          setDraft(title);
+          e.currentTarget.blur();
+        }
+      }}
+      className={cn(heading, 'rounded-md bg-transparent outline-none placeholder:text-muted-foreground/60')}
+    />
+  );
 }
 
 /**
@@ -747,7 +943,7 @@ function PendingNotice({ page, me, pending }: { page: string; me: string; pendin
 }
 
 /** Asks for the save's one-line note; a reader's save says it becomes a proposal. */
-function SaveDialog({ proposal, busy, onClose, onSave }: { proposal: boolean; busy: boolean; onClose: () => void; onSave: (note: string) => void }) {
+function SaveDialog({ busy, onClose, onSave }: { busy: boolean; onClose: () => void; onSave: (note: string) => void }) {
   const t = useTranslations('team.knowledge.document');
   const [text, setText] = useState('');
   return (
@@ -761,15 +957,15 @@ function SaveDialog({ proposal, busy, onClose, onSave }: { proposal: boolean; bu
           }}
         >
           <DialogHeader>
-            <DialogTitle>{proposal ? t('proposeTitle') : t('saveTitle')}</DialogTitle>
-            <DialogDescription>{proposal ? t('proposeNote') : t('saveNote')}</DialogDescription>
+            <DialogTitle>{t('proposeTitle')}</DialogTitle>
+            <DialogDescription>{t('proposeNote')}</DialogDescription>
           </DialogHeader>
           <Field id="knowledge-note" label={t('noteLabel')} hint={t('noteHint')}>
             <Input id="knowledge-note" value={text} maxLength={200} autoFocus onChange={(e) => setText(e.target.value)} placeholder={t('notePlaceholder')} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('cancel')}</Button>
-            <Button type="submit" disabled={busy}>{proposal ? t('propose') : t('save')}</Button>
+            <Button type="submit" disabled={busy}>{t('propose')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

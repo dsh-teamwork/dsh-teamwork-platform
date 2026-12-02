@@ -5,9 +5,17 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-01 — Knowledge documents are edited in place
+
+- **What:** An editor opens a document already editable: the title renames where it stands, properties are a list edited in place, a task's box ticks in the text, and the header says whether the text is saved. A change is kept as a draft in the browser (`localStorage`) a moment after each keystroke and saved as a version, noted "Edited", once the text rests for a minute, the tab is hidden, the page is left or Ctrl+S asks; a draft left by a closed tab opens again. An opening `# Title` that repeats the title is shown once, as the title. Readers still press **Edit** and send a proposal.
+- **Why:** Editing was a mode behind a button, a form and a note dialog, where Notion, Feishu and Yuque let the page itself be written in.
+- **Breaking:** None. The stored text and the API are unchanged; a version now covers a round of editing rather than a press of Save.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/knowledge.md`, "A document's page" and "Editing in place".
+
 ## 2026-12-01 — Knowledge reads as a workspace page
 
-- **What:** The Knowledge home has no tree column; a space's column is headed as DSH's session column (its name and who reads it, Proposals, Mentions and settings as buttons, **New document**, a Documents row whose search button opens the find box). A document has a pinned header with its path, version line and compact actions; its outline marks the section being read; a heading offers a link to itself; E edits; and an editor ticks a task's box while reading, saved as the next version (`toggleTask`).
+- **What:** The Knowledge home has no tree column; a space's column is headed as DSH's session column (its name and who reads it, Proposals, Mentions and settings as buttons, **New document**, a Documents row whose search button opens the find box). A document has a pinned header with its path, version line and compact actions; its outline marks the section being read; and a heading offers a link to itself.
 - **Why:** The pages read as a form: a duplicated column on the home, a crowded column header, and a document without layers or anything to do but open the editor.
 - **Breaking:** None.
 - **Upgrade:** Nothing.

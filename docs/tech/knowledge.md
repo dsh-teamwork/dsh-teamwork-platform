@@ -252,18 +252,27 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   `yaml` (`@dsh-teamwork/shared/knowledge-properties`), which keeps every other key and
   comment as written. Rendering is the console's, never the server's: a document's text is
   never HTML, so it needs no sandbox origin.
-- **Reading a document** (`pages/team/knowledge/document.tsx`): a header
+- **A document's page** (`pages/team/knowledge/document.tsx`): a header
   pinned as a DSH session's is, with the document's path, its version line
-  and its actions (**Edit**, also on E; comments; history; more); its summary
-  set apart above the row of owner, status and tags; above them, a notice of
-  the proposals on it still pending, to decide or the reader's own, leading
-  to them; and beside the text, on a wide screen, an outline of its headings
-  to the third level marking the one being read, which comments replace
-  while they are open. A heading offers a link to itself on hover. An editor
-  reading the current version ticks a task's box and the document saves that
-  one change as its next version (`toggleTask` in
-  `@dsh-teamwork/shared/knowledge-format`, noted "Ticked …"); a version saved
-  meanwhile wins, and the page shows it.
+  and its actions; the title, large, above the text, and the properties
+  under it; a notice of the proposals still pending on it; and beside the
+  text, on a wide screen, an outline of its headings to the third level
+  marking the one being read, which comments replace while they are open. A
+  heading offers a link to itself on hover. An opening `# Title` that only
+  repeats the title is not shown twice: it is kept aside and saved back
+  unchanged, and renamed with the title (`splitLeadingTitle` in
+  `@dsh-teamwork/shared/knowledge-format`).
+- **Editing in place**: an editor opens the current version already
+  editable, as in Notion or Feishu: the title renames where it stands, the
+  properties are a list edited in place, and a task's box ticks in the text.
+  The header says whether the text is saved. A moment after each change the
+  text is kept as a draft in the browser (`localStorage`, never sent), and it
+  becomes a version, noted "Edited", once it rests for a minute, the tab is
+  hidden, the page is left or Ctrl+S asks; a draft left by a closed tab opens
+  again in its place, and one written on an older version opens as a
+  conflict. A version saved meanwhile is never overwritten: the person sees
+  the difference and saves on top of it. A reader still asks with **Edit**
+  (or E), and sends their change as a proposal with a note.
 - **Deciding a proposal** (`pages/team/knowledge/proposals.tsx`) shows its
   change in the text by default: lines both sides changed are diffed word by
   word, each Han, kana or Hangul character a word of its own, the words that
@@ -314,7 +323,8 @@ tables. Cheap: the limits, the console's screens, the editor library.
 ## Rules
 
 - **Versions**: every save of a document by an editor is a new version on
-  the version it started from; a save on a stale version is refused. Every
+  the version it started from, one per round of editing rather than per
+  keystroke; a save on a stale version is refused. Every
   version can be compared with the one before it and restored.
 - **Reading** is every member of the team by default; a space can be
   narrowed to chosen members. A member who left the team reads nothing, on

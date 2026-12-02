@@ -245,13 +245,18 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   onCommentClick?: (id: string) => void;
   /** Words selected while reading, to comment on, or null once none are. */
   onQuote?: (quote: Quote | null) => void;
-  /** Reading, a click on a task's box: which task, counted in reading order. Unset, the boxes only show. */
-  onTask?: (index: number) => void;
+  /** Editing, the text changed (each keystroke, paste or command). */
+  onChange?: () => void;
   className?: string;
   label?: string;
-}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, onTask, className, label }, ref) {
+}>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, onChange, className, label }, ref) {
   const t = useTranslations('team.knowledge.editor');
   const root = useRef<HTMLDivElement>(null);
+  // Read through a ref, so the editor is not rebuilt for a new callback.
+  const changed = useRef(onChange);
+  useEffect(() => {
+    changed.current = onChange;
+  });
   const editor = useRef<Editor | null>(null);
   const linkNode = useRef<ReturnType<typeof wikiLinkNode> | null>(null);
   const views = useRef(new Set<() => void>());
@@ -364,18 +369,18 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [commentKey]);
 
-  // Words selected while reading are offered to comment on.
+  // Words selected are offered to comment on, while reading and while editing.
   const quoted = useRef(onQuote);
   useEffect(() => {
     quoted.current = onQuote;
   });
   useEffect(() => {
     const host = root.current;
-    if (!readOnly || !host || !onQuote) return;
-    const changed = () => quoted.current?.(selectedQuote(host));
-    document.addEventListener('selectionchange', changed);
-    return () => document.removeEventListener('selectionchange', changed);
-  }, [readOnly, onQuote]);
+    if (!host || !onQuote) return;
+    const selected = () => quoted.current?.(selectedQuote(host));
+    document.addEventListener('selectionchange', selected);
+    return () => document.removeEventListener('selectionchange', selected);
+  }, [onQuote]);
 
   // One editor for one body and mode: switching between reading and editing makes a new one, so what is
   // shown is always the text as loaded.
@@ -398,7 +403,13 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
     const watchLinks = $prose(() => new Plugin({
       view: (view) => {
         report(view.state.doc);
-        return { update: (next, prev) => { if (next.state.doc !== prev.doc) report(next.state.doc); } };
+        return {
+          update: (next, prev) => {
+            if (next.state.doc === prev.doc) return;
+            report(next.state.doc);
+            changed.current?.();
+          },
+        };
       },
     }));
     const reportSlash = (found: SlashOpen | null) => {
@@ -490,10 +501,19 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   // A link inside the console opens without a reload; one to another site, or to a file shown in the browser,
   // opens beside it, and any other file downloads. While editing, a click places the cursor instead.
   function click(event: React.MouseEvent) {
-    // A task's box is drawn before its item, so a click left of the item's own box is a click on the box.
-    const task = readOnly && onTask ? (event.target as Element).closest('li[data-item-type="task"]') : null;
-    if (task && root.current && event.clientX < task.getBoundingClientRect().left) {
-      onTask?.([...root.current.querySelectorAll('li[data-item-type="task"]')].indexOf(task));
+    // Editing, a task's box ticks it: the box is drawn before its item, so a click left of the item is on the box.
+    const task = readOnly ? null : (event.target as Element).closest('li[data-item-type="task"]');
+    if (task && event.clientX < task.getBoundingClientRect().left) {
+      editor.current?.action((ctx) => {
+        const view = ctx.get(editorViewCtx);
+        const $pos = view.state.doc.resolve(view.posAtDOM(task, 0));
+        for (let depth = $pos.depth; depth > 0; depth--) {
+          const node = $pos.node(depth);
+          if (typeof node.attrs.checked !== 'boolean') continue;
+          view.dispatch(view.state.tr.setNodeMarkup($pos.before(depth), undefined, { ...node.attrs, checked: !node.attrs.checked }));
+          return;
+        }
+      });
       return;
     }
     const mark = (event.target as Element).closest('[data-comment]');
@@ -516,7 +536,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
 
   return (
     <>
-      <div ref={root} onClick={click} className={cn('knowledge-editor', !readOnly && 'knowledge-editing', readOnly && onTask && 'knowledge-tasks-tick', className)} />
+      <div ref={root} onClick={click} className={cn('knowledge-editor', !readOnly && 'knowledge-editing knowledge-tasks-tick', className)} />
       {slash && (
         <SlashMenu
           label={slash.kind === 'mention' ? t('mention.label') : t('slash.label')}
