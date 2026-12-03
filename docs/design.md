@@ -245,8 +245,10 @@ icon's; the head is short hair, a bun or long hair, facing either way, drawn
 faintly (paper at 20%, its hair in the accent at 50%) and slightly larger
 than the plate so it frames the letter instead of sitting under it. The
 account id picks one of the seventy-two, so a person looks the same in every
-team and on every client. It is clipped to a circle, as a picture is; the
-letter is 600 weight. Its hexes are the team icons'.
+team and on every client, until they shuffle to another under their avatar on
+the profile, which is stored and seen by everyone (ADR 0089). It is clipped to
+a circle, as a picture is; the letter is 600 weight. Its hexes are the team
+icons'.
 
 ### Page icons and covers
 

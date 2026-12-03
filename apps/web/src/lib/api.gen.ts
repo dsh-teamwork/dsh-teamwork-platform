@@ -2667,7 +2667,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** Take the account's picture away, so its initial shows */
+        /** Take the account's picture or chosen face away, so the face its id picks shows */
         delete: {
             parameters: {
                 query?: never;
@@ -2690,6 +2690,54 @@ export interface paths {
                 403: components["responses"]["Error"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/face": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose one of the clients' drawn faces in place of a picture (ADR 0089)
+         * @description `pf:`, a team icon plate's id, the hair (short, bun or long) and the way it faces (left or right). An uploaded picture it replaces is deleted. Any other value is 400 face_invalid.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        face: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The profile, its image the face */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Profile"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5313,7 +5361,7 @@ export interface components {
             name: string | null;
             /** @description The account's handle, unique across the instance (ADR 0083) */
             handle: string;
-            /** @description Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085) */
+            /** @description Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085), or `pf:` and a drawn face they chose (ADR 0089) */
             image: string | null;
         };
         KnowledgeFolder: {
@@ -5565,7 +5613,7 @@ export interface components {
             name: string | null;
             /** @description The account's handle, unique across the instance (ADR 0083) */
             handle: string;
-            /** @description Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085) */
+            /** @description Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085), or `pf:` and a drawn face they chose (ADR 0089) */
             image: string | null;
         };
         ArtifactSummary: {
@@ -5906,7 +5954,7 @@ export interface components {
                 name: string | null;
                 /** @description The account's handle, unique across the instance (ADR 0083) */
                 handle: string;
-                /** @description The account's picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085) */
+                /** @description The account's picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085), or `pf:` and a drawn face they chose (ADR 0089) */
                 image: string | null;
                 mustChangePassword: boolean;
                 /** @description This session signed in with the admin-set password, so it replaces it without the current one */

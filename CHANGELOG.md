@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — A person shuffles to another drawn face
+
+- **What:** Under the avatar on the profile, a person without a picture has a "Shuffle" link that picks another of the seventy-two drawn faces at random and saves it, so teammates see it too. `users.image` holds it as `pf:{plate}.{hair}.{facing}`, set by `PUT /api/profile/face`; a face replaces an uploaded picture, and a Google sign-in never replaces a face. `@dsh-teamwork/shared` reads it with `personAvatar`; `pickPersonAvatar` is replaced by `pickPersonFace` and `personFaceArt`.
+- **Why:** A person who disliked the face their id picked could only escape it by uploading a photo.
+- **Breaking:** A client that loads `image` as an address must first read `pf:` (the phone app is updated with it); `pickPersonAvatar` is gone from `@dsh-teamwork/shared`.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/adr/0089-a-person-chooses-a-drawn-face.md`, `packages/shared/src/person-avatars.ts`, `server/internal/team/avatar.go`
+
 ## 2026-12-03 — Every email shares one layout
 
 - **What:** The sign-in code and the budget alerts are HTML in one layout (`server/internal/auth/mail.html`): the mark, a white card with the title, the code or the figures with their bars, the one button, and under it why the address received it, each with a plain-text twin from the same fields (`auth.Email`). The sign-in code is worded in the sign-in page's language (`en`, `zh-CN`). The mark is a PNG inside the message (`mail-logo.png`, written by `pnpm assets:icons`), so no image is fetched to read it. `usage.NoticeMessage` is gone: notices are `auth.Message`.

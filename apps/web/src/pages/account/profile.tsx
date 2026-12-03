@@ -1,6 +1,7 @@
 /**
  * `/account`: who the account is to its teams. The avatar, uploaded and
- * cropped here (docs/adr/0085-an-account-uploads-its-avatar.md); the name,
+ * cropped here (docs/adr/0085-an-account-uploads-its-avatar.md) or shuffled
+ * among the drawn faces (docs/adr/0089-a-person-chooses-a-drawn-face.md); the name,
  * edited in place; the email, which signing in owns; and below them the
  * handle (docs/adr/0083-an-account-has-a-handle.md), in cards of its own,
  * since changing it changes how everybody reaches the person.
@@ -11,7 +12,8 @@
  * so such a link goes on to the security page, anchor and all.
  */
 
-import { Camera, Pencil } from 'lucide-react';
+import { personAvatar, personFaceId, pickPersonFace, shufflePersonFace } from '@dsh-teamwork/shared';
+import { Camera, Dices, Pencil } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { toast } from 'sonner';
@@ -77,6 +79,7 @@ function Identity({
   const { refresh } = useSession();
   const picker = useRef<HTMLInputElement>(null);
   const [cropping, setCropping] = useState<File | null>(null);
+  const [shuffling, setShuffling] = useState(false);
 
   async function upload(picture: Blob) {
     try {
@@ -97,6 +100,22 @@ function Identity({
       toast.success(t('avatarRemoved'));
     } catch (error) {
       toast.error(word(error));
+    }
+  }
+
+  // Another of the drawn faces, at random, saved at once, so it can be pressed
+  // again until one is liked (ADR 0089). It replaces a picture too.
+  async function shuffle() {
+    const now = personAvatar(image, id);
+    const next = shufflePersonFace(now.kind === 'art' ? now.face : pickPersonFace(id));
+    setShuffling(true);
+    try {
+      await api('profile/face', { method: 'PUT', body: { face: personFaceId(next) } });
+      await refresh();
+    } catch (error) {
+      toast.error(word(error));
+    } finally {
+      setShuffling(false);
     }
   }
 
@@ -138,13 +157,23 @@ function Identity({
             }}
           />
         </div>
-        {image && (
+        {personAvatar(image, id).kind === 'image' ? (
           <button
             type="button"
             onClick={() => void removeAvatar()}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
             {t('avatarRemove')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={shuffling}
+            onClick={() => void shuffle()}
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+          >
+            <Dices className="size-3.5" aria-hidden />
+            {t('avatarShuffle')}
           </button>
         )}
       </div>

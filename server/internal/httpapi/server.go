@@ -160,6 +160,7 @@ func (s *Server) Handler() http.Handler {
 		write("DELETE", "/api/profile", s.deleteAccount)
 		write("PUT", "/api/profile/avatar", s.uploadAvatar)
 		write("DELETE", "/api/profile/avatar", s.removeAvatar)
+		write("PUT", "/api/profile/face", s.setFace)
 		get("/api/avatars/{id}", s.serveAvatar)
 		get("/api/grants", s.listGrants)
 		write("DELETE", "/api/grants", s.revokeGrants)

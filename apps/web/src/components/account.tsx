@@ -8,8 +8,10 @@
 
 import {
   PERSON_AVATAR_STYLE as STYLE,
+  personAvatar,
+  personFaceArt,
   personInitial,
-  pickPersonAvatar,
+  pickPersonFace,
 } from '@dsh-teamwork/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -21,8 +23,8 @@ import { cn } from '@/lib/utils';
 /**
  * The person's mark: their picture where they have one (ADR 0085), else the
  * first letter of their name, else of their email, over the abstract profile
- * their account id picks (`@dsh-teamwork/shared`, person-avatars.ts). A
- * picture that fails to load falls back to the drawing.
+ * they chose (ADR 0089) or their account id picks (`@dsh-teamwork/shared`,
+ * person-avatars.ts). A picture that fails to load falls back to the drawing.
  */
 export function Avatar({
   id,
@@ -42,21 +44,24 @@ export function Avatar({
     'shrink-0 overflow-hidden rounded-full ring-1 ring-border',
     size === 'sm' ? 'size-7' : 'size-16',
   );
-  if (image && failed !== image) {
+  const seed = id || email || name || '';
+  const avatar = personAvatar(image, seed);
+  if (avatar.kind === 'image' && failed !== avatar.src) {
     // Google's addresses refuse a request that names the page it came from.
     return (
       <img
         aria-hidden
-        src={image}
+        src={avatar.src}
         alt=""
         referrerPolicy="no-referrer"
         loading="lazy"
-        onError={() => setFailed(image)}
+        onError={() => setFailed(avatar.src)}
         className={cn(box, 'bg-secondary object-cover')}
       />
     );
   }
-  const art = pickPersonAvatar(id || email || name || '');
+  // A picture that failed to load shows the face the account id picks.
+  const art = avatar.kind === 'art' ? avatar.art : personFaceArt(pickPersonFace(seed));
   return (
     <svg
       aria-hidden

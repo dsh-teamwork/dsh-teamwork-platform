@@ -347,6 +347,7 @@
     "handleSaved": "用户名已修改。",
     "avatarChange": "更换头像",
     "avatarRemove": "移除",
+    "avatarShuffle": "换一个",
     "avatarTitle": "你的头像",
     "avatarHint": "拖动调整位置，用滑块缩放。圆圈里的部分就是团队看到的头像。",
     "avatarZoom": "缩放",
@@ -2594,7 +2595,8 @@
     "too_many_attempts": "尝试次数过多，请稍后再试。",
     "agent_not_allowed": "智能体不能执行这个操作，请你本人在控制台登录后操作。",
     "grant_not_found": "这台设备已经退出登录，请刷新页面。",
-    "icon_invalid": "这不是可选的团队图标背景。"
+    "icon_invalid": "这不是可选的团队图标背景。",
+    "face_invalid": "这不是可选的默认头像。"
   },
   "docs": {
     "title": "文档",

@@ -438,7 +438,27 @@ func (s *Server) uploadAvatar(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// removeAvatar is DELETE /api/profile/avatar: the initial shows again.
+// setFace is PUT /api/profile/face: one of the clients' drawn faces in place
+// of a picture (ADR 0089).
+func (s *Server) setFace(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	var in wire.Face
+	if err := decode(r, &in); err != nil {
+		return err
+	}
+	u, err := s.Team.SetFace(r.Context(), c.user.ID, in.Face)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, profileOf(u))
+	return nil
+}
+
+// removeAvatar is DELETE /api/profile/avatar: the face the account id picks
+// shows again.
 func (s *Server) removeAvatar(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requireUser(r)
 	if err != nil {

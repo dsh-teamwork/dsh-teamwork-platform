@@ -23,6 +23,7 @@ const (
 	HandleInvalid           = "handle_invalid"
 	AvatarInvalid           = "avatar_invalid"
 	IconInvalid             = "icon_invalid"
+	FaceInvalid             = "face_invalid"
 	ModelNotFound           = "model_not_found"
 	PluginDependencyInvalid = "plugin_dependency_invalid"
 	MaxTokensExceedsContext = "max_tokens_exceeds_context"
@@ -580,6 +581,11 @@ func (t *TeamName) Validate() error {
 
 // TeamIcon is PUT /api/teams/{teamId}/icon: one of the clients' backgrounds,
 // `tw:{id}`, or null for the one the team's id picks.
+// Face is the account choosing one of the clients' drawn faces (ADR 0089).
+type Face struct {
+	Face string `json:"face"`
+}
+
 type TeamIcon struct {
 	Icon *string `json:"icon"`
 }

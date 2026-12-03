@@ -347,6 +347,7 @@
     "handleSaved": "Handle changed.",
     "avatarChange": "Change your picture",
     "avatarRemove": "Remove",
+    "avatarShuffle": "Shuffle",
     "avatarTitle": "Your picture",
     "avatarHint": "Drag to place it and zoom with the slider. What is inside the circle is what your team sees.",
     "avatarZoom": "Zoom",
@@ -2594,7 +2595,8 @@
     "too_many_attempts": "Too many attempts. Wait a while and try again.",
     "agent_not_allowed": "An agent cannot do that; sign in to the console yourself.",
     "grant_not_found": "That device is already signed out. Reload the page.",
-    "icon_invalid": "That is not one of the team icon backgrounds."
+    "icon_invalid": "That is not one of the team icon backgrounds.",
+    "face_invalid": "That is not one of the drawn faces."
   },
   "docs": {
     "title": "Docs",

@@ -33,6 +33,11 @@ const (
 	AvatarPath = "/api/avatars/"
 )
 
+// faceID is a face as @dsh-teamwork/shared's personFaceId writes it: a team
+// icon plate's id, the hair and the way it faces. A client draws one it does
+// not know as the face the account id picks.
+var faceID = regexp.MustCompile(`^pf:[a-z][a-z0-9-]{0,39}\.(short|bun|long)\.(left|right)$`)
+
 var avatarID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
 
 var avatarTypes = []string{"image/png", "image/jpeg", "image/webp"}
@@ -82,8 +87,29 @@ func (s *Service) SetAvatar(ctx context.Context, userID string, b []byte) (*ent.
 	return s.DB.User.Get(ctx, userID)
 }
 
-// ClearAvatar takes the account's picture away, uploaded or Google's, so its
-// initial shows instead.
+// SetFace is the account choosing one of the clients' drawn faces in place of
+// a picture. The uploaded avatar it replaces is deleted; of two changes at
+// once the first lands and the second answers with it.
+func (s *Service) SetFace(ctx context.Context, userID, face string) (*ent.User, error) {
+	if !faceID.MatchString(face) {
+		return nil, wire.E(http.StatusBadRequest, wire.FaceInvalid)
+	}
+	u, err := s.DB.User.Get(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	n, err := s.DB.User.Update().Where(user.ID(userID), sameImage(u.Image)).SetImage(face).Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if n > 0 {
+		s.forgetAvatar(ctx, u.Image)
+	}
+	return s.DB.User.Get(ctx, userID)
+}
+
+// ClearAvatar takes the account's picture or chosen face away, so the face its
+// id picks shows instead.
 func (s *Service) ClearAvatar(ctx context.Context, userID string) (*ent.User, error) {
 	u, err := s.DB.User.Get(ctx, userID)
 	if err != nil {

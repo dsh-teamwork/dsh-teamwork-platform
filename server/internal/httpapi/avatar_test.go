@@ -28,8 +28,8 @@ func squarePNG(t *testing.T, side int) string {
 }
 
 // An avatar is uploaded as the picture itself, served to anyone holding its
-// address, and its bytes go when it is replaced, removed or its account is
-// deleted (ADR 0085).
+// address, and its bytes go when it is replaced, by another or by a drawn
+// face, removed or its account is deleted (ADR 0085, 0089).
 func TestAvatars(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
@@ -101,11 +101,27 @@ func TestAvatars(t *testing.T) {
 			t.Fatalf("the new avatar: %d", res.StatusCode)
 		}
 
-		if v := must(t, ann.send("DELETE", "/api/profile/avatar", nil), 200); v["image"] != nil {
-			t.Fatalf("removed: %v", v)
+		// A drawn face replaces the picture, which goes (ADR 0089); a value
+		// that is not a face's shape is refused.
+		face := func(f string) response {
+			return ann.send("PUT", "/api/profile/face", map[string]string{"face": f})
+		}
+		if v := must(t, face("pf:tide.bun.left"), 200); v["image"] != "pf:tide.bun.left" {
+			t.Fatalf("face: %v", v)
 		}
 		if res, _ := fetch(second); res.StatusCode != 404 {
-			t.Fatalf("the removed avatar is still served: %d", res.StatusCode)
+			t.Fatalf("the avatar a face replaced is still served: %d", res.StatusCode)
+		}
+		if got := must(t, ann.get("/api/teams/"+teamID), 200)["members"].([]any)[0].(map[string]any)["image"]; got != "pf:tide.bun.left" {
+			t.Fatalf("member face: %v", got)
+		}
+		for _, bad := range []string{"pf:tide.bun", "pf:Tide.bun.left", "pf:tide.mohawk.left", "tw:tide", "https://example.com/x.png", "/api/avatars/abc", ""} {
+			refused(t, "face "+bad, face(bad), 400, "face_invalid")
+		}
+		must(t, face("pf:orbit.long.right"), 200)
+
+		if v := must(t, ann.send("DELETE", "/api/profile/avatar", nil), 200); v["image"] != nil {
+			t.Fatalf("removed: %v", v)
 		}
 
 		third := must(t, upload(picture, "image/png"), 200)["image"].(string)
@@ -136,7 +152,7 @@ func (g googleHosts) RoundTrip(r *http.Request) (*http.Response, error) {
 // Signing in with Google keeps a copy of its picture as the account's avatar,
 // so no client loads it from Google (ADR 0087): on the first sign-in, and on
 // one whose account still points at Google; an account whose owner removed
-// the picture stays without one.
+// the picture stays without one, and one whose owner chose a face keeps it.
 func TestGooglePictureIsKept(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		picture := squarePNG(t, 32)
@@ -205,6 +221,13 @@ func TestGooglePictureIsKept(t *testing.T) {
 		bob := d.Client.User.Create().SetEmail("bob@x.io").SetImage(googlePicture).SaveX(ctx)
 		d.Client.Identity.Create().SetProvider("google").SetSubject("g-bob").SetUserID(bob.ID).ExecX(ctx)
 		served(signIn("g-bob", "bob@x.io"))
+
+		// A face its owner chose is theirs, as a removed picture is.
+		di := d.Client.User.Create().SetEmail("di@x.io").SetImage("pf:tide.bun.left").SaveX(ctx)
+		d.Client.Identity.Create().SetProvider("google").SetSubject("g-di").SetUserID(di.ID).ExecX(ctx)
+		if image := signIn("g-di", "di@x.io"); image != "pf:tide.bun.left" {
+			t.Fatalf("a chosen face was replaced: %v", image)
+		}
 
 		cy := d.Client.User.Create().SetEmail("cy@x.io").SaveX(ctx)
 		d.Client.Identity.Create().SetProvider("google").SetSubject("g-cy").SetUserID(cy.ID).ExecX(ctx)
