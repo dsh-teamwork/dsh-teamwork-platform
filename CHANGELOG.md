@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — The management console can change its language
+
+- **What:** `POST /api/locale` is served in every `SERVICE_ROLE`, `manage` included, so the language setting on `/manage`'s system page works in an isolated management process.
+- **Why:** The route sat among the user business routes a management process leaves out, so the picker failed with `not_found`.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/httpapi/server.go`, `docs/tech/system-management.md`
+
 ## 2026-12-02 — The devices page names each sign-in
 
 - **What:** `POST /api/auth/plugin/token` takes an optional `device` (at most 64 characters), what the client runs on, kept in the new `plugin_grants.device`. `GET /api/grants` returns it, and `computer`, the name of the DSH the relay last saw connect with that sign-in. The console's devices page titles each row by the computer or the device, with the kind of client and how it signed in beneath.
