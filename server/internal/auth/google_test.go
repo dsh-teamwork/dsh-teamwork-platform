@@ -21,7 +21,7 @@ type toStub struct{ stub *url.URL }
 
 func (s toStub) RoundTrip(r *http.Request) (*http.Response, error) {
 	switch r.URL.Host {
-	case "oauth2.googleapis.com", "accounts.google.com", "www.googleapis.com":
+	case "oauth2.googleapis.com", "accounts.google.com", "www.googleapis.com", "lh3.googleusercontent.com":
 		r = r.Clone(r.Context())
 		r.URL.Scheme, r.URL.Host, r.Host = s.stub.Scheme, s.stub.Host, s.stub.Host
 	}
@@ -163,8 +163,9 @@ func TestConcurrentFirstGoogleSignIn(t *testing.T) {
 	})
 }
 
-// A long Google display name or picture address does not stop its owner
-// signing in: the name is cut to what the profile holds, the picture dropped.
+// A long Google display name does not stop its owner signing in: the name is
+// cut to what the profile holds. Google's picture address is never kept as
+// the account's picture; the sign-in route keeps a copy instead (ADR 0087).
 func TestLongGoogleProfileStillSignsIn(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		email := "long@example.test"
@@ -178,4 +179,45 @@ func TestLongGoogleProfileStillSignsIn(t *testing.T) {
 			t.Fatalf("name %v, image %v", u.Name, u.Image)
 		}
 	})
+}
+
+// Google's picture is read from Google's image host alone, at the size an
+// avatar is kept, and within the avatar store's limit.
+func TestGooglePicture(t *testing.T) {
+	picture := []byte("\x89PNG\r\n\x1a\n picture")
+	var asked []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path)
+		switch r.URL.Path {
+		case "/a/ada=s512-c":
+			w.Write(picture)
+		case "/a/big=s512-c":
+			w.Write(make([]byte, auth.PictureMaxBytes+1))
+		case "/a/away=s512-c":
+			http.Redirect(w, r, "https://example.test/elsewhere.png", http.StatusFound)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+	g := auth.NewGoogle("client-id", "client-secret", "https://teamwork.example", &http.Client{Transport: toStub{u}})
+	ctx := context.Background()
+
+	got, err := g.Picture(ctx, "https://lh3.googleusercontent.com/a/ada=s96-c")
+	if err != nil || string(got) != string(picture) || asked[0] != "/a/ada=s512-c" {
+		t.Fatalf("picture %q, %v, asked %v", got, err, asked)
+	}
+	for name, address := range map[string]string{
+		"another host":     "https://example.test/a/ada=s96-c",
+		"a lookalike host": "https://googleusercontent.com.example.test/a/ada=s96-c",
+		"plain http":       "http://lh3.googleusercontent.com/a/ada=s96-c",
+		"too large":        "https://lh3.googleusercontent.com/a/big=s96-c",
+		"redirected away":  "https://lh3.googleusercontent.com/a/away=s96-c",
+		"missing":          "https://lh3.googleusercontent.com/a/none=s96-c",
+	} {
+		if _, err := g.Picture(ctx, address); err == nil {
+			t.Errorf("%s: read", name)
+		}
+	}
 }

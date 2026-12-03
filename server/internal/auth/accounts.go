@@ -15,7 +15,7 @@ type Proof struct {
 	Subject  string  // the lower-cased email for "email"; Google's id
 	Email    *string // verified by the door; never an unverified one
 	Name     *string
-	Image    *string
+	Image    *string // a picture the door's provider holds; never stored as it is (ADR 0087)
 }
 
 // Account is the account a proof signs in to, and whether it was just made.
@@ -70,7 +70,7 @@ func account(ctx context.Context, c *ent.Client, p Proof) (*ent.User, bool, erro
 	}
 	created := false
 	if u == nil {
-		if u, err = c.User.Create().SetNillableEmail(p.Email).SetNillableName(fit(p.Name, 80)).SetNillableImage(fitURL(p.Image, 2048)).Save(ctx); err != nil {
+		if u, err = c.User.Create().SetNillableEmail(p.Email).SetNillableName(fit(p.Name, 80)).Save(ctx); err != nil {
 			return nil, false, err
 		}
 		created = true
@@ -98,12 +98,4 @@ func fit(s *string, max int) *string {
 	}
 	cut := string(r[:max])
 	return &cut
-}
-
-// fitURL drops an image address too long to keep; a cut one would be broken.
-func fitURL(s *string, max int) *string {
-	if s == nil || len(*s) > max {
-		return nil
-	}
-	return s
 }

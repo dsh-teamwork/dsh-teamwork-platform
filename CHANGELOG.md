@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing.
 - **Refs:** `server/internal/knowledge/spaces.go` (`summaries`), `api/openapi.yaml`
 
+## 2026-12-03 — Google's picture is kept here, a person without one gets a drawn face, and the handle has its own cards
+
+- **What:** Signing in with Google copies the picture Google names into the account's avatar storage, on the account's first sign-in and on one whose picture still points at Google; `users.image` no longer holds Google's address for a new account, so no client loads a picture from Google. A person without a picture is drawn as their initial over an abstract head in profile on a team icon's plate, picked from their account id (`packages/shared/src/person-avatars.ts`). The account page shows the handle in two cards below the name and email: the handle as teammates use it, and a form that previews a new one and says what changing it does.
+- **Why:** Loading Google's address told Google who was looking at whom, broke when the person changed their picture and showed nothing where Google cannot be reached. The handle was a small field edited in place, with nothing saying what a change does to mentions, agents and bots.
+- **Breaking:** None. An account made before this keeps Google's address until its owner next signs in with Google.
+- **Upgrade:** Nothing.
+- **Refs:** ADR 0087, `server/internal/auth/google.go`, `server/internal/httpapi/doors.go`, `apps/web/src/pages/account/profile.tsx`.
+
 ## 2026-12-03 — Knowledge and artifacts name people with their picture
 
 - **What:** The person a knowledge document, comment, proposal or change names (`KnowledgePerson`) and an artifact's owner or version author (`ArtifactPerson`) carry `image`, the account's picture as `GET /api/auth/session` returns it (ADR 0085), or null.
