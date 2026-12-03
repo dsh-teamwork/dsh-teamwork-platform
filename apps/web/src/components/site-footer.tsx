@@ -17,8 +17,8 @@ export const COMMUNITY_REPO = 'https://github.com/dsh-teamwork/dsh-teamwork-plat
 export const ISSUES_URL = 'https://github.com/dsh-teamwork/dsh-teamwork/issues';
 
 /**
- * Whether this build published `/privacy` and `/terms` (LEGAL_DIR, scripts/vite-pages.mjs). A prerendered page is
- * told by its renderer instead; a build that never set it has no legal pages.
+ * Whether this build published `/privacy` and `/terms`: LEGAL_DIR, or an edition's `publicPages({ legal: true })`
+ * (scripts/vite-pages.mjs). A prerendered page is told by its renderer instead.
  */
 export const LEGAL_PAGES: boolean = import.meta.env.VITE_LEGAL_PAGES === 'true';
 

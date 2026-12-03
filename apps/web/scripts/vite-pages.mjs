@@ -19,12 +19,18 @@ export function legalSources() {
   return { privacy: file('privacy'), terms: file('terms') };
 }
 
-/** @returns {import('vite').Plugin} */
-export function publicPages() {
+/**
+ * `legal` says this build publishes `/privacy` and `/terms`: by default where LEGAL_DIR names them, and an edition
+ * whose own renderer brings its legal text says so here.
+ *
+ * @param {{ legal?: boolean }} [options]
+ * @returns {import('vite').Plugin}
+ */
+export function publicPages({ legal = Boolean(process.env.LEGAL_DIR?.trim()) } = {}) {
   return {
     name: 'public-pages',
     // The app links the legal pages only where this build publishes them (components/site-footer.tsx).
-    config: () => ({ define: { 'import.meta.env.VITE_LEGAL_PAGES': JSON.stringify(process.env.LEGAL_DIR?.trim() ? 'true' : '') } }),
+    config: () => ({ define: { 'import.meta.env.VITE_LEGAL_PAGES': JSON.stringify(legal ? 'true' : '') } }),
     configureServer(server) {
       let pages = null;
       server.watcher.on('all', () => { pages = null; });
