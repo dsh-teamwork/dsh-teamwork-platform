@@ -16,10 +16,11 @@ import (
 
 // Summary is one team in GET /api/teams.
 type Summary struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Role        string `json:"role"`
-	MemberCount int    `json:"memberCount"`
+	ID          string  `json:"id"`
+	Name        string  `json:"name"`
+	Icon        *string `json:"icon"`
+	Role        string  `json:"role"`
+	MemberCount int     `json:"memberCount"`
 }
 
 // TeamsOf is every team the caller is in, the ones they joined first first.
@@ -47,7 +48,7 @@ func (s *Service) TeamsOf(ctx context.Context, userID string) ([]Summary, error)
 	}
 	out := make([]Summary, 0, len(ms))
 	for _, m := range ms {
-		out = append(out, Summary{ID: m.TeamID, Name: m.Edges.Team.Name, Role: string(m.Role), MemberCount: members[m.TeamID]})
+		out = append(out, Summary{ID: m.TeamID, Name: m.Edges.Team.Name, Icon: m.Edges.Team.Icon, Role: string(m.Role), MemberCount: members[m.TeamID]})
 	}
 	return out, nil
 }
@@ -66,6 +67,7 @@ type MemberView struct {
 type View struct {
 	ID      string       `json:"id"`
 	Name    string       `json:"name"`
+	Icon    *string      `json:"icon"`
 	Role    string       `json:"role"`
 	Members []MemberView `json:"members"`
 }
@@ -85,7 +87,7 @@ func (s *Service) TeamOf(ctx context.Context, userID, teamID string) (View, erro
 	if err != nil {
 		return View{}, err
 	}
-	v := View{ID: t.ID, Name: t.Name, Role: string(m.Role), Members: make([]MemberView, 0, len(members))}
+	v := View{ID: t.ID, Name: t.Name, Icon: t.Icon, Role: string(m.Role), Members: make([]MemberView, 0, len(members))}
 	for _, mm := range members {
 		u := mm.Edges.User
 		handle := ""

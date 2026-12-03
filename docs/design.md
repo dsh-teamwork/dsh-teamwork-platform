@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-01
+> **Status:** Current · **Updated:** 2026-12-02
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -79,8 +79,8 @@ by `apps/web/src/lib/theme.ts` and the instance console's own
 script sets it before the first paint. Grounds
 and text are a neutral grey (hue 286, chroma under 0.02): white grounds and
 near-black text in light, near-black grounds and white text in dark. Colour
-appears in four places only: the mark, the preset avatars (each in its own
-plate and accent), the two accents, and the outcome colours.
+appears in four places only: the mark, the preset avatars and team icons
+(each in its own plate and accent), the two accents, and the outcome colours.
 
 ### Brand colours
 
@@ -222,6 +222,19 @@ a person or a character, which at this size reads as clip art.
   like the share card, the avatar is drawn outside the stylesheet and the same
   in both themes, as the logo is.
 
+### Team icons
+
+A team's icon (ADR 0086) is its admin's picture or, by default, **the team's
+initials in Paper over an abstract background**,
+`packages/shared/src/team-icons.ts`, drawn by
+`apps/web/src/components/team-icon.tsx`. A background is one deep plate with
+two or three soft shapes in one lighter accent, in the avatars' palette, kept
+to the edges and corners so the letters in the middle stay legible; unlike an
+avatar its shapes may bleed off the plate, so the client clips to the plate's
+corner. A team that chose none gets the background its id picks. The letters
+are 600 weight, one or two of them; a picture is cropped to the same rounded
+square. Its hexes are the same exception as the avatars'.
+
 ### Page icons and covers
 
 A knowledge page's icon and cover are Teamwork's own before they are anyone's
@@ -249,7 +262,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
 
 - **Never a literal colour.** No Tailwind palette step (`text-gray-600`,
   `text-green-600`) in a page and no hex in a component; a colour is a token.
-  Four exceptions: the share card and the preset avatars, which render
+  Four exceptions: the share card, the preset avatars and team icons, which render
   outside the stylesheet and use the hexes their sources name, Google's
   four-colour G on the sign-in button, whose colours Google's branding fixes,
   and a file's kind, drawn in DSH's colours (Icons, above).
@@ -393,6 +406,13 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   and switching to the other: in the home header, in the top bar and footer of
   the docs and `/teams`, and beside the account at the foot of a team's sidebar
   (`apps/web/src/components/theme-toggle.tsx`).
+- **The docs and the pages outside a team share one footer**
+  (`apps/web/src/components/site-footer.tsx`): the mark with one line on what
+  the product is, then Product, Docs and Community as three columns of quiet
+  links under a medium-weight heading (two columns on a phone), and below a
+  hairline the copyright, the legal pages where the build has them, and the
+  theme and language at the right. Its labels are the docs pages' own titles.
+  The home page keeps its own footer, the end of its sea bed.
 - **A person is their avatar, and it leads to their account.** A top bar shows
   the initial in a circle; a team's sidebar ends, as Router9 Studio's rail does,
   in a row of the avatar, the person's name and their role in the team, with
@@ -415,7 +435,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   email* with a wide six-digit field, another email and a new code. Below
   `lg` the plate is dropped and the logo sits above the title.
 - **`/teams` is the console's front page**: the site's top bar (`components/site-frame.tsx`, shared with `/account`), the teams as
-  cards (each with the team's initials on navy, and a member's home, presets
+  cards (each with the team's icon, `components/team-icon.tsx`, and a member's home, presets
   and plugins and usage, or an admin's overview, models and members, a click away) grouped by role, a welcome with the first steps when
   there are none, and creating or joining a team in a dialog.
 - **Outcomes in the console** use `--success` / `--warning` / `--info` /

@@ -67,6 +67,8 @@ type Doc = Schemas['KnowledgeDocument'];
 /** How long after a keystroke the draft is written, and how long the text rests before it is saved as a version. */
 const DRAFT_AFTER = 800;
 const SAVE_AFTER = 60_000;
+/** The keys that save at once, as this platform writes them. */
+const SAVE_KEYS = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘S' : 'Ctrl+S';
 /** How often a tab holding an unsaved change keeps its draft fresh; well inside the drafts' LIVE_FOR. */
 const DRAFT_BEAT = 30_000;
 
@@ -641,9 +643,24 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
           <div className="flex items-center gap-1">
             {editing && (
               <>
-                <span role="status" className={cn('mr-1 text-xs', status === 'dirty' ? 'text-foreground' : 'text-muted-foreground')}>
-                  {editing.conflict && !editing.conflict.rebased ? t('statusConflict') : t(status === 'saving' ? 'statusSaving' : status === 'dirty' ? 'statusDirty' : 'statusSaved')}
-                </span>
+                {status === 'dirty' && !(editing.conflict && !editing.conflict.rebased) ? (
+                  // Unsaved: the status is the way to save now rather than wait for the text to rest, and shows the keys that do it.
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mr-1"
+                    onClick={() => void commit()}
+                    title={t('saveNow', { keys: SAVE_KEYS })}
+                    aria-keyshortcuts="Control+S Meta+S"
+                  >
+                    {t('save')}
+                    <kbd className="rounded border border-foreground/25 px-1 font-sans text-[11px] leading-4 text-muted-foreground" aria-hidden>{SAVE_KEYS}</kbd>
+                  </Button>
+                ) : (
+                  <span role="status" className="mr-1 text-xs text-muted-foreground">
+                    {editing.conflict && !editing.conflict.rebased ? t('statusConflict') : t(status === 'saving' ? 'statusSaving' : 'statusSaved')}
+                  </span>
+                )}
                 <AttachButton busy={attaching} picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
               </>
             )}

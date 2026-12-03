@@ -295,7 +295,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   browser (`lib/knowledge-drafts.ts`, `localStorage`, never sent), one per
   tab so two tabs never take each other's text, and it
   becomes a version, noted "Edited", once it rests for a minute, the tab is
-  hidden, the page is left or Ctrl+S asks; a draft a closed tab left (one no
+  hidden, the page is left, or Ctrl+S or the header's Save, shown in place of
+  the status while a change is unsaved, asks; a draft a closed tab left (one no
   tab has touched for two minutes) opens again in its place, and one written on an older version opens as a
   conflict. A version saved meanwhile is never overwritten: one quiet line
   says so, and the person sees the difference and saves on top of it, or

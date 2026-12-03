@@ -103,6 +103,13 @@ export async function uploadAvatar(picture: Blob): Promise<Schemas['Profile']> {
   return (await response.json()) as Schemas['Profile'];
 }
 
+/** Uploads `picture` as the team's icon (`PUT /api/teams/{teamId}/icon/picture`, the bytes themselves; ADR 0086). */
+export async function uploadTeamPicture(teamId: string, picture: Blob): Promise<Schemas['Team']> {
+  const response = await fetch(`/api/teams/${encodeURIComponent(teamId)}/icon/picture`, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': picture.type || 'image/png' }, body: picture });
+  await checkResponse(response);
+  return (await response.json()) as Schemas['Team'];
+}
+
 /**
  * Uploads one file to a knowledge document as the attachment `name`
  * (`POST …/documents/{id}/attachments`, multipart, part `file`). `created`

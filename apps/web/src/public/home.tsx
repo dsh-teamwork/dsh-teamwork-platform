@@ -3,6 +3,7 @@ import { BatteryFull, Check, ExternalLink, Github, MessagesSquare, Signal, Wifi 
 import type { ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
+import { COMMUNITY_REPO } from '@/components/site-footer';
 import { Button } from '@/components/ui/button';
 import type { EditionCommunity } from '@/lib/edition';
 import type { Locale } from '@/lib/locale';
@@ -57,8 +58,6 @@ function Zone({ id, children }: { id?: string; children: ReactNode }) {
 // auto-phrase keeps a CJK title from breaking inside a word where the browser supports it.
 const zoneTitle = 'max-w-3xl text-balance [word-break:auto-phrase] text-3xl font-black tracking-tight sm:text-5xl sm:leading-tight';
 const zoneLede = 'mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg';
-// The community edition: the open half of this product (ADR 0005), self-hosted.
-const communityRepo = 'https://github.com/dsh-teamwork/dsh-teamwork-platform';
 const introLink = 'inline-flex items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline';
 
 /** The deep floor's layers, newest on top: an example of what a team keeps, drawn darker as it settles. */
@@ -479,7 +478,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
                     <td className="px-4 py-4">
                       <div className="flex flex-wrap gap-2">
                         <Button asChild size="sm">
-                          <a href={communityRepo}>{t('pricing.repo')}</a>
+                          <a href={COMMUNITY_REPO}>{t('pricing.repo')}</a>
                         </Button>
                         <Button asChild size="sm" variant="outline">
                           <a href="/docs/self-hosting">{t('pricing.guide')}</a>

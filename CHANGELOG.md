@@ -13,6 +13,54 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Migration `grant_device` (all three dialects).
 - **Refs:** `server/internal/auth/auth.go` (`Grants`), `server/internal/httpapi/grants.go`, `docs/adr/0060-plugin-tokens-are-revocable-grants.md`
 
+## 2026-12-02 — A knowledge document has a Save button
+
+- **What:** While a knowledge document holds an unsaved change, the header's status is a **Save** button that makes it a version at once and shows its shortcut, Ctrl+S (⌘S on a Mac). Saved, saving and a conflict read as before, and the minute's wait, the draft in the browser and saving on leaving are unchanged.
+- **Why:** Ctrl+S was the only way to save at once and nothing on the page said so, so "Unsaved changes" could sit for a minute with no way to act on it.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/knowledge/document.tsx`, `docs/tech/knowledge.md`
+
+## 2026-12-02 — The artifacts sample is a full report that opens
+
+- **What:** The sample on an empty Artifacts list is a complete weekly report (figures, a daily trend, a breakdown by channel, a table and highlights, with values on hover) and opens at `/teams/{teamId}/artifacts/sample` on a stage laid out as a real artifact's, with a made-up provenance and three versions. It is still drawn in the browser, stored nowhere and read by no agent.
+- **Why:** A thumbnail that could not be opened did not show what an artifact is like to read.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/artifacts.tsx`
+
+## 2026-12-02 — The workspace home is a place to work from
+
+- **What:** `/teams/{teamId}/home` leads with work rather than configuration: what waits on the reader shows only when something does, and now also lists knowledge proposals to review and documents that mentioned them in the last week; then the team's presets, each starting a session on their DSH with it chosen (`/my-dsh?preset={configId}`, chosen once that computer has and can run it); the knowledge changed lately, one row a document, with a search that opens on the knowledge page (`/knowledge?q=`); and the artifacts they made or were shared. Their last 30 days, their DSH and the team's recent publications move to a column beside. The team overview is unchanged.
+- **Why:** A member opening the console saw counts of calls and presets; what they work on, and what waits on them, was a click away on other pages.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/dsh-session.tsx`, `docs/adr/0049-the-admin-lands-on-the-team-overview.md`
+
+## 2026-12-02 — One footer for the docs and the pages outside a team
+
+- **What:** `/teams`, `/account` and every `/docs` page end in the same footer: the mark and a line on what the product is, then Product, Docs and Community link columns, and a bottom line with the copyright, the privacy and terms pages where the build publishes them, the theme and the language. The console learns whether the legal pages exist at build, from `LEGAL_DIR`, as the prerendered pages already did. The home page's own footer is unchanged.
+- **Why:** The footer was a row of three links, so the docs and the console offered no way on to the rest of the site.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/components/site-footer.tsx`, `apps/web/scripts/vite-pages.mjs`, `docs/design.md`
+
+## 2026-12-02 — An admin renames the team
+
+- **What:** `PUT /api/teams/{teamId}/name` with `{"name": …}` renames a team, its admin alone (`403 admin_required`), the name trimmed and 1 to 100 characters as a new team's (`400 invalid_request`). **Team settings** gains a **Team name** card.
+- **Why:** A team's name was fixed at creation; a typo or a reorganisation meant living with it.
+- **Breaking:** None. The team keeps its id, so members, links and DSH presets (`team:{teamId}:…`) are unaffected; the plugin's knowledge copy moves its team folder at the next sync.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/team/team_icon.go`, `apps/web/src/pages/team/settings.tsx`
+
+## 2026-12-02 — A team has an icon
+
+- **What:** `teams` gains `icon`: `tw:{id}` for one of twelve drawn backgrounds with the team's initials (`@dsh-teamwork/shared`, `team-icons.ts`), an uploaded picture's address, or nothing, when the background is picked from the team's id. The admin chooses it in **Team settings**: `PUT /api/teams/{teamId}/icon` with `{"icon": "tw:{id}"}` or `null` (`400 icon_invalid` for anything else), or `PUT /api/teams/{teamId}/icon/picture` with the bytes, under the account avatars' rules. `GET /api/teams` and `GET /api/teams/{teamId}` carry `icon`, and the console draws it in the sidebar's team switcher and its list, the narrow-screen drawer and the `/teams` cards, in place of the product logo and the plain initials.
+- **Why:** Every team looked the same; a person in several teams told them apart only by reading.
+- **Breaking:** None. `icon` is a new field; a client that ignores it loses nothing.
+- **Upgrade:** Migration `team_icons` (all three dialects).
+- **Refs:** `docs/adr/0086-a-team-has-an-icon.md`, `server/internal/team/team_icon.go`, `apps/web/src/components/team-icon.tsx`
+
 ## 2026-12-02 — Account settings are pages, and an account sees its devices
 
 - **What:** `/account` is now six pages under one nav: profile (`/account`), `/account/preferences`, `/account/security` (the sign-in email, an edition's security, the password, signing this browser out), `/account/devices`, `/account/teams` and `/account/delete`. The devices page lists every DSH plugin and phone app signed in to the account, with when each signed in, was last used and lapses, and signs out one or all: `GET /api/grants`, `DELETE /api/grants/{id}`, `DELETE /api/grants`, open to a browser session and the phone app's token and refused to a plugin's (`403 agent_not_allowed`). `plugin_grants` gains `client`, so a grant says whether the plugin or the app signed in.

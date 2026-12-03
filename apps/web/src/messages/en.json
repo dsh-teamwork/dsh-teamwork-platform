@@ -433,7 +433,7 @@
     },
     "overview": {
       "descriptionTeam": "What waits on the team, how it used its models lately, and what it publishes to every member’s DSH.",
-      "description": "Your own use of the team, and what it changed lately. What it publishes syncs to your DSH by itself.",
+      "description": "Start today’s work here.",
       "setup": "Getting started",
       "go": "Go",
       "steps": {
@@ -473,7 +473,9 @@
           "provider": "The {name} provider budget"
         },
         "titleMember": "Worth knowing",
-        "askAdmin": "Need more? Ask your team’s admin to raise the limit."
+        "askAdmin": "Need more? Ask your team’s admin to raise the limit.",
+        "proposals": "{count, plural, one {# knowledge proposal waits} other {# knowledge proposals wait}} for your review",
+        "mentioned": "“{title}” mentions you"
       },
       "figures": {
         "calls": "Team calls",
@@ -491,8 +493,7 @@
         "budgetHint": "Points left under your limits",
         "members": "Members",
         "membersNote": "In this team",
-        "toolbox": "Presets and plugins",
-        "toolboxNote": "{presets} presets · {plugins} plugins"
+        "mine": "Your last 30 days"
       },
       "dsh": {
         "title": "Connect your DSH",
@@ -526,7 +527,28 @@
       "inviteActionPasswords": "Add a member",
       "connectMessage": "Join {team} on DSH Teamwork: install the Teamwork plugin in DSH ({server}/docs/install), then sign in from its Teamwork panel. If the panel names another server, change it to {server} first.",
       "copyMessage": "Copy instructions",
-      "openLibrary": "Open presets and plugins"
+      "openLibrary": "Open presets and plugins",
+      "start": {
+        "title": "Start work",
+        "note": "A session on your DSH with one of the team’s presets",
+        "all": "All presets",
+        "empty": "The team has no presets yet.",
+        "builtin": "Built in",
+        "open": "Start a session"
+      },
+      "knowledge": {
+        "title": "Knowledge",
+        "all": "Open knowledge",
+        "search": "Search the team’s knowledge",
+        "empty": "No document has changed yet."
+      },
+      "artifacts": {
+        "title": "Artifacts",
+        "counts": "Mine {mine} · shared with me {shared}",
+        "all": "All artifacts",
+        "empty": "No artifacts yet.",
+        "how": "How to have an agent make one"
+      }
     },
     "role": {
       "admin": "Admin",
@@ -576,6 +598,23 @@
     "settings": {
       "title": "Team settings",
       "description": "The team itself, apart from its resources, members and spend."
+    },
+    "name": {
+      "title": "Team name",
+      "hint": "Shown to everyone in the team, in the sidebar, on the teams page and in DSH. Renaming keeps every member, link and DSH connection.",
+      "save": "Save",
+      "saved": "Team name saved."
+    },
+    "icon": {
+      "title": "Team icon",
+      "hint": "Shown beside the team's name in the sidebar and on the teams page. Upload a picture, or pick a background for the team's initials.",
+      "upload": "Upload a picture",
+      "reset": "Use the default",
+      "backgrounds": "Backgrounds",
+      "background": "Background {n}",
+      "saved": "Team icon saved.",
+      "cropTitle": "Team icon",
+      "cropHint": "Drag to place it and zoom with the slider. What is inside the square is what everyone in the team sees."
     },
     "deleteTeam": {
       "title": "Delete team",
@@ -1760,6 +1799,7 @@
         "newSession": "New session",
         "sampleTitle": "What one looks like",
         "sampleBadge": "Sample",
+        "sampleOpen": "Open the sample",
         "sampleNote": "A sample only, shown until you have an artifact of your own. It is not stored and no agent reads it.",
         "sample": {
           "title": "Weekly growth report",
@@ -1770,7 +1810,23 @@
           "search": "Search",
           "referral": "Referral",
           "community": "Community",
-          "ads": "Ads"
+          "ads": "Ads",
+          "vsLast": "vs last week",
+          "daily": "New teams per day",
+          "days": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+          "byChannel": "By channel",
+          "channel": "Channel",
+          "highlights": "This week",
+          "note1": "Community overtook search as the largest channel after Tuesday's meetup.",
+          "note2": "Ads cost the most per team, so next week part of that budget moves to referral.",
+          "note3": "Seven-day retention rose 3 points once the new onboarding checklist shipped.",
+          "source": "Data: data/growth.csv, November 18–24. Made by an agent; hover a point or a bar for its figure.",
+          "madeBy": "Made by your agent",
+          "notes": {
+            "v3": "Added this week's highlights",
+            "v2": "Split new teams by channel",
+            "v1": "First draft from data/growth.csv"
+          }
         }
       },
       "layout": {
@@ -1961,7 +2017,8 @@
         "copySection": "Copy a link to this section",
         "sectionCopied": "Link to the section copied.",
         "statusSaved": "Saved",
-        "statusDirty": "Unsaved changes",
+        "save": "Save",
+        "saveNow": "Save now ({keys}); otherwise it saves itself after a minute",
         "statusSaving": "Saving…",
         "statusConflict": "Not saved: changed meanwhile",
         "autoNote": "Edited",
@@ -2526,15 +2583,14 @@
     "avatar_invalid": "That file is not a PNG, JPEG or WebP picture.",
     "too_many_attempts": "Too many attempts. Wait a while and try again.",
     "agent_not_allowed": "An agent cannot do that; sign in to the console yourself.",
-    "grant_not_found": "That device is already signed out. Reload the page."
+    "grant_not_found": "That device is already signed out. Reload the page.",
+    "icon_invalid": "That is not one of the team icon backgrounds."
   },
   "docs": {
     "title": "Docs",
     "label": "Documentation",
     "menu": "Pages",
     "console": "Team console",
-    "home": "Home",
-    "issues": "Report a problem",
     "copy": "Copy",
     "onThisPage": "On this page",
     "pager": "More pages",
@@ -2545,6 +2601,23 @@
       "teams": "Teams",
       "run": "Run it yourself"
     }
+  },
+  "footer": {
+    "label": "Site",
+    "tagline": "The team workspace for DeepSeek Harness.",
+    "product": "Product",
+    "home": "Home",
+    "teams": "Your teams",
+    "selfHosting": "Run your own server",
+    "docs": "Docs",
+    "start": "Overview",
+    "install": "Install the plugin",
+    "admins": "Set up a team",
+    "members": "Work with your team",
+    "community": "Community",
+    "source": "Source code",
+    "issues": "Report a problem",
+    "copyright": "© {year} {name}"
   },
   "modelMetadata": {
     "reasoningEfforts": "Reasoning efforts",

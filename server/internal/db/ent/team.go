@@ -21,6 +21,8 @@ type Team struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
+	// Icon holds the value of the "icon" field.
+	Icon *string `json:"icon,omitempty"`
 	// ContentGeneration holds the value of the "content_generation" field.
 	ContentGeneration int64 `json:"content_generation,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -87,7 +89,7 @@ func (*Team) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case team.FieldContentGeneration:
 			values[i] = new(sql.NullInt64)
-		case team.FieldID, team.FieldName:
+		case team.FieldID, team.FieldName, team.FieldIcon:
 			values[i] = new(sql.NullString)
 		case team.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -123,6 +125,13 @@ func (_m *Team) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
+			}
+		case team.FieldIcon:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field icon", values[i])
+			} else if value.Valid {
+				_m.Icon = new(string)
+				*_m.Icon = value.String
 			}
 		case team.FieldContentGeneration:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -191,6 +200,11 @@ func (_m *Team) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
+	builder.WriteString(", ")
+	if v := _m.Icon; v != nil {
+		builder.WriteString("icon=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("content_generation=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ContentGeneration))

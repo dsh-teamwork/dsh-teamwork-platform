@@ -6,7 +6,7 @@
  * no artifact of their own is shown how to have an agent make one, with a sample to open.
  */
 
-import { Check, Copy, LayoutGrid, List as ListIcon, MessageSquare, Search } from 'lucide-react';
+import { ArrowLeft, Check, Copy, LayoutGrid, List as ListIcon, MessageSquare, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -35,6 +35,7 @@ export function ArtifactsPage() {
   const back = list === 'mine' ? base : `${base}?list=${list}`;
   const listed = useArtifactList(team.id, list);
 
+  if (artifactId === SAMPLE_ID) return <SampleStage back={back} />;
   if (artifactId) {
     return (
       <ArtifactStage
@@ -324,23 +325,114 @@ function FirstArtifact() {
   );
 }
 
-/** The page an agent publishes is laid out for a full window, so the sample is drawn at that width and scaled to fit. */
+/**
+ * The page an agent publishes is laid out for a full window, so the sample is drawn at that width and scaled to fit;
+ * clicking it opens it on a stage of its own, at an address no artifact can have (ids are nanoids).
+ */
+const SAMPLE_ID = 'sample';
+
+/** The sample's made-up history, newest first: each version's number and how long before now it was made. */
+const SAMPLE_VERSIONS = [
+  { n: 3, at: -2 * 3600e3 },
+  { n: 2, at: -26 * 3600e3 },
+  { n: 1, at: -3 * 86400e3 },
+] as const;
 const SAMPLE_WIDTH = 880;
 const SAMPLE_HEIGHT = 520;
 
 function SamplePage({ t }: { t: (key: string) => string }) {
+  const { team } = useTeam();
   const { ref, scale } = useFitScale(SAMPLE_WIDTH);
   return (
-    <div ref={ref} className="relative overflow-hidden rounded-lg border border-dashed bg-white" style={{ height: SAMPLE_HEIGHT * (scale || 0.5) }}>
+    <Link
+      ref={ref}
+      to={`/teams/${team.id}/artifacts/${SAMPLE_ID}`}
+      aria-label={t('sampleOpen')}
+      className="relative block overflow-hidden rounded-lg border border-dashed bg-white transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      style={{ height: SAMPLE_HEIGHT * (scale || 0.5) }}
+    >
       <iframe
-        title={t('sampleTitle')}
+        title={t('sample.title')}
         sandbox=""
         tabIndex={-1}
+        aria-hidden
         srcDoc={sampleArtifact(t)}
         className="pointer-events-none origin-top-left border-0"
         style={{ width: SAMPLE_WIDTH, height: SAMPLE_HEIGHT, transform: `scale(${scale || 0.5})` }}
       />
       <span className="absolute top-2 right-2 rounded-full bg-foreground px-2 py-0.5 text-xs text-background">{t('sampleBadge')}</span>
+    </Link>
+  );
+}
+
+/**
+ * The sample on a stage of its own, laid out as a real artifact's (./artifact-stage.tsx) but with nothing behind it: no
+ * versions, no sharing, no link to copy. Its rail says what it is and offers the session that would make a real one.
+ */
+function SampleStage({ back }: { back: string }) {
+  const { team } = useTeam();
+  const ta = useTranslations('team.artifacts');
+  const t = useTranslations('team.artifacts.first');
+  const format = useFormatter();
+  const [now] = useState(() => Date.now());
+  return (
+    <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 md:px-4">
+        <Link to={back} className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
+          <ArrowLeft className="size-4" aria-hidden />
+          {ta('title')}
+        </Link>
+        <span className="h-5 w-px bg-border" aria-hidden />
+        <h1 className="min-w-0 truncate px-1 text-base font-semibold">{t('sample.title')}</h1>
+        <span className="rounded-full bg-foreground px-2 py-0.5 text-xs text-background">{t('sampleBadge')}</span>
+        <div className="ml-auto">
+          <Button asChild size="sm">
+            <Link to={`/teams/${team.id}/my-dsh`}><MessageSquare className="size-4" aria-hidden />{t('newSession')}</Link>
+          </Button>
+        </div>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-wrap">
+        <iframe title={t('sample.title')} sandbox="" srcDoc={sampleArtifact(t)} className="min-h-[70vh] min-w-0 flex-[999_1_560px] border-0 bg-white" />
+        <aside aria-label={ta('provenance')} className="flex w-full flex-col gap-7 border-l bg-background p-5 text-sm md:w-80 md:shrink-0 lg:w-96">
+          <section className="flex flex-col gap-3">
+            <h2 className="text-xs font-medium text-muted-foreground">{ta('provenance')}</h2>
+            <div className="flex flex-col gap-0.5">
+              <span className="font-medium">{t('sample.madeBy')}</span>
+              <span className="text-xs text-muted-foreground">
+                {ta('onComputer', { computer: 'MacBook Pro' })} · {format.relativeTime(now + SAMPLE_VERSIONS[0].at, now)}
+              </span>
+            </div>
+            <p className="rounded-md bg-muted px-3 py-2.5 leading-relaxed">
+              <span className="block text-xs text-muted-foreground">{ta('whatChanged')}</span>
+              {t(`sample.notes.v${SAMPLE_VERSIONS[0].n}`)}
+            </p>
+          </section>
+          <section className="flex flex-col gap-2">
+            <h2 className="text-xs font-medium text-muted-foreground">{ta('versions')}</h2>
+            <ol className="flex flex-col gap-3">
+              {SAMPLE_VERSIONS.map((v, i) => (
+                <li key={v.n} className="grid grid-cols-[1rem_minmax(0,1fr)] gap-3">
+                  <span className="flex justify-center pt-1.5" aria-hidden>
+                    <span className={cn('size-2.5 rounded-full border-2', i === 0 ? 'border-brand bg-brand' : 'border-muted-foreground/50 bg-background')} />
+                  </span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="flex items-baseline gap-2">
+                      <span className="font-medium">{i === 0 ? ta('latest', { n: v.n }) : ta('versionN', { n: v.n })}</span>
+                      <span className="text-xs text-muted-foreground">{format.relativeTime(now + v.at, now)}</span>
+                    </span>
+                    <span className="text-muted-foreground">{t(`sample.notes.v${v.n}`)}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className="flex flex-col gap-2">
+            <h2 className="text-xs font-medium text-muted-foreground">{t('sampleTitle')}</h2>
+            <p className="leading-relaxed text-muted-foreground">{t('sampleNote')}</p>
+            <p className="leading-relaxed">{t('how')}</p>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -370,26 +462,65 @@ function Prompt({ text }: { text: string }) {
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /**
- * The sample, as an agent might have made it: a weekly report on one page. Its colours are the page's own, not the
- * console's, as any artifact's are; its words are the reader's language.
+ * The sample, as an agent might have made it: a weekly report on one page, with figures, a trend, a breakdown, a table
+ * and what to make of them. Its colours are the page's own, not the console's, as any artifact's are; its words are the
+ * reader's language. It runs no script, so what it does on hover is CSS alone.
  */
 function sampleArtifact(t: (key: string) => string) {
-  const bars = [['search', 42], ['referral', 58], ['community', 74], ['ads', 36]] as const;
-  const metric = (key: string, value: string) =>
-    `<div class="m"><span>${escape(t(`sample.${key}`))}</span><b>${value}</b></div>`;
+  const s = (key: string) => escape(t(`sample.${key}`));
+  const daily = [14, 16, 15, 21, 24, 19, 19];
+  const days = t('sample.days').split(',');
+  const channels = [
+    ['community', 41, '44%', '6.8%'],
+    ['search', 34, '38%', '5.9%'],
+    ['referral', 29, '47%', '8.1%'],
+    ['ads', 24, '31%', '3.3%'],
+  ] as const;
+  const metric = (key: string, value: string, delta: string) =>
+    `<div class="m"><span>${s(key)}</span><b>${value}</b><em>${delta} ${s('vsLast')}</em></div>`;
+  // The line runs over a 600 × 180 box; each day is a point, its value shown on hover.
+  const x = (i: number) => 20 + (i * 560) / (daily.length - 1);
+  const y = (v: number) => 160 - (v / 30) * 140;
+  const line = daily.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  const points = daily.map((v, i) => `<g class="pt"><circle cx="${x(i)}" cy="${y(v)}" r="5"/><text x="${x(i)}" y="${y(v) - 12}">${v}</text></g>`).join('');
+  const labels = days.map((d, i) => `<text class="day" x="${x(i)}" y="178">${escape(d)}</text>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 body{margin:0;font:14px/1.5 system-ui,sans-serif;color:#18181b;background:#fff}
-main{padding:36px 44px;display:flex;flex-direction:column;gap:28px}
-h1{margin:0;font-size:30px}p{margin:0;color:#52525b}
+main{padding:36px 44px 48px;display:flex;flex-direction:column;gap:28px;max-width:1100px}
+h1{margin:0;font-size:30px}h2{margin:0 0 12px;font-size:16px}p{margin:0;color:#52525b}
 .ms{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .m{border:1px solid #e4e4e7;border-radius:10px;padding:14px 18px;display:flex;flex-direction:column}
-.m span{font-size:14px;color:#52525b}.m b{font-size:30px}
-.bars{display:flex;align-items:flex-end;gap:24px;height:170px;border-bottom:1px solid #e4e4e7}
+.m span{color:#52525b}.m b{font-size:30px}.m em{font-style:normal;font-size:13px;color:#15803d}
+.row{display:grid;grid-template-columns:3fr 2fr;gap:24px}
+.card{border:1px solid #e4e4e7;border-radius:10px;padding:18px 20px}
+svg{width:100%;height:auto;overflow:visible}
+polyline{fill:none;stroke:#1e2f6d;stroke-width:3;stroke-linejoin:round}
+.pt circle{fill:#fff;stroke:#1e2f6d;stroke-width:3}.pt text{font-size:13px;text-anchor:middle;opacity:0;fill:#18181b}
+.pt:hover circle{fill:#1e2f6d}.pt:hover text{opacity:1}
+.day{font-size:12px;text-anchor:middle;fill:#71717a}
+.bars{display:flex;align-items:flex-end;gap:16px;height:170px;border-bottom:1px solid #e4e4e7}
 .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%;font-size:13px;color:#52525b}
-.bar i{display:block;width:100%;background:#1e2f6d;border-radius:4px 4px 0 0}
+.bar i{display:block;width:100%;background:#1e2f6d;border-radius:4px 4px 0 0;position:relative}
+.bar:hover i{background:#3b4f9a}.bar i::after{content:attr(data-v);position:absolute;top:-22px;left:0;right:0;text-align:center;color:#18181b;font-style:normal;opacity:0}
+.bar:hover i::after{opacity:1}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 4px;text-align:right;border-bottom:1px solid #f4f4f5}
+th:first-child,td:first-child{text-align:left}th{font-weight:500;color:#71717a;font-size:13px}
+tbody tr:hover{background:#f4f4f5}
+ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px}
+footer{font-size:12px;color:#a1a1aa}
 </style></head><body><main>
-<div><h1>${escape(t('sample.title'))}</h1><p>${escape(t('sample.subtitle'))}</p></div>
-<div class="ms">${metric('newTeams', '128')}${metric('retention', '41%')}${metric('conversion', '6.2%')}</div>
-<div class="bars">${bars.map(([key, h]) => `<div class="bar"><i style="height:${h}%"></i>${escape(t(`sample.${key}`))}</div>`).join('')}</div>
+<div><h1>${s('title')}</h1><p>${s('subtitle')}</p></div>
+<div class="ms">${metric('newTeams', '128', '+12%')}${metric('retention', '41%', '+3.0')}${metric('conversion', '6.2%', '+0.4')}</div>
+<div class="row">
+<div class="card"><h2>${s('daily')}</h2><svg viewBox="0 0 600 185"><polyline points="${line}"/>${points}${labels}</svg></div>
+<div class="card"><h2>${s('byChannel')}</h2><div class="bars">${channels.map(([key, n]) => `<div class="bar"><i data-v="${n}" style="height:${Math.round((n / 41) * 85)}%"></i>${s(key)}</div>`).join('')}</div></div>
+</div>
+<div class="row">
+<div class="card"><table><thead><tr><th>${s('channel')}</th><th>${s('newTeams')}</th><th>${s('retention')}</th><th>${s('conversion')}</th></tr></thead><tbody>
+${channels.map(([key, n, r, c]) => `<tr><td>${s(key)}</td><td>${n}</td><td>${r}</td><td>${c}</td></tr>`).join('')}
+</tbody></table></div>
+<div class="card"><h2>${s('highlights')}</h2><ul><li>${s('note1')}</li><li>${s('note2')}</li><li>${s('note3')}</li></ul></div>
+</div>
+<footer>${s('source')}</footer>
 </main></body></html>`;
 }

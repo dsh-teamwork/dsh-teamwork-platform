@@ -1,7 +1,7 @@
 /**
  * Spaces on the knowledge page (docs/tech/knowledge.md, "The console"). The
  * home Knowledge opens on answers what a reader comes for: a search over every
- * document they read, what waits on them (proposals to decide, the changes
+ * document they read (begun with `?q=` from another page), what waits on them (proposals to decide, the changes
  * an editor's agent saved directly in the spaces they own, which they may
  * undo while nothing came after (ADR 0081), and the documents that mention
  * them), what changed lately (the newest versions, each opening its
@@ -15,7 +15,7 @@
 
 import { AtSign, BookText, Bot, FileText, GitPullRequestArrow, Lock, Plus, Search, Table2, Undo2, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
@@ -55,7 +55,9 @@ export function SpacesOverview({ team, me, tree, pending, onNewSpace, onChanged 
 }) {
   const t = useTranslations('team.knowledge');
   const changes = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/changes`);
-  const [query, setQuery] = useState('');
+  // A search begun elsewhere (the workspace's home) arrives as `?q=`.
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(() => params.get('q') ?? '');
   const searching = query.trim() !== '';
   return (
     <div className="flex flex-col gap-8">

@@ -23,6 +23,8 @@ export function legalSources() {
 export function publicPages() {
   return {
     name: 'public-pages',
+    // The app links the legal pages only where this build publishes them (components/site-footer.tsx).
+    config: () => ({ define: { 'import.meta.env.VITE_LEGAL_PAGES': JSON.stringify(process.env.LEGAL_DIR?.trim() ? 'true' : '') } }),
     configureServer(server) {
       let pages = null;
       server.watcher.on('all', () => { pages = null; });

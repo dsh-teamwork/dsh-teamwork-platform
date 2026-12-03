@@ -43,6 +43,62 @@ func (s *Server) getTeam(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// setTeamName is the admin renaming the team.
+func (s *Server) setTeamName(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	var in wire.TeamName
+	if err := decode(r, &in); err != nil {
+		return err
+	}
+	v, err := s.Team.SetTeamName(r.Context(), c.user.ID, r.PathValue("teamId"), in.Name)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// setTeamIcon is the admin choosing one of the clients' backgrounds for the
+// team's icon, or the default (docs/adr/0086-a-team-has-an-icon.md).
+func (s *Server) setTeamIcon(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	var in wire.TeamIcon
+	if err := decode(r, &in); err != nil {
+		return err
+	}
+	v, err := s.Team.SetTeamIcon(r.Context(), c.user.ID, r.PathValue("teamId"), in.Icon)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// uploadTeamPicture is PUT /api/teams/{teamId}/icon/picture: the body is the
+// picture itself, as an account's avatar is.
+func (s *Server) uploadTeamPicture(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	b, err := readBody(r, team.AvatarMaxBytes)
+	if err != nil {
+		return err
+	}
+	v, err := s.Team.SetTeamPicture(r.Context(), c.user.ID, r.PathValue("teamId"), b)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
 // deleteTeam is an admin deleting their team, with everyone in it.
 func (s *Server) deleteTeam(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requireUser(r)

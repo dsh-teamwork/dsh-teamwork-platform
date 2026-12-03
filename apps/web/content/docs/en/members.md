@@ -7,8 +7,12 @@ Once you are signed in, the team's models, presets and plugins appear in DSH
 next to your own setup. In the console, your team opens on **Home**. Until your
 DSH is connected, it opens with the steps: sign in to Teamwork from DSH on your
 computer, then pair a browser (**My DSH**) or the phone app with it, each ticked
-off by itself as it happens. Below that are your own calls and budget
-for the last 30 days and what the team changed lately. **Presets and plugins**
+off by itself as it happens. Below that, Home lists what waits on you, when
+anything does (a budget near its limit, knowledge proposals to review,
+documents that mentioned you this week), then the team's presets, each starting a session on your DSH
+with it chosen; the knowledge changed lately, with a search; and the artifacts
+you made or were shared. Beside these are your calls, points and budget for the
+last 30 days, your DSH and what the team published lately. **Presets and plugins**
 lists what the team shares: the team's recommendations, already on your DSH,
 then what members share, most used first. **On my DSH** shows what syncs to
 your DSH and **Shared by me** what you share.
@@ -249,7 +253,7 @@ panel beside it saying whose agent made the version shown, on which computer and
 what it changed; on your own versions, **Change it in its session** opens the
 session that made it. Asking the agent for a change adds a version; the earlier
 ones stay, and **Side by side** sets any two of them next to each other. Until you
-have an artifact, the page suggests a few requests to copy and shows a sample. An artifact starts private to
+have an artifact, the page suggests a few requests to copy and shows a sample report, which opens like a real artifact, with its versions beside it. An artifact starts private to
 you, and the agent cannot share it. **Share** offers **Only me**, **Specific
 members** and **Everyone in the team**; nobody outside the team can open an
 artifact. Whoever can read an artifact sees it under **Shared with me** and can ask
@@ -296,8 +300,8 @@ console links it too, and resting on a link shows that document's summary. An
 artifact goes in as a card, as a preview showing the page itself, or as a link
 in the line. The
 header says whether your change is saved: it
-becomes a version once you pause for a minute or leave the page, and Ctrl+S
-saves it at once; until then it is kept in your browser, so a closed tab loses
+becomes a version once you pause for a minute or leave the page, and **Save**
+there (or Ctrl+S) saves it at once; until then it is kept in your browser, so a closed tab loses
 nothing. Hovering a heading offers a link that opens the document at it, and
 the outline beside the text marks the section you are reading. **History** lists every version
 with its author, where it came from and its note, opens any one, compares it

@@ -433,7 +433,7 @@
     },
     "overview": {
       "descriptionTeam": "团队的待处理事项、近期用量，以及发布到每位成员 DSH 的资源。",
-      "description": "你自己在团队里的使用情况，以及团队最近的更新。团队发布的内容会自动同步到你的 DSH。",
+      "description": "从这里开始今天的工作。",
       "setup": "起步清单",
       "go": "去完成",
       "steps": {
@@ -473,7 +473,9 @@
           "provider": "提供商 {name} 的预算"
         },
         "titleMember": "需要留意",
-        "askAdmin": "需要更多额度，请联系团队管理员调整上限。"
+        "askAdmin": "需要更多额度，请联系团队管理员调整上限。",
+        "proposals": "有 {count} 条知识修改建议等你审阅",
+        "mentioned": "《{title}》提到了你"
       },
       "figures": {
         "calls": "团队调用",
@@ -491,8 +493,7 @@
         "budgetHint": "在你适用的上限内还剩的积分",
         "members": "成员",
         "membersNote": "团队内",
-        "toolbox": "预设和插件",
-        "toolboxNote": "预设 {presets} · 插件 {plugins}"
+        "mine": "你的近 30 天"
       },
       "dsh": {
         "title": "接入你的 DSH",
@@ -526,7 +527,28 @@
       "inviteActionPasswords": "添加成员",
       "connectMessage": "加入 DSH Teamwork 上的 {team}：在 DSH 中安装 Teamwork 插件（{server}/docs/install），然后在 Teamwork 面板中登录。如果面板显示的服务器不是 {server}，先改成它。",
       "copyMessage": "复制说明",
-      "openLibrary": "打开预设和插件"
+      "openLibrary": "打开预设和插件",
+      "start": {
+        "title": "开始工作",
+        "note": "用团队预设在你的 DSH 上新建会话",
+        "all": "全部预设",
+        "empty": "团队还没有预设。",
+        "builtin": "内置",
+        "open": "开启会话"
+      },
+      "knowledge": {
+        "title": "知识",
+        "all": "打开知识库",
+        "search": "搜索团队知识",
+        "empty": "还没有文档修改。"
+      },
+      "artifacts": {
+        "title": "共享页面",
+        "counts": "我的 {mine} · 共享给我 {shared}",
+        "all": "全部页面",
+        "empty": "还没有页面。",
+        "how": "看看怎样让智能体做一份"
+      }
     },
     "role": {
       "admin": "管理员",
@@ -576,6 +598,23 @@
     "settings": {
       "title": "团队设置",
       "description": "团队本身的设置，资源、成员和费用之外的部分。"
+    },
+    "name": {
+      "title": "团队名称",
+      "hint": "团队所有成员都会在侧栏、团队列表和 DSH 中看到它。改名不影响成员、链接和 DSH 的连接。",
+      "save": "保存",
+      "saved": "团队名称已保存。"
+    },
+    "icon": {
+      "title": "团队图标",
+      "hint": "显示在侧栏和团队列表中团队名称旁边。可以上传图片，或为团队首字母选一个背景。",
+      "upload": "上传图片",
+      "reset": "使用默认图标",
+      "backgrounds": "背景",
+      "background": "背景 {n}",
+      "saved": "团队图标已保存。",
+      "cropTitle": "团队图标",
+      "cropHint": "拖动调整位置，用滑块缩放。方框里的部分就是团队成员看到的图标。"
     },
     "deleteTeam": {
       "title": "删除团队",
@@ -1760,6 +1799,7 @@
         "newSession": "新建会话",
         "sampleTitle": "页面长什么样",
         "sampleBadge": "示例",
+        "sampleOpen": "打开示例",
         "sampleNote": "这只是示例，你有了自己的页面就不再显示。它不会被保存，也不会被智能体读到。",
         "sample": {
           "title": "增长周报",
@@ -1770,7 +1810,23 @@
           "search": "搜索",
           "referral": "推荐",
           "community": "社区",
-          "ads": "广告"
+          "ads": "广告",
+          "vsLast": "较上周",
+          "daily": "每日新增团队",
+          "days": "周一,周二,周三,周四,周五,周六,周日",
+          "byChannel": "按渠道",
+          "channel": "渠道",
+          "highlights": "本周要点",
+          "note1": "周二的线下活动之后，社区超过搜索，成为最大的渠道。",
+          "note2": "广告的单个团队成本最高，下周把一部分预算转到推荐。",
+          "note3": "新的上手清单上线后，七日留存提升了 3 个百分点。",
+          "source": "数据：data/growth.csv，11 月 18 日至 24 日。由智能体制作；把鼠标移到点或柱子上可以看到数值。",
+          "madeBy": "由你的智能体制作",
+          "notes": {
+            "v3": "加上本周要点",
+            "v2": "按渠道拆分新增团队",
+            "v1": "根据 data/growth.csv 的初稿"
+          }
         }
       },
       "layout": {
@@ -1961,7 +2017,8 @@
         "copySection": "复制这一节的链接",
         "sectionCopied": "已复制这一节的链接。",
         "statusSaved": "已保存",
-        "statusDirty": "有未保存的修改",
+        "save": "保存",
+        "saveNow": "立即保存（{keys}）；不点也会在停笔一分钟后自动保存",
         "statusSaving": "正在保存…",
         "statusConflict": "未保存：期间有人修改",
         "autoNote": "编辑",
@@ -2526,15 +2583,14 @@
     "avatar_invalid": "这个文件不是 PNG、JPEG 或 WebP 图片。",
     "too_many_attempts": "尝试次数过多，请稍后再试。",
     "agent_not_allowed": "智能体不能执行这个操作，请你本人在控制台登录后操作。",
-    "grant_not_found": "这台设备已经退出登录，请刷新页面。"
+    "grant_not_found": "这台设备已经退出登录，请刷新页面。",
+    "icon_invalid": "这不是可选的团队图标背景。"
   },
   "docs": {
     "title": "文档",
     "label": "文档目录",
     "menu": "页面",
     "console": "团队控制台",
-    "home": "首页",
-    "issues": "反馈问题",
     "copy": "复制",
     "onThisPage": "本页内容",
     "pager": "更多页面",
@@ -2545,6 +2601,23 @@
       "teams": "团队",
       "run": "自行部署"
     }
+  },
+  "footer": {
+    "label": "站点",
+    "tagline": "DeepSeek Harness 的团队协作空间",
+    "product": "产品",
+    "home": "首页",
+    "teams": "我的团队",
+    "selfHosting": "部署自己的服务器",
+    "docs": "文档",
+    "start": "概览",
+    "install": "安装插件",
+    "admins": "搭建团队",
+    "members": "在团队中工作",
+    "community": "社区",
+    "source": "源代码",
+    "issues": "反馈问题",
+    "copyright": "© {year} {name}"
   },
   "modelMetadata": {
     "reasoningEfforts": "推理强度",
