@@ -399,7 +399,14 @@
     "revokeAll": "全部退出登录",
     "revokeAllConfirm": "让{count, plural, other {全部 # 台设备}}退出登录？每台都需要重新登录。",
     "revokedAll": "所有设备都已退出登录。",
-    "teamsHint": "你所在的团队和你在其中的角色。加入新团队需要团队管理员邀请。"
+    "teamsHint": "你所在的团队和你在其中的角色。加入新团队需要团队管理员邀请。",
+    "doors": {
+      "password": "密码",
+      "email": "邮箱验证码",
+      "google": "Google",
+      "feishu": "飞书"
+    },
+    "deviceKind": "{client} · 通过{door}登录"
   },
   "team": {
     "list": {

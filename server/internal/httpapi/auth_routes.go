@@ -255,10 +255,11 @@ func (s *Server) pluginToken(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return wire.E(http.StatusBadRequest, "invalid_request")
 	}
-	if in.Code == "" || !wire.ValidVerifier(in.Verifier) {
+	device, ok := wire.DeviceName(in.Device)
+	if in.Code == "" || !wire.ValidVerifier(in.Verifier) || !ok {
 		return wire.E(http.StatusBadRequest, "invalid_request")
 	}
-	token, exp, err := s.Auth.RedeemHandoff(r.Context(), in.Code, in.Verifier)
+	token, exp, err := s.Auth.RedeemHandoff(r.Context(), in.Code, in.Verifier, device)
 	if errors.Is(err, auth.ErrInvalidCode) {
 		return wire.E(http.StatusUnauthorized, wire.InvalidCode)
 	}

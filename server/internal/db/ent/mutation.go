@@ -20850,6 +20850,7 @@ type PluginGrantMutation struct {
 	created_at    *time.Time
 	via           *string
 	client        *string
+	device        *string
 	used_at       *time.Time
 	clearedFields map[string]struct{}
 	user          *string
@@ -21107,6 +21108,55 @@ func (m *PluginGrantMutation) ResetClient() {
 	m.client = nil
 }
 
+// SetDevice sets the "device" field.
+func (m *PluginGrantMutation) SetDevice(s string) {
+	m.device = &s
+}
+
+// Device returns the value of the "device" field in the mutation.
+func (m *PluginGrantMutation) Device() (r string, exists bool) {
+	v := m.device
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDevice returns the old "device" field's value of the PluginGrant entity.
+// If the PluginGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PluginGrantMutation) OldDevice(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDevice is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDevice requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDevice: %w", err)
+	}
+	return oldValue.Device, nil
+}
+
+// ClearDevice clears the value of the "device" field.
+func (m *PluginGrantMutation) ClearDevice() {
+	m.device = nil
+	m.clearedFields[plugingrant.FieldDevice] = struct{}{}
+}
+
+// DeviceCleared returns if the "device" field was cleared in this mutation.
+func (m *PluginGrantMutation) DeviceCleared() bool {
+	_, ok := m.clearedFields[plugingrant.FieldDevice]
+	return ok
+}
+
+// ResetDevice resets all changes to the "device" field.
+func (m *PluginGrantMutation) ResetDevice() {
+	m.device = nil
+	delete(m.clearedFields, plugingrant.FieldDevice)
+}
+
 // SetUsedAt sets the "used_at" field.
 func (m *PluginGrantMutation) SetUsedAt(t time.Time) {
 	m.used_at = &t
@@ -21204,7 +21254,7 @@ func (m *PluginGrantMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PluginGrantMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 6)
 	if m.created_at != nil {
 		fields = append(fields, plugingrant.FieldCreatedAt)
 	}
@@ -21216,6 +21266,9 @@ func (m *PluginGrantMutation) Fields() []string {
 	}
 	if m.client != nil {
 		fields = append(fields, plugingrant.FieldClient)
+	}
+	if m.device != nil {
+		fields = append(fields, plugingrant.FieldDevice)
 	}
 	if m.used_at != nil {
 		fields = append(fields, plugingrant.FieldUsedAt)
@@ -21236,6 +21289,8 @@ func (m *PluginGrantMutation) Field(name string) (ent.Value, bool) {
 		return m.Via()
 	case plugingrant.FieldClient:
 		return m.GetClient()
+	case plugingrant.FieldDevice:
+		return m.Device()
 	case plugingrant.FieldUsedAt:
 		return m.UsedAt()
 	}
@@ -21255,6 +21310,8 @@ func (m *PluginGrantMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldVia(ctx)
 	case plugingrant.FieldClient:
 		return m.OldClient(ctx)
+	case plugingrant.FieldDevice:
+		return m.OldDevice(ctx)
 	case plugingrant.FieldUsedAt:
 		return m.OldUsedAt(ctx)
 	}
@@ -21294,6 +21351,13 @@ func (m *PluginGrantMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetClient(v)
 		return nil
+	case plugingrant.FieldDevice:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDevice(v)
+		return nil
 	case plugingrant.FieldUsedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -21330,7 +21394,11 @@ func (m *PluginGrantMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *PluginGrantMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(plugingrant.FieldDevice) {
+		fields = append(fields, plugingrant.FieldDevice)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -21343,6 +21411,11 @@ func (m *PluginGrantMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *PluginGrantMutation) ClearField(name string) error {
+	switch name {
+	case plugingrant.FieldDevice:
+		m.ClearDevice()
+		return nil
+	}
 	return fmt.Errorf("unknown PluginGrant nullable field %s", name)
 }
 
@@ -21361,6 +21434,9 @@ func (m *PluginGrantMutation) ResetField(name string) error {
 		return nil
 	case plugingrant.FieldClient:
 		m.ResetClient()
+		return nil
+	case plugingrant.FieldDevice:
+		m.ResetDevice()
 		return nil
 	case plugingrant.FieldUsedAt:
 		m.ResetUsedAt()

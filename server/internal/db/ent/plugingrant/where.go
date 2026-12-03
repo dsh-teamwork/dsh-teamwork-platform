@@ -85,6 +85,11 @@ func Client(v string) predicate.PluginGrant {
 	return predicate.PluginGrant(sql.FieldEQ(FieldClient, v))
 }
 
+// Device applies equality check predicate on the "device" field. It's identical to DeviceEQ.
+func Device(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldDevice, v))
+}
+
 // UsedAt applies equality check predicate on the "used_at" field. It's identical to UsedAtEQ.
 func UsedAt(v time.Time) predicate.PluginGrant {
 	return predicate.PluginGrant(sql.FieldEQ(FieldUsedAt, v))
@@ -323,6 +328,81 @@ func ClientEqualFold(v string) predicate.PluginGrant {
 // ClientContainsFold applies the ContainsFold predicate on the "client" field.
 func ClientContainsFold(v string) predicate.PluginGrant {
 	return predicate.PluginGrant(sql.FieldContainsFold(FieldClient, v))
+}
+
+// DeviceEQ applies the EQ predicate on the "device" field.
+func DeviceEQ(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldDevice, v))
+}
+
+// DeviceNEQ applies the NEQ predicate on the "device" field.
+func DeviceNEQ(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNEQ(FieldDevice, v))
+}
+
+// DeviceIn applies the In predicate on the "device" field.
+func DeviceIn(vs ...string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldIn(FieldDevice, vs...))
+}
+
+// DeviceNotIn applies the NotIn predicate on the "device" field.
+func DeviceNotIn(vs ...string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNotIn(FieldDevice, vs...))
+}
+
+// DeviceGT applies the GT predicate on the "device" field.
+func DeviceGT(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldGT(FieldDevice, v))
+}
+
+// DeviceGTE applies the GTE predicate on the "device" field.
+func DeviceGTE(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldGTE(FieldDevice, v))
+}
+
+// DeviceLT applies the LT predicate on the "device" field.
+func DeviceLT(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldLT(FieldDevice, v))
+}
+
+// DeviceLTE applies the LTE predicate on the "device" field.
+func DeviceLTE(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldLTE(FieldDevice, v))
+}
+
+// DeviceContains applies the Contains predicate on the "device" field.
+func DeviceContains(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldContains(FieldDevice, v))
+}
+
+// DeviceHasPrefix applies the HasPrefix predicate on the "device" field.
+func DeviceHasPrefix(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldHasPrefix(FieldDevice, v))
+}
+
+// DeviceHasSuffix applies the HasSuffix predicate on the "device" field.
+func DeviceHasSuffix(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldHasSuffix(FieldDevice, v))
+}
+
+// DeviceIsNil applies the IsNil predicate on the "device" field.
+func DeviceIsNil() predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldIsNull(FieldDevice))
+}
+
+// DeviceNotNil applies the NotNil predicate on the "device" field.
+func DeviceNotNil() predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNotNull(FieldDevice))
+}
+
+// DeviceEqualFold applies the EqualFold predicate on the "device" field.
+func DeviceEqualFold(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEqualFold(FieldDevice, v))
+}
+
+// DeviceContainsFold applies the ContainsFold predicate on the "device" field.
+func DeviceContainsFold(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldContainsFold(FieldDevice, v))
 }
 
 // UsedAtEQ applies the EQ predicate on the "used_at" field.

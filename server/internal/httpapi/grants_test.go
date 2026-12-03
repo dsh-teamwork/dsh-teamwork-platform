@@ -2,9 +2,15 @@ package httpapi_test
 
 import (
 	"encoding/json"
+	"net/http"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
 func grantsOf(t *testing.T, r response) []map[string]any {
@@ -74,5 +80,40 @@ func TestRevokingDevices(t *testing.T) {
 			t.Fatalf("left after revoking all: %v", left)
 		}
 		must(t, theirs.send("GET", "/api/configs", nil), 200)
+	})
+}
+
+// Each device says what it is: the app the model it named when it signed in,
+// a plugin the computer the relay last saw connect with its sign-in.
+func TestDevicesAreNamed(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		ann, annID := e.person("ann@x.io")
+		exchange := func(device string) response {
+			verifier := strings.Repeat("d", 43)
+			code := must(t, ann.post("/api/auth/plugin/code", map[string]string{"challenge": auth.ChallengeOf(verifier), "redirectUri": wire.AppReturn}), 200)["code"].(string)
+			return do(t, http.DefaultClient, "POST", e.url+"/api/auth/plugin/token", map[string]string{"code": code, "verifier": verifier, "device": device}, nil)
+		}
+		refused(t, "a device name past 64 characters", exchange(strings.Repeat("x", 65)), 400, "invalid_request")
+		must(t, exchange(" iPhone 15 Pro\n"), 200)
+
+		e.pluginFor(ann)
+		desk := d.Client.PluginGrant.Query().Where(plugingrant.UserID(annID), plugingrant.Client("")).OnlyX(t.Context())
+		host := func(client, name string, seen time.Time) {
+			d.Client.RelayHost.Create().SetUserID(annID).SetClientID(client).SetName(name).SetDshVersion("1").SetLastSeenAt(seen).SetGrantID(desk.ID).ExecX(t.Context())
+		}
+		host("old", "Old laptop", time.Now().Add(-time.Hour))
+		host("desk", "Ann's desk", time.Now())
+
+		named := map[string][2]any{}
+		for _, g := range grantsOf(t, ann.get("/api/grants")) {
+			named[g["client"].(string)] = [2]any{g["device"], g["computer"]}
+		}
+		if got := named["app"]; got != [2]any{"iPhone 15 Pro", nil} {
+			t.Fatalf("the app's device and computer: %v", got)
+		}
+		if got := named["plugin"]; got != [2]any{nil, "Ann's desk"} {
+			t.Fatalf("the plugin's device and computer: %v", got)
+		}
 	})
 }

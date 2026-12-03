@@ -1480,6 +1480,10 @@ func init() {
 	plugingrant.DefaultClient = plugingrantDescClient.Default.(string)
 	// plugingrant.ClientValidator is a validator for the "client" field. It is called by the builders before save.
 	plugingrant.ClientValidator = plugingrantDescClient.Validators[0].(func(string) error)
+	// plugingrantDescDevice is the schema descriptor for device field.
+	plugingrantDescDevice := plugingrantFields[3].Descriptor()
+	// plugingrant.DeviceValidator is a validator for the "device" field. It is called by the builders before save.
+	plugingrant.DeviceValidator = plugingrantDescDevice.Validators[0].(func(string) error)
 	// plugingrantDescID is the schema descriptor for id field.
 	plugingrantDescID := plugingrantMixinFields0[0].Descriptor()
 	// plugingrant.DefaultID holds the default value on creation for the id field.

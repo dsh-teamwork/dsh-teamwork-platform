@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — The devices page names each sign-in
+
+- **What:** `POST /api/auth/plugin/token` takes an optional `device` (at most 64 characters), what the client runs on, kept in the new `plugin_grants.device`. `GET /api/grants` returns it, and `computer`, the name of the DSH the relay last saw connect with that sign-in. The console's devices page titles each row by the computer or the device, with the kind of client and how it signed in beneath.
+- **Why:** Every row read "DSH plugin" or "Phone app", so nobody could tell which one to sign out.
+- **Breaking:** None. `device` and `computer` are new fields, null for a sign-in that named neither, and `device` is optional in the exchange.
+- **Upgrade:** Migration `grant_device` (all three dialects).
+- **Refs:** `server/internal/auth/auth.go` (`Grants`), `server/internal/httpapi/grants.go`, `docs/adr/0060-plugin-tokens-are-revocable-grants.md`
+
 ## 2026-12-02 — A knowledge document has a Save button
 
 - **What:** While a knowledge document holds an unsaved change, the header's status is a **Save** button that makes it a version at once and shows its shortcut, Ctrl+S (⌘S on a Mac). Saved, saving and a conflict read as before, and the minute's wait, the draft in the browser and saving on leaving are unchanged.

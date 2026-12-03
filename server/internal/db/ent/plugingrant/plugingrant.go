@@ -22,6 +22,8 @@ const (
 	FieldVia = "via"
 	// FieldClient holds the string denoting the client field in the database.
 	FieldClient = "client"
+	// FieldDevice holds the string denoting the device field in the database.
+	FieldDevice = "device"
 	// FieldUsedAt holds the string denoting the used_at field in the database.
 	FieldUsedAt = "used_at"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -44,6 +46,7 @@ var Columns = []string{
 	FieldUserID,
 	FieldVia,
 	FieldClient,
+	FieldDevice,
 	FieldUsedAt,
 }
 
@@ -68,6 +71,8 @@ var (
 	DefaultClient string
 	// ClientValidator is a validator for the "client" field. It is called by the builders before save.
 	ClientValidator func(string) error
+	// DeviceValidator is a validator for the "device" field. It is called by the builders before save.
+	DeviceValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -100,6 +105,11 @@ func ByVia(opts ...sql.OrderTermOption) OrderOption {
 // ByClient orders the results by the client field.
 func ByClient(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClient, opts...).ToFunc()
+}
+
+// ByDevice orders the results by the device field.
+func ByDevice(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDevice, opts...).ToFunc()
 }
 
 // ByUsedAt orders the results by the used_at field.

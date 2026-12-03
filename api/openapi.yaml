@@ -121,6 +121,7 @@ paths:
               properties:
                 code: { type: string, minLength: 1 }
                 verifier: { type: string, minLength: 43, maxLength: 128 }
+                device: { type: string, maxLength: 64, description: "What the client runs on, shown on the account's devices page: the phone app sends its model. Trimmed, control characters dropped; past 64 characters is 400 invalid_request." }
       responses:
         '200':
           description: The token
@@ -3059,12 +3060,14 @@ components:
         usedAt: { type: string, format: date-time, nullable: true }
     Grant:
       type: object
-      required: [id, client, via, createdAt, usedAt, lapsesAt, current]
+      required: [id, client, via, device, computer, createdAt, usedAt, lapsesAt, current]
       additionalProperties: false
       properties:
         id: { type: string }
         client: { type: string, enum: [plugin, app], description: "What signed in; a sign-in from before this was recorded reads as the plugin" }
         via: { type: string, description: "The door it signed in through: password, email, google or feishu" }
+        device: { type: string, nullable: true, description: "What the client said it runs on when it signed in (the phone app's model); null when it said nothing" }
+        computer: { type: string, nullable: true, description: "The name of the DSH the relay last saw connect with this sign-in; null for one that never connected" }
         createdAt: { type: string, format: date-time }
         usedAt: { type: string, format: date-time }
         lapsesAt: { type: string, format: date-time, description: "When it stops opening unless used again: 30 days after its last use, never past a year after it was issued" }

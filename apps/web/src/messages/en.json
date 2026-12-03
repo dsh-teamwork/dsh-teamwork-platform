@@ -399,7 +399,14 @@
     "revokeAll": "Sign out everywhere",
     "revokeAllConfirm": "Sign out {count, plural, one {the one device} other {all # devices}}? Each will have to sign in again.",
     "revokedAll": "Every device is signed out.",
-    "teamsHint": "The teams you are in and your role in each. A team admin invites you to join one."
+    "teamsHint": "The teams you are in and your role in each. A team admin invites you to join one.",
+    "doors": {
+      "password": "password",
+      "email": "an email code",
+      "google": "Google",
+      "feishu": "Feishu"
+    },
+    "deviceKind": "{client} · signed in with {door}"
   },
   "team": {
     "list": {

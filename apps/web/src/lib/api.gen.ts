@@ -276,6 +276,8 @@ export interface paths {
                     "application/json": {
                         code: string;
                         verifier: string;
+                        /** @description What the client runs on, shown on the account's devices page: the phone app sends its model. Trimmed, control characters dropped; past 64 characters is 400 invalid_request. */
+                        device?: string;
                     };
                 };
             };
@@ -6113,6 +6115,10 @@ export interface components {
             client: "plugin" | "app";
             /** @description The door it signed in through: password, email, google or feishu */
             via: string;
+            /** @description What the client said it runs on when it signed in (the phone app's model); null when it said nothing */
+            device: string | null;
+            /** @description The name of the DSH the relay last saw connect with this sign-in; null for one that never connected */
+            computer: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

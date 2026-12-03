@@ -64,6 +64,20 @@ func (_c *PluginGrantCreate) SetNillableClient(v *string) *PluginGrantCreate {
 	return _c
 }
 
+// SetDevice sets the "device" field.
+func (_c *PluginGrantCreate) SetDevice(v string) *PluginGrantCreate {
+	_c.mutation.SetDevice(v)
+	return _c
+}
+
+// SetNillableDevice sets the "device" field if the given value is not nil.
+func (_c *PluginGrantCreate) SetNillableDevice(v *string) *PluginGrantCreate {
+	if v != nil {
+		_c.SetDevice(*v)
+	}
+	return _c
+}
+
 // SetUsedAt sets the "used_at" field.
 func (_c *PluginGrantCreate) SetUsedAt(v time.Time) *PluginGrantCreate {
 	_c.mutation.SetUsedAt(v)
@@ -167,6 +181,11 @@ func (_c *PluginGrantCreate) check() error {
 			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.client": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.Device(); ok {
+		if err := plugingrant.DeviceValidator(v); err != nil {
+			return &ValidationError{Name: "device", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.device": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.UsedAt(); !ok {
 		return &ValidationError{Name: "used_at", err: errors.New(`ent: missing required field "PluginGrant.used_at"`)}
 	}
@@ -225,6 +244,10 @@ func (_c *PluginGrantCreate) createSpec() (*PluginGrant, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.GetClient(); ok {
 		_spec.SetField(plugingrant.FieldClient, field.TypeString, value)
 		_node.Client = value
+	}
+	if value, ok := _c.mutation.Device(); ok {
+		_spec.SetField(plugingrant.FieldDevice, field.TypeString, value)
+		_node.Device = &value
 	}
 	if value, ok := _c.mutation.UsedAt(); ok {
 		_spec.SetField(plugingrant.FieldUsedAt, field.TypeTime, value)
@@ -335,6 +358,24 @@ func (u *PluginGrantUpsert) UpdateClient() *PluginGrantUpsert {
 	return u
 }
 
+// SetDevice sets the "device" field.
+func (u *PluginGrantUpsert) SetDevice(v string) *PluginGrantUpsert {
+	u.Set(plugingrant.FieldDevice, v)
+	return u
+}
+
+// UpdateDevice sets the "device" field to the value that was provided on create.
+func (u *PluginGrantUpsert) UpdateDevice() *PluginGrantUpsert {
+	u.SetExcluded(plugingrant.FieldDevice)
+	return u
+}
+
+// ClearDevice clears the value of the "device" field.
+func (u *PluginGrantUpsert) ClearDevice() *PluginGrantUpsert {
+	u.SetNull(plugingrant.FieldDevice)
+	return u
+}
+
 // SetUsedAt sets the "used_at" field.
 func (u *PluginGrantUpsert) SetUsedAt(v time.Time) *PluginGrantUpsert {
 	u.Set(plugingrant.FieldUsedAt, v)
@@ -437,6 +478,27 @@ func (u *PluginGrantUpsertOne) SetClient(v string) *PluginGrantUpsertOne {
 func (u *PluginGrantUpsertOne) UpdateClient() *PluginGrantUpsertOne {
 	return u.Update(func(s *PluginGrantUpsert) {
 		s.UpdateClient()
+	})
+}
+
+// SetDevice sets the "device" field.
+func (u *PluginGrantUpsertOne) SetDevice(v string) *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetDevice(v)
+	})
+}
+
+// UpdateDevice sets the "device" field to the value that was provided on create.
+func (u *PluginGrantUpsertOne) UpdateDevice() *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateDevice()
+	})
+}
+
+// ClearDevice clears the value of the "device" field.
+func (u *PluginGrantUpsertOne) ClearDevice() *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.ClearDevice()
 	})
 }
 
@@ -711,6 +773,27 @@ func (u *PluginGrantUpsertBulk) SetClient(v string) *PluginGrantUpsertBulk {
 func (u *PluginGrantUpsertBulk) UpdateClient() *PluginGrantUpsertBulk {
 	return u.Update(func(s *PluginGrantUpsert) {
 		s.UpdateClient()
+	})
+}
+
+// SetDevice sets the "device" field.
+func (u *PluginGrantUpsertBulk) SetDevice(v string) *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetDevice(v)
+	})
+}
+
+// UpdateDevice sets the "device" field to the value that was provided on create.
+func (u *PluginGrantUpsertBulk) UpdateDevice() *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateDevice()
+	})
+}
+
+// ClearDevice clears the value of the "device" field.
+func (u *PluginGrantUpsertBulk) ClearDevice() *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.ClearDevice()
 	})
 }
 

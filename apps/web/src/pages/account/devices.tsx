@@ -1,6 +1,7 @@
 /**
  * `/account/devices`: every DSH plugin and phone app signed in to the account
- * (docs/adr/0060-plugin-tokens-are-revocable-grants.md), when each signed in,
+ * (docs/adr/0060-plugin-tokens-are-revocable-grants.md), each named by the
+ * computer its DSH runs on or the phone's model, how and when it signed in,
  * was last used and lapses unless used again, and a way to end one or all.
  * A browser's own session is not here: it cannot be revoked before it expires,
  * and signing it out is on the security page.
@@ -18,12 +19,15 @@ import { useApi } from '@/lib/use-api';
 
 import { AccountHeading } from './layout';
 
+const DOORS = ['password', 'email', 'google', 'feishu'];
+
 export function DevicesPage() {
   const t = useTranslations('account');
   const format = useFormatter();
   const word = useTeamError();
   const grants = useApi<Schemas['Grant'][]>('grants');
   const { pending, run } = useMutation(grants.reload);
+  const door = (via: string) => (DOORS.includes(via) ? t(`doors.${via as (typeof DOORS)[number]}`) : via);
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium' });
 
   return (
@@ -61,10 +65,11 @@ export function DevicesPage() {
                     <Icon className="size-5" aria-hidden />
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-sm font-medium">
-                      {t(`clients.${g.client}`)}
+                    <span className="truncate text-sm font-medium">
+                      {g.computer ?? g.device ?? t(`clients.${g.client}`)}
                       {g.current && <span className="ml-2 text-xs font-normal text-muted-foreground">{t('thisDevice')}</span>}
                     </span>
+                    <span className="text-xs text-muted-foreground">{t('deviceKind', { client: t(`clients.${g.client}`), door: door(g.via) })}</span>
                     <span className="text-xs text-muted-foreground">{t('deviceDates', { signedIn: day(g.createdAt), used: format.relativeTime(new Date(g.usedAt)), lapses: day(g.lapsesAt) })}</span>
                   </div>
                   <Button
