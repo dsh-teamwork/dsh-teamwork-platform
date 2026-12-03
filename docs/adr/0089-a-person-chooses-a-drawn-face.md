@@ -48,8 +48,8 @@ Rejected:
 
 A client that draws a person must read `pf:` before treating `image` as an
 address: the console does, through `personAvatar` in `@dsh-teamwork/shared`.
-A client that has not learned it, the plugin's panel or a phone app built
-before this, must not load `pf:` as an address. The plugin's panel already
-loads only `https` and avatar addresses, so it shows the face the id picks,
-and the phone app is updated with it. A face is a few bytes and needs no
+The plugin's panel draws it from its copy of
+`person-avatars.ts`, and the phone app is updated with it. A client built
+before this must not load `pf:` as an address: an older plugin loads only
+`https` and avatar addresses, so it shows the face the id picks. A face is a few bytes and needs no
 object storage, so a self-hosted instance without one can still choose.

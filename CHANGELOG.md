@@ -9,7 +9,7 @@ are in `CLAUDE.md`, "The changelog".
 
 - **What:** Under the avatar on the profile, a person without a picture has a "Shuffle" link that picks another of the seventy-two drawn faces at random and saves it, so teammates see it too. `users.image` holds it as `pf:{plate}.{hair}.{facing}`, set by `PUT /api/profile/face`; a face replaces an uploaded picture, and a Google sign-in never replaces a face. `@dsh-teamwork/shared` reads it with `personAvatar`; `pickPersonAvatar` is replaced by `pickPersonFace` and `personFaceArt`.
 - **Why:** A person who disliked the face their id picked could only escape it by uploading a photo.
-- **Breaking:** A client that loads `image` as an address must first read `pf:` (the phone app is updated with it); `pickPersonAvatar` is gone from `@dsh-teamwork/shared`.
+- **Breaking:** A client that loads `image` as an address must first read `pf:`: the DSH plugin's panel (`account/shuffle-avatar` there, with its copy of `person-avatars.ts`) and the phone app are updated with it. `pickPersonAvatar` is gone from `@dsh-teamwork/shared`.
 - **Upgrade:** Nothing.
 - **Refs:** `docs/adr/0089-a-person-chooses-a-drawn-face.md`, `packages/shared/src/person-avatars.ts`, `server/internal/team/avatar.go`
 ## 2026-12-03 — The DSH plugin's panel draws each team's icon and each person's face
