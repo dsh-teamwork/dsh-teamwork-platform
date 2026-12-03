@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-02 — A knowledge document has a Save button
 
-- **What:** While a knowledge document holds an unsaved change, the header's status is a **Save** button that makes it a version at once; its tooltip names Ctrl+S (⌘S on a Mac). Saved, saving and a conflict read as before, and the minute's wait, the draft in the browser and saving on leaving are unchanged.
+- **What:** While a knowledge document holds an unsaved change, the header's status is a **Save** button that makes it a version at once and shows its shortcut, Ctrl+S (⌘S on a Mac). Saved, saving and a conflict read as before, and the minute's wait, the draft in the browser and saving on leaving are unchanged.
 - **Why:** Ctrl+S was the only way to save at once and nothing on the page said so, so "Unsaved changes" could sit for a minute with no way to act on it.
 - **Breaking:** None.
 - **Upgrade:** Nothing.

@@ -644,7 +644,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
             {editing && (
               <>
                 {status === 'dirty' && !(editing.conflict && !editing.conflict.rebased) ? (
-                  // Unsaved: the status is the way to save now rather than wait for the text to rest.
+                  // Unsaved: the status is the way to save now rather than wait for the text to rest, and shows the keys that do it.
                   <Button
                     size="sm"
                     variant="outline"
@@ -654,6 +654,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
                     aria-keyshortcuts="Control+S Meta+S"
                   >
                     {t('save')}
+                    <kbd className="rounded border border-foreground/25 px-1 font-sans text-[11px] leading-4 text-muted-foreground" aria-hidden>{SAVE_KEYS}</kbd>
                   </Button>
                 ) : (
                   <span role="status" className="mr-1 text-xs text-muted-foreground">
