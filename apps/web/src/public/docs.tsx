@@ -16,8 +16,9 @@
 import type { ComponentProps, ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { createTranslator } from 'use-intl';
+import { createTranslator, IntlProvider } from 'use-intl';
 
+import { SiteFooter } from '@/components/site-footer';
 import { LOCALES, type Locale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
 import en from '@/messages/en.json';
@@ -120,7 +121,7 @@ function DocLink({ href, children, ...rest }: ComponentProps<'a'>) {
   );
 }
 
-export function DocsPage({ locale, slug }: { locale: Locale; slug: Slug }) {
+export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; legal: boolean }) {
   const messages = locale === 'zh-CN' ? zhCN : en;
   const t = createTranslator({ locale, messages, namespace: 'docs' });
   const tc = createTranslator({ locale, messages, namespace: 'common' });
@@ -232,20 +233,18 @@ export function DocsPage({ locale, slug }: { locale: Locale; slug: Slug }) {
         )}
       </div>
 
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-6 text-sm text-muted-foreground">
-          <a href="/" className="hover:text-foreground">
-            {t('home')}
-          </a>
-          <a href="https://github.com/dsh-teamwork/dsh-teamwork/issues" className="hover:text-foreground">
-            {t('issues')}
-          </a>
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeButton label={tc('theme.toggle')} />
-            <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} />
-          </div>
-        </div>
-      </footer>
+      {/* The shared footer reads its words through use-intl, as in the app. */}
+      <IntlProvider locale={locale} messages={messages}>
+        <SiteFooter
+          legal={legal}
+          controls={
+            <>
+              <ThemeButton label={tc('theme.toggle')} />
+              <LocaleMenu locale={locale} label={tc('language')} names={(l) => tc(`localeNames.${l}`)} />
+            </>
+          }
+        />
+      </IntlProvider>
     </>
   );
 }

@@ -406,6 +406,13 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   and switching to the other: in the home header, in the top bar and footer of
   the docs and `/teams`, and beside the account at the foot of a team's sidebar
   (`apps/web/src/components/theme-toggle.tsx`).
+- **The docs and the pages outside a team share one footer**
+  (`apps/web/src/components/site-footer.tsx`): the mark with one line on what
+  the product is, then Product, Docs and Community as three columns of quiet
+  links under a medium-weight heading (two columns on a phone), and below a
+  hairline the copyright, the legal pages where the build has them, and the
+  theme and language at the right. Its labels are the docs pages' own titles.
+  The home page keeps its own footer, the end of its sea bed.
 - **A person is their avatar, and it leads to their account.** A top bar shows
   the initial in a circle; a team's sidebar ends, as Router9 Studio's rail does,
   in a row of the avatar, the person's name and their role in the team, with

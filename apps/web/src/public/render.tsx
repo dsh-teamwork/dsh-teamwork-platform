@@ -114,7 +114,7 @@ export function renderPages(
     const docs = (locale === 'zh-CN' ? zhCN : en).docs.title;
     pages[`docs.${slug}.${locale}.html`] = page(
       <Document locale={locale} title={`${doc.title} · ${APP_NAME} ${docs}`} description={doc.description} path={docPath(slug)} assets={assets}>
-        <DocsPage locale={locale} slug={slug} />
+        <DocsPage locale={locale} slug={slug} legal={legal !== null} />
       </Document>,
     );
   }

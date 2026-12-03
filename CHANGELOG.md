@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — One footer for the docs and the pages outside a team
+
+- **What:** `/teams`, `/account` and every `/docs` page end in the same footer: the mark and a line on what the product is, then Product, Docs and Community link columns, and a bottom line with the copyright, the privacy and terms pages where the build publishes them, the theme and the language. The console learns whether the legal pages exist at build, from `LEGAL_DIR`, as the prerendered pages already did. The home page's own footer is unchanged.
+- **Why:** The footer was a row of three links, so the docs and the console offered no way on to the rest of the site.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/components/site-footer.tsx`, `apps/web/scripts/vite-pages.mjs`, `docs/design.md`
+
 ## 2026-12-02 — An admin renames the team
 
 - **What:** `PUT /api/teams/{teamId}/name` with `{"name": …}` renames a team, its admin alone (`403 admin_required`), the name trimmed and 1 to 100 characters as a new team's (`400 invalid_request`). **Team settings** gains a **Team name** card.

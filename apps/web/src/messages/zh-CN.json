@@ -2544,8 +2544,6 @@
     "label": "文档目录",
     "menu": "页面",
     "console": "团队控制台",
-    "home": "首页",
-    "issues": "反馈问题",
     "copy": "复制",
     "onThisPage": "本页内容",
     "pager": "更多页面",
@@ -2556,6 +2554,23 @@
       "teams": "团队",
       "run": "自行部署"
     }
+  },
+  "footer": {
+    "label": "站点",
+    "tagline": "DeepSeek Harness 的团队协作空间",
+    "product": "产品",
+    "home": "首页",
+    "teams": "我的团队",
+    "selfHosting": "部署自己的服务器",
+    "docs": "文档",
+    "start": "概览",
+    "install": "安装插件",
+    "admins": "搭建团队",
+    "members": "在团队中工作",
+    "community": "社区",
+    "source": "源代码",
+    "issues": "反馈问题",
+    "copyright": "© {year} {name}"
   },
   "modelMetadata": {
     "reasoningEfforts": "推理强度",

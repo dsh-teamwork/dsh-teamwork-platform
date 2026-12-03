@@ -1,7 +1,7 @@
 /**
  * The frame of the console's pages outside a team (`/teams`, `/account`): the
- * site's top bar (home, your teams, the docs, the theme and the account) and a
- * footer with the edition's community, the language and the theme, around a page as wide as the home
+ * site's top bar (home, your teams, the docs, the theme and the account) and the
+ * site's footer (components/site-footer.tsx), with the edition's community, around a page as wide as the home
  * page's sections.
  */
 
@@ -13,6 +13,7 @@ import { useTranslations } from 'use-intl';
 import { AccountAvatarLink } from '@/components/account';
 import { CommunityLink } from '@/components/community';
 import { LocalePicker } from '@/components/locale-picker';
+import { LEGAL_PAGES, SiteFooter } from '@/components/site-footer';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
 
@@ -44,21 +45,16 @@ export function SiteFrame({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-6 py-10 sm:py-14">{children}</main>
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-6 text-sm text-muted-foreground">
-          <a href="/" className="hover:text-foreground">
-            {td('home')}
-          </a>
-          <a href="/docs" className="hover:text-foreground">
-            {td('title')}
-          </a>
-          <CommunityLink />
-          <div className="ml-auto flex items-center gap-2">
+      <SiteFooter
+        legal={LEGAL_PAGES}
+        community={<CommunityLink className="text-muted-foreground" />}
+        controls={
+          <>
             <ThemeToggle />
             <LocalePicker className="h-9" />
-          </div>
-        </div>
-      </footer>
+          </>
+        }
+      />
     </div>
   );
 }

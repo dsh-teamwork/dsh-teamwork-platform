@@ -2544,8 +2544,6 @@
     "label": "Documentation",
     "menu": "Pages",
     "console": "Team console",
-    "home": "Home",
-    "issues": "Report a problem",
     "copy": "Copy",
     "onThisPage": "On this page",
     "pager": "More pages",
@@ -2556,6 +2554,23 @@
       "teams": "Teams",
       "run": "Run it yourself"
     }
+  },
+  "footer": {
+    "label": "Site",
+    "tagline": "The team workspace for DeepSeek Harness.",
+    "product": "Product",
+    "home": "Home",
+    "teams": "Your teams",
+    "selfHosting": "Run your own server",
+    "docs": "Docs",
+    "start": "Overview",
+    "install": "Install the plugin",
+    "admins": "Set up a team",
+    "members": "Work with your team",
+    "community": "Community",
+    "source": "Source code",
+    "issues": "Report a problem",
+    "copyright": "© {year} {name}"
   },
   "modelMetadata": {
     "reasoningEfforts": "Reasoning efforts",
