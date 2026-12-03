@@ -205,8 +205,12 @@ under a key derived from `AUTH_SECRET`.
 - **Email code**, where `SMTP_URL` is set. `POST /api/auth/email/send` stores
   an HMAC of a six-digit code (10 minutes, at most 5 checks, 5 codes per
   address per 15 minutes — both limits hold under concurrent requests) and
-  mails it over SMTP (the hosted service uses Resend's endpoint).
-  `POST /api/auth/email/verify` signs in.
+  mails it over SMTP (the hosted service uses Resend's endpoint), worded in
+  the sign-in page's language. Every email the server sends, this one and
+  the budget alerts, is one `auth.Email` in one layout
+  (`server/internal/auth/mail.html`): HTML with a plain-text twin drawn from
+  the same fields, and the mark carried inside the message rather than
+  linked. `POST /api/auth/email/verify` signs in.
 - **Password**, where it is not (ADR 0006).
   `POST /api/auth/password/sign-in` checks a scrypt hash, after spending one
   of ten guesses per account per 15 minutes. `/setup`, which the sign-in page

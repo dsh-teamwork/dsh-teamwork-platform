@@ -19,15 +19,17 @@ import (
 type mailbox struct {
 	mu     sync.Mutex
 	codes  map[string]string
+	locale string // of the last code sent
 	refuse bool
 }
 
-func (m *mailbox) SendCode(_ context.Context, to, code string) error {
+func (m *mailbox) SendCode(_ context.Context, to, code, locale string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.refuse {
 		return errors.New("550 mailbox unavailable")
 	}
+	m.locale = locale
 	if m.codes == nil {
 		m.codes = map[string]string{}
 	}
@@ -55,8 +57,13 @@ func TestEmailCodeDoor(t *testing.T) {
 		if r := b.post("/api/auth/email/send", map[string]string{"email": "not an address"}); r.code() != "invalid_email" {
 			t.Fatalf("bad address: %s", r.body)
 		}
+		// The code is worded in the language of the page that asked for it.
+		must(t, b.post("/api/locale", map[string]string{"locale": "zh-CN"}), 204)
 		must(t, b.post("/api/auth/email/send", map[string]string{"email": "Ada@Example.com"}), 204)
 		code := mail.code("ada@example.com")
+		if mail.locale != "zh-CN" {
+			t.Fatalf("code worded in %q", mail.locale)
+		}
 		if len(code) != 6 {
 			t.Fatalf("no code reached the address: %q", code)
 		}

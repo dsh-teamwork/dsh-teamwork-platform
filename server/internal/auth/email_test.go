@@ -3,7 +3,11 @@ package auth_test
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
 	"fmt"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net"
 	"net/mail"
 	"strings"
@@ -107,7 +111,7 @@ func between(s, open, close string) string {
 func TestSMTPSendsTheCode(t *testing.T) {
 	url, got := fakeSMTP(t, false)
 	m := auth.SMTP{URL: url, From: "DSH Teamwork <codes@example.test>"}
-	if err := m.SendCode(context.Background(), "a@example.test", "123456"); err != nil {
+	if err := m.SendCode(context.Background(), "a@example.test", "123456", "en"); err != nil {
 		t.Fatal(err)
 	}
 	var msg received
@@ -133,15 +137,72 @@ func TestSMTPSendsTheCode(t *testing.T) {
 	if !strings.Contains(parsed.Header.Get("Subject"), "123456") {
 		t.Errorf("Subject: %q", parsed.Header.Get("Subject"))
 	}
-	if !strings.Contains(msg.data[strings.Index(msg.data, "\r\n\r\n"):], "123456") {
-		t.Errorf("body holds no code:\n%s", msg.data)
+	parts := mimeParts(t, parsed.Header.Get("Content-Type"), parsed.Body)
+	if !strings.Contains(parts["text/plain"], "123456") || !strings.Contains(parts["text/html"], ">123456<") {
+		t.Errorf("a part holds no code: %v", parts)
+	}
+	if !strings.Contains(parts["text/html"], `src="cid:`+auth.LogoID+`"`) || !strings.HasPrefix(parts["image/png"], "\x89PNG") {
+		t.Errorf("the HTML's mark is not in the message")
+	}
+}
+
+// mimeParts reads a multipart body into its leaves by content type, decoded
+// as a mail client decodes them.
+func mimeParts(t *testing.T, contentType string, body io.Reader) map[string]string {
+	t.Helper()
+	media, params, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	if !strings.HasPrefix(media, "multipart/") {
+		raw, err := io.ReadAll(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[media] = string(raw)
+		return out
+	}
+	r := multipart.NewReader(body, params["boundary"])
+	for {
+		p, err := r.NextPart()
+		if err == io.EOF {
+			return out
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		var content io.Reader = p // quoted-printable is undone by NextPart
+		if p.Header.Get("Content-Transfer-Encoding") == "base64" {
+			content = base64.NewDecoder(base64.StdEncoding, p)
+		}
+		for k, v := range mimeParts(t, p.Header.Get("Content-Type"), content) {
+			out[k] = v
+		}
+	}
+}
+
+// A team's name is its admin's text: the HTML escapes every field, and a
+// link that is not a web address is not followed.
+func TestEmailEscapesWhatItIsGiven(t *testing.T) {
+	html, err := auth.Email{Locale: "zh-CN", Label: "<b>Team</b>", Title: `<script>alert(1)</script>`,
+		Facts:  []auth.Fact{{Label: "Points", Value: "6,400 / 8,000", Part: 0.8}},
+		Action: &auth.Action{Label: "Review", URL: "javascript:alert(1)"}}.HTML()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(html, "<script>") || strings.Contains(html, "<b>Team") || strings.Contains(html, `href="javascript:`) {
+		t.Fatalf("unescaped:\n%s", html)
+	}
+	if !strings.Contains(html, `width="80%"`) || !strings.Contains(html, `lang="zh-CN"`) || strings.Contains(html, "The team workspace") {
+		t.Fatalf("bar or language wrong:\n%s", html)
 	}
 }
 
 // A refused message is an error, and the error never carries the code.
 func TestSMTPRefusalIsAnErrorWithoutTheCode(t *testing.T) {
 	url, _ := fakeSMTP(t, true)
-	err := auth.SMTP{URL: url}.SendCode(context.Background(), "a@example.test", "123456")
+	err := auth.SMTP{URL: url}.SendCode(context.Background(), "a@example.test", "123456", "en")
 	if err == nil {
 		t.Fatal("a refused recipient was not an error")
 	}
@@ -153,7 +214,7 @@ func TestSMTPRefusalIsAnErrorWithoutTheCode(t *testing.T) {
 func TestSMTPTransactionalIdentifierAndHeaderValidation(t *testing.T) {
 	url, delivered := fakeSMTP(t, false)
 	sender := auth.SMTP{URL: url, From: "Teamwork <no-reply@example.test>"}
-	message := auth.Message{To: "Member <member@example.test>", Subject: "Budget threshold", Text: "Your budget reached 80%.\nReview your team settings.", ID: "budget-stable_123"}
+	message := auth.Message{To: "Member <member@example.test>", Subject: "Budget threshold", Email: auth.Email{Title: "Your budget reached 80%.", Lines: []string{"Review your team settings."}}, ID: "budget-stable_123"}
 	for range 2 {
 		if err := sender.SendMessage(context.Background(), message); err != nil {
 			t.Fatal(err)

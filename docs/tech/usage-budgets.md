@@ -1,6 +1,6 @@
 # Usage points and team budgets
 
-> **Status:** Current — community metering, budgets, optional atomic model funding and edition meters · **Updated:** 2026-11-30
+> **Status:** Current — community metering, budgets, optional atomic model funding and edition meters · **Updated:** 2026-12-03
 
 Community instances measure model usage and enforce team/member/provider
 reference budgets without a hosted account, payment service or subscription
@@ -247,7 +247,8 @@ still work. Notification failure never changes a budget result.
 
 Workers lease outbox rows, recheck current membership/role/preferences, skip
 expired windows and suppress obsolete lower pending thresholds. Reuse SMTP,
-localized plain text, originating instance links and stable Message-ID values.
+the one email layout (HTML and a plain-text twin, localized), originating
+instance links and stable Message-ID values.
 Retry transient failures with bounded backoff/jitter; terminal failures are
 visible for administrative retry. Delivery is at least once because an SMTP
 acceptance can precede a worker crash. No arbitrary external recipient or

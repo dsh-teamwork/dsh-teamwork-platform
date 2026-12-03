@@ -12,7 +12,8 @@
  * Two kinds of export come out of the one SVG:
  *
  * - `TARGETS` — the plate and the mark together, square and full-bleed: the
- *   browser-tab and home-screen icons.
+ *   browser-tab and home-screen icons, and the mark every email the server
+ *   sends carries inside it (server/internal/auth/mail.go).
  * - `LOGO_TARGETS` — the plate and the mark as a vector, in the source's own
  *   colours, with the plate's corners rounded the way a launcher rounds the
  *   PNG: the apps' own chrome. The mark is drawn edge to edge on its plate (the
@@ -71,16 +72,20 @@ const APPS = APP_ROOTS.flatMap((root) =>
 )
 
 /** Each target renders the source SVG to a square PNG of the given size. */
-const TARGETS = APPS.flatMap((app) => {
-  // A Vite app serves public/ as it is, and its index.html links the two.
-  const dir = `${app}/public`
-  return [
-    // The browser-tab icon.
-    { src: SOURCE, out: `${dir}/icon.png`, size: 256, flatten: true },
-    // The touch icon iOS uses when a page is added to a home screen.
-    { src: SOURCE, out: `${dir}/apple-icon.png`, size: 180, flatten: true },
-  ]
-})
+const TARGETS = [
+  ...APPS.flatMap((app) => {
+    // A Vite app serves public/ as it is, and its index.html links the two.
+    const dir = `${app}/public`
+    return [
+      // The browser-tab icon.
+      { src: SOURCE, out: `${dir}/icon.png`, size: 256, flatten: true },
+      // The touch icon iOS uses when a page is added to a home screen.
+      { src: SOURCE, out: `${dir}/apple-icon.png`, size: 180, flatten: true },
+    ]
+  }),
+  // The mark in an email's header, drawn at 28px: twice that, then some, for a dense screen.
+  { src: SOURCE, out: 'server/internal/auth/mail-logo.png', size: 96, flatten: true },
+]
 
 /** The in-app logos, one per app, shown as they are on either theme. */
 const LOGO_TARGETS = APPS.map((app) => ({ src: SOURCE, out: `${app}/public/logo.svg` }))

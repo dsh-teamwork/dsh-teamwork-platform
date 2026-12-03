@@ -16,11 +16,11 @@ import (
 	"time"
 )
 
-// Mailer sends a sign-in code. SMTP is the one transport: the hosted service
-// points SMTP_URL at Resend's SMTP endpoint, a self-hosted instance at
-// whatever mail server it has.
+// Mailer sends a sign-in code, worded in locale. SMTP is the one transport:
+// the hosted service points SMTP_URL at Resend's SMTP endpoint, a
+// self-hosted instance at whatever mail server it has.
 type Mailer interface {
-	SendCode(ctx context.Context, to, code string) error
+	SendCode(ctx context.Context, to, code, locale string) error
 }
 
 // SMTP sends over SMTP_URL: smtps:// for TLS from the start (465), smtp://
@@ -30,18 +30,23 @@ type SMTP struct {
 	From string // AUTH_EMAIL_FROM; "DSH Teamwork <no-reply@localhost>" when empty
 }
 
-// Message is a transactional text message. ID is a stable local identifier
-// for retry deduplication; the configured sender's domain is appended by SMTP.
+// Message is a transactional message: an Email in the one layout, sent as
+// HTML with a plain-text twin. ID is a stable local identifier for retry
+// deduplication; the configured sender's domain is appended by SMTP.
 type Message struct {
-	To, Subject, Text, ID string
+	To, Subject, ID string
+	Email           Email
 }
 
 // SendCode sends the code. The code is never logged: a code in a log is a
 // code anybody with log access can use, so an error carries the server's
 // reply, never the message.
-func (m SMTP) SendCode(ctx context.Context, to, code string) error {
-	return m.SendMessage(ctx, Message{To: to, Subject: "Your sign-in code: " + code,
-		Text: "Your sign-in code is " + code + ". It expires in 10 minutes.\n\nIf you did not ask for it, ignore this email.\n"})
+func (m SMTP) SendCode(ctx context.Context, to, code, locale string) error {
+	words := wordsFor(locale)
+	return m.SendMessage(ctx, Message{To: to, Subject: fmt.Sprintf(words.CodeSubject, code), Email: Email{
+		Locale: locale, Title: words.CodeTitle, Lines: []string{words.CodeLine}, Code: code,
+		Note: words.CodeNote, Caution: words.CodeCaution, Reason: fmt.Sprintf(words.CodeReason, to),
+	}})
 }
 
 // SendMessage reuses the sign-in transport; budget and commercial messages
@@ -58,6 +63,11 @@ func (m SMTP) SendMessage(ctx context.Context, message Message) error {
 	}
 	if len(message.ID) > 120 {
 		return errors.New("invalid message identifier")
+	}
+	// Drawn before dialling: a message that cannot be drawn never opens a session.
+	body, contentType, err := message.Email.mime()
+	if err != nil {
+		return err
 	}
 	u, err := url.Parse(m.URL)
 	if err != nil || (u.Scheme != "smtp" && u.Scheme != "smtps") || u.Hostname() == "" {
@@ -138,10 +148,9 @@ func (m SMTP) SendMessage(ctx context.Context, message Message) error {
 		"Date: " + time.Now().UTC().Format(time.RFC1123Z),
 		"Message-ID: <" + messageID + "@" + domain + ">",
 		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=utf-8",
+		"Content-Type: " + contentType,
 		"",
-		strings.ReplaceAll(strings.ReplaceAll(message.Text, "\r\n", "\n"), "\n", "\r\n"),
-		"",
+		body,
 	}, "\r\n")
 	if _, err := w.Write([]byte(msg)); err != nil {
 		return err

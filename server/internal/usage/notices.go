@@ -9,9 +9,11 @@ import (
 	"math/rand/v2"
 	"net/textproto"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetnotice"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetpolicy"
@@ -21,8 +23,6 @@ import (
 
 //go:embed messages/*.json
 var noticeMessages embed.FS
-
-type NoticeMessage struct{ To, Subject, Text, ID string }
 
 type noticeData struct {
 	AppURL                                                    string
@@ -126,52 +126,52 @@ func enqueueNotices(ctx context.Context, db *ent.Client, windowID, appURL string
 }
 
 type noticeWords struct {
-	Subject, Intro, Points, Input, Output, Total, Reset, Manage, Footer string
-	Scopes                                                              map[string]string
+	Subject, Label, Title, Intro, Points, Input, Output, Total, Reset, Manage, Footer, AdminReason, MemberReason string
+	Scopes                                                                                                       map[string]string
 }
 
-func (s *Service) noticeMessage(ctx context.Context, notice *ent.BudgetNotice) (NoticeMessage, bool, error) {
+func (s *Service) noticeMessage(ctx context.Context, notice *ent.BudgetNotice) (auth.Message, bool, error) {
 	m, err := s.DB.Membership.Query().Where(membership.TeamID(notice.TeamID), membership.UserID(notice.RecipientID)).WithUser().Only(ctx)
 	if ent.IsNotFound(err) {
-		return NoticeMessage{}, false, nil
+		return auth.Message{}, false, nil
 	}
 	if err != nil {
-		return NoticeMessage{}, false, err
+		return auth.Message{}, false, err
 	}
 	var data noticeData
 	if err := json.Unmarshal(notice.Data, &data); err != nil {
-		return NoticeMessage{}, false, err
+		return auth.Message{}, false, err
 	}
 	if m.Role != membership.RoleAdmin && (data.Scope != "member" || data.SubjectID != m.UserID) {
-		return NoticeMessage{}, false, nil
+		return auth.Message{}, false, nil
 	}
 	w, err := s.DB.BudgetWindow.Get(ctx, notice.WindowID)
 	if err != nil {
-		return NoticeMessage{}, false, err
+		return auth.Message{}, false, err
 	}
 	if !s.now().Before(w.EndsAt) {
-		return NoticeMessage{}, false, nil
+		return auth.Message{}, false, nil
 	}
 	policy, err := effectivePolicy(ctx, s.DB, w)
 	if err != nil {
-		return NoticeMessage{}, false, err
+		return auth.Message{}, false, err
 	}
 	if policy == nil || !policy.Enabled || policy.Notify == "none" || policy.Notify == "owner" && m.UserID != data.SubjectID || policy.Notify == "admins" && m.Role != membership.RoleAdmin {
-		return NoticeMessage{}, false, nil
+		return auth.Message{}, false, nil
 	}
 	// A queued alert can outlive a raised cap or a usage correction. Keep the
 	// immutable event snapshot, but never send an obsolete threshold/allowance.
 	data, level, err := currentNotice(w, policy, data.AppURL)
 	if err != nil || level < notice.Threshold {
-		return NoticeMessage{}, false, err
+		return auth.Message{}, false, err
 	}
 	user := m.Edges.User
 	if user == nil || user.Email == nil {
-		return NoticeMessage{}, false, nil
+		return auth.Message{}, false, nil
 	}
 	team, err := s.DB.Team.Get(ctx, notice.TeamID)
 	if err != nil {
-		return NoticeMessage{}, false, err
+		return auth.Message{}, false, err
 	}
 	locale := "en"
 	if user.Locale != nil && *user.Locale == "zh-CN" {
@@ -179,11 +179,11 @@ func (s *Service) noticeMessage(ctx context.Context, notice *ent.BudgetNotice) (
 	}
 	raw, err := noticeMessages.ReadFile("messages/" + locale + ".json")
 	if err != nil {
-		return NoticeMessage{}, false, err
+		return auth.Message{}, false, err
 	}
 	var words noticeWords
 	if err := json.Unmarshal(raw, &words); err != nil {
-		return NoticeMessage{}, false, err
+		return auth.Message{}, false, err
 	}
 	scope := words.Scopes[data.Scope]
 	if data.Scope == "provider" {
@@ -200,29 +200,58 @@ func (s *Service) noticeMessage(ctx context.Context, notice *ent.BudgetNotice) (
 			scope += " · " + name
 		}
 		if err != nil && !ent.IsNotFound(err) {
-			return NoticeMessage{}, false, err
+			return auth.Message{}, false, err
 		}
 	}
-	lines := []string{fmt.Sprintf(words.Intro, team.Name, notice.Threshold, scope), ""}
-	if data.Limit != "" {
-		lines = append(lines, fmt.Sprintf(words.Points, data.Spent, data.Limit))
+	var facts []auth.Fact
+	if data.Limit != "" && policy.PointLimit != nil {
+		facts = append(facts, auth.Fact{Label: words.Points, Value: data.Spent + " / " + data.Limit, Part: part(w.SpentUnits, *policy.PointLimit)})
 	}
 	for _, v := range []struct {
 		label       string
 		used, limit *int64
 	}{{words.Input, data.Input, data.InputLimit}, {words.Output, data.Output, data.OutputLimit}, {words.Total, data.Total, data.TotalLimit}} {
 		if v.used != nil && v.limit != nil {
-			lines = append(lines, fmt.Sprintf(v.label, *v.used, *v.limit))
+			facts = append(facts, auth.Fact{Label: v.label, Value: grouped(*v.used) + " / " + grouped(*v.limit), Part: part(*v.used, *v.limit)})
 		}
 	}
+	facts = append(facts, auth.Fact{Label: words.Reset, Value: data.Reset.UTC().Format("2006-01-02 15:04")})
 	base := data.AppURL
 	if base == "" {
 		base = s.AppURL
 	}
 	link := strings.TrimRight(base, "/") + "/teams/" + url.PathEscape(notice.TeamID) + "/budgets"
-	lines = append(lines, "", fmt.Sprintf(words.Reset, data.Reset.UTC().Format(time.RFC3339)), fmt.Sprintf(words.Manage, link), "", words.Footer)
 	name := strings.NewReplacer("\r", " ", "\n", " ").Replace(team.Name)
-	return NoticeMessage{To: *user.Email, ID: "budget-" + notice.ID, Subject: fmt.Sprintf(words.Subject, name), Text: strings.Join(lines, "\n")}, true, nil
+	reason := words.MemberReason
+	if m.Role == membership.RoleAdmin {
+		reason = words.AdminReason
+	}
+	return auth.Message{To: *user.Email, ID: "budget-" + notice.ID, Subject: fmt.Sprintf(words.Subject, name), Email: auth.Email{
+		Locale: locale, Label: fmt.Sprintf(words.Label, name), Title: fmt.Sprintf(words.Title, notice.Threshold, words.Scopes[data.Scope]),
+		Lines: []string{fmt.Sprintf(words.Intro, name, notice.Threshold, scope)}, Facts: facts,
+		Action: &auth.Action{Label: words.Manage, URL: link}, Caution: words.Footer, Reason: fmt.Sprintf(reason, name),
+	}}, true, nil
+}
+
+// part is how much of a limit is spent, for the bar under its row.
+func part(used, limit int64) float64 {
+	if limit <= 0 {
+		return 0
+	}
+	return float64(used) / float64(limit)
+}
+
+// grouped writes a count with thousands separators: 31,200,000.
+func grouped(n int64) string {
+	digits := strconv.FormatInt(n, 10)
+	sign := ""
+	if n < 0 {
+		sign, digits = "-", digits[1:]
+	}
+	for i := len(digits) - 3; i > 0; i -= 3 {
+		digits = digits[:i] + "," + digits[i:]
+	}
+	return sign + digits
 }
 
 func (s *Service) DeliverNotices(ctx context.Context) error {
