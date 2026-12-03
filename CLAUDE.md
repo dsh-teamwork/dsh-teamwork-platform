@@ -234,14 +234,15 @@ pnpm dev              # everything on :3800: the edition's Go server, which take
                       #   reads a gitignored root .env first (the shell wins)
 pnpm dev:setup        # Postgres 16 and MySQL 8.4 for the Go suites (dev/); the
                       #   variables it prints may go in that .env, which the
-                      #   pre-push hook reads the same way
+                      #   pre-push hook reads the same way (PUSH_GATE too)
 pnpm dev:stop | dev:clean    # stop them; clean also drops their volumes
 
 pnpm tsc              # the gate, in CI's order: tsc → lint:lang → lint:docs →
 pnpm lint:lang        #   assets:icons --check → lint → db:drift → test → build.
-pnpm lint:docs        #   The husky pre-push hook runs all eight before every push,
-                      #   plus the plugin's end-to-end test and, where premium/
-                      #   exists, the edition boundary.
+pnpm lint:docs        #   The husky pre-push hook runs all eight, plus the
+                      #   plugin's end-to-end test and, where premium/ exists,
+                      #   the edition boundary: before every push of the closed
+                      #   edition, and here only with PUSH_GATE=1.
 pnpm assets:icons --check
 pnpm lint
 pnpm db:drift
@@ -301,8 +302,11 @@ distribution checks. A tag `v<version>` runs `.github/workflows/release.yaml`:
 npm, release binaries and the image on ghcr.io (it needs an `NPM_TOKEN`
 secret); `node server/scripts/pack.mjs <version>` is its packing step, run by
 hand after `pnpm --filter @dsh-teamwork/web --filter @dsh-teamwork/manage build`. `.husky/pre-push` runs
-the gate before a branch leaves your machine. `git push --no-verify` is for a
-work-in-progress branch nobody will merge yet, not for landing a red `main`.
+the gate before a branch leaves your machine where CI does not: always in a
+closed edition, where `git push --no-verify` is for a work-in-progress branch
+nobody will merge yet, not for landing a red `main`. This repository is public,
+so its CI runs on every pull request at no cost, and here the hook skips the
+gate unless `PUSH_GATE=1` is set (in the shell or the root `.env`).
 The `@claude` workflow (`.github/workflows/claude.yml`) needs a
 `CLAUDE_CODE_OAUTH_TOKEN` repository secret (`claude setup-token`); without it
 that workflow fails and nothing else is affected.

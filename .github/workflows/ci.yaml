@@ -1,9 +1,9 @@
 name: CI
 
 # CI runs on a merge into main, on every pull request and on demand. Every step
-# of `build` is the same gate `.husky/pre-push` runs before a branch leaves the
-# machine; a pull request runs it too, because a contributor's machine is not
-# ours to trust. A push to a feature branch alone runs nothing. A private
+# of `build` is the same gate `.husky/pre-push` can run before a branch leaves
+# the machine; a pull request runs it, because a contributor's machine is not
+# ours to trust, and the open edition's hook skips it unless PUSH_GATE=1. A push to a feature branch alone runs nothing. A private
 # edition (this file is shared with it) skips pull requests: its minutes are
 # billed, so it runs on a merge into main and on demand only.
 on:
