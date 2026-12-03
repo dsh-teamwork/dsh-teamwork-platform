@@ -11,6 +11,11 @@
  * ids are the stored contract: a background may be redrawn freely, but an id
  * once published is never renamed or reused. One this client does not know is
  * treated as none.
+ *
+ * The DSH plugin's panel draws these too. It cannot import this package, so it
+ * keeps a byte-for-byte copy (`src/web/team-icons.ts` in its repository), and
+ * the end-to-end suite fails when the two differ (`server/e2e/avatars_test.go`):
+ * change this file, then copy it there.
  */
 
 /** One shape of a background, in its accent or in paper, at its opacity. */
