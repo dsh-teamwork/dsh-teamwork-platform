@@ -72,6 +72,26 @@ func (_u *PluginGrantUpdate) SetNillableClient(v *string) *PluginGrantUpdate {
 	return _u
 }
 
+// SetDevice sets the "device" field.
+func (_u *PluginGrantUpdate) SetDevice(v string) *PluginGrantUpdate {
+	_u.mutation.SetDevice(v)
+	return _u
+}
+
+// SetNillableDevice sets the "device" field if the given value is not nil.
+func (_u *PluginGrantUpdate) SetNillableDevice(v *string) *PluginGrantUpdate {
+	if v != nil {
+		_u.SetDevice(*v)
+	}
+	return _u
+}
+
+// ClearDevice clears the value of the "device" field.
+func (_u *PluginGrantUpdate) ClearDevice() *PluginGrantUpdate {
+	_u.mutation.ClearDevice()
+	return _u
+}
+
 // SetUsedAt sets the "used_at" field.
 func (_u *PluginGrantUpdate) SetUsedAt(v time.Time) *PluginGrantUpdate {
 	_u.mutation.SetUsedAt(v)
@@ -146,6 +166,11 @@ func (_u *PluginGrantUpdate) check() error {
 			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.client": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Device(); ok {
+		if err := plugingrant.DeviceValidator(v); err != nil {
+			return &ValidationError{Name: "device", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.device": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "PluginGrant.user"`)
 	}
@@ -175,6 +200,12 @@ func (_u *PluginGrantUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.GetClient(); ok {
 		_spec.SetField(plugingrant.FieldClient, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Device(); ok {
+		_spec.SetField(plugingrant.FieldDevice, field.TypeString, value)
+	}
+	if _u.mutation.DeviceCleared() {
+		_spec.ClearField(plugingrant.FieldDevice, field.TypeString)
 	}
 	if value, ok := _u.mutation.UsedAt(); ok {
 		_spec.SetField(plugingrant.FieldUsedAt, field.TypeTime, value)
@@ -272,6 +303,26 @@ func (_u *PluginGrantUpdateOne) SetNillableClient(v *string) *PluginGrantUpdateO
 	return _u
 }
 
+// SetDevice sets the "device" field.
+func (_u *PluginGrantUpdateOne) SetDevice(v string) *PluginGrantUpdateOne {
+	_u.mutation.SetDevice(v)
+	return _u
+}
+
+// SetNillableDevice sets the "device" field if the given value is not nil.
+func (_u *PluginGrantUpdateOne) SetNillableDevice(v *string) *PluginGrantUpdateOne {
+	if v != nil {
+		_u.SetDevice(*v)
+	}
+	return _u
+}
+
+// ClearDevice clears the value of the "device" field.
+func (_u *PluginGrantUpdateOne) ClearDevice() *PluginGrantUpdateOne {
+	_u.mutation.ClearDevice()
+	return _u
+}
+
 // SetUsedAt sets the "used_at" field.
 func (_u *PluginGrantUpdateOne) SetUsedAt(v time.Time) *PluginGrantUpdateOne {
 	_u.mutation.SetUsedAt(v)
@@ -359,6 +410,11 @@ func (_u *PluginGrantUpdateOne) check() error {
 			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.client": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Device(); ok {
+		if err := plugingrant.DeviceValidator(v); err != nil {
+			return &ValidationError{Name: "device", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.device": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "PluginGrant.user"`)
 	}
@@ -405,6 +461,12 @@ func (_u *PluginGrantUpdateOne) sqlSave(ctx context.Context) (_node *PluginGrant
 	}
 	if value, ok := _u.mutation.GetClient(); ok {
 		_spec.SetField(plugingrant.FieldClient, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Device(); ok {
+		_spec.SetField(plugingrant.FieldDevice, field.TypeString, value)
+	}
+	if _u.mutation.DeviceCleared() {
+		_spec.ClearField(plugingrant.FieldDevice, field.TypeString)
 	}
 	if value, ok := _u.mutation.UsedAt(); ok {
 		_spec.SetField(plugingrant.FieldUsedAt, field.TypeTime, value)

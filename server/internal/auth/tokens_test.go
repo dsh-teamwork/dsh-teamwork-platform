@@ -35,10 +35,10 @@ func TestHandoffTradesForBearer(t *testing.T) {
 		ctx := context.Background()
 		s := newService(d, newClock())
 		userID, code := handoff(t, s, d)
-		if _, _, err := s.RedeemHandoff(ctx, code, verifier+"x"); !errors.Is(err, auth.ErrInvalidCode) {
+		if _, _, err := s.RedeemHandoff(ctx, code, verifier+"x", ""); !errors.Is(err, auth.ErrInvalidCode) {
 			t.Fatalf("another verifier: %v", err)
 		}
-		token, _, err := s.RedeemHandoff(ctx, code, verifier)
+		token, _, err := s.RedeemHandoff(ctx, code, verifier, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -57,7 +57,7 @@ func TestBearerLapsesOnlyWhenUnused(t *testing.T) {
 		c := newClock()
 		s := newService(d, c)
 		userID, code := handoff(t, s, d)
-		token, lapses, err := s.RedeemHandoff(ctx, code, verifier)
+		token, lapses, err := s.RedeemHandoff(ctx, code, verifier, "")
 		if err != nil || !lapses.Equal(c.Now().Add(auth.GrantIdle)) {
 			t.Fatalf("lapses %v, %v", lapses, err)
 		}
@@ -73,7 +73,7 @@ func TestBearerLapsesOnlyWhenUnused(t *testing.T) {
 		}
 
 		// However often it is used, no token outlives GrantMaxTTL.
-		token, _, err = s.IssueBearer(ctx, userID, "google", "")
+		token, _, err = s.IssueBearer(ctx, userID, "google", "", "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -97,11 +97,11 @@ func TestRevokedBearerDoesNotOpen(t *testing.T) {
 		ctx := context.Background()
 		s := newService(d, newClock())
 		userID, _ := handoff(t, s, d)
-		one, _, err := s.IssueBearer(ctx, userID, "google", "")
+		one, _, err := s.IssueBearer(ctx, userID, "google", "", "")
 		if err != nil {
 			t.Fatal(err)
 		}
-		other, _, err := s.IssueBearer(ctx, userID, "google", "")
+		other, _, err := s.IssueBearer(ctx, userID, "google", "", "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -144,14 +144,14 @@ func TestCodeAndBearerAreNotInterchangeable(t *testing.T) {
 		if _, err := s.Sealer.Open(auth.PluginBearer, code); err == nil {
 			t.Fatal("a hand-off code opened as a Bearer token")
 		}
-		token, _, err := s.RedeemHandoff(ctx, code, verifier)
+		token, _, err := s.RedeemHandoff(ctx, code, verifier, "")
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err := s.Sealer.Open(auth.PluginHandoff, token); err == nil {
 			t.Fatal("a Bearer token opened as a hand-off code")
 		}
-		if _, _, err := s.RedeemHandoff(ctx, token, verifier); !errors.Is(err, auth.ErrInvalidCode) {
+		if _, _, err := s.RedeemHandoff(ctx, token, verifier, ""); !errors.Is(err, auth.ErrInvalidCode) {
 			t.Fatalf("a Bearer token redeemed as a code: %v", err)
 		}
 	})
@@ -193,7 +193,7 @@ func TestExpiredHandoffDoesNotRedeem(t *testing.T) {
 		s := newService(d, c)
 		_, code := handoff(t, s, d)
 		c.Advance(auth.HandoffTTL)
-		if _, _, err := s.RedeemHandoff(context.Background(), code, verifier); !errors.Is(err, auth.ErrInvalidCode) {
+		if _, _, err := s.RedeemHandoff(context.Background(), code, verifier, ""); !errors.Is(err, auth.ErrInvalidCode) {
 			t.Fatalf("an expired code redeemed: %v", err)
 		}
 	})
@@ -214,7 +214,7 @@ func TestHandoffCarriesItsClientIntoTheBearer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			token, _, err := s.RedeemHandoff(ctx, code, verifier)
+			token, _, err := s.RedeemHandoff(ctx, code, verifier, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -233,7 +233,7 @@ func TestGrantsListOnlySignInsThatOpen(t *testing.T) {
 		c := newClock()
 		s := newService(d, c)
 		userID, code := handoff(t, s, d)
-		if _, _, err := s.RedeemHandoff(ctx, code, verifier); err != nil {
+		if _, _, err := s.RedeemHandoff(ctx, code, verifier, ""); err != nil {
 			t.Fatal(err)
 		}
 		grants, err := s.Grants(ctx, userID)
