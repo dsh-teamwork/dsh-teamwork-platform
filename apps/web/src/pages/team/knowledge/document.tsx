@@ -749,7 +749,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
           <p className="mr-2 min-w-0 text-muted-foreground">
             {editing.conflict.rebased
               ? t('rebased', { n: editing.conflict.current.version })
-              : t('stale', { n: editing.conflict.current.version, name: personName(editing.conflict.current.versions.find((v) => v.number === editing.conflict?.current.version)?.author ?? { id: '', name: null, email: null }) })}
+              : t('stale', { n: editing.conflict.current.version, name: personName(editing.conflict.current.versions.find((v) => v.number === editing.conflict?.current.version)?.author ?? { id: '', name: null, email: null, image: null }) })}
           </p>
             <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setShowConflict(!showConflict)}>{showConflict ? t('hideDifference') : t('showDifference')}</Button>
             {!editing.conflict.rebased && <Button size="sm" variant="ghost" className="h-7 px-2 text-foreground" onClick={rebase}>{t('rebase', { n: editing.conflict.current.version })}</Button>}

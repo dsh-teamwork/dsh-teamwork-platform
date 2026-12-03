@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing.
 - **Refs:** ADR 0087, `server/internal/auth/google.go`, `server/internal/httpapi/doors.go`, `apps/web/src/pages/account/profile.tsx`.
 
+## 2026-12-03 — Knowledge and artifacts name people with their picture
+
+- **What:** The person a knowledge document, comment, proposal or change names (`KnowledgePerson`) and an artifact's owner or version author (`ArtifactPerson`) carry `image`, the account's picture as `GET /api/auth/session` returns it (ADR 0085), or null.
+- **Why:** Clients drew those people as initials only, while the team's member list already carried each picture.
+- **Breaking:** None. `image` is a new field; a reader that ignores it is unchanged.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/knowledge/documents.go`, `server/internal/artifacts/read.go`, `api/openapi.yaml`, `docs/adr/0085-an-account-uploads-its-avatar.md`
+
 ## 2026-12-02 — The management console can change its language
 
 - **What:** `POST /api/locale` is served in every `SERVICE_ROLE`, `manage` included, so the language setting on `/manage`'s system page works in an isolated management process.

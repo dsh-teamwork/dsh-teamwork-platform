@@ -65,6 +65,21 @@ func TestAvatars(t *testing.T) {
 		if got := must(t, ann.get("/api/teams/"+teamID), 200)["members"].([]any)[0].(map[string]any)["image"]; got != first {
 			t.Fatalf("member image: %v", got)
 		}
+		// Whatever names the person carries their picture: a document's and
+		// a comment's author, and an artifact's owner.
+		kb := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, ann.post(kb+"/spaces", map[string]string{"name": "Faces"}), 201)["id"].(string)
+		doc := must(t, ann.post(kb+"/documents", map[string]any{"spaceId": space, "title": "Faces", "text": "Hello"}), 201)["id"].(string)
+		if got := must(t, ann.get(kb+"/documents/"+doc), 200)["versions"].([]any)[0].(map[string]any)["author"].(map[string]any)["image"]; got != first {
+			t.Fatalf("author image: %v", got)
+		}
+		if got := must(t, ann.post(kb+"/documents/"+doc+"/comments", map[string]any{"version": 1, "body": "Hi"}), 201)["author"].(map[string]any)["image"]; got != first {
+			t.Fatalf("comment author image: %v", got)
+		}
+		artifact := must(t, publish(t, e.pluginFor(ann), "/api/teams/"+teamID+"/artifacts", map[string]any{"title": "Faces", "kind": "svg"}, map[string]string{"index.svg": "<svg/>"}), 201)["id"].(string)
+		if got := must(t, ann.get("/api/teams/"+teamID+"/artifacts/"+artifact), 200)["owner"].(map[string]any)["image"]; got != first {
+			t.Fatalf("owner image: %v", got)
+		}
 
 		refused(t, "bytes that are no picture", upload("<svg xmlns='http://www.w3.org/2000/svg'/>", "image/png"), 400, "avatar_invalid")
 		refused(t, "a picture over 512 KiB", upload(picture+strings.Repeat("x", 512<<10), "image/png"), 413, "payload_too_large")
