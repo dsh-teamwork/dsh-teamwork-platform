@@ -47,6 +47,7 @@ import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { AccountRow } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
+import { TeamIcon } from '@/components/team-icon';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { api, type Schemas, type Team, type TeamSummary } from '@/lib/api';
 import { editionTeamNotice, editionTeamPages, navPath, type SubnavProps, type TeamGroup, type TeamPage } from '@/lib/edition';
@@ -355,7 +356,10 @@ export function ConsoleShell({
             }}
           >
             <div className="flex items-center justify-between gap-2 px-4 pb-4">
-              <Dialog.Title className="text-sm font-semibold">{team.name}</Dialog.Title>
+              <Dialog.Title className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                <TeamIcon team={team} className="size-6" />
+                <span className="truncate">{team.name}</span>
+              </Dialog.Title>
               <Dialog.Close className="grid size-8 place-items-center rounded-md hover:bg-accent" aria-label={t('nav.close')}>
                 <X className="size-4" aria-hidden />
               </Dialog.Close>
@@ -615,7 +619,7 @@ function TeamSwitcher({ team, teams, section }: { team: Team; teams: TeamSummary
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className="flex w-full items-center gap-2.5 rounded-md p-1.5 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-        <img src="/logo.svg" alt="" width={32} height={32} className="shrink-0" />
+        <TeamIcon team={team} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-semibold">{team.name}</span>
           <span className="text-xs text-muted-foreground">{t('list.members', { count: team.members.length })}</span>
@@ -635,6 +639,7 @@ function TeamSwitcher({ team, teams, section }: { team: Team; teams: TeamSummary
           {teams.map((other) => (
             <DropdownMenu.Item key={other.id} asChild>
               <Link to={href(other.id, section)} className={menuItem}>
+                <TeamIcon team={other.id === team.id ? team : other} className="size-5 rounded" />
                 <span className="min-w-0 flex-1 truncate">{other.name}</span>
                 <span className="text-xs text-muted-foreground">{t(`role.${other.role}`)}</span>
                 <Check className={cn('size-4', other.id !== team.id && 'invisible')} aria-hidden />

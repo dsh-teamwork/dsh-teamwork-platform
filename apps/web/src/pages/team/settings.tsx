@@ -1,23 +1,26 @@
 /**
  * The team's settings (`/teams/{teamId}/settings`), the admin's alone, in Team management (ADR 0077): what is
- * about the team itself rather than its resources, people or spend. Today that is deleting it, with everyone in it
- * and everything it holds, once its name is typed back (ADR 0056).
+ * about the team itself rather than its resources, people or spend: its icon (ADR 0086), and deleting it, with everyone
+ * in it and everything it holds, once its name is typed back (ADR 0056).
  */
 
-import { Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { TEAM_ICON_ART } from '@dsh-teamwork/shared';
+import { ImageUp, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
+import { AvatarCrop } from '@/components/avatar-crop';
 import { PageHeader } from '@/components/team/console-shell';
+import { TeamIcon, TeamIconPicker } from '@/components/team-icon';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { api } from '@/lib/api';
+import { api, uploadTeamPicture } from '@/lib/api';
 
 import { useTeam } from './layout';
 
@@ -26,8 +29,88 @@ export function TeamSettingsPage() {
   return (
     <>
       <PageHeader title={t('title')} description={t('description')} />
+      <TeamIconCard />
       <DeleteTeam />
     </>
+  );
+}
+
+/**
+ * The team's icon (ADR 0086): a picture uploaded and cropped like an account's, or one of the backgrounds with the
+ * team's initials; with neither, the background its id picks, which is what "Use the default" returns to.
+ */
+function TeamIconCard() {
+  const { team, reload } = useTeam();
+  const t = useTranslations('team.icon');
+  const word = useTeamError();
+  const picker = useRef<HTMLInputElement>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
+  const [pending, setPending] = useState(false);
+  const chosen = team.icon?.startsWith(TEAM_ICON_ART) ? team.icon.slice(TEAM_ICON_ART.length) : null;
+
+  async function change(run: () => Promise<unknown>, done: string) {
+    setPending(true);
+    try {
+      await run();
+      await reload();
+      toast.success(done);
+      return true;
+    } catch (failure) {
+      toast.error(word(failure));
+      return false;
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const choose = (icon: string | null) => change(() => api(`teams/${team.id}/icon`, { method: 'PUT', body: { icon } }), t('saved'));
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription>{t('hint')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <TeamIcon team={team} className="size-16" />
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={pending} onClick={() => picker.current?.click()}>
+              <ImageUp />
+              {t('upload')}
+            </Button>
+            {team.icon && (
+              <Button variant="ghost" disabled={pending} onClick={() => void choose(null)}>
+                {t('reset')}
+              </Button>
+            )}
+          </div>
+          <input
+            ref={picker}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={(e) => {
+              setCropping(e.target.files?.[0] ?? null);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">{t('backgrounds')}</span>
+          <TeamIconPicker team={team} value={chosen} label={t('backgrounds')} nameOf={(n) => t('background', { n })} disabled={pending} onChange={(id) => void choose(`${TEAM_ICON_ART}${id}`)} />
+        </div>
+      </CardContent>
+      {cropping && (
+        <AvatarCrop
+          key={`${cropping.name}:${cropping.lastModified}:${cropping.size}`}
+          file={cropping}
+          kind="team"
+          onCancel={() => setCropping(null)}
+          onSave={(picture) => change(() => uploadTeamPicture(team.id, picture), t('saved'))}
+        />
+      )}
+    </Card>
   );
 }
 

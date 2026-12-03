@@ -12,6 +12,7 @@ import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 /** The side of the square the server is sent, in pixels. */
 export const AVATAR_SIDE = 512;
@@ -55,10 +56,13 @@ function encode(canvas: HTMLCanvasElement, type: string, quality?: number) {
 
 /**
  * The dialog that crops `file`, mounted afresh for each file; onSave is given
- * the encoded square and answers whether to close.
+ * the encoded square and answers whether to close. An account's picture is
+ * shown in a circle and a team's icon (ADR 0086) in a rounded square, so each
+ * previews the shape it is drawn in.
  */
-export function AvatarCrop({ file, onCancel, onSave }: { file: File; onCancel: () => void; onSave: (picture: Blob) => Promise<boolean> }) {
+export function AvatarCrop({ file, kind = 'account', onCancel, onSave }: { file: File; kind?: 'account' | 'team'; onCancel: () => void; onSave: (picture: Blob) => Promise<boolean> }) {
   const t = useTranslations('account');
+  const tTeam = useTranslations('team.icon');
   const [picture, setPicture] = useState<(Size & { image: HTMLImageElement; url: string }) | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState<Point>({ x: 0, y: 0 });
@@ -118,8 +122,8 @@ export function AvatarCrop({ file, onCancel, onSave }: { file: File; onCancel: (
     <Dialog open onOpenChange={(open) => !open && !saving && onCancel()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>{t('avatarTitle')}</DialogTitle>
-          <DialogDescription>{t('avatarHint')}</DialogDescription>
+          <DialogTitle>{kind === 'team' ? tTeam('cropTitle') : t('avatarTitle')}</DialogTitle>
+          <DialogDescription>{kind === 'team' ? tTeam('cropHint') : t('avatarHint')}</DialogDescription>
         </DialogHeader>
         {unreadable && <p className="text-sm text-destructive">{t('avatarUnreadable')}</p>}
         <div
@@ -143,8 +147,8 @@ export function AvatarCrop({ file, onCancel, onSave }: { file: File; onCancel: (
               style={{ width: picture.w * s, height: picture.h * s, transform: `translate(${offset.x}px, ${offset.y}px)` }}
             />
           )}
-          {/* What the avatar keeps: the circle, the rest dimmed. */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_999px_rgb(0_0_0/0.5)] ring-2 ring-white" />
+          {/* What the picture keeps: the shape it is drawn in, the rest dimmed. */}
+          <div aria-hidden className={cn('pointer-events-none absolute inset-0 shadow-[0_0_0_999px_rgb(0_0_0/0.5)] ring-2 ring-white', kind === 'team' ? 'rounded-[22%]' : 'rounded-full')} />
         </div>
         <label className="flex items-center gap-3">
           <ZoomOut className="size-4 text-muted-foreground" aria-hidden />

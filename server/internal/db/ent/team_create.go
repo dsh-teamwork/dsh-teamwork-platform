@@ -47,6 +47,20 @@ func (_c *TeamCreate) SetName(v string) *TeamCreate {
 	return _c
 }
 
+// SetIcon sets the "icon" field.
+func (_c *TeamCreate) SetIcon(v string) *TeamCreate {
+	_c.mutation.SetIcon(v)
+	return _c
+}
+
+// SetNillableIcon sets the "icon" field if the given value is not nil.
+func (_c *TeamCreate) SetNillableIcon(v *string) *TeamCreate {
+	if v != nil {
+		_c.SetIcon(*v)
+	}
+	return _c
+}
+
 // SetContentGeneration sets the "content_generation" field.
 func (_c *TeamCreate) SetContentGeneration(v int64) *TeamCreate {
 	_c.mutation.SetContentGeneration(v)
@@ -197,6 +211,11 @@ func (_c *TeamCreate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Team.name": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.Icon(); ok {
+		if err := team.IconValidator(v); err != nil {
+			return &ValidationError{Name: "icon", err: fmt.Errorf(`ent: validator failed for field "Team.icon": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.ContentGeneration(); !ok {
 		return &ValidationError{Name: "content_generation", err: errors.New(`ent: missing required field "Team.content_generation"`)}
 	}
@@ -253,6 +272,10 @@ func (_c *TeamCreate) createSpec() (*Team, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(team.FieldName, field.TypeString, value)
 		_node.Name = value
+	}
+	if value, ok := _c.mutation.Icon(); ok {
+		_spec.SetField(team.FieldIcon, field.TypeString, value)
+		_node.Icon = &value
 	}
 	if value, ok := _c.mutation.ContentGeneration(); ok {
 		_spec.SetField(team.FieldContentGeneration, field.TypeInt64, value)
@@ -386,6 +409,24 @@ func (u *TeamUpsert) UpdateName() *TeamUpsert {
 	return u
 }
 
+// SetIcon sets the "icon" field.
+func (u *TeamUpsert) SetIcon(v string) *TeamUpsert {
+	u.Set(team.FieldIcon, v)
+	return u
+}
+
+// UpdateIcon sets the "icon" field to the value that was provided on create.
+func (u *TeamUpsert) UpdateIcon() *TeamUpsert {
+	u.SetExcluded(team.FieldIcon)
+	return u
+}
+
+// ClearIcon clears the value of the "icon" field.
+func (u *TeamUpsert) ClearIcon() *TeamUpsert {
+	u.SetNull(team.FieldIcon)
+	return u
+}
+
 // SetContentGeneration sets the "content_generation" field.
 func (u *TeamUpsert) SetContentGeneration(v int64) *TeamUpsert {
 	u.Set(team.FieldContentGeneration, v)
@@ -466,6 +507,27 @@ func (u *TeamUpsertOne) SetName(v string) *TeamUpsertOne {
 func (u *TeamUpsertOne) UpdateName() *TeamUpsertOne {
 	return u.Update(func(s *TeamUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetIcon sets the "icon" field.
+func (u *TeamUpsertOne) SetIcon(v string) *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetIcon(v)
+	})
+}
+
+// UpdateIcon sets the "icon" field to the value that was provided on create.
+func (u *TeamUpsertOne) UpdateIcon() *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateIcon()
+	})
+}
+
+// ClearIcon clears the value of the "icon" field.
+func (u *TeamUpsertOne) ClearIcon() *TeamUpsertOne {
+	return u.Update(func(s *TeamUpsert) {
+		s.ClearIcon()
 	})
 }
 
@@ -719,6 +781,27 @@ func (u *TeamUpsertBulk) SetName(v string) *TeamUpsertBulk {
 func (u *TeamUpsertBulk) UpdateName() *TeamUpsertBulk {
 	return u.Update(func(s *TeamUpsert) {
 		s.UpdateName()
+	})
+}
+
+// SetIcon sets the "icon" field.
+func (u *TeamUpsertBulk) SetIcon(v string) *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.SetIcon(v)
+	})
+}
+
+// UpdateIcon sets the "icon" field to the value that was provided on create.
+func (u *TeamUpsertBulk) UpdateIcon() *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.UpdateIcon()
+	})
+}
+
+// ClearIcon clears the value of the "icon" field.
+func (u *TeamUpsertBulk) ClearIcon() *TeamUpsertBulk {
+	return u.Update(func(s *TeamUpsert) {
+		s.ClearIcon()
 	})
 }
 

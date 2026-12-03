@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — A team has an icon
+
+- **What:** `teams` gains `icon`: `tw:{id}` for one of twelve drawn backgrounds with the team's initials (`@dsh-teamwork/shared`, `team-icons.ts`), an uploaded picture's address, or nothing, when the background is picked from the team's id. The admin chooses it in **Team settings**: `PUT /api/teams/{teamId}/icon` with `{"icon": "tw:{id}"}` or `null` (`400 icon_invalid` for anything else), or `PUT /api/teams/{teamId}/icon/picture` with the bytes, under the account avatars' rules. `GET /api/teams` and `GET /api/teams/{teamId}` carry `icon`, and the console draws it in the sidebar's team switcher and its list, the narrow-screen drawer and the `/teams` cards, in place of the product logo and the plain initials.
+- **Why:** Every team looked the same; a person in several teams told them apart only by reading.
+- **Breaking:** None. `icon` is a new field; a client that ignores it loses nothing.
+- **Upgrade:** Migration `team_icons` (all three dialects).
+- **Refs:** `docs/adr/0086-a-team-has-an-icon.md`, `server/internal/team/team_icon.go`, `apps/web/src/components/team-icon.tsx`
+
 ## 2026-12-02 — Account settings are pages, and an account sees its devices
 
 - **What:** `/account` is now six pages under one nav: profile (`/account`), `/account/preferences`, `/account/security` (the sign-in email, an edition's security, the password, signing this browser out), `/account/devices`, `/account/teams` and `/account/delete`. The devices page lists every DSH plugin and phone app signed in to the account, with when each signed in, was last used and lapses, and signs out one or all: `GET /api/grants`, `DELETE /api/grants/{id}`, `DELETE /api/grants`, open to a browser session and the phone app's token and refused to a plugin's (`403 agent_not_allowed`). `plugin_grants` gains `client`, so a grant says whether the plugin or the app signed in.

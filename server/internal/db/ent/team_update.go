@@ -46,6 +46,26 @@ func (_u *TeamUpdate) SetNillableName(v *string) *TeamUpdate {
 	return _u
 }
 
+// SetIcon sets the "icon" field.
+func (_u *TeamUpdate) SetIcon(v string) *TeamUpdate {
+	_u.mutation.SetIcon(v)
+	return _u
+}
+
+// SetNillableIcon sets the "icon" field if the given value is not nil.
+func (_u *TeamUpdate) SetNillableIcon(v *string) *TeamUpdate {
+	if v != nil {
+		_u.SetIcon(*v)
+	}
+	return _u
+}
+
+// ClearIcon clears the value of the "icon" field.
+func (_u *TeamUpdate) ClearIcon() *TeamUpdate {
+	_u.mutation.ClearIcon()
+	return _u
+}
+
 // SetContentGeneration sets the "content_generation" field.
 func (_u *TeamUpdate) SetContentGeneration(v int64) *TeamUpdate {
 	_u.mutation.ResetContentGeneration()
@@ -250,6 +270,11 @@ func (_u *TeamUpdate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Team.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Icon(); ok {
+		if err := team.IconValidator(v); err != nil {
+			return &ValidationError{Name: "icon", err: fmt.Errorf(`ent: validator failed for field "Team.icon": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ContentGeneration(); ok {
 		if err := team.ContentGenerationValidator(v); err != nil {
 			return &ValidationError{Name: "content_generation", err: fmt.Errorf(`ent: validator failed for field "Team.content_generation": %w`, err)}
@@ -278,6 +303,12 @@ func (_u *TeamUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(team.FieldName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Icon(); ok {
+		_spec.SetField(team.FieldIcon, field.TypeString, value)
+	}
+	if _u.mutation.IconCleared() {
+		_spec.ClearField(team.FieldIcon, field.TypeString)
 	}
 	if value, ok := _u.mutation.ContentGeneration(); ok {
 		_spec.SetField(team.FieldContentGeneration, field.TypeInt64, value)
@@ -501,6 +532,26 @@ func (_u *TeamUpdateOne) SetNillableName(v *string) *TeamUpdateOne {
 	return _u
 }
 
+// SetIcon sets the "icon" field.
+func (_u *TeamUpdateOne) SetIcon(v string) *TeamUpdateOne {
+	_u.mutation.SetIcon(v)
+	return _u
+}
+
+// SetNillableIcon sets the "icon" field if the given value is not nil.
+func (_u *TeamUpdateOne) SetNillableIcon(v *string) *TeamUpdateOne {
+	if v != nil {
+		_u.SetIcon(*v)
+	}
+	return _u
+}
+
+// ClearIcon clears the value of the "icon" field.
+func (_u *TeamUpdateOne) ClearIcon() *TeamUpdateOne {
+	_u.mutation.ClearIcon()
+	return _u
+}
+
 // SetContentGeneration sets the "content_generation" field.
 func (_u *TeamUpdateOne) SetContentGeneration(v int64) *TeamUpdateOne {
 	_u.mutation.ResetContentGeneration()
@@ -718,6 +769,11 @@ func (_u *TeamUpdateOne) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Team.name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Icon(); ok {
+		if err := team.IconValidator(v); err != nil {
+			return &ValidationError{Name: "icon", err: fmt.Errorf(`ent: validator failed for field "Team.icon": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ContentGeneration(); ok {
 		if err := team.ContentGenerationValidator(v); err != nil {
 			return &ValidationError{Name: "content_generation", err: fmt.Errorf(`ent: validator failed for field "Team.content_generation": %w`, err)}
@@ -763,6 +819,12 @@ func (_u *TeamUpdateOne) sqlSave(ctx context.Context) (_node *Team, err error) {
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(team.FieldName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Icon(); ok {
+		_spec.SetField(team.FieldIcon, field.TypeString, value)
+	}
+	if _u.mutation.IconCleared() {
+		_spec.ClearField(team.FieldIcon, field.TypeString)
 	}
 	if value, ok := _u.mutation.ContentGeneration(); ok {
 		_spec.SetField(team.FieldContentGeneration, field.TypeInt64, value)

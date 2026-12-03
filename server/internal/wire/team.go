@@ -22,6 +22,7 @@ const (
 	HandleTaken             = "handle_taken"
 	HandleInvalid           = "handle_invalid"
 	AvatarInvalid           = "avatar_invalid"
+	IconInvalid             = "icon_invalid"
 	ModelNotFound           = "model_not_found"
 	PluginDependencyInvalid = "plugin_dependency_invalid"
 	MaxTokensExceedsContext = "max_tokens_exceeds_context"
@@ -563,6 +564,12 @@ func (o *Optional[T]) UnmarshalJSON(b []byte) error {
 // DeleteTeam is DELETE /api/teams/{teamId}: confirm is the team's name.
 type DeleteTeam struct {
 	Confirm string `json:"confirm"`
+}
+
+// TeamIcon is PUT /api/teams/{teamId}/icon: one of the clients' backgrounds,
+// `tw:{id}`, or null for the one the team's id picks.
+type TeamIcon struct {
+	Icon *string `json:"icon"`
 }
 
 func (d *DeleteTeam) Validate() error {

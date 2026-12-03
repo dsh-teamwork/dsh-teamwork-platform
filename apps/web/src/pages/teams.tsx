@@ -14,6 +14,7 @@ import { useTranslations } from 'use-intl';
 
 import { Failure, useTitle } from '@/components/page';
 import { SiteFrame } from '@/components/site-frame';
+import { TeamIcon } from '@/components/team-icon';
 import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -112,13 +113,6 @@ function TeamsHome({ teams, invite, passwords, reload }: { teams: TeamSummary[];
   );
 }
 
-/** Up to two letters for a team's mark: the first of its first two words ("Acme Infra" → "AI"), or its first character. */
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? [...words[0]][0] + [...words[1]][0] : [...(words[0] ?? '?')][0];
-  return letters.toUpperCase();
-}
-
 /** One team: its name and the person's role in it, opening its home, with its main pages a click away. */
 function TeamCard({ team }: { team: TeamSummary }) {
   const t = useTranslations('team');
@@ -139,10 +133,8 @@ function TeamCard({ team }: { team: TeamSummary }) {
   return (
     <li className="group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-ring">
       <div className="flex items-start gap-4 p-5">
-        {/* The team's own mark: its initials on navy, which says "this is the team's" (docs/design.md). The product logo stays in the top bar. */}
-        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-lg bg-brand text-base font-semibold text-brand-foreground">
-          {initials(team.name)}
-        </span>
+        {/* The team's own icon (ADR 0086), which says "this is the team's"; the product logo stays in the top bar. */}
+        <TeamIcon team={team} className="size-11" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {/* The name is the card's link; the overlay makes the whole upper part open the team. */}
           <Link to={base} className="truncate text-lg font-semibold after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">

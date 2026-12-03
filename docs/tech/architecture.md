@@ -95,7 +95,7 @@ Instance administration is shared by all editions: [system management](system-ma
 | --- | --- | --- |
 | `users` | An account: email, name, handle (unique, ADR 0083), image (an uploaded avatar's address, or Google's; ADR 0085), locale | Created by the first sign-in through any door, or by an admin adding a member by email |
 | `identities` | Each door that reached an account: `provider`, `subject` | `(provider, subject)` unique; an account is joined by email only on an email the door verified |
-| `teams` | A name and `content_generation`, incremented by a seeded reset | A write admitted at an older generation cannot commit after the reset |
+| `teams` | A name, its icon (`tw:{id}` for a drawn background, an uploaded picture's address, or none; ADR 0086) and `content_generation`, incremented by a seeded reset | A write admitted at an older generation cannot commit after the reset |
 | `memberships` | Who is in which team, as `admin` or `member` | `(user_id, team_id)` is the key: a person may be in several teams, once in each (ADR 0013) |
 | `team_configs` | `kind` (`model`, `preset`, `plugin`), `name`, `model_id` (a model's id in DSH and on the gateway), `data`, `version` | Unique per team, kind and name, and per team and `model_id` (ADR 0080); `data` validated by `wire.ConfigInput` on every write; an edit names its `version`; a plugin a preset pins cannot be removed (`plugin_in_use`) |
 | `invites` | A SHA-256 of a single-use token, its expiry and use | The token itself is never stored |

@@ -1965,8 +1965,12 @@ func init() {
 	teamDescName := teamFields[0].Descriptor()
 	// team.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	team.NameValidator = teamDescName.Validators[0].(func(string) error)
+	// teamDescIcon is the schema descriptor for icon field.
+	teamDescIcon := teamFields[1].Descriptor()
+	// team.IconValidator is a validator for the "icon" field. It is called by the builders before save.
+	team.IconValidator = teamDescIcon.Validators[0].(func(string) error)
 	// teamDescContentGeneration is the schema descriptor for content_generation field.
-	teamDescContentGeneration := teamFields[1].Descriptor()
+	teamDescContentGeneration := teamFields[2].Descriptor()
 	// team.DefaultContentGeneration holds the default value on creation for the content_generation field.
 	team.DefaultContentGeneration = teamDescContentGeneration.Default.(int64)
 	// team.ContentGenerationValidator is a validator for the "content_generation" field. It is called by the builders before save.

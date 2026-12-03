@@ -154,10 +154,11 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, name, role, memberCount]
+                  required: [id, name, icon, role, memberCount]
                   properties:
                     id: { type: string }
                     name: { type: string }
+                    icon: { type: string, nullable: true, description: "The team's icon (ADR 0086): `tw:{id}`, a background the clients draw under its initials; an uploaded picture's address; or null, the background its id picks" }
                     role: { type: string, enum: [admin, member] }
                     memberCount: { type: integer, minimum: 1 }
         '401': { $ref: '#/components/responses/Error' }
@@ -482,6 +483,58 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/icon:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    put:
+      summary: "Its admin chooses the team's icon: one of the clients' backgrounds, or null for the one the team's id picks (ADR 0086)"
+      description: An uploaded picture it replaces is deleted. A value that is not `tw:` and a background's id is 400 icon_invalid; a member who is not the admin is 403 admin_required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [icon]
+              additionalProperties: false
+              properties:
+                icon: { type: string, nullable: true, pattern: '^tw:[a-z][a-z0-9-]{0,39}$' }
+      responses:
+        '200':
+          description: The team
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Team' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/icon/picture:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    put:
+      summary: Its admin uploads a picture as the team's icon (ADR 0086)
+      description: "The body is the picture itself, as an account's avatar (ADR 0085): a PNG, JPEG or WebP of at most 512 KiB, which the console crops to a square. It is kept and served as an avatar is, at `/api/avatars/{id}`, and replaces the team's icon. Bytes that are none of the three are 400 avatar_invalid; a larger body is 413 payload_too_large."
+      requestBody:
+        required: true
+        content:
+          image/webp:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+          image/jpeg:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: The team, its icon the picture's address
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Team' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
   /teams/{teamId}/membership:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -2953,10 +3006,11 @@ components:
                     data: { $ref: '#/components/schemas/PluginData' }
     Team:
       type: object
-      required: [id, name, role, members]
+      required: [id, name, icon, role, members]
       properties:
         id: { type: string }
         name: { type: string }
+        icon: { type: string, nullable: true, description: "The team's icon (ADR 0086): `tw:{id}`, a background the clients draw under its initials; an uploaded picture's address; or null, the background its id picks" }
         role: { type: string, enum: [admin, member] }
         members:
           type: array

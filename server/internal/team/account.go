@@ -188,6 +188,7 @@ func (s *Service) DeleteTeam(ctx context.Context, userID, teamID, confirm string
 		return err
 	}
 	s.forgetStored(ctx, packages, objects)
+	s.forgetAvatar(ctx, t.Icon)
 	return nil
 }
 

@@ -136,6 +136,11 @@ Send new members the [install guide](/docs/install).
 A team has one admin. To hand the role to someone else, choose **Make admin**
 beside them; you become a member.
 
+Each team has an icon, shown beside its name in the sidebar and on the
+teams page. Until you choose one, it is the team's initials over a
+background picked for it. In **Team settings**, pick another background, or
+choose **Upload a picture** and crop it; **Use the default** goes back.
+
 To delete the team, choose **Delete team** in **Team settings** and type
 the team's name. Everyone in it loses it at once, and its models, presets,
 plugins, versions, usage and budgets are deleted with it. This cannot be undone.

@@ -76,6 +76,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0083 — An account has a handle](0083-an-account-has-a-handle.md) — one required, instance-unique handle per account; mentions still save the id.
 - [0084 — The app's token acts for its person](0084-the-apps-token-acts-for-its-person.md) — a token issued to the phone app is not an agent's; the plugin's still is.
 - [0085 — An account uploads its avatar](0085-an-account-uploads-its-avatar.md) — avatars in object storage, readable by address; users.image holds where.
+- [0086 — A team has an icon](0086-a-team-has-an-icon.md) — the admin's picture or a drawn background with initials; teams.icon holds which.
 
 The template:
 

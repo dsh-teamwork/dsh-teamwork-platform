@@ -18,6 +18,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
+	// FieldIcon holds the string denoting the icon field in the database.
+	FieldIcon = "icon"
 	// FieldContentGeneration holds the string denoting the content_generation field in the database.
 	FieldContentGeneration = "content_generation"
 	// EdgeMemberships holds the string denoting the memberships edge name in mutations.
@@ -65,6 +67,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldName,
+	FieldIcon,
 	FieldContentGeneration,
 }
 
@@ -83,6 +86,8 @@ var (
 	DefaultCreatedAt func() time.Time
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
+	// IconValidator is a validator for the "icon" field. It is called by the builders before save.
+	IconValidator func(string) error
 	// DefaultContentGeneration holds the default value on creation for the "content_generation" field.
 	DefaultContentGeneration int64
 	// ContentGenerationValidator is a validator for the "content_generation" field. It is called by the builders before save.
@@ -109,6 +114,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByName orders the results by the name field.
 func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
+}
+
+// ByIcon orders the results by the icon field.
+func ByIcon(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIcon, opts...).ToFunc()
 }
 
 // ByContentGeneration orders the results by the content_generation field.

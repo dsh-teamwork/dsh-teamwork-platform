@@ -16,6 +16,11 @@ func (Team) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (Team) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("name").MaxLen(runes(100)),
+		// icon is the team's icon (docs/adr/0086-a-team-has-an-icon.md):
+		// `tw:{id}` for a background its admin chose, an uploaded picture's
+		// address (team.AvatarPath and its id), or nil for the background
+		// picked from the team's id.
+		field.String("icon").Optional().Nillable().MaxLen(2048),
 		// content_generation fences a reset against a write admitted before it.
 		field.Int64("content_generation").NonNegative().Default(0),
 	}

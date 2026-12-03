@@ -350,6 +350,8 @@ export interface paths {
                         "application/json": {
                             id: string;
                             name: string;
+                            /** @description The team's icon (ADR 0086): `tw:{id}`, a background the clients draw under its initials; an uploaded picture's address; or null, the background its id picks */
+                            icon: string | null;
                             /** @enum {string} */
                             role: "admin" | "member";
                             memberCount: number;
@@ -1130,6 +1132,113 @@ export interface paths {
                 409: components["responses"]["Error"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Its admin chooses the team's icon: one of the clients' backgrounds, or null for the one the team's id picks (ADR 0086)
+         * @description An uploaded picture it replaces is deleted. A value that is not `tw:` and a background's id is 400 icon_invalid; a member who is not the admin is 403 admin_required.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        icon: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The team */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Team"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/icon/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Its admin uploads a picture as the team's icon (ADR 0086)
+         * @description The body is the picture itself, as an account's avatar (ADR 0085): a PNG, JPEG or WebP of at most 512 KiB, which the console crops to a square. It is kept and served as an avatar is, at `/api/avatars/{id}`, and replaces the team's icon. Bytes that are none of the three are 400 avatar_invalid; a larger body is 413 payload_too_large.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/webp": string;
+                    "image/png": string;
+                    "image/jpeg": string;
+                };
+            };
+            responses: {
+                /** @description The team, its icon the picture's address */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Team"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                413: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5921,6 +6030,8 @@ export interface components {
         Team: {
             id: string;
             name: string;
+            /** @description The team's icon (ADR 0086): `tw:{id}`, a background the clients draw under its initials; an uploaded picture's address; or null, the background its id picks */
+            icon: string | null;
             /** @enum {string} */
             role: "admin" | "member";
             members: {

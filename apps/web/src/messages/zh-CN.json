@@ -570,6 +570,17 @@
       "title": "团队设置",
       "description": "团队本身的设置，资源、成员和费用之外的部分。"
     },
+    "icon": {
+      "title": "团队图标",
+      "hint": "显示在侧栏和团队列表中团队名称旁边。可以上传图片，或为团队首字母选一个背景。",
+      "upload": "上传图片",
+      "reset": "使用默认图标",
+      "backgrounds": "背景",
+      "background": "背景 {n}",
+      "saved": "团队图标已保存。",
+      "cropTitle": "团队图标",
+      "cropHint": "拖动调整位置，用滑块缩放。方框里的部分就是团队成员看到的图标。"
+    },
     "deleteTeam": {
       "title": "删除团队",
       "hint": "删除团队及其所有成员关系、模型、预设、历史和用量。此操作无法撤销。",
@@ -2519,7 +2530,8 @@
     "avatar_invalid": "这个文件不是 PNG、JPEG 或 WebP 图片。",
     "too_many_attempts": "尝试次数过多，请稍后再试。",
     "agent_not_allowed": "智能体不能执行这个操作，请你本人在控制台登录后操作。",
-    "grant_not_found": "这台设备已经退出登录，请刷新页面。"
+    "grant_not_found": "这台设备已经退出登录，请刷新页面。",
+    "icon_invalid": "这不是可选的团队图标背景。"
   },
   "docs": {
     "title": "文档",

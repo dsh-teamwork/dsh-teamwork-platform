@@ -570,6 +570,17 @@
       "title": "Team settings",
       "description": "The team itself, apart from its resources, members and spend."
     },
+    "icon": {
+      "title": "Team icon",
+      "hint": "Shown beside the team's name in the sidebar and on the teams page. Upload a picture, or pick a background for the team's initials.",
+      "upload": "Upload a picture",
+      "reset": "Use the default",
+      "backgrounds": "Backgrounds",
+      "background": "Background {n}",
+      "saved": "Team icon saved.",
+      "cropTitle": "Team icon",
+      "cropHint": "Drag to place it and zoom with the slider. What is inside the square is what everyone in the team sees."
+    },
     "deleteTeam": {
       "title": "Delete team",
       "hint": "Delete the team with everyone in it, its models, presets, history and usage. This cannot be undone.",
@@ -2519,7 +2530,8 @@
     "avatar_invalid": "That file is not a PNG, JPEG or WebP picture.",
     "too_many_attempts": "Too many attempts. Wait a while and try again.",
     "agent_not_allowed": "An agent cannot do that; sign in to the console yourself.",
-    "grant_not_found": "That device is already signed out. Reload the page."
+    "grant_not_found": "That device is already signed out. Reload the page.",
+    "icon_invalid": "That is not one of the team icon backgrounds."
   },
   "docs": {
     "title": "Docs",
