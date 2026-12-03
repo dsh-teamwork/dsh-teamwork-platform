@@ -20,6 +20,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/ratewindow"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
@@ -334,7 +335,7 @@ var ErrInvalidCode = errors.New("invalid_code")
 // RedeemHandoff trades a code and the verifier it was bound to for a Bearer
 // token naming a new grant (ADR 0060). The time returned is when it lapses
 // unless it is used.
-func (s *Service) RedeemHandoff(ctx context.Context, code, verifier string) (string, time.Time, error) {
+func (s *Service) RedeemHandoff(ctx context.Context, code, verifier, device string) (string, time.Time, error) {
 	c, err := s.Sealer.Open(PluginHandoff, code)
 	if err != nil || !wire.ValidVerifier(verifier) ||
 		subtle.ConstantTimeCompare([]byte(c.Challenge), []byte(ChallengeOf(verifier))) != 1 {
@@ -343,19 +344,19 @@ func (s *Service) RedeemHandoff(ctx context.Context, code, verifier string) (str
 	if exists, err := s.DB.User.Query().Where(user.ID(c.Sub)).Exist(ctx); err != nil || !exists {
 		return "", time.Time{}, ErrInvalidCode
 	}
-	return s.IssueBearer(ctx, c.Sub, c.Via, c.Client)
+	return s.IssueBearer(ctx, c.Sub, c.Via, c.Client, device)
 }
 
 // IssueBearer records a new grant for an existing account, signed in through
-// door via, and seals the token that names it for client (ClientApp, or empty
-// for the plugin).
-func (s *Service) IssueBearer(ctx context.Context, userID, via, client string) (string, time.Time, error) {
+// door via on device (empty when the client named none), and seals the token
+// that names it for client (ClientApp, or empty for the plugin).
+func (s *Service) IssueBearer(ctx context.Context, userID, via, client, device string) (string, time.Time, error) {
 	now := s.now()
 	// The account's lapsed grants go here, so abandoned sign-ins do not pile up.
 	if _, err := s.DB.PluginGrant.Delete().Where(plugingrant.UserID(userID), plugingrant.UsedAtLTE(now.Add(-GrantIdle))).Exec(ctx); err != nil {
 		return "", time.Time{}, err
 	}
-	g, err := s.DB.PluginGrant.Create().SetUserID(userID).SetVia(via).SetClient(client).SetCreatedAt(now).SetUsedAt(now).Save(ctx)
+	g, err := s.DB.PluginGrant.Create().SetUserID(userID).SetVia(via).SetClient(client).SetNillableDevice(nonEmpty(device)).SetCreatedAt(now).SetUsedAt(now).Save(ctx)
 	if err != nil {
 		return "", time.Time{}, err
 	}
@@ -415,9 +416,14 @@ func (s *Service) RevokeBearer(ctx context.Context, token string) error {
 // Grant is one sign-in of the DSH plugin or the phone app, as its person
 // sees it on the account's devices page.
 type Grant struct {
-	ID        string
-	Client    string // ClientApp, or empty for the plugin
-	Via       string // the door it signed in through
+	ID     string
+	Client string // ClientApp, or empty for the plugin
+	Via    string // the door it signed in through
+	Device string // what the client said it runs on; empty when it said nothing
+	// Computer is the name of the DSH the relay last saw connect with this
+	// sign-in, empty for one that never connected (the app, or a plugin
+	// whose DSH has not reached the relay).
+	Computer  string
 	CreatedAt time.Time
 	UsedAt    time.Time
 	// LapsesAt is when it stops opening unless it is used again: GrantIdle
@@ -435,10 +441,29 @@ func (s *Service) Grants(ctx context.Context, userID string) ([]Grant, error) {
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]string, len(rows))
+	for i, g := range rows {
+		ids[i] = g.ID
+	}
+	// Each sign-in a computer last connected with is named by that computer,
+	// the most recently seen one where two share it.
+	hosts, err := s.DB.RelayHost.Query().
+		Where(relayhost.UserID(userID), relayhost.GrantIDIn(ids...)).
+		Order(ent.Asc(relayhost.FieldLastSeenAt)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	computers := map[string]string{}
+	for _, h := range hosts {
+		computers[*h.GrantID] = h.Name
+	}
 	out := make([]Grant, len(rows))
 	for i, g := range rows {
 		out[i] = Grant{ID: g.ID, Client: g.Client, Via: g.Via, CreatedAt: g.CreatedAt, UsedAt: g.UsedAt,
-			LapsesAt: earlier(g.UsedAt.Add(GrantIdle), g.CreatedAt.Add(GrantMaxTTL))}
+			LapsesAt: earlier(g.UsedAt.Add(GrantIdle), g.CreatedAt.Add(GrantMaxTTL)), Computer: computers[g.ID]}
+		if g.Device != nil {
+			out[i].Device = *g.Device
+		}
 	}
 	return out, nil
 }
@@ -462,4 +487,11 @@ func earlier(a, b time.Time) time.Time {
 		return b
 	}
 	return a
+}
+
+func nonEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

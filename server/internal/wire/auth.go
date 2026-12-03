@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -83,6 +84,24 @@ type PluginCode struct {
 type PluginToken struct {
 	Code     string `json:"code"`
 	Verifier string `json:"verifier"`
+	// Device names what the client runs on, for the account's devices
+	// page: the phone app sends its model. Optional.
+	Device string `json:"device,omitempty"`
+}
+
+// MaxDevice is the most characters a client's device name may have.
+const MaxDevice = 64
+
+// DeviceName is a client's device name as it is kept: trimmed, with no
+// control characters, empty for none; ok is false past MaxDevice.
+func DeviceName(s string) (name string, ok bool) {
+	name = strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, s))
+	return name, utf8.RuneCountInString(name) <= MaxDevice
 }
 
 // AppReturn is the official phone app's sign-in address, the scheme it owns:

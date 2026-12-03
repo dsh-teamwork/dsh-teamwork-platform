@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — The devices page names each sign-in
+
+- **What:** `POST /api/auth/plugin/token` takes an optional `device` (at most 64 characters), what the client runs on, kept in the new `plugin_grants.device`. `GET /api/grants` returns it, and `computer`, the name of the DSH the relay last saw connect with that sign-in. The console's devices page titles each row by the computer or the device, with the kind of client and how it signed in beneath.
+- **Why:** Every row read "DSH plugin" or "Phone app", so nobody could tell which one to sign out.
+- **Breaking:** None. `device` and `computer` are new fields, null for a sign-in that named neither, and `device` is optional in the exchange.
+- **Upgrade:** Migration `grant_device` (all three dialects).
+- **Refs:** `server/internal/auth/auth.go` (`Grants`), `server/internal/httpapi/grants.go`, `docs/adr/0060-plugin-tokens-are-revocable-grants.md`
+
 ## 2026-12-02 — Account settings are pages, and an account sees its devices
 
 - **What:** `/account` is now six pages under one nav: profile (`/account`), `/account/preferences`, `/account/security` (the sign-in email, an edition's security, the password, signing this browser out), `/account/devices`, `/account/teams` and `/account/delete`. The devices page lists every DSH plugin and phone app signed in to the account, with when each signed in, was last used and lapses, and signs out one or all: `GET /api/grants`, `DELETE /api/grants/{id}`, `DELETE /api/grants`, open to a browser session and the phone app's token and refused to a plugin's (`403 agent_not_allowed`). `plugin_grants` gains `client`, so a grant says whether the plugin or the app signed in.

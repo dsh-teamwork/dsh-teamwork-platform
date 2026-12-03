@@ -48,6 +48,9 @@ func (PluginGrant) Fields() []ent.Field {
 		// Client is what signed in: auth.ClientApp for the phone app, empty
 		// for the DSH plugin, as in the token's claims (ADR 0084).
 		field.String("client").MaxLen(16).Default(""),
+		// Device is what the client said it runs on when it signed in, the
+		// phone app's model; null when it said nothing (the plugin).
+		field.String("device").Optional().Nillable().MaxLen(runes(64)),
 		field.Time("used_at").SchemaType(mysqlTime),
 	}
 }

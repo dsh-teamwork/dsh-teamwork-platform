@@ -15,12 +15,14 @@ import (
 
 // GrantView is one sign-in in GET /api/grants.
 type GrantView struct {
-	ID        string `json:"id"`
-	Client    string `json:"client"`
-	Via       string `json:"via"`
-	CreatedAt string `json:"createdAt"`
-	UsedAt    string `json:"usedAt"`
-	LapsesAt  string `json:"lapsesAt"`
+	ID        string  `json:"id"`
+	Client    string  `json:"client"`
+	Via       string  `json:"via"`
+	Device    *string `json:"device"`
+	Computer  *string `json:"computer"`
+	CreatedAt string  `json:"createdAt"`
+	UsedAt    string  `json:"usedAt"`
+	LapsesAt  string  `json:"lapsesAt"`
 	// Current is the phone app's own sign-in, when the app is asking.
 	Current bool `json:"current"`
 }
@@ -52,7 +54,7 @@ func (s *Server) listGrants(w http.ResponseWriter, r *http.Request) error {
 			client = "app"
 		}
 		out[i] = GrantView{ID: g.ID, Client: client, Via: g.Via, CreatedAt: team.Time(g.CreatedAt), UsedAt: team.Time(g.UsedAt),
-			LapsesAt: team.Time(g.LapsesAt), Current: c.bearer && c.grant == g.ID}
+			LapsesAt: team.Time(g.LapsesAt), Current: c.bearer && c.grant == g.ID, Device: optional(g.Device), Computer: optional(g.Computer)}
 	}
 	noStore(w)
 	writeJSON(w, http.StatusOK, out)
@@ -83,4 +85,12 @@ func (s *Server) revokeGrants(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return noContent(w)
+}
+
+// optional is a text that may be empty as JSON: null for none.
+func optional(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
