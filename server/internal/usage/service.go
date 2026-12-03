@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
@@ -19,7 +20,7 @@ type Service struct {
 	DB         *ent.Client
 	Now        func() time.Time
 	AppURL     string
-	SendNotice func(context.Context, NoticeMessage) error
+	SendNotice func(context.Context, auth.Message) error
 	Funding    map[string]edition.ModelFunding
 	Meters     map[string]registeredMeter
 }

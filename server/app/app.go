@@ -224,9 +224,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	if !cfg.Passwords() {
 		mail := auth.SMTP{URL: cfg.SMTPURL, From: cfg.EmailFrom}
 		srv.Mailer = mail
-		meter.SendNotice = func(ctx context.Context, message usage.NoticeMessage) error {
-			return mail.SendMessage(ctx, auth.Message{To: message.To, Subject: message.Subject, Text: message.Text, ID: message.ID})
-		}
+		meter.SendNotice = mail.SendMessage
 	}
 	if cfg.Google() {
 		// A stalled Google must not hold a sign-in, and its goroutine, for ever.

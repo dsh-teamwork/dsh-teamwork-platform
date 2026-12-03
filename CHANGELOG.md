@@ -5,6 +5,13 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — Every email shares one layout
+
+- **What:** The sign-in code and the budget alerts are HTML in one layout (`server/internal/auth/mail.html`): the mark, a white card with the title, the code or the figures with their bars, the one button, and under it why the address received it, each with a plain-text twin from the same fields (`auth.Email`). The sign-in code is worded in the sign-in page's language (`en`, `zh-CN`). The mark is a PNG inside the message (`mail-logo.png`, written by `pnpm assets:icons`), so no image is fetched to read it. `usage.NoticeMessage` is gone: notices are `auth.Message`.
+- **Why:** The plain-text code and alerts read as raw and unbranded; one layout gives every later notification the same shape for free.
+- **Breaking:** None for an instance. In code, `auth.Mailer.SendCode` takes the locale, and `auth.Message` carries an `Email` instead of `Text`.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/auth/mail.go`, `server/internal/usage/notices.go`, `docs/tech/architecture.md`
 ## 2026-12-03 — A team seed carries a knowledge base, and a trial team's members edit it
 
 - **What:** `edition.TeamSeed` now describes knowledge spaces with folders, a templates folder and `Edits` (`direct` or `review`), documents with a folder, a version history, comment threads and a pending agent proposal, and artifacts with several versions. Seeded versions are numbered from the seed's `Version` upward. `Host.JoinMember` makes the joiner an editor of every knowledge space of the team, and `Host.ResetTeamContent` makes every ordinary member an editor of the seeded spaces. The front-matter icon parser moved to `internal/knowledge/frontmatter`, so the reset derives a document's icon as the knowledge service does.

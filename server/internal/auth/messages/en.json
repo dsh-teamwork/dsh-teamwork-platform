@@ -1,0 +1,10 @@
+{
+  "Tagline": "The team workspace for DeepSeek Harness",
+  "Fallback": "If the button does not open, copy this address into your browser:",
+  "CodeSubject": "Your sign-in code: %s",
+  "CodeTitle": "Your sign-in code",
+  "CodeLine": "Enter this code on the sign-in page to sign in to DSH Teamwork.",
+  "CodeNote": "It works once, for the next 10 minutes.",
+  "CodeCaution": "Didn't ask for it? Ignore this email and nothing changes. Never share this code: we will never ask you for it.",
+  "CodeReason": "Sent to %s because someone asked to sign in with this address."
+}
