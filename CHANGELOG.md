@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — The DSH plugin's panel draws each team's icon and each person's face
+
+- **What:** The plugin's Teamwork panel shows each team's icon (ADR 0086) where it shows the team, and the signed-in account as the console does (ADR 0087): its picture, or its initial over the face its id picks. Its sync reads team icons from `GET /api/teams`, since `GET /api/configs` carries none, and keeps a team's last one when that read fails; a picture's `/api/avatars/{id}` path is loaded from the server the plugin signs in to. The plugin keeps byte-for-byte copies of `team-icons.ts` and `person-avatars.ts` (`src/web/` in its repository), and the plugin end-to-end suite here now fails when either differs, as it does for `avatars.ts`.
+- **Why:** The panel drew teams as plain letters and an account without a picture as a generic glyph, and could not load a picture the server now names by path, so a member looked different in DSH from the web console.
+- **Breaking:** None.
+- **Upgrade:** Nothing. A change to `packages/shared/src/team-icons.ts` or `person-avatars.ts` is copied to the plugin in the same working session.
+- **Refs:** `server/e2e/avatars_test.go`, `packages/shared/src/team-icons.ts`, `packages/shared/src/person-avatars.ts`, `docs/design.md` ("Team icons").
+
 ## 2026-12-03 — A team seed carries a knowledge base, and a trial team's members edit it
 
 - **What:** `edition.TeamSeed` now describes knowledge spaces with folders, a templates folder and `Edits` (`direct` or `review`), documents with a folder, a version history, comment threads and a pending agent proposal, and artifacts with several versions. Seeded versions are numbered from the seed's `Version` upward. `Host.JoinMember` makes the joiner an editor of every knowledge space of the team, and `Host.ResetTeamContent` makes every ordinary member an editor of the seeded spaces. The front-matter icon parser moved to `internal/knowledge/frontmatter`, so the reset derives a document's icon as the knowledge service does.

@@ -7,6 +7,11 @@
  * faces, the one a person gets picked from their account id, so they look the
  * same on every client and in every team. Nothing is stored; a client clips
  * the square to a circle.
+ *
+ * The DSH plugin's panel draws these too. It cannot import this package, so it
+ * keeps a byte-for-byte copy (`src/web/person-avatars.ts` in its repository),
+ * and the end-to-end suite fails when the two differ
+ * (`server/e2e/avatars_test.go`): change this file, then copy it there.
  */
 
 import { TEAM_ICON_STYLE, TEAM_ICONS } from './team-icons';
