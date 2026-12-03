@@ -426,7 +426,7 @@
     },
     "overview": {
       "descriptionTeam": "What waits on the team, how it used its models lately, and what it publishes to every member’s DSH.",
-      "description": "Your own use of the team, and what it changed lately. What it publishes syncs to your DSH by itself.",
+      "description": "Start today’s work here.",
       "setup": "Getting started",
       "go": "Go",
       "steps": {
@@ -466,7 +466,9 @@
           "provider": "The {name} provider budget"
         },
         "titleMember": "Worth knowing",
-        "askAdmin": "Need more? Ask your team’s admin to raise the limit."
+        "askAdmin": "Need more? Ask your team’s admin to raise the limit.",
+        "proposals": "{count, plural, one {# knowledge proposal waits} other {# knowledge proposals wait}} for your review",
+        "mentioned": "“{title}” mentions you"
       },
       "figures": {
         "calls": "Team calls",
@@ -484,8 +486,7 @@
         "budgetHint": "Points left under your limits",
         "members": "Members",
         "membersNote": "In this team",
-        "toolbox": "Presets and plugins",
-        "toolboxNote": "{presets} presets · {plugins} plugins"
+        "mine": "Your last 30 days"
       },
       "dsh": {
         "title": "Connect your DSH",
@@ -519,7 +520,28 @@
       "inviteActionPasswords": "Add a member",
       "connectMessage": "Join {team} on DSH Teamwork: install the Teamwork plugin in DSH ({server}/docs/install), then sign in from its Teamwork panel. If the panel names another server, change it to {server} first.",
       "copyMessage": "Copy instructions",
-      "openLibrary": "Open presets and plugins"
+      "openLibrary": "Open presets and plugins",
+      "start": {
+        "title": "Start work",
+        "note": "A session on your DSH with one of the team’s presets",
+        "all": "All presets",
+        "empty": "The team has no presets yet.",
+        "builtin": "Built in",
+        "open": "Start a session"
+      },
+      "knowledge": {
+        "title": "Knowledge",
+        "all": "Open knowledge",
+        "search": "Search the team’s knowledge",
+        "empty": "No document has changed yet."
+      },
+      "artifacts": {
+        "title": "Artifacts",
+        "counts": "Mine {mine} · shared with me {shared}",
+        "all": "All artifacts",
+        "empty": "No artifacts yet.",
+        "how": "How to have an agent make one"
+      }
     },
     "role": {
       "admin": "Admin",

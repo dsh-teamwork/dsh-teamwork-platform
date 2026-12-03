@@ -920,6 +920,8 @@ export function Conversation({ computerId, sessionId, title, name, started, task
   const [search] = useSearchParams();
   const workspaceId = sessionId ? null : search.get('workspace');
   const workspace = workspaceId ? { id: workspaceId, title: search.get('workspaceName') || workspaceId } : undefined;
+  // A team preset the new session starts with, by its configuration's id (the workspace's home starts one so).
+  const preset = sessionId ? undefined : search.get('preset') ?? undefined;
   const [born, setBorn] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [last, setLast] = useState(sessionId);
@@ -943,6 +945,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
       sessions={sessions}
       icon={icon}
       workspace={workspace}
+      preset={preset}
       started={(id) => {
         setBorn(id);
         started(id);
@@ -956,7 +959,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string } }) {
+function SessionView({ computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace, preset: askedPreset }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -966,6 +969,14 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   const [state, setState] = useState<SessionState>(EMPTY_SESSION);
   const [options, setOptions] = useState<SessionOptions>({});
   const [config, setConfig] = useConfiguration(computerId, id);
+  // The team preset the address asks for, chosen once the computer says it has it and can run it; else its default.
+  // The plugin names a team's preset `team:{teamId}:{configId}` in DSH.
+  const asked = askedPreset ? config?.presets.find((item) => item.id === `team:${team.id}:${askedPreset}` && !item.blocked)?.id : undefined;
+  const [took, setTook] = useState(false);
+  if (asked && !id && !took && options.agentPreset === undefined) {
+    setTook(true);
+    setOptions({ ...options, agentPreset: asked });
+  }
   // A delivery names its task; only a computer whose tasks this page shows is asked for them.
   const { tasks: taskList } = useTasks(tasks ? computerId : '');
   const files = useFiles(computerId);

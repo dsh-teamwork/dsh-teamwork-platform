@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — The workspace home is a place to work from
+
+- **What:** `/teams/{teamId}/home` leads with work rather than configuration: what waits on the reader shows only when something does, and now also lists knowledge proposals to review and documents that mentioned them in the last week; then the team's presets, each starting a session on their DSH with it chosen (`/my-dsh?preset={configId}`, chosen once that computer has and can run it); the knowledge changed lately, one row a document, with a search that opens on the knowledge page (`/knowledge?q=`); and the artifacts they made or were shared. Their last 30 days, their DSH and the team's recent publications move to a column beside. The team overview is unchanged.
+- **Why:** A member opening the console saw counts of calls and presets; what they work on, and what waits on them, was a click away on other pages.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/dsh-session.tsx`, `docs/adr/0049-the-admin-lands-on-the-team-overview.md`
+
 ## 2026-12-02 — One footer for the docs and the pages outside a team
 
 - **What:** `/teams`, `/account` and every `/docs` page end in the same footer: the mark and a line on what the product is, then Product, Docs and Community link columns, and a bottom line with the copyright, the privacy and terms pages where the build publishes them, the theme and the language. The console learns whether the legal pages exist at build, from `LEGAL_DIR`, as the prerendered pages already did. The home page's own footer is unchanged.

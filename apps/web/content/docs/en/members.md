@@ -7,8 +7,12 @@ Once you are signed in, the team's models, presets and plugins appear in DSH
 next to your own setup. In the console, your team opens on **Home**. Until your
 DSH is connected, it opens with the steps: sign in to Teamwork from DSH on your
 computer, then pair a browser (**My DSH**) or the phone app with it, each ticked
-off by itself as it happens. Below that are your own calls and budget
-for the last 30 days and what the team changed lately. **Presets and plugins**
+off by itself as it happens. Below that, Home lists what waits on you, when
+anything does (a budget near its limit, knowledge proposals to review,
+documents that mentioned you this week), then the team's presets, each starting a session on your DSH
+with it chosen; the knowledge changed lately, with a search; and the artifacts
+you made or were shared. Beside these are your calls, points and budget for the
+last 30 days, your DSH and what the team published lately. **Presets and plugins**
 lists what the team shares: the team's recommendations, already on your DSH,
 then what members share, most used first. **On my DSH** shows what syncs to
 your DSH and **Shared by me** what you share.

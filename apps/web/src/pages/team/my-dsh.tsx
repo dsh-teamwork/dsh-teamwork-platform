@@ -22,7 +22,7 @@
 
 import { AlarmClock, ArrowLeft, Check, ExternalLink, Laptop, Loader, Monitor, MonitorSmartphone, RotateCw, Settings, ShieldCheck, Smartphone, Trash2, WifiOff, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
@@ -71,7 +71,9 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   useComputersChanged(me, load);
 
   const host = hosts?.find((h) => h.id === hostId);
-  // No computer in the address: open the one opened here last, else the first online, else the first.
+  // No computer in the address: open the one opened here last, else the first online, else the first, keeping what
+  // the address asks of a new session there (`?preset=`).
+  const { search } = useLocation();
   useEffect(() => {
     if (hostId || !hosts?.length) return;
     let last: string | null = null;
@@ -81,8 +83,8 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
       // A browser that keeps nothing opens the first online.
     }
     const pick = hosts.find((h) => h.id === last) ?? hosts.find((h) => h.online) ?? hosts[0]!;
-    navigate(`${base}/${pick.id}`, { replace: true });
-  }, [hostId, hosts, base, navigate]);
+    navigate(`${base}/${pick.id}${search}`, { replace: true });
+  }, [hostId, hosts, base, navigate, search]);
   useEffect(() => {
     if (!host) return;
     try {

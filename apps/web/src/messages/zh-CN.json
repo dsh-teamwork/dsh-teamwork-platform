@@ -426,7 +426,7 @@
     },
     "overview": {
       "descriptionTeam": "团队的待处理事项、近期用量，以及发布到每位成员 DSH 的资源。",
-      "description": "你自己在团队里的使用情况，以及团队最近的更新。团队发布的内容会自动同步到你的 DSH。",
+      "description": "从这里开始今天的工作。",
       "setup": "起步清单",
       "go": "去完成",
       "steps": {
@@ -466,7 +466,9 @@
           "provider": "提供商 {name} 的预算"
         },
         "titleMember": "需要留意",
-        "askAdmin": "需要更多额度，请联系团队管理员调整上限。"
+        "askAdmin": "需要更多额度，请联系团队管理员调整上限。",
+        "proposals": "有 {count} 条知识修改建议等你审阅",
+        "mentioned": "《{title}》提到了你"
       },
       "figures": {
         "calls": "团队调用",
@@ -484,8 +486,7 @@
         "budgetHint": "在你适用的上限内还剩的积分",
         "members": "成员",
         "membersNote": "团队内",
-        "toolbox": "预设和插件",
-        "toolboxNote": "预设 {presets} · 插件 {plugins}"
+        "mine": "你的近 30 天"
       },
       "dsh": {
         "title": "接入你的 DSH",
@@ -519,7 +520,28 @@
       "inviteActionPasswords": "添加成员",
       "connectMessage": "加入 DSH Teamwork 上的 {team}：在 DSH 中安装 Teamwork 插件（{server}/docs/install），然后在 Teamwork 面板中登录。如果面板显示的服务器不是 {server}，先改成它。",
       "copyMessage": "复制说明",
-      "openLibrary": "打开预设和插件"
+      "openLibrary": "打开预设和插件",
+      "start": {
+        "title": "开始工作",
+        "note": "用团队预设在你的 DSH 上新建会话",
+        "all": "全部预设",
+        "empty": "团队还没有预设。",
+        "builtin": "内置",
+        "open": "开启会话"
+      },
+      "knowledge": {
+        "title": "知识",
+        "all": "打开知识库",
+        "search": "搜索团队知识",
+        "empty": "还没有文档修改。"
+      },
+      "artifacts": {
+        "title": "共享页面",
+        "counts": "我的 {mine} · 共享给我 {shared}",
+        "all": "全部页面",
+        "empty": "还没有页面。",
+        "how": "看看怎样让智能体做一份"
+      }
     },
     "role": {
       "admin": "管理员",

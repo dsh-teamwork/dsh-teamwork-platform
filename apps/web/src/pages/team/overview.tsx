@@ -1,7 +1,10 @@
 /**
  * The two summaries of a team (ADR 0049). The workspace's home
- * (`/teams/{teamId}/home`) is everyone's own, an admin's included: what waits
- * on the reader, their last 30 days and what the team changed lately. The
+ * (`/teams/{teamId}/home`) is everyone's own, an admin's included, and is
+ * where they work from: what waits on them, shown only when
+ * something does (limits, knowledge to review or that names them), the team's presets to start a session with, the knowledge
+ * and artifacts changed lately, and beside them their last 30 days, their DSH
+ * and what the team published. The
  * team overview (`/teams/{teamId}/overview`, Team management) is the admin's,
  * and where a new team's admin starts (ADR 0078): what waits on the team, its
  * last 30 days, getting started until it is done, its resources and what to
@@ -15,13 +18,15 @@
  */
 
 import { formatPoints } from '@dsh-teamwork/shared';
-import { ArrowRight, CircleCheck, Gauge, MailWarning, Tag } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { ArrowRight, AtSign, Bot, CircleCheck, FileText, Gauge, GitPullRequestArrow, MailWarning, MessageSquare, Search, Tag } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
 
+import { ARTIFACT_ICON, personName as artifactPerson, SharingBadge } from '@/components/artifact-viewer';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
+import { PresetAvatar } from '@/components/preset-avatar';
 import { PageHeader } from '@/components/team/console-shell';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -31,52 +36,260 @@ import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
 import { ConnectDsh, DshConnected, Mark, useOwnDsh } from './connect-dsh';
+import { personName } from './knowledge/shared';
 import { useTeam } from './layout';
 
 type Summary = Schemas['TeamSummary'];
 /** Whose summary a page shows: the reader's own, or the team's for its admin. */
 type Scope = 'me' | 'team';
 
-/** The workspace's home: the reader's own, whatever their role. */
+/**
+ * The workspace's home: the reader's own, whatever their role, and a place to work from rather than a list of what the
+ * team configured. What waits on them comes first; then the team's presets to start a session with, the knowledge
+ * changed lately with a search over it, and the artifacts they made or were shared; beside these, their last 30 days,
+ * their DSH and what the team published lately.
+ */
 export function TeamHomePage() {
-  const { team } = useTeam();
+  const { team, me } = useTeam();
   const t = useTranslations('team.overview');
   const word = useTeamError();
   const configs = useApi<TeamConfig[]>(`teams/${team.id}/configs`);
   const summary = useApi<Summary>(`teams/${team.id}/summary`);
+  const knowledge = `teams/${encodeURIComponent(team.id)}/knowledge`;
+  const proposals = useApi<{ proposals: Schemas['KnowledgeProposal'][] }>(`${knowledge}/proposals?state=pending`);
+  const mentions = useApi<{ documents: Schemas['KnowledgeFound'][] }>(`${knowledge}/mentions`);
   const dsh = useOwnDsh();
+  const now = useNow();
   const base = `/teams/${team.id}`;
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
-  const count = (kind: TeamConfig['kind']) => configs.data!.filter((c) => c.kind === kind).length;
+
+  // The knowledge that waits on the reader: proposals to decide, and documents that named them lately (a mention
+  // stays in the text, so an old one is no longer news). Their own pending proposals wait on someone else, not them.
+  const pending = proposals.data?.proposals ?? [];
+  const toDecide = pending.filter((p) => p.canDecide && p.author.id !== me).length;
+  const recently = now.getTime() - MENTIONED_FOR;
+  const named = (mentions.data?.documents ?? []).filter((d) => Date.parse(d.updatedAt) > recently).slice(0, 3);
+  const extra: Item[] = [
+    ...(toDecide > 0 ? [{ key: 'decide', icon: <GitPullRequestArrow className="size-4" aria-hidden />, text: t('waiting.proposals', { count: toDecide }), href: `${base}/knowledge/proposals` }] : []),
+    ...named.map((d) => ({ key: `mention-${d.id}`, icon: <AtSign className="size-4" aria-hidden />, text: t('waiting.mentioned', { title: d.title }), href: `${base}/knowledge/${d.id}` })),
+  ];
 
   return (
     <>
       <PageHeader title={team.name} description={t('description')} />
       <ConnectDsh dsh={dsh} base={base} />
-      <Waiting scope="me" summary={summary.data} base={base} />
-      <Figures
-        scope="me"
-        summary={summary.data}
-        last={{
-          label: t('figures.toolbox'),
-          value: count('preset') + count('plugin'),
-          note: t('figures.toolboxNote', { presets: count('preset'), plugins: count('plugin') }),
-          href: `${base}/presets`,
-        }}
-      />
-      <div className={cn('grid items-start gap-6', dsh.done && 'lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]')}>
-        <Recent
-          configs={configs.data}
-          title={t('updates')}
-          action={
-            <Button asChild size="sm" variant="outline">
-              <Link to={`${base}/presets`}>{t('openLibrary')}</Link>
-            </Button>
-          }
-        />
-        {dsh.done && <DshConnected dsh={dsh} base={base} />}
+      <Waiting scope="me" summary={summary.data && proposals.data && mentions.data ? summary.data : undefined} base={base} extra={extra} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-8">
+          <StartWork presets={configs.data.filter((c): c is Extract<TeamConfig, { kind: 'preset' }> => c.kind === 'preset')} base={base} />
+          <KnowledgeLately base={base} />
+          <ArtifactsLately base={base} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <MyMonth summary={summary.data} base={base} />
+          {dsh.done && <DshConnected dsh={dsh} base={base} />}
+          <Recent
+            configs={configs.data}
+            title={t('updates')}
+            action={
+              <Link to={`${base}/presets`} className="text-sm text-brand hover:underline">{t('openLibrary')}</Link>
+            }
+          />
+        </div>
       </div>
     </>
+  );
+}
+
+/** How long a document that names the reader stays among what waits on them. */
+const MENTIONED_FOR = 7 * 86_400_000;
+
+/** A section of the home: its heading, what it holds at a glance, and where the whole of it is. */
+function Section({ title, note, more, children }: { title: string; note?: ReactNode; more?: { to: string; label: string }; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="text-base font-semibold">{title}</h2>
+        {note && <span className="text-xs text-muted-foreground">{note}</span>}
+        {more && <Link to={more.to} className="ml-auto text-sm text-brand hover:underline">{more.label}</Link>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * The team's presets, each starting a session on the reader's DSH with it chosen (`?preset=`, ./dsh-session.tsx): the
+ * team assistant first, then by name. A preset that computer has not added is left to its default there.
+ */
+function StartWork({ presets, base }: { presets: Extract<TeamConfig, { kind: 'preset' }>[]; base: string }) {
+  const t = useTranslations('team.overview.start');
+  const shown = [...presets].sort((a, b) => Number(!!b.builtin) - Number(!!a.builtin) || a.name.localeCompare(b.name)).slice(0, 6);
+  return (
+    <Section title={t('title')} note={t('note')} more={{ to: `${base}/presets`, label: t('all') }}>
+      {shown.length === 0 ? (
+        <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">{t('empty')}</p>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+          {shown.map((p) => (
+            <li key={p.id} className="flex flex-col gap-3 rounded-lg border p-4">
+              <span className="flex items-center gap-3">
+                <PresetAvatar avatar={p.data.avatar} name={p.name} className="size-9 shrink-0" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-medium">{p.name}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{p.builtin ? t('builtin') : `v${p.version}`}</span>
+                </span>
+              </span>
+              {p.data.description && <p className="line-clamp-2 text-sm text-muted-foreground">{p.data.description}</p>}
+              <Button asChild size="sm" variant="outline" className="mt-auto self-start">
+                <Link to={`${base}/my-dsh?preset=${encodeURIComponent(p.id)}`}>
+                  <MessageSquare className="size-4" aria-hidden />
+                  {t('open')}
+                </Link>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+/** A search over the team's knowledge, which opens on the knowledge page, and the documents changed last, once each. */
+function KnowledgeLately({ base }: { base: string }) {
+  const { team } = useTeam();
+  const t = useTranslations('team.overview.knowledge');
+  const tk = useTranslations('team.knowledge');
+  const format = useFormatter();
+  const now = useNow();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const changes = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/changes`);
+  const page = `${base}/knowledge`;
+  // One row a document, its newest version: the list is what changed, not each save.
+  const shown = changes.data?.changes.filter((c, i, all) => all.findIndex((o) => o.documentId === c.documentId) === i).slice(0, 5);
+  return (
+    <Section title={t('title')} more={{ to: page, label: t('all') }}>
+      <form
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (query.trim()) void navigate(`${page}?q=${encodeURIComponent(query.trim())}`);
+        }}
+      >
+        <label className="flex h-10 items-center gap-2 rounded-lg border px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
+          <Search className="size-4 shrink-0" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('search')}
+            aria-label={t('search')}
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
+          />
+        </label>
+      </form>
+      {shown && shown.length === 0 && <p className="text-sm text-muted-foreground">{t('empty')}</p>}
+      {shown && shown.length > 0 && (
+        <ul className="flex flex-col divide-y rounded-lg border">
+          {shown.map((c) => (
+            <li key={`${c.documentId}-${c.number}`}>
+              <Link to={c.number > 1 ? `${page}/${c.documentId}?compare=${c.number}` : `${page}/${c.documentId}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50">
+                {c.source === 'agent' ? <Bot className="size-4 shrink-0 text-brand" aria-hidden /> : <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate font-medium">{c.title}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {[c.source === 'agent' ? tk('home.byAgent', { name: personName(c.author) }) : personName(c.author), tk('home.version', { n: c.number })].join(' · ')}
+                  </span>
+                </span>
+                <time dateTime={c.createdAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(c.createdAt), now)}</time>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+/** The artifacts the reader made and those shared with them, newest first. */
+function ArtifactsLately({ base }: { base: string }) {
+  const { team } = useTeam();
+  const t = useTranslations('team.overview.artifacts');
+  const ta = useTranslations('team.artifacts');
+  const format = useFormatter();
+  const now = useNow();
+  const path = `teams/${encodeURIComponent(team.id)}/artifacts`;
+  const mine = useApi<Schemas['ArtifactList']>(`${path}?list=mine`);
+  const shared = useApi<Schemas['ArtifactList']>(`${path}?list=shared`);
+  const counts = mine.data?.counts;
+  const shown = mine.data && shared.data
+    ? [...mine.data.artifacts.map((a) => ({ a, list: 'mine' })), ...shared.data.artifacts.map((a) => ({ a, list: 'shared' }))]
+        .sort((x, y) => y.a.updatedAt.localeCompare(x.a.updatedAt))
+        .slice(0, 5)
+    : undefined;
+  const Icon = ARTIFACT_ICON;
+  return (
+    <Section
+      title={t('title')}
+      note={counts && t('counts', { mine: counts.mine, shared: counts.shared })}
+      more={{ to: `${base}/artifacts`, label: t('all') }}
+    >
+      {shown && shown.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t('empty')} <Link to={`${base}/artifacts`} className="text-brand hover:underline">{t('how')}</Link>
+        </p>
+      )}
+      {shown && shown.length > 0 && (
+        <ul className="flex flex-col divide-y rounded-lg border">
+          {shown.map(({ a, list }) => (
+            <li key={a.id}>
+              <Link to={`${base}/artifacts/${a.id}${list === 'mine' ? '' : '?list=shared'}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50">
+                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate font-medium">{a.title}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    {a.via ? <span>{ta(`via.${a.via}`, { name: artifactPerson(a.owner) })}</span> : <SharingBadge sharing={a.sharing} />}
+                    <span>{ta('versionN', { n: a.currentVersion })}</span>
+                  </span>
+                </span>
+                <time dateTime={a.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(a.updatedAt), now)}</time>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+/** The reader's last 30 days in one card: calls, points and the budget left to them, leading to their usage. */
+function MyMonth({ summary, base }: { summary?: Summary; base: string }) {
+  const t = useTranslations('team.overview.figures');
+  const format = useFormatter();
+  const locale = useLocale();
+  const budget = summary?.budget;
+  const rows = [
+    { label: t('myCalls'), value: summary ? format.number(summary.calls) : '—' },
+    { label: t('myPoints'), value: summary ? formatPoints(summary.points, locale) : '—' },
+    {
+      label: t('budget'),
+      value: !budget ? '—' : budget.state === 'known' ? (budget.remaining !== null ? formatPoints(budget.remaining, locale) : '—') : t(`budgetState.${budget.state}`),
+    },
+  ];
+  return (
+    <Link to={`${base}/my-usage`} className="flex flex-col gap-2 rounded-lg border p-4 hover:bg-accent/50">
+      <span className="text-sm font-semibold">{t('mine')}</span>
+      <dl className="flex flex-col gap-1 text-sm">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted-foreground">{r.label}</dt>
+            <dd className="font-medium tabular-nums">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {budget?.resetAt && <span className="text-xs text-muted-foreground">{t('resets', { at: format.dateTime(new Date(budget.resetAt), { dateStyle: 'medium' }) })}</span>}
+    </Link>
   );
 }
 
@@ -131,15 +344,17 @@ interface Item {
 }
 
 /**
- * What waits, each with the page that deals with it; one line saying so when nothing does. The team's is the
- * admin's to act on; the reader's own is their submissions under review and the limits that apply to them. A
+ * What waits, each with the page that deals with it. The team's says so in one line when nothing does; the reader's
+ * own is then not shown at all. The team's is the
+ * admin's to act on; the reader's own is the limits that apply to them, and what the home adds (`extra`). A
  * member cannot open the budgets page, so a limit is said, with whom to ask, rather than linked.
  */
-function Waiting({ scope, summary, base }: { scope: Scope; summary?: Summary; base: string }) {
+function Waiting({ scope, summary, base, extra = [] }: { scope: Scope; summary?: Summary; base: string; extra?: Item[] }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.overview.waiting');
   const admin = team.role === 'admin';
-  if (!summary) return <section aria-busy="true" className="h-14 rounded-lg border" />;
+  // The reader's own shows only when something waits: an empty line on every visit reads as a queue to clear.
+  if (!summary) return scope === 'team' ? <section aria-busy="true" className="h-14 rounded-lg border" /> : null;
 
   const who = (limit: Summary['nearLimit'][number]) => {
     if (limit.scope === 'team') return t('scope.team');
@@ -163,8 +378,10 @@ function Waiting({ scope, summary, base }: { scope: Scope; summary?: Summary; ba
   if (summary.failedNotices > 0) {
     items.push({ key: 'notices', icon: <MailWarning className="size-4" aria-hidden />, text: t('notices', { count: summary.failedNotices }), href: `${base}/budgets` });
   }
+  items.push(...extra);
 
   if (items.length === 0) {
+    if (scope === 'me') return null;
     return (
       <p className="flex items-center gap-2 rounded-lg border px-4 py-3 text-sm text-muted-foreground">
         <CircleCheck className="size-4 shrink-0" aria-hidden />
