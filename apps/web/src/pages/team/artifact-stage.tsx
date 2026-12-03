@@ -14,12 +14,12 @@ import { useFormatter, useTranslations } from 'use-intl';
 
 import { confirmAction } from '@/components/confirm';
 import { ShareDialog } from '@/components/artifact-share';
-import { ArtifactFrame, artifactPath, personName, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
+import { ArtifactFrame, artifactPath, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
 import { Button } from '@/components/ui/button';
 import { api, ApiError, type Schemas } from '@/lib/api';
 import { useSessionLink } from '@/lib/session-link';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 import { useTeam } from './layout';
 

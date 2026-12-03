@@ -22,6 +22,7 @@ import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
 import { Daily, Totals } from './my-usage';
+import { personName } from '@/lib/utils';
 
 type Entry = Schemas['UsageEntry'];
 type Page = { entries: Entry[]; total: number; page: number; size: number };
@@ -65,7 +66,7 @@ export function TeamUsagePage() {
     if (key !== 'page') next.delete('page');
     return next;
   });
-  const names = new Map(team.members.map((m) => [m.userId, m.email || m.userId]));
+  const names = new Map(team.members.map((m) => [m.userId, personName(m)]));
   return <>
     <PageHeader title={t('title')} description={t('description')} action={<div className="flex gap-2"><Button variant="outline" disabled={exporting} onClick={() => {
       setExporting(true);
@@ -75,7 +76,7 @@ export function TeamUsagePage() {
     }}><Download />{t('export')}</Button><Button variant="outline" onClick={refresh}><RefreshCw />{t('refresh')}</Button></div>} />
     <div className="flex flex-wrap gap-2">
       <Select label={t('period')} value={period} options={(['day', 'week', 'month'] as const).map((value) => ({ value, label: t(`periods.${value}`) }))} change={(v) => update('period', v)} />
-      <Select label={t('member')} value={member} options={[{ value: '', label: t('allMembers') }, ...team.members.map((m) => ({ value: m.userId, label: m.email || m.userId }))]} change={(v) => update('userId', v)} />
+      <Select label={t('member')} value={member} options={[{ value: '', label: t('allMembers') }, ...team.members.map((m) => ({ value: m.userId, label: personName(m) }))]} change={(v) => update('userId', v)} />
     </div>
     {!!stats.error && <p role="alert" className="text-sm text-destructive">{word(stats.error)}</p>}
     {!!budgets.error && <p role="alert" className="text-sm text-destructive">{word(budgets.error)}</p>}
@@ -159,7 +160,7 @@ function Members({ stats, windows }: { stats: Stats; windows: Window[] }) {
   const tm = useTranslations('team.myUsage');
   const format = useFormatter();
   const locale = useLocale();
-  const names = new Map(team.members.map((m) => [m.userId, m.email || m.userId]));
+  const names = new Map(team.members.map((m) => [m.userId, personName(m)]));
   const total = Number(stats.totals.points);
   return (
     <Card className="overflow-hidden">

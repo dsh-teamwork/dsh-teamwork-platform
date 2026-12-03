@@ -29,11 +29,11 @@ import { api, ApiError, type Schemas, type Team } from '@/lib/api';
 import { attachmentNamesIn } from '@dsh-teamwork/shared/knowledge-format';
 import { useSessionLink } from '@/lib/session-link';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 import { AttachmentList } from './attachments';
 import { SourceBadge } from './history';
-import { personName, useNote } from './shared';
+import { useNote } from './shared';
 
 type Proposal = Schemas['KnowledgeProposal'];
 type Detail = Schemas['KnowledgeProposalDetail'];

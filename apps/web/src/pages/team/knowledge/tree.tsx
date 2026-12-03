@@ -25,7 +25,7 @@ import { Select } from '@/components/ui/select';
 import { api, type Schemas, type Team } from '@/lib/api';
 import { fillTemplate, headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
 import { nestSpace, type FolderNode, type KnowledgeDocumentSummary, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 import { PageIcon } from './page-top';
 import { ActionMenu, NameDialog } from './shared';
@@ -259,7 +259,10 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
                 className={cn('flex flex-col gap-0.5 rounded-md px-2 py-1.5 text-sm', f.id === openId ? 'bg-accent' : 'hover:bg-accent/50')}
               >
                 <span className="truncate font-medium">{f.title}</span>
-                {f.snippet && <span className="line-clamp-2 text-xs text-muted-foreground">{readableLine(f.snippet, (id) => team.members.find((m) => m.userId === id)?.email ?? null)}</span>}
+                {f.snippet && <span className="line-clamp-2 text-xs text-muted-foreground">{readableLine(f.snippet, (id) => {
+                  const member = team.members.find((m) => m.userId === id);
+                  return member ? personName(member) : null;
+                })}</span>}
               </Link>
             ))}
           </section>

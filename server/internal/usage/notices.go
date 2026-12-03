@@ -191,8 +191,13 @@ func (s *Service) noticeMessage(ctx context.Context, notice *ent.BudgetNotice) (
 	}
 	if data.Scope == "member" {
 		owner, err := s.DB.User.Get(ctx, data.SubjectID)
-		if err == nil && owner.Email != nil {
-			scope += " · " + *owner.Email
+		// Named as teammates name them, never by their email (ADR 0088).
+		if err == nil && owner.Handle != nil {
+			name := "@" + *owner.Handle
+			if owner.Name != nil && *owner.Name != "" {
+				name = *owner.Name + " (" + name + ")"
+			}
+			scope += " · " + name
 		}
 		if err != nil && !ent.IsNotFound(err) {
 			return NoticeMessage{}, false, err

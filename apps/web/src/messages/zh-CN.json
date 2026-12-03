@@ -479,7 +479,7 @@
         "scope": {
           "team": "团队预算",
           "you": "你的预算",
-          "member": "{email} 的预算",
+          "member": "{name} 的预算",
           "provider": "提供商 {name} 的预算"
         },
         "titleMember": "需要留意",
@@ -602,7 +602,7 @@
       "descriptionInvites": "邀请链接只能用一次，24 小时内有效。",
       "descriptionPasswords": "这个实例没有配置邮件：直接创建账号，首次密码只显示一次，对方首次登录时必须修改。",
       "makeAdmin": "设为管理员",
-      "makeAdminConfirm": "把 {email} 设为团队管理员？你会变成成员，只有对方才能再把管理员交还给你。",
+      "makeAdminConfirm": "把 {name} 设为团队管理员？你会变成成员，只有对方才能再把管理员交还给你。",
       "madeAdmin": "已转交管理员。"
     },
     "settings": {
