@@ -6,17 +6,21 @@
 #
 # In the closed edition (where premium/ exists) it is the only check a pull
 # request gets: its repository is private, so CI skips pull requests and runs
-# only after a merge into main. There nothing may skip — the Postgres the
-# closed suites need and the plugin's checkout are required, and a push
-# without them is refused. The closed edition runs on SQLite and Postgres
-# only, and the open server's own suites are not run there: its
+# only after a merge into main. There it always runs and nothing may skip —
+# the Postgres the closed suites need and the plugin's checkout are required,
+# and a push without them is refused. The closed edition runs on SQLite and
+# Postgres only, and the open server's own suites are not run there: its
 # files equal the community edition's (the edition boundary below), whose CI
-# ran them on all three databases. Here, in the open edition, CI runs on every
-# pull request, so a laptop without the databases may push and CI covers what
-# it skipped.
+# ran them on all three databases.
 #
-# To skip it on a work-in-progress branch: `git push --no-verify`. That is an
-# escape hatch for a branch nobody will merge yet, not a way to land a red main.
+# Here, in the open edition, the repository is public: CI runs the whole gate
+# on every pull request at no cost, so a push skips it by default. Set
+# PUSH_GATE=1, in the shell or the root .env, to run it before pushing anyway;
+# a database it cannot reach is then skipped and CI covers it.
+#
+# To skip it on a work-in-progress branch of the closed edition:
+# `git push --no-verify`. That is an escape hatch for a branch nobody will
+# merge yet, not a way to land a red main.
 
 set -u
 
@@ -38,6 +42,11 @@ JS
 fi
 
 red() { printf '\033[1;31m%s\033[0m\n' "$1"; }
+
+if [ ! -d premium ] && [ "${PUSH_GATE:-}" != 1 ]; then
+  printf 'Pushing without the local gate: CI runs it on the pull request. PUSH_GATE=1 runs it here first.\n'
+  exit 0
+fi
 
 run() {
   label=$1
