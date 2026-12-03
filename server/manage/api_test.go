@@ -305,6 +305,10 @@ func TestRolesAndTeamDirectory(t *testing.T) {
 						t.Fatalf("user route %s: %d", path, s)
 					}
 				}
+				// Every console picks its language, the management one included.
+				if s, b := w.do(request{method: "POST", path: "/api/locale", body: `{"locale":"zh-CN"}`, cookie: cookie, header: map[string]string{"Content-Type": "application/json", "Origin": w.in.URL}}); s != 204 {
+					t.Fatalf("locale: %d %v", s, b)
+				}
 				for _, path := range []string{"/api/llm/teams/any/chat/completions", "/api/auth/plugin/code", "/api/auth/plugin/token", "/api/auth/setup"} {
 					if role == "manage" {
 						s, _ := w.do(request{method: "POST", path: path, body: "{}", cookie: cookie, header: map[string]string{"Content-Type": "application/json", "Origin": w.in.URL}})

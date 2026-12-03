@@ -88,6 +88,8 @@ func (s *Server) Handler() http.Handler {
 	post("/api/auth/password/sign-in", s.passwordSignIn)
 	post("/api/auth/password/change", s.changePassword)
 	post("/api/auth/sign-out", s.signOut)
+	// The language picker is the management console's too (docs/tech/system-management.md).
+	post("/api/locale", s.chooseLocale)
 	if s.Config.ServiceRole != "manage" {
 		post("/api/auth/setup", s.setup)
 		post("/api/auth/plugin/code", s.pluginCode)
@@ -162,7 +164,6 @@ func (s *Server) Handler() http.Handler {
 		get("/api/grants", s.listGrants)
 		write("DELETE", "/api/grants", s.revokeGrants)
 		write("DELETE", "/api/grants/{id}", s.revokeGrant)
-		post("/api/locale", s.chooseLocale)
 		get("/api/configs", s.configs)
 		post("/api/llm/teams/{teamId}/chat/completions", s.completions)
 		if s.Knowledge != nil {
