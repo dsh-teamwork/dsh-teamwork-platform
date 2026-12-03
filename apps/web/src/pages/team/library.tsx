@@ -27,7 +27,7 @@ import { api, type ConfigOf, type Schemas, type Team, type TeamConfig } from '@/
 import { diffResource } from '@/lib/config-diff';
 import { PRESET_TEMPLATES, type PresetTemplate } from '@/lib/preset-templates';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 import { downloadPreset, PluginDialog, PresetDialog } from './library-upload';
 import { useOwnDsh } from './connect-dsh';
@@ -304,7 +304,7 @@ export function authorOf(item: Item, team: Team, me: string, t: ReturnType<typeo
   if (!item.assetOwnerId) return t('team');
   if (item.assetOwnerId === me) return t('me');
   const member = team.members.find((m) => m.userId === item.assetOwnerId);
-  return member?.name || member?.email || t('formerMember');
+  return member ? personName(member) : t('formerMember');
 }
 
 /** Whether an item answers a search, by its shown and own name, its description and its author. */

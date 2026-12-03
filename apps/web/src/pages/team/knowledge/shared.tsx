@@ -14,14 +14,8 @@ import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import type { Schemas } from '@/lib/api';
 import { FORMATTING_NOTE } from '@dsh-teamwork/shared/knowledge-format';
 import { cn } from '@/lib/utils';
-
-/** A person as knowledge names them: their name, else their email. */
-export function personName(p: Schemas['KnowledgePerson']) {
-  return p.name || p.email || p.id;
-}
 
 /** A version's or proposal's note in the reader's language: the editor's formatting version is worded, every other note is the author's. */
 export function useNote() {

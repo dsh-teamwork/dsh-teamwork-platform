@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing. A change to `packages/shared/src/team-icons.ts` or `person-avatars.ts` is copied to the plugin in the same working session.
 - **Refs:** `server/e2e/avatars_test.go`, `packages/shared/src/team-icons.ts`, `packages/shared/src/person-avatars.ts`, `docs/design.md` ("Team icons").
 
+## 2026-12-03 — A member's email reaches no teammate
+
+- **What:** `KnowledgePerson` and `ArtifactPerson` carry `handle` in place of `email`. A member's `email` in `GET /api/teams/{teamId}` is filled for the team's admin alone and null for every other caller, and that response is `no-store`. The console names every teammate by name, else `@handle`, and finds them by either (`personName`, `personMatches` in `apps/web/src/lib/utils.ts`); the members page shows the admin each member's email beneath their handle. A budget notice names the member the same way, and an owner picked for a document is written with their name or handle.
+- **Why:** Any member could read every teammate's email, though only signing in and mail need it.
+- **Breaking:** A client reading `email` from a knowledge or artifact person, or from a team member as a non-admin, gets none: the phone app and the DSH plugin read `handle` instead. A document whose text already names an owner by email keeps it until edited.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/adr/0088-a-members-email-is-theirs.md`, `server/internal/team/members.go`, `api/openapi.yaml`
+
 ## 2026-12-03 — A team seed carries a knowledge base, and a trial team's members edit it
 
 - **What:** `edition.TeamSeed` now describes knowledge spaces with folders, a templates folder and `Edits` (`direct` or `review`), documents with a folder, a version history, comment threads and a pending agent proposal, and artifacts with several versions. Seeded versions are numbered from the seed's `Version` upward. `Host.JoinMember` makes the joiner an editor of every knowledge space of the team, and `Host.ResetTeamContent` makes every ordinary member an editor of the seeded spaces. The front-matter icon parser moved to `internal/knowledge/frontmatter`, so the reset derives a document's icon as the knowledge service does.

@@ -17,9 +17,8 @@ import type { Quote } from '@/components/knowledge-comments';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
-import { personName } from './shared';
 
 export type Comment = Schemas['KnowledgeComment'];
 

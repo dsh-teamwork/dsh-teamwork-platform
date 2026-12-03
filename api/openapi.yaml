@@ -2175,12 +2175,13 @@ components:
         name: { type: string, minLength: 1, maxLength: 80 }
     KnowledgePerson:
       type: object
-      required: [id, name, email, image]
+      description: "Someone a teammate reads about: by name and handle, never by their email (ADR 0088)"
+      required: [id, name, handle, image]
       additionalProperties: false
       properties:
         id: { type: string }
         name: { type: string, nullable: true }
-        email: { type: string, nullable: true }
+        handle: { type: string, description: "The account's handle, unique across the instance (ADR 0083)" }
         image: { type: string, nullable: true, description: "Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085)" }
     KnowledgeFolder:
       type: object
@@ -2451,12 +2452,13 @@ components:
         kind: { type: string, enum: [html, svg] }
     ArtifactPerson:
       type: object
-      required: [id, name, email, image]
+      description: "Someone a teammate reads about: by name and handle, never by their email (ADR 0088)"
+      required: [id, name, handle, image]
       additionalProperties: false
       properties:
         id: { type: string }
         name: { type: string, nullable: true }
-        email: { type: string, nullable: true }
+        handle: { type: string, description: "The account's handle, unique across the instance (ADR 0083)" }
         image: { type: string, nullable: true, description: "Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085)" }
     ArtifactSummary:
       type: object
@@ -3054,7 +3056,7 @@ components:
               handle: { type: string }
               image: { type: string, nullable: true }
               userId: { type: string }
-              email: { type: string, nullable: true }
+              email: { type: string, nullable: true, description: "The member's address for the team's admin, who manages the members; null for every other caller (ADR 0088)" }
               role: { type: string, enum: [admin, member] }
     Invite:
       type: object

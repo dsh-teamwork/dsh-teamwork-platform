@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api, download, type Schemas, type Team, type TeamConfig } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 import { useTeam } from './layout';
 
@@ -89,7 +89,7 @@ function History({ team }: { team: Team }) {
         <Select
           label={t('author')}
           value={author}
-          options={[{ value: '', label: t('allAuthors') }, ...team.members.map((m) => ({ value: m.userId, label: m.email ?? t('formerMember') }))]}
+          options={[{ value: '', label: t('allAuthors') }, ...team.members.map((m) => ({ value: m.userId, label: personName(m) }))]}
           change={filter(setAuthor)}
         />
         <Select
@@ -149,7 +149,10 @@ function RevisionRow({ row, team, current, names, onRestore }: { row: Revision; 
   const format = useFormatter();
   const now = useNow();
   const { pending, run } = useMutation(async () => undefined);
-  const who = (id: string) => team.members.find((m) => m.userId === id)?.email ?? t('formerMember');
+  const who = (id: string) => {
+    const member = team.members.find((m) => m.userId === id);
+    return member ? personName(member) : t('formerMember');
+  };
   const live = current?.version === row.version;
 
   return (

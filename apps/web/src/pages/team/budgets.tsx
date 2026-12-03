@@ -16,6 +16,7 @@ import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
+import { personName } from '@/lib/utils';
 
 type Policy = Schemas['BudgetPolicy'];
 type PolicyInput = Schemas['BudgetPolicyInput'];
@@ -34,7 +35,7 @@ export function TeamBudgetsPage() {
   const resend = useMutation(() => Promise.all([notices.reload(), reloadTeamSummary()]));
   const windows = data.data?.windows ?? [];
   const [editing, setEditing] = useState<Policy | 'new' | null>(null);
-  const names = new Map(team.members.map((m) => [m.userId, m.email || m.userId]));
+  const names = new Map(team.members.map((m) => [m.userId, personName(m)]));
   return (
     <>
       <PageHeader title={t('title')} description={t('description')} action={
@@ -154,7 +155,7 @@ function BudgetDialog({ current, policies, providers, reload, close }: {
         <Field id="budget-scope" label={t('scope')}><Select id="budget-scope" label={t('scope')} disabled={pending || !!current} value={scope} options={(['team', 'default_member', 'member', 'provider'] as const).map((value) => ({ value, label: t(`scopes.${value}`) }))} change={(value) => { setScope(value as PolicyInput['scope']); setSubject(''); setNotify(value === 'member' || value === 'default_member' ? 'both' : 'admins'); }} /></Field>
         <Field id="budget-period" label={t('period')}><Select id="budget-period" label={t('period')} disabled={pending || !!current} value={period} options={(['day', 'month'] as const).map((value) => ({ value, label: t(`periods.${value}`) }))} change={(value) => setPeriod(value as PolicyInput['period'])} /></Field>
       </div>
-      {scope === 'member' && <Field id="budget-member" label={t('member')}><Select id="budget-member" label={t('member')} disabled={pending || !!current} value={subjectId} options={team.members.map((m) => ({ value: m.userId, label: m.email || m.userId }))} change={setSubject} /></Field>}
+      {scope === 'member' && <Field id="budget-member" label={t('member')}><Select id="budget-member" label={t('member')} disabled={pending || !!current} value={subjectId} options={team.members.map((m) => ({ value: m.userId, label: personName(m) }))} change={setSubject} /></Field>}
       {scope === 'provider' && <Field id="budget-provider" label={t('provider')}><Select id="budget-provider" label={t('provider')} disabled={pending || !!current} value={subjectId} options={providers.map((p) => ({ value: p.name, label: p.name }))} change={setSubject} /></Field>}
       {scope === 'member' && <Field id="budget-member-mode" label={t('memberMode')}><Select id="budget-member-mode" label={t('memberMode')} disabled={pending} value={memberMode} options={['limited', 'unlimited', 'inherit'].map((value) => ({ value, label: t(`memberModes.${value}`) }))} change={setMemberMode} /></Field>}
       {(scope !== 'member' || memberMode === 'limited') && <>
