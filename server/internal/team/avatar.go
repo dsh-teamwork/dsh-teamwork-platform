@@ -21,9 +21,9 @@ import (
 
 // An avatar is the picture an account uploads (ADR 0085): its bytes in object
 // storage under avatars/{id}, a fresh id for each upload, and its address,
-// AvatarPath and the id, in users.image, where an account from Google may hold
-// Google's address instead. Anyone holding the address can read it, as with
-// Google's own.
+// AvatarPath and the id, in users.image. A Google account's picture is copied
+// here too (ADR 0087); one made before that may still hold Google's address.
+// Anyone holding the address can read it, as with Google's own.
 
 const (
 	// AvatarMaxBytes is the largest avatar accepted; the console sends a

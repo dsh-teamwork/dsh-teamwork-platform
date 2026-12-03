@@ -7,9 +7,12 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -152,7 +155,10 @@ func (s *Server) googleCallback(w http.ResponseWriter, r *http.Request) error {
 	}
 	// A browser is on this page: a failure goes back to the form, worded there.
 	user, created, err := auth.Account(r.Context(), s.Auth.DB, proof)
-	if err == nil && created {
+	// A management process keeps no objects, so an account it makes starts
+	// without a picture; its owner can upload one.
+	if err == nil && proof.Image != nil && s.Team.Objects != nil && (created || foreignImage(user.Image)) {
+		user = s.keepGooglePicture(r.Context(), user, *proof.Image)
 	}
 	if err == nil {
 		q := r.URL.Query()
@@ -166,4 +172,26 @@ func (s *Server) googleCallback(w http.ResponseWriter, r *http.Request) error {
 	}
 	http.Redirect(w, r, wire.ReturnPath(claims.Next, "/teams"), http.StatusFound)
 	return nil
+}
+
+// keepGooglePicture makes a copy of the picture Google named the account's
+// avatar (ADR 0087): on the account's first sign-in, and on one that still
+// points at Google's address from before copies were kept. A picture that
+// cannot be had leaves the account as it was; signing in goes on.
+func (s *Server) keepGooglePicture(ctx context.Context, u *ent.User, address string) *ent.User {
+	b, err := s.Google.Picture(ctx, address)
+	if err == nil {
+		var kept *ent.User
+		if kept, err = s.Team.SetAvatar(ctx, u.ID, b); err == nil {
+			return kept
+		}
+	}
+	slog.Warn("Google picture not kept", "user", u.ID, "error", err)
+	return u
+}
+
+// foreignImage is whether an account's picture is an address elsewhere,
+// Google's from before its pictures were copied, rather than an avatar here.
+func foreignImage(image *string) bool {
+	return image != nil && !strings.HasPrefix(*image, team.AvatarPath)
 }

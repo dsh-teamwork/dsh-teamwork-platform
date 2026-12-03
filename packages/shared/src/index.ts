@@ -19,6 +19,7 @@
 export * from './asset-choices';
 export * from './avatars';
 export * from './locales';
+export * from './person-avatars';
 export * from './points';
 export * from './provider-catalog';
 export * from './providers';

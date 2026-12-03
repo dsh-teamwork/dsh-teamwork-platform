@@ -2,13 +2,19 @@ package httpapi_test
 
 import (
 	"bytes"
+	"context"
+	"encoding/json"
 	"image"
 	"image/png"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
@@ -101,6 +107,100 @@ func TestAvatars(t *testing.T) {
 		}
 		if res, _ := fetch("/api/avatars/not..an-id"); res.StatusCode != 404 {
 			t.Fatalf("a malformed id: %d", res.StatusCode)
+		}
+	})
+}
+
+// googleHosts sends Google's hosts to a stub, keeping the path.
+type googleHosts struct{ stub *url.URL }
+
+func (g googleHosts) RoundTrip(r *http.Request) (*http.Response, error) {
+	switch r.URL.Host {
+	case "oauth2.googleapis.com", "www.googleapis.com", "lh3.googleusercontent.com":
+		r = r.Clone(r.Context())
+		r.URL.Scheme, r.URL.Host, r.Host = g.stub.Scheme, g.stub.Host, g.stub.Host
+		return http.DefaultTransport.RoundTrip(r)
+	}
+	return nil, &url.Error{Op: "Get", URL: r.URL.String(), Err: io.ErrUnexpectedEOF}
+}
+
+// Signing in with Google keeps a copy of its picture as the account's avatar,
+// so no client loads it from Google (ADR 0087): on the first sign-in, and on
+// one whose account still points at Google; an account whose owner removed
+// the picture stays without one.
+func TestGooglePictureIsKept(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		picture := squarePNG(t, 32)
+		var userinfo map[string]any
+		stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/token":
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(map[string]any{"access_token": "stub", "token_type": "Bearer", "expires_in": 3600})
+			case "/oauth2/v2/userinfo":
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(userinfo)
+			case "/a/face=s512-c":
+				w.Write([]byte(picture))
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		t.Cleanup(stub.Close)
+		to, _ := url.Parse(stub.URL)
+		google := auth.NewGoogle("id", "secret", "http://unused.test", &http.Client{Transport: googleHosts{to}})
+		e := start(t, d, options{google: google})
+		const googlePicture = "https://lh3.googleusercontent.com/a/face=s96-c"
+
+		signIn := func(subject, email string) any {
+			t.Helper()
+			userinfo = map[string]any{"id": subject, "email": email, "verified_email": true, "name": "Ada", "picture": googlePicture}
+			jar, _ := cookiejar.New(nil)
+			c := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+			res, err := c.Get(e.url + "/api/auth/google")
+			if err != nil {
+				t.Fatal(err)
+			}
+			res.Body.Close()
+			away, _ := url.Parse(res.Header.Get("Location"))
+			res, err = c.Get(e.url + auth.GoogleCallbackPath + "?code=c&state=" + url.QueryEscape(away.Query().Get("state")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			res.Body.Close()
+			if res.StatusCode != http.StatusFound || res.Header.Get("Location") != "/teams" {
+				t.Fatalf("callback: %d %s", res.StatusCode, res.Header.Get("Location"))
+			}
+			return must(t, do(t, c, "GET", e.url+"/api/auth/session", nil, nil), 200)["user"].(map[string]any)["image"]
+		}
+		served := func(image any) {
+			t.Helper()
+			path, _ := image.(string)
+			if !strings.HasPrefix(path, "/api/avatars/") {
+				t.Fatalf("image %v", image)
+			}
+			res, err := http.Get(e.url + path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			b, _ := io.ReadAll(res.Body)
+			res.Body.Close()
+			if string(b) != picture {
+				t.Fatalf("served %d bytes", len(b))
+			}
+		}
+
+		served(signIn("g-ada", "ada@x.io"))
+
+		ctx := context.Background()
+		bob := d.Client.User.Create().SetEmail("bob@x.io").SetImage(googlePicture).SaveX(ctx)
+		d.Client.Identity.Create().SetProvider("google").SetSubject("g-bob").SetUserID(bob.ID).ExecX(ctx)
+		served(signIn("g-bob", "bob@x.io"))
+
+		cy := d.Client.User.Create().SetEmail("cy@x.io").SaveX(ctx)
+		d.Client.Identity.Create().SetProvider("google").SetSubject("g-cy").SetUserID(cy.ID).ExecX(ctx)
+		if image := signIn("g-cy", "cy@x.io"); image != nil {
+			t.Fatalf("a removed picture came back: %v", image)
 		}
 	})
 }
