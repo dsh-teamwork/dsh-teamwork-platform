@@ -300,8 +300,8 @@ console links it too, and resting on a link shows that document's summary. An
 artifact goes in as a card, as a preview showing the page itself, or as a link
 in the line. The
 header says whether your change is saved: it
-becomes a version once you pause for a minute or leave the page, and Ctrl+S
-saves it at once; until then it is kept in your browser, so a closed tab loses
+becomes a version once you pause for a minute or leave the page, and **Save**
+there (or Ctrl+S) saves it at once; until then it is kept in your browser, so a closed tab loses
 nothing. Hovering a heading offers a link that opens the document at it, and
 the outline beside the text marks the section you are reading. **History** lists every version
 with its author, where it came from and its note, opens any one, compares it

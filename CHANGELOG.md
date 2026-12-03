@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — A knowledge document has a Save button
+
+- **What:** While a knowledge document holds an unsaved change, the header's status is a **Save** button that makes it a version at once; its tooltip names Ctrl+S (⌘S on a Mac). Saved, saving and a conflict read as before, and the minute's wait, the draft in the browser and saving on leaving are unchanged.
+- **Why:** Ctrl+S was the only way to save at once and nothing on the page said so, so "Unsaved changes" could sit for a minute with no way to act on it.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/knowledge/document.tsx`, `docs/tech/knowledge.md`
+
 ## 2026-12-02 — The artifacts sample is a full report that opens
 
 - **What:** The sample on an empty Artifacts list is a complete weekly report (figures, a daily trend, a breakdown by channel, a table and highlights, with values on hover) and opens at `/teams/{teamId}/artifacts/sample` on a stage laid out as a real artifact's, with a made-up provenance and three versions. It is still drawn in the browser, stored nowhere and read by no agent.
