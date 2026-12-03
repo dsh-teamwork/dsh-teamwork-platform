@@ -18,9 +18,11 @@ import (
 
 // Person is someone an artifact names: its owner or a version's author.
 type Person struct {
-	ID    string  `json:"id"`
-	Name  *string `json:"name"`
-	Email *string `json:"email"`
+	ID   string  `json:"id"`
+	Name *string `json:"name"`
+	// Handle is how teammates name them; never their email, which is theirs
+	// alone (ADR 0088).
+	Handle string `json:"handle"`
 	// Image is their picture, an uploaded avatar's address or Google's (ADR 0085), so a client draws them as the
 	// account draws itself.
 	Image *string `json:"image"`
@@ -282,8 +284,16 @@ func (s *Service) people(ctx context.Context, collect func(add func(string))) (f
 	}
 	return func(id string) Person {
 		if u := byID[id]; u != nil {
-			return Person{ID: u.ID, Name: u.Name, Email: u.Email, Image: u.Image}
+			return Person{ID: u.ID, Name: u.Name, Handle: deref(u.Handle), Image: u.Image}
 		}
 		return Person{ID: id}
 	}, nil
+}
+
+// deref is a nillable column's value, or empty.
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

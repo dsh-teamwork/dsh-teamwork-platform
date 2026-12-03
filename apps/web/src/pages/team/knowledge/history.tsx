@@ -13,7 +13,8 @@ import { Button } from '@/components/ui/button';
 import type { Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 
-import { personName, useNote } from './shared';
+import { useNote } from './shared';
+import { personName } from '@/lib/utils';
 
 type Doc = Schemas['KnowledgeDocument'];
 

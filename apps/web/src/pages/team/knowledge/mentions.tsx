@@ -13,6 +13,7 @@ import type { Schemas, Team } from '@/lib/api';
 import { headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
 import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
+import { personName } from '@/lib/utils';
 
 export function MentionsView({ team, tree }: { team: Team; tree: KnowledgeTree }) {
   const t = useTranslations('team.knowledge.mentions');
@@ -21,7 +22,10 @@ export function MentionsView({ team, tree }: { team: Team; tree: KnowledgeTree }
   const { data, error } = useApi<{ documents: Schemas['KnowledgeFound'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/mentions`);
   const page = `/teams/${team.id}/knowledge`;
   const spaces = new Map(tree.spaces.map((s) => [s.id, s.name]));
-  const nameOf = (id: string) => team.members.find((m) => m.userId === id)?.email ?? null;
+  const nameOf = (id: string) => {
+    const member = team.members.find((m) => m.userId === id);
+    return member ? personName(member) : null;
+  };
   // A mention in the owner property reads as the reader being its owner.
   const line = (snippet: string) => (/^owner\s*:/.test(snippet) ? t('owner') : readableLine(snippet, nameOf));
   return (

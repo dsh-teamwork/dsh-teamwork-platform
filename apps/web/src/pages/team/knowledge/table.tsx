@@ -19,7 +19,7 @@ import type { Schemas, Team } from '@/lib/api';
 import { NO_PROPERTIES, parseOwner, readProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { folderPaths, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 type Column = 'title' | 'owner' | 'status' | 'tags' | 'updated';
 
@@ -47,7 +47,8 @@ export function TableView({ team, tree, spaceId, folderId }: { team: Team; tree:
   const where = [space?.name ?? '', ...(space && folderId ? (folderPaths(space).find((f) => f.id === folderId)?.path ?? []) : [])].join(' / ');
   const ownerName = (owner: string) => {
     const { id, name } = parseOwner(owner);
-    return team.members.find((m) => m.userId === id)?.email ?? name;
+    const member = team.members.find((m) => m.userId === id);
+    return member ? personName(member) : name;
   };
   const rows: Row[] = (data?.rows ?? []).map((row) => {
     const properties = readProperties(row.frontMatter) ?? NO_PROPERTIES;

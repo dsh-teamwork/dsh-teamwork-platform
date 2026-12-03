@@ -22,7 +22,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { api, type Invite } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 import { useTeam } from './layout';
 
@@ -72,11 +72,15 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                 <tr key={m.userId} className="border-b last:border-b-0">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <Avatar id={m.userId} name={m.name} email={m.email} image={m.image} />
+                      <Avatar id={m.userId} name={m.name} email={m.handle} image={m.image} />
                       <div className="min-w-0">
-                        <span className="font-medium [overflow-wrap:anywhere]">{m.email}</span>
+                        <span className="font-medium [overflow-wrap:anywhere]">{personName(m)}</span>
                         {m.userId === me && <span className="ml-2 text-xs text-muted-foreground">{t('members.you')}</span>}
-                        <span className="block font-mono text-xs text-muted-foreground">@{m.handle}</span>
+                        {/* The email reaches the team's admin alone (ADR 0088). */}
+                        <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                          <span className="font-mono">@{m.handle}</span>
+                          {m.email && ` · ${m.email}`}
+                        </span>
                       </div>
                     </div>
                   </td>
@@ -102,7 +106,7 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                               if (!(await confirmAction(t('members.resetConfirm')))) return;
                               run(async () => {
                                 const reset = await api<{ password: string }>(path(`members/${m.userId}/password`), { method: 'POST' });
-                                setHandover({ email: m.email ?? '', password: reset.password });
+                                setHandover({ email: m.email ?? personName(m), password: reset.password });
                               }, t('members.resetDone'));
                             }}
                           >
@@ -114,7 +118,7 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                           variant="ghost"
                           disabled={pending}
                           onClick={async () => {
-                            if (await confirmAction(t('members.makeAdminConfirm', { email: m.email ?? '' }))) run(() => api(path(`members/${m.userId}/admin`), { method: 'POST' }), t('members.madeAdmin'));
+                            if (await confirmAction(t('members.makeAdminConfirm', { name: personName(m) }))) run(() => api(path(`members/${m.userId}/admin`), { method: 'POST' }), t('members.madeAdmin'));
                           }}
                         >
                           {t('members.makeAdmin')}

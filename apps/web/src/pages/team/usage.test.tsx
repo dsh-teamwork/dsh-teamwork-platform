@@ -11,7 +11,7 @@ import { TeamUsagePage } from './usage';
 
 vi.mock('@/lib/api', () => ({ api: vi.fn(), download: vi.fn() }));
 vi.mock('./layout', () => ({
-  useTeam: () => ({ team: { id: 'team', members: [{ userId: 'member', email: 'member@example.com' }] } }),
+  useTeam: () => ({ team: { id: 'team', members: [{ userId: 'member', handle: 'member', email: 'member@example.com' }] } }),
 }));
 vi.mock('@/components/team/console-shell', () => ({
   PageHeader: ({ title, action }: { title: string; action?: ReactNode }) => <header><h1>{title}</h1>{action}</header>,
@@ -140,8 +140,8 @@ describe('the admin usage dashboard', () => {
 
     const meters = [...container.querySelectorAll('[role="meter"]')];
     expect(meters.map(item => item.getAttribute('aria-label'))).toEqual([
-      'member@example.com · Own limit · Calendar day',
-      'member@example.com · Own limit · Calendar month',
+      '@member · Own limit · Calendar day',
+      '@member · Own limit · Calendar month',
     ]);
     expect(meters.map(item => item.getAttribute('aria-valuenow'))).toEqual(['30', '25']);
     expect(container.textContent).toContain('2 of 10 limit used');

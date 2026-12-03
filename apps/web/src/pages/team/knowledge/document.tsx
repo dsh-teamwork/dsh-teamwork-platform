@@ -51,7 +51,7 @@ import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageNa
 import { NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 import { AttachButton, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
@@ -60,7 +60,7 @@ import { useLinkPreview } from './link-preview';
 import { coverLook, PageTop } from './page-top';
 import { CompareView, HistoryList, SourceBadge } from './history';
 import { PropertiesForm, PropertiesRow } from './properties';
-import { ActionMenu, personName } from './shared';
+import { ActionMenu } from './shared';
 
 type Doc = Schemas['KnowledgeDocument'];
 
@@ -71,7 +71,6 @@ const SAVE_AFTER = 60_000;
 const SAVE_KEYS = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘S' : 'Ctrl+S';
 /** How often a tab holding an unsaved change keeps its draft fresh; well inside the drafts' LIVE_FOR. */
 const DRAFT_BEAT = 30_000;
-
 
 /** A document open in the editor. */
 interface Editing {
@@ -298,7 +297,6 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   }, [doc, editing, current, compare, showHistory, edit]);
 
   const anchors = useHeadingAnchor();
-
 
   // The whole text on screen, read through the ref so a timer set in an earlier render sees the latest properties.
   const mine = () => {
@@ -749,7 +747,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
           <p className="mr-2 min-w-0 text-muted-foreground">
             {editing.conflict.rebased
               ? t('rebased', { n: editing.conflict.current.version })
-              : t('stale', { n: editing.conflict.current.version, name: personName(editing.conflict.current.versions.find((v) => v.number === editing.conflict?.current.version)?.author ?? { id: '', name: null, email: null, image: null }) })}
+              : t('stale', { n: editing.conflict.current.version, name: personName(editing.conflict.current.versions.find((v) => v.number === editing.conflict?.current.version)?.author ?? { id: '', name: null, handle: '', image: null }) })}
           </p>
             <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setShowConflict(!showConflict)}>{showConflict ? t('hideDifference') : t('showDifference')}</Button>
             {!editing.conflict.rebased && <Button size="sm" variant="ghost" className="h-7 px-2 text-foreground" onClick={rebase}>{t('rebase', { n: editing.conflict.current.version })}</Button>}

@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api, type Schemas, type Team } from '@/lib/api';
 import { folderPaths, type KnowledgeSpace } from '@dsh-teamwork/shared/knowledge-tree';
-import { cn } from '@/lib/utils';
+import { cn, personMatches, personName } from '@/lib/utils';
 
 type Access = Schemas['KnowledgeAccess'];
 
@@ -178,7 +178,7 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
                 id="space-owner"
                 label={t('owner')}
                 value={owner}
-                options={owners.map((m) => ({ value: m.userId, label: [m.name, m.email ?? m.userId].filter(Boolean).join(' · ') }))}
+                options={owners.map((m) => ({ value: m.userId, label: [m.name, `@${m.handle}`].filter(Boolean).join(' · ') }))}
                 change={setOwner}
                 className="w-full"
               />
@@ -234,8 +234,11 @@ function MemberPicker({ label, hint, members, picked, change, all }: {
 }) {
   const t = useTranslations('team.knowledge.settings');
   const [query, setQuery] = useState('');
-  const email = (id: string) => all.find((m) => m.userId === id)?.email ?? id;
-  const matches = members.filter((m) => !picked.includes(m.userId) && (!query || (m.email ?? '').toLowerCase().includes(query.toLowerCase())));
+  const nameOf = (id: string) => {
+    const member = all.find((m) => m.userId === id);
+    return member ? personName(member) : id;
+  };
+  const matches = members.filter((m) => !picked.includes(m.userId) && personMatches(m, query));
   return (
     <div className="flex flex-col gap-2">
       <div>
@@ -253,7 +256,7 @@ function MemberPicker({ label, hint, members, picked, change, all }: {
             {matches.map((m) => (
               <li key={m.userId}>
                 <button type="button" className="w-full px-3 py-2 text-left hover:bg-accent" onClick={() => (change([...picked, m.userId]), setQuery(''))}>
-                  {m.email ?? m.userId}
+                  {personName(m)}
                 </button>
               </li>
             ))}
@@ -263,8 +266,8 @@ function MemberPicker({ label, hint, members, picked, change, all }: {
           <ul className="flex flex-col gap-1 text-sm">
             {picked.map((id) => (
               <li key={id} className="flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-accent/50">
-                <span className="truncate">{email(id)}</span>
-                <button type="button" aria-label={t('remove', { name: email(id) })} onClick={() => change(picked.filter((x) => x !== id))} className="text-muted-foreground hover:text-foreground">
+                <span className="truncate">{nameOf(id)}</span>
+                <button type="button" aria-label={t('remove', { name: nameOf(id) })} onClick={() => change(picked.filter((x) => x !== id))} className="text-muted-foreground hover:text-foreground">
                   <X className="size-4" />
                 </button>
               </li>
