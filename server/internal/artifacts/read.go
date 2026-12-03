@@ -21,6 +21,9 @@ type Person struct {
 	ID    string  `json:"id"`
 	Name  *string `json:"name"`
 	Email *string `json:"email"`
+	// Image is their picture, an uploaded avatar's address or Google's (ADR 0085), so a client draws them as the
+	// account draws itself.
+	Image *string `json:"image"`
 }
 
 // Summary is an artifact as a list shows it.
@@ -279,7 +282,7 @@ func (s *Service) people(ctx context.Context, collect func(add func(string))) (f
 	}
 	return func(id string) Person {
 		if u := byID[id]; u != nil {
-			return Person{ID: u.ID, Name: u.Name, Email: u.Email}
+			return Person{ID: u.ID, Name: u.Name, Email: u.Email, Image: u.Image}
 		}
 		return Person{ID: id}
 	}, nil

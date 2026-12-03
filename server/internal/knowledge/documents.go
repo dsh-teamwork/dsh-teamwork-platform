@@ -22,6 +22,9 @@ type Person struct {
 	ID    string  `json:"id"`
 	Name  *string `json:"name"`
 	Email *string `json:"email"`
+	// Image is their picture, an uploaded avatar's address or Google's (ADR 0085), so a client draws them as the
+	// account draws itself.
+	Image *string `json:"image"`
 }
 
 // VersionView is one version as a document lists it.
@@ -215,7 +218,7 @@ func (s *Service) people(ctx context.Context, ids map[string]bool) (map[string]P
 		return nil, err
 	}
 	for _, u := range users {
-		out[u.ID] = Person{ID: u.ID, Name: u.Name, Email: u.Email}
+		out[u.ID] = Person{ID: u.ID, Name: u.Name, Email: u.Email, Image: u.Image}
 	}
 	return out, nil
 }
