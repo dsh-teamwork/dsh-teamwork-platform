@@ -1792,6 +1792,7 @@
         "newSession": "New session",
         "sampleTitle": "What one looks like",
         "sampleBadge": "Sample",
+        "sampleOpen": "Open the sample",
         "sampleNote": "A sample only, shown until you have an artifact of your own. It is not stored and no agent reads it.",
         "sample": {
           "title": "Weekly growth report",
@@ -1802,7 +1803,23 @@
           "search": "Search",
           "referral": "Referral",
           "community": "Community",
-          "ads": "Ads"
+          "ads": "Ads",
+          "vsLast": "vs last week",
+          "daily": "New teams per day",
+          "days": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+          "byChannel": "By channel",
+          "channel": "Channel",
+          "highlights": "This week",
+          "note1": "Community overtook search as the largest channel after Tuesday's meetup.",
+          "note2": "Ads cost the most per team, so next week part of that budget moves to referral.",
+          "note3": "Seven-day retention rose 3 points once the new onboarding checklist shipped.",
+          "source": "Data: data/growth.csv, November 18–24. Made by an agent; hover a point or a bar for its figure.",
+          "madeBy": "Made by your agent",
+          "notes": {
+            "v3": "Added this week's highlights",
+            "v2": "Split new teams by channel",
+            "v1": "First draft from data/growth.csv"
+          }
         }
       },
       "layout": {

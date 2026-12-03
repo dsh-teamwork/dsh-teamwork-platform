@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — The artifacts sample is a full report that opens
+
+- **What:** The sample on an empty Artifacts list is a complete weekly report (figures, a daily trend, a breakdown by channel, a table and highlights, with values on hover) and opens at `/teams/{teamId}/artifacts/sample` on a stage laid out as a real artifact's, with a made-up provenance and three versions. It is still drawn in the browser, stored nowhere and read by no agent.
+- **Why:** A thumbnail that could not be opened did not show what an artifact is like to read.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/artifacts.tsx`
+
 ## 2026-12-02 — The workspace home is a place to work from
 
 - **What:** `/teams/{teamId}/home` leads with work rather than configuration: what waits on the reader shows only when something does, and now also lists knowledge proposals to review and documents that mentioned them in the last week; then the team's presets, each starting a session on their DSH with it chosen (`/my-dsh?preset={configId}`, chosen once that computer has and can run it); the knowledge changed lately, one row a document, with a search that opens on the knowledge page (`/knowledge?q=`); and the artifacts they made or were shared. Their last 30 days, their DSH and the team's recent publications move to a column beside. The team overview is unchanged.

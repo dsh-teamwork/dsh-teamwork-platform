@@ -253,7 +253,7 @@ panel beside it saying whose agent made the version shown, on which computer and
 what it changed; on your own versions, **Change it in its session** opens the
 session that made it. Asking the agent for a change adds a version; the earlier
 ones stay, and **Side by side** sets any two of them next to each other. Until you
-have an artifact, the page suggests a few requests to copy and shows a sample. An artifact starts private to
+have an artifact, the page suggests a few requests to copy and shows a sample report, which opens like a real artifact, with its versions beside it. An artifact starts private to
 you, and the agent cannot share it. **Share** offers **Only me**, **Specific
 members** and **Everyone in the team**; nobody outside the team can open an
 artifact. Whoever can read an artifact sees it under **Shared with me** and can ask
