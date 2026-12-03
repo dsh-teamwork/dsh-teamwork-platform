@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetnotice"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
@@ -56,7 +57,7 @@ func TestQueuedNoticeIsSuppressedAfterTheCapIsRaised(t *testing.T) {
 		if _, err := s.SetPolicy(ctx, call.TeamID, admin, policy); err != nil {
 			t.Fatal(err)
 		}
-		s.SendNotice = func(context.Context, NoticeMessage) error { t.Error("obsolete budget warning was sent"); return nil }
+		s.SendNotice = func(context.Context, auth.Message) error { t.Error("obsolete budget warning was sent"); return nil }
 		if err := s.DeliverNotices(ctx); err != nil {
 			t.Fatal(err)
 		}
@@ -72,8 +73,8 @@ func TestNotificationsDeduplicateAndUseTheOriginatingMemberSite(t *testing.T) {
 		ctx := context.Background()
 		s, call, _, _ := notificationFixture(t, d, "default_member")
 		var mu sync.Mutex
-		messages := []NoticeMessage{}
-		send := func(ctx context.Context, message NoticeMessage) error {
+		messages := []auth.Message{}
+		send := func(ctx context.Context, message auth.Message) error {
 			mu.Lock()
 			defer mu.Unlock()
 			messages = append(messages, message)
@@ -106,7 +107,7 @@ func TestNotificationsDeduplicateAndUseTheOriginatingMemberSite(t *testing.T) {
 		}
 		seen := map[string]bool{}
 		for _, message := range messages {
-			if seen[message.ID] || strings.Contains(message.Text, "%!") || !strings.Contains(message.Text, "https://members.example/") || strings.Contains(message.Text, "operators.example") {
+			if seen[message.ID] || strings.Contains(message.Email.Text(), "%!") || !strings.Contains(message.Email.Action.URL, "https://members.example/") || strings.Contains(message.Email.Text(), "operators.example") {
 				t.Fatalf("wrong message identity, locale or site: %+v", message)
 			}
 			seen[message.ID] = true
@@ -125,7 +126,7 @@ func TestNotificationFailureRetriesAndMembershipIsRechecked(t *testing.T) {
 		d.Client.Membership.Delete().Where(membership.TeamID(call.TeamID), membership.UserID(call.UserID)).ExecX(ctx)
 		attempts := 0
 		var firstID string
-		s.SendNotice = func(ctx context.Context, message NoticeMessage) error {
+		s.SendNotice = func(ctx context.Context, message auth.Message) error {
 			attempts++
 			firstID = message.ID
 			if message.To != "admin@notice.test" {
@@ -143,7 +144,7 @@ func TestNotificationFailureRetriesAndMembershipIsRechecked(t *testing.T) {
 			t.Fatalf("backoff ignored or former member sent: %d", attempts)
 		}
 		*now = now.Add(3 * time.Minute)
-		s.SendNotice = func(ctx context.Context, message NoticeMessage) error {
+		s.SendNotice = func(ctx context.Context, message auth.Message) error {
 			attempts++
 			if message.ID != firstID {
 				t.Fatal("retry changed Message-ID")

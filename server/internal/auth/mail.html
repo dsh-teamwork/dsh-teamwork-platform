@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="{{.Locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>{{.Title}}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F6F5F2;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F6F5F2" style="background-color:#F6F5F2;">
+<tr><td align="center" style="padding:40px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',Roboto,Helvetica,Arial,sans-serif;color:#18181B;">
+<tr><td style="padding:0 8px 20px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="padding-right:10px;"><img src="{{.Logo}}" width="28" height="28" alt="" style="display:block;width:28px;height:28px;border:0;border-radius:7px;"></td>
+<td style="font-size:15px;line-height:20px;font-weight:700;color:#18181B;">DSH Teamwork</td>
+</tr></table>
+</td></tr>
+<tr><td bgcolor="#FFFFFF" style="background-color:#FFFFFF;border:1px solid #E7E7EA;border-radius:12px;padding:36px 32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- if .Label}}
+<tr><td style="padding-bottom:12px;font-size:13px;line-height:18px;font-weight:500;color:#52525B;"><span style="display:inline-block;width:8px;height:8px;border-radius:4px;background-color:#E8A33D;margin-right:8px;vertical-align:1px;"></span>{{.Label}}</td></tr>
+{{- end}}
+<tr><td style="padding-bottom:16px;"><h1 style="margin:0;font-size:22px;line-height:30px;font-weight:600;color:#18181B;">{{.Title}}</h1></td></tr>
+{{- range .Lines}}
+<tr><td style="padding-bottom:20px;font-size:15px;line-height:24px;color:#3F3F46;">{{.}}</td></tr>
+{{- end}}
+{{- if .Code}}
+<tr><td style="padding-bottom:20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td align="center" bgcolor="#F4F4F6" style="background-color:#F4F4F6;border-radius:10px;padding:20px 0;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:32px;line-height:40px;font-weight:600;letter-spacing:8px;color:#0A0A0B;">{{.Code}}</td>
+</tr></table>
+</td></tr>
+{{- end}}
+{{- if .Facts}}
+<tr><td style="padding-bottom:20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #EDEDF0;border-radius:10px;">
+{{- range $i, $f := .Facts}}
+<tr>
+<td style="padding:{{if $i}}12px{{else}}16px{{end}} 0 {{if $f.Percent}}8px{{else}}0{{end}} 18px;font-size:14px;line-height:20px;color:#52525B;">{{$f.Label}}</td>
+<td align="right" style="padding:{{if $i}}12px{{else}}16px{{end}} 18px {{if $f.Percent}}8px{{else}}0{{end}} 12px;font-size:14px;line-height:20px;color:#18181B;font-variant-numeric:tabular-nums;white-space:nowrap;">{{$f.Value}}</td>
+</tr>
+{{- if $f.Percent}}
+<tr><td colspan="2" style="padding:0 18px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EFEFF2" style="background-color:#EFEFF2;border-radius:3px;"><tr>
+<td width="{{$f.Percent}}%" height="6" bgcolor="#E8A33D" style="background-color:#E8A33D;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td>
+{{- if lt $f.Percent 100}}<td height="6" style="font-size:0;line-height:0;">&nbsp;</td>{{end}}
+</tr></table>
+</td></tr>
+{{- end}}
+{{- end}}
+<tr><td colspan="2" style="padding-bottom:16px;font-size:0;line-height:0;">&nbsp;</td></tr>
+</table>
+</td></tr>
+{{- end}}
+{{- if .Note}}
+<tr><td style="padding-bottom:20px;font-size:14px;line-height:22px;color:#52525B;">{{.Note}}</td></tr>
+{{- end}}
+{{- with .Action}}
+<tr><td style="padding-bottom:16px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td bgcolor="#0A0A0B" style="background-color:#0A0A0B;border-radius:8px;"><a href="{{.URL}}" style="display:inline-block;padding:12px 20px;font-size:14px;line-height:20px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">{{.Label}}</a></td>
+</tr></table>
+</td></tr>
+<tr><td style="padding-bottom:20px;font-size:13px;line-height:21px;color:#71717A;">{{$.Fallback}}<br><a href="{{.URL}}" style="color:#2B3F86;word-break:break-all;">{{.URL}}</a></td></tr>
+{{- end}}
+{{- if .Caution}}
+<tr><td style="border-top:1px solid #EDEDF0;padding:20px 0;font-size:13px;line-height:21px;color:#71717A;">{{.Caution}}</td></tr>
+{{- end}}
+</table>
+</td></tr>
+<tr><td style="padding:20px 8px 0;font-size:12px;line-height:19px;color:#71717A;">
+{{- if .Reason}}{{.Reason}}<br>{{end}}DSH Teamwork · {{.Tagline}}
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

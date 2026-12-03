@@ -13,6 +13,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -40,7 +41,8 @@ func (s *Server) sendCode(w http.ResponseWriter, r *http.Request) error {
 		w.WriteHeader(http.StatusNoContent)
 		return nil
 	}
-	if err := s.Mailer.SendCode(r.Context(), email, code); err != nil {
+	// Worded as the sign-in page that asked for it is.
+	if err := s.Mailer.SendCode(r.Context(), email, code, web.ViewerLocale(r, "")); err != nil {
 		// The server's reply, never the message: it carries the code.
 		slog.Error("SMTP refused a sign-in code", "error", err)
 		// A code that never left is given back: it does not count against the
