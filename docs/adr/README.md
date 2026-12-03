@@ -79,6 +79,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0086 — A team has an icon](0086-a-team-has-an-icon.md) — the admin's picture or a drawn background with initials; teams.icon holds which.
 - [0087 — The server keeps Google's picture](0087-the-server-keeps-googles-picture.md) — a Google account's picture copied into avatar storage; no client loads from Google.
 - [0088 — A member's email is theirs](0088-a-members-email-is-theirs.md) — teammates read a name and handle; only the team's admin reads emails.
+- [0089 — A person chooses a drawn face](0089-a-person-chooses-a-drawn-face.md) — `users.image` holds `pf:` and a face; shuffle under the avatar.
 
 The template:
 

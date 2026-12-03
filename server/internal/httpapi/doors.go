@@ -12,7 +12,6 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
@@ -193,7 +192,8 @@ func (s *Server) keepGooglePicture(ctx context.Context, u *ent.User, address str
 }
 
 // foreignImage is whether an account's picture is an address elsewhere,
-// Google's from before its pictures were copied, rather than an avatar here.
+// Google's from before its pictures were copied, rather than an avatar here
+// or a face the account chose (ADR 0089), which a sign-in never replaces.
 func foreignImage(image *string) bool {
-	return image != nil && !strings.HasPrefix(*image, team.AvatarPath)
+	return image != nil && strings.HasPrefix(*image, "https://")
 }

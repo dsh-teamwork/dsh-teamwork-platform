@@ -1141,13 +1141,36 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '413': { $ref: '#/components/responses/Error' }
     delete:
-      summary: Take the account's picture away, so its initial shows
+      summary: Take the account's picture or chosen face away, so the face its id picks shows
       responses:
         '200':
           description: The profile, with no image
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /profile/face:
+    put:
+      summary: "Choose one of the clients' drawn faces in place of a picture (ADR 0089)"
+      description: "`pf:`, a team icon plate's id, the hair (short, bun or long) and the way it faces (left or right). An uploaded picture it replaces is deleted. Any other value is 400 face_invalid."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [face]
+              additionalProperties: false
+              properties:
+                face: { type: string, pattern: '^pf:[a-z][a-z0-9-]{0,39}\.(short|bun|long)\.(left|right)$' }
+      responses:
+        '200':
+          description: The profile, its image the face
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
   /grants:
@@ -2182,7 +2205,7 @@ components:
         id: { type: string }
         name: { type: string, nullable: true }
         handle: { type: string, description: "The account's handle, unique across the instance (ADR 0083)" }
-        image: { type: string, nullable: true, description: "Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085)" }
+        image: { type: string, nullable: true, description: "Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085), or `pf:` and a drawn face they chose (ADR 0089)" }
     KnowledgeFolder:
       type: object
       required: [id, parentId, name]
@@ -2459,7 +2482,7 @@ components:
         id: { type: string }
         name: { type: string, nullable: true }
         handle: { type: string, description: "The account's handle, unique across the instance (ADR 0083)" }
-        image: { type: string, nullable: true, description: "Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085)" }
+        image: { type: string, nullable: true, description: "Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085), or `pf:` and a drawn face they chose (ADR 0089)" }
     ArtifactSummary:
       type: object
       required: [id, title, kind, sharing, owner, currentVersion, updatedAt, updatedBy, via]
@@ -2806,7 +2829,7 @@ components:
             email: { type: string, nullable: true }
             name: { type: string, nullable: true }
             handle: { type: string, description: "The account's handle, unique across the instance (ADR 0083)" }
-            image: { type: string, nullable: true, description: "The account's picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085)" }
+            image: { type: string, nullable: true, description: "The account's picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085), or `pf:` and a drawn face they chose (ADR 0089)" }
             mustChangePassword: { type: boolean }
             changeWithoutCurrent:
               type: boolean

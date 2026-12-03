@@ -98,7 +98,7 @@ Instance administration is shared by all editions: [system management](system-ma
 
 | Table | What it holds | Invariant |
 | --- | --- | --- |
-| `users` | An account: email, name, handle (unique, ADR 0083), image (an uploaded avatar's address, or Google's; ADR 0085), locale | Created by the first sign-in through any door, or by an admin adding a member by email |
+| `users` | An account: email, name, handle (unique, ADR 0083), image (an uploaded avatar's address, Google's from before ADR 0087, or `pf:` and a drawn face the person chose; ADR 0085, 0089), locale | Created by the first sign-in through any door, or by an admin adding a member by email |
 | `identities` | Each door that reached an account: `provider`, `subject` | `(provider, subject)` unique; an account is joined by email only on an email the door verified |
 | `teams` | A name, its icon (`tw:{id}` for a drawn background, an uploaded picture's address, or none; ADR 0086) and `content_generation`, incremented by a seeded reset | A write admitted at an older generation cannot commit after the reset |
 | `memberships` | Who is in which team, as `admin` or `member` | `(user_id, team_id)` is the key: a person may be in several teams, once in each (ADR 0013) |

@@ -5,6 +5,13 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — A person shuffles to another drawn face
+
+- **What:** Under the avatar on the profile, a person without a picture has a "Shuffle" link that picks another of the seventy-two drawn faces at random and saves it, so teammates see it too. `users.image` holds it as `pf:{plate}.{hair}.{facing}`, set by `PUT /api/profile/face`; a face replaces an uploaded picture, and a Google sign-in never replaces a face. `@dsh-teamwork/shared` reads it with `personAvatar`; `pickPersonAvatar` is replaced by `pickPersonFace` and `personFaceArt`.
+- **Why:** A person who disliked the face their id picked could only escape it by uploading a photo.
+- **Breaking:** A client that loads `image` as an address must first read `pf:`: the DSH plugin's panel (`account/shuffle-avatar` there, with its copy of `person-avatars.ts`) and the phone app are updated with it. `pickPersonAvatar` is gone from `@dsh-teamwork/shared`.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/adr/0089-a-person-chooses-a-drawn-face.md`, `packages/shared/src/person-avatars.ts`, `server/internal/team/avatar.go`
 ## 2026-12-03 — The DSH plugin's panel draws each team's icon and each person's face
 
 - **What:** The plugin's Teamwork panel shows each team's icon (ADR 0086) where it shows the team, and the signed-in account as the console does (ADR 0087): its picture, or its initial over the face its id picks. Its sync reads team icons from `GET /api/teams`, since `GET /api/configs` carries none, and keeps a team's last one when that read fails; a picture's `/api/avatars/{id}` path is loaded from the server the plugin signs in to. The plugin keeps byte-for-byte copies of `team-icons.ts` and `person-avatars.ts` (`src/web/` in its repository), and the plugin end-to-end suite here now fails when either differs, as it does for `avatars.ts`.
