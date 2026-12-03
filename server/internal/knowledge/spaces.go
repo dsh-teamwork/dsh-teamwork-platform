@@ -33,6 +33,8 @@ type DocumentSummary struct {
 	Icon           string `json:"icon"`
 	CurrentVersion int    `json:"currentVersion"`
 	UpdatedAt      string `json:"updatedAt"`
+	// UpdatedBy is who wrote the current version.
+	UpdatedBy Person `json:"updatedBy"`
 }
 
 // SpaceView is a space the caller reads, with what is in it.
@@ -102,14 +104,40 @@ func (s *Service) spaceView(ctx context.Context, a access, agent bool) (SpaceVie
 	if err != nil {
 		return v, err
 	}
-	for _, d := range docs {
-		v.Documents = append(v.Documents, summary(d))
-	}
-	return v, nil
+	v.Documents, err = s.summaries(ctx, a.space.ID, docs)
+	return v, err
 }
 
-func summary(d *ent.KnowledgeDocument) DocumentSummary {
-	return DocumentSummary{ID: d.ID, FolderID: d.FolderID, Title: d.Title, Icon: d.Icon, CurrentVersion: d.CurrentVersion, UpdatedAt: team.Time(d.UpdatedAt)}
+func summary(d *ent.KnowledgeDocument, by Person) DocumentSummary {
+	return DocumentSummary{ID: d.ID, FolderID: d.FolderID, Title: d.Title, Icon: d.Icon, CurrentVersion: d.CurrentVersion, UpdatedAt: team.Time(d.UpdatedAt), UpdatedBy: by}
+}
+
+// summaries is docs, all of spaceID, as the tree shows them: each with the
+// author of its current version, read in one query.
+func (s *Service) summaries(ctx context.Context, spaceID string, docs []*ent.KnowledgeDocument) ([]DocumentSummary, error) {
+	out := make([]DocumentSummary, 0, len(docs))
+	if len(docs) == 0 {
+		return out, nil
+	}
+	rows, err := s.DB.KnowledgeVersion.Query().Where(currentIn([]any{spaceID}), knowledgeversion.DocumentIDIn(ids(docs)...)).
+		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldAuthorID).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	authorOf := map[string]string{}
+	wanted := map[string]bool{}
+	for _, r := range rows {
+		authorOf[r.DocumentID] = r.AuthorID
+		wanted[r.AuthorID] = true
+	}
+	people, err := s.people(ctx, wanted)
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range docs {
+		out = append(out, summary(d, people[authorOf[d.ID]]))
+	}
+	return out, nil
 }
 
 // CreateSpace makes a space of teamID, read by the whole team. Only the

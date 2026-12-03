@@ -2192,7 +2192,7 @@ components:
         name: { type: string }
     KnowledgeDocumentSummary:
       type: object
-      required: [id, folderId, title, icon, currentVersion, updatedAt]
+      required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2201,6 +2201,7 @@ components:
         icon: { type: string, description: "The current version's front matter `icon` (a Teamwork icon, `tw:{id}`, or an emoji), or empty" }
         currentVersion: { type: integer }
         updatedAt: { type: string, format: date-time }
+        updatedBy: { $ref: '#/components/schemas/KnowledgePerson' }
     KnowledgeSpace:
       type: object
       required: [id, name, reading, canEdit, templatesFolderId, ownerId, edits, folders, documents]
@@ -2259,7 +2260,7 @@ components:
         createdAt: { type: string, format: date-time }
     KnowledgeDocument:
       type: object
-      required: [id, folderId, title, icon, currentVersion, updatedAt, spaceId, canEdit, version, text, versions, attachments, backlinks]
+      required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy, spaceId, canEdit, version, text, versions, attachments, backlinks]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2268,6 +2269,7 @@ components:
         icon: { type: string, description: "Its front matter `icon`, or empty" }
         currentVersion: { type: integer }
         updatedAt: { type: string, format: date-time }
+        updatedBy: { $ref: '#/components/schemas/KnowledgePerson' }
         spaceId: { type: string }
         canEdit: { type: boolean }
         version: { type: integer, description: The version whose text this is }
@@ -2290,7 +2292,7 @@ components:
         updatedAt: { type: string, format: date-time }
     KnowledgeRow:
       type: object
-      required: [id, folderId, title, icon, currentVersion, updatedAt, frontMatter]
+      required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy, frontMatter]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2299,6 +2301,7 @@ components:
         icon: { type: string, description: "Its front matter `icon`, or empty" }
         currentVersion: { type: integer }
         updatedAt: { type: string, format: date-time }
+        updatedBy: { $ref: '#/components/schemas/KnowledgePerson' }
         frontMatter: { type: string, description: 'The current text''s YAML front matter with its fences, or empty' }
     KnowledgeComment:
       type: object

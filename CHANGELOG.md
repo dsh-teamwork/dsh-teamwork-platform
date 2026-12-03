@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — A knowledge document says who last wrote it
+
+- **What:** A knowledge document summary, in the tree (`GET /api/teams/{teamId}/knowledge`), a folder's rows and a document's read, carries `updatedBy`: the `KnowledgePerson` (with their picture) who wrote its current version. The tree reads every author in one query per space.
+- **Why:** A list of documents could say when each changed but not by whom, without reading every document.
+- **Breaking:** None. `updatedBy` is a new field.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/knowledge/spaces.go` (`summaries`), `api/openapi.yaml`
+
 ## 2026-12-03 — Google's picture is kept here, a person without one gets a drawn face, and the handle has its own cards
 
 - **What:** Signing in with Google copies the picture Google names into the account's avatar storage, on the account's first sign-in and on one whose picture still points at Google; `users.image` no longer holds Google's address for a new account, so no client loads a picture from Google. A person without a picture is drawn as their initial over an abstract head in profile on a team icon's plate, picked from their account id (`packages/shared/src/person-avatars.ts`). The account page shows the handle in two cards below the name and email: the handle as teammates use it, and a form that previews a new one and says what changing it does.
