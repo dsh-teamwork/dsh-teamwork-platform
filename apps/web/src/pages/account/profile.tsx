@@ -1,8 +1,9 @@
 /**
  * `/account`: who the account is to its teams. The avatar, uploaded and
- * cropped here (docs/adr/0085-an-account-uploads-its-avatar.md); the name and
- * the handle (docs/adr/0083-an-account-has-a-handle.md), each edited in place;
- * and the email, which signing in owns.
+ * cropped here (docs/adr/0085-an-account-uploads-its-avatar.md); the name,
+ * edited in place; the email, which signing in owns; and below them the
+ * handle (docs/adr/0083-an-account-has-a-handle.md), in cards of its own,
+ * since changing it changes how everybody reaches the person.
  *
  * Before account settings were split into pages, an edition's security
  * section sat on this one under its own anchor, and a phone app already
@@ -11,7 +12,7 @@
  */
 
 import { Camera, Pencil } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
@@ -19,6 +20,7 @@ import { useTranslations } from 'use-intl';
 import { Avatar } from '@/components/account';
 import { AvatarCrop } from '@/components/avatar-crop';
 import { useTeamError } from '@/components/team/use-mutation';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, uploadAvatar } from '@/lib/api';
 import { editionSecurity } from '@/lib/edition';
@@ -32,21 +34,44 @@ export function ProfilePage() {
   const { session } = useSession();
   const { hash } = useLocation();
   const user = session.user;
-  if (hash && editionSecurity()?.account) return <Navigate to={`/account/security${hash}`} replace />;
+  if (hash && editionSecurity()?.account)
+    return <Navigate to={`/account/security${hash}`} replace />;
   if (!user) return null; // RequireUser sends a stranger to sign in
   return (
     <>
-      <AccountHeading title={t('pages.profile')} description={t('profileHint')} />
-      <Identity name={user.name} handle={user.handle} email={user.email} image={user.image} />
+      <AccountHeading
+        title={t('pages.profile')}
+        description={t('profileHint')}
+      />
+      <Identity
+        id={user.id}
+        name={user.name}
+        email={user.email}
+        image={user.image}
+      />
+      <div className="flex flex-col gap-6">
+        <HandleCard handle={user.handle} />
+        <ChangeHandle handle={user.handle} />
+      </div>
     </>
   );
 }
 
 /**
- * The avatar, the name and the handle, each changed in place (click it; Enter
- * or leaving the field saves, Escape cancels), and the email.
+ * The avatar, the name, changed in place (click it; Enter or leaving the field
+ * saves, Escape cancels), and the email.
  */
-function Identity({ name, handle, email, image }: { name: string | null; handle: string; email: string | null; image: string | null }) {
+function Identity({
+  id,
+  name,
+  email,
+  image,
+}: {
+  id: string;
+  name: string | null;
+  email: string | null;
+  image: string | null;
+}) {
   const t = useTranslations('account');
   const word = useTeamError();
   const { refresh } = useSession();
@@ -75,14 +100,15 @@ function Identity({ name, handle, email, image }: { name: string | null; handle:
     }
   }
 
-  async function save(body: { name: string | null } | { handle: string }, saved: string, failed?: string) {
+  async function saveName(next: string) {
     try {
-      await api('profile', { method: 'PATCH', body });
+      // An empty name clears it: the avatar and the rows fall back to the email.
+      await api('profile', { method: 'PATCH', body: { name: next || null } });
       await refresh();
-      toast.success(saved);
+      toast.success(t('nameSaved'));
       return true;
-    } catch (error) {
-      toast.error(failed ?? word(error));
+    } catch {
+      toast.error(t('nameFailed'));
       return false;
     }
   }
@@ -91,7 +117,7 @@ function Identity({ name, handle, email, image }: { name: string | null; handle:
     <div className="flex items-center gap-5 py-8">
       <div className="flex shrink-0 flex-col items-center gap-1.5">
         <div className="relative">
-          <Avatar name={name} email={email} image={image} size="lg" />
+          <Avatar id={id} name={name} email={email} image={image} size="lg" />
           <button
             type="button"
             aria-label={t('avatarChange')}
@@ -113,12 +139,23 @@ function Identity({ name, handle, email, image }: { name: string | null; handle:
           />
         </div>
         {image && (
-          <button type="button" onClick={() => void removeAvatar()} className="text-xs text-muted-foreground hover:text-foreground">
+          <button
+            type="button"
+            onClick={() => void removeAvatar()}
+            className="text-xs text-muted-foreground hover:text-foreground"
+          >
             {t('avatarRemove')}
           </button>
         )}
       </div>
-      {cropping && <AvatarCrop key={`${cropping.name}:${cropping.lastModified}:${cropping.size}`} file={cropping} onCancel={() => setCropping(null)} onSave={upload} />}
+      {cropping && (
+        <AvatarCrop
+          key={`${cropping.name}:${cropping.lastModified}:${cropping.size}`}
+          file={cropping}
+          onCancel={() => setCropping(null)}
+          onSave={upload}
+        />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <InPlace
           value={name ?? ''}
@@ -129,19 +166,7 @@ function Identity({ name, handle, email, image }: { name: string | null; handle:
           maxLength={80}
           className="text-xl font-semibold"
           inputClassName="h-9 max-w-sm text-lg font-semibold"
-          // An empty name clears it: the avatar and the rows fall back to the email.
-          save={(next) => save({ name: next || null }, t('nameSaved'), t('nameFailed'))}
-        />
-        <InPlace
-          value={handle}
-          prefix="@"
-          label={t('handle')}
-          title={t('editHandle')}
-          hint={t('handleHint')}
-          maxLength={33}
-          className="font-mono text-sm text-muted-foreground"
-          inputClassName="h-8 max-w-xs font-mono text-sm"
-          save={(next) => (next ? save({ handle: next }, t('handleSaved')) : Promise.resolve(true))}
+          save={saveName}
         />
         <span className="truncate text-sm text-muted-foreground">{email}</span>
       </div>
@@ -156,8 +181,6 @@ function InPlace({
   title,
   placeholder,
   empty,
-  prefix,
-  hint,
   maxLength,
   className,
   inputClassName,
@@ -168,8 +191,6 @@ function InPlace({
   title: string;
   placeholder?: string;
   empty?: string;
-  prefix?: string;
-  hint?: string;
   maxLength: number;
   className: string;
   inputClassName: string;
@@ -209,7 +230,6 @@ function InPlace({
           }}
           className={inputClassName}
         />
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
     );
   }
@@ -223,8 +243,171 @@ function InPlace({
       }}
       className="group -ml-2 flex max-w-full items-center gap-2 self-start rounded-md px-2 py-1 text-left hover:bg-accent"
     >
-      <span className={cn('truncate', className, !value && 'text-muted-foreground')}>{value ? `${prefix ?? ''}${value}` : empty}</span>
-      <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
+      <span
+        className={cn('truncate', className, !value && 'text-muted-foreground')}
+      >
+        {value || empty}
+      </span>
+      <Pencil
+        className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        aria-hidden
+      />
     </button>
+  );
+}
+
+/** The handle rule the server holds (ADR 0083), checked before asking it; reserved words are its to refuse. */
+const HANDLE = /^[a-z0-9](?:[a-z0-9_-]{0,30}[a-z0-9])$/;
+
+/** What a person types as a handle, as the server reads it: trimmed, lower-cased, a leading @ dropped. */
+export function typedHandle(value: string): string {
+  return value.trim().toLowerCase().replace(/^@/, '');
+}
+
+/** A card of the handle's: what it is on the left, the setting on the right, and an optional footer. */
+function HandleSection({
+  title,
+  description,
+  footer,
+  children,
+}: {
+  title: string;
+  description?: string;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card">
+      <div className="grid gap-5 p-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-base font-semibold">{title}</h2>
+          {description && (
+            <p className="text-sm text-muted-foreground">{description}</p>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-3">{children}</div>
+      </div>
+      {footer && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/40 px-6 py-3">
+          {footer}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The handle as teammates use it. */
+function HandleCard({ handle }: { handle: string }) {
+  const t = useTranslations('account');
+  return (
+    <HandleSection title={t('handleTitle')}>
+      <p className="truncate text-3xl font-semibold tracking-tight">
+        @{handle}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {t.rich('handleUse', {
+          handle,
+          code: (chunks) => (
+            <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] text-foreground">
+              {chunks}
+            </code>
+          ),
+        })}
+      </p>
+    </HandleSection>
+  );
+}
+
+/** A new handle, previewed as it would be read, and what changing it does. */
+function ChangeHandle({ handle }: { handle: string }) {
+  const t = useTranslations('account');
+  const word = useTeamError();
+  const { refresh } = useSession();
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const next = typedHandle(draft);
+  const valid = HANDLE.test(next);
+  const ready = valid && next !== handle && !saving;
+
+  async function change() {
+    if (!ready) return;
+    setSaving(true);
+    try {
+      await api('profile', { method: 'PATCH', body: { handle: next } });
+      await refresh();
+      setDraft('');
+      toast.success(t('handleSaved'));
+    } catch (error) {
+      toast.error(word(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <HandleSection
+      title={t('handleChange')}
+      description={t('handleRules')}
+      footer={
+        <>
+          <p className="text-sm text-muted-foreground">{t('handleWarning')}</p>
+          <Button
+            type="submit"
+            form="change-handle"
+            variant="destructive"
+            disabled={!ready}
+          >
+            {t('handleSubmit')}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="change-handle"
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void change();
+        }}
+      >
+        <label className="flex h-10 items-center rounded-md border bg-background px-3 shadow-xs focus-within:ring-2 focus-within:ring-ring">
+          <span aria-hidden className="text-muted-foreground">
+            @
+          </span>
+          <input
+            value={draft}
+            maxLength={33}
+            disabled={saving}
+            aria-label={t('handleNew')}
+            aria-invalid={draft !== '' && !valid}
+            placeholder={t('handlePlaceholder')}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            onChange={(e) => setDraft(e.target.value)}
+            className="h-full min-w-0 flex-1 bg-transparent pl-0.5 font-mono text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+        {draft !== '' && !valid ? (
+          <p role="alert" className="text-sm text-destructive">
+            {t('handleInvalid')}
+          </p>
+        ) : (
+          <p className="rounded-md border border-dashed px-3 py-2.5 text-sm text-muted-foreground">
+            {t.rich('handlePreview', {
+              handle: next || t('handlePlaceholder'),
+              code: (chunks) => (
+                <span className="font-mono text-foreground">{chunks}</span>
+              ),
+            })}
+          </p>
+        )}
+      </form>
+      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted-foreground marker:text-foreground/40">
+        <li>{t('handleKeepsMentions')}</li>
+        <li>{t('handleEverywhere')}</li>
+        <li>{t('handleFree')}</li>
+      </ul>
+    </HandleSection>
   );
 }

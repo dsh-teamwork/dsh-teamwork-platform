@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — Google's picture is kept here, a person without one gets a drawn face, and the handle has its own cards
+
+- **What:** Signing in with Google copies the picture Google names into the account's avatar storage, on the account's first sign-in and on one whose picture still points at Google; `users.image` no longer holds Google's address for a new account, so no client loads a picture from Google. A person without a picture is drawn as their initial over an abstract head in profile on a team icon's plate, picked from their account id (`packages/shared/src/person-avatars.ts`). The account page shows the handle in two cards below the name and email: the handle as teammates use it, and a form that previews a new one and says what changing it does.
+- **Why:** Loading Google's address told Google who was looking at whom, broke when the person changed their picture and showed nothing where Google cannot be reached. The handle was a small field edited in place, with nothing saying what a change does to mentions, agents and bots.
+- **Breaking:** None. An account made before this keeps Google's address until its owner next signs in with Google.
+- **Upgrade:** Nothing.
+- **Refs:** ADR 0087, `server/internal/auth/google.go`, `server/internal/httpapi/doors.go`, `apps/web/src/pages/account/profile.tsx`.
+
 ## 2026-12-02 — The management console can change its language
 
 - **What:** `POST /api/locale` is served in every `SERVICE_ROLE`, `manage` included, so the language setting on `/manage`'s system page works in an isolated management process.

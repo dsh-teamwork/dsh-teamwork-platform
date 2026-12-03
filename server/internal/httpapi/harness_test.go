@@ -55,6 +55,7 @@ type options struct {
 	// finishes a pending browser login as the edition's own route would.
 	gate     edition.SignInGate
 	signOuts []func(context.Context, *edition.Identity) error
+	google   *auth.Google
 }
 
 func start(t *testing.T, d *testdb.DB, o options) *env {
@@ -84,6 +85,7 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 		Gateway: &gateway.Gateway{Team: teams, Client: network.Client()},
 	}
 	srv.Mailer = o.mailer
+	srv.Google = o.google
 	srv.Subdomains = o.subdomains
 	srv.Artifacts = &artifacts.Service{DB: d.Client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: contentURL}
 	srv.Knowledge = &knowledge.Service{DB: d.Client, Team: teams, Store: teams.Objects}

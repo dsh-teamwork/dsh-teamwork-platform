@@ -72,7 +72,7 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
                 <tr key={m.userId} className="border-b last:border-b-0">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <Avatar name={m.name} email={m.email} image={m.image} />
+                      <Avatar id={m.userId} name={m.name} email={m.email} image={m.image} />
                       <div className="min-w-0">
                         <span className="font-medium [overflow-wrap:anywhere]">{m.email}</span>
                         {m.userId === me && <span className="ml-2 text-xs text-muted-foreground">{t('members.you')}</span>}

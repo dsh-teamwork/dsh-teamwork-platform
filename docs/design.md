@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-02
+> **Status:** Current · **Updated:** 2026-12-03
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -235,6 +235,19 @@ corner. A team that chose none gets the background its id picks. The letters
 are 600 weight, one or two of them; a picture is cropped to the same rounded
 square. Its hexes are the same exception as the avatars'.
 
+### Person avatars
+
+A person is their picture (ADR 0085, ADR 0087) or, without one, **their
+initial in Paper over an abstract head in profile**,
+`packages/shared/src/person-avatars.ts`, drawn by `Avatar` in
+`apps/web/src/components/account.tsx`. The plate and accent are a team
+icon's; the head is short hair, a bun or long hair, facing either way, drawn
+faintly (paper at 20%, its hair in the accent at 50%) and slightly larger
+than the plate so it frames the letter instead of sitting under it. The
+account id picks one of the seventy-two, so a person looks the same in every
+team and on every client. It is clipped to a circle, as a picture is; the
+letter is 600 weight. Its hexes are the team icons'.
+
 ### Page icons and covers
 
 A knowledge page's icon and cover are Teamwork's own before they are anyone's
@@ -417,9 +430,12 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   the initial in a circle; a team's sidebar ends, as Router9 Studio's rail does,
   in a row of the avatar, the person's name and their role in the team, with
   the theme button beside it. Either goes straight to the account settings
-  (`/account`, `apps/web/src/pages/account.tsx`): the name, edited in
-  place, and the email, then preferences (language, theme), the password,
-  your teams and signing out, in sections divided by hairlines. The email is
+  (`/account`, `apps/web/src/pages/account/profile.tsx`): the avatar, the
+  name, edited in place, and the email, then the handle in two bordered
+  cards, the handle as teammates use it and a form to change it that
+  previews the new one, says what the change does and ends in a footer with
+  its one consequence and the button; preferences, security, devices and
+  teams are pages of their own, in sections divided by hairlines. The email is
   printed there and nowhere else in the chrome (`apps/web/src/components/account.tsx`). The operator
   console's rail ends the same way: the operator's initial (the address only
   on hover), the theme and signing out (`apps/manage/src/components/layout/sidebar.tsx`).
