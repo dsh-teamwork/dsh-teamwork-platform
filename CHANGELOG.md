@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — The DSH plugin's panel draws each team's icon and each person's face
+
+- **What:** The plugin's Teamwork panel shows each team's icon (ADR 0086) where it shows the team, and the signed-in account as the console does (ADR 0087): its picture, or its initial over the face its id picks. Its sync reads team icons from `GET /api/teams`, since `GET /api/configs` carries none, and keeps a team's last one when that read fails; a picture's `/api/avatars/{id}` path is loaded from the server the plugin signs in to. The plugin keeps byte-for-byte copies of `team-icons.ts` and `person-avatars.ts` (`src/web/` in its repository), and the plugin end-to-end suite here now fails when either differs, as it does for `avatars.ts`.
+- **Why:** The panel drew teams as plain letters and an account without a picture as a generic glyph, and could not load a picture the server now names by path, so a member looked different in DSH from the web console.
+- **Breaking:** None.
+- **Upgrade:** Nothing. A change to `packages/shared/src/team-icons.ts` or `person-avatars.ts` is copied to the plugin in the same working session.
+- **Refs:** `server/e2e/avatars_test.go`, `packages/shared/src/team-icons.ts`, `packages/shared/src/person-avatars.ts`, `docs/design.md` ("Team icons").
+
 ## 2026-12-03 — Every email shares one layout
 
 - **What:** The sign-in code and the budget alerts are HTML in one layout (`server/internal/auth/mail.html`): the mark, a white card with the title, the code or the figures with their bars, the one button, and under it why the address received it, each with a plain-text twin from the same fields (`auth.Email`). The sign-in code is worded in the sign-in page's language (`en`, `zh-CN`). The mark is a PNG inside the message (`mail-logo.png`, written by `pnpm assets:icons`), so no image is fetched to read it. `usage.NoticeMessage` is gone: notices are `auth.Message`.
@@ -12,6 +20,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None for an instance. In code, `auth.Mailer.SendCode` takes the locale, and `auth.Message` carries an `Email` instead of `Text`.
 - **Upgrade:** Nothing.
 - **Refs:** `server/internal/auth/mail.go`, `server/internal/usage/notices.go`, `docs/tech/architecture.md`
+
 ## 2026-12-03 — A member's email reaches no teammate
 
 - **What:** `KnowledgePerson` and `ArtifactPerson` carry `handle` in place of `email`. A member's `email` in `GET /api/teams/{teamId}` is filled for the team's admin alone and null for every other caller, and that response is `no-store`. The console names every teammate by name, else `@handle`, and finds them by either (`personName`, `personMatches` in `apps/web/src/lib/utils.ts`); the members page shows the admin each member's email beneath their handle. A budget notice names the member the same way, and an owner picked for a document is written with their name or handle.

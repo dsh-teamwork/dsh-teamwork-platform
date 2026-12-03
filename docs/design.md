@@ -227,7 +227,8 @@ a person or a character, which at this size reads as clip art.
 A team's icon (ADR 0086) is its admin's picture or, by default, **the team's
 initials in Paper over an abstract background**,
 `packages/shared/src/team-icons.ts`, drawn by
-`apps/web/src/components/team-icon.tsx`. A background is one deep plate with
+`apps/web/src/components/team-icon.tsx` and by the DSH plugin's panel from a
+byte-for-byte copy that `server/e2e/avatars_test.go` holds equal. A background is one deep plate with
 two or three soft shapes in one lighter accent, in the avatars' palette, kept
 to the edges and corners so the letters in the middle stay legible; unlike an
 avatar its shapes may bleed off the plate, so the client clips to the plate's
@@ -240,7 +241,8 @@ square. Its hexes are the same exception as the avatars'.
 A person is their picture (ADR 0085, ADR 0087) or, without one, **their
 initial in Paper over an abstract head in profile**,
 `packages/shared/src/person-avatars.ts`, drawn by `Avatar` in
-`apps/web/src/components/account.tsx`. The plate and accent are a team
+`apps/web/src/components/account.tsx` and by the DSH plugin's panel from a
+byte-for-byte copy that `server/e2e/avatars_test.go` holds equal. The plate and accent are a team
 icon's; the head is short hair, a bun or long hair, facing either way, drawn
 faintly (paper at 20%, its hair in the accent at 50%) and slightly larger
 than the plate so it frames the letter instead of sitting under it. The
