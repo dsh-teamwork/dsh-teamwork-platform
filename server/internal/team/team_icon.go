@@ -26,6 +26,19 @@ const IconArtPrefix = "tw:"
 // client draws one it does not know as the background the team's id picks.
 var iconArt = regexp.MustCompile(`^tw:[a-z][a-z0-9-]{0,39}$`)
 
+// SetTeamName is the admin renaming the team. The name is only a label:
+// members, DSH and every link find the team by its id, so nothing else moves.
+func (s *Service) SetTeamName(ctx context.Context, userID, teamID, name string) (View, error) {
+	m, err := s.RequireMembership(ctx, userID, teamID, true)
+	if err != nil {
+		return View{}, err
+	}
+	if err := s.DB.Team.UpdateOneID(m.TeamID).SetName(name).Exec(ctx); err != nil {
+		return View{}, err
+	}
+	return s.TeamOf(ctx, userID, teamID)
+}
+
 // SetTeamIcon is the admin choosing a background, or with nil the one the
 // team's id picks. A picture it replaces is deleted.
 func (s *Service) SetTeamIcon(ctx context.Context, userID, teamID string, icon *string) (View, error) {

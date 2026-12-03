@@ -566,6 +566,18 @@ type DeleteTeam struct {
 	Confirm string `json:"confirm"`
 }
 
+// TeamName is PUT /api/teams/{teamId}/name: the team's new name, trimmed, as
+// a new team's is.
+type TeamName struct {
+	Name string `json:"name"`
+}
+
+func (t *TeamName) Validate() error {
+	var is Issues
+	name(&is, &t.Name, "name")
+	return is.Err()
+}
+
 // TeamIcon is PUT /api/teams/{teamId}/icon: one of the clients' backgrounds,
 // `tw:{id}`, or null for the one the team's id picks.
 type TeamIcon struct {

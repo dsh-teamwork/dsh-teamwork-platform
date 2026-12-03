@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-02 — An admin renames the team
+
+- **What:** `PUT /api/teams/{teamId}/name` with `{"name": …}` renames a team, its admin alone (`403 admin_required`), the name trimmed and 1 to 100 characters as a new team's (`400 invalid_request`). **Team settings** gains a **Team name** card.
+- **Why:** A team's name was fixed at creation; a typo or a reorganisation meant living with it.
+- **Breaking:** None. The team keeps its id, so members, links and DSH presets (`team:{teamId}:…`) are unaffected; the plugin's knowledge copy moves its team folder at the next sync.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/team/team_icon.go`, `apps/web/src/pages/team/settings.tsx`
+
 ## 2026-12-02 — A team has an icon
 
 - **What:** `teams` gains `icon`: `tw:{id}` for one of twelve drawn backgrounds with the team's initials (`@dsh-teamwork/shared`, `team-icons.ts`), an uploaded picture's address, or nothing, when the background is picked from the team's id. The admin chooses it in **Team settings**: `PUT /api/teams/{teamId}/icon` with `{"icon": "tw:{id}"}` or `null` (`400 icon_invalid` for anything else), or `PUT /api/teams/{teamId}/icon/picture` with the bytes, under the account avatars' rules. `GET /api/teams` and `GET /api/teams/{teamId}` carry `icon`, and the console draws it in the sidebar's team switcher and its list, the narrow-screen drawer and the `/teams` cards, in place of the product logo and the plain initials.

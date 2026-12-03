@@ -109,6 +109,7 @@ func (s *Server) Handler() http.Handler {
 		get("/api/teams", s.listTeams)
 		get("/api/teams/{teamId}", s.getTeam)
 		write("DELETE", "/api/teams/{teamId}", s.deleteTeam)
+		write("PUT", "/api/teams/{teamId}/name", s.setTeamName)
 		write("PUT", "/api/teams/{teamId}/icon", s.setTeamIcon)
 		write("PUT", "/api/teams/{teamId}/icon/picture", s.uploadTeamPicture)
 		write("DELETE", "/api/teams/{teamId}/membership", s.leaveTeam)

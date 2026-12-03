@@ -1,6 +1,6 @@
 /**
  * The team's settings (`/teams/{teamId}/settings`), the admin's alone, in Team management (ADR 0077): what is
- * about the team itself rather than its resources, people or spend: its icon (ADR 0086), and deleting it, with everyone
+ * about the team itself rather than its resources, people or spend: its name, its icon (ADR 0086), and deleting it, with everyone
  * in it and everything it holds, once its name is typed back (ADR 0056).
  */
 
@@ -29,9 +29,52 @@ export function TeamSettingsPage() {
   return (
     <>
       <PageHeader title={t('title')} description={t('description')} />
+      <TeamNameCard />
       <TeamIconCard />
       <DeleteTeam />
     </>
+  );
+}
+
+/** The team's name, which only labels it: members, DSH and links find the team by its id. */
+function TeamNameCard() {
+  const { team, reload } = useTeam();
+  const t = useTranslations('team.name');
+  const word = useTeamError();
+  const [name, setName] = useState(team.name);
+  const [pending, setPending] = useState(false);
+  const trimmed = name.trim();
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription>{t('hint')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setPending(true);
+            try {
+              await api(`teams/${team.id}/name`, { method: 'PUT', body: { name: trimmed } });
+              await reload();
+              setName(trimmed);
+              toast.success(t('saved'));
+            } catch (failure) {
+              toast.error(word(failure));
+            } finally {
+              setPending(false);
+            }
+          }}
+        >
+          <Input aria-label={t('title')} className="max-w-sm" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+          <Button type="submit" disabled={pending || !trimmed || trimmed === team.name}>
+            {t('save')}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 

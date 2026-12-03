@@ -483,6 +483,32 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/name:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    put:
+      summary: Its admin renames the team
+      description: The name is trimmed and must be 1 to 100 characters (400 invalid_request). The team keeps its id, so members, DSH and links are unaffected. A member who is not the admin is 403 admin_required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: The team
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Team' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /teams/{teamId}/icon:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }

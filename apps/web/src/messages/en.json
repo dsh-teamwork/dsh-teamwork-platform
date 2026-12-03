@@ -570,6 +570,12 @@
       "title": "Team settings",
       "description": "The team itself, apart from its resources, members and spend."
     },
+    "name": {
+      "title": "Team name",
+      "hint": "Shown to everyone in the team, in the sidebar, on the teams page and in DSH. Renaming keeps every member, link and DSH connection.",
+      "save": "Save",
+      "saved": "Team name saved."
+    },
     "icon": {
       "title": "Team icon",
       "hint": "Shown beside the team's name in the sidebar and on the teams page. Upload a picture, or pick a background for the team's initials.",

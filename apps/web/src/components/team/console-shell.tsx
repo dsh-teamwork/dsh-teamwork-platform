@@ -636,10 +636,11 @@ function TeamSwitcher({ team, teams, section }: { team: Team; teams: TeamSummary
           className="z-50 min-w-60 rounded-lg border bg-card p-1 text-card-foreground shadow-lg"
         >
           <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted-foreground">{t('switcher.label')}</DropdownMenu.Label>
-          {teams.map((other) => (
+          {/* The team on screen is drawn from the team just read, so a rename or a new icon shows at once. */}
+          {teams.map((listed) => (listed.id === team.id ? { ...listed, name: team.name, icon: team.icon } : listed)).map((other) => (
             <DropdownMenu.Item key={other.id} asChild>
               <Link to={href(other.id, section)} className={menuItem}>
-                <TeamIcon team={other.id === team.id ? team : other} className="size-5 rounded" />
+                <TeamIcon team={other} className="size-5 rounded" />
                 <span className="min-w-0 flex-1 truncate">{other.name}</span>
                 <span className="text-xs text-muted-foreground">{t(`role.${other.role}`)}</span>
                 <Check className={cn('size-4', other.id !== team.id && 'invisible')} aria-hidden />

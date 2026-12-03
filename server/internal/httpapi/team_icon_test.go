@@ -81,3 +81,28 @@ func TestTeamIcon(t *testing.T) {
 		}
 	})
 }
+
+// Renaming a team: its admin alone, trimmed and validated as a new team's
+// name, and every member sees it at once.
+func TestTeamName(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		ann, _ := e.person("ann@x.io")
+		teamID := newTeam(t, ann, "Before")
+		bob, _ := joined(t, e, ann, teamID, "bob@x.io")
+		rename := func(b *browser, name string) response {
+			return b.send("PUT", "/api/teams/"+teamID+"/name", map[string]any{"name": name})
+		}
+
+		refused(t, "a member renaming", rename(bob, "Mine"), 403, "admin_required")
+		refused(t, "an empty name", rename(ann, "   "), 400, "invalid_request")
+		refused(t, "a name too long", rename(ann, strings.Repeat("a", 101)), 400, "invalid_request")
+
+		if got := must(t, rename(ann, "  After  "), 200)["name"]; got != "After" {
+			t.Fatalf("renamed: %v", got)
+		}
+		if got := must(t, bob.get("/api/teams/"+teamID), 200)["name"]; got != "After" {
+			t.Fatalf("a member sees: %v", got)
+		}
+	})
+}

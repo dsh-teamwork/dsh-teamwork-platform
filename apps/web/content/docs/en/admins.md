@@ -136,6 +136,10 @@ Send new members the [install guide](/docs/install).
 A team has one admin. To hand the role to someone else, choose **Make admin**
 beside them; you become a member.
 
+To rename the team, change **Team name** in **Team settings** and save.
+Members, links and DSH connections stay as they are; each member's DSH shows
+the new name at its next sync.
+
 Each team has an icon, shown beside its name in the sidebar and on the
 teams page. Until you choose one, it is the team's initials over a
 background picked for it. In **Team settings**, pick another background, or
