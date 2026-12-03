@@ -13,9 +13,12 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgecomment"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
@@ -155,12 +158,18 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		if n, _ := d.Client.Artifact.Query().Where(artifact.TeamID(demo.ID)).Count(ctx); n != 1 {
 			t.Fatalf("demo artifacts: %d", n)
 		}
-		if n, _ := d.Client.KnowledgeComment.Query().Where(knowledgecomment.TeamID(demo.ID)).Count(ctx); n != 0 {
+		// Only the seed's own thread, its reply and its proposal remain.
+		if n, _ := d.Client.KnowledgeComment.Query().Where(knowledgecomment.TeamID(demo.ID), knowledgecomment.AuthorID(demo.OwnerID)).Count(ctx); n != 2 {
+			t.Fatalf("seeded comments: %d", n)
+		}
+		if n, _ := d.Client.KnowledgeComment.Query().Where(knowledgecomment.TeamID(demo.ID)).Count(ctx); n != 2 {
 			t.Fatalf("comments survived: %d", n)
 		}
-		if n, _ := d.Client.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(demo.ID)).Count(ctx); n != 0 {
-			t.Fatalf("proposals survived: %d", n)
+		proposals := d.Client.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(demo.ID)).AllX(ctx)
+		if len(proposals) != 1 || proposals[0].Source != knowledgeproposal.SourceAgent || proposals[0].State != knowledgeproposal.StatePending || proposals[0].BaseVersion != 2 {
+			t.Fatalf("proposals: %+v", proposals)
 		}
+		assertSeededHistory(t, ctx, d.Client, seed)
 		if n, _ := d.Client.AssetSelection.Query().Where(assetselection.TeamID(demo.ID)).Count(ctx); n != 0 {
 			t.Fatalf("asset choices survived: %d", n)
 		}
@@ -176,14 +185,31 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		assertObject(t, ctx, store, demo.ID, "pages", userObject, false)
 		assertObject(t, ctx, store, demo.ID, "knowledge", attachmentObject, false)
 		assertObject(t, ctx, store, other.ID, "pages", otherObject, true)
-		seedDigest := digestForTest(seed.Artifacts[0].Content)
-		assertObject(t, ctx, store, demo.ID, "pages", seedDigest, true)
+		for _, v := range seed.Artifacts[0].Versions {
+			assertObject(t, ctx, store, demo.ID, "pages", digestForTest(v.Content), true)
+		}
 
 		if _, err := s.ResetTeamContent(ctx, demo.ID, demo.OwnerID, seed); err != nil {
 			t.Fatal(err)
 		}
 		if n, _ := d.Client.Artifact.Query().Where(artifact.TeamID(demo.ID)).Count(ctx); n != 1 {
 			t.Fatalf("repeated reset changed artifacts: %d", n)
+		}
+		// The member who joined before the seed edits it; so does one who joins
+		// after, and one who comes back to the team they had left.
+		assertEditor(t, ctx, d.Client, seed, user.ID)
+		late := d.Client.User.Create().SetEmail("late@example.test").SaveX(ctx)
+		if _, err := s.JoinMember(ctx, late.ID, demo.ID); err != nil {
+			t.Fatal(err)
+		}
+		assertEditor(t, ctx, d.Client, seed, late.ID)
+		d.Client.Membership.Delete().Where(membership.TeamID(demo.ID), membership.UserID(late.ID)).ExecX(ctx)
+		if joined, err := s.JoinMember(ctx, late.ID, demo.ID); err != nil || !joined {
+			t.Fatalf("rejoin: %v, %v", joined, err)
+		}
+		assertEditor(t, ctx, d.Client, seed, late.ID)
+		if n, _ := d.Client.KnowledgeSpaceMember.Query().Where(knowledgespacemember.UserID(demo.OwnerID)).Count(ctx); n != 0 {
+			t.Fatalf("the admin was listed as an editor: %d", n)
 		}
 		current, err := d.Client.Team.Get(ctx, demo.ID)
 		if err != nil || current.ContentGeneration != 3 {
@@ -219,9 +245,71 @@ func TestResetTeamContentRollsBackInvalidReferences(t *testing.T) {
 
 func testSeed() edition.TeamSeed {
 	return edition.TeamSeed{Version: 1,
-		Configs:   []edition.TeamConfigSeed{{ID: "seed-preset", Kind: "preset", Name: "Weekly report", Data: json.RawMessage(`{}`)}},
-		Spaces:    []edition.KnowledgeSpaceSeed{{ID: "seed-space", Name: "Studio", Documents: []edition.KnowledgeDocumentSeed{{ID: "seed-document", Title: "Overview", Text: "# Overview"}}}},
-		Artifacts: []edition.ArtifactSeed{{ID: "seed-artifact", Kind: "html", Title: "Dashboard", Content: []byte("<!doctype html><title>Demo</title>")}},
+		Configs: []edition.TeamConfigSeed{{ID: "seed-preset", Kind: "preset", Name: "Weekly report", Data: json.RawMessage(`{}`)}},
+		Spaces: []edition.KnowledgeSpaceSeed{{ID: "seed-space", Name: "Studio", Templates: "seed-templates", Edits: "review",
+			Folders: []edition.KnowledgeFolderSeed{{ID: "seed-decisions", Name: "Decisions"}, {ID: "seed-templates", Parent: "seed-decisions", Name: "Templates"}},
+			Documents: []edition.KnowledgeDocumentSeed{{ID: "seed-document", Folder: "seed-decisions", Title: "Overview",
+				Versions: []edition.KnowledgeVersionSeed{{Text: "# Overview"}, {Note: "Add the goal", Text: "---\nicon: tw:whale\n---\n# Overview\n\n## Goal\n\nShip the brief."}},
+				Comments: []edition.KnowledgeCommentSeed{{Quote: "Ship the brief.", Anchor: "goal", Body: "By Friday?", Replies: []string{"Yes."}}},
+				Proposal: &edition.KnowledgeProposalSeed{Note: "Name the owner", Text: "# Overview\n\nOwned by the studio."}}}}},
+		Artifacts: []edition.ArtifactSeed{{ID: "seed-artifact", Kind: "html", Title: "Dashboard", Versions: []edition.ArtifactVersionSeed{
+			{Content: []byte("<!doctype html><title>Demo</title>")}, {Note: "Add the chart", Content: []byte("<!doctype html><title>Demo</title><p>chart")}}}},
+	}
+}
+
+// assertSeededHistory checks what a seed with histories restores: each
+// version numbered from the seed's Version, oldest first and dated so, the
+// current one last, a document in its folder with its front matter's icon,
+// and the space's templates folder.
+func assertSeededHistory(t *testing.T, ctx context.Context, client *ent.Client, seed edition.TeamSeed) {
+	t.Helper()
+	if space := client.KnowledgeSpace.GetX(ctx, "seed-space"); space.Edits != "review" {
+		t.Fatalf("space edits: %s", space.Edits)
+	}
+	document := client.KnowledgeDocument.GetX(ctx, "seed-document")
+	if document.CurrentVersion != 2 || document.FolderID != "seed-decisions" || document.Icon != "tw:whale" {
+		t.Fatalf("document: %+v", document)
+	}
+	versions := client.KnowledgeVersion.Query().Where(knowledgeversion.DocumentID(document.ID)).Order(ent.Asc(knowledgeversion.FieldNumber)).AllX(ctx)
+	if len(versions) != 2 || versions[0].Number != 1 || versions[1].Text != seed.Spaces[0].Documents[0].Versions[1].Text ||
+		versions[0].Note != "Official seed" || versions[1].Note != "Add the goal" || !versions[0].CreatedAt.Before(versions[1].CreatedAt) {
+		t.Fatalf("versions: %+v", versions)
+	}
+	if space := client.KnowledgeSpace.GetX(ctx, "seed-space"); space.TemplatesFolderID != "seed-templates" {
+		t.Fatalf("templates folder: %q", space.TemplatesFolderID)
+	}
+	if folder := client.KnowledgeFolder.GetX(ctx, "seed-templates"); folder.ParentID != "seed-decisions" {
+		t.Fatalf("folder parent: %q", folder.ParentID)
+	}
+	a := client.Artifact.GetX(ctx, "seed-artifact")
+	if a.CurrentVersion != 2 || client.ArtifactVersion.Query().Where(artifactversion.ArtifactID(a.ID)).CountX(ctx) != 2 {
+		t.Fatalf("artifact versions: %+v", a)
+	}
+}
+
+// A seed that names what it does not hold is refused before anything is
+// replaced.
+func TestResetTeamContentRefusesAnInconsistentSeed(t *testing.T) {
+	for name, change := range map[string]func(*edition.TeamSeed){
+		"unknown folder":      func(s *edition.TeamSeed) { s.Spaces[0].Documents[0].Folder = "missing" },
+		"templates not there": func(s *edition.TeamSeed) { s.Spaces[0].Templates = "missing" },
+		"child before parent": func(s *edition.TeamSeed) {
+			f := s.Spaces[0].Folders
+			s.Spaces[0].Folders = []edition.KnowledgeFolderSeed{f[1], f[0]}
+		},
+		"no version":          func(s *edition.TeamSeed) { s.Spaces[0].Documents[0].Versions = nil },
+		"edits unnamed":       func(s *edition.TeamSeed) { s.Spaces[0].Edits = "" },
+		"empty comment":       func(s *edition.TeamSeed) { s.Spaces[0].Documents[0].Comments[0].Replies = []string{" "} },
+		"no artifact version": func(s *edition.TeamSeed) { s.Artifacts[0].Versions = nil },
+	} {
+		seed := testSeed()
+		change(&seed)
+		if _, _, err := prepareSeed(seed); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, _, err := prepareSeed(testSeed()); err != nil {
+		t.Fatalf("the test seed: %v", err)
 	}
 }
 
@@ -258,5 +346,15 @@ func assertObject(t *testing.T, ctx context.Context, store objectstore.Local, te
 	}
 	if !want && !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("object %s survives or returned the wrong error: %v", digest, err)
+	}
+}
+
+func assertEditor(t *testing.T, ctx context.Context, db *ent.Client, seed edition.TeamSeed, userID string) {
+	t.Helper()
+	for _, space := range seed.Spaces {
+		row, err := db.KnowledgeSpaceMember.Query().Where(knowledgespacemember.SpaceID(space.ID), knowledgespacemember.UserID(userID)).Only(ctx)
+		if err != nil || row.Role != knowledgespacemember.RoleEditor {
+			t.Fatalf("%s in %s: %+v, %v", userID, space.ID, row, err)
+		}
 	}
 }

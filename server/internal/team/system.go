@@ -10,6 +10,8 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
@@ -63,7 +65,8 @@ func (s *Service) CreateSystemTeam(ctx context.Context, in edition.SystemTeamInp
 }
 
 // JoinMember adds an existing account as an ordinary member without an
-// invitation. Existing membership, including an administrator's, is unchanged.
+// invitation, an editor of every knowledge space the team has. Existing
+// membership, including an administrator's, is unchanged.
 func (s *Service) JoinMember(ctx context.Context, userID, teamID string) (bool, error) {
 	tx, err := s.DB.Tx(ctx)
 	if err != nil {
@@ -84,6 +87,13 @@ func (s *Service) JoinMember(ctx context.Context, userID, teamID string) (bool, 
 		if ent.IsConstraintError(err) {
 			return false, nil
 		}
+		return false, err
+	}
+	spaces, err := tx.KnowledgeSpace.Query().Where(knowledgespace.TeamID(teamID)).IDs(ctx)
+	if err != nil {
+		return false, err
+	}
+	if err := editSpaces(ctx, tx.Client(), spaces, []string{userID}); err != nil {
 		return false, err
 	}
 	change := edition.TeamChange{Kind: edition.MemberJoined, TeamID: teamID, UserID: userID, ActorID: userID, System: true}
@@ -117,4 +127,21 @@ func systemOwner(ctx context.Context, tx *ent.Tx, id, name string) (*ent.User, e
 		return nil, fmt.Errorf("system team owner is a personal account")
 	}
 	return owner, nil
+}
+
+// editSpaces makes each person an editor of each space. A system team is a
+// trial: whoever joins it edits its knowledge, so the review of a proposal
+// and a document's history can be tried, not only read.
+func editSpaces(ctx context.Context, db *ent.Client, spaces, users []string) error {
+	for _, space := range spaces {
+		for _, user := range users {
+			// A row may outlive an earlier membership of the same person.
+			if err := db.KnowledgeSpaceMember.Create().SetSpaceID(space).SetUserID(user).SetRole(knowledgespacemember.RoleEditor).
+				OnConflictColumns(knowledgespacemember.FieldSpaceID, knowledgespacemember.FieldUserID).
+				Update(func(u *ent.KnowledgeSpaceMemberUpsert) { u.SetRole(knowledgespacemember.RoleEditor) }).Exec(ctx); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

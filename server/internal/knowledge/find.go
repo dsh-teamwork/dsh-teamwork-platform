@@ -11,6 +11,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge/frontmatter"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 )
 
@@ -182,10 +183,6 @@ type Row struct {
 	FrontMatter string `json:"frontMatter"`
 }
 
-// frontMatter is a text's YAML front matter with its fences, as the console's
-// splitFrontMatter reads it.
-var frontMatter = regexp.MustCompile(`^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)`)
-
 // Rows is the documents directly in a folder of a space the caller reads,
 // or at its root when folderID is empty, with their front matter.
 func (s *Service) Rows(ctx context.Context, c Caller, teamID, spaceID, folderID string) ([]Row, error) {
@@ -218,7 +215,7 @@ func (s *Service) Rows(ctx context.Context, c Caller, teamID, spaceID, folderID 
 		return nil, err
 	}
 	for i, d := range docs {
-		out = append(out, Row{DocumentSummary: summaries[i], FrontMatter: frontMatter.FindString(texts[d.ID])})
+		out = append(out, Row{DocumentSummary: summaries[i], FrontMatter: frontmatter.Pattern.FindString(texts[d.ID])})
 	}
 	return out, nil
 }

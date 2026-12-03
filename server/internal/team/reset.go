@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
@@ -15,12 +16,14 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge/frontmatter"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -32,13 +35,19 @@ type preparedConfig struct {
 }
 
 type preparedArtifact struct {
-	id, kind, title, digest string
-	content                 []byte
+	id, kind, title string
+	versions        []preparedVersion
+}
+
+type preparedVersion struct {
+	note, digest string
+	content      []byte
 }
 
 // ResetTeamContent replaces everything a member can change with a small seed.
 // The team, its members, built-in assistant, models, budgets, usage and wallet
-// stay in place. Seed bytes are stored outside the database transaction; no
+// stay in place, and every member edits the seeded spaces, as JoinMember
+// makes a later joiner do. Seed bytes are stored outside the database transaction; no
 // network or object-store work happens inside it.
 func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, seed edition.TeamSeed) (generation int64, err error) {
 	configs, artifacts, err := prepareSeed(seed)
@@ -56,10 +65,12 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 		if s.Objects == nil {
 			return 0, fmt.Errorf("artifact object store is unavailable")
 		}
-		if err := s.Objects.PutObject(ctx, teamID, "pages", a.digest, bytes.NewReader(a.content), int64(len(a.content))); err != nil {
-			return 0, err
+		for _, v := range a.versions {
+			if err := s.Objects.PutObject(ctx, teamID, "pages", v.digest, bytes.NewReader(v.content), int64(len(v.content))); err != nil {
+				return 0, err
+			}
+			written = append(written, artifactObject{team: teamID, digest: v.digest})
 		}
-		written = append(written, artifactObject{team: teamID, digest: a.digest})
 	}
 	tx, err := s.DB.Tx(ctx)
 	if err != nil {
@@ -150,39 +161,87 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 			return 0, err
 		}
 	}
+	// A seeded history reads as days of work: each older version a day before
+	// the next, the current one now.
+	day := func(at time.Time, back int) time.Time { return at.Add(-time.Duration(back) * 24 * time.Hour) }
 	for _, space := range seed.Spaces {
-		if _, err := tx.KnowledgeSpace.Create().SetID(space.ID).SetTeamID(teamID).SetName(space.Name).
+		if _, err := tx.KnowledgeSpace.Create().SetID(space.ID).SetTeamID(teamID).SetName(space.Name).SetTemplatesFolderID(space.Templates).
+			SetEdits(knowledgespace.Edits(space.Edits)).
 			SetReading(knowledgespace.ReadingTeam).SetCreatedBy(ownerID).Save(ctx); err != nil {
 			return 0, err
 		}
-		for _, document := range space.Documents {
-			at := s.now()
-			if _, err := tx.KnowledgeDocument.Create().SetID(document.ID).SetTeamID(teamID).SetSpaceID(space.ID).
-				SetFolderID("").SetTitle(document.Title).SetCurrentVersion(seed.Version).SetUpdatedAt(at).Save(ctx); err != nil {
+		for _, f := range space.Folders {
+			if err := tx.KnowledgeFolder.Create().SetID(f.ID).SetSpaceID(space.ID).SetParentID(f.Parent).SetName(f.Name).Exec(ctx); err != nil {
 				return 0, err
 			}
-			if err := tx.KnowledgeVersion.Create().SetDocumentID(document.ID).SetNumber(seed.Version).SetAuthorID(ownerID).
-				SetSource(knowledgeversion.SourceConsole).SetNote("Official seed").SetText(document.Text).SetCreatedAt(at).Exec(ctx); err != nil {
+		}
+		for _, document := range space.Documents {
+			at := s.now()
+			last := len(document.Versions) - 1
+			current := seed.Version + last
+			if _, err := tx.KnowledgeDocument.Create().SetID(document.ID).SetTeamID(teamID).SetSpaceID(space.ID).
+				SetFolderID(document.Folder).SetTitle(document.Title).SetIcon(frontmatter.Icon(document.Versions[last].Text)).
+				SetCurrentVersion(current).SetUpdatedAt(at).Save(ctx); err != nil {
 				return 0, err
+			}
+			for i, v := range document.Versions {
+				if err := tx.KnowledgeVersion.Create().SetDocumentID(document.ID).SetNumber(seed.Version + i).SetAuthorID(ownerID).
+					SetSource(knowledgeversion.SourceConsole).SetNote(seedNote(v.Note)).SetText(v.Text).SetCreatedAt(day(at, last-i)).Exec(ctx); err != nil {
+					return 0, err
+				}
+			}
+			for _, c := range document.Comments {
+				thread, err := tx.KnowledgeComment.Create().SetTeamID(teamID).SetDocumentID(document.ID).SetAuthorID(ownerID).
+					SetVersion(current).SetQuote(c.Quote).SetAnchor(c.Anchor).SetBody(c.Body).SetCreatedAt(at).Save(ctx)
+				if err != nil {
+					return 0, err
+				}
+				for j, reply := range c.Replies {
+					if err := tx.KnowledgeComment.Create().SetTeamID(teamID).SetDocumentID(document.ID).SetParentID(thread.ID).
+						SetAuthorID(ownerID).SetVersion(current).SetBody(reply).SetCreatedAt(at.Add(time.Duration(j+1) * time.Minute)).Exec(ctx); err != nil {
+						return 0, err
+					}
+				}
+			}
+			if p := document.Proposal; p != nil {
+				if err := tx.KnowledgeProposal.Create().SetTeamID(teamID).SetDocumentID(document.ID).SetBaseVersion(current).
+					SetAuthorID(ownerID).SetSource(knowledgeproposal.SourceAgent).SetNote(p.Note).SetText(p.Text).SetCreatedAt(at).Exec(ctx); err != nil {
+					return 0, err
+				}
 			}
 		}
 	}
+	members, err := tx.Membership.Query().Where(membership.TeamID(teamID), membership.RoleEQ(membership.RoleMember)).
+		Select(membership.FieldUserID).Strings(ctx)
+	if err != nil {
+		return 0, err
+	}
+	spaces := make([]string, len(seed.Spaces))
+	for i, space := range seed.Spaces {
+		spaces[i] = space.ID
+	}
+	if err := editSpaces(ctx, tx.Client(), spaces, members); err != nil {
+		return 0, err
+	}
 	for _, a := range artifacts {
 		at := s.now()
+		last := len(a.versions) - 1
 		created, err := tx.Artifact.Create().SetID(a.id).SetTeamID(teamID).SetOwnerID(ownerID).SetKind(artifact.Kind(a.kind)).
-			SetTitle(a.title).SetSharing(artifact.SharingTeam).SetCurrentVersion(seed.Version).SetUpdatedAt(at).Save(ctx)
-		if err != nil {
-			return 0, err
-		}
-		version, err := tx.ArtifactVersion.Create().SetArtifactID(created.ID).SetNumber(seed.Version).SetAuthorID(ownerID).
-			SetNote("Official seed").SetSize(int64(len(a.content))).SetCreatedAt(at).Save(ctx)
+			SetTitle(a.title).SetSharing(artifact.SharingTeam).SetCurrentVersion(seed.Version + last).SetUpdatedAt(at).Save(ctx)
 		if err != nil {
 			return 0, err
 		}
 		entry, contentType := artifactEntry(a.kind)
-		if err := tx.ArtifactFile.Create().SetVersionID(version.ID).SetTeamID(teamID).SetPath(entry).
-			SetContentType(contentType).SetSize(int64(len(a.content))).SetDigest(a.digest).Exec(ctx); err != nil {
-			return 0, err
+		for i, v := range a.versions {
+			version, err := tx.ArtifactVersion.Create().SetArtifactID(created.ID).SetNumber(seed.Version + i).SetAuthorID(ownerID).
+				SetNote(seedNote(v.note)).SetSize(int64(len(v.content))).SetCreatedAt(day(at, last-i)).Save(ctx)
+			if err != nil {
+				return 0, err
+			}
+			if err := tx.ArtifactFile.Create().SetVersionID(version.ID).SetTeamID(teamID).SetPath(entry).
+				SetContentType(contentType).SetSize(int64(len(v.content))).SetDigest(v.digest).Exec(ctx); err != nil {
+				return 0, err
+			}
 		}
 	}
 	// Increment in the same transaction as the content replacement. Writes
@@ -238,6 +297,25 @@ func prepareSeed(seed edition.TeamSeed) ([]preparedConfig, []preparedArtifact, e
 		if err := seedName(space.Name, 80); err != nil {
 			return nil, nil, err
 		}
+		if knowledgespace.EditsValidator(knowledgespace.Edits(space.Edits)) != nil {
+			return nil, nil, fmt.Errorf("seed space %s edits neither directly nor by review", space.ID)
+		}
+		folders := map[string]bool{"": true}
+		for _, f := range space.Folders {
+			if err := unique(f.ID); err != nil {
+				return nil, nil, err
+			}
+			if !folders[f.Parent] {
+				return nil, nil, fmt.Errorf("seed folder %s names a parent not before it in its space", f.ID)
+			}
+			if err := seedName(f.Name, 80); err != nil {
+				return nil, nil, err
+			}
+			folders[f.ID] = true
+		}
+		if !folders[space.Templates] {
+			return nil, nil, fmt.Errorf("seed space %s names a templates folder it does not have", space.ID)
+		}
 		for _, document := range space.Documents {
 			if err := unique(document.ID); err != nil {
 				return nil, nil, err
@@ -245,8 +323,25 @@ func prepareSeed(seed edition.TeamSeed) ([]preparedConfig, []preparedArtifact, e
 			if err := seedName(document.Title, 120); err != nil {
 				return nil, nil, err
 			}
-			if !utf8.ValidString(document.Text) || len(document.Text) > 1<<20 {
-				return nil, nil, fmt.Errorf("invalid seed document text")
+			if !folders[document.Folder] || len(document.Versions) == 0 {
+				return nil, nil, fmt.Errorf("seed document %s has no folder of its space or no version", document.ID)
+			}
+			for _, v := range document.Versions {
+				if !seedText(v.Text) || !seedLine(v.Note, 200) {
+					return nil, nil, fmt.Errorf("invalid seed document version in %s", document.ID)
+				}
+			}
+			for _, c := range document.Comments {
+				ok := seedLine(c.Quote, 500) && seedLine(c.Anchor, 200) && seedComment(c.Body)
+				for _, reply := range c.Replies {
+					ok = ok && seedComment(reply)
+				}
+				if !ok {
+					return nil, nil, fmt.Errorf("invalid seed comment in %s", document.ID)
+				}
+			}
+			if p := document.Proposal; p != nil && (!seedText(p.Text) || !seedLine(p.Note, 200)) {
+				return nil, nil, fmt.Errorf("invalid seed proposal in %s", document.ID)
 			}
 		}
 	}
@@ -255,17 +350,44 @@ func prepareSeed(seed edition.TeamSeed) ([]preparedConfig, []preparedArtifact, e
 		if err := unique(a.ID); err != nil {
 			return nil, nil, err
 		}
-		if a.Kind != "html" && a.Kind != "svg" || len(a.Content) == 0 || len(a.Content) > 5<<20 {
+		if a.Kind != "html" && a.Kind != "svg" || len(a.Versions) == 0 {
 			return nil, nil, fmt.Errorf("invalid seed artifact %s", a.ID)
 		}
 		if err := seedName(a.Title, 120); err != nil {
 			return nil, nil, err
 		}
-		sum := sha256.Sum256(a.Content)
-		digest := base64.RawURLEncoding.EncodeToString(sum[:24])
-		artifacts = append(artifacts, preparedArtifact{id: a.ID, kind: a.Kind, title: strings.TrimSpace(a.Title), digest: digest, content: a.Content})
+		prepared := preparedArtifact{id: a.ID, kind: a.Kind, title: strings.TrimSpace(a.Title)}
+		for _, v := range a.Versions {
+			if len(v.Content) == 0 || len(v.Content) > 5<<20 || !seedLine(v.Note, 200) {
+				return nil, nil, fmt.Errorf("invalid seed artifact %s", a.ID)
+			}
+			sum := sha256.Sum256(v.Content)
+			prepared.versions = append(prepared.versions, preparedVersion{note: v.Note, digest: base64.RawURLEncoding.EncodeToString(sum[:24]), content: v.Content})
+		}
+		artifacts = append(artifacts, prepared)
 	}
 	return configs, artifacts, nil
+}
+
+// seedNote is a seeded version's note, "Official seed" where it gives none.
+func seedNote(note string) string {
+	if note == "" {
+		return "Official seed"
+	}
+	return note
+}
+
+func seedText(text string) bool { return utf8.ValidString(text) && len(text) <= 1<<20 }
+
+func seedLine(line string, max int) bool {
+	return utf8.ValidString(line) && utf8.RuneCountInString(line) <= max && !strings.ContainsAny(line, "\r\n")
+}
+
+// seedComment is a comment's body as the knowledge rules take it: 1 to 4000
+// characters.
+func seedComment(body string) bool {
+	body = strings.TrimSpace(body)
+	return body != "" && utf8.ValidString(body) && utf8.RuneCountInString(body) <= 4000
 }
 
 func seedName(value string, max int) error {
