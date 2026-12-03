@@ -67,6 +67,15 @@ func TestAvatars(t *testing.T) {
 		if got := must(t, ann.get(kb+"/documents/"+doc), 200)["versions"].([]any)[0].(map[string]any)["author"].(map[string]any)["image"]; got != first {
 			t.Fatalf("author image: %v", got)
 		}
+		if got := must(t, ann.get(kb), 200)["spaces"].([]any)[0].(map[string]any)["documents"].([]any)[0].(map[string]any)["updatedBy"].(map[string]any)["image"]; got != first {
+			t.Fatalf("the tree's updatedBy image: %v", got)
+		}
+		if got := must(t, ann.get(kb+"/documents/"+doc), 200)["updatedBy"].(map[string]any)["image"]; got != first {
+			t.Fatalf("the document's updatedBy image: %v", got)
+		}
+		if got := must(t, ann.get(kb+"/spaces/"+space+"/documents"), 200)["rows"].([]any)[0].(map[string]any)["updatedBy"].(map[string]any)["id"]; got == "" || got == nil {
+			t.Fatalf("a row's updatedBy: %v", got)
+		}
 		if got := must(t, ann.post(kb+"/documents/"+doc+"/comments", map[string]any{"version": 1, "body": "Hi"}), 201)["author"].(map[string]any)["image"]; got != first {
 			t.Fatalf("comment author image: %v", got)
 		}

@@ -213,8 +213,12 @@ func (s *Service) Rows(ctx context.Context, c Caller, teamID, spaceID, folderID 
 	for _, r := range rows {
 		texts[r.DocumentID] = r.Text
 	}
-	for _, d := range docs {
-		out = append(out, Row{DocumentSummary: summary(d), FrontMatter: frontMatter.FindString(texts[d.ID])})
+	summaries, err := s.summaries(ctx, spaceID, docs)
+	if err != nil {
+		return nil, err
+	}
+	for i, d := range docs {
+		out = append(out, Row{DocumentSummary: summaries[i], FrontMatter: frontMatter.FindString(texts[d.ID])})
 	}
 	return out, nil
 }

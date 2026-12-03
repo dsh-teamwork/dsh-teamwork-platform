@@ -179,7 +179,13 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, documentID string, 
 	if err != nil {
 		return Document{}, err
 	}
-	out := Document{DocumentSummary: summary(d), SpaceID: d.SpaceID, CanEdit: a.edit && !c.Agent, Version: n, Versions: make([]VersionView, 0, len(rows))}
+	var by Person
+	for _, r := range rows {
+		if r.Number == d.CurrentVersion {
+			by = people[r.AuthorID]
+		}
+	}
+	out := Document{DocumentSummary: summary(d, by), SpaceID: d.SpaceID, CanEdit: a.edit && !c.Agent, Version: n, Versions: make([]VersionView, 0, len(rows))}
 	for _, r := range rows {
 		out.Versions = append(out.Versions, VersionView{Number: r.Number, Author: people[r.AuthorID], Source: string(r.Source), Computer: r.Computer, SessionID: r.SessionID, Note: r.Note, CreatedAt: team.Time(r.CreatedAt)})
 	}

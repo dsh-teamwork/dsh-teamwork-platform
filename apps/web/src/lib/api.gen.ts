@@ -5330,6 +5330,7 @@ export interface components {
             currentVersion: number;
             /** Format: date-time */
             updatedAt: string;
+            updatedBy: components["schemas"]["KnowledgePerson"];
         };
         KnowledgeSpace: {
             id: string;
@@ -5395,6 +5396,7 @@ export interface components {
             currentVersion: number;
             /** Format: date-time */
             updatedAt: string;
+            updatedBy: components["schemas"]["KnowledgePerson"];
             spaceId: string;
             canEdit: boolean;
             /** @description The version whose text this is */
@@ -5428,6 +5430,7 @@ export interface components {
             currentVersion: number;
             /** Format: date-time */
             updatedAt: string;
+            updatedBy: components["schemas"]["KnowledgePerson"];
             /** @description The current text's YAML front matter with its fences, or empty */
             frontMatter: string;
         };

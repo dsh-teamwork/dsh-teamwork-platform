@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — A knowledge document says who last wrote it
+
+- **What:** A knowledge document summary, in the tree (`GET /api/teams/{teamId}/knowledge`), a folder's rows and a document's read, carries `updatedBy`: the `KnowledgePerson` (with their picture) who wrote its current version. The tree reads every author in one query per space.
+- **Why:** A list of documents could say when each changed but not by whom, without reading every document.
+- **Breaking:** None. `updatedBy` is a new field.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/knowledge/spaces.go` (`summaries`), `api/openapi.yaml`
+
 ## 2026-12-03 — Knowledge and artifacts name people with their picture
 
 - **What:** The person a knowledge document, comment, proposal or change names (`KnowledgePerson`) and an artifact's owner or version author (`ArtifactPerson`) carry `image`, the account's picture as `GET /api/auth/session` returns it (ADR 0085), or null.
