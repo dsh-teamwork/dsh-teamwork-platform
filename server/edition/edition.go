@@ -177,10 +177,13 @@ type Host struct {
 	// letting an edition bind its team models.
 	CreateSystemTeam func(context.Context, SystemTeamInput) (SystemTeam, error)
 	// JoinMember adds an existing account as an ordinary member, without an
-	// invitation. It is idempotent and reports whether a membership was added.
+	// invitation, who edits every knowledge space of the team: a trial team's
+	// visitor tries reviewing, not only reading. It is idempotent and reports
+	// whether a membership was added.
 	JoinMember func(context.Context, string, string) (bool, error)
 	// ResetTeamContent replaces member content with the edition's seed while
-	// preserving the team, its members, models, budgets and usage history.
+	// preserving the team, its members, models, budgets and usage history;
+	// every ordinary member edits the seeded spaces, as after JoinMember.
 	ResetTeamContent func(context.Context, string, string, TeamSeed) (int64, error)
 	// EnsureTeamBudget creates or reconciles a system team's point cap through
 	// the public budget service. An unchanged policy adds no revision.

@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-02
+> **Status:** Current · **Updated:** 2026-12-03
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -22,9 +22,14 @@ password-admin additions emit only actual joins. No subscriber means no
 extension work or historical replay. `Host.CreateSystemTeam` and
 `Host.JoinMember` add a sign-in-less owner and an ordinary member idempotently
 for an edition's public demonstration team, with a `System` event mark rather
-than an ordinary creator's acquisition lifecycle.
+than an ordinary creator's acquisition lifecycle. Such a member edits every
+knowledge space of the team, and a seeded reset makes every member an editor
+of the seeded spaces again, so a visitor can review a proposal, not only read.
 
-A seeded content reset replaces member content in place and increments
+A seeded content reset (`edition.TeamSeed`: presets and plugins, knowledge
+spaces with folders, a templates folder, documents with their version history,
+comment threads and a pending agent proposal, and artifacts with their
+versions) replaces member content in place and increments
 `teams.content_generation`; it never deletes the team, memberships, models,
 usage or financial records. A write admits the generation and checks it before
 commit (`server/internal/contentfence`), so a late write fails with

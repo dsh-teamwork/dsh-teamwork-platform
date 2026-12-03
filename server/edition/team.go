@@ -22,8 +22,11 @@ type SystemTeam struct {
 
 // TeamSeed is the small, deliberately limited content shape an edition can
 // restore into a team. Models, memberships, budgets and usage are not part of
-// it. Version applies to every seeded resource and is raised when its content
-// changes, so clients synchronize the new version.
+// it, and everything in it is the owner's. Version applies to every seeded
+// resource and is raised when its content changes, so clients synchronize the
+// new version: a resource's versions are numbered from Version upward, so a
+// seed that gives one fewer versions than before raises Version by at least
+// as many.
 type TeamSeed struct {
 	Version   int
 	Configs   []TeamConfigSeed
@@ -40,26 +43,71 @@ type TeamConfigSeed struct {
 	Data json.RawMessage
 }
 
-// KnowledgeSpaceSeed is a flat, team-readable space. Folders, attachments and
-// member-specific access are outside this seed format.
+// KnowledgeSpaceSeed is a team-readable space and its folders. Attachments
+// and member-specific access are outside this seed format.
 type KnowledgeSpaceSeed struct {
 	ID        string
 	Name      string
+	Folders   []KnowledgeFolderSeed // a parent before its children
+	Templates string                // the folder whose documents the space offers as templates; empty for none
+	Edits     string                // how an editor's agent's change lands: "direct" or "review" (ADR 0081)
 	Documents []KnowledgeDocumentSeed
 }
 
-// KnowledgeDocumentSeed is one Markdown document at TeamSeed.Version.
+// KnowledgeFolderSeed is a folder of the space; Parent is empty at its root.
+type KnowledgeFolderSeed struct {
+	ID     string
+	Parent string
+	Name   string
+}
+
+// KnowledgeDocumentSeed is one Markdown document in Folder (empty: the
+// space's root). Versions are its texts, oldest first, the last its current
+// one; Comments are threads on that current text, and Proposal is a change
+// to it an agent suggested and nobody has decided yet.
 type KnowledgeDocumentSeed struct {
-	ID    string
-	Title string
-	Text  string
+	ID       string
+	Folder   string
+	Title    string
+	Versions []KnowledgeVersionSeed
+	Comments []KnowledgeCommentSeed
+	Proposal *KnowledgeProposalSeed
+}
+
+// KnowledgeVersionSeed is one version's text and its one-line note.
+type KnowledgeVersionSeed struct {
+	Note string
+	Text string
+}
+
+// KnowledgeCommentSeed opens a thread on Quote, words of the current text
+// under the heading whose slug is Anchor; Replies answer it in order.
+type KnowledgeCommentSeed struct {
+	Quote   string
+	Anchor  string
+	Body    string
+	Replies []string
+}
+
+// KnowledgeProposalSeed is a pending change from an agent, on the current
+// version.
+type KnowledgeProposalSeed struct {
+	Note string
+	Text string
 }
 
 // ArtifactSeed is one team-shared, single-file HTML or SVG artifact.
+// Versions are its contents, oldest first, the last its current one.
 type ArtifactSeed struct {
-	ID      string
-	Kind    string
-	Title   string
+	ID       string
+	Kind     string
+	Title    string
+	Versions []ArtifactVersionSeed
+}
+
+// ArtifactVersionSeed is one version's file and its one-line note.
+type ArtifactVersionSeed struct {
+	Note    string
 	Content []byte
 }
 

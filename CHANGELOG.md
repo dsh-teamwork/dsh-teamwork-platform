@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — A team seed carries a knowledge base, and a trial team's members edit it
+
+- **What:** `edition.TeamSeed` now describes knowledge spaces with folders, a templates folder and `Edits` (`direct` or `review`), documents with a folder, a version history, comment threads and a pending agent proposal, and artifacts with several versions. Seeded versions are numbered from the seed's `Version` upward. `Host.JoinMember` makes the joiner an editor of every knowledge space of the team, and `Host.ResetTeamContent` makes every ordinary member an editor of the seeded spaces. The front-matter icon parser moved to `internal/knowledge/frontmatter`, so the reset derives a document's icon as the knowledge service does.
+- **Why:** The hosted demo team could show only flat, single-version documents and artifacts that its visitors could read and nothing more. Showing what knowledge and artifacts do needs their history, threads and review, and a visitor who can try the review.
+- **Breaking:** An edition's seed names each space's `Edits`; a seed without it is refused.
+- **Upgrade:** Nothing.
+- **Refs:** `server/edition/team.go`, `server/internal/team/reset.go`, `docs/tech/architecture.md`, ADR 0081.
+
 ## 2026-12-03 — A knowledge document says who last wrote it
 
 - **What:** A knowledge document summary, in the tree (`GET /api/teams/{teamId}/knowledge`), a folder's rows and a document's read, carries `updatedBy`: the `KnowledgePerson` (with their picture) who wrote its current version. The tree reads every author in one query per space.
