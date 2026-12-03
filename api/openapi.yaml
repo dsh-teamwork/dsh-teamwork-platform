@@ -2175,12 +2175,13 @@ components:
         name: { type: string, minLength: 1, maxLength: 80 }
     KnowledgePerson:
       type: object
-      required: [id, name, email]
+      required: [id, name, email, image]
       additionalProperties: false
       properties:
         id: { type: string }
         name: { type: string, nullable: true }
         email: { type: string, nullable: true }
+        image: { type: string, nullable: true, description: "Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085)" }
     KnowledgeFolder:
       type: object
       required: [id, parentId, name]
@@ -2447,12 +2448,13 @@ components:
         kind: { type: string, enum: [html, svg] }
     ArtifactPerson:
       type: object
-      required: [id, name, email]
+      required: [id, name, email, image]
       additionalProperties: false
       properties:
         id: { type: string }
         name: { type: string, nullable: true }
         email: { type: string, nullable: true }
+        image: { type: string, nullable: true, description: "Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085)" }
     ArtifactSummary:
       type: object
       required: [id, title, kind, sharing, owner, currentVersion, updatedAt, updatedBy, via]

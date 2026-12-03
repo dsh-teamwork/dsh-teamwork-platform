@@ -5311,6 +5311,8 @@ export interface components {
             id: string;
             name: string | null;
             email: string | null;
+            /** @description Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085) */
+            image: string | null;
         };
         KnowledgeFolder: {
             id: string;
@@ -5556,6 +5558,8 @@ export interface components {
             id: string;
             name: string | null;
             email: string | null;
+            /** @description Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085) */
+            image: string | null;
         };
         ArtifactSummary: {
             id: string;
