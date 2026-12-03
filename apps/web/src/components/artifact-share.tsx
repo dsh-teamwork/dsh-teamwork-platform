@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personMatches, personName } from '@/lib/utils';
 
 type Detail = Schemas['ArtifactDetail'];
 type Mode = Detail['sharing'];
@@ -44,8 +44,11 @@ export function ShareDialog({ teamId, artifact, open, onOpenChange, onSaved }: {
   ];
   const available = (m: Mode) => !narrowing || m === 'private' || m === artifact.sharing || (m === 'members' && artifact.sharing === 'team');
   const people = (team?.members ?? []).filter((m) => allowedMember(m.userId));
-  const label = (id: string) => team?.members.find((m) => m.userId === id)?.email ?? artifact.members.find((m) => m.id === id)?.email ?? id;
-  const matches = people.filter((m) => !picked.includes(m.userId) && (!query || (m.email ?? '').toLowerCase().includes(query.toLowerCase())));
+  const label = (id: string) => {
+    const who = team?.members.find((m) => m.userId === id) ?? artifact.members.find((m) => m.id === id);
+    return who ? personName(who) : id;
+  };
+  const matches = people.filter((m) => !picked.includes(m.userId) && personMatches(m, query));
 
   async function save() {
     setBusy(true);
@@ -101,7 +104,7 @@ export function ShareDialog({ teamId, artifact, open, onOpenChange, onSaved }: {
                 {matches.map((m) => (
                   <li key={m.userId}>
                     <button type="button" className="w-full px-3 py-2 text-left hover:bg-accent" onClick={() => (setPicked([...picked, m.userId]), setQuery(''))}>
-                      {m.email ?? m.userId}
+                      {personName(m)}
                     </button>
                   </li>
                 ))}

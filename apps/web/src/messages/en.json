@@ -479,7 +479,7 @@
         "scope": {
           "team": "The team budget",
           "you": "Your budget",
-          "member": "{email}'s budget",
+          "member": "{name}'s budget",
           "provider": "The {name} provider budget"
         },
         "titleMember": "Worth knowing",
@@ -602,7 +602,7 @@
       "descriptionInvites": "An invitation link works once, for 24 hours.",
       "descriptionPasswords": "This instance sends no email: create the account here. The first password is shown once and must be changed at first sign-in.",
       "makeAdmin": "Make admin",
-      "makeAdminConfirm": "Make {email} the team's admin? You become a member, and only they can make you admin again.",
+      "makeAdminConfirm": "Make {name} the team's admin? You become a member, and only they can make you admin again.",
       "madeAdmin": "Admin handed over."
     },
     "settings": {

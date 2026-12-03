@@ -15,13 +15,14 @@ import { useTranslations } from 'use-intl';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import type { Team } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 import { ownerMention, parseOwner, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 
 /** Who an owner is, as the team now names them. */
 function ownerName(team: Team, owner: string): string {
   const { id, name } = parseOwner(owner);
-  return team.members.find((m) => m.userId === id)?.email ?? name;
+  const member = team.members.find((m) => m.userId === id);
+  return member ? personName(member) : name;
 }
 
 const chip = 'inline-flex h-7 max-w-full items-center gap-1.5 rounded-md px-2 text-sm';
@@ -61,7 +62,7 @@ export function PropertiesForm({ team, properties, onChange }: { team: Team; pro
   const owners = [
     { value: '', label: t('noOwner') },
     ...(properties.owner && !known ? [{ value: properties.owner, label: parseOwner(properties.owner).name || properties.owner }] : []),
-    ...team.members.map((m) => ({ value: ownerMention(m.userId, m.name || m.email || m.userId), label: [m.name, m.email || m.userId].filter(Boolean).join(' · ') })),
+    ...team.members.map((m) => ({ value: ownerMention(m.userId, m.name || m.handle), label: [m.name, `@${m.handle}`].filter(Boolean).join(' · ') })),
   ];
   const ownerValue = known ? (owners.find((o) => parseOwner(o.value).id === id)?.value ?? properties.owner) : properties.owner;
   const shows = (key: Key) => added.has(key) || (key === 'tags' ? properties.tags.length > 0 : !!properties[key]);

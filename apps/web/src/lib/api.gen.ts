@@ -5307,10 +5307,12 @@ export interface components {
         KnowledgeName: {
             name: string;
         };
+        /** @description Someone a teammate reads about: by name and handle, never by their email (ADR 0088) */
         KnowledgePerson: {
             id: string;
             name: string | null;
-            email: string | null;
+            /** @description The account's handle, unique across the instance (ADR 0083) */
+            handle: string;
             /** @description Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085) */
             image: string | null;
         };
@@ -5557,10 +5559,12 @@ export interface components {
             /** @enum {string} */
             kind: "html" | "svg";
         };
+        /** @description Someone a teammate reads about: by name and handle, never by their email (ADR 0088) */
         ArtifactPerson: {
             id: string;
             name: string | null;
-            email: string | null;
+            /** @description The account's handle, unique across the instance (ADR 0083) */
+            handle: string;
             /** @description Their picture: an uploaded avatar's address on this server (/api/avatars/…) or Google's (ADR 0085) */
             image: string | null;
         };
@@ -6101,6 +6105,7 @@ export interface components {
                 handle: string;
                 image: string | null;
                 userId: string;
+                /** @description The member's address for the team's admin, who manages the members; null for every other caller (ADR 0088) */
                 email: string | null;
                 /** @enum {string} */
                 role: "admin" | "member";

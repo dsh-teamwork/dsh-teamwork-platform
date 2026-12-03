@@ -23,7 +23,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
 
-import { ARTIFACT_ICON, personName as artifactPerson, SharingBadge } from '@/components/artifact-viewer';
+import { ARTIFACT_ICON, SharingBadge } from '@/components/artifact-viewer';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
 import { PresetAvatar } from '@/components/preset-avatar';
@@ -33,10 +33,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Schemas, Team, TeamConfig } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 import { ConnectDsh, DshConnected, Mark, useOwnDsh } from './connect-dsh';
-import { personName } from './knowledge/shared';
+
 import { useTeam } from './layout';
 
 type Summary = Schemas['TeamSummary'];
@@ -249,7 +249,7 @@ function ArtifactsLately({ base }: { base: string }) {
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate font-medium">{a.title}</span>
                   <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    {a.via ? <span>{ta(`via.${a.via}`, { name: artifactPerson(a.owner) })}</span> : <SharingBadge sharing={a.sharing} />}
+                    {a.via ? <span>{ta(`via.${a.via}`, { name: personName(a.owner) })}</span> : <SharingBadge sharing={a.sharing} />}
                     <span>{ta('versionN', { n: a.currentVersion })}</span>
                   </span>
                 </span>
@@ -360,7 +360,8 @@ function Waiting({ scope, summary, base, extra = [] }: { scope: Scope; summary?:
     if (limit.scope === 'team') return t('scope.team');
     if (limit.scope === 'provider') return t('scope.provider', { name: limit.subjectId });
     if (limit.subjectId === me) return t('scope.you');
-    return t('scope.member', { email: team.members.find((m) => m.userId === limit.subjectId)?.email ?? limit.subjectId });
+    const member = team.members.find((m) => m.userId === limit.subjectId);
+    return t('scope.member', { name: member ? personName(member) : limit.subjectId });
   };
   const items: Item[] = [];
   // First, since it stops calls outright: models no call reaches until a rate is set.

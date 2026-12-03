@@ -55,7 +55,9 @@ func (s *Service) TeamsOf(ctx context.Context, userID string) ([]Summary, error)
 
 // MemberView is one person in a team.
 type MemberView struct {
-	UserID string  `json:"userId"`
+	UserID string `json:"userId"`
+	// Email is the member's address for the team's admin alone, who manages
+	// the members; null for everyone else (ADR 0088).
 	Email  *string `json:"email"`
 	Name   *string `json:"name,omitempty"`
 	Handle string  `json:"handle"`
@@ -94,7 +96,11 @@ func (s *Service) TeamOf(ctx context.Context, userID, teamID string) (View, erro
 		if u.Handle != nil {
 			handle = *u.Handle
 		}
-		v.Members = append(v.Members, MemberView{UserID: mm.UserID, Email: u.Email, Name: u.Name, Handle: handle, Image: u.Image, Role: string(mm.Role)})
+		var email *string
+		if m.Role == membership.RoleAdmin {
+			email = u.Email
+		}
+		v.Members = append(v.Members, MemberView{UserID: mm.UserID, Email: email, Name: u.Name, Handle: handle, Image: u.Image, Role: string(mm.Role)})
 	}
 	return v, nil
 }

@@ -13,10 +13,10 @@ import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { PAGE_COLUMN } from '@/components/page';
-import { artifactPath, ARTIFACT_ICON, personName, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
+import { artifactPath, ARTIFACT_ICON, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 import { ArtifactStage } from './artifact-stage';
 import { useTeam } from './layout';

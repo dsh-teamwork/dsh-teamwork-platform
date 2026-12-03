@@ -39,6 +39,8 @@ func (s *Server) getTeam(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	// The admin's view carries members' emails (ADR 0088); no cache may hand it to another caller.
+	noStore(w)
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }

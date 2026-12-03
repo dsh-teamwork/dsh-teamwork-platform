@@ -15,18 +15,13 @@ import { useTranslations } from 'use-intl';
 import { Button } from '@/components/ui/button';
 import { api, ApiError, type Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
 
 type Detail = Schemas['ArtifactDetail'];
 type View = Schemas['ArtifactView'];
 
 /** An artifact's icon wherever one is named: the sidebar's Artifacts icon, whatever its kind. */
 export const ARTIFACT_ICON = Shapes;
-
-/** A person as an artifact names them: their name, else their email. */
-export function personName(p: Schemas['ArtifactPerson']) {
-  return p.name || p.email || p.id;
-}
 
 export function SharingBadge({ sharing }: { sharing: Detail['sharing'] }) {
   const t = useTranslations('team.artifacts');

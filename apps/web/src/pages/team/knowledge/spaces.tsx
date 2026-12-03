@@ -27,7 +27,8 @@ import { folderPaths, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamw
 import { useTeamError } from '@/components/team/use-mutation';
 import { useApi } from '@/lib/use-api';
 
-import { personName, useNote } from './shared';
+import { useNote } from './shared';
+import { personName } from '@/lib/utils';
 
 /** When anything in a space last changed, or null for an empty one. */
 const lastChange = (space: KnowledgeSpace) => space.documents.reduce<string | null>((at, d) => (!at || d.updatedAt > at ? d.updatedAt : at), null);
@@ -125,7 +126,10 @@ function SearchResults({ team, tree, query }: { team: Team; tree: KnowledgeTree;
   }, [team.id, query]);
   const page = `/teams/${team.id}/knowledge`;
   const spaces = new Map(tree.spaces.map((s) => [s.id, s.name]));
-  const nameOf = (id: string) => team.members.find((m) => m.userId === id)?.email ?? null;
+  const nameOf = (id: string) => {
+    const member = team.members.find((m) => m.userId === id);
+    return member ? personName(member) : null;
+  };
   if (failed) return <p role="alert" className="text-sm text-destructive">{t('home.searchFailed')}</p>;
   if (!found || found.q !== query) return <p className="text-sm text-muted-foreground">{t('home.searching')}</p>;
   if (found.results.length === 0) return <p className="text-sm text-muted-foreground">{t('home.noResults')}</p>;
@@ -242,7 +246,10 @@ function Waiting({ team, me, tree, pending, changes, onChanged }: {
   const page = `/teams/${team.id}/knowledge`;
   const toDecide = pending.filter((p) => p.canDecide && p.author.id !== me);
   const named = mentions.data?.documents.slice(0, 3) ?? [];
-  const nameOf = (id: string) => team.members.find((m) => m.userId === id)?.email ?? null;
+  const nameOf = (id: string) => {
+    const member = team.members.find((m) => m.userId === id);
+    return member ? personName(member) : null;
+  };
   return (
     <section className="flex flex-col overflow-hidden rounded-xl border">
       <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
