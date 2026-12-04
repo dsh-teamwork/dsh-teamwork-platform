@@ -11,7 +11,7 @@
  *   editing and in its place while reading. Mermaid loads the first time a
  *   diagram is drawn, never with the editor.
  * - **Mentions**, `@[Name](member-id)`, shown as the team names the member
- *   now; typing `@` lists the members (components/knowledge-slash.tsx).
+ *   now; typing `@` lists the members (./slash.tsx).
  *
  * Each draws through a node view that reads its words and whether the editor
  * is editable as it draws, so a reader's view and an editor's share one
@@ -295,13 +295,33 @@ export function insertCallout(view: EditorView, ctx: Ctx, kind = 'note') {
   view.dispatch(tr.setSelection(TextSelection.create(tr.doc, from + 2)).scrollIntoView());
 }
 
-let mermaid: Promise<{ render: (id: string, text: string) => Promise<{ svg: string }> }> | null = null;
+/** The part of Mermaid a diagram is drawn with. */
+export interface Mermaid {
+  initialize(config: { startOnLoad: boolean; securityLevel: 'strict'; theme: 'dark' | 'neutral'; fontFamily: string }): void;
+  render(id: string, text: string): Promise<{ svg: string }>;
+}
+
+/** Where Mermaid comes from: a dynamic import in the console, a script the plugin serves (`configureKnowledgeUI`). */
+let loadMermaid = (): Promise<Mermaid> => import('mermaid').then(({ default: m }) => m as Mermaid);
+
+/** Sets how the package loads what it draws with only when a document needs it. */
+export function configureKnowledgeUI(options: { loadMermaid?: () => Promise<Mermaid> }) {
+  if (options.loadMermaid) {
+    loadMermaid = options.loadMermaid;
+    mermaid = null;
+  }
+}
+
+let mermaid: Promise<Mermaid> | null = null;
+
+/** Whether the page is dark: the console's `.dark` on <html>, or DeepSeek Harness's `data-ds-dark-theme` on <body>. */
+const dark = () => document.documentElement.classList.contains('dark') || !!document.body?.hasAttribute('data-ds-dark-theme');
 let drawn = 0;
 
 /** A diagram's SVG, drawn by Mermaid at its strict level, which runs none of a source's script and sanitises its text. */
 async function drawDiagram(source: string): Promise<string> {
-  mermaid ??= import('mermaid').then(({ default: m }) => {
-    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: document.documentElement.classList.contains('dark') ? 'dark' : 'neutral', fontFamily: 'inherit' });
+  mermaid ??= loadMermaid().then((m) => {
+    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark() ? 'dark' : 'neutral', fontFamily: 'inherit' });
     return m;
   });
   const m = await mermaid;

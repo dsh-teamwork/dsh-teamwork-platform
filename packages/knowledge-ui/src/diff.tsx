@@ -8,13 +8,13 @@
  * changes into one line saying how many are hidden.
  */
 
-import { useTranslations } from 'use-intl';
+import { useWords } from './words';
 
 import { diffInline, diffStats, diffText, foldDiff } from '@dsh-teamwork/shared/knowledge-diff';
-import { cn } from '@/lib/utils';
+import { cn } from './utils';
 
 export function KnowledgeDiff({ before, after, beforeLabel, afterLabel }: { before: string; after: string; beforeLabel: string; afterLabel: string }) {
-  const t = useTranslations('team.knowledge.diff');
+  const t = useWords('diff');
   const all = diffText(before, after);
   const rows = foldDiff(all);
   const stats = diffStats(all);
@@ -62,7 +62,7 @@ const removedText = 'rounded-sm bg-destructive/10 text-destructive line-through 
 const addedText = 'rounded-sm bg-success/10 no-underline shadow-[inset_0_-1.5px_0_var(--color-success)]';
 
 export function KnowledgeInlineDiff({ before, after }: { before: string; after: string }) {
-  const t = useTranslations('team.knowledge.diff');
+  const t = useWords('diff');
   const rows = diffInline(before, after);
   if (rows.length === 0) return <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t('none')}</p>;
   return (

@@ -8,7 +8,7 @@
 import { Bot, GitCompare, RotateCcw } from 'lucide-react';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { KnowledgeDiff } from '@/components/knowledge-diff';
+import { KnowledgeDiff } from '@dsh-teamwork/knowledge-ui';
 import { Button } from '@/components/ui/button';
 import type { Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';

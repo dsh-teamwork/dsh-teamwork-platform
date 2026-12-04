@@ -1909,14 +1909,6 @@
       "emptyTitle": "团队知道的事，集中放在一处",
       "emptyHow": "知识库按空间和文件夹整理：术语表、产品规则、操作手册。在左侧选择一篇，或按标题查找。写 [[文档标题]] 就能链接到另一篇文档。",
       "emptyAgents": "每位成员的智能体都会读取一份同步副本，范围是该成员能读的空间，并注明回答依据的文档。在直接修改的空间里，编辑者的智能体改完即保存，并告知空间负责人；其他情况下，智能体提出修改建议，由编辑者接受或拒绝。",
-      "diff": {
-        "between": "{before} → {after}",
-        "stats": "新增 {added} 行，删除 {removed} 行",
-        "none": "没有差异。",
-        "hidden": "{n} 行未改动",
-        "added": "新增：",
-        "removed": "删除："
-      },
       "attachments": {
         "title": "附件",
         "attach": "附加文件",
@@ -2157,84 +2149,6 @@
         "onComputer": "在 {computer} 上",
         "why": "为什么这样改",
         "openSession": "打开提出它的会话"
-      },
-      "editor": {
-        "kinds": {
-          "note": "备注",
-          "info": "信息",
-          "tip": "提示",
-          "success": "成功",
-          "question": "问题",
-          "warning": "警告",
-          "danger": "危险",
-          "bug": "缺陷",
-          "example": "示例",
-          "quote": "引用"
-        },
-        "calloutKind": "标注类型",
-        "calloutFold": "折叠方式",
-        "foldNone": "始终展开",
-        "foldOpen": "可折叠，默认展开",
-        "foldClosed": "可折叠，默认折叠",
-        "toggleFold": "折叠或展开",
-        "diagramError": "图表源码有误，无法绘制。",
-        "slash": {
-          "label": "插入块",
-          "empty": "没有匹配的块",
-          "heading1": "一级标题",
-          "heading2": "二级标题",
-          "heading3": "三级标题",
-          "bulletList": "无序列表",
-          "orderedList": "有序列表",
-          "taskList": "任务列表",
-          "quote": "引用",
-          "callout": "标注",
-          "codeBlock": "代码块",
-          "diagram": "图表",
-          "table": "表格",
-          "divider": "分割线",
-          "attach": "图片或文件",
-          "artifact": "共享页面"
-        },
-        "mention": {
-          "label": "提到成员",
-          "empty": "没有匹配的成员"
-        },
-        "format": {
-          "label": "格式",
-          "bold": "加粗",
-          "italic": "斜体",
-          "strike": "删除线",
-          "code": "代码",
-          "link": "链接",
-          "linkPlaceholder": "粘贴或输入链接，按回车",
-          "unlink": "移除链接",
-          "comment": "评论",
-          "turnInto": "转换为"
-        },
-        "turn": {
-          "paragraph": "正文",
-          "heading1": "标题 1",
-          "heading2": "标题 2",
-          "heading3": "标题 3",
-          "bulletList": "无序列表",
-          "orderedList": "有序列表",
-          "taskList": "待办列表",
-          "quote": "引用",
-          "codeBlock": "代码块"
-        },
-        "placeholder": "输入 / 插入内容，@ 提到成员，[[ 引用文档",
-        "handle": {
-          "add": "在下方添加一行",
-          "menu": "拖动可移动，点击查看更多",
-          "duplicate": "复制一份",
-          "delete": "删除",
-          "copyLink": "复制这一节的链接"
-        },
-        "link": {
-          "label": "引用文档",
-          "empty": "没有这个标题的文档。输入 ]] 也可以先写上链接。"
-        }
       },
       "template": "从模板开始",
       "templateHint": "模板中的 '{{title}}' 和 '{{date}}' 会替换为新标题和今天的日期。",

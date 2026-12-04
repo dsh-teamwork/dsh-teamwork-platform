@@ -11,16 +11,16 @@
  * back exactly as typed. A file pasted or dropped while editing goes to the
  * page, which uploads it and inserts its link at the cursor. Lists are
  * written with `-`, as most hand-written Markdown is. Callouts, diagrams and
- * mentions are components/knowledge-blocks.ts; typing `/` on an empty line
- * opens the block menu and `@` the members (components/knowledge-slash.tsx).
+ * mentions are ./blocks.ts; typing `/` on an empty line
+ * opens the block menu and `@` the members (./slash.tsx).
  * `![[artifact:{id}]]` embeds an artifact's card. While reading, comments
- * mark the words they quote (components/knowledge-comments.ts), and words
+ * mark the words they quote (./comments.ts), and words
  * selected are offered to comment on. Milkdown loads with the knowledge page
  * only, never in the console's main bundle.
  */
 
 import '@milkdown/kit/prose/view/style/prosemirror.css';
-import './knowledge-editor.css';
+import './editor.css';
 
 import { defaultValueCtx, Editor, editorViewCtx, editorViewOptionsCtx, rootCtx, remarkStringifyOptionsCtx } from '@milkdown/kit/core';
 import { commonmark, headingIdGenerator } from '@milkdown/kit/preset/commonmark';
@@ -34,10 +34,10 @@ import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { $inputRule, $node, $prose, $remark, $view, getMarkdown } from '@milkdown/kit/utils';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslations } from 'use-intl';
+import { useWords } from './words';
 
 import { ARTIFACT_EMBED, headingSlug, isAttachmentName, isImageName, knownCalloutKind, parseWikiTarget, WIKILINK } from '@dsh-teamwork/shared/knowledge-format';
-import { cn } from '@/lib/utils';
+import { cn } from './utils';
 
 import {
   calloutInputRule,
@@ -53,11 +53,11 @@ import {
   stringifyMention,
   type BlockWords,
   type MemberResolver,
-} from './knowledge-blocks';
-import { commentsPlugin, refreshComments, selectedQuote, type CommentMark, type Quote } from './knowledge-comments';
-import { BlockHandle } from './knowledge-block-handle';
-import { FormatBar, findFormat, formatPlugin, type FormatOpen } from './knowledge-format-bar';
-import { headingQuery, insertMention, linkItems, mentionItems, type Linkable, runSlash, slashItems, SlashMenu, slashPlugin, type Mentionable, type SlashItemId, type SlashOpen } from './knowledge-slash';
+} from './blocks';
+import { commentsPlugin, refreshComments, selectedQuote, type CommentMark, type Quote } from './comments';
+import { BlockHandle } from './block-handle';
+import { FormatBar, findFormat, formatPlugin, type FormatOpen } from './format-bar';
+import { headingQuery, insertMention, linkItems, mentionItems, type Linkable, runSlash, slashItems, SlashMenu, slashPlugin, type Mentionable, type SlashItemId, type SlashOpen } from './slash';
 
 /** Where a `[[link]]` goes: a console path, or null for a title no document has (a broken link). */
 export type WikiResolver = (raw: string) => string | null;
@@ -285,7 +285,7 @@ export const KnowledgeEditor = forwardRef<KnowledgeEditorHandle, {
   className?: string;
   label?: string;
 }>(function KnowledgeEditor({ body, readOnly, resolve, attachment, onNavigate, onReady, onLinks, onFiles, onAttach, artifact = noArtifact, onArtifact, members = [], member = noMember, comments = [], activeComment = '', onCommentsPlaced, onCommentClick, onQuote, onComment, onCopyHeading, documents = [], headings, linkFor, onChange, className, label }, ref) {
-  const t = useTranslations('team.knowledge.editor');
+  const t = useWords('editor');
   const root = useRef<HTMLDivElement>(null);
   // Read through a ref, so the editor is not rebuilt for a new callback.
   const changed = useRef(onChange);

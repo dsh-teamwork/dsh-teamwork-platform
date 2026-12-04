@@ -1,0 +1,14 @@
+/**
+ * @dsh-teamwork/knowledge-ui: the knowledge editor and the views around it,
+ * one copy for the console and the DSH plugin (docs/tech/knowledge.md,
+ * "Architecture"). Its words are its own (`KnowledgeUIProvider`), its
+ * styles are Tailwind classes and `editor.css`, and every network call is
+ * the host's, handed in as callbacks.
+ */
+
+export { KnowledgeUIProvider, type KnowledgeLocale } from './words';
+export { KnowledgeEditor, type ArtifactResolver, type AttachmentResolver, type KnowledgeEditorHandle, type WikiResolver } from './editor';
+export { KnowledgeDiff, KnowledgeInlineDiff } from './diff';
+export { configureKnowledgeUI, type MemberResolver, type Mermaid } from './blocks';
+export type { Quote } from './comments';
+export type { Linkable, Mentionable } from './slash';

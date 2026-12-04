@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { confirmAction } from '@/components/confirm';
-import { KnowledgeDiff, KnowledgeInlineDiff } from '@/components/knowledge-diff';
+import { KnowledgeDiff, KnowledgeInlineDiff } from '@dsh-teamwork/knowledge-ui';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';

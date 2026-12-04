@@ -34,11 +34,7 @@ import { useFormatter, useTranslations } from 'use-intl';
 
 import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
-import { KnowledgeDiff } from '@/components/knowledge-diff';
-import type { MemberResolver } from '@/components/knowledge-blocks';
-import type { Quote } from '@/components/knowledge-comments';
-import { KnowledgeEditor, type AttachmentResolver, type KnowledgeEditorHandle } from '@/components/knowledge-editor';
-import type { Linkable } from '@/components/knowledge-slash';
+import { KnowledgeDiff, KnowledgeEditor, type AttachmentResolver, type KnowledgeEditorHandle, type Linkable, type MemberResolver, type Quote } from '@dsh-teamwork/knowledge-ui';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';

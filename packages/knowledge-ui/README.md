@@ -1,0 +1,32 @@
+# @dsh-teamwork/knowledge-ui
+
+The DSH Teamwork knowledge editor (Milkdown, Markdown as its model) and the
+comparison of two versions: one copy for the console (`apps/web`) and the
+DSH plugin. See `docs/tech/knowledge.md`, "Architecture".
+
+- **Words** are the package's own, English and Chinese (`messages/`). Wrap the
+  components in `<KnowledgeUIProvider locale="zh-CN">`; English without it.
+- **Requests** are the host's: links, attachments, members and artifacts are
+  resolved by callbacks the host passes to `KnowledgeEditor`.
+- **Diagrams** load Mermaid on demand, by a dynamic import unless the host
+  passes its own loader to `configureKnowledgeUI({ loadMermaid })`.
+- **React** 18.2 or later is a peer dependency.
+
+## In the console
+
+`apps/web` imports the sources and its `globals.css` scans them
+(`@source`), so the components are drawn with the console's own Tailwind
+theme.
+
+## Elsewhere
+
+`pnpm --filter @dsh-teamwork/knowledge-ui build` writes:
+
+- `dist/index.js`, ESM, its npm dependencies left to the host's bundler and
+  `@dsh-teamwork/shared` compiled in;
+- `dist/style.css`, Tailwind's utilities for the classes the sources use,
+  ProseMirror's rules and the editor's own, every rule scoped to `.kui`.
+
+Load the stylesheet, and render the components inside an element with the
+class `kui`. Its colours are variables set on `.kui` from DeepSeek Harness's
+tokens (`src/kui.css`); set them on `.kui` to use a host's own.

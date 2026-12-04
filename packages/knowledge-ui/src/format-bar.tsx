@@ -15,11 +15,12 @@ import { $prose } from '@milkdown/kit/utils';
 import { Bold, ChevronDown, Code, Italic, Link2, MessageSquarePlus, Strikethrough, Unlink } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
-import { useTranslations } from 'use-intl';
+import { useWords } from './words';
 
-import { cn } from '@/lib/utils';
+import { MenuPortal } from './menu-portal';
+import { cn } from './utils';
 
-import { turnInto, type Turn } from './knowledge-slash';
+import { turnInto, type Turn } from './slash';
 
 /** The kinds a selected block may be turned into, in the order the bar lists them. */
 const TURNS: Turn[] = ['paragraph', 'heading1', 'heading2', 'heading3', 'bulletList', 'orderedList', 'taskList', 'quote', 'codeBlock'];
@@ -106,7 +107,7 @@ export function FormatBar({ open, run, linking, onLinking, onComment }: {
   /** Comments on the selected words; unset where the page takes no comments. */
   onComment?: () => void;
 }) {
-  const t = useTranslations('team.knowledge.editor');
+  const t = useWords('editor');
   const [href, setHref] = useState(open.href);
   const [linkedFor, setLinkedFor] = useState(linking);
   if (linking !== linkedFor) {
@@ -184,7 +185,7 @@ export function FormatBar({ open, run, linking, onLinking, onComment }: {
                 {t(`turn.${open.block}`)}
                 <ChevronDown className="size-3.5" aria-hidden />
               </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
+              <MenuPortal>
                 <DropdownMenu.Content
                   data-format-bar
                   align="start"
@@ -207,7 +208,7 @@ export function FormatBar({ open, run, linking, onLinking, onComment }: {
                     </DropdownMenu.Item>
                   ))}
                 </DropdownMenu.Content>
-              </DropdownMenu.Portal>
+              </MenuPortal>
             </DropdownMenu.Root>
           )}
           {open.block && <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />}

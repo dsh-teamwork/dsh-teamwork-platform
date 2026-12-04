@@ -1,0 +1,88 @@
+{
+  "editor": {
+    "kinds": {
+      "note": "备注",
+      "info": "信息",
+      "tip": "提示",
+      "success": "成功",
+      "question": "问题",
+      "warning": "警告",
+      "danger": "危险",
+      "bug": "缺陷",
+      "example": "示例",
+      "quote": "引用"
+    },
+    "calloutKind": "标注类型",
+    "calloutFold": "折叠方式",
+    "foldNone": "始终展开",
+    "foldOpen": "可折叠，默认展开",
+    "foldClosed": "可折叠，默认折叠",
+    "toggleFold": "折叠或展开",
+    "diagramError": "图表源码有误，无法绘制。",
+    "slash": {
+      "label": "插入块",
+      "empty": "没有匹配的块",
+      "heading1": "一级标题",
+      "heading2": "二级标题",
+      "heading3": "三级标题",
+      "bulletList": "无序列表",
+      "orderedList": "有序列表",
+      "taskList": "任务列表",
+      "quote": "引用",
+      "callout": "标注",
+      "codeBlock": "代码块",
+      "diagram": "图表",
+      "table": "表格",
+      "divider": "分割线",
+      "attach": "图片或文件",
+      "artifact": "共享页面"
+    },
+    "mention": {
+      "label": "提到成员",
+      "empty": "没有匹配的成员"
+    },
+    "format": {
+      "label": "格式",
+      "bold": "加粗",
+      "italic": "斜体",
+      "strike": "删除线",
+      "code": "代码",
+      "link": "链接",
+      "linkPlaceholder": "粘贴或输入链接，按回车",
+      "unlink": "移除链接",
+      "comment": "评论",
+      "turnInto": "转换为"
+    },
+    "turn": {
+      "paragraph": "正文",
+      "heading1": "标题 1",
+      "heading2": "标题 2",
+      "heading3": "标题 3",
+      "bulletList": "无序列表",
+      "orderedList": "有序列表",
+      "taskList": "待办列表",
+      "quote": "引用",
+      "codeBlock": "代码块"
+    },
+    "placeholder": "输入 / 插入内容，@ 提到成员，[[ 引用文档",
+    "handle": {
+      "add": "在下方添加一行",
+      "menu": "拖动可移动，点击查看更多",
+      "duplicate": "复制一份",
+      "delete": "删除",
+      "copyLink": "复制这一节的链接"
+    },
+    "link": {
+      "label": "引用文档",
+      "empty": "没有这个标题的文档。输入 ]] 也可以先写上链接。"
+    }
+  },
+  "diff": {
+    "between": "{before} → {after}",
+    "stats": "新增 {added} 行，删除 {removed} 行",
+    "none": "没有差异。",
+    "hidden": "{n} 行未改动",
+    "added": "新增：",
+    "removed": "删除："
+  }
+}
