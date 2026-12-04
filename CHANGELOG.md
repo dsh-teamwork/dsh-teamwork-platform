@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — The knowledge editor is a package of its own
+
+- **What:** `packages/knowledge-ui` (`@dsh-teamwork/knowledge-ui`) holds the knowledge editor, its blocks, menus and comments, and the comparison of two versions, with their words in English and Chinese (`KnowledgeUIProvider`); the console imports its sources. Its build (`scripts/build.mjs`) writes ESM for the DSH plugin (`dist/index.js`, and `dist/format.js` with only the format and tree helpers, `planSave` and how an attachment is named), its declarations (`dist/types`) and a stylesheet scoped to `.kui`, mapped to DeepSeek Harness's tokens. `team.knowledge.editor` and `team.knowledge.diff` leave the console's messages for the package's.
+- **Why:** ADR 0090's plugin views draw documents as the console does, from one copy rather than a second editor.
+- **Breaking:** None for an instance. In code, `@/components/knowledge-*` are `@dsh-teamwork/knowledge-ui`, and the console's `@milkdown/kit` and `mermaid` dependencies are the package's.
+- **Upgrade:** Nothing.
+- **Refs:** `packages/knowledge-ui/README.md`, `docs/tech/knowledge.md` ("Architecture")
+
 ## 2026-12-03 — A member's agent acts as they do, and deletions wait 30 days
 
 - **What:** Every write in knowledge and artifacts records its origin: `actor` (`person` or `agent`), `client` (`console`, `app`, `plugin`, `computer`), `computer` and an agent's `sessionId`, on versions, proposals and their decisions, comments, attachments and artifact versions. The plugin and a computer say who acts in `Teamwork-Actor` (an agent when absent) and `Teamwork-Session`; the computer is the plugin grant's relay host, else `Teamwork-Computer`, or the computer token's host. Every knowledge and artifact route takes the plugin's and a computer's tokens, and an agent may do what its member may except in a space that reviews agents' changes, which answers `knowledge_space_reviews`. Deleting a document or an artifact moves it to Recently deleted for 30 days (`GET`, `POST …/restore`, `DELETE` under `…/knowledge/deleted` and `…/artifacts/deleted`), and an hourly collector deletes the rest. `team_activity` records renames, moves, deletions, restores, access, settings, sharing and decisions for 180 days (`GET …/knowledge/activity`, `GET …/artifacts/{id}/activity`). The console shows all of it on the Knowledge home, an artifact's rail and two Recently deleted pages.

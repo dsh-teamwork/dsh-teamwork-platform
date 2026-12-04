@@ -16,7 +16,9 @@
 import { useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
+
+import { KnowledgeUIProvider } from '@dsh-teamwork/knowledge-ui';
 
 import { PAGE_COLUMN } from '@/components/page';
 import { api, type Schemas } from '@/lib/api';
@@ -40,6 +42,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const t = useTranslations('team.knowledge');
+  const locale = useLocale();
   const base = `teams/${encodeURIComponent(team.id)}/knowledge`;
   const page = `/teams/${team.id}/knowledge`;
   const tree = useApi<KnowledgeTree>(base);
@@ -73,6 +76,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
   };
 
   return (
+    <KnowledgeUIProvider locale={locale === 'zh-CN' ? 'zh-CN' : 'en'}>
     <div className="flex min-w-0 flex-1 flex-col md:flex-row">
       {/* The home is every space at once, which the sidebar already lists: no tree column beside it. */}
       {!home && <KnowledgeTreePanel
@@ -134,5 +138,6 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
         />
       )}
     </div>
+    </KnowledgeUIProvider>
   );
 }

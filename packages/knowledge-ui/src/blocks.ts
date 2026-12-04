@@ -11,7 +11,7 @@
  *   editing and in its place while reading. Mermaid loads the first time a
  *   diagram is drawn, never with the editor.
  * - **Mentions**, `@[Name](member-id)`, shown as the team names the member
- *   now; typing `@` lists the members (components/knowledge-slash.tsx).
+ *   now; typing `@` lists the members (./slash.tsx).
  *
  * Each draws through a node view that reads its words and whether the editor
  * is editable as it draws, so a reader's view and an editor's share one
@@ -23,8 +23,8 @@ import { codeBlockSchema, paragraphSchema } from '@milkdown/kit/preset/commonmar
 import { InputRule } from '@milkdown/kit/prose/inputrules';
 import type { Node as ProseNode } from '@milkdown/kit/prose/model';
 import { TextSelection } from '@milkdown/kit/prose/state';
-import type { EditorView } from '@milkdown/kit/prose/view';
-import { $inputRule, $node, $remark, $view } from '@milkdown/kit/utils';
+import type { EditorView, NodeViewConstructor } from '@milkdown/kit/prose/view';
+import { $inputRule, $node, $remark, $view, type $View } from '@milkdown/kit/utils';
 
 import { CALLOUT, CALLOUT_KINDS, calloutFamily, DIAGRAM_LANGUAGE, type CalloutFold } from '@dsh-teamwork/shared/knowledge-format';
 
@@ -194,7 +194,7 @@ function option(value: string, label: string, selected: boolean) {
  * folds; while editing, its kind and how it folds, each a choice. A folded
  * one shows its title alone; one with no title shows its kind's name.
  */
-export function calloutView(words: { current: BlockWords }) {
+export function calloutView(words: { current: BlockWords }): $View<typeof calloutNode, NodeViewConstructor> {
   return $view(calloutNode, () => (initial, view, getPos) => {
     let node = initial;
     const dom = document.createElement('div');
@@ -295,13 +295,33 @@ export function insertCallout(view: EditorView, ctx: Ctx, kind = 'note') {
   view.dispatch(tr.setSelection(TextSelection.create(tr.doc, from + 2)).scrollIntoView());
 }
 
-let mermaid: Promise<{ render: (id: string, text: string) => Promise<{ svg: string }> }> | null = null;
+/** The part of Mermaid a diagram is drawn with. */
+export interface Mermaid {
+  initialize(config: { startOnLoad: boolean; securityLevel: 'strict'; theme: 'dark' | 'neutral'; fontFamily: string }): void;
+  render(id: string, text: string): Promise<{ svg: string }>;
+}
+
+/** Where Mermaid comes from: a dynamic import in the console, a script the plugin serves (`configureKnowledgeUI`). */
+let loadMermaid = (): Promise<Mermaid> => import('mermaid').then(({ default: m }) => m as Mermaid);
+
+/** Sets how the package loads what it draws with only when a document needs it. */
+export function configureKnowledgeUI(options: { loadMermaid?: () => Promise<Mermaid> }) {
+  if (options.loadMermaid) {
+    loadMermaid = options.loadMermaid;
+    mermaid = null;
+  }
+}
+
+let mermaid: Promise<Mermaid> | null = null;
+
+/** Whether the page is dark: the console's `.dark` on <html>, or DeepSeek Harness's `data-ds-dark-theme` on <body>. */
+const dark = () => document.documentElement.classList.contains('dark') || !!document.body?.hasAttribute('data-ds-dark-theme');
 let drawn = 0;
 
 /** A diagram's SVG, drawn by Mermaid at its strict level, which runs none of a source's script and sanitises its text. */
 async function drawDiagram(source: string): Promise<string> {
-  mermaid ??= import('mermaid').then(({ default: m }) => {
-    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: document.documentElement.classList.contains('dark') ? 'dark' : 'neutral', fontFamily: 'inherit' });
+  mermaid ??= loadMermaid().then((m) => {
+    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark() ? 'dark' : 'neutral', fontFamily: 'inherit' });
     return m;
   });
   const m = await mermaid;
@@ -314,7 +334,7 @@ async function drawDiagram(source: string): Promise<string> {
  * its diagram: under the source while editing, redrawn a moment after the
  * source changes, and in place of it while reading.
  */
-export function codeBlockView(words: { current: BlockWords }) {
+export function codeBlockView(words: { current: BlockWords }): $View<typeof codeBlockSchema.node, NodeViewConstructor> {
   return $view(codeBlockSchema.node, () => (initial, view) => {
     let node = initial;
     const language = String(node.attrs.language);

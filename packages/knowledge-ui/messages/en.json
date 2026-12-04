@@ -1,0 +1,88 @@
+{
+  "editor": {
+    "kinds": {
+      "note": "Note",
+      "info": "Info",
+      "tip": "Tip",
+      "success": "Success",
+      "question": "Question",
+      "warning": "Warning",
+      "danger": "Danger",
+      "bug": "Bug",
+      "example": "Example",
+      "quote": "Quote"
+    },
+    "calloutKind": "Callout type",
+    "calloutFold": "Folding",
+    "foldNone": "Always open",
+    "foldOpen": "Foldable, open",
+    "foldClosed": "Foldable, folded",
+    "toggleFold": "Fold or unfold",
+    "diagramError": "This diagram's source has an error, so it cannot be drawn.",
+    "slash": {
+      "label": "Insert a block",
+      "empty": "No block matches",
+      "heading1": "Heading 1",
+      "heading2": "Heading 2",
+      "heading3": "Heading 3",
+      "bulletList": "Bulleted list",
+      "orderedList": "Numbered list",
+      "taskList": "Task list",
+      "quote": "Quote",
+      "callout": "Callout",
+      "codeBlock": "Code block",
+      "diagram": "Diagram",
+      "table": "Table",
+      "divider": "Divider",
+      "attach": "Image or file",
+      "artifact": "Artifact"
+    },
+    "mention": {
+      "label": "Mention a member",
+      "empty": "No member matches"
+    },
+    "format": {
+      "label": "Format",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "code": "Code",
+      "link": "Link",
+      "linkPlaceholder": "Paste or type a link, then Enter",
+      "unlink": "Remove the link",
+      "comment": "Comment",
+      "turnInto": "Turn into"
+    },
+    "turn": {
+      "paragraph": "Text",
+      "heading1": "Heading 1",
+      "heading2": "Heading 2",
+      "heading3": "Heading 3",
+      "bulletList": "Bulleted list",
+      "orderedList": "Numbered list",
+      "taskList": "To-do list",
+      "quote": "Quote",
+      "codeBlock": "Code"
+    },
+    "placeholder": "Type / to insert, @ to mention, [[ to link a document",
+    "handle": {
+      "add": "Add a line below",
+      "menu": "Drag to move, or click for more",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "copyLink": "Copy a link to this heading"
+    },
+    "link": {
+      "label": "Link a document",
+      "empty": "No document has that title. Close with ]] to link it anyway."
+    }
+  },
+  "diff": {
+    "between": "{before} → {after}",
+    "stats": "{added, plural, one {# line added} other {# lines added}}, {removed, plural, one {# removed} other {# removed}}",
+    "none": "No difference.",
+    "hidden": "{n, plural, one {# unchanged line} other {# unchanged lines}}",
+    "added": "Added: ",
+    "removed": "Removed: "
+  }
+}

@@ -1,5 +1,5 @@
 /*
- * A knowledge document as the editor draws it (components/knowledge-editor.tsx),
+ * A knowledge document as the editor draws it (./editor.tsx),
  * read-only or editing alike. Loaded with the editor only, so the console's
  * main stylesheet does not carry it. Every colour is a token (docs/design.md):
  * a link to another document is navy, as links are, and one whose title no
@@ -223,7 +223,7 @@
 }
 
 /*
- * A callout (components/knowledge-blocks.ts): a line in its kind's colour, a
+ * A callout (./blocks.ts): a line in its kind's colour, a
  * faint ground of the same, and its title in the text's own colour, since
  * amber is never text. Its controls sit at the top right; folded, it shows
  * its title alone.

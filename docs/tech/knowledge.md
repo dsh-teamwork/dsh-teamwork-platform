@@ -125,8 +125,8 @@ shown as a difference to reapply, as an artifact's `artifact_stale` is.
 Four parts, each where the same concern already lives:
 
 ```
-apps/web          Knowledge in Workspace: the tree, a document, the editor,
-                  history and comparison, proposals to decide
+apps/web          Knowledge in Workspace: the tree, a document, the editor
+                  (packages/knowledge-ui), history and comparison, proposals
       │  /api/teams/{teamId}/knowledge/*   (session)
       ▼
 server/internal/knowledge   every rule: access, versions, proposals,
@@ -142,6 +142,17 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
                   system prompt tells the agent where the copy is and how to cite
 ```
 
+- **`packages/knowledge-ui`** is the editor and the comparison of two
+  versions, one copy for the console and the DSH plugin
+  ([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md)). Its words
+  are its own (`messages/`, `KnowledgeUIProvider`), every request is the
+  host's, handed in as callbacks, and Mermaid comes through
+  `configureKnowledgeUI` or a dynamic import. The console reads its sources
+  and draws its Tailwind classes with its own styles; `scripts/build.mjs`
+  builds it for the plugin: ESM with its dependencies left to the host, and
+  a stylesheet whose every rule is scoped to `.kui`, the box the plugin
+  wraps it in, its variables mapped to DeepSeek Harness's tokens. It works
+  with React 18, which DSH runs, and 19, the console's.
 - **`server/internal/knowledge`** is a service beside `internal/artifacts`,
   over the database and `team.Service`, which re-reads the caller's
   membership on every request. Nothing in it is shared with `artifacts` by
@@ -272,11 +283,11 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   both locales. The editor is one component, `KnowledgeEditor`, over
   Milkdown (`@milkdown/kit` with its commonmark and gfm presets), loaded
   with the knowledge page alone; it reads and writes Markdown and nothing
-  else. Callouts and diagrams are `components/knowledge-blocks.ts`: a
+  else. Callouts and diagrams are `packages/knowledge-ui/src/blocks.ts`: a
   callout is a node read from its quote and written back as one, and a
   `mermaid` block draws through Mermaid (`mermaid`, at its strict security
   level), loaded the first time a diagram is drawn. The block menu is
-  `components/knowledge-slash.tsx`; properties are read and written with
+  `packages/knowledge-ui/src/slash.tsx`; properties are read and written with
   `yaml` (`@dsh-teamwork/shared/knowledge-properties`), which keeps every other key and
   comment as written. Rendering is the console's, never the server's: a document's text is
   never HTML, so it needs no sandbox origin.
@@ -298,10 +309,10 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   chips each opening to change it (one not set waits behind **Add a
   property**), and a task's box ticks in the text.
   The header says whether the text is saved. Selected words get a bar
-  (`components/knowledge-format-bar.tsx`): what the block is and what to turn
+  (`packages/knowledge-ui/src/format-bar.tsx`): what the block is and what to turn
   it into, bold, italic, strikethrough, code, a link (Ctrl+K) and a comment.
   The block under the pointer gets a handle
-  (`components/knowledge-block-handle.tsx`, over Milkdown's block plugin): `+`
+  (`packages/knowledge-ui/src/block-handle.tsx`, over Milkdown's block plugin): `+`
   opens a line below with the `/` menu, and `⋮⋮` drags the block or opens
   turn into, duplicate, delete and, for a heading, a link to it. Markdown's
   own shortcuts (`# `, `- `, `1. `, `[ ] `, `> `, three backticks, `---`,
@@ -506,7 +517,7 @@ edited in place.
   collected after 30 days, and each of these is recorded.
 - **The format**: every built feature survives a round trip through the
   editor unchanged (a fixture of each, callouts and diagrams included,
-  `components/knowledge-editor.test.tsx`), properties change only their own
+  `packages/knowledge-ui/src/editor.test.tsx`), properties change only their own
   keys, and a rendered document and its raw file say the same thing to a
   reader who reads only the file.
 - **Comments and search**: Go tests on every dialect that a thread, its
