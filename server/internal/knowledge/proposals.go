@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"time"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"

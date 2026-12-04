@@ -59,8 +59,8 @@ func runes(n int) int { return 4 * n }
 func origin(prefix string, immutable bool) []ent.Field {
 	actor := field.Enum(prefix+"actor").Values("person", "agent").Default("person")
 	client := field.Enum(prefix+"client").Values("console", "app", "plugin", "computer").Default("console")
-	computer := field.String(prefix+"computer").MaxLen(runes(64)).Default("")
-	session := field.String(prefix+"session_id").MaxLen(128).Default("")
+	computer := field.String(prefix + "computer").MaxLen(runes(64)).Default("")
+	session := field.String(prefix + "session_id").MaxLen(128).Default("")
 	if immutable {
 		actor, client, computer, session = actor.Immutable(), client.Immutable(), computer.Immutable(), session.Immutable()
 	}
