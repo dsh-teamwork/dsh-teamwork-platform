@@ -47,8 +47,8 @@ const ALLOWED = [
     why: 'The scanner has to spell out the characters it scans for, so it cannot pass its own check.',
   },
   {
-    match: (f) => /^(?:[^/]+\/)?apps\/(?:[^/]+\/src\/messages|mobile\/lib\/i18n\/locales)\/.+\.json$/.test(f),
-    why: 'Locale files: the product speaking to its user in the language that user chose. Keys and structure are English.',
+    match: (f) => /^(?:[^/]+\/)?(?:apps\/(?:[^/]+\/src\/messages|mobile\/lib\/i18n\/locales)|packages\/knowledge-ui\/messages)\/.+\.json$/.test(f),
+    why: 'Locale files, the console\'s and the knowledge editor\'s it shares with the plugin: the product speaking to its user in the language that user chose. Keys and structure are English.',
   },
   {
     // Seed's layout (assets/ios/listings/, assets/android/play-store/listings/,
