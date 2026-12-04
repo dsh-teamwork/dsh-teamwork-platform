@@ -6,6 +6,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { headingSlug } from '@dsh-teamwork/shared/knowledge-format';
+
 import { cn } from './utils';
 import { useWords } from './words';
 
@@ -13,6 +15,26 @@ export interface OutlineHeading {
   level: number;
   text: string;
   id: string;
+}
+
+/**
+ * A document's headings to the third level, outside fenced code, with the anchors the editor gives them: the slug of
+ * the heading as it reads, so links, `[[wiki]]` links and emphasis marks give their words only.
+ */
+export function headingsOf(body: string): OutlineHeading[] {
+  const out: OutlineHeading[] = [];
+  let fenced = false;
+  for (const line of body.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const heading = fenced ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (!heading) continue;
+    const text = heading[2]
+      .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/[*_`~]/g, '');
+    out.push({ level: heading[1].length, text, id: headingSlug(text) });
+  }
+  return out;
 }
 
 export function Outline({ headings, offset = 96, scroller, hash = true, className }: {

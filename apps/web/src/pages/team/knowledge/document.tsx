@@ -34,7 +34,7 @@ import { useFormatter, useTranslations } from 'use-intl';
 
 import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
-import { coverLook, KnowledgeDiff, KnowledgeEditor, Outline, PageTop, PropertiesForm, PropertiesRow, type AttachmentResolver, type KnowledgeEditorHandle, type Linkable, type MemberResolver, type Quote } from '@dsh-teamwork/knowledge-ui';
+import { coverLook, headingsOf, KnowledgeDiff, KnowledgeEditor, Outline, PageTop, PropertiesForm, PropertiesRow, type AttachmentResolver, type KnowledgeEditorHandle, type Linkable, type MemberResolver, type Quote } from '@dsh-teamwork/knowledge-ui';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -43,7 +43,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { forgetDraft, keepDraft, readDraft } from '@/lib/knowledge-drafts';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
-import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
+import { ARTIFACT_EMBED, attachmentUrl, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
 import { NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
@@ -909,26 +909,6 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
       </div>
     </article>
   );
-}
-
-/**
- * A document's headings to the third level, outside fenced code, with the anchors the editor gives them: the slug of
- * the heading as it reads, so links, `[[wiki]]` links and emphasis marks give their words only.
- */
-function headingsOf(body: string) {
-  const out: { level: number; text: string; id: string }[] = [];
-  let fenced = false;
-  for (const line of body.split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-    const heading = fenced ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (!heading) continue;
-    const text = heading[2]
-      .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2')
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-      .replace(/[*_`~]/g, '');
-    out.push({ level: heading[1].length, text, id: headingSlug(text) });
-  }
-  return out;
 }
 
 /** The document's title above its text, as large as a page's: an editor renames it in place, on Enter or leaving it. */

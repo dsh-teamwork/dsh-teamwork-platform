@@ -4,6 +4,7 @@ import { PAGE_COVERS, PAGE_ICONS } from '@dsh-teamwork/shared/page-art';
 
 import en from '../messages/en.json';
 import zh from '../messages/zh-CN.json';
+import { headingsOf } from './outline';
 import { ownerName } from './properties';
 import { queryRows, readRows, type TableQuery } from './table';
 
@@ -44,5 +45,15 @@ describe('the table', () => {
     expect(query({ status: 'draft' })).toEqual(['a']);
     expect(query({ tag: 'web' })).toEqual(['b', 'a']);
     expect(query({ words: 'OPS' })).toEqual(['a']);
+  });
+});
+
+describe('headingsOf', () => {
+  it('lists headings to the third level outside code, by the words they read', () => {
+    expect(headingsOf('# One\n```\n# not\n```\n## Two [[a|Link]]\n#### Four\n### *Three*')).toEqual([
+      { level: 1, text: 'One', id: 'one' },
+      { level: 2, text: 'Two Link', id: 'two-link' },
+      { level: 3, text: 'Three', id: 'three' },
+    ]);
   });
 });
