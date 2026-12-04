@@ -32,6 +32,10 @@ type Meta struct {
 	Kind        string `json:"kind"`
 	Note        string `json:"note"`
 	BaseVersion int    `json:"baseVersion"`
+	// SessionID and Computer are what a plugin from before ADR 0090 sends
+	// here rather than in headers (origin.WithBody).
+	SessionID string `json:"sessionId"`
+	Computer  string `json:"computer"`
 }
 
 // Published is what an upload answers: the artifact and its new version.
@@ -242,7 +246,7 @@ func (s *Service) Create(ctx context.Context, c Caller, teamID string, r *http.R
 	err = s.commit(ctx, teamID, u, func(tx *ent.Tx, at time.Time) error {
 		return tx.Artifact.Create().SetID(id).SetTeamID(teamID).SetOwnerID(author).SetKind(artifact.Kind(u.meta.Kind)).
 			SetTitle(u.meta.Title).SetCurrentVersion(1).SetUpdatedAt(at).Exec(ctx)
-	}, id, 1, author, c.Origin)
+	}, id, 1, author, c.Origin.WithBody(u.meta.Computer, u.meta.SessionID))
 	if err != nil {
 		return Published{}, err
 	}
@@ -283,7 +287,7 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, artifactID s
 			return wire.E(http.StatusConflict, "artifact_stale")
 		}
 		return err
-	}, p.ID, next, author, c.Origin)
+	}, p.ID, next, author, c.Origin.WithBody(u.meta.Computer, u.meta.SessionID))
 	if err != nil {
 		return Published{}, err
 	}

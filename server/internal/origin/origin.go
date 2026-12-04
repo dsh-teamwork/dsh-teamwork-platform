@@ -4,6 +4,12 @@
 // decides what a caller may do.
 package origin
 
+import (
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
 // The actors: a person, or the agent acting for them.
 const (
 	Person = "person"
@@ -35,3 +41,25 @@ func (o Origin) IsAgent() bool { return o.Actor == Agent }
 
 // FromConsole is a person in the browser.
 func FromConsole() Origin { return Origin{Actor: Person, Client: Console} }
+
+// WithBody fills what a plugin from before ADR 0090 put in a body, not in
+// headers: an agent's session and its computer, each only where the headers
+// and the grant left it empty, and only a value of a size the headers allow.
+// It is dropped once no supported plugin sends them.
+func (o Origin) WithBody(computer, session string) Origin {
+	if o.Client != Plugin {
+		return o
+	}
+	if o.Actor == Agent && o.Session == "" && len(session) <= 128 {
+		o.Session = strings.TrimSpace(session)
+	}
+	if name := strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, computer)); o.Computer == "" && utf8.RuneCountInString(name) <= 64 {
+		o.Computer = name
+	}
+	return o
+}
