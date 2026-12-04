@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-03 — The knowledge editor is a package of its own
 
-- **What:** `packages/knowledge-ui` (`@dsh-teamwork/knowledge-ui`) holds the knowledge editor, its blocks, menus and comments, and the comparison of two versions, with their words in English and Chinese (`KnowledgeUIProvider`); the console imports its sources. Its build (`scripts/build.mjs`) writes ESM for the DSH plugin (`dist/index.js`, and `dist/format.js` with only the format and tree helpers), its declarations (`dist/types`) and a stylesheet scoped to `.kui`, mapped to DeepSeek Harness's tokens. `team.knowledge.editor` and `team.knowledge.diff` leave the console's messages for the package's.
+- **What:** `packages/knowledge-ui` (`@dsh-teamwork/knowledge-ui`) holds the knowledge editor, its blocks, menus and comments, and the comparison of two versions, with their words in English and Chinese (`KnowledgeUIProvider`); the console imports its sources. Its build (`scripts/build.mjs`) writes ESM for the DSH plugin (`dist/index.js`, and `dist/format.js` with only the format and tree helpers and `planSave`), its declarations (`dist/types`) and a stylesheet scoped to `.kui`, mapped to DeepSeek Harness's tokens. `team.knowledge.editor` and `team.knowledge.diff` leave the console's messages for the package's.
 - **Why:** ADR 0090's plugin views draw documents as the console does, from one copy rather than a second editor.
 - **Breaking:** None for an instance. In code, `@/components/knowledge-*` are `@dsh-teamwork/knowledge-ui`, and the console's `@milkdown/kit` and `mermaid` dependencies are the package's.
 - **Upgrade:** Nothing.
