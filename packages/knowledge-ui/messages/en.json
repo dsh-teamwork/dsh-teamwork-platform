@@ -84,5 +84,79 @@
     "hidden": "{n, plural, one {# unchanged line} other {# unchanged lines}}",
     "added": "Added: ",
     "removed": "Removed: "
+  },
+  "top": {
+    "addIcon": "Add an icon",
+    "addCover": "Add a cover",
+    "changeIcon": "Change the icon",
+    "changeCover": "Change the cover",
+    "removeIcon": "Remove the icon",
+    "removeCover": "Remove the cover",
+    "covers": "Covers",
+    "icons": "Icons",
+    "upload": "Upload an image",
+    "typeIcon": "Or type an emoji, then Enter",
+    "icon": {
+      "page": "Page",
+      "handbook": "Handbook",
+      "checklist": "Checklist",
+      "decision": "Decision",
+      "roadmap": "Roadmap",
+      "meeting": "Meeting notes",
+      "faq": "Questions",
+      "policy": "Policy",
+      "onboarding": "Onboarding",
+      "release": "Release",
+      "incident": "Incident",
+      "research": "Research",
+      "idea": "Idea",
+      "glossary": "Glossary",
+      "metrics": "Metrics",
+      "process": "Process",
+      "architecture": "Architecture",
+      "customer": "Customers",
+      "contract": "Contract",
+      "schedule": "Schedule",
+      "archive": "Archive",
+      "launch": "Launch",
+      "team": "Team",
+      "strategy": "Strategy"
+    },
+    "cover": {
+      "tide": "Tide",
+      "dawn": "Dawn",
+      "grove": "Grove",
+      "harbor": "Harbor",
+      "aurora": "Aurora",
+      "paper": "Paper"
+    }
+  },
+  "properties": {
+    "title": "Properties",
+    "owner": "Owner",
+    "noOwner": "No owner",
+    "status": "Status",
+    "statusPlaceholder": "Draft, current, outdated…",
+    "tags": "Tags",
+    "tagsHint": "Separate with commas",
+    "summary": "Summary",
+    "summaryPlaceholder": "One line an agent reads before the text",
+    "unreadable": "This document's front matter is not a list of properties, so it is kept exactly as written.",
+    "add": "Add a property",
+    "statusEmpty": "No status",
+    "tagsEmpty": "No tags"
+  },
+  "table": {
+    "title": "Title",
+    "updated": "Updated",
+    "note": "Each document directly in this folder, with the properties its front matter gives.",
+    "filter": "Filter",
+    "anyStatus": "Any status",
+    "anyTag": "Any tag",
+    "empty": "This folder holds no documents.",
+    "noMatch": "No document matches."
+  },
+  "outline": {
+    "label": "On this page"
   }
 }

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-04 — A document's page parts join the knowledge package
+
+- **What:** A knowledge document's icon and cover (`PageTop`, `PageIcon`, `coverLook`), its properties (`PropertiesRow`, `PropertiesForm`), its outline (`Outline`) and a folder as a table (`KnowledgeTable`, with `readRows` and `queryRows`) move from `apps/web/src/pages/team/knowledge` into `@dsh-teamwork/knowledge-ui`, with package-local copies of the console's input and select. They take the team's `members` and a `link` for titles instead of the console's `Team` and router; the console still fetches a table's rows. `AvatarArt` moves to `@dsh-teamwork/knowledge-ui/art`, `@dsh-teamwork/shared/avatars` is exported on its own, and `configureKnowledgeUI` takes `coverUrl`. `team.knowledge.document.top`, `team.knowledge.document.outline`, `team.knowledge.properties` and `team.knowledge.table` leave the console's messages for the package's. The console looks as before.
+- **Why:** The DSH plugin's knowledge pages are to lay out as the console's, from the same parts rather than copies.
+- **Breaking:** None for an instance. In code, import these from `@dsh-teamwork/knowledge-ui` and `AvatarArt` from `@dsh-teamwork/knowledge-ui/art`.
+- **Upgrade:** Nothing.
+- **Refs:** `packages/knowledge-ui/README.md`, `docs/tech/knowledge.md` ("Architecture")
+
 ## 2026-12-03 — The knowledge editor is a package of its own
 
 - **What:** `packages/knowledge-ui` (`@dsh-teamwork/knowledge-ui`) holds the knowledge editor, its blocks, menus and comments, and the comparison of two versions, with their words in English and Chinese (`KnowledgeUIProvider`); the console imports its sources. Its build (`scripts/build.mjs`) writes ESM for the DSH plugin (`dist/index.js`, and `dist/format.js` with only the format and tree helpers, `planSave` and how an attachment is named), its declarations (`dist/types`) and a stylesheet scoped to `.kui`, mapped to DeepSeek Harness's tokens. `team.knowledge.editor` and `team.knowledge.diff` leave the console's messages for the package's.

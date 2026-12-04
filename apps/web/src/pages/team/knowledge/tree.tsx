@@ -23,11 +23,11 @@ import { useTeamError } from '@/components/team/use-mutation';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api, type Schemas, type Team } from '@/lib/api';
+import { PageIcon } from '@dsh-teamwork/knowledge-ui';
 import { fillTemplate, headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
 import { nestSpace, type FolderNode, type KnowledgeDocumentSummary, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { cn, personName } from '@/lib/utils';
 
-import { PageIcon } from './page-top';
 import { ActionMenu, NameDialog } from './shared';
 import { SpaceSettingsDialog } from './space-settings';
 

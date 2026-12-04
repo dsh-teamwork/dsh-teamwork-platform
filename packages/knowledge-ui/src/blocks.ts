@@ -28,6 +28,8 @@ import { $inputRule, $node, $remark, $view, type $View } from '@milkdown/kit/uti
 
 import { CALLOUT, CALLOUT_KINDS, calloutFamily, DIAGRAM_LANGUAGE, type CalloutFold } from '@dsh-teamwork/shared/knowledge-format';
 
+import { setCoverUrl } from './page-top';
+
 /** What the blocks say to a person: names of kinds and folds, and a diagram that cannot be drawn. */
 export interface BlockWords {
   kind: (kind: string) => string;
@@ -304,8 +306,12 @@ export interface Mermaid {
 /** Where Mermaid comes from: a dynamic import in the console, a script the plugin serves (`configureKnowledgeUI`). */
 let loadMermaid = (): Promise<Mermaid> => import('mermaid').then(({ default: m }) => m as Mermaid);
 
-/** Sets how the package loads what it draws with only when a document needs it. */
-export function configureKnowledgeUI(options: { loadMermaid?: () => Promise<Mermaid> }) {
+/**
+ * Sets how the package loads what it draws with only when a document needs it: Mermaid, and the artwork of
+ * Teamwork's covers (`coverUrl`, by cover id; the console's `/knowledge-covers/{id}.svg` without one).
+ */
+export function configureKnowledgeUI(options: { loadMermaid?: () => Promise<Mermaid>; coverUrl?: (id: string) => string }) {
+  if (options.coverUrl) setCoverUrl(options.coverUrl);
   if (options.loadMermaid) {
     loadMermaid = options.loadMermaid;
     mermaid = null;

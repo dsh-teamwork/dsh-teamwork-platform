@@ -10,7 +10,8 @@
   "files": ["dist"],
   "exports": {
     ".": "./src/index.ts",
-    "./diff": "./src/diff.tsx"
+    "./diff": "./src/diff.tsx",
+    "./art": "./src/art.tsx"
   },
   "scripts": {
     "build": "node scripts/build.mjs",

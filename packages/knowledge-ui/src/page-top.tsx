@@ -10,19 +10,32 @@
 import { ImageIcon, ImageUp, SmilePlus, Trash2 } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useRef, type ReactNode } from 'react';
-import { useTranslations } from 'use-intl';
 
 import { PAGE_ART, PAGE_COVERS, PAGE_ICONS, pageCover, pageIcon } from '@dsh-teamwork/shared/page-art';
-import { AvatarArt } from '@/components/preset-avatar';
-import { cn } from '@/lib/utils';
+
+import type en from '../messages/en.json';
+import { AvatarArt } from './art';
+import { cn } from './utils';
+import { useWords } from './words';
+
+/** The ids of Teamwork's covers and icons, as the package names them (each named, `views.test.ts`). */
+type CoverId = keyof typeof en.top.cover;
+type IconId = keyof typeof en.top.icon;
 
 const tool = 'flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground';
 
+/** Where a Teamwork cover's artwork is served: the console's own `/knowledge-covers/`, or the host's (`configureKnowledgeUI`). */
+let coverUrl = (id: string) => `/knowledge-covers/${id}.svg`;
+
+export function setCoverUrl(url: (id: string) => string) {
+  coverUrl = url;
+}
+
 /**
- * A Teamwork cover's artwork, served by the console. Each keeps its subject right of centre, clear of the title, so a
- * frame narrower than the art (a thumbnail) keeps the right of it.
+ * A Teamwork cover's artwork. Each keeps its subject right of centre, clear of the title, so a frame narrower than the
+ * art (a thumbnail) keeps the right of it.
  */
-const coverArt = (id: string) => `75% 50% / cover no-repeat url("/knowledge-covers/${id}.svg")`;
+const coverArt = (id: string) => `75% 50% / cover no-repeat url("${coverUrl(id)}")`;
 
 /** A cover as the page draws it: its CSS background, and whether words on it are ink (`light`) rather than white. */
 export interface CoverLook {
@@ -45,7 +58,7 @@ export function coverLook(cover: string, coverImage: (name: string) => string | 
 
 /**
  * A page's icon: one of Teamwork's drawn, an emoji as written; at the page's top, or `small` in a list. For none, or
- * an icon of Teamwork's this console does not know (a newer one), it is `fallback`.
+ * an icon of Teamwork's this package does not know (a newer one), it is `fallback`.
  */
 export function PageIcon({ icon, small, fallback = null }: { icon: string; small?: boolean; fallback?: ReactNode }) {
   const art = pageIcon(icon);
@@ -64,9 +77,10 @@ interface CoverEdit {
 
 /** The choices of a cover: the colours, an image of one's own, and removing it. */
 function CoverMenu({ cover, onCover, uploading, upload, align }: Omit<CoverEdit, 'onUpload'> & { upload: () => void; align: 'start' | 'end' }) {
-  const t = useTranslations('team.knowledge.document.top');
+  const t = useWords('top');
   return (
     <Popover.Portal>
+      <div className="kui contents">
       <Popover.Content align={align} sideOffset={6} className="z-50 flex w-72 flex-col gap-2 rounded-lg border bg-card p-3 text-sm text-card-foreground shadow-lg">
         <span className="text-xs text-muted-foreground">{t('covers')}</span>
         <div className="grid grid-cols-3 gap-1.5">
@@ -74,8 +88,8 @@ function CoverMenu({ cover, onCover, uploading, upload, align }: Omit<CoverEdit,
             <Popover.Close key={id} asChild>
               <button
                 type="button"
-                aria-label={t(`cover.${id}`)}
-                title={t(`cover.${id}`)}
+                aria-label={t(`cover.${id as CoverId}`)}
+                title={t(`cover.${id as CoverId}`)}
                 onClick={() => onCover(`${PAGE_ART}${id}`)}
                 className={cn('h-10 rounded-md ring-offset-2 ring-offset-card hover:ring-2 hover:ring-ring', cover === `${PAGE_ART}${id}` && 'ring-2 ring-foreground')}
                 style={{ background: coverArt(id) }}
@@ -96,6 +110,7 @@ function CoverMenu({ cover, onCover, uploading, upload, align }: Omit<CoverEdit,
           </Popover.Close>
         )}
       </Popover.Content>
+      </div>
     </Popover.Portal>
   );
 }
@@ -134,12 +149,13 @@ export function PageTop({ icon: written, editable, look, onIcon, children, ...ed
   /** The title, under the icon. */
   children: ReactNode;
 }) {
-  const t = useTranslations('team.knowledge.document.top');
+  const t = useWords('top');
   const { input, open } = useImagePicker(edit.onUpload);
   // An icon of Teamwork's this console does not know (a newer one) is shown as none, and can be replaced.
   const icon = written.startsWith(PAGE_ART) && !pageIcon(written) ? '' : written;
   const iconChoices = (
     <Popover.Portal>
+      <div className="kui contents">
       <Popover.Content align="start" sideOffset={6} className="z-50 flex w-72 flex-col gap-2 rounded-lg border bg-card p-3 text-sm text-card-foreground shadow-lg">
         <span className="text-xs text-muted-foreground">{t('icons')}</span>
         <div className="grid grid-cols-6 gap-1.5">
@@ -147,8 +163,8 @@ export function PageTop({ icon: written, editable, look, onIcon, children, ...ed
             <Popover.Close key={id} asChild>
               <button
                 type="button"
-                aria-label={t(`icon.${id}`)}
-                title={t(`icon.${id}`)}
+                aria-label={t(`icon.${id as IconId}`)}
+                title={t(`icon.${id as IconId}`)}
                 onClick={() => onIcon(`${PAGE_ART}${id}`)}
                 className={cn('grid place-items-center rounded-lg p-1 hover:bg-accent', icon === `${PAGE_ART}${id}` && 'bg-accent ring-1 ring-foreground')}
               >
@@ -176,6 +192,7 @@ export function PageTop({ icon: written, editable, look, onIcon, children, ...ed
           </Popover.Close>
         )}
       </Popover.Content>
+      </div>
     </Popover.Portal>
   );
   return (

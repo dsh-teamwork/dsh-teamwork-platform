@@ -84,5 +84,79 @@
     "hidden": "{n} 行未改动",
     "added": "新增：",
     "removed": "删除："
+  },
+  "top": {
+    "addIcon": "添加图标",
+    "addCover": "添加封面",
+    "changeIcon": "更换图标",
+    "changeCover": "更换封面",
+    "removeIcon": "移除图标",
+    "removeCover": "移除封面",
+    "covers": "封面",
+    "icons": "图标",
+    "upload": "上传图片",
+    "typeIcon": "或输入一个表情，按回车",
+    "icon": {
+      "page": "页面",
+      "handbook": "手册",
+      "checklist": "清单",
+      "decision": "决策",
+      "roadmap": "路线图",
+      "meeting": "会议纪要",
+      "faq": "问答",
+      "policy": "制度",
+      "onboarding": "入职",
+      "release": "发布",
+      "incident": "故障",
+      "research": "研究",
+      "idea": "想法",
+      "glossary": "术语表",
+      "metrics": "指标",
+      "process": "流程",
+      "architecture": "架构",
+      "customer": "客户",
+      "contract": "合同",
+      "schedule": "日程",
+      "archive": "归档",
+      "launch": "上线",
+      "team": "团队",
+      "strategy": "战略"
+    },
+    "cover": {
+      "tide": "潮汐",
+      "dawn": "破晓",
+      "grove": "林间",
+      "harbor": "港湾",
+      "aurora": "极光",
+      "paper": "纸面"
+    }
+  },
+  "properties": {
+    "title": "属性",
+    "owner": "负责人",
+    "noOwner": "无负责人",
+    "status": "状态",
+    "statusPlaceholder": "草稿、生效、已过时……",
+    "tags": "标签",
+    "tagsHint": "用逗号分隔",
+    "summary": "摘要",
+    "summaryPlaceholder": "智能体读正文前先读的一句话",
+    "unreadable": "此文档的前置信息不是属性列表，将按原样保留。",
+    "add": "添加属性",
+    "statusEmpty": "未设置状态",
+    "tagsEmpty": "未设置标签"
+  },
+  "table": {
+    "title": "标题",
+    "updated": "更新时间",
+    "note": "此文件夹中的每篇文档及其前置信息中的属性。",
+    "filter": "筛选",
+    "anyStatus": "全部状态",
+    "anyTag": "全部标签",
+    "empty": "此文件夹中没有文档。",
+    "noMatch": "没有匹配的文档。"
+  },
+  "outline": {
+    "label": "本文"
   }
 }
