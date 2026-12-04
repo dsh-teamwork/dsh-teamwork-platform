@@ -84,16 +84,6 @@ func AuthorID(v string) predicate.KnowledgeVersion {
 	return predicate.KnowledgeVersion(sql.FieldEQ(FieldAuthorID, v))
 }
 
-// Computer applies equality check predicate on the "computer" field. It's identical to ComputerEQ.
-func Computer(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldEQ(FieldComputer, v))
-}
-
-// SessionID applies equality check predicate on the "session_id" field. It's identical to SessionIDEQ.
-func SessionID(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldEQ(FieldSessionID, v))
-}
-
 // Note applies equality check predicate on the "note" field. It's identical to NoteEQ.
 func Note(v string) predicate.KnowledgeVersion {
 	return predicate.KnowledgeVersion(sql.FieldEQ(FieldNote, v))
@@ -102,6 +92,16 @@ func Note(v string) predicate.KnowledgeVersion {
 // Text applies equality check predicate on the "text" field. It's identical to TextEQ.
 func Text(v string) predicate.KnowledgeVersion {
 	return predicate.KnowledgeVersion(sql.FieldEQ(FieldText, v))
+}
+
+// Computer applies equality check predicate on the "computer" field. It's identical to ComputerEQ.
+func Computer(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldEQ(FieldComputer, v))
+}
+
+// SessionID applies equality check predicate on the "session_id" field. It's identical to SessionIDEQ.
+func SessionID(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldEQ(FieldSessionID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -314,24 +314,174 @@ func AuthorIDContainsFold(v string) predicate.KnowledgeVersion {
 	return predicate.KnowledgeVersion(sql.FieldContainsFold(FieldAuthorID, v))
 }
 
-// SourceEQ applies the EQ predicate on the "source" field.
-func SourceEQ(v Source) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldEQ(FieldSource, v))
+// NoteEQ applies the EQ predicate on the "note" field.
+func NoteEQ(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldEQ(FieldNote, v))
 }
 
-// SourceNEQ applies the NEQ predicate on the "source" field.
-func SourceNEQ(v Source) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldNEQ(FieldSource, v))
+// NoteNEQ applies the NEQ predicate on the "note" field.
+func NoteNEQ(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldNEQ(FieldNote, v))
 }
 
-// SourceIn applies the In predicate on the "source" field.
-func SourceIn(vs ...Source) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldIn(FieldSource, vs...))
+// NoteIn applies the In predicate on the "note" field.
+func NoteIn(vs ...string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldIn(FieldNote, vs...))
 }
 
-// SourceNotIn applies the NotIn predicate on the "source" field.
-func SourceNotIn(vs ...Source) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldNotIn(FieldSource, vs...))
+// NoteNotIn applies the NotIn predicate on the "note" field.
+func NoteNotIn(vs ...string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldNotIn(FieldNote, vs...))
+}
+
+// NoteGT applies the GT predicate on the "note" field.
+func NoteGT(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldGT(FieldNote, v))
+}
+
+// NoteGTE applies the GTE predicate on the "note" field.
+func NoteGTE(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldGTE(FieldNote, v))
+}
+
+// NoteLT applies the LT predicate on the "note" field.
+func NoteLT(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldLT(FieldNote, v))
+}
+
+// NoteLTE applies the LTE predicate on the "note" field.
+func NoteLTE(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldLTE(FieldNote, v))
+}
+
+// NoteContains applies the Contains predicate on the "note" field.
+func NoteContains(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldContains(FieldNote, v))
+}
+
+// NoteHasPrefix applies the HasPrefix predicate on the "note" field.
+func NoteHasPrefix(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldHasPrefix(FieldNote, v))
+}
+
+// NoteHasSuffix applies the HasSuffix predicate on the "note" field.
+func NoteHasSuffix(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldHasSuffix(FieldNote, v))
+}
+
+// NoteEqualFold applies the EqualFold predicate on the "note" field.
+func NoteEqualFold(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldEqualFold(FieldNote, v))
+}
+
+// NoteContainsFold applies the ContainsFold predicate on the "note" field.
+func NoteContainsFold(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldContainsFold(FieldNote, v))
+}
+
+// TextEQ applies the EQ predicate on the "text" field.
+func TextEQ(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldEQ(FieldText, v))
+}
+
+// TextNEQ applies the NEQ predicate on the "text" field.
+func TextNEQ(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldNEQ(FieldText, v))
+}
+
+// TextIn applies the In predicate on the "text" field.
+func TextIn(vs ...string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldIn(FieldText, vs...))
+}
+
+// TextNotIn applies the NotIn predicate on the "text" field.
+func TextNotIn(vs ...string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldNotIn(FieldText, vs...))
+}
+
+// TextGT applies the GT predicate on the "text" field.
+func TextGT(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldGT(FieldText, v))
+}
+
+// TextGTE applies the GTE predicate on the "text" field.
+func TextGTE(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldGTE(FieldText, v))
+}
+
+// TextLT applies the LT predicate on the "text" field.
+func TextLT(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldLT(FieldText, v))
+}
+
+// TextLTE applies the LTE predicate on the "text" field.
+func TextLTE(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldLTE(FieldText, v))
+}
+
+// TextContains applies the Contains predicate on the "text" field.
+func TextContains(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldContains(FieldText, v))
+}
+
+// TextHasPrefix applies the HasPrefix predicate on the "text" field.
+func TextHasPrefix(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldHasPrefix(FieldText, v))
+}
+
+// TextHasSuffix applies the HasSuffix predicate on the "text" field.
+func TextHasSuffix(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldHasSuffix(FieldText, v))
+}
+
+// TextEqualFold applies the EqualFold predicate on the "text" field.
+func TextEqualFold(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldEqualFold(FieldText, v))
+}
+
+// TextContainsFold applies the ContainsFold predicate on the "text" field.
+func TextContainsFold(v string) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldContainsFold(FieldText, v))
+}
+
+// ActorEQ applies the EQ predicate on the "actor" field.
+func ActorEQ(v Actor) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldEQ(FieldActor, v))
+}
+
+// ActorNEQ applies the NEQ predicate on the "actor" field.
+func ActorNEQ(v Actor) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldNEQ(FieldActor, v))
+}
+
+// ActorIn applies the In predicate on the "actor" field.
+func ActorIn(vs ...Actor) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldIn(FieldActor, vs...))
+}
+
+// ActorNotIn applies the NotIn predicate on the "actor" field.
+func ActorNotIn(vs ...Actor) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldNotIn(FieldActor, vs...))
+}
+
+// ClientEQ applies the EQ predicate on the "client" field.
+func ClientEQ(v Client) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldEQ(FieldClient, v))
+}
+
+// ClientNEQ applies the NEQ predicate on the "client" field.
+func ClientNEQ(v Client) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldNEQ(FieldClient, v))
+}
+
+// ClientIn applies the In predicate on the "client" field.
+func ClientIn(vs ...Client) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldIn(FieldClient, vs...))
+}
+
+// ClientNotIn applies the NotIn predicate on the "client" field.
+func ClientNotIn(vs ...Client) predicate.KnowledgeVersion {
+	return predicate.KnowledgeVersion(sql.FieldNotIn(FieldClient, vs...))
 }
 
 // ComputerEQ applies the EQ predicate on the "computer" field.
@@ -462,136 +612,6 @@ func SessionIDEqualFold(v string) predicate.KnowledgeVersion {
 // SessionIDContainsFold applies the ContainsFold predicate on the "session_id" field.
 func SessionIDContainsFold(v string) predicate.KnowledgeVersion {
 	return predicate.KnowledgeVersion(sql.FieldContainsFold(FieldSessionID, v))
-}
-
-// NoteEQ applies the EQ predicate on the "note" field.
-func NoteEQ(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldEQ(FieldNote, v))
-}
-
-// NoteNEQ applies the NEQ predicate on the "note" field.
-func NoteNEQ(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldNEQ(FieldNote, v))
-}
-
-// NoteIn applies the In predicate on the "note" field.
-func NoteIn(vs ...string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldIn(FieldNote, vs...))
-}
-
-// NoteNotIn applies the NotIn predicate on the "note" field.
-func NoteNotIn(vs ...string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldNotIn(FieldNote, vs...))
-}
-
-// NoteGT applies the GT predicate on the "note" field.
-func NoteGT(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldGT(FieldNote, v))
-}
-
-// NoteGTE applies the GTE predicate on the "note" field.
-func NoteGTE(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldGTE(FieldNote, v))
-}
-
-// NoteLT applies the LT predicate on the "note" field.
-func NoteLT(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldLT(FieldNote, v))
-}
-
-// NoteLTE applies the LTE predicate on the "note" field.
-func NoteLTE(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldLTE(FieldNote, v))
-}
-
-// NoteContains applies the Contains predicate on the "note" field.
-func NoteContains(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldContains(FieldNote, v))
-}
-
-// NoteHasPrefix applies the HasPrefix predicate on the "note" field.
-func NoteHasPrefix(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldHasPrefix(FieldNote, v))
-}
-
-// NoteHasSuffix applies the HasSuffix predicate on the "note" field.
-func NoteHasSuffix(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldHasSuffix(FieldNote, v))
-}
-
-// NoteEqualFold applies the EqualFold predicate on the "note" field.
-func NoteEqualFold(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldEqualFold(FieldNote, v))
-}
-
-// NoteContainsFold applies the ContainsFold predicate on the "note" field.
-func NoteContainsFold(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldContainsFold(FieldNote, v))
-}
-
-// TextEQ applies the EQ predicate on the "text" field.
-func TextEQ(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldEQ(FieldText, v))
-}
-
-// TextNEQ applies the NEQ predicate on the "text" field.
-func TextNEQ(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldNEQ(FieldText, v))
-}
-
-// TextIn applies the In predicate on the "text" field.
-func TextIn(vs ...string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldIn(FieldText, vs...))
-}
-
-// TextNotIn applies the NotIn predicate on the "text" field.
-func TextNotIn(vs ...string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldNotIn(FieldText, vs...))
-}
-
-// TextGT applies the GT predicate on the "text" field.
-func TextGT(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldGT(FieldText, v))
-}
-
-// TextGTE applies the GTE predicate on the "text" field.
-func TextGTE(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldGTE(FieldText, v))
-}
-
-// TextLT applies the LT predicate on the "text" field.
-func TextLT(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldLT(FieldText, v))
-}
-
-// TextLTE applies the LTE predicate on the "text" field.
-func TextLTE(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldLTE(FieldText, v))
-}
-
-// TextContains applies the Contains predicate on the "text" field.
-func TextContains(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldContains(FieldText, v))
-}
-
-// TextHasPrefix applies the HasPrefix predicate on the "text" field.
-func TextHasPrefix(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldHasPrefix(FieldText, v))
-}
-
-// TextHasSuffix applies the HasSuffix predicate on the "text" field.
-func TextHasSuffix(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldHasSuffix(FieldText, v))
-}
-
-// TextEqualFold applies the EqualFold predicate on the "text" field.
-func TextEqualFold(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldEqualFold(FieldText, v))
-}
-
-// TextContainsFold applies the ContainsFold predicate on the "text" field.
-func TextContainsFold(v string) predicate.KnowledgeVersion {
-	return predicate.KnowledgeVersion(sql.FieldContainsFold(FieldText, v))
 }
 
 // And groups predicates with the AND operator between them.

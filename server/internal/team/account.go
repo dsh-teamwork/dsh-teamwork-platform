@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactfile"
@@ -331,7 +332,8 @@ func deleteTeam(ctx context.Context, db *ent.Client, teamID string) ([]*ent.Plug
 
 // deleteKnowledge removes a team's knowledge (docs/tech/knowledge.md): its
 // spaces with their members and folders, and its documents with their
-// versions and proposals.
+// versions and proposals; and the team's activity record (ADR 0090), its
+// artifacts' with it.
 func deleteKnowledge(ctx context.Context, db *ent.Client, teamID string) ([]string, error) {
 	docs, err := db.KnowledgeDocument.Query().Where(knowledgedocument.TeamID(teamID)).IDs(ctx)
 	if err != nil {
@@ -362,6 +364,7 @@ func deleteKnowledge(ctx context.Context, db *ent.Client, teamID string) ([]stri
 		func() (int, error) {
 			return db.KnowledgeDocument.Delete().Where(knowledgedocument.TeamID(teamID)).Exec(ctx)
 		},
+		func() (int, error) { return activity.ForTeam(ctx, db, teamID) },
 		func() (int, error) {
 			return db.KnowledgeFolder.Delete().Where(knowledgefolder.SpaceIDIn(spaces...)).Exec(ctx)
 		},

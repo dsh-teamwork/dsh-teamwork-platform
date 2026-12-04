@@ -3,6 +3,7 @@
 package knowledgeattachment
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -29,6 +30,14 @@ const (
 	FieldDigest = "digest"
 	// FieldCreatedBy holds the string denoting the created_by field in the database.
 	FieldCreatedBy = "created_by"
+	// FieldActor holds the string denoting the actor field in the database.
+	FieldActor = "actor"
+	// FieldClient holds the string denoting the client field in the database.
+	FieldClient = "client"
+	// FieldComputer holds the string denoting the computer field in the database.
+	FieldComputer = "computer"
+	// FieldSessionID holds the string denoting the session_id field in the database.
+	FieldSessionID = "session_id"
 	// Table holds the table name of the knowledgeattachment in the database.
 	Table = "knowledge_attachments"
 )
@@ -44,6 +53,10 @@ var Columns = []string{
 	FieldSize,
 	FieldDigest,
 	FieldCreatedBy,
+	FieldActor,
+	FieldClient,
+	FieldComputer,
+	FieldSessionID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -71,11 +84,73 @@ var (
 	DigestValidator func(string) error
 	// CreatedByValidator is a validator for the "created_by" field. It is called by the builders before save.
 	CreatedByValidator func(string) error
+	// DefaultComputer holds the default value on creation for the "computer" field.
+	DefaultComputer string
+	// ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
+	ComputerValidator func(string) error
+	// DefaultSessionID holds the default value on creation for the "session_id" field.
+	DefaultSessionID string
+	// SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	SessionIDValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
+
+// Actor defines the type for the "actor" enum field.
+type Actor string
+
+// ActorPerson is the default value of the Actor enum.
+const DefaultActor = ActorPerson
+
+// Actor values.
+const (
+	ActorPerson Actor = "person"
+	ActorAgent  Actor = "agent"
+)
+
+func (a Actor) String() string {
+	return string(a)
+}
+
+// ActorValidator is a validator for the "actor" field enum values. It is called by the builders before save.
+func ActorValidator(a Actor) error {
+	switch a {
+	case ActorPerson, ActorAgent:
+		return nil
+	default:
+		return fmt.Errorf("knowledgeattachment: invalid enum value for actor field: %q", a)
+	}
+}
+
+// Client defines the type for the "client" enum field.
+type Client string
+
+// ClientConsole is the default value of the Client enum.
+const DefaultClient = ClientConsole
+
+// Client values.
+const (
+	ClientConsole  Client = "console"
+	ClientApp      Client = "app"
+	ClientPlugin   Client = "plugin"
+	ClientComputer Client = "computer"
+)
+
+func (c Client) String() string {
+	return string(c)
+}
+
+// ClientValidator is a validator for the "client" field enum values. It is called by the builders before save.
+func ClientValidator(c Client) error {
+	switch c {
+	case ClientConsole, ClientApp, ClientPlugin, ClientComputer:
+		return nil
+	default:
+		return fmt.Errorf("knowledgeattachment: invalid enum value for client field: %q", c)
+	}
+}
 
 // OrderOption defines the ordering options for the KnowledgeAttachment queries.
 type OrderOption func(*sql.Selector)
@@ -123,4 +198,24 @@ func ByDigest(opts ...sql.OrderTermOption) OrderOption {
 // ByCreatedBy orders the results by the created_by field.
 func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedBy, opts...).ToFunc()
+}
+
+// ByActor orders the results by the actor field.
+func ByActor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActor, opts...).ToFunc()
+}
+
+// ByClient orders the results by the client field.
+func ByClient(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClient, opts...).ToFunc()
+}
+
+// ByComputer orders the results by the computer field.
+func ByComputer(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldComputer, opts...).ToFunc()
+}
+
+// BySessionID orders the results by the session_id field.
+func BySessionID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSessionID, opts...).ToFunc()
 }

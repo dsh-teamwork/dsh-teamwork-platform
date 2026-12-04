@@ -1744,7 +1744,7 @@
       "restrict": "限制",
       "restore": "恢复版本 {n}",
       "delete": "删除页面",
-      "deleteConfirm": "删除“{title}”及其所有版本？此操作无法撤销。",
+      "deleteConfirm": "把“{title}”移到最近删除？30 天内可以恢复，之后会被彻底删除。",
       "actionFailed": "操作没有成功，请重试。",
       "shareDialog": {
         "title": "共享“{title}”",
@@ -1846,7 +1846,29 @@
         "grid": "网格"
       },
       "rename": "重命名",
-      "renameTitle": "重命名“{title}”"
+      "renameTitle": "重命名“{title}”",
+      "deleted": {
+        "title": "最近删除",
+        "note": "最近 30 天里你拥有的、或你作为团队管理员删除的页面。恢复后连同版本和共享设置一起回来；超过 30 天会被彻底删除。",
+        "none": "最近没有删除过页面。",
+        "by": "{name} 于{when}删除",
+        "owner": "所有者 {name}",
+        "purgedOn": "{date} 彻底删除",
+        "restore": "恢复",
+        "restored": "已恢复 {title}",
+        "purge": "彻底删除",
+        "purgeConfirm": "彻底删除“{title}”及其所有版本？此操作无法撤销。",
+        "purged": "已彻底删除 {title}",
+        "failed": "操作失败，请重试。"
+      },
+      "activity": {
+        "title": "动态",
+        "renamed": "由“{before}”改名",
+        "sharing": "共享变更：{before} → {after}",
+        "deleted": "移到了最近删除",
+        "restored": "从最近删除恢复",
+        "other": "有改动（{action}）"
+      }
     },
     "knowledge": {
       "title": "知识库",
@@ -1887,14 +1909,6 @@
       "emptyTitle": "团队知道的事，集中放在一处",
       "emptyHow": "知识库按空间和文件夹整理：术语表、产品规则、操作手册。在左侧选择一篇，或按标题查找。写 [[文档标题]] 就能链接到另一篇文档。",
       "emptyAgents": "每位成员的智能体都会读取一份同步副本，范围是该成员能读的空间，并注明回答依据的文档。在直接修改的空间里，编辑者的智能体改完即保存，并告知空间负责人；其他情况下，智能体提出修改建议，由编辑者接受或拒绝。",
-      "diff": {
-        "between": "{before} → {after}",
-        "stats": "新增 {added} 行，删除 {removed} 行",
-        "none": "没有差异。",
-        "hidden": "{n} 行未改动",
-        "added": "新增：",
-        "removed": "删除："
-      },
       "attachments": {
         "title": "附件",
         "attach": "附加文件",
@@ -1989,8 +2003,8 @@
         "moveTo": "文件夹",
         "spaceRoot": "空间根目录（不放进文件夹）",
         "delete": "删除文档",
-        "deleteConfirm": "删除「{title}」及其所有版本和修改建议？此操作无法撤销。",
-        "deleted": "已删除 {title}",
+        "deleteConfirm": "把「{title}」移到最近删除？30 天内空间的编辑者可以恢复，之后会被彻底删除。",
+        "deleted": "已把 {title} 移到最近删除",
         "readerEditing": "你能阅读这个空间但不能编辑，所以保存时会变成一条修改建议，由编辑者接受或拒绝。",
         "proposeTitle": "提交这项修改",
         "proposeNote": "此空间的编辑者会看到差异，并决定接受还是拒绝。",
@@ -2136,84 +2150,6 @@
         "why": "为什么这样改",
         "openSession": "打开提出它的会话"
       },
-      "editor": {
-        "kinds": {
-          "note": "备注",
-          "info": "信息",
-          "tip": "提示",
-          "success": "成功",
-          "question": "问题",
-          "warning": "警告",
-          "danger": "危险",
-          "bug": "缺陷",
-          "example": "示例",
-          "quote": "引用"
-        },
-        "calloutKind": "标注类型",
-        "calloutFold": "折叠方式",
-        "foldNone": "始终展开",
-        "foldOpen": "可折叠，默认展开",
-        "foldClosed": "可折叠，默认折叠",
-        "toggleFold": "折叠或展开",
-        "diagramError": "图表源码有误，无法绘制。",
-        "slash": {
-          "label": "插入块",
-          "empty": "没有匹配的块",
-          "heading1": "一级标题",
-          "heading2": "二级标题",
-          "heading3": "三级标题",
-          "bulletList": "无序列表",
-          "orderedList": "有序列表",
-          "taskList": "任务列表",
-          "quote": "引用",
-          "callout": "标注",
-          "codeBlock": "代码块",
-          "diagram": "图表",
-          "table": "表格",
-          "divider": "分割线",
-          "attach": "图片或文件",
-          "artifact": "共享页面"
-        },
-        "mention": {
-          "label": "提到成员",
-          "empty": "没有匹配的成员"
-        },
-        "format": {
-          "label": "格式",
-          "bold": "加粗",
-          "italic": "斜体",
-          "strike": "删除线",
-          "code": "代码",
-          "link": "链接",
-          "linkPlaceholder": "粘贴或输入链接，按回车",
-          "unlink": "移除链接",
-          "comment": "评论",
-          "turnInto": "转换为"
-        },
-        "turn": {
-          "paragraph": "正文",
-          "heading1": "标题 1",
-          "heading2": "标题 2",
-          "heading3": "标题 3",
-          "bulletList": "无序列表",
-          "orderedList": "有序列表",
-          "taskList": "待办列表",
-          "quote": "引用",
-          "codeBlock": "代码块"
-        },
-        "placeholder": "输入 / 插入内容，@ 提到成员，[[ 引用文档",
-        "handle": {
-          "add": "在下方添加一行",
-          "menu": "拖动可移动，点击查看更多",
-          "duplicate": "复制一份",
-          "delete": "删除",
-          "copyLink": "复制这一节的链接"
-        },
-        "link": {
-          "label": "引用文档",
-          "empty": "没有这个标题的文档。输入 ]] 也可以先写上链接。"
-        }
-      },
       "template": "从模板开始",
       "templateHint": "模板中的 '{{title}}' 和 '{{date}}' 会替换为新标题和今天的日期。",
       "blank": "空白文档",
@@ -2316,7 +2252,8 @@
         "seeChange": "查看改动",
         "undo": "撤回",
         "undoConfirm": "撤回对《{title}》的这次修改？版本 {n} 会被恢复为一个新版本，不会丢失任何内容。",
-        "undone": "已撤回对《{title}》的修改"
+        "undone": "已撤回对《{title}》的修改",
+        "actedByAgent": "{name}的智能体改动了《{title}》"
       },
       "starter": {
         "title": "从这里开始",
@@ -2356,7 +2293,37 @@
         }
       },
       "documents": "文档",
-      "clearFind": "清除"
+      "clearFind": "清除",
+      "deleted": {
+        "title": "最近删除",
+        "note": "你能编辑的空间里最近 30 天删除的文档。恢复后回到原来的位置；超过 30 天会被彻底删除。",
+        "none": "最近没有删除过文档。",
+        "by": "{name} 于{when}删除",
+        "purgedOn": "{date} 彻底删除",
+        "restore": "恢复",
+        "restored": "已恢复 {title}",
+        "purge": "彻底删除",
+        "purgeConfirm": "彻底删除「{title}」及其所有版本、修改建议、评论和附件？此操作无法撤销。",
+        "purged": "已彻底删除 {title}"
+      },
+      "activity": {
+        "root": "空间根目录",
+        "document_renamed": "由「{before}」改名",
+        "document_moved": "从 {before} 移到 {after}",
+        "document_deleted": "移到了最近删除",
+        "document_restored": "从最近删除恢复",
+        "document_purged": "被彻底删除",
+        "folder_renamed": "文件夹由「{before}」改名",
+        "folder_deleted": "删除了文件夹",
+        "space_renamed": "空间由「{before}」改名",
+        "space_settings": "设置变更：{before} → {after}",
+        "space_access": "访问权限变更：{before} → {after}",
+        "space_deleted": "删除了空间",
+        "proposal_accepted": "接受了修改建议",
+        "proposal_declined": "拒绝了修改建议",
+        "proposal_declinedWhy": "拒绝了修改建议：{reason}",
+        "other": "有改动（{action}）"
+      }
     }
   },
   "usage": {
@@ -2583,7 +2550,7 @@
     "knowledge_owner_not_editor": "空间负责人必须是能编辑这个空间的人。",
     "knowledge_too_large": "文档太大：正文最多 1 MiB。",
     "knowledge_not_author": "只有提出人可以撤回修改建议。",
-    "knowledge_agent_proposes": "智能体只能提出修改。",
+    "knowledge_space_reviews": "这个空间会审核智能体的修改：智能体只能提出修改建议。",
     "knowledge_team_full": "团队的附件已达 2 GiB 上限。请先删除带有不再需要的文件的文档。",
     "knowledge_storage_unavailable": "这台服务器没有配置文件存储，无法附加文件。",
     "host_not_found": "这台电脑不是你的。刷新页面后再试。",

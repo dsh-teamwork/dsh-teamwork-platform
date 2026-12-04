@@ -32,7 +32,11 @@ type Artifact struct {
 	// CurrentVersion holds the value of the "current_version" field.
 	CurrentVersion int `json:"current_version,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
-	UpdatedAt    time.Time `json:"updated_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// DeletedAt holds the value of the "deleted_at" field.
+	DeletedAt *time.Time `json:"deleted_at,omitempty"`
+	// DeletedBy holds the value of the "deleted_by" field.
+	DeletedBy    string `json:"deleted_by,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -43,9 +47,9 @@ func (*Artifact) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case artifact.FieldCurrentVersion:
 			values[i] = new(sql.NullInt64)
-		case artifact.FieldID, artifact.FieldTeamID, artifact.FieldOwnerID, artifact.FieldKind, artifact.FieldTitle, artifact.FieldSharing:
+		case artifact.FieldID, artifact.FieldTeamID, artifact.FieldOwnerID, artifact.FieldKind, artifact.FieldTitle, artifact.FieldSharing, artifact.FieldDeletedBy:
 			values[i] = new(sql.NullString)
-		case artifact.FieldCreatedAt, artifact.FieldUpdatedAt:
+		case artifact.FieldCreatedAt, artifact.FieldUpdatedAt, artifact.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -116,6 +120,19 @@ func (_m *Artifact) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case artifact.FieldDeletedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
+			} else if value.Valid {
+				_m.DeletedAt = new(time.Time)
+				*_m.DeletedAt = value.Time
+			}
+		case artifact.FieldDeletedBy:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field deleted_by", values[i])
+			} else if value.Valid {
+				_m.DeletedBy = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -175,6 +192,14 @@ func (_m *Artifact) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.DeletedAt; v != nil {
+		builder.WriteString("deleted_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("deleted_by=")
+	builder.WriteString(_m.DeletedBy)
 	builder.WriteByte(')')
 	return builder.String()
 }

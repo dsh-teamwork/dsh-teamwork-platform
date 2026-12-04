@@ -1,11 +1,13 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-02
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-03
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
 readable by it, read by every member's agent as context with its sources
-cited, and changed by an agent only as a proposal a person accepts. It is a
+cited, and changed by a member's agent as the member may change it, each
+change recording whether a person or their agent made it, and from where
+([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md)). It is a
 module of its own beside [artifacts](artifacts.md), which are for showing work
 ([ADR 0068](../adr/0068-knowledge-is-its-own-module.md)). The first version
 holds only what is certain and what nearly every team would use; everything
@@ -123,8 +125,8 @@ shown as a difference to reapply, as an artifact's `artifact_stale` is.
 Four parts, each where the same concern already lives:
 
 ```
-apps/web          Knowledge in Workspace: the tree, a document, the editor,
-                  history and comparison, proposals to decide
+apps/web          Knowledge in Workspace: the tree, a document, the editor
+                  (packages/knowledge-ui), history and comparison, proposals
       │  /api/teams/{teamId}/knowledge/*   (session)
       ▼
 server/internal/knowledge   every rule: access, versions, proposals,
@@ -140,13 +142,31 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
                   system prompt tells the agent where the copy is and how to cite
 ```
 
+- **`packages/knowledge-ui`** is the editor and the comparison of two
+  versions, one copy for the console and the DSH plugin
+  ([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md)). Its words
+  are its own (`messages/`, `KnowledgeUIProvider`), every request is the
+  host's, handed in as callbacks, and Mermaid comes through
+  `configureKnowledgeUI` or a dynamic import. The console reads its sources
+  and draws its Tailwind classes with its own styles; `scripts/build.mjs`
+  builds it for the plugin: ESM with its dependencies left to the host, and
+  a stylesheet whose every rule is scoped to `.kui`, the box the plugin
+  wraps it in, its variables mapped to DeepSeek Harness's tokens. It works
+  with React 18, which DSH runs, and 19, the console's.
 - **`server/internal/knowledge`** is a service beside `internal/artifacts`,
   over the database and `team.Service`, which re-reads the caller's
   membership on every request. Nothing in it is shared with `artifacts` by
-  import. A caller is `Agent` when it holds a plugin or computer token: such
-  a caller reads and proposes, and every other change answers
-  `knowledge_agent_proposes`. The phone app's token is not an agent's: it
-  acts for its person, as the browser does (ADR 0084).
+  import. A caller carries its **origin** (`internal/origin`, ADR 0090):
+  an `actor`, `person` or `agent`; a `client`, told by the credential
+  (`console` for the cookie, `app` for the phone app's token, `plugin`,
+  `computer` for a computer token); the `computer`; and an agent's
+  `session`. The cookie and the app's token are a person. The plugin and a
+  computer say theirs in `Teamwork-Actor: person | agent`, an agent when
+  they say nothing, with `Teamwork-Session`; the computer is the plugin
+  grant's as the relay last saw it, else `Teamwork-Computer`, or the
+  computer token's host (`internal/httpapi/origin.go`). The origin decides
+  nothing a member may do except in a space that reviews its agents'
+  changes (below); every write records it.
 - **The schema** (`internal/db/schema/knowledge.go`), ids nanoids set by the
   application, each table `Base`. A version's text is a column: at most
   1 MiB, and the copy and the console read it whole.
@@ -156,44 +176,59 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `knowledge_spaces` | `team_id`, `name` (unique in the team), `reading` (`team`, `members`), `created_by`, `templates_folder_id` (one of its folders, or empty) |
   | `knowledge_space_members` | `space_id`, `user_id`, `role` (`reader`, `editor`); readers kept only while `reading` is `members`, editors always |
   | `knowledge_folders` | `space_id`, `parent_id` (empty at the space's root), `name`, unique among its siblings |
-  | `knowledge_documents` | `team_id`, `space_id`, `folder_id`, `title` (unique in its folder), `icon` (the current version's front matter `icon`, written with each version so the tree shows it without reading texts), `current_version` (moved by a conditional update), `updated_at` |
-  | `knowledge_versions` | `document_id`, `number`, `author_id`, `source` (`console`, `agent`), `computer` and `session_id` (an agent's accepted proposal's), `note`, `text` |
-  | `knowledge_attachments` | `team_id`, `document_id`, `name` (unique in its document), `content_type`, `size`, `digest` (its object), `created_by` |
-  | `knowledge_comments` | `team_id`, `document_id`, `parent_id` (empty for a thread's first), `author_id`, `version`, `quote`, `anchor` (the heading's slug), `body`, `resolved_by`, `resolved_at` |
-  | `knowledge_proposals` | `team_id`, `document_id`, `base_version`, `author_id`, `source`, `computer`, `session_id`, `note`, `text`, `state`, `decided_by`, `decided_at`, `reason`, and the `version` an acceptance made |
+  | `knowledge_documents` | `team_id`, `space_id`, `folder_id`, `title` (unique in its folder among the live, with `deleted_id`), `icon` (the current version's front matter `icon`, written with each version so the tree shows it without reading texts), `current_version` (moved by a conditional update), `updated_at`, and while it is under Recently deleted `deleted_at`, `deleted_by` and `deleted_id` (its own id, which frees its title) |
+  | `knowledge_versions` | `document_id`, `number`, `author_id`, the origin (`actor`, `client`, `computer`, `session_id`; an accepted proposal's own), `note`, `text` |
+  | `knowledge_attachments` | `team_id`, `document_id`, `name` (unique in its document), `content_type`, `size`, `digest` (its object), `created_by`, the origin |
+  | `knowledge_comments` | `team_id`, `document_id`, `parent_id` (empty for a thread's first), `author_id`, `version`, `quote`, `anchor` (the heading's slug), `body`, `resolved_by`, `resolved_at`, the origin |
+  | `knowledge_proposals` | `team_id`, `document_id`, `base_version`, `author_id`, the origin, `note`, `text`, `state`, `decided_by`, `decided_at`, the decision's origin (`decided_actor`, `decided_client`, `decided_computer`, `decided_session_id`), `reason`, and the `version` an acceptance made |
+  | `team_activity` | `team_id`, `user_id`, the origin, `subject` (`space`, `folder`, `document`, `artifact`, `proposal`), `subject_id`, `space_id`, `title` then, `action` (`renamed`, `moved`, `deleted`, `restored`, `purged`, `access`, `settings`, `sharing`, `accepted`, `declined`), `before`, `after`, `created_at`: the changes that leave no row of their own, written in the change's transaction (`internal/activity`), kept 180 days and shared with [artifacts](artifacts.md) |
 
   A team's deletion removes all of it (`internal/team/account.go`); an
   account's removes the member's places in spaces.
+- **Recently deleted** (ADR 0090): deleting a document only marks it, and
+  every read, list, search, link and proposal leaves it out. For 30 days
+  its space's editors restore it where it was, at the space's root when its
+  folder is gone, or `knowledge_name_taken` when a live document took its
+  title since; or delete it for good. An hourly collector (`app.go`)
+  deletes, with everything they hold, the documents past 30 days, and the
+  activity past 180. A folder is still deleted only empty and a space at
+  once; both are recorded.
 - **Routes** (`internal/httpapi/knowledge_routes.go`, all in
-  `api/openapi.yaml`, JSON bodies):
+  `api/openapi.yaml`, JSON bodies). Each takes the browser's cookie, the
+  app's token, the plugin's token and a computer token; "editor" below is
+  an editor or their agent, and "reader" a reader or their agent, except
+  where a space reviews its agents' changes:
 
   | Route | Who | What |
   | --- | --- | --- |
-  | `GET /api/teams/{teamId}/knowledge` | member, or their plugin | The spaces the caller reads, with their folders and documents |
+  | `GET /api/teams/{teamId}/knowledge` | member | The spaces the caller reads, with their folders and documents |
   | `POST …/knowledge/spaces`; `PATCH`, `DELETE …/spaces/{id}` | the team's admin creates; an editor renames, names the templates folder, and deletes | Deleting the templates folder clears it |
   | `GET`, `PUT …/knowledge/spaces/{id}/access` | editor | Reading, readers and editors, replaced at once |
   | `POST …/knowledge/folders`; `PATCH`, `DELETE …/folders/{id}` | editor | A folder is deleted only empty |
   | `POST …/knowledge/documents` | editor | A new document and its version 1 |
-  | `GET …/knowledge/documents/{id}?version=` | reader, or their plugin | The document, its versions, the text of one (the current one by default), and its backlinks: the documents the caller reads whose current text links to it, resolved by title as the console resolves a link (`internal/knowledge/links.go`) |
-  | `POST …/knowledge/documents/{id}/versions` | editor, never an agent | A new version on `baseVersion`; a stale one is `knowledge_stale` |
-  | `PATCH`, `DELETE …/knowledge/documents/{id}` | editor | Rename, move within its space, delete |
+  | `GET …/knowledge/documents/{id}?version=` | reader | The document, its versions, the text of one (the current one by default), and its backlinks: the documents the caller reads whose current text links to it, resolved by title as the console resolves a link (`internal/knowledge/links.go`) |
+  | `POST …/knowledge/documents/{id}/versions` | editor | A new version on `baseVersion`; a stale one is `knowledge_stale` |
+  | `PATCH`, `DELETE …/knowledge/documents/{id}` | editor | Rename, move within its space, delete to Recently deleted |
+  | `GET …/knowledge/deleted`; `POST …/deleted/{id}/restore`, `DELETE …/deleted/{id}` | editor | Recently deleted in the spaces the caller edits, newest first; restore one, or delete it for good |
+  | `GET …/knowledge/activity?spaceId=` | member | The recorded changes in the spaces the caller reads, or in one, newest first, at most 50, each with who made it and from where |
   | `POST …/knowledge/documents/{id}/versions/{n}/restore` | editor | A new version copying `n` |
-  | `POST …/knowledge/documents/{id}/proposals` | reader, or their plugin | A proposal on `baseVersion` |
+  | `POST …/knowledge/documents/{id}/proposals` | reader | A proposal on `baseVersion`; an editor's agent's in a `direct` space is accepted as it is made |
   | `GET …/knowledge/proposals?state=`, `GET …/proposals/{id}` | member | Proposals to the spaces the caller edits, and their own; one with its text and its base's |
   | `POST …/knowledge/proposals/{id}/accept`, `…/decline`, `…/withdraw` | editor; withdraw, its author | Accepting a stale proposal is `knowledge_stale` and leaves it pending |
-  | `POST …/knowledge/documents/{id}/attachments` | reader, or their plugin | One file (multipart, part `file`); the same name and bytes again is 200, other bytes `knowledge_name_taken` |
-  | `GET …/knowledge/documents/{id}/attachments/{name}` | reader, or their plugin | Its bytes, sandboxed; an image or PDF inline, anything else downloaded |
+  | `POST …/knowledge/documents/{id}/attachments` | reader | One file (multipart, part `file`); the same name and bytes again is 200, other bytes `knowledge_name_taken` |
+  | `GET …/knowledge/documents/{id}/attachments/{name}` | reader | Its bytes, sandboxed; an image or PDF inline, anything else downloaded |
   | `GET …/knowledge/search?q=` | member | The documents the caller reads whose title or current text holds `q`, with the line found, title matches first, at most 30 |
   | `GET …/knowledge/mentions` | member | The documents the caller reads whose current text mentions them |
   | `GET …/knowledge/changes` | member | The newest versions of documents the caller reads, newest first, at most 30, each with its document's title and space |
   | `GET …/knowledge/spaces/{id}/documents?folderId=` | reader | The documents directly in a folder, or at the root, with their front matter, for a table |
-  | `GET`, `POST …/knowledge/documents/{id}/comments` | reader, never an agent | Every comment, oldest first; a new thread on a quote of a version, or a reply |
+  | `GET`, `POST …/knowledge/documents/{id}/comments` | reader | Every comment, oldest first; a new thread on a quote of a version, or a reply |
   | `PATCH`, `DELETE …/knowledge/comments/{id}` | the thread's author or an editor | Resolve or reopen a thread; delete a comment, a thread with its replies |
   | `GET /api/knowledge` | plugin or computer token | The sync manifest, every team the token reaches |
 
   Errors are `wire.Error` codes: `knowledge_not_found` (404, also for what
   the caller may not read), `knowledge_not_editor` and
-  `knowledge_agent_proposes` (403), `knowledge_stale`,
+  `knowledge_space_reviews` (403, an agent's change other than a proposal
+  in a space that reviews them), `knowledge_stale`,
   `knowledge_name_taken`, `knowledge_folder_not_empty` and
   `knowledge_proposal_decided` and `knowledge_comment_reply` (409),
   `knowledge_too_large` (413),
@@ -248,11 +283,11 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   both locales. The editor is one component, `KnowledgeEditor`, over
   Milkdown (`@milkdown/kit` with its commonmark and gfm presets), loaded
   with the knowledge page alone; it reads and writes Markdown and nothing
-  else. Callouts and diagrams are `components/knowledge-blocks.ts`: a
+  else. Callouts and diagrams are `packages/knowledge-ui/src/blocks.ts`: a
   callout is a node read from its quote and written back as one, and a
   `mermaid` block draws through Mermaid (`mermaid`, at its strict security
   level), loaded the first time a diagram is drawn. The block menu is
-  `components/knowledge-slash.tsx`; properties are read and written with
+  `packages/knowledge-ui/src/slash.tsx`; properties are read and written with
   `yaml` (`@dsh-teamwork/shared/knowledge-properties`), which keeps every other key and
   comment as written. Rendering is the console's, never the server's: a document's text is
   never HTML, so it needs no sandbox origin.
@@ -274,10 +309,10 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   chips each opening to change it (one not set waits behind **Add a
   property**), and a task's box ticks in the text.
   The header says whether the text is saved. Selected words get a bar
-  (`components/knowledge-format-bar.tsx`): what the block is and what to turn
+  (`packages/knowledge-ui/src/format-bar.tsx`): what the block is and what to turn
   it into, bold, italic, strikethrough, code, a link (Ctrl+K) and a comment.
   The block under the pointer gets a handle
-  (`components/knowledge-block-handle.tsx`, over Milkdown's block plugin): `+`
+  (`packages/knowledge-ui/src/block-handle.tsx`, over Milkdown's block plugin): `+`
   opens a line below with the `/` menu, and `⋮⋮` drags the block or opens
   turn into, duplicate, delete and, for a heading, a link to it. Markdown's
   own shortcuts (`# `, `- `, `1. `, `[ ] `, `> `, three backticks, `---`,
@@ -331,7 +366,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   written on, within one block, with the slug of the heading above; the
   console marks the first place the shown version holds those words and
   lists a thread whose words are gone as about another version. Any reader
-  comments, an agent never; a thread's author or an editor resolves it, and
+  comments, and their agent, marked as one; a thread's author or an editor resolves it, and
   a comment's author or an editor deletes it, a thread with its replies.
   Deleting a document, a space, a team or an account takes the comments
   with it, an account's threads with their replies.
@@ -361,16 +396,22 @@ tables. Cheap: the limits, the console's screens, the editor library.
 - **Editing** belongs to a space's editors: whoever created it and the
   team's admins, who may add other members. A reader who edits in the
   console still can; the save becomes a proposal instead of a version.
-- **An agent's change lands as its space decides** (ADR 0081). In a
-  `direct` space, the default for a new one, an editor's agent's change on
-  the current version is saved at once, recorded as a proposal its author
-  accepted, and the space's owner (one who edits it, its creator until an
-  editor names another) is told on the Knowledge home and may undo it while
-  nothing came after. In a `review` space, and from a reader's agent in
-  either, the change is a proposal: an editor accepts it (a new version
-  under the proposer's name) or declines it with a reason, as a member's
-  preset submission is reviewed ([team assistant](team-assistant.md),
-  "Submissions and approval"). Spaces made before ADR 0081 are `review`.
+- **A member's agent acts as the member does, as its space decides** (ADR
+  0081, ADR 0090). In a `direct` space, the default for a new one, an
+  editor's agent saves versions, creates, renames, moves and deletes
+  documents and folders, restores, comments, resolves, decides proposals
+  and edits the space's access and settings, as its editor may; a proposal
+  it makes on the current version is saved at once, recorded as a proposal
+  its author accepted. The space's owner (one who edits it, its creator
+  until an editor names another) is told on the Knowledge home of all of
+  it, versions and recorded changes alike, for 14 days, and may undo a
+  version while nothing came after or restore a deleted document. In a `review` space an agent, anyone's,
+  reads, attaches and proposes text, and every other change answers
+  `knowledge_space_reviews`; a reader's agent proposes in either. An editor
+  accepts a proposal (a new version under the proposer's name, with its
+  origin) or declines it with a reason, as a member's preset submission is
+  reviewed ([team assistant](team-assistant.md), "Submissions and
+  approval"). Spaces made before ADR 0081 are `review`.
 - **Agents read the synced copy** with their own file tools, so the server
   needs no search index to serve them; the console finds a document by its
   title in the first version.
@@ -436,6 +477,11 @@ tables. Cheap: the limits, the console's screens, the editor library.
    Mentions, comments beside the text, a folder as a table, embedded
    artifacts, and full-text search in the console. The phone app has no
    knowledge yet; its search comes with it.
+5. **A member's agent acts as they do (built 2026-12-03, ADR 0090)**: the
+   origin on every write, told by the credential and the plugin's headers;
+   an agent's change in a `direct` space as its editor's; Recently deleted
+   and the team's activity, in the console's Knowledge home and its own
+   page. The plugin's own views of knowledge come next.
 
 **After these, each designed when its turn comes**, not scheduled:
 
@@ -462,17 +508,21 @@ edited in place.
 
 - **Go tests on every dialect**: a member reads only the spaces that admit
   them, through the API and through the plugin's sync; a non-editor's save
-  and every agent's change are proposals, and neither changes a document
-  until an editor accepts it; an accepted proposal on a stale version is
-  refused; a member who left the team reads and proposes nothing.
+  is a proposal, and so is every agent's change in a `review` space, and
+  neither changes a document until an editor accepts it; an editor's agent
+  in a `direct` space saves, renames, comments and decides as its editor,
+  and each records its actor, client, computer and session; an accepted proposal on a stale version is
+  refused; a member who left the team reads and proposes nothing; a deleted
+  document leaves every list, is restored by an editor where it was, and is
+  collected after 30 days, and each of these is recorded.
 - **The format**: every built feature survives a round trip through the
   editor unchanged (a fixture of each, callouts and diagrams included,
-  `components/knowledge-editor.test.tsx`), properties change only their own
+  `packages/knowledge-ui/src/editor.test.tsx`), properties change only their own
   keys, and a rendered document and its raw file say the same thing to a
   reader who reads only the file.
 - **Comments and search**: Go tests on every dialect that a thread, its
   replies and its resolution follow its document's access and deletion, that
-  an agent comments nothing, and that search and mentions reach only the
+  an agent comments only where its space takes its changes, and that search and mentions reach only the
   spaces a member reads.
 - **End to end** (`server/e2e`): a real DSH session reads a synced document,
   cites it, and proposes a change that a second account accepts.

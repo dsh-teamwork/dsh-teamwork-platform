@@ -29,8 +29,9 @@ type caller struct {
 	// grant is a plugin token's sign-in (ADR 0060), which names its computer once it has connected to the relay.
 	grant string
 	// team is set for a computer token (ADR 0038): its caller reaches that
-	// one team, and only through requirePlugin's routes.
+	// one team, and only through requirePlugin's routes; host is its computer.
 	team string
+	host string
 }
 
 // bearerToken is the token in `Authorization: Bearer …`, or "".
@@ -123,8 +124,9 @@ func (s *Server) requireUser(r *http.Request) (*caller, error) {
 
 // requirePlugin is requireUser for the routes a DSH plugin needs, which also
 // accept a computer token (ADR 0038): the configuration it syncs, the model
-// gateway, and publishing and viewing artifacts (docs/tech/artifacts.md). Every other
-// route calls requireUser, where it does not open.
+// gateway, and knowledge and artifacts, where a computer's agent acts for its
+// person (ADR 0090). Every other route calls requireUser, where it does not
+// open.
 func (s *Server) requirePlugin(r *http.Request) (*caller, error) {
 	token := bearerToken(r.Header.Get("Authorization"))
 	if token == "" {
@@ -144,7 +146,7 @@ func (s *Server) requirePlugin(r *http.Request) (*caller, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &caller{user: user, via: claims.Via, bearer: true, team: claims.Team}, nil
+	return &caller{user: user, via: claims.Via, bearer: true, team: claims.Team, host: claims.Host}, nil
 }
 
 // MintComputerToken seals a computer token for a member of a team, for a host

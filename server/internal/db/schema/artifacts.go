@@ -23,10 +23,15 @@ func (Artifact) Fields() []ent.Field {
 		field.Int("current_version"),
 		// updated_at is the newest version's time, which the lists sort by.
 		field.Time("updated_at").SchemaType(mysqlTime).Default(now),
+		// deleted_at is when it was deleted: it is kept, with its versions and
+		// objects, for 30 days under Recently deleted (ADR 0090), and nil while
+		// it is live; deleted_by is who deleted it.
+		field.Time("deleted_at").SchemaType(mysqlTime).Optional().Nillable(),
+		field.String("deleted_by").MaxLen(32).Default(""),
 	}
 }
 func (Artifact) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("team_id", "owner_id", "updated_at"), index.Fields("team_id", "sharing", "updated_at")}
+	return []ent.Index{index.Fields("team_id", "owner_id", "updated_at"), index.Fields("team_id", "sharing", "updated_at"), index.Fields("deleted_at")}
 }
 
 // ArtifactVersion is one immutable set of files of an artifact.
@@ -34,15 +39,14 @@ type ArtifactVersion struct{ ent.Schema }
 
 func (ArtifactVersion) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (ArtifactVersion) Fields() []ent.Field {
-	return []ent.Field{
+	fields := []ent.Field{
 		field.String("artifact_id").MaxLen(32).Immutable(),
 		field.Int("number").Immutable(),
 		field.String("author_id").MaxLen(32).Immutable(),
-		field.String("computer").MaxLen(runes(64)).Default("").Immutable(),
-		field.String("session_id").MaxLen(128).Default("").Immutable(),
 		field.String("note").MaxLen(runes(200)).Default("").Immutable(),
 		field.Int64("size").Immutable(),
 	}
+	return append(fields, origin("", true)...)
 }
 func (ArtifactVersion) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("artifact_id", "number").Unique()}

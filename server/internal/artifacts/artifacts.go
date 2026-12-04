@@ -15,6 +15,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
@@ -55,10 +56,12 @@ func (s *Service) now() time.Time {
 }
 
 // Caller is who asks: a member (UserID). TeamID, when set, is the one team a
-// computer token reaches.
+// computer token reaches. Origin is where the request came from, recorded on
+// what it changes (ADR 0090).
 type Caller struct {
 	UserID string
 	TeamID string
+	Origin origin.Origin
 }
 
 func notFound() error { return wire.E(http.StatusNotFound, "artifact_not_found") }
@@ -79,7 +82,7 @@ func (s *Service) member(ctx context.Context, c Caller, teamID string) (*ent.Mem
 // 0082); adding a version asks without it, so that stays with whom the sharing
 // admits.
 func (s *Service) readable(ctx context.Context, userID, teamID, artifactID string, admins bool) (*ent.Artifact, error) {
-	p, err := s.DB.Artifact.Query().Where(artifact.ID(artifactID), artifact.TeamID(teamID)).Only(ctx)
+	p, err := s.DB.Artifact.Query().Where(artifact.ID(artifactID), artifact.TeamID(teamID), artifact.DeletedAtIsNil()).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, notFound()
 	}

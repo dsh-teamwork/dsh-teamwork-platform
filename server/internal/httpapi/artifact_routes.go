@@ -10,9 +10,11 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// artifactCaller is who an artifacts route answers: a member.
-func artifactCaller(c *caller) artifacts.Caller {
-	return artifacts.Caller{UserID: c.user.ID, TeamID: c.team}
+// artifactCaller is who an artifacts route answers: a member, and where the
+// request came from, which a change records (ADR 0090).
+func (s *Server) artifactCaller(r *http.Request, c *caller) (artifacts.Caller, error) {
+	o, err := s.origin(r, c)
+	return artifacts.Caller{UserID: c.user.ID, TeamID: c.team, Origin: o}, err
 }
 
 func (s *Server) createArtifact(w http.ResponseWriter, r *http.Request) error {
@@ -20,7 +22,11 @@ func (s *Server) createArtifact(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	out, err := s.Artifacts.Create(r.Context(), artifactCaller(c), r.PathValue("teamId"), r)
+	ac, err := s.artifactCaller(r, c)
+	if err != nil {
+		return err
+	}
+	out, err := s.Artifacts.Create(r.Context(), ac, r.PathValue("teamId"), r)
 	if err != nil {
 		return err
 	}
@@ -34,7 +40,11 @@ func (s *Server) addArtifactVersion(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return err
 	}
-	out, err := s.Artifacts.AddVersion(r.Context(), artifactCaller(c), r.PathValue("teamId"), r.PathValue("id"), r)
+	ac, err := s.artifactCaller(r, c)
+	if err != nil {
+		return err
+	}
+	out, err := s.Artifacts.AddVersion(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id"), r)
 	if err != nil {
 		return err
 	}
@@ -44,12 +54,16 @@ func (s *Server) addArtifactVersion(w http.ResponseWriter, r *http.Request) erro
 }
 
 func (s *Server) listArtifacts(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
+	c, err := s.requirePlugin(r)
 	if err != nil {
 		return err
 	}
 	q := r.URL.Query()
-	out, err := s.Artifacts.List(r.Context(), artifactCaller(c), r.PathValue("teamId"), q.Get("list"), q.Get("before"))
+	ac, err := s.artifactCaller(r, c)
+	if err != nil {
+		return err
+	}
+	out, err := s.Artifacts.List(r.Context(), ac, r.PathValue("teamId"), q.Get("list"), q.Get("before"))
 	if err != nil {
 		return err
 	}
@@ -59,11 +73,15 @@ func (s *Server) listArtifacts(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) getArtifact(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
+	c, err := s.requirePlugin(r)
 	if err != nil {
 		return err
 	}
-	out, err := s.Artifacts.Get(r.Context(), artifactCaller(c), r.PathValue("teamId"), r.PathValue("id"))
+	ac, err := s.artifactCaller(r, c)
+	if err != nil {
+		return err
+	}
+	out, err := s.Artifacts.Get(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id"))
 	if err != nil {
 		return err
 	}
@@ -79,7 +97,11 @@ func (s *Server) viewArtifact(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	who := artifactCaller(c)
+	ac, err := s.artifactCaller(r, c)
+	if err != nil {
+		return err
+	}
+	who := ac
 	n, err := strconv.Atoi(r.PathValue("n"))
 	if err != nil || n < 1 {
 		return wire.E(http.StatusNotFound, "artifact_not_found")
@@ -137,7 +159,7 @@ func (s *Server) siteArtifacts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) renameArtifact(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
+	c, err := s.requirePlugin(r)
 	if err != nil {
 		return err
 	}
@@ -147,7 +169,11 @@ func (s *Server) renameArtifact(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	if err := s.Artifacts.Rename(r.Context(), artifactCaller(c), r.PathValue("teamId"), r.PathValue("id"), in.Title); err != nil {
+	ac, err := s.artifactCaller(r, c)
+	if err != nil {
+		return err
+	}
+	if err := s.Artifacts.Rename(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id"), in.Title); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -155,7 +181,7 @@ func (s *Server) renameArtifact(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) shareArtifact(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
+	c, err := s.requirePlugin(r)
 	if err != nil {
 		return err
 	}
@@ -163,7 +189,11 @@ func (s *Server) shareArtifact(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	if err := s.Artifacts.SetSharing(r.Context(), artifactCaller(c), r.PathValue("teamId"), r.PathValue("id"), in); err != nil {
+	ac, err := s.artifactCaller(r, c)
+	if err != nil {
+		return err
+	}
+	if err := s.Artifacts.SetSharing(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id"), in); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -171,7 +201,7 @@ func (s *Server) shareArtifact(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) restoreArtifact(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
+	c, err := s.requirePlugin(r)
 	if err != nil {
 		return err
 	}
@@ -179,7 +209,11 @@ func (s *Server) restoreArtifact(w http.ResponseWriter, r *http.Request) error {
 	if err != nil || n < 1 {
 		return wire.E(http.StatusNotFound, "artifact_not_found")
 	}
-	out, err := s.Artifacts.Restore(r.Context(), artifactCaller(c), r.PathValue("teamId"), r.PathValue("id"), n)
+	ac, err := s.artifactCaller(r, c)
+	if err != nil {
+		return err
+	}
+	out, err := s.Artifacts.Restore(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id"), n)
 	if err != nil {
 		return err
 	}
@@ -189,13 +223,43 @@ func (s *Server) restoreArtifact(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) deleteArtifact(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
+	c, err := s.requirePlugin(r)
 	if err != nil {
 		return err
 	}
-	if err := s.Artifacts.Delete(r.Context(), artifactCaller(c), r.PathValue("teamId"), r.PathValue("id")); err != nil {
+	ac, err := s.artifactCaller(r, c)
+	if err != nil {
+		return err
+	}
+	if err := s.Artifacts.Delete(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id")); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// artifactRoute answers with what run returns, never stored by a cache; nil
+// is 204.
+func (s *Server) artifactRoute(status int, run func(*http.Request, artifacts.Caller) (any, error)) handler {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		c, err := s.requirePlugin(r)
+		if err != nil {
+			return err
+		}
+		ac, err := s.artifactCaller(r, c)
+		if err != nil {
+			return err
+		}
+		out, err := run(r, ac)
+		if err != nil {
+			return err
+		}
+		noStore(w)
+		if out == nil {
+			w.WriteHeader(http.StatusNoContent)
+			return nil
+		}
+		writeJSON(w, status, out)
+		return nil
+	}
 }

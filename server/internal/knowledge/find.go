@@ -151,7 +151,7 @@ func (s *Service) Changes(ctx context.Context, c Caller, teamID string) ([]Chang
 	}
 	rows, err := s.DB.KnowledgeVersion.Query().Where(inSpaces(spaces)).
 		Order(ent.Desc(knowledgeversion.FieldCreatedAt), ent.Desc(knowledgeversion.FieldNumber)).Limit(maxChanges).
-		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldNumber, knowledgeversion.FieldAuthorID, knowledgeversion.FieldSource,
+		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldNumber, knowledgeversion.FieldAuthorID, knowledgeversion.FieldActor, knowledgeversion.FieldClient,
 			knowledgeversion.FieldComputer, knowledgeversion.FieldSessionID, knowledgeversion.FieldNote, knowledgeversion.FieldCreatedAt).All(ctx)
 	if err != nil {
 		return nil, err
@@ -170,7 +170,7 @@ func (s *Service) Changes(ctx context.Context, c Caller, teamID string) ([]Chang
 			continue
 		}
 		out = append(out, Change{DocumentID: r.DocumentID, Title: d.summary.Title, SpaceID: d.space, VersionView: VersionView{
-			Number: r.Number, Author: people[r.AuthorID], Source: string(r.Source), Computer: r.Computer, SessionID: r.SessionID, Note: r.Note, CreatedAt: team.Time(r.CreatedAt),
+			Number: r.Number, Author: people[r.AuthorID], Origin: versionOrigin(r), Note: r.Note, CreatedAt: team.Time(r.CreatedAt),
 		}})
 	}
 	return out, nil
@@ -192,7 +192,7 @@ func (s *Service) Rows(ctx context.Context, c Caller, teamID, spaceID, folderID 
 	if err := s.inFolder(ctx, spaceID, folderID); err != nil {
 		return nil, err
 	}
-	docs, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.SpaceID(spaceID), knowledgedocument.FolderID(folderID)).
+	docs, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.SpaceID(spaceID), knowledgedocument.FolderID(folderID), knowledgedocument.DeletedAtIsNil()).
 		Order(ent.Asc(knowledgedocument.FieldTitle)).All(ctx)
 	if err != nil {
 		return nil, err

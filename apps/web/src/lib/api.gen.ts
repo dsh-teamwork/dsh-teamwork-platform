@@ -3190,6 +3190,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/artifacts/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** An artifact's renames, sharing changes, deletions and restorations, newest first, for whoever reads it (ADR 0090) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entries: components["schemas"]["ArtifactActivity"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/artifacts/deleted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** Recently deleted, the caller's own artifacts and those they deleted in the last 30 days, newest first (ADR 0090) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The deleted artifacts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            artifacts: components["schemas"]["ArtifactDeleted"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/artifacts/deleted/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an artifact under Recently deleted at once, with its versions and objects; its owner's, or the admin's who deleted it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted for good */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/artifacts/deleted/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring an artifact back from Recently deleted as it was; its owner's, or the admin's who deleted it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{teamId}/artifacts/{id}": {
         parameters: {
             query?: never;
@@ -3227,7 +3397,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Delete an artifact and every version; its owner or the team's admin */
+        /** Move an artifact to Recently deleted, kept 30 days with every version (ADR 0090); its owner or the team's admin */
         delete: {
             parameters: {
                 query?: never;
@@ -3951,7 +4121,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Delete a document with its versions and proposals; an editor's */
+        /** Move a document to Recently deleted, kept 30 days with everything it holds and its title freed (ADR 0090); an editor's */
         delete: {
             parameters: {
                 query?: never;
@@ -4118,7 +4288,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Propose a change on top of baseVersion; any reader's, and the only change an agent makes */
+        /** Propose a change on top of baseVersion; any reader's, and the only change an agent makes in a space that reviews its changes */
         post: {
             parameters: {
                 query?: never;
@@ -4135,8 +4305,6 @@ export interface paths {
                         baseVersion: number;
                         text: string;
                         note?: string;
-                        computer?: string;
-                        sessionId?: string;
                     };
                 };
             };
@@ -4597,6 +4765,178 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/knowledge/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** The renames, moves, deletions, access and settings changes and decisions in the spaces the caller reads, newest first, at most 50, the last 180 days (ADR 0090) */
+        get: {
+            parameters: {
+                query?: {
+                    spaceId?: string;
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The activity */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entries: components["schemas"]["KnowledgeActivity"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/knowledge/deleted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** Recently deleted, the documents deleted in the last 30 days from the spaces the caller edits, newest first (ADR 0090) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The deleted documents */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            documents: components["schemas"]["KnowledgeDeleted"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/knowledge/deleted/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a document under Recently deleted at once, with everything it holds; an editor's */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted for good */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/knowledge/deleted/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a deleted document back where it was, or at its space's root when its folder is gone; an editor's. A live document of its title there since is knowledge_name_taken */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The document */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KnowledgeDocument"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5355,6 +5695,49 @@ export interface components {
         KnowledgeName: {
             name: string;
         };
+        KnowledgeActivity: {
+            id: string;
+            /** @enum {string} */
+            subject: "space" | "folder" | "document" | "artifact" | "proposal";
+            subjectId: string;
+            /** @description A knowledge change's space; empty for an artifact's */
+            spaceId: string;
+            /** @description The subject's title or name at the time */
+            title: string;
+            /** @enum {string} */
+            action: "renamed" | "moved" | "deleted" | "restored" | "purged" | "access" | "settings" | "sharing" | "accepted" | "declined";
+            before: string;
+            /** @description The new value, or a decline's reason */
+            after: string;
+            by: components["schemas"]["KnowledgePerson"];
+            /**
+             * @description Whether a person or their agent made it (ADR 0090)
+             * @enum {string}
+             */
+            actor: "person" | "agent";
+            /** @enum {string} */
+            client: "console" | "app" | "plugin" | "computer";
+            /** @description The DSH or cloud computer it came from; empty from the console and the app */
+            computer: string;
+            /** @description An agent's session; empty for a person */
+            sessionId: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        KnowledgeDeleted: {
+            id: string;
+            title: string;
+            spaceId: string;
+            folderId: string;
+            deletedBy: components["schemas"]["KnowledgePerson"];
+            /** Format: date-time */
+            deletedAt: string;
+            /**
+             * Format: date-time
+             * @description When it is deleted for good unless restored
+             */
+            purgedAt: string;
+        };
         /** @description Someone a teammate reads about: by name and handle, never by their email (ADR 0088) */
         KnowledgePerson: {
             id: string;
@@ -5414,10 +5797,16 @@ export interface components {
         KnowledgeVersion: {
             number: number;
             author: components["schemas"]["KnowledgePerson"];
+            /**
+             * @description Whether a person or their agent made it (ADR 0090)
+             * @enum {string}
+             */
+            actor: "person" | "agent";
             /** @enum {string} */
-            source: "console" | "agent";
-            /** @description The computer an agent's accepted proposal came from; empty otherwise */
+            client: "console" | "app" | "plugin" | "computer";
+            /** @description The DSH or cloud computer it came from; empty from the console and the app */
             computer: string;
+            /** @description An agent's session; empty for a person */
             sessionId: string;
             note: string;
             /** Format: date-time */
@@ -5429,9 +5818,16 @@ export interface components {
             spaceId: string;
             number: number;
             author: components["schemas"]["KnowledgePerson"];
+            /**
+             * @description Whether a person or their agent made it (ADR 0090)
+             * @enum {string}
+             */
+            actor: "person" | "agent";
             /** @enum {string} */
-            source: "console" | "agent";
+            client: "console" | "app" | "plugin" | "computer";
+            /** @description The DSH or cloud computer it came from; empty from the console and the app */
             computer: string;
+            /** @description An agent's session; empty for a person */
             sessionId: string;
             note: string;
             /** Format: date-time */
@@ -5493,6 +5889,17 @@ export interface components {
             anchor: string;
             body: string;
             author: components["schemas"]["KnowledgePerson"];
+            /**
+             * @description Whether a person or their agent made it (ADR 0090)
+             * @enum {string}
+             */
+            actor: "person" | "agent";
+            /** @enum {string} */
+            client: "console" | "app" | "plugin" | "computer";
+            /** @description The DSH or cloud computer it came from; empty from the console and the app */
+            computer: string;
+            /** @description An agent's session; empty for a person */
+            sessionId: string;
             /** Format: date-time */
             createdAt: string;
             resolvedBy: components["schemas"]["KnowledgePerson"] | null;
@@ -5520,9 +5927,16 @@ export interface components {
             spaceId: string;
             baseVersion: number;
             author: components["schemas"]["KnowledgePerson"];
+            /**
+             * @description Whether a person or their agent made it (ADR 0090)
+             * @enum {string}
+             */
+            actor: "person" | "agent";
             /** @enum {string} */
-            source: "console" | "agent";
+            client: "console" | "app" | "plugin" | "computer";
+            /** @description The DSH or cloud computer it came from; empty from the console and the app */
             computer: string;
+            /** @description An agent's session; empty for a person */
             sessionId: string;
             note: string;
             /** @enum {string} */
@@ -5545,9 +5959,16 @@ export interface components {
             spaceId: string;
             baseVersion: number;
             author: components["schemas"]["KnowledgePerson"];
+            /**
+             * @description Whether a person or their agent made it (ADR 0090)
+             * @enum {string}
+             */
+            actor: "person" | "agent";
             /** @enum {string} */
-            source: "console" | "agent";
+            client: "console" | "app" | "plugin" | "computer";
+            /** @description The DSH or cloud computer it came from; empty from the console and the app */
             computer: string;
+            /** @description An agent's session; empty for a person */
             sessionId: string;
             note: string;
             /** @enum {string} */
@@ -5595,8 +6016,6 @@ export interface components {
             /** @enum {string} */
             kind: "html" | "svg";
             note?: string;
-            sessionId?: string;
-            computer?: string;
             baseVersion?: number;
         };
         ArtifactPublished: {
@@ -5606,6 +6025,50 @@ export interface components {
             title: string;
             /** @enum {string} */
             kind: "html" | "svg";
+        };
+        ArtifactActivity: {
+            id: string;
+            /** @enum {string} */
+            subject: "space" | "folder" | "document" | "artifact" | "proposal";
+            subjectId: string;
+            /** @description A knowledge change's space; empty for an artifact's */
+            spaceId: string;
+            /** @description The subject's title or name at the time */
+            title: string;
+            /** @enum {string} */
+            action: "renamed" | "moved" | "deleted" | "restored" | "purged" | "access" | "settings" | "sharing" | "accepted" | "declined";
+            before: string;
+            /** @description The new value, or a decline's reason */
+            after: string;
+            by: components["schemas"]["ArtifactPerson"];
+            /**
+             * @description Whether a person or their agent made it (ADR 0090)
+             * @enum {string}
+             */
+            actor: "person" | "agent";
+            /** @enum {string} */
+            client: "console" | "app" | "plugin" | "computer";
+            /** @description The DSH or cloud computer it came from; empty from the console and the app */
+            computer: string;
+            /** @description An agent's session; empty for a person */
+            sessionId: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ArtifactDeleted: {
+            id: string;
+            title: string;
+            /** @enum {string} */
+            kind: "html" | "svg";
+            owner: components["schemas"]["ArtifactPerson"];
+            deletedBy: components["schemas"]["ArtifactPerson"];
+            /** Format: date-time */
+            deletedAt: string;
+            /**
+             * Format: date-time
+             * @description When it is deleted for good unless restored
+             */
+            purgedAt: string;
         };
         /** @description Someone a teammate reads about: by name and handle, never by their email (ADR 0088) */
         ArtifactPerson: {
@@ -5666,7 +6129,16 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             note: string;
+            /**
+             * @description Whether a person or their agent made it (ADR 0090)
+             * @enum {string}
+             */
+            actor: "person" | "agent";
+            /** @enum {string} */
+            client: "console" | "app" | "plugin" | "computer";
+            /** @description The DSH or cloud computer it came from; empty from the console and the app */
             computer: string;
+            /** @description An agent's session; empty for a person */
             sessionId: string;
             /** Format: int64 */
             size: number;

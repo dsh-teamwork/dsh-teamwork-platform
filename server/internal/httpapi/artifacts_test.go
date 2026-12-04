@@ -33,7 +33,9 @@ func publish(t *testing.T, p *plugin, path string, meta map[string]any, files ma
 		part.Write([]byte(content))
 	}
 	w.Close()
-	return do(t, http.DefaultClient, "POST", p.e.url+path, body.String(), map[string]string{"Authorization": "Bearer " + p.token, "Content-Type": w.FormDataContentType()})
+	h := p.headers()
+	h["Content-Type"] = w.FormDataContentType()
+	return do(t, http.DefaultClient, "POST", p.e.url+path, body.String(), h)
 }
 
 // fetch is a browser loading a view address: no cookie, whatever host it names.
@@ -76,7 +78,7 @@ func TestArtifactsArePrivateToTheirOwner(t *testing.T) {
 		base := "/api/teams/" + teamID + "/artifacts"
 		files := map[string]string{"index.html": artifactHTML, "style.css": "h1{color:red}"}
 
-		created := must(t, publish(t, pa, base, map[string]any{"title": "Q4 usage", "kind": "html", "note": "first", "sessionId": "s-1", "computer": "MacBook"}, files), 201)
+		created := must(t, publish(t, pa.as(map[string]string{"Teamwork-Session": "s-1", "Teamwork-Computer": "MacBook"}), base, map[string]any{"title": "Q4 usage", "kind": "html", "note": "first"}, files), 201)
 		id := created["id"].(string)
 		if created["version"].(float64) != 1 {
 			t.Fatalf("created %v", created)
@@ -108,12 +110,17 @@ func TestArtifactsArePrivateToTheirOwner(t *testing.T) {
 
 		// A version goes on top of the current one only.
 		files["index.html"] = artifactHTML + "<p>v2</p>"
-		must(t, publish(t, pa, base+"/"+id+"/versions", map[string]any{"kind": "html", "baseVersion": 1, "note": "second"}, files), 201)
+		must(t, publish(t, pa.as(map[string]string{"Teamwork-Session": "s-2"}), base+"/"+id+"/versions", map[string]any{"kind": "html", "baseVersion": 1, "note": "second"}, files), 201)
 		refused(t, "a stale base", publish(t, pa, base+"/"+id+"/versions", map[string]any{"kind": "html", "baseVersion": 1}, files), 409, "artifact_stale")
 		detail := must(t, a.get(base+"/"+id), 200)
 		versions := detail["versions"].([]any)
 		if detail["currentVersion"].(float64) != 2 || len(versions) != 2 || versions[0].(map[string]any)["note"] != "second" {
 			t.Fatalf("detail %v", detail)
+		}
+		// Each records who made it and from where (ADR 0090).
+		second, first := versions[0].(map[string]any), versions[1].(map[string]any)
+		if second["actor"] != "agent" || second["client"] != "plugin" || second["sessionId"] != "s-2" || first["sessionId"] != "s-1" || first["computer"] != "MacBook" {
+			t.Fatalf("versions %v", versions)
 		}
 
 		// The unchanged stylesheet is stored once.
@@ -390,10 +397,34 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 			t.Fatalf("restored artifact %q", body)
 		}
 
-		// Deleting keeps a file another artifact still names.
+		// Deleting keeps everything for 30 days under Recently deleted, for
+		// its owner and the admin who deleted it; deleting it for good keeps
+		// a file another artifact still names.
 		other := must(t, publish(t, pa, base, map[string]any{"title": "Other", "kind": "svg"}, map[string]string{"index.svg": "<svg/>"}), 201)["id"].(string)
 		must(t, admin.send("DELETE", artifact, nil), 204)
 		refused(t, "a deleted artifact", a.get(artifact), 404, "artifact_not_found")
+		if objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "pages", "*")); len(objects) != 3 {
+			t.Fatalf("%d objects kept while deleted, want 3", len(objects))
+		}
+		gone := must(t, a.get(base+"/deleted"), 200)["artifacts"].([]any)
+		if len(gone) != 1 || gone[0].(map[string]any)["id"] != id || gone[0].(map[string]any)["title"] != "Plan B" {
+			t.Fatalf("a's recently deleted %v", gone)
+		}
+		if got := must(t, b.get(base+"/deleted"), 200)["artifacts"].([]any); len(got) != 0 {
+			t.Fatalf("b's recently deleted %v", got)
+		}
+		refused(t, "b restores", b.post(base+"/deleted/"+id+"/restore", nil), 404, "artifact_not_found")
+		must(t, a.post(base+"/deleted/"+id+"/restore", nil), 204)
+		if got := must(t, a.get(artifact), 200); got["title"] != "Plan B" {
+			t.Fatalf("restored from deleted %v", got)
+		}
+		trail := must(t, a.get(artifact+"/activity"), 200)["entries"].([]any)
+		if len(trail) < 2 || trail[0].(map[string]any)["action"] != "restored" || trail[1].(map[string]any)["action"] != "deleted" ||
+			trail[1].(map[string]any)["by"].(map[string]any)["id"] == trail[0].(map[string]any)["by"].(map[string]any)["id"] {
+			t.Fatalf("the artifact's activity %v", trail)
+		}
+		must(t, admin.send("DELETE", artifact, nil), 204)
+		must(t, admin.send("DELETE", base+"/deleted/"+id, nil), 204)
 		objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "pages", "*"))
 		if len(objects) != 1 {
 			t.Fatalf("%d objects left, want the one artifact %s still names", len(objects), other)

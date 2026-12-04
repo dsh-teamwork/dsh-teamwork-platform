@@ -12,11 +12,11 @@ import { TextSelection } from '@milkdown/kit/prose/state';
 import { Copy, GripVertical, Link2, Plus, Trash2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
-import { useTranslations } from 'use-intl';
 
-import { cn } from '@/lib/utils';
-
-import { turnInto, type Turn } from './knowledge-slash';
+import { MenuPortal } from './menu-portal';
+import { cn } from './utils';
+import { turnInto, type Turn } from './slash';
+import { useWords } from './words';
 
 const TURNS: Turn[] = ['paragraph', 'heading1', 'heading2', 'heading3', 'bulletList', 'orderedList', 'taskList', 'quote', 'codeBlock'];
 
@@ -32,7 +32,7 @@ export function BlockHandle({ provider, run, onCopyLink }: {
   /** Copies a link to the heading of this id. */
   onCopyLink: (id: string) => void;
 }) {
-  const t = useTranslations('team.knowledge.editor');
+  const t = useWords('editor');
   const [held, setHeld] = useState<Held | null>(null);
   const hold = () => {
     const active = provider.current?.active;
@@ -73,12 +73,12 @@ export function BlockHandle({ provider, run, onCopyLink }: {
         <DropdownMenu.Trigger className={cn(button, 'cursor-grab active:cursor-grabbing')} aria-label={t('handle.menu')} title={t('handle.menu')}>
           <GripVertical className="size-4" aria-hidden />
         </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
+        <MenuPortal>
           <DropdownMenu.Content align="start" side="bottom" sideOffset={4} onCloseAutoFocus={(e) => e.preventDefault()} className="z-50 min-w-44 rounded-lg border bg-card p-1 text-sm text-card-foreground shadow-lg">
             {node && turnable(node) && (
               <DropdownMenu.Sub>
                 <DropdownMenu.SubTrigger className="rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent data-[state=open]:bg-accent">{t('format.turnInto')}</DropdownMenu.SubTrigger>
-                <DropdownMenu.Portal>
+                <MenuPortal>
                   <DropdownMenu.SubContent sideOffset={4} className="z-50 min-w-40 rounded-lg border bg-card p-1 text-sm text-card-foreground shadow-lg">
                     {TURNS.map((kind) => (
                       <DropdownMenu.Item key={kind} onSelect={() => into(kind)} className="rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent">
@@ -86,7 +86,7 @@ export function BlockHandle({ provider, run, onCopyLink }: {
                       </DropdownMenu.Item>
                     ))}
                   </DropdownMenu.SubContent>
-                </DropdownMenu.Portal>
+                </MenuPortal>
               </DropdownMenu.Sub>
             )}
             {node?.type.name === 'heading' && (
@@ -122,7 +122,7 @@ export function BlockHandle({ provider, run, onCopyLink }: {
               {t('handle.delete')}
             </DropdownMenu.Item>
           </DropdownMenu.Content>
-        </DropdownMenu.Portal>
+        </MenuPortal>
       </DropdownMenu.Root>
     </div>
   );

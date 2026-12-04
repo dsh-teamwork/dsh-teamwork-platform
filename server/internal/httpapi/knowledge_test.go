@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
@@ -101,20 +102,25 @@ func TestKnowledgeChangesOnlyThroughAnEditor(t *testing.T) {
 		refused(t, "a reader saves", b.post(doc+"/versions", map[string]any{"baseVersion": 1, "text": "b's"}), 403, "knowledge_not_editor")
 		refused(t, "a reader makes a document", b.post(base+"/documents", map[string]any{"spaceId": space, "title": "X", "text": "x"}), 403, "knowledge_not_editor")
 		fromB := must(t, b.post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "b's", "note": "typo"}), 201)
-		if fromB["source"] != "console" || fromB["baseText"] != "v1" || fromB["canDecide"] != false {
+		if fromB["actor"] != "person" || fromB["client"] != "console" || fromB["baseText"] != "v1" || fromB["canDecide"] != false {
 			t.Fatalf("b's proposal %v", fromB)
 		}
 
-		// An agent never saves, even an editor's: in a space under review its change is a proposal too.
+		// In a space that reviews its agents' changes, an editor's agent proposes and does nothing else.
 		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]any{"edits": "review"}), 204)
 		must(t, admin.send("PUT", base+"/spaces/"+space+"/access", map[string]any{"reading": "team", "readers": []string{}, "editors": []string{aID}}), 200)
-		pa := e.pluginFor(a)
-		refused(t, "an agent saves", pa.post(doc+"/versions", map[string]any{"baseVersion": 1, "text": "agent's"}), 403, "knowledge_agent_proposes")
-		fromAgent := must(t, pa.post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "agent's", "computer": "MacBook", "sessionId": "s-1"}), 201)
-		if fromAgent["source"] != "agent" || fromAgent["computer"] != "MacBook" {
+		pa := e.pluginFor(a).as(map[string]string{"Teamwork-Session": "s-1", "Teamwork-Computer": "MacBook"})
+		refused(t, "an agent saves", pa.post(doc+"/versions", map[string]any{"baseVersion": 1, "text": "agent's"}), 403, "knowledge_space_reviews")
+		refused(t, "an agent renames", pa.send("PATCH", doc, map[string]any{"title": "X"}), 403, "knowledge_space_reviews")
+		refused(t, "an agent comments", pa.post(doc+"/comments", map[string]any{"version": 1, "body": "x"}), 403, "knowledge_space_reviews")
+		fromAgent := must(t, pa.post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "agent's"}), 201)
+		if fromAgent["actor"] != "agent" || fromAgent["client"] != "plugin" || fromAgent["computer"] != "MacBook" || fromAgent["state"] != "pending" {
 			t.Fatalf("agent's proposal %v", fromAgent)
 		}
-		refused(t, "an agent accepts", pa.post(base+"/proposals/"+fromAgent["id"].(string)+"/accept", nil), 403, "knowledge_agent_proposes")
+		refused(t, "an agent accepts", pa.post(base+"/proposals/"+fromAgent["id"].(string)+"/accept", nil), 403, "knowledge_space_reviews")
+		if got := must(t, pa.get(doc), 200); got["canEdit"] != false {
+			t.Fatalf("an agent edits a reviewing space: %v", got)
+		}
 		if got := must(t, b.get(doc), 200); got["currentVersion"].(float64) != 1 || got["text"] != "v1" {
 			t.Fatalf("a proposal changed the document: %v", got)
 		}
@@ -136,7 +142,7 @@ func TestKnowledgeChangesOnlyThroughAnEditor(t *testing.T) {
 		}
 		got := must(t, b.get(doc), 200)
 		top := got["versions"].([]any)[0].(map[string]any)
-		if got["text"] != "agent's" || top["source"] != "agent" || top["computer"] != "MacBook" || top["sessionId"] != "s-1" || top["author"].(map[string]any)["id"] != aID {
+		if got["text"] != "agent's" || top["actor"] != "agent" || top["client"] != "plugin" || top["computer"] != "MacBook" || top["sessionId"] != "s-1" || top["author"].(map[string]any)["id"] != aID {
 			t.Fatalf("after accepting %v", got)
 		}
 		refused(t, "accepting a stale proposal", a.post(base+"/proposals/"+fromB["id"].(string)+"/accept", nil), 409, "knowledge_stale")
@@ -174,13 +180,13 @@ func TestAnEditorsAgentWritesStraightIntoADirectSpace(t *testing.T) {
 		must(t, admin.send("PUT", base+"/spaces/"+space+"/access", map[string]any{"reading": "team", "readers": []string{}, "editors": []string{aID}}), 200)
 
 		// The editor's agent writes version 2 at once, under the editor's name, with where it came from.
-		direct := must(t, e.pluginFor(a).post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "agent's", "note": "Fix", "computer": "MacBook", "sessionId": "s-1"}), 201)
-		if direct["state"] != "accepted" || direct["version"].(float64) != 2 || direct["source"] != "agent" {
+		direct := must(t, e.pluginFor(a).as(map[string]string{"Teamwork-Session": "s-1"}).post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "agent's", "note": "Fix"}), 201)
+		if direct["state"] != "accepted" || direct["version"].(float64) != 2 || direct["actor"] != "agent" {
 			t.Fatalf("the editor's agent's change %v", direct)
 		}
 		got := must(t, b.get(doc), 200)
 		top := got["versions"].([]any)[0].(map[string]any)
-		if got["text"] != "agent's" || top["source"] != "agent" || top["sessionId"] != "s-1" || top["author"].(map[string]any)["id"] != aID {
+		if got["text"] != "agent's" || top["actor"] != "agent" || top["sessionId"] != "s-1" || top["author"].(map[string]any)["id"] != aID {
 			t.Fatalf("after the direct write %v", got)
 		}
 
@@ -295,7 +301,7 @@ func TestKnowledgeAttachmentsKeepTheirBytes(t *testing.T) {
 
 		// A reader, or their agent, may attach: a file does nothing until an
 		// editor's version names it.
-		pa := e.pluginFor(a)
+		pa := e.pluginFor(a).as(map[string]string{"Teamwork-Session": "s-1", "Teamwork-Computer": "MacBook"})
 		first := attach(t, e, http.DefaultClient, map[string]string{"Authorization": "Bearer " + pa.token}, doc+"/attachments", "flow.png", png)
 		if got := must(t, first, 201); got["name"] != "flow.png" || got["contentType"] != "image/png" || got["size"].(float64) != float64(len(png)) {
 			t.Fatalf("attached %v", got)
@@ -352,6 +358,10 @@ func TestKnowledgeAttachmentsKeepTheirBytes(t *testing.T) {
 			t.Fatalf("stored %v", objects)
 		}
 		must(t, admin.send("DELETE", doc, nil), 204)
+		if objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "knowledge", "*")); len(objects) != 2 {
+			t.Fatalf("a deleted document's attachments went at once: %v", objects)
+		}
+		must(t, admin.send("DELETE", base+"/deleted/"+docID, nil), 204)
 		if objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "knowledge", "*")); len(objects) != 0 {
 			t.Fatalf("left %v", objects)
 		}
@@ -465,13 +475,15 @@ func TestKnowledgeCommentsFollowTheDocument(t *testing.T) {
 		docID := must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "title": "Deploys", "text": "# Deploys\n\n## Freeze\n\nNo deploys on Friday.\n"}), 201)["id"].(string)
 		doc := base + "/documents/" + docID
 
-		// A reader opens a thread on a quote; an agent comments nothing; one who cannot read sees nothing.
+		// A reader opens a thread on a quote, and so does their agent, marked as one; one who cannot read sees nothing.
 		thread := must(t, a.post(doc+"/comments", map[string]any{"version": 1, "quote": "No deploys on Friday", "anchor": "freeze", "body": "Even hotfixes?"}), 201)
 		if thread["canResolve"] != true || thread["canDelete"] != true || thread["quote"] != "No deploys on Friday" {
 			t.Fatalf("thread %v", thread)
 		}
 		threadID := thread["id"].(string)
-		refused(t, "an agent comments", e.pluginFor(a).post(doc+"/comments", map[string]any{"version": 1, "body": "x"}), 403, "knowledge_agent_proposes")
+		if byAgent := must(t, e.pluginFor(a).post(doc+"/comments", map[string]any{"version": 1, "body": "x"}), 201); byAgent["actor"] != "agent" || byAgent["canDelete"] != true {
+			t.Fatalf("the agent's comment %v", byAgent)
+		}
 		refused(t, "b reads comments", b.get(doc+"/comments"), 404, "knowledge_not_found")
 		refused(t, "a version the document lacks", a.post(doc+"/comments", map[string]any{"version": 2, "body": "x"}), 400, "invalid_request")
 		reply := must(t, admin.post(doc+"/comments", map[string]any{"parentId": threadID, "body": "Hotfixes are fine."}), 201)
@@ -485,17 +497,18 @@ func TestKnowledgeCommentsFollowTheDocument(t *testing.T) {
 		refused(t, "a deletes the editor's reply", a.send("DELETE", base+"/comments/"+reply["id"].(string), nil), 403, "knowledge_not_editor")
 		must(t, a.send("PATCH", base+"/comments/"+threadID, map[string]any{"resolved": true}), 204)
 		list := must(t, admin.get(doc+"/comments"), 200)["comments"].([]any)
-		if len(list) != 2 || list[0].(map[string]any)["resolvedBy"].(map[string]any)["id"] != aID {
+		if len(list) != 3 || list[0].(map[string]any)["resolvedBy"].(map[string]any)["id"] != aID {
 			t.Fatalf("comments %v", list)
 		}
 
 		// Deleting the thread takes its reply; deleting the document takes the rest.
 		must(t, admin.post(doc+"/comments", map[string]any{"version": 1, "body": "Whole document"}), 201)
 		must(t, a.send("DELETE", base+"/comments/"+threadID, nil), 204)
-		if got := must(t, admin.get(doc+"/comments"), 200)["comments"].([]any); len(got) != 1 {
+		if got := must(t, admin.get(doc+"/comments"), 200)["comments"].([]any); len(got) != 2 {
 			t.Fatalf("after deleting the thread %v", got)
 		}
 		must(t, admin.send("DELETE", doc, nil), 204)
+		must(t, admin.send("DELETE", base+"/deleted/"+docID, nil), 204)
 		if n := d.Client.KnowledgeComment.Query().CountX(t.Context()); n != 0 {
 			t.Fatalf("%d comments outlived their document", n)
 		}
@@ -550,7 +563,7 @@ func TestKnowledgeSearchMentionsAndRows(t *testing.T) {
 			t.Fatalf("b's changes %v", changes)
 		}
 		newest := changes[0].(map[string]any)
-		if newest["documentId"] != refunds || newest["title"] != "Refunds" || newest["spaceId"] != open || newest["number"].(float64) != 2 || newest["note"] != "Shorter window" || newest["source"] != "console" {
+		if newest["documentId"] != refunds || newest["title"] != "Refunds" || newest["spaceId"] != open || newest["number"].(float64) != 2 || newest["note"] != "Shorter window" || newest["actor"] != "person" || newest["client"] != "console" {
 			t.Fatalf("the newest change %v", newest)
 		}
 		for _, c := range changes {
@@ -612,10 +625,10 @@ func TestKnowledgeTreeShowsEachDocumentsIcon(t *testing.T) {
 	})
 }
 
-// The phone app's token acts for its person, as the browser does: it comments
-// and decides a proposal; the plugin's, the same person's agent, does neither
-// (ADR 0084).
-func TestTheAppActsForItsPersonAndThePluginForAnAgent(t *testing.T) {
+// The phone app's token acts for its person, as the browser does (ADR 0084),
+// and so does the plugin's, their agent (ADR 0090): each comments, edits and
+// decides a proposal, and what each does records who did it and from where.
+func TestAnAgentActsForItsPerson(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
 		teamID, admin, _, b, _, _ := knowledgeTeam(t, e)
@@ -623,31 +636,117 @@ func TestTheAppActsForItsPersonAndThePluginForAnAgent(t *testing.T) {
 		space := must(t, admin.post(base+"/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
 		docID := must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "title": "Deploys", "text": "## Window\n\nv1"}), 201)["id"].(string)
 		doc := base + "/documents/" + docID
-		app, agent := e.appFor(admin), e.pluginFor(admin)
+		app := e.appFor(admin)
+		agent := e.pluginFor(admin).as(map[string]string{"Teamwork-Actor": "agent", "Teamwork-Session": "s-9", "Teamwork-Computer": "  MacBook "})
+		panel := agent.as(map[string]string{"Teamwork-Actor": "Person"})
 
 		comment := map[string]any{"body": "Which window?", "version": 1, "quote": "v1", "anchor": "window"}
-		if got := must(t, app.post(doc+"/comments", comment), 201); got["quote"] != "v1" {
+		if got := must(t, app.post(doc+"/comments", comment), 201); got["actor"] != "person" || got["client"] != "app" {
 			t.Fatalf("the app's comment %v", got)
 		}
-		refused(t, "an agent comments", agent.post(doc+"/comments", comment), 403, "knowledge_agent_proposes")
+		if got := must(t, agent.post(doc+"/comments", comment), 201); got["actor"] != "agent" || got["client"] != "plugin" || got["sessionId"] != "s-9" || got["computer"] != "MacBook" {
+			t.Fatalf("the agent's comment %v", got)
+		}
+		if got := must(t, panel.post(doc+"/comments", comment), 201); got["actor"] != "person" || got["client"] != "plugin" || got["sessionId"] != "" {
+			t.Fatalf("the panel's comment %v", got)
+		}
+		for who, c := range map[string]*plugin{"app": app, "agent": agent} {
+			if got := must(t, c.get(doc), 200); got["canEdit"] != true {
+				t.Fatalf("the %s does not edit as its editor: %v", who, got)
+			}
+		}
 
-		if got := must(t, app.get(doc), 200); got["canEdit"] != true {
-			t.Fatalf("the app reads the document as its editor's: %v", got)
+		// The agent saves, renames and decides as its editor does.
+		saved := must(t, agent.post(doc+"/versions", map[string]any{"baseVersion": 1, "text": "## Window\n\nv2"}), 201)
+		if top := saved["versions"].([]any)[0].(map[string]any); top["actor"] != "agent" || top["sessionId"] != "s-9" {
+			t.Fatalf("the agent's version %v", top)
 		}
-		if got := must(t, agent.get(doc), 200); got["canEdit"] != false {
-			t.Fatalf("the agent reads the document as an editor's: %v", got)
+		must(t, agent.send("PATCH", doc, map[string]any{"title": "Deploy windows"}), 200)
+		fromB := must(t, b.post(doc+"/proposals", map[string]any{"baseVersion": 2, "text": "## Window\n\nv3", "note": "typo"}), 201)["id"].(string)
+		if got := must(t, agent.get(base+"/proposals/"+fromB), 200); got["canDecide"] != true {
+			t.Fatalf("the agent may not decide: %v", got)
+		}
+		if got := must(t, agent.post(base+"/proposals/"+fromB+"/accept", nil), 200); got["state"] != "accepted" {
+			t.Fatalf("the agent's acceptance %v", got)
+		}
+		if p := d.Client.KnowledgeProposal.GetX(t.Context(), fromB); p.DecidedActor != "agent" || p.DecidedClient != "plugin" || p.DecidedSessionID != "s-9" || p.Actor != "person" || p.Client != "console" {
+			t.Fatalf("the proposal's record %+v", p)
+		}
+	})
+}
+
+// A deleted document is kept 30 days under Recently deleted, its title free
+// meanwhile, and every rename, move, deletion and restoration is recorded
+// with who made it and from where (ADR 0090).
+func TestADeletedDocumentCanBeRestored(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, aID, _ := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, admin.post(base+"/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
+		must(t, admin.send("PUT", base+"/spaces/"+space+"/access", map[string]any{"reading": "team", "readers": []string{}, "editors": []string{aID}}), 200)
+		folder := must(t, admin.post(base+"/folders", map[string]string{"spaceId": space, "name": "Ops"}), 201)["id"].(string)
+		docID := must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "folderId": folder, "title": "Deploys", "text": "v1"}), 201)["id"].(string)
+		doc := base + "/documents/" + docID
+		agent := e.pluginFor(a).as(map[string]string{"Teamwork-Session": "s-7"})
+
+		// The editor's agent renames, moves and deletes it.
+		must(t, agent.send("PATCH", doc, map[string]any{"title": "Deploy steps", "folderId": ""}), 200)
+		must(t, agent.send("DELETE", doc, nil), 204)
+		refused(t, "a deleted document", b.get(doc), 404, "knowledge_not_found")
+		for _, sp := range must(t, b.get(base), 200)["spaces"].([]any) {
+			if docs := sp.(map[string]any)["documents"].([]any); len(docs) != 0 {
+				t.Fatalf("the tree lists a deleted document: %v", docs)
+			}
 		}
 
-		fromB := must(t, b.post(doc+"/proposals", map[string]any{"baseVersion": 1, "text": "## Window\n\nv2", "note": "typo"}), 201)["id"].(string)
-		if got := must(t, agent.get(base+"/proposals/"+fromB), 200); got["canDecide"] != false {
-			t.Fatalf("the agent may decide: %v", got)
+		// Its editors see it under Recently deleted; a reader does not.
+		gone := must(t, admin.get(base+"/deleted"), 200)["documents"].([]any)
+		if len(gone) != 1 || gone[0].(map[string]any)["id"] != docID || gone[0].(map[string]any)["deletedBy"].(map[string]any)["id"] != aID {
+			t.Fatalf("recently deleted %v", gone)
 		}
-		refused(t, "an agent accepts", agent.post(base+"/proposals/"+fromB+"/accept", nil), 403, "knowledge_agent_proposes")
-		if got := must(t, app.get(base+"/proposals/"+fromB), 200); got["canDecide"] != true {
-			t.Fatalf("the app may not decide: %v", got)
+		if got := must(t, b.get(base+"/deleted"), 200)["documents"].([]any); len(got) != 0 {
+			t.Fatalf("a reader's recently deleted %v", got)
 		}
-		if got := must(t, app.post(base+"/proposals/"+fromB+"/accept", nil), 200); got["state"] != "accepted" {
-			t.Fatalf("the app's acceptance %v", got)
+		refused(t, "a reader restores", b.post(base+"/deleted/"+docID+"/restore", nil), 403, "knowledge_not_editor")
+
+		// Its title is free meanwhile, so restoring it beside a new one of that title is refused.
+		newer := must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "title": "Deploy steps", "text": "new"}), 201)["id"].(string)
+		refused(t, "restoring onto a taken title", admin.post(base+"/deleted/"+docID+"/restore", nil), 409, "knowledge_name_taken")
+		must(t, admin.send("DELETE", base+"/documents/"+newer, nil), 204)
+		restored := must(t, admin.post(base+"/deleted/"+docID+"/restore", nil), 200)
+		if restored["title"] != "Deploy steps" || restored["text"] != "v1" {
+			t.Fatalf("restored %v", restored)
+		}
+
+		// The space's readers read what happened, newest first.
+		entries := must(t, b.get(base+"/activity?spaceId="+space), 200)["entries"].([]any)
+		var actions []string
+		for _, e := range entries {
+			actions = append(actions, e.(map[string]any)["action"].(string))
+		}
+		if strings.Join(actions, " ") != "restored deleted deleted moved renamed access" {
+			t.Fatalf("activity %v", actions)
+		}
+		renamed := entries[4].(map[string]any)
+		if renamed["before"] != "Deploys" || renamed["after"] != "Deploy steps" || renamed["actor"] != "agent" || renamed["sessionId"] != "s-7" || renamed["by"].(map[string]any)["id"] != aID {
+			t.Fatalf("the rename %v", renamed)
+		}
+		if moved := entries[3].(map[string]any); moved["before"] != "Ops" || moved["after"] != "" {
+			t.Fatalf("the move %v", moved)
+		}
+
+		// Thirty days on, the collector deletes it for good.
+		must(t, admin.send("DELETE", doc, nil), 204)
+		later := &knowledge.Service{DB: d.Client, Now: func() time.Time { return time.Now().Add(knowledge.Kept + time.Hour) }}
+		if err := later.Collect(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if n := d.Client.KnowledgeVersion.Query().CountX(t.Context()); n != 0 {
+			t.Fatalf("%d versions outlived their collected documents", n)
+		}
+		if got := must(t, admin.get(base+"/deleted"), 200)["documents"].([]any); len(got) != 0 {
+			t.Fatalf("recently deleted after collecting %v", got)
 		}
 	})
 }

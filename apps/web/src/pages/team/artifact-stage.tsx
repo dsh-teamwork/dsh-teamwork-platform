@@ -21,6 +21,7 @@ import { useSessionLink } from '@/lib/session-link';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
+import { ArtifactActivity } from './artifacts-deleted';
 import { useTeam } from './layout';
 
 type Detail = Schemas['ArtifactDetail'];
@@ -206,6 +207,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
               )}
               <p className="text-xs leading-relaxed text-muted-foreground">{t('readersNote')}</p>
             </section>
+            <ArtifactActivity key={`${artifact.title}/${artifact.sharing}/${artifact.members.length}/${artifact.currentVersion}`} base={base} />
             {artifact.access !== 'reader' && (
               <div className="mt-auto">
                 <Button
@@ -300,7 +302,7 @@ function Provenance({ version, session }: { version: Version; session: string | 
   return (
     <>
       <div className="flex flex-col gap-0.5">
-        <span className="font-medium">{t('madeBy', { name: personName(version.author) })}</span>
+        <span className="font-medium">{version.actor === 'agent' ? t('madeBy', { name: personName(version.author) }) : personName(version.author)}</span>
         <span className="text-xs text-muted-foreground">
           {[version.computer && t('onComputer', { computer: version.computer }), format.relativeTime(new Date(version.createdAt), new Date())].filter(Boolean).join(' · ')}
         </span>

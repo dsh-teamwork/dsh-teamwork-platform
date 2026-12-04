@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { confirmAction } from '@/components/confirm';
-import type { Quote } from '@/components/knowledge-comments';
+import type { Quote } from '@dsh-teamwork/knowledge-ui';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas } from '@/lib/api';

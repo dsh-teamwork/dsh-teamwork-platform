@@ -1,8 +1,9 @@
 // Package knowledge holds every rule about a team's knowledge
 // (docs/tech/knowledge.md): spaces that carry access, folders and documents
 // inside them, immutable versions of each document's Markdown, and proposals,
-// the changes not yet in a document that an editor accepts or declines. An
-// agent's change is always a proposal. internal/httpapi maps routes to it.
+// the changes not yet in a document that an editor accepts or declines. A
+// member's agent may do what the member may, unless the space reviews its
+// changes (ADR 0090). internal/httpapi maps routes to it.
 package knowledge
 
 import (
@@ -17,6 +18,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
@@ -42,12 +44,19 @@ func (s *Service) now() time.Time {
 }
 
 // Caller is who asks: a member (UserID). TeamID, when set, is the one team a
-// computer token reaches. Agent is true for a plugin or computer token, whose
-// every change is a proposal.
+// computer token reaches. Origin is where the request came from, recorded on
+// what it changes (ADR 0090).
 type Caller struct {
 	UserID string
 	TeamID string
-	Agent  bool
+	Origin origin.Origin
+}
+
+// acts says whether the caller may do more in sp than read and propose its
+// text: a person always, and an agent unless the space reviews its changes
+// (ADR 0090).
+func (c Caller) acts(sp *ent.KnowledgeSpace) bool {
+	return !c.Origin.IsAgent() || sp.Edits == knowledgespace.EditsDirect
 }
 
 func notFound() error  { return wire.E(http.StatusNotFound, "knowledge_not_found") }
@@ -55,9 +64,7 @@ func notEditor() error { return wire.E(http.StatusForbidden, "knowledge_not_edit
 func stale() error     { return wire.E(http.StatusConflict, "knowledge_stale") }
 func taken() error     { return wire.E(http.StatusConflict, "knowledge_name_taken") }
 func tooLarge() error  { return wire.E(http.StatusRequestEntityTooLarge, "knowledge_too_large") }
-func agentProposes() error {
-	return wire.E(http.StatusForbidden, "knowledge_agent_proposes")
-}
+func reviews() error   { return wire.E(http.StatusForbidden, "knowledge_space_reviews") }
 
 func invalid(message string, at ...any) error {
 	var is wire.Issues
@@ -175,18 +182,24 @@ func (s *Service) space(ctx context.Context, c Caller, teamID, spaceID string) (
 	return a, nil
 }
 
-// editing is space for a change only an editor makes. An agent never edits:
-// its change is a proposal.
+// editing is space for a change only an editor makes, and their agent where
+// the space takes its changes.
 func (s *Service) editing(ctx context.Context, c Caller, teamID, spaceID string) (access, error) {
-	if c.Agent {
-		return access{}, agentProposes()
-	}
 	a, err := s.space(ctx, c, teamID, spaceID)
 	if err != nil {
 		return access{}, err
 	}
+	return a, a.editor(c)
+}
+
+// editor is nil when the caller edits the space: an editor, or their agent
+// where the space takes its changes.
+func (a access) editor(c Caller) error {
 	if !a.edit {
-		return access{}, notEditor()
+		return notEditor()
 	}
-	return a, nil
+	if !c.acts(a.space) {
+		return reviews()
+	}
+	return nil
 }

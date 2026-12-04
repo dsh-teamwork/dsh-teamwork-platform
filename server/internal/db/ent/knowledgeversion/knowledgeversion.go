@@ -22,16 +22,18 @@ const (
 	FieldNumber = "number"
 	// FieldAuthorID holds the string denoting the author_id field in the database.
 	FieldAuthorID = "author_id"
-	// FieldSource holds the string denoting the source field in the database.
-	FieldSource = "source"
-	// FieldComputer holds the string denoting the computer field in the database.
-	FieldComputer = "computer"
-	// FieldSessionID holds the string denoting the session_id field in the database.
-	FieldSessionID = "session_id"
 	// FieldNote holds the string denoting the note field in the database.
 	FieldNote = "note"
 	// FieldText holds the string denoting the text field in the database.
 	FieldText = "text"
+	// FieldActor holds the string denoting the actor field in the database.
+	FieldActor = "actor"
+	// FieldClient holds the string denoting the client field in the database.
+	FieldClient = "client"
+	// FieldComputer holds the string denoting the computer field in the database.
+	FieldComputer = "computer"
+	// FieldSessionID holds the string denoting the session_id field in the database.
+	FieldSessionID = "session_id"
 	// Table holds the table name of the knowledgeversion in the database.
 	Table = "knowledge_versions"
 )
@@ -43,11 +45,12 @@ var Columns = []string{
 	FieldDocumentID,
 	FieldNumber,
 	FieldAuthorID,
-	FieldSource,
-	FieldComputer,
-	FieldSessionID,
 	FieldNote,
 	FieldText,
+	FieldActor,
+	FieldClient,
+	FieldComputer,
+	FieldSessionID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -67,6 +70,10 @@ var (
 	DocumentIDValidator func(string) error
 	// AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
 	AuthorIDValidator func(string) error
+	// DefaultNote holds the default value on creation for the "note" field.
+	DefaultNote string
+	// NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	NoteValidator func(string) error
 	// DefaultComputer holds the default value on creation for the "computer" field.
 	DefaultComputer string
 	// ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
@@ -75,36 +82,63 @@ var (
 	DefaultSessionID string
 	// SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
 	SessionIDValidator func(string) error
-	// DefaultNote holds the default value on creation for the "note" field.
-	DefaultNote string
-	// NoteValidator is a validator for the "note" field. It is called by the builders before save.
-	NoteValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
 
-// Source defines the type for the "source" enum field.
-type Source string
+// Actor defines the type for the "actor" enum field.
+type Actor string
 
-// Source values.
+// ActorPerson is the default value of the Actor enum.
+const DefaultActor = ActorPerson
+
+// Actor values.
 const (
-	SourceConsole Source = "console"
-	SourceAgent   Source = "agent"
+	ActorPerson Actor = "person"
+	ActorAgent  Actor = "agent"
 )
 
-func (s Source) String() string {
-	return string(s)
+func (a Actor) String() string {
+	return string(a)
 }
 
-// SourceValidator is a validator for the "source" field enum values. It is called by the builders before save.
-func SourceValidator(s Source) error {
-	switch s {
-	case SourceConsole, SourceAgent:
+// ActorValidator is a validator for the "actor" field enum values. It is called by the builders before save.
+func ActorValidator(a Actor) error {
+	switch a {
+	case ActorPerson, ActorAgent:
 		return nil
 	default:
-		return fmt.Errorf("knowledgeversion: invalid enum value for source field: %q", s)
+		return fmt.Errorf("knowledgeversion: invalid enum value for actor field: %q", a)
+	}
+}
+
+// Client defines the type for the "client" enum field.
+type Client string
+
+// ClientConsole is the default value of the Client enum.
+const DefaultClient = ClientConsole
+
+// Client values.
+const (
+	ClientConsole  Client = "console"
+	ClientApp      Client = "app"
+	ClientPlugin   Client = "plugin"
+	ClientComputer Client = "computer"
+)
+
+func (c Client) String() string {
+	return string(c)
+}
+
+// ClientValidator is a validator for the "client" field enum values. It is called by the builders before save.
+func ClientValidator(c Client) error {
+	switch c {
+	case ClientConsole, ClientApp, ClientPlugin, ClientComputer:
+		return nil
+	default:
+		return fmt.Errorf("knowledgeversion: invalid enum value for client field: %q", c)
 	}
 }
 
@@ -136,9 +170,24 @@ func ByAuthorID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAuthorID, opts...).ToFunc()
 }
 
-// BySource orders the results by the source field.
-func BySource(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSource, opts...).ToFunc()
+// ByNote orders the results by the note field.
+func ByNote(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNote, opts...).ToFunc()
+}
+
+// ByText orders the results by the text field.
+func ByText(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldText, opts...).ToFunc()
+}
+
+// ByActor orders the results by the actor field.
+func ByActor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActor, opts...).ToFunc()
+}
+
+// ByClient orders the results by the client field.
+func ByClient(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClient, opts...).ToFunc()
 }
 
 // ByComputer orders the results by the computer field.
@@ -149,14 +198,4 @@ func ByComputer(opts ...sql.OrderTermOption) OrderOption {
 // BySessionID orders the results by the session_id field.
 func BySessionID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSessionID, opts...).ToFunc()
-}
-
-// ByNote orders the results by the note field.
-func ByNote(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldNote, opts...).ToFunc()
-}
-
-// ByText orders the results by the text field.
-func ByText(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldText, opts...).ToFunc()
 }

@@ -55,9 +55,51 @@ func (_c *KnowledgeVersionCreate) SetAuthorID(v string) *KnowledgeVersionCreate 
 	return _c
 }
 
-// SetSource sets the "source" field.
-func (_c *KnowledgeVersionCreate) SetSource(v knowledgeversion.Source) *KnowledgeVersionCreate {
-	_c.mutation.SetSource(v)
+// SetNote sets the "note" field.
+func (_c *KnowledgeVersionCreate) SetNote(v string) *KnowledgeVersionCreate {
+	_c.mutation.SetNote(v)
+	return _c
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_c *KnowledgeVersionCreate) SetNillableNote(v *string) *KnowledgeVersionCreate {
+	if v != nil {
+		_c.SetNote(*v)
+	}
+	return _c
+}
+
+// SetText sets the "text" field.
+func (_c *KnowledgeVersionCreate) SetText(v string) *KnowledgeVersionCreate {
+	_c.mutation.SetText(v)
+	return _c
+}
+
+// SetActor sets the "actor" field.
+func (_c *KnowledgeVersionCreate) SetActor(v knowledgeversion.Actor) *KnowledgeVersionCreate {
+	_c.mutation.SetActor(v)
+	return _c
+}
+
+// SetNillableActor sets the "actor" field if the given value is not nil.
+func (_c *KnowledgeVersionCreate) SetNillableActor(v *knowledgeversion.Actor) *KnowledgeVersionCreate {
+	if v != nil {
+		_c.SetActor(*v)
+	}
+	return _c
+}
+
+// SetClient sets the "client" field.
+func (_c *KnowledgeVersionCreate) SetClient(v knowledgeversion.Client) *KnowledgeVersionCreate {
+	_c.mutation.SetClient(v)
+	return _c
+}
+
+// SetNillableClient sets the "client" field if the given value is not nil.
+func (_c *KnowledgeVersionCreate) SetNillableClient(v *knowledgeversion.Client) *KnowledgeVersionCreate {
+	if v != nil {
+		_c.SetClient(*v)
+	}
 	return _c
 }
 
@@ -86,26 +128,6 @@ func (_c *KnowledgeVersionCreate) SetNillableSessionID(v *string) *KnowledgeVers
 	if v != nil {
 		_c.SetSessionID(*v)
 	}
-	return _c
-}
-
-// SetNote sets the "note" field.
-func (_c *KnowledgeVersionCreate) SetNote(v string) *KnowledgeVersionCreate {
-	_c.mutation.SetNote(v)
-	return _c
-}
-
-// SetNillableNote sets the "note" field if the given value is not nil.
-func (_c *KnowledgeVersionCreate) SetNillableNote(v *string) *KnowledgeVersionCreate {
-	if v != nil {
-		_c.SetNote(*v)
-	}
-	return _c
-}
-
-// SetText sets the "text" field.
-func (_c *KnowledgeVersionCreate) SetText(v string) *KnowledgeVersionCreate {
-	_c.mutation.SetText(v)
 	return _c
 }
 
@@ -162,6 +184,18 @@ func (_c *KnowledgeVersionCreate) defaults() {
 		v := knowledgeversion.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.Note(); !ok {
+		v := knowledgeversion.DefaultNote
+		_c.mutation.SetNote(v)
+	}
+	if _, ok := _c.mutation.Actor(); !ok {
+		v := knowledgeversion.DefaultActor
+		_c.mutation.SetActor(v)
+	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		v := knowledgeversion.DefaultClient
+		_c.mutation.SetClient(v)
+	}
 	if _, ok := _c.mutation.Computer(); !ok {
 		v := knowledgeversion.DefaultComputer
 		_c.mutation.SetComputer(v)
@@ -169,10 +203,6 @@ func (_c *KnowledgeVersionCreate) defaults() {
 	if _, ok := _c.mutation.SessionID(); !ok {
 		v := knowledgeversion.DefaultSessionID
 		_c.mutation.SetSessionID(v)
-	}
-	if _, ok := _c.mutation.Note(); !ok {
-		v := knowledgeversion.DefaultNote
-		_c.mutation.SetNote(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := knowledgeversion.DefaultID()
@@ -204,12 +234,31 @@ func (_c *KnowledgeVersionCreate) check() error {
 			return &ValidationError{Name: "author_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeVersion.author_id": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Source(); !ok {
-		return &ValidationError{Name: "source", err: errors.New(`ent: missing required field "KnowledgeVersion.source"`)}
+	if _, ok := _c.mutation.Note(); !ok {
+		return &ValidationError{Name: "note", err: errors.New(`ent: missing required field "KnowledgeVersion.note"`)}
 	}
-	if v, ok := _c.mutation.Source(); ok {
-		if err := knowledgeversion.SourceValidator(v); err != nil {
-			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "KnowledgeVersion.source": %w`, err)}
+	if v, ok := _c.mutation.Note(); ok {
+		if err := knowledgeversion.NoteValidator(v); err != nil {
+			return &ValidationError{Name: "note", err: fmt.Errorf(`ent: validator failed for field "KnowledgeVersion.note": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Text(); !ok {
+		return &ValidationError{Name: "text", err: errors.New(`ent: missing required field "KnowledgeVersion.text"`)}
+	}
+	if _, ok := _c.mutation.Actor(); !ok {
+		return &ValidationError{Name: "actor", err: errors.New(`ent: missing required field "KnowledgeVersion.actor"`)}
+	}
+	if v, ok := _c.mutation.Actor(); ok {
+		if err := knowledgeversion.ActorValidator(v); err != nil {
+			return &ValidationError{Name: "actor", err: fmt.Errorf(`ent: validator failed for field "KnowledgeVersion.actor": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		return &ValidationError{Name: "client", err: errors.New(`ent: missing required field "KnowledgeVersion.client"`)}
+	}
+	if v, ok := _c.mutation.GetClient(); ok {
+		if err := knowledgeversion.ClientValidator(v); err != nil {
+			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "KnowledgeVersion.client": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Computer(); !ok {
@@ -227,17 +276,6 @@ func (_c *KnowledgeVersionCreate) check() error {
 		if err := knowledgeversion.SessionIDValidator(v); err != nil {
 			return &ValidationError{Name: "session_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeVersion.session_id": %w`, err)}
 		}
-	}
-	if _, ok := _c.mutation.Note(); !ok {
-		return &ValidationError{Name: "note", err: errors.New(`ent: missing required field "KnowledgeVersion.note"`)}
-	}
-	if v, ok := _c.mutation.Note(); ok {
-		if err := knowledgeversion.NoteValidator(v); err != nil {
-			return &ValidationError{Name: "note", err: fmt.Errorf(`ent: validator failed for field "KnowledgeVersion.note": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Text(); !ok {
-		return &ValidationError{Name: "text", err: errors.New(`ent: missing required field "KnowledgeVersion.text"`)}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := knowledgeversion.IDValidator(v); err != nil {
@@ -296,9 +334,21 @@ func (_c *KnowledgeVersionCreate) createSpec() (*KnowledgeVersion, *sqlgraph.Cre
 		_spec.SetField(knowledgeversion.FieldAuthorID, field.TypeString, value)
 		_node.AuthorID = value
 	}
-	if value, ok := _c.mutation.Source(); ok {
-		_spec.SetField(knowledgeversion.FieldSource, field.TypeEnum, value)
-		_node.Source = value
+	if value, ok := _c.mutation.Note(); ok {
+		_spec.SetField(knowledgeversion.FieldNote, field.TypeString, value)
+		_node.Note = value
+	}
+	if value, ok := _c.mutation.Text(); ok {
+		_spec.SetField(knowledgeversion.FieldText, field.TypeString, value)
+		_node.Text = value
+	}
+	if value, ok := _c.mutation.Actor(); ok {
+		_spec.SetField(knowledgeversion.FieldActor, field.TypeEnum, value)
+		_node.Actor = value
+	}
+	if value, ok := _c.mutation.GetClient(); ok {
+		_spec.SetField(knowledgeversion.FieldClient, field.TypeEnum, value)
+		_node.Client = value
 	}
 	if value, ok := _c.mutation.Computer(); ok {
 		_spec.SetField(knowledgeversion.FieldComputer, field.TypeString, value)
@@ -307,14 +357,6 @@ func (_c *KnowledgeVersionCreate) createSpec() (*KnowledgeVersion, *sqlgraph.Cre
 	if value, ok := _c.mutation.SessionID(); ok {
 		_spec.SetField(knowledgeversion.FieldSessionID, field.TypeString, value)
 		_node.SessionID = value
-	}
-	if value, ok := _c.mutation.Note(); ok {
-		_spec.SetField(knowledgeversion.FieldNote, field.TypeString, value)
-		_node.Note = value
-	}
-	if value, ok := _c.mutation.Text(); ok {
-		_spec.SetField(knowledgeversion.FieldText, field.TypeString, value)
-		_node.Text = value
 	}
 	return _node, _spec
 }
@@ -397,20 +439,23 @@ func (u *KnowledgeVersionUpsertOne) UpdateNewValues() *KnowledgeVersionUpsertOne
 		if _, exists := u.create.mutation.AuthorID(); exists {
 			s.SetIgnore(knowledgeversion.FieldAuthorID)
 		}
-		if _, exists := u.create.mutation.Source(); exists {
-			s.SetIgnore(knowledgeversion.FieldSource)
+		if _, exists := u.create.mutation.Note(); exists {
+			s.SetIgnore(knowledgeversion.FieldNote)
+		}
+		if _, exists := u.create.mutation.Text(); exists {
+			s.SetIgnore(knowledgeversion.FieldText)
+		}
+		if _, exists := u.create.mutation.Actor(); exists {
+			s.SetIgnore(knowledgeversion.FieldActor)
+		}
+		if _, exists := u.create.mutation.GetClient(); exists {
+			s.SetIgnore(knowledgeversion.FieldClient)
 		}
 		if _, exists := u.create.mutation.Computer(); exists {
 			s.SetIgnore(knowledgeversion.FieldComputer)
 		}
 		if _, exists := u.create.mutation.SessionID(); exists {
 			s.SetIgnore(knowledgeversion.FieldSessionID)
-		}
-		if _, exists := u.create.mutation.Note(); exists {
-			s.SetIgnore(knowledgeversion.FieldNote)
-		}
-		if _, exists := u.create.mutation.Text(); exists {
-			s.SetIgnore(knowledgeversion.FieldText)
 		}
 	}))
 	return u
@@ -638,20 +683,23 @@ func (u *KnowledgeVersionUpsertBulk) UpdateNewValues() *KnowledgeVersionUpsertBu
 			if _, exists := b.mutation.AuthorID(); exists {
 				s.SetIgnore(knowledgeversion.FieldAuthorID)
 			}
-			if _, exists := b.mutation.Source(); exists {
-				s.SetIgnore(knowledgeversion.FieldSource)
+			if _, exists := b.mutation.Note(); exists {
+				s.SetIgnore(knowledgeversion.FieldNote)
+			}
+			if _, exists := b.mutation.Text(); exists {
+				s.SetIgnore(knowledgeversion.FieldText)
+			}
+			if _, exists := b.mutation.Actor(); exists {
+				s.SetIgnore(knowledgeversion.FieldActor)
+			}
+			if _, exists := b.mutation.GetClient(); exists {
+				s.SetIgnore(knowledgeversion.FieldClient)
 			}
 			if _, exists := b.mutation.Computer(); exists {
 				s.SetIgnore(knowledgeversion.FieldComputer)
 			}
 			if _, exists := b.mutation.SessionID(); exists {
 				s.SetIgnore(knowledgeversion.FieldSessionID)
-			}
-			if _, exists := b.mutation.Note(); exists {
-				s.SetIgnore(knowledgeversion.FieldNote)
-			}
-			if _, exists := b.mutation.Text(); exists {
-				s.SetIgnore(knowledgeversion.FieldText)
 			}
 		}
 	}))

@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews · **Updated:** 2026-12-01
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews · **Updated:** 2026-12-03
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -137,8 +137,8 @@ bytes per character the API allows.
 
 | Table | Columns | Keys and indexes |
 | --- | --- | --- |
-| `artifacts` | `id`; `team_id`; `owner_id` (a user); `kind` (`html`, `svg`); `title` (≤ 120 chars); `sharing` (`private`, `members`, `team`); `current_version` (int); `created_at`; `updated_at` (the newest version's time) | `(team_id, owner_id, updated_at)`; `(team_id, sharing, updated_at)` |
-| `artifact_versions` | `id`; `artifact_id`; `number`; `author_id`; `computer` (≤ 64, the plugin's own name for its DSH); `session_id` (≤ 128, opaque); `note` (≤ 200 chars); `size` (bytes, all files); `created_at` | unique `(artifact_id, number)` |
+| `artifacts` | `id`; `team_id`; `owner_id` (a user); `kind` (`html`, `svg`); `title` (≤ 120 chars); `sharing` (`private`, `members`, `team`); `current_version` (int); `created_at`; `updated_at` (the newest version's time); `deleted_at`, `deleted_by` while under Recently deleted | `(team_id, owner_id, updated_at)`; `(team_id, sharing, updated_at)` |
+| `artifact_versions` | `id`; `artifact_id`; `number`; `author_id`; the origin (ADR 0090): `actor` (`person`, `agent`), `client` (`console`, `app`, `plugin`, `computer`), `computer` (≤ 64, the DSH's name as the relay saw it, or the computer token's), `session_id` (≤ 128, opaque, an agent's); `note` (≤ 200 chars); `size` (bytes, all files); `created_at` | unique `(artifact_id, number)` |
 | `artifact_files` | `id`; `version_id`; `team_id`; `path` (≤ 255); `content_type` (≤ 100); `size`; `digest` (32 chars, below) | unique `(version_id, path)`; `(team_id, digest)` for collection |
 | `artifact_members` | `artifact_id`; `user_id`; `added_by`; `created_at` | unique `(artifact_id, user_id)`; `(user_id, artifact_id)` for **Shared with me** |
 
@@ -149,8 +149,15 @@ bytes per character the API allows.
 - **`artifact_members` rows exist only while sharing is `members`.** Changing to
   `private` or `team` deletes them in the same transaction; changing the list
   replaces it whole.
-- **Deleting an artifact** deletes its members, files, versions and row in one
-  transaction, then its objects (below).
+- **Deleting an artifact** moves it to Recently deleted (ADR 0090): it is
+  marked, and no list, read or view address reaches it. For 30 days its owner,
+  or the team's admin who deleted it, restores it as it was, sharing and
+  members included, or deletes it for good; an hourly collector (`app.go`)
+  deletes the rest. Deleting for good deletes its members, files, versions and
+  row in one transaction, then its objects (below).
+- **Its renames, sharing, deletion and restoring** are recorded in
+  `team_activity` with who made each and from where, as knowledge's are
+  ([knowledge](knowledge.md), "Architecture"), and listed on its rail.
 - **A member who leaves the team** keeps their `artifact_members` rows until the
   list next changes, and reads nothing meanwhile, because every read checks
   membership. Their own artifacts stay the team's, owned by an id that is no
@@ -176,7 +183,7 @@ bytes per character the API allows.
   not hold yet; then commit the rows. If the commit fails, delete the objects
   this request wrote and no row names; an ambiguous database failure leaves
   them, logged.
-- **Collection**: after an artifact is deleted, each of its digests that no
+- **Collection**: after an artifact is deleted for good, each of its digests that no
   `artifact_files` row of the team still names is deleted. A failed delete is
   logged and leaves bytes behind; nothing else lists the store.
 - **Limits**: 16 MiB a version, 255 files, 5 MiB a file; paths are relative,
@@ -205,21 +212,28 @@ a 403, so its existence is not told.
 | `PATCH /api/teams/{teamId}/artifacts/{id}` | owner | `{ title }` |
 | `PUT /api/teams/{teamId}/artifacts/{id}/sharing` | owner, or an admin narrowing | `{ mode, members? }`, the whole list at once |
 | `POST /api/teams/{teamId}/artifacts/{id}/versions/{n}/restore` | owner | A new version copying version `n`'s files |
-| `DELETE /api/teams/{teamId}/artifacts/{id}` | owner or admin | Deletes the artifact and collects its objects |
+| `DELETE /api/teams/{teamId}/artifacts/{id}` | owner or admin | Moves the artifact to Recently deleted |
+| `GET /api/teams/{teamId}/artifacts/{id}/activity` | a reader or the team's admin | Its recorded changes, newest first, at most 50 |
+| `GET /api/teams/{teamId}/artifacts/deleted` | member | The caller's Recently deleted: the artifacts they own, or deleted as the team's admin, in the last 30 days |
+| `POST …/artifacts/deleted/{id}/restore`, `DELETE …/artifacts/deleted/{id}` | the owner, or the admin who deleted it | Restores it as it was, or deletes it for good and collects its objects |
 | `POST /api/teams/{teamId}/artifacts/{id}/versions/{n}/view` | session, Bearer, or plugin tokens | `{ url, files, expiresAt }`: a view address and the version's file list |
 | `GET <CONTENT_URL>/a/{token}/{path}` | whoever holds the address | One file, re-checked and sandboxed |
 
+- **Who acts**: every route takes the browser's cookie and every token, the
+  plugin's and a computer's included, and an owner's or an admin's agent may
+  do what they may (ADR 0090). A version records who made it and from
+  where: the plugin says its actor in `Teamwork-Actor` and an agent's
+  session in `Teamwork-Session` (`internal/httpapi/origin.go`, as in
+  [knowledge](knowledge.md)).
 - **Upload body**: `multipart/form-data`, at most 16 MiB plus headers. Part
-  `meta` (JSON): `title`, `kind`, `note`, `sessionId`, `computer`, and on a
-  version `baseVersion`. Every
+  `meta` (JSON): `title`, `kind`, `note`, and on a version `baseVersion`. Every
   other part is a file, its form name the path. The server checks the kind's
   entry exists (`index.html` or `index.svg`), the limits, and
   each content type against its extension (a fixed table; unknown is
   refused, `artifact_invalid`).
 - **Who uploads**: a plugin token's member; a computer token's member (the
-  hosted edition's cloud sessions). `requirePlugin`
-  (`internal/httpapi/identity.go`) gains the two upload routes and `view`,
-  and its comment its list.
+  hosted edition's cloud sessions); `requirePlugin`
+  (`internal/httpapi/identity.go`) admits both to every artifacts route.
 - **Errors**: `artifact_not_found` 404, `artifact_stale` 409 (the client re-reads the artifact),
   `artifact_too_large` 413, `artifact_team_full` 413, `artifact_invalid` 400, `artifact_member_not_in_team` 400,
   `artifact_not_owner` 403 (a reader or admin asking for the owner's change),
@@ -314,8 +328,10 @@ In the plugin repository, beside the other `teamwork_*` tools
 - **Conflicts**: on `artifact_stale` the tool answers the agent with the current
   version and tells it to `open` and reapply. Two agents never overwrite each
   other silently.
-- **Never sharing**: the tool has no argument that changes sharing, so text
-  an agent read cannot get an artifact shared.
+- **Never sharing, yet**: the tool has no argument that changes sharing.
+  The server would take it (ADR 0090); when the tool gains it, it asks its
+  person in DSH before sharing wider or deleting, and the version or change
+  records the agent.
 
 ## The clients
 
@@ -359,8 +375,9 @@ In the plugin repository, beside the other `teamwork_*` tools
   renames it by clicking the title in the header), with a rail
   that folds away: where it came from (whose agent, the computer, when, the
   version's note), every version (any shown, any two **Side by side**,
-  **Restore** for the owner), who can read it, and **Delete** for the owner and
-  admins. **Share**, labelled with who reads it now (**Only me**, **Specific members · N**, **Everyone in the team**) and opening the dialog that changes it (the owner; an admin's opens as **Restrict**, offering only
+  **Restore** for the owner), who can read it, its activity, and **Delete** for the owner and
+  admins, which moves it to **Recently deleted**, a tab after the lists
+  (`?list=deleted`, `artifacts-deleted.tsx`). **Share**, labelled with who reads it now (**Only me**, **Specific members · N**, **Everyone in the team**) and opening the dialog that changes it (the owner; an admin's opens as **Restrict**, offering only
   narrower choices) is in its header, with **Change it in its session** first
   on the reader's own version: a version records the computer by its plugin's
   name, so the link names the reader's computer of that name and none once it
@@ -379,7 +396,7 @@ In the plugin repository, beside the other `teamwork_*` tools
 | An artifact passes for the console (phishing) | Another domain on the hosted service; `noindex`; only team members ever get an address |
 | An address leaks (a screenshot, a log) | One reader, one version, an hour, and useless to anyone the next re-check refuses |
 | Revocation lags | Every file request re-checks |
-| An agent is told to share | The tool cannot share |
+| An agent is told to share | The tool cannot share yet; when it can, its person confirms in DSH, and the change records the agent (ADR 0090) |
 | A teammate's upload overwrites another's | `baseVersion` and the conditional update |
 | Disk filled | Per-version limits and 2 GiB a team |
 | An artifact leaks data | It can only read itself; `allow-popups` lets it open a URL carrying what it shows, which its readers could already copy |
@@ -503,6 +520,12 @@ rather than parsing text. What each spike set out to check:
 - Done when the Goal's four steps pass by hand with two accounts on a
   self-hosted server, and on the hosted one with `artifacts.dshteam.work`.
 
+### Step 4b — a member's agent acts as they do (built 2026-12-03, ADR 0090)
+
+- Server: the origin on every version, every route open to the plugin's and a
+  computer's tokens, Recently deleted, the collector and activity.
+- Console: **Recently deleted**, and the activity on the rail.
+
 ### Step 5 — the hosted edition (M; premium, its own plan)
 
 - `CONTENT_URL=https://artifacts.dshteam.work` on the member service, its domain and
@@ -534,6 +557,8 @@ step 0 ─┬─▶ step 1 ─▶ step 2 ─▶ step 3 ─▶ step 4 ─▶ step
   - a member who left the team reads nothing;
   - changing to `team` and back starts from an empty list; only the owner
     widens, renames and restores, and the owner or an admin deletes;
+  - a deleted artifact leaves every list and view address, is restored by its
+    owner as it was, is collected after 30 days, and each is recorded;
   - a stale `baseVersion` is a 409 and leaves the artifact as it was; two
     concurrent versions on the same base produce exactly one;
   - limits, the team's 2 GiB, paths and content types are refused before any

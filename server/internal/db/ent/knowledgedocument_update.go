@@ -120,6 +120,54 @@ func (_u *KnowledgeDocumentUpdate) SetNillableUpdatedAt(v *time.Time) *Knowledge
 	return _u
 }
 
+// SetDeletedAt sets the "deleted_at" field.
+func (_u *KnowledgeDocumentUpdate) SetDeletedAt(v time.Time) *KnowledgeDocumentUpdate {
+	_u.mutation.SetDeletedAt(v)
+	return _u
+}
+
+// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
+func (_u *KnowledgeDocumentUpdate) SetNillableDeletedAt(v *time.Time) *KnowledgeDocumentUpdate {
+	if v != nil {
+		_u.SetDeletedAt(*v)
+	}
+	return _u
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (_u *KnowledgeDocumentUpdate) ClearDeletedAt() *KnowledgeDocumentUpdate {
+	_u.mutation.ClearDeletedAt()
+	return _u
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (_u *KnowledgeDocumentUpdate) SetDeletedBy(v string) *KnowledgeDocumentUpdate {
+	_u.mutation.SetDeletedBy(v)
+	return _u
+}
+
+// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
+func (_u *KnowledgeDocumentUpdate) SetNillableDeletedBy(v *string) *KnowledgeDocumentUpdate {
+	if v != nil {
+		_u.SetDeletedBy(*v)
+	}
+	return _u
+}
+
+// SetDeletedID sets the "deleted_id" field.
+func (_u *KnowledgeDocumentUpdate) SetDeletedID(v string) *KnowledgeDocumentUpdate {
+	_u.mutation.SetDeletedID(v)
+	return _u
+}
+
+// SetNillableDeletedID sets the "deleted_id" field if the given value is not nil.
+func (_u *KnowledgeDocumentUpdate) SetNillableDeletedID(v *string) *KnowledgeDocumentUpdate {
+	if v != nil {
+		_u.SetDeletedID(*v)
+	}
+	return _u
+}
+
 // Mutation returns the KnowledgeDocumentMutation object of the builder.
 func (_u *KnowledgeDocumentUpdate) Mutation() *KnowledgeDocumentMutation {
 	return _u.mutation
@@ -174,6 +222,16 @@ func (_u *KnowledgeDocumentUpdate) check() error {
 			return &ValidationError{Name: "icon", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.icon": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DeletedBy(); ok {
+		if err := knowledgedocument.DeletedByValidator(v); err != nil {
+			return &ValidationError{Name: "deleted_by", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.deleted_by": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DeletedID(); ok {
+		if err := knowledgedocument.DeletedIDValidator(v); err != nil {
+			return &ValidationError{Name: "deleted_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.deleted_id": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -215,6 +273,18 @@ func (_u *KnowledgeDocumentUpdate) sqlSave(ctx context.Context) (_node int, err 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(knowledgedocument.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.DeletedAt(); ok {
+		_spec.SetField(knowledgedocument.FieldDeletedAt, field.TypeTime, value)
+	}
+	if _u.mutation.DeletedAtCleared() {
+		_spec.ClearField(knowledgedocument.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DeletedBy(); ok {
+		_spec.SetField(knowledgedocument.FieldDeletedBy, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DeletedID(); ok {
+		_spec.SetField(knowledgedocument.FieldDeletedID, field.TypeString, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -329,6 +399,54 @@ func (_u *KnowledgeDocumentUpdateOne) SetNillableUpdatedAt(v *time.Time) *Knowle
 	return _u
 }
 
+// SetDeletedAt sets the "deleted_at" field.
+func (_u *KnowledgeDocumentUpdateOne) SetDeletedAt(v time.Time) *KnowledgeDocumentUpdateOne {
+	_u.mutation.SetDeletedAt(v)
+	return _u
+}
+
+// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
+func (_u *KnowledgeDocumentUpdateOne) SetNillableDeletedAt(v *time.Time) *KnowledgeDocumentUpdateOne {
+	if v != nil {
+		_u.SetDeletedAt(*v)
+	}
+	return _u
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (_u *KnowledgeDocumentUpdateOne) ClearDeletedAt() *KnowledgeDocumentUpdateOne {
+	_u.mutation.ClearDeletedAt()
+	return _u
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (_u *KnowledgeDocumentUpdateOne) SetDeletedBy(v string) *KnowledgeDocumentUpdateOne {
+	_u.mutation.SetDeletedBy(v)
+	return _u
+}
+
+// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
+func (_u *KnowledgeDocumentUpdateOne) SetNillableDeletedBy(v *string) *KnowledgeDocumentUpdateOne {
+	if v != nil {
+		_u.SetDeletedBy(*v)
+	}
+	return _u
+}
+
+// SetDeletedID sets the "deleted_id" field.
+func (_u *KnowledgeDocumentUpdateOne) SetDeletedID(v string) *KnowledgeDocumentUpdateOne {
+	_u.mutation.SetDeletedID(v)
+	return _u
+}
+
+// SetNillableDeletedID sets the "deleted_id" field if the given value is not nil.
+func (_u *KnowledgeDocumentUpdateOne) SetNillableDeletedID(v *string) *KnowledgeDocumentUpdateOne {
+	if v != nil {
+		_u.SetDeletedID(*v)
+	}
+	return _u
+}
+
 // Mutation returns the KnowledgeDocumentMutation object of the builder.
 func (_u *KnowledgeDocumentUpdateOne) Mutation() *KnowledgeDocumentMutation {
 	return _u.mutation
@@ -396,6 +514,16 @@ func (_u *KnowledgeDocumentUpdateOne) check() error {
 			return &ValidationError{Name: "icon", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.icon": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DeletedBy(); ok {
+		if err := knowledgedocument.DeletedByValidator(v); err != nil {
+			return &ValidationError{Name: "deleted_by", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.deleted_by": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DeletedID(); ok {
+		if err := knowledgedocument.DeletedIDValidator(v); err != nil {
+			return &ValidationError{Name: "deleted_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.deleted_id": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -454,6 +582,18 @@ func (_u *KnowledgeDocumentUpdateOne) sqlSave(ctx context.Context) (_node *Knowl
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(knowledgedocument.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.DeletedAt(); ok {
+		_spec.SetField(knowledgedocument.FieldDeletedAt, field.TypeTime, value)
+	}
+	if _u.mutation.DeletedAtCleared() {
+		_spec.ClearField(knowledgedocument.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DeletedBy(); ok {
+		_spec.SetField(knowledgedocument.FieldDeletedBy, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DeletedID(); ok {
+		_spec.SetField(knowledgedocument.FieldDeletedID, field.TypeString, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &KnowledgeDocument{config: _u.config}

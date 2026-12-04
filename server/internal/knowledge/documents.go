@@ -3,14 +3,16 @@ package knowledge
 import (
 	"context"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgefolder"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge/frontmatter"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 )
 
@@ -26,15 +28,19 @@ type Person struct {
 	Image *string `json:"image"`
 }
 
-// VersionView is one version as a document lists it.
+// VersionView is one version as a document lists it, with where its text
+// came from.
 type VersionView struct {
-	Number    int    `json:"number"`
-	Author    Person `json:"author"`
-	Source    string `json:"source"`
-	Computer  string `json:"computer"`
-	SessionID string `json:"sessionId"`
+	Number int    `json:"number"`
+	Author Person `json:"author"`
+	origin.Origin
 	Note      string `json:"note"`
 	CreatedAt string `json:"createdAt"`
+}
+
+// versionOrigin is where a version's text came from.
+func versionOrigin(v *ent.KnowledgeVersion) origin.Origin {
+	return origin.Origin{Actor: string(v.Actor), Client: string(v.Client), Computer: v.Computer, Session: v.SessionID}
 }
 
 // Document is one document: where it is, its versions newest first, and the
@@ -78,7 +84,7 @@ type DocumentPatch struct {
 // document is a document of teamID the caller reads, and their standing to
 // its space.
 func (s *Service) document(ctx context.Context, c Caller, teamID, documentID string) (*ent.KnowledgeDocument, access, error) {
-	d, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.ID(documentID), knowledgedocument.TeamID(teamID)).Only(ctx)
+	d, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.ID(documentID), knowledgedocument.TeamID(teamID), knowledgedocument.DeletedAtIsNil()).Only(ctx)
 	if ent.IsNotFound(err) {
 		// A team the caller is not in answers as a team, not as a document.
 		if _, err := s.member(ctx, c, teamID); err != nil {
@@ -143,8 +149,7 @@ func (s *Service) CreateDocument(ctx context.Context, c Caller, teamID string, i
 	if err != nil {
 		return Document{}, err
 	}
-	if err := tx.KnowledgeVersion.Create().SetDocumentID(d.ID).SetNumber(1).SetAuthorID(c.UserID).
-		SetSource(knowledgeversion.SourceConsole).SetNote(n).SetText(in.Text).SetCreatedAt(at).Exec(ctx); err != nil {
+	if err := newVersion(tx, d.ID, 1, c.UserID, c.Origin).SetNote(n).SetText(in.Text).SetCreatedAt(at).Exec(ctx); err != nil {
 		return Document{}, err
 	}
 	if err := tx.Commit(); err != nil {
@@ -165,7 +170,7 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, documentID string, 
 	}
 	rows, err := s.DB.KnowledgeVersion.Query().Where(knowledgeversion.DocumentID(d.ID)).
 		Order(ent.Desc(knowledgeversion.FieldNumber)).
-		Select(knowledgeversion.FieldID, knowledgeversion.FieldNumber, knowledgeversion.FieldAuthorID, knowledgeversion.FieldSource, knowledgeversion.FieldComputer, knowledgeversion.FieldSessionID, knowledgeversion.FieldNote, knowledgeversion.FieldCreatedAt).
+		Select(knowledgeversion.FieldID, knowledgeversion.FieldNumber, knowledgeversion.FieldAuthorID, knowledgeversion.FieldActor, knowledgeversion.FieldClient, knowledgeversion.FieldComputer, knowledgeversion.FieldSessionID, knowledgeversion.FieldNote, knowledgeversion.FieldCreatedAt).
 		All(ctx)
 	if err != nil {
 		return Document{}, err
@@ -184,9 +189,9 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, documentID string, 
 			by = people[r.AuthorID]
 		}
 	}
-	out := Document{DocumentSummary: summary(d, by), SpaceID: d.SpaceID, CanEdit: a.edit && !c.Agent, Version: n, Versions: make([]VersionView, 0, len(rows))}
+	out := Document{DocumentSummary: summary(d, by), SpaceID: d.SpaceID, CanEdit: a.editor(c) == nil, Version: n, Versions: make([]VersionView, 0, len(rows))}
 	for _, r := range rows {
-		out.Versions = append(out.Versions, VersionView{Number: r.Number, Author: people[r.AuthorID], Source: string(r.Source), Computer: r.Computer, SessionID: r.SessionID, Note: r.Note, CreatedAt: team.Time(r.CreatedAt)})
+		out.Versions = append(out.Versions, VersionView{Number: r.Number, Author: people[r.AuthorID], Origin: versionOrigin(r), Note: r.Note, CreatedAt: team.Time(r.CreatedAt)})
 	}
 	v, err := s.DB.KnowledgeVersion.Query().Where(knowledgeversion.DocumentID(d.ID), knowledgeversion.Number(n)).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -228,19 +233,16 @@ func (s *Service) people(ctx context.Context, ids map[string]bool) (map[string]P
 	return out, nil
 }
 
-// AddVersion saves a new text on top of in.BaseVersion; an editor's in the
-// console. A base that is no longer current is knowledge_stale, and leaves
+// AddVersion saves a new text on top of in.BaseVersion; an editor's, or
+// their agent's where the space takes its changes. A base that is no longer current is knowledge_stale, and leaves
 // the document as it was.
 func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, documentID string, in VersionInput) (Document, error) {
-	if c.Agent {
-		return Document{}, agentProposes()
-	}
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return Document{}, err
 	}
-	if !a.edit {
-		return Document{}, notEditor()
+	if err := a.editor(c); err != nil {
+		return Document{}, err
 	}
 	n, err := note(in.Note)
 	if err != nil {
@@ -252,26 +254,31 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, documentID s
 	if in.BaseVersion != d.CurrentVersion {
 		return Document{}, stale()
 	}
-	if err := s.write(ctx, d.ID, in.BaseVersion, c.UserID, knowledgeversion.SourceConsole, origin{}, n, in.Text, nil); err != nil {
+	if err := s.write(ctx, d.ID, in.BaseVersion, c.UserID, c.Origin, n, in.Text, nil); err != nil {
 		return Document{}, err
 	}
 	return s.Get(ctx, c, teamID, d.ID, 0)
 }
 
+// newVersion starts version number of a document by author, with where its
+// text came from.
+func newVersion(tx *ent.Tx, documentID string, number int, author string, from origin.Origin) *ent.KnowledgeVersionCreate {
+	return tx.KnowledgeVersion.Create().SetDocumentID(documentID).SetNumber(number).SetAuthorID(author).
+		SetActor(knowledgeversion.Actor(from.Actor)).SetClient(knowledgeversion.Client(from.Client)).
+		SetComputer(from.Computer).SetSessionID(from.Session)
+}
+
 // write adds version base+1 by a conditional update of the document's
 // current version, in one transaction with after (an acceptance's own
 // update), so two writes on one base make exactly one version.
-// origin is where a version came from: an agent's computer and session.
-type origin struct{ computer, session string }
-
-func (s *Service) write(ctx context.Context, documentID string, base int, author string, source knowledgeversion.Source, from origin, n, body string, after func(*ent.Tx) error) error {
+func (s *Service) write(ctx context.Context, documentID string, base int, author string, from origin.Origin, n, body string, after func(*ent.Tx) error) error {
 	tx, err := s.DB.Tx(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 	at := s.now()
-	moved, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(documentID), knowledgedocument.CurrentVersion(base)).
+	moved, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(documentID), knowledgedocument.CurrentVersion(base), knowledgedocument.DeletedAtIsNil()).
 		SetCurrentVersion(base + 1).SetIcon(frontmatter.Icon(body)).SetUpdatedAt(at).Save(ctx)
 	if err != nil {
 		return err
@@ -279,8 +286,7 @@ func (s *Service) write(ctx context.Context, documentID string, base int, author
 	if moved == 0 {
 		return stale()
 	}
-	if err := tx.KnowledgeVersion.Create().SetDocumentID(documentID).SetNumber(base + 1).SetAuthorID(author).
-		SetSource(source).SetComputer(from.computer).SetSessionID(from.session).SetNote(n).SetText(body).SetCreatedAt(at).Exec(ctx); err != nil {
+	if err := newVersion(tx, documentID, base+1, author, from).SetNote(n).SetText(body).SetCreatedAt(at).Exec(ctx); err != nil {
 		if ent.IsConstraintError(err) {
 			return stale()
 		}
@@ -296,15 +302,12 @@ func (s *Service) write(ctx context.Context, documentID string, base int, author
 
 // Restore adds a version copying version n; an editor's.
 func (s *Service) Restore(ctx context.Context, c Caller, teamID, documentID string, n int) (Document, error) {
-	if c.Agent {
-		return Document{}, agentProposes()
-	}
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return Document{}, err
 	}
-	if !a.edit {
-		return Document{}, notEditor()
+	if err := a.editor(c); err != nil {
+		return Document{}, err
 	}
 	v, err := s.DB.KnowledgeVersion.Query().Where(knowledgeversion.DocumentID(d.ID), knowledgeversion.Number(n)).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -313,7 +316,7 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, documentID stri
 	if err != nil {
 		return Document{}, err
 	}
-	if err := s.write(ctx, d.ID, d.CurrentVersion, c.UserID, knowledgeversion.SourceConsole, origin{}, "Restored version "+itoa(n), v.Text, nil); err != nil {
+	if err := s.write(ctx, d.ID, d.CurrentVersion, c.UserID, c.Origin, "Restored version "+itoa(n), v.Text, nil); err != nil {
 		return Document{}, err
 	}
 	return s.Get(ctx, c, teamID, d.ID, 0)
@@ -322,31 +325,49 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, documentID stri
 // Patch renames a document or moves it to another folder of its space; an
 // editor's.
 func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string, in DocumentPatch) (Document, error) {
-	if c.Agent {
-		return Document{}, agentProposes()
-	}
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return Document{}, err
 	}
-	if !a.edit {
-		return Document{}, notEditor()
+	if err := a.editor(c); err != nil {
+		return Document{}, err
 	}
-	u := s.DB.KnowledgeDocument.UpdateOneID(d.ID)
+	title, folder := d.Title, d.FolderID
 	if in.Title != nil {
-		title, err := name(*in.Title, 120, "title")
-		if err != nil {
+		if title, err = name(*in.Title, 120, "title"); err != nil {
 			return Document{}, err
 		}
-		u.SetTitle(title)
 	}
 	if in.FolderID != nil {
 		if err := s.inFolder(ctx, d.SpaceID, *in.FolderID); err != nil {
 			return Document{}, err
 		}
-		u.SetFolderID(*in.FolderID)
+		folder = *in.FolderID
 	}
-	if err := u.Exec(ctx); ent.IsConstraintError(err) {
+	entry := activity.Entry{Subject: teamactivity.SubjectDocument, SubjectID: d.ID, SpaceID: d.SpaceID, Title: title}
+	err = s.inTx(ctx, func(tx *ent.Tx) error {
+		n, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.DeletedAtIsNil()).SetTitle(title).SetFolderID(folder).Save(ctx)
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return notFound()
+		}
+		if title != d.Title {
+			renamed := entry
+			renamed.Action, renamed.Before, renamed.After = teamactivity.ActionRenamed, d.Title, title
+			if err := s.record(ctx, tx.Client(), c, teamID, renamed); err != nil {
+				return err
+			}
+		}
+		if folder != d.FolderID {
+			moved := entry
+			moved.Action, moved.Before, moved.After = teamactivity.ActionMoved, folderName(ctx, tx.Client(), d.FolderID), folderName(ctx, tx.Client(), folder)
+			return s.record(ctx, tx.Client(), c, teamID, moved)
+		}
+		return nil
+	})
+	if ent.IsConstraintError(err) {
 		return Document{}, taken()
 	} else if err != nil {
 		return Document{}, err
@@ -354,44 +375,29 @@ func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string
 	return s.Get(ctx, c, teamID, d.ID, 0)
 }
 
-// Delete deletes a document with its versions and proposals; an editor's.
+// Delete moves a document to Recently deleted, where it is kept with
+// everything it holds for Kept, and its title is free meanwhile; an
+// editor's.
 func (s *Service) Delete(ctx context.Context, c Caller, teamID, documentID string) error {
-	if c.Agent {
-		return agentProposes()
-	}
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return err
 	}
-	if !a.edit {
-		return notEditor()
-	}
-	tx, err := s.DB.Tx(ctx)
-	if err != nil {
+	if err := a.editor(c); err != nil {
 		return err
 	}
-	defer tx.Rollback()
-	if _, err := tx.KnowledgeVersion.Delete().Where(knowledgeversion.DocumentID(d.ID)).Exec(ctx); err != nil {
-		return err
-	}
-	if _, err := tx.KnowledgeProposal.Delete().Where(knowledgeproposal.DocumentID(d.ID)).Exec(ctx); err != nil {
-		return err
-	}
-	if err := deleteComments(ctx, tx.Client(), []string{d.ID}); err != nil {
-		return err
-	}
-	digests, err := deleteAttachments(ctx, tx.Client(), []string{d.ID})
-	if err != nil {
-		return err
-	}
-	if err := tx.KnowledgeDocument.DeleteOneID(d.ID).Exec(ctx); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
-	s.Forget(context.WithoutCancel(ctx), teamID, digests)
-	return nil
+	return s.inTx(ctx, func(tx *ent.Tx) error {
+		n, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.DeletedAtIsNil()).
+			SetDeletedAt(s.now()).SetDeletedBy(c.UserID).SetDeletedID(d.ID).Save(ctx)
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return notFound()
+		}
+		return s.record(ctx, tx.Client(), c, teamID, activity.Entry{Subject: teamactivity.SubjectDocument, SubjectID: d.ID,
+			SpaceID: d.SpaceID, Title: d.Title, Action: teamactivity.ActionDeleted})
+	})
 }
 
 // deleteAttachments removes the attachment rows of documents, in a caller's

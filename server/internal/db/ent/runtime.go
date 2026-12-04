@@ -41,6 +41,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
@@ -78,6 +79,12 @@ func init() {
 	artifactDescUpdatedAt := artifactFields[6].Descriptor()
 	// artifact.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	artifact.DefaultUpdatedAt = artifactDescUpdatedAt.Default.(func() time.Time)
+	// artifactDescDeletedBy is the schema descriptor for deleted_by field.
+	artifactDescDeletedBy := artifactFields[8].Descriptor()
+	// artifact.DefaultDeletedBy holds the default value on creation for the deleted_by field.
+	artifact.DefaultDeletedBy = artifactDescDeletedBy.Default.(string)
+	// artifact.DeletedByValidator is a validator for the "deleted_by" field. It is called by the builders before save.
+	artifact.DeletedByValidator = artifactDescDeletedBy.Validators[0].(func(string) error)
 	// artifactDescID is the schema descriptor for id field.
 	artifactDescID := artifactMixinFields0[0].Descriptor()
 	// artifact.DefaultID holds the default value on creation for the id field.
@@ -205,24 +212,24 @@ func init() {
 	artifactversionDescAuthorID := artifactversionFields[2].Descriptor()
 	// artifactversion.AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
 	artifactversion.AuthorIDValidator = artifactversionDescAuthorID.Validators[0].(func(string) error)
+	// artifactversionDescNote is the schema descriptor for note field.
+	artifactversionDescNote := artifactversionFields[3].Descriptor()
+	// artifactversion.DefaultNote holds the default value on creation for the note field.
+	artifactversion.DefaultNote = artifactversionDescNote.Default.(string)
+	// artifactversion.NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	artifactversion.NoteValidator = artifactversionDescNote.Validators[0].(func(string) error)
 	// artifactversionDescComputer is the schema descriptor for computer field.
-	artifactversionDescComputer := artifactversionFields[3].Descriptor()
+	artifactversionDescComputer := artifactversionFields[7].Descriptor()
 	// artifactversion.DefaultComputer holds the default value on creation for the computer field.
 	artifactversion.DefaultComputer = artifactversionDescComputer.Default.(string)
 	// artifactversion.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
 	artifactversion.ComputerValidator = artifactversionDescComputer.Validators[0].(func(string) error)
 	// artifactversionDescSessionID is the schema descriptor for session_id field.
-	artifactversionDescSessionID := artifactversionFields[4].Descriptor()
+	artifactversionDescSessionID := artifactversionFields[8].Descriptor()
 	// artifactversion.DefaultSessionID holds the default value on creation for the session_id field.
 	artifactversion.DefaultSessionID = artifactversionDescSessionID.Default.(string)
 	// artifactversion.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
 	artifactversion.SessionIDValidator = artifactversionDescSessionID.Validators[0].(func(string) error)
-	// artifactversionDescNote is the schema descriptor for note field.
-	artifactversionDescNote := artifactversionFields[5].Descriptor()
-	// artifactversion.DefaultNote holds the default value on creation for the note field.
-	artifactversion.DefaultNote = artifactversionDescNote.Default.(string)
-	// artifactversion.NoteValidator is a validator for the "note" field. It is called by the builders before save.
-	artifactversion.NoteValidator = artifactversionDescNote.Validators[0].(func(string) error)
 	// artifactversionDescID is the schema descriptor for id field.
 	artifactversionDescID := artifactversionMixinFields0[0].Descriptor()
 	// artifactversion.DefaultID holds the default value on creation for the id field.
@@ -897,6 +904,18 @@ func init() {
 	knowledgeattachmentDescCreatedBy := knowledgeattachmentFields[6].Descriptor()
 	// knowledgeattachment.CreatedByValidator is a validator for the "created_by" field. It is called by the builders before save.
 	knowledgeattachment.CreatedByValidator = knowledgeattachmentDescCreatedBy.Validators[0].(func(string) error)
+	// knowledgeattachmentDescComputer is the schema descriptor for computer field.
+	knowledgeattachmentDescComputer := knowledgeattachmentFields[9].Descriptor()
+	// knowledgeattachment.DefaultComputer holds the default value on creation for the computer field.
+	knowledgeattachment.DefaultComputer = knowledgeattachmentDescComputer.Default.(string)
+	// knowledgeattachment.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
+	knowledgeattachment.ComputerValidator = knowledgeattachmentDescComputer.Validators[0].(func(string) error)
+	// knowledgeattachmentDescSessionID is the schema descriptor for session_id field.
+	knowledgeattachmentDescSessionID := knowledgeattachmentFields[10].Descriptor()
+	// knowledgeattachment.DefaultSessionID holds the default value on creation for the session_id field.
+	knowledgeattachment.DefaultSessionID = knowledgeattachmentDescSessionID.Default.(string)
+	// knowledgeattachment.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	knowledgeattachment.SessionIDValidator = knowledgeattachmentDescSessionID.Validators[0].(func(string) error)
 	// knowledgeattachmentDescID is the schema descriptor for id field.
 	knowledgeattachmentDescID := knowledgeattachmentMixinFields0[0].Descriptor()
 	// knowledgeattachment.DefaultID holds the default value on creation for the id field.
@@ -962,6 +981,18 @@ func init() {
 	knowledgecomment.DefaultResolvedBy = knowledgecommentDescResolvedBy.Default.(string)
 	// knowledgecomment.ResolvedByValidator is a validator for the "resolved_by" field. It is called by the builders before save.
 	knowledgecomment.ResolvedByValidator = knowledgecommentDescResolvedBy.Validators[0].(func(string) error)
+	// knowledgecommentDescComputer is the schema descriptor for computer field.
+	knowledgecommentDescComputer := knowledgecommentFields[12].Descriptor()
+	// knowledgecomment.DefaultComputer holds the default value on creation for the computer field.
+	knowledgecomment.DefaultComputer = knowledgecommentDescComputer.Default.(string)
+	// knowledgecomment.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
+	knowledgecomment.ComputerValidator = knowledgecommentDescComputer.Validators[0].(func(string) error)
+	// knowledgecommentDescSessionID is the schema descriptor for session_id field.
+	knowledgecommentDescSessionID := knowledgecommentFields[13].Descriptor()
+	// knowledgecomment.DefaultSessionID holds the default value on creation for the session_id field.
+	knowledgecomment.DefaultSessionID = knowledgecommentDescSessionID.Default.(string)
+	// knowledgecomment.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	knowledgecomment.SessionIDValidator = knowledgecommentDescSessionID.Validators[0].(func(string) error)
 	// knowledgecommentDescID is the schema descriptor for id field.
 	knowledgecommentDescID := knowledgecommentMixinFields0[0].Descriptor()
 	// knowledgecomment.DefaultID holds the default value on creation for the id field.
@@ -1019,6 +1050,18 @@ func init() {
 	knowledgedocumentDescUpdatedAt := knowledgedocumentFields[6].Descriptor()
 	// knowledgedocument.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	knowledgedocument.DefaultUpdatedAt = knowledgedocumentDescUpdatedAt.Default.(func() time.Time)
+	// knowledgedocumentDescDeletedBy is the schema descriptor for deleted_by field.
+	knowledgedocumentDescDeletedBy := knowledgedocumentFields[8].Descriptor()
+	// knowledgedocument.DefaultDeletedBy holds the default value on creation for the deleted_by field.
+	knowledgedocument.DefaultDeletedBy = knowledgedocumentDescDeletedBy.Default.(string)
+	// knowledgedocument.DeletedByValidator is a validator for the "deleted_by" field. It is called by the builders before save.
+	knowledgedocument.DeletedByValidator = knowledgedocumentDescDeletedBy.Validators[0].(func(string) error)
+	// knowledgedocumentDescDeletedID is the schema descriptor for deleted_id field.
+	knowledgedocumentDescDeletedID := knowledgedocumentFields[9].Descriptor()
+	// knowledgedocument.DefaultDeletedID holds the default value on creation for the deleted_id field.
+	knowledgedocument.DefaultDeletedID = knowledgedocumentDescDeletedID.Default.(string)
+	// knowledgedocument.DeletedIDValidator is a validator for the "deleted_id" field. It is called by the builders before save.
+	knowledgedocument.DeletedIDValidator = knowledgedocumentDescDeletedID.Validators[0].(func(string) error)
 	// knowledgedocumentDescID is the schema descriptor for id field.
 	knowledgedocumentDescID := knowledgedocumentMixinFields0[0].Descriptor()
 	// knowledgedocument.DefaultID holds the default value on creation for the id field.
@@ -1103,40 +1146,52 @@ func init() {
 	knowledgeproposalDescAuthorID := knowledgeproposalFields[3].Descriptor()
 	// knowledgeproposal.AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
 	knowledgeproposal.AuthorIDValidator = knowledgeproposalDescAuthorID.Validators[0].(func(string) error)
-	// knowledgeproposalDescComputer is the schema descriptor for computer field.
-	knowledgeproposalDescComputer := knowledgeproposalFields[5].Descriptor()
-	// knowledgeproposal.DefaultComputer holds the default value on creation for the computer field.
-	knowledgeproposal.DefaultComputer = knowledgeproposalDescComputer.Default.(string)
-	// knowledgeproposal.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
-	knowledgeproposal.ComputerValidator = knowledgeproposalDescComputer.Validators[0].(func(string) error)
-	// knowledgeproposalDescSessionID is the schema descriptor for session_id field.
-	knowledgeproposalDescSessionID := knowledgeproposalFields[6].Descriptor()
-	// knowledgeproposal.DefaultSessionID holds the default value on creation for the session_id field.
-	knowledgeproposal.DefaultSessionID = knowledgeproposalDescSessionID.Default.(string)
-	// knowledgeproposal.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
-	knowledgeproposal.SessionIDValidator = knowledgeproposalDescSessionID.Validators[0].(func(string) error)
 	// knowledgeproposalDescNote is the schema descriptor for note field.
-	knowledgeproposalDescNote := knowledgeproposalFields[7].Descriptor()
+	knowledgeproposalDescNote := knowledgeproposalFields[4].Descriptor()
 	// knowledgeproposal.DefaultNote holds the default value on creation for the note field.
 	knowledgeproposal.DefaultNote = knowledgeproposalDescNote.Default.(string)
 	// knowledgeproposal.NoteValidator is a validator for the "note" field. It is called by the builders before save.
 	knowledgeproposal.NoteValidator = knowledgeproposalDescNote.Validators[0].(func(string) error)
 	// knowledgeproposalDescDecidedBy is the schema descriptor for decided_by field.
-	knowledgeproposalDescDecidedBy := knowledgeproposalFields[10].Descriptor()
+	knowledgeproposalDescDecidedBy := knowledgeproposalFields[7].Descriptor()
 	// knowledgeproposal.DefaultDecidedBy holds the default value on creation for the decided_by field.
 	knowledgeproposal.DefaultDecidedBy = knowledgeproposalDescDecidedBy.Default.(string)
 	// knowledgeproposal.DecidedByValidator is a validator for the "decided_by" field. It is called by the builders before save.
 	knowledgeproposal.DecidedByValidator = knowledgeproposalDescDecidedBy.Validators[0].(func(string) error)
 	// knowledgeproposalDescReason is the schema descriptor for reason field.
-	knowledgeproposalDescReason := knowledgeproposalFields[12].Descriptor()
+	knowledgeproposalDescReason := knowledgeproposalFields[9].Descriptor()
 	// knowledgeproposal.DefaultReason holds the default value on creation for the reason field.
 	knowledgeproposal.DefaultReason = knowledgeproposalDescReason.Default.(string)
 	// knowledgeproposal.ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
 	knowledgeproposal.ReasonValidator = knowledgeproposalDescReason.Validators[0].(func(string) error)
 	// knowledgeproposalDescVersion is the schema descriptor for version field.
-	knowledgeproposalDescVersion := knowledgeproposalFields[13].Descriptor()
+	knowledgeproposalDescVersion := knowledgeproposalFields[10].Descriptor()
 	// knowledgeproposal.DefaultVersion holds the default value on creation for the version field.
 	knowledgeproposal.DefaultVersion = knowledgeproposalDescVersion.Default.(int)
+	// knowledgeproposalDescComputer is the schema descriptor for computer field.
+	knowledgeproposalDescComputer := knowledgeproposalFields[13].Descriptor()
+	// knowledgeproposal.DefaultComputer holds the default value on creation for the computer field.
+	knowledgeproposal.DefaultComputer = knowledgeproposalDescComputer.Default.(string)
+	// knowledgeproposal.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
+	knowledgeproposal.ComputerValidator = knowledgeproposalDescComputer.Validators[0].(func(string) error)
+	// knowledgeproposalDescSessionID is the schema descriptor for session_id field.
+	knowledgeproposalDescSessionID := knowledgeproposalFields[14].Descriptor()
+	// knowledgeproposal.DefaultSessionID holds the default value on creation for the session_id field.
+	knowledgeproposal.DefaultSessionID = knowledgeproposalDescSessionID.Default.(string)
+	// knowledgeproposal.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	knowledgeproposal.SessionIDValidator = knowledgeproposalDescSessionID.Validators[0].(func(string) error)
+	// knowledgeproposalDescDecidedComputer is the schema descriptor for decided_computer field.
+	knowledgeproposalDescDecidedComputer := knowledgeproposalFields[17].Descriptor()
+	// knowledgeproposal.DefaultDecidedComputer holds the default value on creation for the decided_computer field.
+	knowledgeproposal.DefaultDecidedComputer = knowledgeproposalDescDecidedComputer.Default.(string)
+	// knowledgeproposal.DecidedComputerValidator is a validator for the "decided_computer" field. It is called by the builders before save.
+	knowledgeproposal.DecidedComputerValidator = knowledgeproposalDescDecidedComputer.Validators[0].(func(string) error)
+	// knowledgeproposalDescDecidedSessionID is the schema descriptor for decided_session_id field.
+	knowledgeproposalDescDecidedSessionID := knowledgeproposalFields[18].Descriptor()
+	// knowledgeproposal.DefaultDecidedSessionID holds the default value on creation for the decided_session_id field.
+	knowledgeproposal.DefaultDecidedSessionID = knowledgeproposalDescDecidedSessionID.Default.(string)
+	// knowledgeproposal.DecidedSessionIDValidator is a validator for the "decided_session_id" field. It is called by the builders before save.
+	knowledgeproposal.DecidedSessionIDValidator = knowledgeproposalDescDecidedSessionID.Validators[0].(func(string) error)
 	// knowledgeproposalDescID is the schema descriptor for id field.
 	knowledgeproposalDescID := knowledgeproposalMixinFields0[0].Descriptor()
 	// knowledgeproposal.DefaultID holds the default value on creation for the id field.
@@ -1264,24 +1319,24 @@ func init() {
 	knowledgeversionDescAuthorID := knowledgeversionFields[2].Descriptor()
 	// knowledgeversion.AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
 	knowledgeversion.AuthorIDValidator = knowledgeversionDescAuthorID.Validators[0].(func(string) error)
+	// knowledgeversionDescNote is the schema descriptor for note field.
+	knowledgeversionDescNote := knowledgeversionFields[3].Descriptor()
+	// knowledgeversion.DefaultNote holds the default value on creation for the note field.
+	knowledgeversion.DefaultNote = knowledgeversionDescNote.Default.(string)
+	// knowledgeversion.NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	knowledgeversion.NoteValidator = knowledgeversionDescNote.Validators[0].(func(string) error)
 	// knowledgeversionDescComputer is the schema descriptor for computer field.
-	knowledgeversionDescComputer := knowledgeversionFields[4].Descriptor()
+	knowledgeversionDescComputer := knowledgeversionFields[7].Descriptor()
 	// knowledgeversion.DefaultComputer holds the default value on creation for the computer field.
 	knowledgeversion.DefaultComputer = knowledgeversionDescComputer.Default.(string)
 	// knowledgeversion.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
 	knowledgeversion.ComputerValidator = knowledgeversionDescComputer.Validators[0].(func(string) error)
 	// knowledgeversionDescSessionID is the schema descriptor for session_id field.
-	knowledgeversionDescSessionID := knowledgeversionFields[5].Descriptor()
+	knowledgeversionDescSessionID := knowledgeversionFields[8].Descriptor()
 	// knowledgeversion.DefaultSessionID holds the default value on creation for the session_id field.
 	knowledgeversion.DefaultSessionID = knowledgeversionDescSessionID.Default.(string)
 	// knowledgeversion.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
 	knowledgeversion.SessionIDValidator = knowledgeversionDescSessionID.Validators[0].(func(string) error)
-	// knowledgeversionDescNote is the schema descriptor for note field.
-	knowledgeversionDescNote := knowledgeversionFields[6].Descriptor()
-	// knowledgeversion.DefaultNote holds the default value on creation for the note field.
-	knowledgeversion.DefaultNote = knowledgeversionDescNote.Default.(string)
-	// knowledgeversion.NoteValidator is a validator for the "note" field. It is called by the builders before save.
-	knowledgeversion.NoteValidator = knowledgeversionDescNote.Validators[0].(func(string) error)
 	// knowledgeversionDescID is the schema descriptor for id field.
 	knowledgeversionDescID := knowledgeversionMixinFields0[0].Descriptor()
 	// knowledgeversion.DefaultID holds the default value on creation for the id field.
@@ -1986,6 +2041,83 @@ func init() {
 	// team.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	team.IDValidator = func() func(string) error {
 		validators := teamDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	teamactivityMixin := schema.TeamActivity{}.Mixin()
+	teamactivityMixinFields0 := teamactivityMixin[0].Fields()
+	_ = teamactivityMixinFields0
+	teamactivityFields := schema.TeamActivity{}.Fields()
+	_ = teamactivityFields
+	// teamactivityDescCreatedAt is the schema descriptor for created_at field.
+	teamactivityDescCreatedAt := teamactivityMixinFields0[1].Descriptor()
+	// teamactivity.DefaultCreatedAt holds the default value on creation for the created_at field.
+	teamactivity.DefaultCreatedAt = teamactivityDescCreatedAt.Default.(func() time.Time)
+	// teamactivityDescTeamID is the schema descriptor for team_id field.
+	teamactivityDescTeamID := teamactivityFields[0].Descriptor()
+	// teamactivity.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	teamactivity.TeamIDValidator = teamactivityDescTeamID.Validators[0].(func(string) error)
+	// teamactivityDescUserID is the schema descriptor for user_id field.
+	teamactivityDescUserID := teamactivityFields[1].Descriptor()
+	// teamactivity.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	teamactivity.UserIDValidator = teamactivityDescUserID.Validators[0].(func(string) error)
+	// teamactivityDescSubjectID is the schema descriptor for subject_id field.
+	teamactivityDescSubjectID := teamactivityFields[3].Descriptor()
+	// teamactivity.SubjectIDValidator is a validator for the "subject_id" field. It is called by the builders before save.
+	teamactivity.SubjectIDValidator = teamactivityDescSubjectID.Validators[0].(func(string) error)
+	// teamactivityDescSpaceID is the schema descriptor for space_id field.
+	teamactivityDescSpaceID := teamactivityFields[4].Descriptor()
+	// teamactivity.DefaultSpaceID holds the default value on creation for the space_id field.
+	teamactivity.DefaultSpaceID = teamactivityDescSpaceID.Default.(string)
+	// teamactivity.SpaceIDValidator is a validator for the "space_id" field. It is called by the builders before save.
+	teamactivity.SpaceIDValidator = teamactivityDescSpaceID.Validators[0].(func(string) error)
+	// teamactivityDescTitle is the schema descriptor for title field.
+	teamactivityDescTitle := teamactivityFields[5].Descriptor()
+	// teamactivity.DefaultTitle holds the default value on creation for the title field.
+	teamactivity.DefaultTitle = teamactivityDescTitle.Default.(string)
+	// teamactivity.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	teamactivity.TitleValidator = teamactivityDescTitle.Validators[0].(func(string) error)
+	// teamactivityDescBefore is the schema descriptor for before field.
+	teamactivityDescBefore := teamactivityFields[7].Descriptor()
+	// teamactivity.DefaultBefore holds the default value on creation for the before field.
+	teamactivity.DefaultBefore = teamactivityDescBefore.Default.(string)
+	// teamactivity.BeforeValidator is a validator for the "before" field. It is called by the builders before save.
+	teamactivity.BeforeValidator = teamactivityDescBefore.Validators[0].(func(string) error)
+	// teamactivityDescAfter is the schema descriptor for after field.
+	teamactivityDescAfter := teamactivityFields[8].Descriptor()
+	// teamactivity.DefaultAfter holds the default value on creation for the after field.
+	teamactivity.DefaultAfter = teamactivityDescAfter.Default.(string)
+	// teamactivity.AfterValidator is a validator for the "after" field. It is called by the builders before save.
+	teamactivity.AfterValidator = teamactivityDescAfter.Validators[0].(func(string) error)
+	// teamactivityDescComputer is the schema descriptor for computer field.
+	teamactivityDescComputer := teamactivityFields[11].Descriptor()
+	// teamactivity.DefaultComputer holds the default value on creation for the computer field.
+	teamactivity.DefaultComputer = teamactivityDescComputer.Default.(string)
+	// teamactivity.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
+	teamactivity.ComputerValidator = teamactivityDescComputer.Validators[0].(func(string) error)
+	// teamactivityDescSessionID is the schema descriptor for session_id field.
+	teamactivityDescSessionID := teamactivityFields[12].Descriptor()
+	// teamactivity.DefaultSessionID holds the default value on creation for the session_id field.
+	teamactivity.DefaultSessionID = teamactivityDescSessionID.Default.(string)
+	// teamactivity.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	teamactivity.SessionIDValidator = teamactivityDescSessionID.Validators[0].(func(string) error)
+	// teamactivityDescID is the schema descriptor for id field.
+	teamactivityDescID := teamactivityMixinFields0[0].Descriptor()
+	// teamactivity.DefaultID holds the default value on creation for the id field.
+	teamactivity.DefaultID = teamactivityDescID.Default.(func() string)
+	// teamactivity.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	teamactivity.IDValidator = func() func(string) error {
+		validators := teamactivityDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

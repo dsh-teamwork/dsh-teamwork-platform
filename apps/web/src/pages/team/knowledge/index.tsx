@@ -1,14 +1,14 @@
 /**
  * Knowledge (`/teams/{teamId}/knowledge`, `…/knowledge/spaces/{spaceId}`,
  * `…/knowledge/{documentId}`, `…/knowledge/proposals[/{proposalId}]`,
- * `…/knowledge/mentions` and `…/knowledge/table/{spaceId}[/{folderId}]`,
+ * `…/knowledge/mentions`, `…/knowledge/deleted` and `…/knowledge/table/{spaceId}[/{folderId}]`,
  * docs/tech/knowledge.md): the team's documents, which people and agents keep
  * together, in Workspace for every member. The sidebar lists the spaces under
  * Knowledge (lib/knowledge-nav.ts), and this page tells it which is open: the
  * one chosen there, or the one holding the open document or table. The first
  * column is that space's tree, or every space's while none is open or while
  * finding, and the home has none; the second shows the overview of spaces, a space's own page, the
- * open document, the proposals, the reader's mentions or a folder as a
+ * open document, the proposals, the reader's mentions, Recently deleted or a folder as a
  * table. This page and its editor load only when opened, so Milkdown stays
  * out of the console's main bundle.
  */
@@ -16,7 +16,9 @@
 import { useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
+
+import { KnowledgeUIProvider } from '@dsh-teamwork/knowledge-ui';
 
 import { PAGE_COLUMN } from '@/components/page';
 import { api, type Schemas } from '@/lib/api';
@@ -25,6 +27,7 @@ import { findDocument, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge
 import { useApi } from '@/lib/use-api';
 
 import { useTeam } from '../layout';
+import { DeletedView } from './deleted';
 import { DocumentView } from './document';
 import { MentionsView } from './mentions';
 import { ProposalsView } from './proposals';
@@ -33,12 +36,13 @@ import { SpaceHome, SpacesOverview } from './spaces';
 import { TableView } from './table';
 import { KnowledgeTreePanel } from './tree';
 
-export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'table' | 'space' }) {
+export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'deleted' | 'table' | 'space' }) {
   const { team, me } = useTeam();
   const { documentId = '', proposalId = '', spaceId = '', folderId = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const t = useTranslations('team.knowledge');
+  const locale = useLocale();
   const base = `teams/${encodeURIComponent(team.id)}/knowledge`;
   const page = `/teams/${team.id}/knowledge`;
   const tree = useApi<KnowledgeTree>(base);
@@ -72,6 +76,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
   };
 
   return (
+    <KnowledgeUIProvider locale={locale === 'zh-CN' ? 'zh-CN' : 'en'}>
     <div className="flex min-w-0 flex-1 flex-col md:flex-row">
       {/* The home is every space at once, which the sidebar already lists: no tree column beside it. */}
       {!home && <KnowledgeTreePanel
@@ -81,7 +86,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
         reload={changed}
         spaceId={currentSpace}
         openId={view ? '' : documentId}
-        open={view === 'proposals' || view === 'mentions' ? view : ''}
+        open={view === 'proposals' || view === 'mentions' || view === 'deleted' ? view : ''}
         pending={pending}
       />}
       {reading ? (
@@ -104,6 +109,8 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
             <ProposalsView key={proposalId} team={team} me={me} proposalId={proposalId} onChanged={changed} />
           ) : view === 'mentions' && tree.data ? (
             <MentionsView team={team} tree={tree.data} />
+          ) : view === 'deleted' && tree.data ? (
+            <DeletedView team={team} tree={tree.data} onChanged={changed} />
           ) : view === 'table' && tree.data ? (
             <TableView key={`${spaceId}/${folderId}`} team={team} tree={tree.data} spaceId={spaceId} folderId={folderId} />
           ) : view === 'space' && tree.data ? (
@@ -131,5 +138,6 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'tab
         />
       )}
     </div>
+    </KnowledgeUIProvider>
   );
 }

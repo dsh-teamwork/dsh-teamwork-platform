@@ -104,6 +104,21 @@ func UpdatedAt(v time.Time) predicate.KnowledgeDocument {
 	return predicate.KnowledgeDocument(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
+func DeletedAt(v time.Time) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldEQ(FieldDeletedAt, v))
+}
+
+// DeletedBy applies equality check predicate on the "deleted_by" field. It's identical to DeletedByEQ.
+func DeletedBy(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldEQ(FieldDeletedBy, v))
+}
+
+// DeletedID applies equality check predicate on the "deleted_id" field. It's identical to DeletedIDEQ.
+func DeletedID(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldEQ(FieldDeletedID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.KnowledgeDocument {
 	return predicate.KnowledgeDocument(sql.FieldEQ(FieldCreatedAt, v))
@@ -547,6 +562,186 @@ func UpdatedAtLT(v time.Time) predicate.KnowledgeDocument {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.KnowledgeDocument {
 	return predicate.KnowledgeDocument(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
+func DeletedAtEQ(v time.Time) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldEQ(FieldDeletedAt, v))
+}
+
+// DeletedAtNEQ applies the NEQ predicate on the "deleted_at" field.
+func DeletedAtNEQ(v time.Time) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldNEQ(FieldDeletedAt, v))
+}
+
+// DeletedAtIn applies the In predicate on the "deleted_at" field.
+func DeletedAtIn(vs ...time.Time) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldIn(FieldDeletedAt, vs...))
+}
+
+// DeletedAtNotIn applies the NotIn predicate on the "deleted_at" field.
+func DeletedAtNotIn(vs ...time.Time) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldNotIn(FieldDeletedAt, vs...))
+}
+
+// DeletedAtGT applies the GT predicate on the "deleted_at" field.
+func DeletedAtGT(v time.Time) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldGT(FieldDeletedAt, v))
+}
+
+// DeletedAtGTE applies the GTE predicate on the "deleted_at" field.
+func DeletedAtGTE(v time.Time) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldGTE(FieldDeletedAt, v))
+}
+
+// DeletedAtLT applies the LT predicate on the "deleted_at" field.
+func DeletedAtLT(v time.Time) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldLT(FieldDeletedAt, v))
+}
+
+// DeletedAtLTE applies the LTE predicate on the "deleted_at" field.
+func DeletedAtLTE(v time.Time) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldLTE(FieldDeletedAt, v))
+}
+
+// DeletedAtIsNil applies the IsNil predicate on the "deleted_at" field.
+func DeletedAtIsNil() predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldIsNull(FieldDeletedAt))
+}
+
+// DeletedAtNotNil applies the NotNil predicate on the "deleted_at" field.
+func DeletedAtNotNil() predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldNotNull(FieldDeletedAt))
+}
+
+// DeletedByEQ applies the EQ predicate on the "deleted_by" field.
+func DeletedByEQ(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldEQ(FieldDeletedBy, v))
+}
+
+// DeletedByNEQ applies the NEQ predicate on the "deleted_by" field.
+func DeletedByNEQ(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldNEQ(FieldDeletedBy, v))
+}
+
+// DeletedByIn applies the In predicate on the "deleted_by" field.
+func DeletedByIn(vs ...string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldIn(FieldDeletedBy, vs...))
+}
+
+// DeletedByNotIn applies the NotIn predicate on the "deleted_by" field.
+func DeletedByNotIn(vs ...string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldNotIn(FieldDeletedBy, vs...))
+}
+
+// DeletedByGT applies the GT predicate on the "deleted_by" field.
+func DeletedByGT(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldGT(FieldDeletedBy, v))
+}
+
+// DeletedByGTE applies the GTE predicate on the "deleted_by" field.
+func DeletedByGTE(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldGTE(FieldDeletedBy, v))
+}
+
+// DeletedByLT applies the LT predicate on the "deleted_by" field.
+func DeletedByLT(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldLT(FieldDeletedBy, v))
+}
+
+// DeletedByLTE applies the LTE predicate on the "deleted_by" field.
+func DeletedByLTE(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldLTE(FieldDeletedBy, v))
+}
+
+// DeletedByContains applies the Contains predicate on the "deleted_by" field.
+func DeletedByContains(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldContains(FieldDeletedBy, v))
+}
+
+// DeletedByHasPrefix applies the HasPrefix predicate on the "deleted_by" field.
+func DeletedByHasPrefix(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldHasPrefix(FieldDeletedBy, v))
+}
+
+// DeletedByHasSuffix applies the HasSuffix predicate on the "deleted_by" field.
+func DeletedByHasSuffix(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldHasSuffix(FieldDeletedBy, v))
+}
+
+// DeletedByEqualFold applies the EqualFold predicate on the "deleted_by" field.
+func DeletedByEqualFold(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldEqualFold(FieldDeletedBy, v))
+}
+
+// DeletedByContainsFold applies the ContainsFold predicate on the "deleted_by" field.
+func DeletedByContainsFold(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldContainsFold(FieldDeletedBy, v))
+}
+
+// DeletedIDEQ applies the EQ predicate on the "deleted_id" field.
+func DeletedIDEQ(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldEQ(FieldDeletedID, v))
+}
+
+// DeletedIDNEQ applies the NEQ predicate on the "deleted_id" field.
+func DeletedIDNEQ(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldNEQ(FieldDeletedID, v))
+}
+
+// DeletedIDIn applies the In predicate on the "deleted_id" field.
+func DeletedIDIn(vs ...string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldIn(FieldDeletedID, vs...))
+}
+
+// DeletedIDNotIn applies the NotIn predicate on the "deleted_id" field.
+func DeletedIDNotIn(vs ...string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldNotIn(FieldDeletedID, vs...))
+}
+
+// DeletedIDGT applies the GT predicate on the "deleted_id" field.
+func DeletedIDGT(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldGT(FieldDeletedID, v))
+}
+
+// DeletedIDGTE applies the GTE predicate on the "deleted_id" field.
+func DeletedIDGTE(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldGTE(FieldDeletedID, v))
+}
+
+// DeletedIDLT applies the LT predicate on the "deleted_id" field.
+func DeletedIDLT(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldLT(FieldDeletedID, v))
+}
+
+// DeletedIDLTE applies the LTE predicate on the "deleted_id" field.
+func DeletedIDLTE(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldLTE(FieldDeletedID, v))
+}
+
+// DeletedIDContains applies the Contains predicate on the "deleted_id" field.
+func DeletedIDContains(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldContains(FieldDeletedID, v))
+}
+
+// DeletedIDHasPrefix applies the HasPrefix predicate on the "deleted_id" field.
+func DeletedIDHasPrefix(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldHasPrefix(FieldDeletedID, v))
+}
+
+// DeletedIDHasSuffix applies the HasSuffix predicate on the "deleted_id" field.
+func DeletedIDHasSuffix(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldHasSuffix(FieldDeletedID, v))
+}
+
+// DeletedIDEqualFold applies the EqualFold predicate on the "deleted_id" field.
+func DeletedIDEqualFold(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldEqualFold(FieldDeletedID, v))
+}
+
+// DeletedIDContainsFold applies the ContainsFold predicate on the "deleted_id" field.
+func DeletedIDContainsFold(v string) predicate.KnowledgeDocument {
+	return predicate.KnowledgeDocument(sql.FieldContainsFold(FieldDeletedID, v))
 }
 
 // And groups predicates with the AND operator between them.

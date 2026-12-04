@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 import { act, createElement, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { IntlProvider } from 'use-intl';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { joinFrontMatter, splitFrontMatter } from '@dsh-teamwork/shared/knowledge-format';
-import messages from '@/messages/en.json';
 
-import { KnowledgeEditor, type KnowledgeEditorHandle } from './knowledge-editor';
-import { findSlash, headingQuery, linkItems, mentionItems, slashItems } from './knowledge-slash';
+import { KnowledgeEditor, type KnowledgeEditorHandle } from './editor';
+import { findSlash, headingQuery, linkItems, mentionItems, slashItems } from './slash';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 // jsdom lays nothing out; ProseMirror measures the cursor to scroll it into view after an insert.
@@ -126,7 +124,7 @@ async function open(body: string, readOnly = false, extra: Record<string, unknow
   const handle = createRef<KnowledgeEditorHandle>();
   let normalised = '';
   await act(async () => {
-    root.render(createElement(IntlProvider, { locale: 'en', timeZone: 'UTC', messages, children: createElement(KnowledgeEditor, {
+    root.render(createElement(KnowledgeEditor, {
       ref: handle,
       body,
       readOnly,
@@ -137,7 +135,7 @@ async function open(body: string, readOnly = false, extra: Record<string, unknow
       onReady: (text: string) => {
         normalised = text;
       },
-    }) }));
+    }));
   });
   // A second act: React runs the editor's mount effects as the first one ends,
   // so waiting inside it never saw onReady and always spent its full half second.

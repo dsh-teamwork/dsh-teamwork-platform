@@ -27,12 +27,6 @@ type KnowledgeProposal struct {
 	BaseVersion int `json:"base_version,omitempty"`
 	// AuthorID holds the value of the "author_id" field.
 	AuthorID string `json:"author_id,omitempty"`
-	// Source holds the value of the "source" field.
-	Source knowledgeproposal.Source `json:"source,omitempty"`
-	// Computer holds the value of the "computer" field.
-	Computer string `json:"computer,omitempty"`
-	// SessionID holds the value of the "session_id" field.
-	SessionID string `json:"session_id,omitempty"`
 	// Note holds the value of the "note" field.
 	Note string `json:"note,omitempty"`
 	// Text holds the value of the "text" field.
@@ -46,8 +40,24 @@ type KnowledgeProposal struct {
 	// Reason holds the value of the "reason" field.
 	Reason string `json:"reason,omitempty"`
 	// Version holds the value of the "version" field.
-	Version      int `json:"version,omitempty"`
-	selectValues sql.SelectValues
+	Version int `json:"version,omitempty"`
+	// Actor holds the value of the "actor" field.
+	Actor knowledgeproposal.Actor `json:"actor,omitempty"`
+	// Client holds the value of the "client" field.
+	Client knowledgeproposal.Client `json:"client,omitempty"`
+	// Computer holds the value of the "computer" field.
+	Computer string `json:"computer,omitempty"`
+	// SessionID holds the value of the "session_id" field.
+	SessionID string `json:"session_id,omitempty"`
+	// DecidedActor holds the value of the "decided_actor" field.
+	DecidedActor knowledgeproposal.DecidedActor `json:"decided_actor,omitempty"`
+	// DecidedClient holds the value of the "decided_client" field.
+	DecidedClient knowledgeproposal.DecidedClient `json:"decided_client,omitempty"`
+	// DecidedComputer holds the value of the "decided_computer" field.
+	DecidedComputer string `json:"decided_computer,omitempty"`
+	// DecidedSessionID holds the value of the "decided_session_id" field.
+	DecidedSessionID string `json:"decided_session_id,omitempty"`
+	selectValues     sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -57,7 +67,7 @@ func (*KnowledgeProposal) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case knowledgeproposal.FieldBaseVersion, knowledgeproposal.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case knowledgeproposal.FieldID, knowledgeproposal.FieldTeamID, knowledgeproposal.FieldDocumentID, knowledgeproposal.FieldAuthorID, knowledgeproposal.FieldSource, knowledgeproposal.FieldComputer, knowledgeproposal.FieldSessionID, knowledgeproposal.FieldNote, knowledgeproposal.FieldText, knowledgeproposal.FieldState, knowledgeproposal.FieldDecidedBy, knowledgeproposal.FieldReason:
+		case knowledgeproposal.FieldID, knowledgeproposal.FieldTeamID, knowledgeproposal.FieldDocumentID, knowledgeproposal.FieldAuthorID, knowledgeproposal.FieldNote, knowledgeproposal.FieldText, knowledgeproposal.FieldState, knowledgeproposal.FieldDecidedBy, knowledgeproposal.FieldReason, knowledgeproposal.FieldActor, knowledgeproposal.FieldClient, knowledgeproposal.FieldComputer, knowledgeproposal.FieldSessionID, knowledgeproposal.FieldDecidedActor, knowledgeproposal.FieldDecidedClient, knowledgeproposal.FieldDecidedComputer, knowledgeproposal.FieldDecidedSessionID:
 			values[i] = new(sql.NullString)
 		case knowledgeproposal.FieldCreatedAt, knowledgeproposal.FieldDecidedAt:
 			values[i] = new(sql.NullTime)
@@ -112,24 +122,6 @@ func (_m *KnowledgeProposal) assignValues(columns []string, values []any) error 
 			} else if value.Valid {
 				_m.AuthorID = value.String
 			}
-		case knowledgeproposal.FieldSource:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field source", values[i])
-			} else if value.Valid {
-				_m.Source = knowledgeproposal.Source(value.String)
-			}
-		case knowledgeproposal.FieldComputer:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field computer", values[i])
-			} else if value.Valid {
-				_m.Computer = value.String
-			}
-		case knowledgeproposal.FieldSessionID:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field session_id", values[i])
-			} else if value.Valid {
-				_m.SessionID = value.String
-			}
 		case knowledgeproposal.FieldNote:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field note", values[i])
@@ -172,6 +164,54 @@ func (_m *KnowledgeProposal) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = int(value.Int64)
+			}
+		case knowledgeproposal.FieldActor:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field actor", values[i])
+			} else if value.Valid {
+				_m.Actor = knowledgeproposal.Actor(value.String)
+			}
+		case knowledgeproposal.FieldClient:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field client", values[i])
+			} else if value.Valid {
+				_m.Client = knowledgeproposal.Client(value.String)
+			}
+		case knowledgeproposal.FieldComputer:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field computer", values[i])
+			} else if value.Valid {
+				_m.Computer = value.String
+			}
+		case knowledgeproposal.FieldSessionID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field session_id", values[i])
+			} else if value.Valid {
+				_m.SessionID = value.String
+			}
+		case knowledgeproposal.FieldDecidedActor:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field decided_actor", values[i])
+			} else if value.Valid {
+				_m.DecidedActor = knowledgeproposal.DecidedActor(value.String)
+			}
+		case knowledgeproposal.FieldDecidedClient:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field decided_client", values[i])
+			} else if value.Valid {
+				_m.DecidedClient = knowledgeproposal.DecidedClient(value.String)
+			}
+		case knowledgeproposal.FieldDecidedComputer:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field decided_computer", values[i])
+			} else if value.Valid {
+				_m.DecidedComputer = value.String
+			}
+		case knowledgeproposal.FieldDecidedSessionID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field decided_session_id", values[i])
+			} else if value.Valid {
+				_m.DecidedSessionID = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -224,15 +264,6 @@ func (_m *KnowledgeProposal) String() string {
 	builder.WriteString("author_id=")
 	builder.WriteString(_m.AuthorID)
 	builder.WriteString(", ")
-	builder.WriteString("source=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Source))
-	builder.WriteString(", ")
-	builder.WriteString("computer=")
-	builder.WriteString(_m.Computer)
-	builder.WriteString(", ")
-	builder.WriteString("session_id=")
-	builder.WriteString(_m.SessionID)
-	builder.WriteString(", ")
 	builder.WriteString("note=")
 	builder.WriteString(_m.Note)
 	builder.WriteString(", ")
@@ -255,6 +286,30 @@ func (_m *KnowledgeProposal) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("version=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
+	builder.WriteString("actor=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Actor))
+	builder.WriteString(", ")
+	builder.WriteString("client=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Client))
+	builder.WriteString(", ")
+	builder.WriteString("computer=")
+	builder.WriteString(_m.Computer)
+	builder.WriteString(", ")
+	builder.WriteString("session_id=")
+	builder.WriteString(_m.SessionID)
+	builder.WriteString(", ")
+	builder.WriteString("decided_actor=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DecidedActor))
+	builder.WriteString(", ")
+	builder.WriteString("decided_client=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DecidedClient))
+	builder.WriteString(", ")
+	builder.WriteString("decided_computer=")
+	builder.WriteString(_m.DecidedComputer)
+	builder.WriteString(", ")
+	builder.WriteString("decided_session_id=")
+	builder.WriteString(_m.DecidedSessionID)
 	builder.WriteByte(')')
 	return builder.String()
 }

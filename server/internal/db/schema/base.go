@@ -51,3 +51,18 @@ var cascade = entsql.OnDelete(entsql.Cascade)
 // MaxLen counts bytes, and a character is up to four in UTF-8, so a limit in
 // characters is the API's (internal/wire) and the column only has to hold it.
 func runes(n int) int { return 4 * n }
+
+// origin is where a row's change came from (ADR 0090, internal/origin): who
+// acted, through which client, on which computer and in which session.
+// prefix names a second one on the same row, such as a proposal's decision,
+// which is written once it is decided rather than with the row.
+func origin(prefix string, immutable bool) []ent.Field {
+	actor := field.Enum(prefix+"actor").Values("person", "agent").Default("person")
+	client := field.Enum(prefix+"client").Values("console", "app", "plugin", "computer").Default("console")
+	computer := field.String(prefix + "computer").MaxLen(runes(64)).Default("")
+	session := field.String(prefix + "session_id").MaxLen(128).Default("")
+	if immutable {
+		actor, client, computer, session = actor.Immutable(), client.Immutable(), computer.Immutable(), session.Immutable()
+	}
+	return []ent.Field{actor, client, computer, session}
+}

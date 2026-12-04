@@ -8,6 +8,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgecomment"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
@@ -16,18 +17,20 @@ import (
 // "Comments"): a thread's first comment places it with its version, quote
 // and anchor; a reply names its thread as its parent and places nothing.
 type Comment struct {
-	ID         string  `json:"id"`
-	ParentID   string  `json:"parentId"`
-	Version    int     `json:"version"`
-	Quote      string  `json:"quote"`
-	Anchor     string  `json:"anchor"`
-	Body       string  `json:"body"`
-	Author     Person  `json:"author"`
+	ID       string `json:"id"`
+	ParentID string `json:"parentId"`
+	Version  int    `json:"version"`
+	Quote    string `json:"quote"`
+	Anchor   string `json:"anchor"`
+	Body     string `json:"body"`
+	Author   Person `json:"author"`
+	origin.Origin
 	CreatedAt  string  `json:"createdAt"`
 	ResolvedBy *Person `json:"resolvedBy"`
 	ResolvedAt *string `json:"resolvedAt"`
 	// CanResolve is a thread's, for its author and its space's editors;
-	// CanDelete is the comment's author's and the editors'.
+	// CanDelete is the comment's author's and the editors'. Neither is an
+	// agent's where the space reviews its changes.
 	CanResolve bool `json:"canResolve"`
 	CanDelete  bool `json:"canDelete"`
 }
@@ -75,12 +78,13 @@ func (s *Service) Comments(ctx context.Context, c Caller, teamID, documentID str
 }
 
 func commentView(r *ent.KnowledgeComment, people map[string]Person, c Caller, a access) Comment {
-	mine := r.AuthorID == c.UserID && !c.Agent
+	may := (r.AuthorID == c.UserID || a.edit) && c.acts(a.space)
 	v := Comment{
 		ID: r.ID, ParentID: r.ParentID, Version: r.Version, Quote: r.Quote, Anchor: r.Anchor, Body: r.Body,
 		Author: people[r.AuthorID], CreatedAt: team.Time(r.CreatedAt),
-		CanResolve: r.ParentID == "" && (mine || a.edit) && !c.Agent,
-		CanDelete:  mine || (a.edit && !c.Agent),
+		Origin:     origin.Origin{Actor: string(r.Actor), Client: string(r.Client), Computer: r.Computer, Session: r.SessionID},
+		CanResolve: r.ParentID == "" && may,
+		CanDelete:  may,
 	}
 	if r.ResolvedAt != nil {
 		by := people[r.ResolvedBy]
@@ -90,21 +94,23 @@ func commentView(r *ent.KnowledgeComment, people map[string]Person, c Caller, a 
 	return v
 }
 
-// AddComment opens a thread or replies to one; any reader's, never an
-// agent's, since a comment speaks for a person.
+// AddComment opens a thread or replies to one; any reader's, and their
+// agent's where the space takes its changes.
 func (s *Service) AddComment(ctx context.Context, c Caller, teamID, documentID string, in CommentInput) (Comment, error) {
-	if c.Agent {
-		return Comment{}, agentProposes()
-	}
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return Comment{}, err
+	}
+	if !c.acts(a.space) {
+		return Comment{}, reviews()
 	}
 	body := strings.TrimSpace(in.Body)
 	if body == "" || utf8.RuneCountInString(body) > maxComment {
 		return Comment{}, invalid("A comment of 1 to "+itoa(maxComment)+" characters", "body")
 	}
-	q := s.DB.KnowledgeComment.Create().SetTeamID(teamID).SetDocumentID(d.ID).SetAuthorID(c.UserID).SetBody(body).SetCreatedAt(s.now())
+	q := s.DB.KnowledgeComment.Create().SetTeamID(teamID).SetDocumentID(d.ID).SetAuthorID(c.UserID).SetBody(body).SetCreatedAt(s.now()).
+		SetActor(knowledgecomment.Actor(c.Origin.Actor)).SetClient(knowledgecomment.Client(c.Origin.Client)).
+		SetComputer(c.Origin.Computer).SetSessionID(c.Origin.Session)
 	if in.ParentID != "" {
 		parent, err := s.DB.KnowledgeComment.Query().Where(knowledgecomment.ID(in.ParentID), knowledgecomment.DocumentID(d.ID), knowledgecomment.ParentID("")).Only(ctx)
 		if ent.IsNotFound(err) {
@@ -162,9 +168,6 @@ func (s *Service) comment(ctx context.Context, c Caller, teamID, commentID strin
 // ResolveComment marks a thread resolved, or open again; its author's or an
 // editor's.
 func (s *Service) ResolveComment(ctx context.Context, c Caller, teamID, commentID string, resolved bool) error {
-	if c.Agent {
-		return agentProposes()
-	}
 	r, a, err := s.comment(ctx, c, teamID, commentID)
 	if err != nil {
 		return err
@@ -174,6 +177,9 @@ func (s *Service) ResolveComment(ctx context.Context, c Caller, teamID, commentI
 	}
 	if r.AuthorID != c.UserID && !a.edit {
 		return notEditor()
+	}
+	if !c.acts(a.space) {
+		return reviews()
 	}
 	u := r.Update()
 	if resolved {
@@ -187,15 +193,15 @@ func (s *Service) ResolveComment(ctx context.Context, c Caller, teamID, commentI
 // DeleteComment deletes a comment, and a thread's first its replies with
 // it; its author's or an editor's.
 func (s *Service) DeleteComment(ctx context.Context, c Caller, teamID, commentID string) error {
-	if c.Agent {
-		return agentProposes()
-	}
 	r, a, err := s.comment(ctx, c, teamID, commentID)
 	if err != nil {
 		return err
 	}
 	if r.AuthorID != c.UserID && !a.edit {
 		return notEditor()
+	}
+	if !c.acts(a.space) {
+		return reviews()
 	}
 	_, err = s.DB.KnowledgeComment.Delete().Where(knowledgecomment.Or(knowledgecomment.ID(r.ID), knowledgecomment.ParentID(r.ID))).Exec(ctx)
 	return err

@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { confirmAction } from '@/components/confirm';
-import { KnowledgeDiff, KnowledgeInlineDiff } from '@/components/knowledge-diff';
+import { KnowledgeDiff, KnowledgeInlineDiff } from '@dsh-teamwork/knowledge-ui';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
 import { AttachmentList } from './attachments';
-import { SourceBadge } from './history';
+import { OriginBadge } from './history';
 import { useNote } from './shared';
 
 type Proposal = Schemas['KnowledgeProposal'];
@@ -96,7 +96,7 @@ function ProposalList({ team, me, state, setState, proposals, error }: {
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{p.documentTitle}</span>
                   <StateBadge p={p} />
-                  <SourceBadge source={p.source} computer={p.computer} />
+                  <OriginBadge actor={p.actor} computer={p.computer} />
                 </span>
                 <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                   {[
@@ -179,7 +179,7 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
           </h1>
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <StateBadge p={p} />
-            <SourceBadge source={p.source} computer={p.computer} />
+            <OriginBadge actor={p.actor} computer={p.computer} />
             <span>{mine ? t('byYou') : t('by', { name: personName(p.author) })}</span>
             <span>· {t('onVersion', { n: p.baseVersion })}</span>
             <span>· {format.dateTime(new Date(p.createdAt), { dateStyle: 'medium', timeStyle: 'short' })}</span>
@@ -234,15 +234,15 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
         </div>
         <aside className="flex min-w-0 flex-[1_1_16rem] flex-col gap-5 text-sm">
           <div className="flex items-start gap-3">
-            {p.source === 'agent' && (
+            {p.actor === 'agent' && (
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand" aria-hidden>
                 <Bot className="size-5" />
               </span>
             )}
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="font-medium [overflow-wrap:anywhere]">{p.source === 'agent' ? t('agentOf', { name: personName(p.author) }) : personName(p.author)}</span>
+              <span className="font-medium [overflow-wrap:anywhere]">{p.actor === 'agent' ? t('agentOf', { name: personName(p.author) }) : personName(p.author)}</span>
               <span className="text-xs text-muted-foreground">
-                {[p.computer && p.source === 'agent' && t('onComputer', { computer: p.computer }), format.relativeTime(new Date(p.createdAt), new Date())].filter(Boolean).join(' · ')}
+                {[p.computer && p.actor === 'agent' && t('onComputer', { computer: p.computer }), format.relativeTime(new Date(p.createdAt), new Date())].filter(Boolean).join(' · ')}
               </span>
             </div>
           </div>

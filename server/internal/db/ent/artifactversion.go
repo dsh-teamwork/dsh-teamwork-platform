@@ -25,14 +25,18 @@ type ArtifactVersion struct {
 	Number int `json:"number,omitempty"`
 	// AuthorID holds the value of the "author_id" field.
 	AuthorID string `json:"author_id,omitempty"`
-	// Computer holds the value of the "computer" field.
-	Computer string `json:"computer,omitempty"`
-	// SessionID holds the value of the "session_id" field.
-	SessionID string `json:"session_id,omitempty"`
 	// Note holds the value of the "note" field.
 	Note string `json:"note,omitempty"`
 	// Size holds the value of the "size" field.
-	Size         int64 `json:"size,omitempty"`
+	Size int64 `json:"size,omitempty"`
+	// Actor holds the value of the "actor" field.
+	Actor artifactversion.Actor `json:"actor,omitempty"`
+	// Client holds the value of the "client" field.
+	Client artifactversion.Client `json:"client,omitempty"`
+	// Computer holds the value of the "computer" field.
+	Computer string `json:"computer,omitempty"`
+	// SessionID holds the value of the "session_id" field.
+	SessionID    string `json:"session_id,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -43,7 +47,7 @@ func (*ArtifactVersion) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case artifactversion.FieldNumber, artifactversion.FieldSize:
 			values[i] = new(sql.NullInt64)
-		case artifactversion.FieldID, artifactversion.FieldArtifactID, artifactversion.FieldAuthorID, artifactversion.FieldComputer, artifactversion.FieldSessionID, artifactversion.FieldNote:
+		case artifactversion.FieldID, artifactversion.FieldArtifactID, artifactversion.FieldAuthorID, artifactversion.FieldNote, artifactversion.FieldActor, artifactversion.FieldClient, artifactversion.FieldComputer, artifactversion.FieldSessionID:
 			values[i] = new(sql.NullString)
 		case artifactversion.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -92,18 +96,6 @@ func (_m *ArtifactVersion) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AuthorID = value.String
 			}
-		case artifactversion.FieldComputer:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field computer", values[i])
-			} else if value.Valid {
-				_m.Computer = value.String
-			}
-		case artifactversion.FieldSessionID:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field session_id", values[i])
-			} else if value.Valid {
-				_m.SessionID = value.String
-			}
 		case artifactversion.FieldNote:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field note", values[i])
@@ -115,6 +107,30 @@ func (_m *ArtifactVersion) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field size", values[i])
 			} else if value.Valid {
 				_m.Size = value.Int64
+			}
+		case artifactversion.FieldActor:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field actor", values[i])
+			} else if value.Valid {
+				_m.Actor = artifactversion.Actor(value.String)
+			}
+		case artifactversion.FieldClient:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field client", values[i])
+			} else if value.Valid {
+				_m.Client = artifactversion.Client(value.String)
+			}
+		case artifactversion.FieldComputer:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field computer", values[i])
+			} else if value.Valid {
+				_m.Computer = value.String
+			}
+		case artifactversion.FieldSessionID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field session_id", values[i])
+			} else if value.Valid {
+				_m.SessionID = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -164,17 +180,23 @@ func (_m *ArtifactVersion) String() string {
 	builder.WriteString("author_id=")
 	builder.WriteString(_m.AuthorID)
 	builder.WriteString(", ")
-	builder.WriteString("computer=")
-	builder.WriteString(_m.Computer)
-	builder.WriteString(", ")
-	builder.WriteString("session_id=")
-	builder.WriteString(_m.SessionID)
-	builder.WriteString(", ")
 	builder.WriteString("note=")
 	builder.WriteString(_m.Note)
 	builder.WriteString(", ")
 	builder.WriteString("size=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Size))
+	builder.WriteString(", ")
+	builder.WriteString("actor=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Actor))
+	builder.WriteString(", ")
+	builder.WriteString("client=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Client))
+	builder.WriteString(", ")
+	builder.WriteString("computer=")
+	builder.WriteString(_m.Computer)
+	builder.WriteString(", ")
+	builder.WriteString("session_id=")
+	builder.WriteString(_m.SessionID)
 	builder.WriteByte(')')
 	return builder.String()
 }

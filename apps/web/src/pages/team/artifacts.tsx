@@ -1,8 +1,8 @@
 /**
- * Artifacts (`/teams/{teamId}/artifacts[/{artifactId}][?list=shared|all]`, docs/tech/artifacts.md, "The clients"): what agents
+ * Artifacts (`/teams/{teamId}/artifacts[/{artifactId}][?list=shared|all|deleted]`, docs/tech/artifacts.md, "The clients"): what agents
  * published, in Workspace for everyone. The list is the reader's own, those shared with them by name or with the team,
  * or, for the team's admin, every artifact of the team, 50 at a time
- * with more on request, filtered by title, as rows or as a grid of previews; each list's tab carries how many it holds. One artifact opens on a stage of its own (./artifact-stage.tsx). A reader with
+ * with more on request, filtered by title, as rows or as a grid of previews; each list's tab carries how many it holds, and Recently deleted follows them (./artifacts-deleted.tsx). One artifact opens on a stage of its own (./artifact-stage.tsx). A reader with
  * no artifact of their own is shown how to have an agent make one, with a sample to open.
  */
 
@@ -19,6 +19,7 @@ import { api, type Schemas } from '@/lib/api';
 import { cn, personName } from '@/lib/utils';
 
 import { ArtifactStage } from './artifact-stage';
+import { DeletedArtifacts } from './artifacts-deleted';
 import { useTeam } from './layout';
 
 type List = Schemas['ArtifactList'];
@@ -30,6 +31,8 @@ export function ArtifactsPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const lists = team.role === 'admin' ? (['mine', 'shared', 'all'] as const) : (['mine', 'shared'] as const);
+  // Recently deleted is a list of its own, read apart from the others (./artifacts-deleted.tsx).
+  const deleted = params.get('list') === 'deleted';
   const list = lists.find((l) => l === params.get('list')) ?? 'mine';
   const base = `/teams/${team.id}/artifacts`;
   const back = list === 'mine' ? base : `${base}?list=${list}`;
@@ -49,7 +52,7 @@ export function ArtifactsPage() {
       />
     );
   }
-  return <ArtifactList lists={lists} list={list} base={base} listed={listed} />;
+  return <ArtifactList lists={lists} list={list} deleted={deleted} teamId={team.id} base={base} listed={listed} />;
 }
 
 /**
@@ -87,9 +90,12 @@ function useArtifactList(teamId: string, list: string) {
   return { items: shown?.items, next: current?.next ?? null, counts: shown?.counts, error: current?.error, stale: !current && !!shown, loading, reload, more };
 }
 
-function ArtifactList({ lists, list, base, listed }: {
+function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
   lists: readonly ('mine' | 'shared' | 'all')[];
   list: 'mine' | 'shared' | 'all';
+  /** Whether Recently deleted is open in place of a list. */
+  deleted: boolean;
+  teamId: string;
   base: string;
   listed: ReturnType<typeof useArtifactList>;
 }) {
@@ -114,7 +120,7 @@ function ArtifactList({ lists, list, base, listed }: {
             <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
             <p className="text-sm text-muted-foreground">{t('lead')}</p>
           </div>
-          {listed.items && listed.items.length > 0 && (
+          {listed.items && listed.items.length > 0 && !deleted && (
             <label className="flex h-9 w-full items-center gap-2 rounded-md border px-3 text-muted-foreground sm:w-72">
               <Search className="size-4 shrink-0" aria-hidden />
               <input
@@ -134,16 +140,24 @@ function ArtifactList({ lists, list, base, listed }: {
               <Link
                 key={l}
                 role="tab"
-                aria-selected={l === list}
+                aria-selected={!deleted && l === list}
                 to={l === 'mine' ? base : `${base}?list=${l}`}
-                className={cn('-mb-px border-b-2 py-2.5', l === list ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
+                className={cn('-mb-px border-b-2 py-2.5', !deleted && l === list ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
               >
                 {t(`lists.${l}`)}
                 {listed.counts?.[l] != null && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{listed.counts[l]}</span>}
               </Link>
             ))}
+            <Link
+              role="tab"
+              aria-selected={deleted}
+              to={`${base}?list=deleted`}
+              className={cn('-mb-px ml-auto border-b-2 py-2.5', deleted ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            >
+              {t('deleted.title')}
+            </Link>
           </div>
-          <div role="radiogroup" aria-label={t('layout.label')} className="mb-1.5 flex rounded-md border p-0.5">
+          {!deleted && <div role="radiogroup" aria-label={t('layout.label')} className="mb-1.5 flex rounded-md border p-0.5">
             {(['list', 'grid'] as const).map((l) => {
               const Icon = l === 'list' ? ListIcon : LayoutGrid;
               return (
@@ -161,8 +175,9 @@ function ArtifactList({ lists, list, base, listed }: {
                 </button>
               );
             })}
-          </div>
+          </div>}
         </div>
+        {deleted ? <DeletedArtifacts teamId={teamId} onChanged={() => void listed.reload()} /> : <>
         {listed.error ? <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p> : null}
         {listed.items?.length === 0 && !listed.error && !listed.stale && (list === 'mine' ? <FirstArtifact /> : <p className="text-sm text-muted-foreground">{t(`empty.${list}`)}</p>)}
         {shown && shown.length === 0 && listed.items && listed.items.length > 0 && <p className="text-sm text-muted-foreground">{t('noMatch')}</p>}
@@ -212,6 +227,7 @@ function ArtifactList({ lists, list, base, listed }: {
             <Button variant="outline" disabled={listed.loading} onClick={() => void listed.more().catch(() => toast.error(t('loadFailed')))}>{t('more')}</Button>
           </div>
         )}
+        </>}
       </div>
   );
 }

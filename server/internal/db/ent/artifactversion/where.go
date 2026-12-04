@@ -84,16 +84,6 @@ func AuthorID(v string) predicate.ArtifactVersion {
 	return predicate.ArtifactVersion(sql.FieldEQ(FieldAuthorID, v))
 }
 
-// Computer applies equality check predicate on the "computer" field. It's identical to ComputerEQ.
-func Computer(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldEQ(FieldComputer, v))
-}
-
-// SessionID applies equality check predicate on the "session_id" field. It's identical to SessionIDEQ.
-func SessionID(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldEQ(FieldSessionID, v))
-}
-
 // Note applies equality check predicate on the "note" field. It's identical to NoteEQ.
 func Note(v string) predicate.ArtifactVersion {
 	return predicate.ArtifactVersion(sql.FieldEQ(FieldNote, v))
@@ -102,6 +92,16 @@ func Note(v string) predicate.ArtifactVersion {
 // Size applies equality check predicate on the "size" field. It's identical to SizeEQ.
 func Size(v int64) predicate.ArtifactVersion {
 	return predicate.ArtifactVersion(sql.FieldEQ(FieldSize, v))
+}
+
+// Computer applies equality check predicate on the "computer" field. It's identical to ComputerEQ.
+func Computer(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldEQ(FieldComputer, v))
+}
+
+// SessionID applies equality check predicate on the "session_id" field. It's identical to SessionIDEQ.
+func SessionID(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldEQ(FieldSessionID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -314,6 +314,151 @@ func AuthorIDContainsFold(v string) predicate.ArtifactVersion {
 	return predicate.ArtifactVersion(sql.FieldContainsFold(FieldAuthorID, v))
 }
 
+// NoteEQ applies the EQ predicate on the "note" field.
+func NoteEQ(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldEQ(FieldNote, v))
+}
+
+// NoteNEQ applies the NEQ predicate on the "note" field.
+func NoteNEQ(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldNEQ(FieldNote, v))
+}
+
+// NoteIn applies the In predicate on the "note" field.
+func NoteIn(vs ...string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldIn(FieldNote, vs...))
+}
+
+// NoteNotIn applies the NotIn predicate on the "note" field.
+func NoteNotIn(vs ...string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldNotIn(FieldNote, vs...))
+}
+
+// NoteGT applies the GT predicate on the "note" field.
+func NoteGT(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldGT(FieldNote, v))
+}
+
+// NoteGTE applies the GTE predicate on the "note" field.
+func NoteGTE(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldGTE(FieldNote, v))
+}
+
+// NoteLT applies the LT predicate on the "note" field.
+func NoteLT(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldLT(FieldNote, v))
+}
+
+// NoteLTE applies the LTE predicate on the "note" field.
+func NoteLTE(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldLTE(FieldNote, v))
+}
+
+// NoteContains applies the Contains predicate on the "note" field.
+func NoteContains(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldContains(FieldNote, v))
+}
+
+// NoteHasPrefix applies the HasPrefix predicate on the "note" field.
+func NoteHasPrefix(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldHasPrefix(FieldNote, v))
+}
+
+// NoteHasSuffix applies the HasSuffix predicate on the "note" field.
+func NoteHasSuffix(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldHasSuffix(FieldNote, v))
+}
+
+// NoteEqualFold applies the EqualFold predicate on the "note" field.
+func NoteEqualFold(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldEqualFold(FieldNote, v))
+}
+
+// NoteContainsFold applies the ContainsFold predicate on the "note" field.
+func NoteContainsFold(v string) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldContainsFold(FieldNote, v))
+}
+
+// SizeEQ applies the EQ predicate on the "size" field.
+func SizeEQ(v int64) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldEQ(FieldSize, v))
+}
+
+// SizeNEQ applies the NEQ predicate on the "size" field.
+func SizeNEQ(v int64) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldNEQ(FieldSize, v))
+}
+
+// SizeIn applies the In predicate on the "size" field.
+func SizeIn(vs ...int64) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldIn(FieldSize, vs...))
+}
+
+// SizeNotIn applies the NotIn predicate on the "size" field.
+func SizeNotIn(vs ...int64) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldNotIn(FieldSize, vs...))
+}
+
+// SizeGT applies the GT predicate on the "size" field.
+func SizeGT(v int64) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldGT(FieldSize, v))
+}
+
+// SizeGTE applies the GTE predicate on the "size" field.
+func SizeGTE(v int64) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldGTE(FieldSize, v))
+}
+
+// SizeLT applies the LT predicate on the "size" field.
+func SizeLT(v int64) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldLT(FieldSize, v))
+}
+
+// SizeLTE applies the LTE predicate on the "size" field.
+func SizeLTE(v int64) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldLTE(FieldSize, v))
+}
+
+// ActorEQ applies the EQ predicate on the "actor" field.
+func ActorEQ(v Actor) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldEQ(FieldActor, v))
+}
+
+// ActorNEQ applies the NEQ predicate on the "actor" field.
+func ActorNEQ(v Actor) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldNEQ(FieldActor, v))
+}
+
+// ActorIn applies the In predicate on the "actor" field.
+func ActorIn(vs ...Actor) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldIn(FieldActor, vs...))
+}
+
+// ActorNotIn applies the NotIn predicate on the "actor" field.
+func ActorNotIn(vs ...Actor) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldNotIn(FieldActor, vs...))
+}
+
+// ClientEQ applies the EQ predicate on the "client" field.
+func ClientEQ(v Client) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldEQ(FieldClient, v))
+}
+
+// ClientNEQ applies the NEQ predicate on the "client" field.
+func ClientNEQ(v Client) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldNEQ(FieldClient, v))
+}
+
+// ClientIn applies the In predicate on the "client" field.
+func ClientIn(vs ...Client) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldIn(FieldClient, vs...))
+}
+
+// ClientNotIn applies the NotIn predicate on the "client" field.
+func ClientNotIn(vs ...Client) predicate.ArtifactVersion {
+	return predicate.ArtifactVersion(sql.FieldNotIn(FieldClient, vs...))
+}
+
 // ComputerEQ applies the EQ predicate on the "computer" field.
 func ComputerEQ(v string) predicate.ArtifactVersion {
 	return predicate.ArtifactVersion(sql.FieldEQ(FieldComputer, v))
@@ -442,111 +587,6 @@ func SessionIDEqualFold(v string) predicate.ArtifactVersion {
 // SessionIDContainsFold applies the ContainsFold predicate on the "session_id" field.
 func SessionIDContainsFold(v string) predicate.ArtifactVersion {
 	return predicate.ArtifactVersion(sql.FieldContainsFold(FieldSessionID, v))
-}
-
-// NoteEQ applies the EQ predicate on the "note" field.
-func NoteEQ(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldEQ(FieldNote, v))
-}
-
-// NoteNEQ applies the NEQ predicate on the "note" field.
-func NoteNEQ(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldNEQ(FieldNote, v))
-}
-
-// NoteIn applies the In predicate on the "note" field.
-func NoteIn(vs ...string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldIn(FieldNote, vs...))
-}
-
-// NoteNotIn applies the NotIn predicate on the "note" field.
-func NoteNotIn(vs ...string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldNotIn(FieldNote, vs...))
-}
-
-// NoteGT applies the GT predicate on the "note" field.
-func NoteGT(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldGT(FieldNote, v))
-}
-
-// NoteGTE applies the GTE predicate on the "note" field.
-func NoteGTE(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldGTE(FieldNote, v))
-}
-
-// NoteLT applies the LT predicate on the "note" field.
-func NoteLT(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldLT(FieldNote, v))
-}
-
-// NoteLTE applies the LTE predicate on the "note" field.
-func NoteLTE(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldLTE(FieldNote, v))
-}
-
-// NoteContains applies the Contains predicate on the "note" field.
-func NoteContains(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldContains(FieldNote, v))
-}
-
-// NoteHasPrefix applies the HasPrefix predicate on the "note" field.
-func NoteHasPrefix(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldHasPrefix(FieldNote, v))
-}
-
-// NoteHasSuffix applies the HasSuffix predicate on the "note" field.
-func NoteHasSuffix(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldHasSuffix(FieldNote, v))
-}
-
-// NoteEqualFold applies the EqualFold predicate on the "note" field.
-func NoteEqualFold(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldEqualFold(FieldNote, v))
-}
-
-// NoteContainsFold applies the ContainsFold predicate on the "note" field.
-func NoteContainsFold(v string) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldContainsFold(FieldNote, v))
-}
-
-// SizeEQ applies the EQ predicate on the "size" field.
-func SizeEQ(v int64) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldEQ(FieldSize, v))
-}
-
-// SizeNEQ applies the NEQ predicate on the "size" field.
-func SizeNEQ(v int64) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldNEQ(FieldSize, v))
-}
-
-// SizeIn applies the In predicate on the "size" field.
-func SizeIn(vs ...int64) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldIn(FieldSize, vs...))
-}
-
-// SizeNotIn applies the NotIn predicate on the "size" field.
-func SizeNotIn(vs ...int64) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldNotIn(FieldSize, vs...))
-}
-
-// SizeGT applies the GT predicate on the "size" field.
-func SizeGT(v int64) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldGT(FieldSize, v))
-}
-
-// SizeGTE applies the GTE predicate on the "size" field.
-func SizeGTE(v int64) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldGTE(FieldSize, v))
-}
-
-// SizeLT applies the LT predicate on the "size" field.
-func SizeLT(v int64) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldLT(FieldSize, v))
-}
-
-// SizeLTE applies the LTE predicate on the "size" field.
-func SizeLTE(v int64) predicate.ArtifactVersion {
-	return predicate.ArtifactVersion(sql.FieldLTE(FieldSize, v))
 }
 
 // And groups predicates with the AND operator between them.

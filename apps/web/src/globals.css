@@ -2,6 +2,8 @@
 @import 'tw-animate-css';
 /* These sources, also when an edition's stylesheet imports this one (premium/apps/web). */
 @source './';
+/* The knowledge editor's classes (packages/knowledge-ui), which the console draws with these styles. */
+@source '../../../packages/knowledge-ui/src';
 
 /* `.dark` on <html> (next-themes, attribute="class") swaps the whole scale. */
 @custom-variant dark (&:is(.dark, .dark *));

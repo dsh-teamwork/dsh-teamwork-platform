@@ -441,6 +441,18 @@ func (f TeamFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error)
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TeamMutation", m)
 }
 
+// The TeamActivityFunc type is an adapter to allow the use of ordinary
+// function as TeamActivity mutator.
+type TeamActivityFunc func(context.Context, *ent.TeamActivityMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TeamActivityFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TeamActivityMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TeamActivityMutation", m)
+}
+
 // The TeamConfigFunc type is an adapter to allow the use of ordinary
 // function as TeamConfig mutator.
 type TeamConfigFunc func(context.Context, *ent.TeamConfigMutation) (ent.Value, error)

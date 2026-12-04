@@ -188,7 +188,9 @@ try {
  assert.equal(unchanged.currentVersion,1);
  assert.equal(unchanged.text,'# Runbook\n\n## Restart\n\nRun the restart script.\n');
  const pending=await browser(`teams/${team.id}/knowledge/proposals/${proposed.proposalId}`);
- assert.equal(pending.source,'agent');
+ assert.equal(pending.actor,'agent');
+ assert.equal(pending.client,'plugin');
+ assert.equal(pending.sessionId,'session-e2e');
  assert.equal(pending.state,'pending');
  assert.equal(pending.text,'# Runbook\n\n## Restart\n\nDrain traffic first, then run the restart script.\n');
 

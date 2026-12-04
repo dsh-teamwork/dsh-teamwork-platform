@@ -55,6 +55,54 @@ func (_c *ArtifactVersionCreate) SetAuthorID(v string) *ArtifactVersionCreate {
 	return _c
 }
 
+// SetNote sets the "note" field.
+func (_c *ArtifactVersionCreate) SetNote(v string) *ArtifactVersionCreate {
+	_c.mutation.SetNote(v)
+	return _c
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_c *ArtifactVersionCreate) SetNillableNote(v *string) *ArtifactVersionCreate {
+	if v != nil {
+		_c.SetNote(*v)
+	}
+	return _c
+}
+
+// SetSize sets the "size" field.
+func (_c *ArtifactVersionCreate) SetSize(v int64) *ArtifactVersionCreate {
+	_c.mutation.SetSize(v)
+	return _c
+}
+
+// SetActor sets the "actor" field.
+func (_c *ArtifactVersionCreate) SetActor(v artifactversion.Actor) *ArtifactVersionCreate {
+	_c.mutation.SetActor(v)
+	return _c
+}
+
+// SetNillableActor sets the "actor" field if the given value is not nil.
+func (_c *ArtifactVersionCreate) SetNillableActor(v *artifactversion.Actor) *ArtifactVersionCreate {
+	if v != nil {
+		_c.SetActor(*v)
+	}
+	return _c
+}
+
+// SetClient sets the "client" field.
+func (_c *ArtifactVersionCreate) SetClient(v artifactversion.Client) *ArtifactVersionCreate {
+	_c.mutation.SetClient(v)
+	return _c
+}
+
+// SetNillableClient sets the "client" field if the given value is not nil.
+func (_c *ArtifactVersionCreate) SetNillableClient(v *artifactversion.Client) *ArtifactVersionCreate {
+	if v != nil {
+		_c.SetClient(*v)
+	}
+	return _c
+}
+
 // SetComputer sets the "computer" field.
 func (_c *ArtifactVersionCreate) SetComputer(v string) *ArtifactVersionCreate {
 	_c.mutation.SetComputer(v)
@@ -80,26 +128,6 @@ func (_c *ArtifactVersionCreate) SetNillableSessionID(v *string) *ArtifactVersio
 	if v != nil {
 		_c.SetSessionID(*v)
 	}
-	return _c
-}
-
-// SetNote sets the "note" field.
-func (_c *ArtifactVersionCreate) SetNote(v string) *ArtifactVersionCreate {
-	_c.mutation.SetNote(v)
-	return _c
-}
-
-// SetNillableNote sets the "note" field if the given value is not nil.
-func (_c *ArtifactVersionCreate) SetNillableNote(v *string) *ArtifactVersionCreate {
-	if v != nil {
-		_c.SetNote(*v)
-	}
-	return _c
-}
-
-// SetSize sets the "size" field.
-func (_c *ArtifactVersionCreate) SetSize(v int64) *ArtifactVersionCreate {
-	_c.mutation.SetSize(v)
 	return _c
 }
 
@@ -156,6 +184,18 @@ func (_c *ArtifactVersionCreate) defaults() {
 		v := artifactversion.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.Note(); !ok {
+		v := artifactversion.DefaultNote
+		_c.mutation.SetNote(v)
+	}
+	if _, ok := _c.mutation.Actor(); !ok {
+		v := artifactversion.DefaultActor
+		_c.mutation.SetActor(v)
+	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		v := artifactversion.DefaultClient
+		_c.mutation.SetClient(v)
+	}
 	if _, ok := _c.mutation.Computer(); !ok {
 		v := artifactversion.DefaultComputer
 		_c.mutation.SetComputer(v)
@@ -163,10 +203,6 @@ func (_c *ArtifactVersionCreate) defaults() {
 	if _, ok := _c.mutation.SessionID(); !ok {
 		v := artifactversion.DefaultSessionID
 		_c.mutation.SetSessionID(v)
-	}
-	if _, ok := _c.mutation.Note(); !ok {
-		v := artifactversion.DefaultNote
-		_c.mutation.SetNote(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := artifactversion.DefaultID()
@@ -198,6 +234,33 @@ func (_c *ArtifactVersionCreate) check() error {
 			return &ValidationError{Name: "author_id", err: fmt.Errorf(`ent: validator failed for field "ArtifactVersion.author_id": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Note(); !ok {
+		return &ValidationError{Name: "note", err: errors.New(`ent: missing required field "ArtifactVersion.note"`)}
+	}
+	if v, ok := _c.mutation.Note(); ok {
+		if err := artifactversion.NoteValidator(v); err != nil {
+			return &ValidationError{Name: "note", err: fmt.Errorf(`ent: validator failed for field "ArtifactVersion.note": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Size(); !ok {
+		return &ValidationError{Name: "size", err: errors.New(`ent: missing required field "ArtifactVersion.size"`)}
+	}
+	if _, ok := _c.mutation.Actor(); !ok {
+		return &ValidationError{Name: "actor", err: errors.New(`ent: missing required field "ArtifactVersion.actor"`)}
+	}
+	if v, ok := _c.mutation.Actor(); ok {
+		if err := artifactversion.ActorValidator(v); err != nil {
+			return &ValidationError{Name: "actor", err: fmt.Errorf(`ent: validator failed for field "ArtifactVersion.actor": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		return &ValidationError{Name: "client", err: errors.New(`ent: missing required field "ArtifactVersion.client"`)}
+	}
+	if v, ok := _c.mutation.GetClient(); ok {
+		if err := artifactversion.ClientValidator(v); err != nil {
+			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "ArtifactVersion.client": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Computer(); !ok {
 		return &ValidationError{Name: "computer", err: errors.New(`ent: missing required field "ArtifactVersion.computer"`)}
 	}
@@ -213,17 +276,6 @@ func (_c *ArtifactVersionCreate) check() error {
 		if err := artifactversion.SessionIDValidator(v); err != nil {
 			return &ValidationError{Name: "session_id", err: fmt.Errorf(`ent: validator failed for field "ArtifactVersion.session_id": %w`, err)}
 		}
-	}
-	if _, ok := _c.mutation.Note(); !ok {
-		return &ValidationError{Name: "note", err: errors.New(`ent: missing required field "ArtifactVersion.note"`)}
-	}
-	if v, ok := _c.mutation.Note(); ok {
-		if err := artifactversion.NoteValidator(v); err != nil {
-			return &ValidationError{Name: "note", err: fmt.Errorf(`ent: validator failed for field "ArtifactVersion.note": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Size(); !ok {
-		return &ValidationError{Name: "size", err: errors.New(`ent: missing required field "ArtifactVersion.size"`)}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := artifactversion.IDValidator(v); err != nil {
@@ -282,14 +334,6 @@ func (_c *ArtifactVersionCreate) createSpec() (*ArtifactVersion, *sqlgraph.Creat
 		_spec.SetField(artifactversion.FieldAuthorID, field.TypeString, value)
 		_node.AuthorID = value
 	}
-	if value, ok := _c.mutation.Computer(); ok {
-		_spec.SetField(artifactversion.FieldComputer, field.TypeString, value)
-		_node.Computer = value
-	}
-	if value, ok := _c.mutation.SessionID(); ok {
-		_spec.SetField(artifactversion.FieldSessionID, field.TypeString, value)
-		_node.SessionID = value
-	}
 	if value, ok := _c.mutation.Note(); ok {
 		_spec.SetField(artifactversion.FieldNote, field.TypeString, value)
 		_node.Note = value
@@ -297,6 +341,22 @@ func (_c *ArtifactVersionCreate) createSpec() (*ArtifactVersion, *sqlgraph.Creat
 	if value, ok := _c.mutation.Size(); ok {
 		_spec.SetField(artifactversion.FieldSize, field.TypeInt64, value)
 		_node.Size = value
+	}
+	if value, ok := _c.mutation.Actor(); ok {
+		_spec.SetField(artifactversion.FieldActor, field.TypeEnum, value)
+		_node.Actor = value
+	}
+	if value, ok := _c.mutation.GetClient(); ok {
+		_spec.SetField(artifactversion.FieldClient, field.TypeEnum, value)
+		_node.Client = value
+	}
+	if value, ok := _c.mutation.Computer(); ok {
+		_spec.SetField(artifactversion.FieldComputer, field.TypeString, value)
+		_node.Computer = value
+	}
+	if value, ok := _c.mutation.SessionID(); ok {
+		_spec.SetField(artifactversion.FieldSessionID, field.TypeString, value)
+		_node.SessionID = value
 	}
 	return _node, _spec
 }
@@ -379,17 +439,23 @@ func (u *ArtifactVersionUpsertOne) UpdateNewValues() *ArtifactVersionUpsertOne {
 		if _, exists := u.create.mutation.AuthorID(); exists {
 			s.SetIgnore(artifactversion.FieldAuthorID)
 		}
-		if _, exists := u.create.mutation.Computer(); exists {
-			s.SetIgnore(artifactversion.FieldComputer)
-		}
-		if _, exists := u.create.mutation.SessionID(); exists {
-			s.SetIgnore(artifactversion.FieldSessionID)
-		}
 		if _, exists := u.create.mutation.Note(); exists {
 			s.SetIgnore(artifactversion.FieldNote)
 		}
 		if _, exists := u.create.mutation.Size(); exists {
 			s.SetIgnore(artifactversion.FieldSize)
+		}
+		if _, exists := u.create.mutation.Actor(); exists {
+			s.SetIgnore(artifactversion.FieldActor)
+		}
+		if _, exists := u.create.mutation.GetClient(); exists {
+			s.SetIgnore(artifactversion.FieldClient)
+		}
+		if _, exists := u.create.mutation.Computer(); exists {
+			s.SetIgnore(artifactversion.FieldComputer)
+		}
+		if _, exists := u.create.mutation.SessionID(); exists {
+			s.SetIgnore(artifactversion.FieldSessionID)
 		}
 	}))
 	return u
@@ -617,17 +683,23 @@ func (u *ArtifactVersionUpsertBulk) UpdateNewValues() *ArtifactVersionUpsertBulk
 			if _, exists := b.mutation.AuthorID(); exists {
 				s.SetIgnore(artifactversion.FieldAuthorID)
 			}
-			if _, exists := b.mutation.Computer(); exists {
-				s.SetIgnore(artifactversion.FieldComputer)
-			}
-			if _, exists := b.mutation.SessionID(); exists {
-				s.SetIgnore(artifactversion.FieldSessionID)
-			}
 			if _, exists := b.mutation.Note(); exists {
 				s.SetIgnore(artifactversion.FieldNote)
 			}
 			if _, exists := b.mutation.Size(); exists {
 				s.SetIgnore(artifactversion.FieldSize)
+			}
+			if _, exists := b.mutation.Actor(); exists {
+				s.SetIgnore(artifactversion.FieldActor)
+			}
+			if _, exists := b.mutation.GetClient(); exists {
+				s.SetIgnore(artifactversion.FieldClient)
+			}
+			if _, exists := b.mutation.Computer(); exists {
+				s.SetIgnore(artifactversion.FieldComputer)
+			}
+			if _, exists := b.mutation.SessionID(); exists {
+				s.SetIgnore(artifactversion.FieldSessionID)
 			}
 		}
 	}))

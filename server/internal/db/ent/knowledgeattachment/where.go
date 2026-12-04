@@ -104,6 +104,16 @@ func CreatedBy(v string) predicate.KnowledgeAttachment {
 	return predicate.KnowledgeAttachment(sql.FieldEQ(FieldCreatedBy, v))
 }
 
+// Computer applies equality check predicate on the "computer" field. It's identical to ComputerEQ.
+func Computer(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldEQ(FieldComputer, v))
+}
+
+// SessionID applies equality check predicate on the "session_id" field. It's identical to SessionIDEQ.
+func SessionID(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldEQ(FieldSessionID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.KnowledgeAttachment {
 	return predicate.KnowledgeAttachment(sql.FieldEQ(FieldCreatedAt, v))
@@ -572,6 +582,176 @@ func CreatedByEqualFold(v string) predicate.KnowledgeAttachment {
 // CreatedByContainsFold applies the ContainsFold predicate on the "created_by" field.
 func CreatedByContainsFold(v string) predicate.KnowledgeAttachment {
 	return predicate.KnowledgeAttachment(sql.FieldContainsFold(FieldCreatedBy, v))
+}
+
+// ActorEQ applies the EQ predicate on the "actor" field.
+func ActorEQ(v Actor) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldEQ(FieldActor, v))
+}
+
+// ActorNEQ applies the NEQ predicate on the "actor" field.
+func ActorNEQ(v Actor) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldNEQ(FieldActor, v))
+}
+
+// ActorIn applies the In predicate on the "actor" field.
+func ActorIn(vs ...Actor) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldIn(FieldActor, vs...))
+}
+
+// ActorNotIn applies the NotIn predicate on the "actor" field.
+func ActorNotIn(vs ...Actor) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldNotIn(FieldActor, vs...))
+}
+
+// ClientEQ applies the EQ predicate on the "client" field.
+func ClientEQ(v Client) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldEQ(FieldClient, v))
+}
+
+// ClientNEQ applies the NEQ predicate on the "client" field.
+func ClientNEQ(v Client) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldNEQ(FieldClient, v))
+}
+
+// ClientIn applies the In predicate on the "client" field.
+func ClientIn(vs ...Client) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldIn(FieldClient, vs...))
+}
+
+// ClientNotIn applies the NotIn predicate on the "client" field.
+func ClientNotIn(vs ...Client) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldNotIn(FieldClient, vs...))
+}
+
+// ComputerEQ applies the EQ predicate on the "computer" field.
+func ComputerEQ(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldEQ(FieldComputer, v))
+}
+
+// ComputerNEQ applies the NEQ predicate on the "computer" field.
+func ComputerNEQ(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldNEQ(FieldComputer, v))
+}
+
+// ComputerIn applies the In predicate on the "computer" field.
+func ComputerIn(vs ...string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldIn(FieldComputer, vs...))
+}
+
+// ComputerNotIn applies the NotIn predicate on the "computer" field.
+func ComputerNotIn(vs ...string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldNotIn(FieldComputer, vs...))
+}
+
+// ComputerGT applies the GT predicate on the "computer" field.
+func ComputerGT(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldGT(FieldComputer, v))
+}
+
+// ComputerGTE applies the GTE predicate on the "computer" field.
+func ComputerGTE(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldGTE(FieldComputer, v))
+}
+
+// ComputerLT applies the LT predicate on the "computer" field.
+func ComputerLT(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldLT(FieldComputer, v))
+}
+
+// ComputerLTE applies the LTE predicate on the "computer" field.
+func ComputerLTE(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldLTE(FieldComputer, v))
+}
+
+// ComputerContains applies the Contains predicate on the "computer" field.
+func ComputerContains(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldContains(FieldComputer, v))
+}
+
+// ComputerHasPrefix applies the HasPrefix predicate on the "computer" field.
+func ComputerHasPrefix(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldHasPrefix(FieldComputer, v))
+}
+
+// ComputerHasSuffix applies the HasSuffix predicate on the "computer" field.
+func ComputerHasSuffix(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldHasSuffix(FieldComputer, v))
+}
+
+// ComputerEqualFold applies the EqualFold predicate on the "computer" field.
+func ComputerEqualFold(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldEqualFold(FieldComputer, v))
+}
+
+// ComputerContainsFold applies the ContainsFold predicate on the "computer" field.
+func ComputerContainsFold(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldContainsFold(FieldComputer, v))
+}
+
+// SessionIDEQ applies the EQ predicate on the "session_id" field.
+func SessionIDEQ(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldEQ(FieldSessionID, v))
+}
+
+// SessionIDNEQ applies the NEQ predicate on the "session_id" field.
+func SessionIDNEQ(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldNEQ(FieldSessionID, v))
+}
+
+// SessionIDIn applies the In predicate on the "session_id" field.
+func SessionIDIn(vs ...string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldIn(FieldSessionID, vs...))
+}
+
+// SessionIDNotIn applies the NotIn predicate on the "session_id" field.
+func SessionIDNotIn(vs ...string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldNotIn(FieldSessionID, vs...))
+}
+
+// SessionIDGT applies the GT predicate on the "session_id" field.
+func SessionIDGT(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldGT(FieldSessionID, v))
+}
+
+// SessionIDGTE applies the GTE predicate on the "session_id" field.
+func SessionIDGTE(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldGTE(FieldSessionID, v))
+}
+
+// SessionIDLT applies the LT predicate on the "session_id" field.
+func SessionIDLT(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldLT(FieldSessionID, v))
+}
+
+// SessionIDLTE applies the LTE predicate on the "session_id" field.
+func SessionIDLTE(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldLTE(FieldSessionID, v))
+}
+
+// SessionIDContains applies the Contains predicate on the "session_id" field.
+func SessionIDContains(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldContains(FieldSessionID, v))
+}
+
+// SessionIDHasPrefix applies the HasPrefix predicate on the "session_id" field.
+func SessionIDHasPrefix(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldHasPrefix(FieldSessionID, v))
+}
+
+// SessionIDHasSuffix applies the HasSuffix predicate on the "session_id" field.
+func SessionIDHasSuffix(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldHasSuffix(FieldSessionID, v))
+}
+
+// SessionIDEqualFold applies the EqualFold predicate on the "session_id" field.
+func SessionIDEqualFold(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldEqualFold(FieldSessionID, v))
+}
+
+// SessionIDContainsFold applies the ContainsFold predicate on the "session_id" field.
+func SessionIDContainsFold(v string) predicate.KnowledgeAttachment {
+	return predicate.KnowledgeAttachment(sql.FieldContainsFold(FieldSessionID, v))
 }
 
 // And groups predicates with the AND operator between them.

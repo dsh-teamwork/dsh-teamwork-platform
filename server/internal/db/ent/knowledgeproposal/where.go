@@ -89,16 +89,6 @@ func AuthorID(v string) predicate.KnowledgeProposal {
 	return predicate.KnowledgeProposal(sql.FieldEQ(FieldAuthorID, v))
 }
 
-// Computer applies equality check predicate on the "computer" field. It's identical to ComputerEQ.
-func Computer(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldEQ(FieldComputer, v))
-}
-
-// SessionID applies equality check predicate on the "session_id" field. It's identical to SessionIDEQ.
-func SessionID(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldEQ(FieldSessionID, v))
-}
-
 // Note applies equality check predicate on the "note" field. It's identical to NoteEQ.
 func Note(v string) predicate.KnowledgeProposal {
 	return predicate.KnowledgeProposal(sql.FieldEQ(FieldNote, v))
@@ -127,6 +117,26 @@ func Reason(v string) predicate.KnowledgeProposal {
 // Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
 func Version(v int) predicate.KnowledgeProposal {
 	return predicate.KnowledgeProposal(sql.FieldEQ(FieldVersion, v))
+}
+
+// Computer applies equality check predicate on the "computer" field. It's identical to ComputerEQ.
+func Computer(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldComputer, v))
+}
+
+// SessionID applies equality check predicate on the "session_id" field. It's identical to SessionIDEQ.
+func SessionID(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldSessionID, v))
+}
+
+// DecidedComputer applies equality check predicate on the "decided_computer" field. It's identical to DecidedComputerEQ.
+func DecidedComputer(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldDecidedComputer, v))
+}
+
+// DecidedSessionID applies equality check predicate on the "decided_session_id" field. It's identical to DecidedSessionIDEQ.
+func DecidedSessionID(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldDecidedSessionID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -402,156 +412,6 @@ func AuthorIDEqualFold(v string) predicate.KnowledgeProposal {
 // AuthorIDContainsFold applies the ContainsFold predicate on the "author_id" field.
 func AuthorIDContainsFold(v string) predicate.KnowledgeProposal {
 	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldAuthorID, v))
-}
-
-// SourceEQ applies the EQ predicate on the "source" field.
-func SourceEQ(v Source) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldEQ(FieldSource, v))
-}
-
-// SourceNEQ applies the NEQ predicate on the "source" field.
-func SourceNEQ(v Source) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldSource, v))
-}
-
-// SourceIn applies the In predicate on the "source" field.
-func SourceIn(vs ...Source) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldIn(FieldSource, vs...))
-}
-
-// SourceNotIn applies the NotIn predicate on the "source" field.
-func SourceNotIn(vs ...Source) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldSource, vs...))
-}
-
-// ComputerEQ applies the EQ predicate on the "computer" field.
-func ComputerEQ(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldEQ(FieldComputer, v))
-}
-
-// ComputerNEQ applies the NEQ predicate on the "computer" field.
-func ComputerNEQ(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldComputer, v))
-}
-
-// ComputerIn applies the In predicate on the "computer" field.
-func ComputerIn(vs ...string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldIn(FieldComputer, vs...))
-}
-
-// ComputerNotIn applies the NotIn predicate on the "computer" field.
-func ComputerNotIn(vs ...string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldComputer, vs...))
-}
-
-// ComputerGT applies the GT predicate on the "computer" field.
-func ComputerGT(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldGT(FieldComputer, v))
-}
-
-// ComputerGTE applies the GTE predicate on the "computer" field.
-func ComputerGTE(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldGTE(FieldComputer, v))
-}
-
-// ComputerLT applies the LT predicate on the "computer" field.
-func ComputerLT(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldLT(FieldComputer, v))
-}
-
-// ComputerLTE applies the LTE predicate on the "computer" field.
-func ComputerLTE(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldLTE(FieldComputer, v))
-}
-
-// ComputerContains applies the Contains predicate on the "computer" field.
-func ComputerContains(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldContains(FieldComputer, v))
-}
-
-// ComputerHasPrefix applies the HasPrefix predicate on the "computer" field.
-func ComputerHasPrefix(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldHasPrefix(FieldComputer, v))
-}
-
-// ComputerHasSuffix applies the HasSuffix predicate on the "computer" field.
-func ComputerHasSuffix(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldHasSuffix(FieldComputer, v))
-}
-
-// ComputerEqualFold applies the EqualFold predicate on the "computer" field.
-func ComputerEqualFold(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldEqualFold(FieldComputer, v))
-}
-
-// ComputerContainsFold applies the ContainsFold predicate on the "computer" field.
-func ComputerContainsFold(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldComputer, v))
-}
-
-// SessionIDEQ applies the EQ predicate on the "session_id" field.
-func SessionIDEQ(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldEQ(FieldSessionID, v))
-}
-
-// SessionIDNEQ applies the NEQ predicate on the "session_id" field.
-func SessionIDNEQ(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldSessionID, v))
-}
-
-// SessionIDIn applies the In predicate on the "session_id" field.
-func SessionIDIn(vs ...string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldIn(FieldSessionID, vs...))
-}
-
-// SessionIDNotIn applies the NotIn predicate on the "session_id" field.
-func SessionIDNotIn(vs ...string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldSessionID, vs...))
-}
-
-// SessionIDGT applies the GT predicate on the "session_id" field.
-func SessionIDGT(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldGT(FieldSessionID, v))
-}
-
-// SessionIDGTE applies the GTE predicate on the "session_id" field.
-func SessionIDGTE(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldGTE(FieldSessionID, v))
-}
-
-// SessionIDLT applies the LT predicate on the "session_id" field.
-func SessionIDLT(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldLT(FieldSessionID, v))
-}
-
-// SessionIDLTE applies the LTE predicate on the "session_id" field.
-func SessionIDLTE(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldLTE(FieldSessionID, v))
-}
-
-// SessionIDContains applies the Contains predicate on the "session_id" field.
-func SessionIDContains(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldContains(FieldSessionID, v))
-}
-
-// SessionIDHasPrefix applies the HasPrefix predicate on the "session_id" field.
-func SessionIDHasPrefix(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldHasPrefix(FieldSessionID, v))
-}
-
-// SessionIDHasSuffix applies the HasSuffix predicate on the "session_id" field.
-func SessionIDHasSuffix(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldHasSuffix(FieldSessionID, v))
-}
-
-// SessionIDEqualFold applies the EqualFold predicate on the "session_id" field.
-func SessionIDEqualFold(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldEqualFold(FieldSessionID, v))
-}
-
-// SessionIDContainsFold applies the ContainsFold predicate on the "session_id" field.
-func SessionIDContainsFold(v string) predicate.KnowledgeProposal {
-	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldSessionID, v))
 }
 
 // NoteEQ applies the EQ predicate on the "note" field.
@@ -922,6 +782,346 @@ func VersionLT(v int) predicate.KnowledgeProposal {
 // VersionLTE applies the LTE predicate on the "version" field.
 func VersionLTE(v int) predicate.KnowledgeProposal {
 	return predicate.KnowledgeProposal(sql.FieldLTE(FieldVersion, v))
+}
+
+// ActorEQ applies the EQ predicate on the "actor" field.
+func ActorEQ(v Actor) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldActor, v))
+}
+
+// ActorNEQ applies the NEQ predicate on the "actor" field.
+func ActorNEQ(v Actor) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldActor, v))
+}
+
+// ActorIn applies the In predicate on the "actor" field.
+func ActorIn(vs ...Actor) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldActor, vs...))
+}
+
+// ActorNotIn applies the NotIn predicate on the "actor" field.
+func ActorNotIn(vs ...Actor) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldActor, vs...))
+}
+
+// ClientEQ applies the EQ predicate on the "client" field.
+func ClientEQ(v Client) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldClient, v))
+}
+
+// ClientNEQ applies the NEQ predicate on the "client" field.
+func ClientNEQ(v Client) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldClient, v))
+}
+
+// ClientIn applies the In predicate on the "client" field.
+func ClientIn(vs ...Client) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldClient, vs...))
+}
+
+// ClientNotIn applies the NotIn predicate on the "client" field.
+func ClientNotIn(vs ...Client) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldClient, vs...))
+}
+
+// ComputerEQ applies the EQ predicate on the "computer" field.
+func ComputerEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldComputer, v))
+}
+
+// ComputerNEQ applies the NEQ predicate on the "computer" field.
+func ComputerNEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldComputer, v))
+}
+
+// ComputerIn applies the In predicate on the "computer" field.
+func ComputerIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldComputer, vs...))
+}
+
+// ComputerNotIn applies the NotIn predicate on the "computer" field.
+func ComputerNotIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldComputer, vs...))
+}
+
+// ComputerGT applies the GT predicate on the "computer" field.
+func ComputerGT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGT(FieldComputer, v))
+}
+
+// ComputerGTE applies the GTE predicate on the "computer" field.
+func ComputerGTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGTE(FieldComputer, v))
+}
+
+// ComputerLT applies the LT predicate on the "computer" field.
+func ComputerLT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLT(FieldComputer, v))
+}
+
+// ComputerLTE applies the LTE predicate on the "computer" field.
+func ComputerLTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLTE(FieldComputer, v))
+}
+
+// ComputerContains applies the Contains predicate on the "computer" field.
+func ComputerContains(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContains(FieldComputer, v))
+}
+
+// ComputerHasPrefix applies the HasPrefix predicate on the "computer" field.
+func ComputerHasPrefix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasPrefix(FieldComputer, v))
+}
+
+// ComputerHasSuffix applies the HasSuffix predicate on the "computer" field.
+func ComputerHasSuffix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasSuffix(FieldComputer, v))
+}
+
+// ComputerEqualFold applies the EqualFold predicate on the "computer" field.
+func ComputerEqualFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEqualFold(FieldComputer, v))
+}
+
+// ComputerContainsFold applies the ContainsFold predicate on the "computer" field.
+func ComputerContainsFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldComputer, v))
+}
+
+// SessionIDEQ applies the EQ predicate on the "session_id" field.
+func SessionIDEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldSessionID, v))
+}
+
+// SessionIDNEQ applies the NEQ predicate on the "session_id" field.
+func SessionIDNEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldSessionID, v))
+}
+
+// SessionIDIn applies the In predicate on the "session_id" field.
+func SessionIDIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldSessionID, vs...))
+}
+
+// SessionIDNotIn applies the NotIn predicate on the "session_id" field.
+func SessionIDNotIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldSessionID, vs...))
+}
+
+// SessionIDGT applies the GT predicate on the "session_id" field.
+func SessionIDGT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGT(FieldSessionID, v))
+}
+
+// SessionIDGTE applies the GTE predicate on the "session_id" field.
+func SessionIDGTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGTE(FieldSessionID, v))
+}
+
+// SessionIDLT applies the LT predicate on the "session_id" field.
+func SessionIDLT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLT(FieldSessionID, v))
+}
+
+// SessionIDLTE applies the LTE predicate on the "session_id" field.
+func SessionIDLTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLTE(FieldSessionID, v))
+}
+
+// SessionIDContains applies the Contains predicate on the "session_id" field.
+func SessionIDContains(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContains(FieldSessionID, v))
+}
+
+// SessionIDHasPrefix applies the HasPrefix predicate on the "session_id" field.
+func SessionIDHasPrefix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasPrefix(FieldSessionID, v))
+}
+
+// SessionIDHasSuffix applies the HasSuffix predicate on the "session_id" field.
+func SessionIDHasSuffix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasSuffix(FieldSessionID, v))
+}
+
+// SessionIDEqualFold applies the EqualFold predicate on the "session_id" field.
+func SessionIDEqualFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEqualFold(FieldSessionID, v))
+}
+
+// SessionIDContainsFold applies the ContainsFold predicate on the "session_id" field.
+func SessionIDContainsFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldSessionID, v))
+}
+
+// DecidedActorEQ applies the EQ predicate on the "decided_actor" field.
+func DecidedActorEQ(v DecidedActor) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldDecidedActor, v))
+}
+
+// DecidedActorNEQ applies the NEQ predicate on the "decided_actor" field.
+func DecidedActorNEQ(v DecidedActor) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldDecidedActor, v))
+}
+
+// DecidedActorIn applies the In predicate on the "decided_actor" field.
+func DecidedActorIn(vs ...DecidedActor) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldDecidedActor, vs...))
+}
+
+// DecidedActorNotIn applies the NotIn predicate on the "decided_actor" field.
+func DecidedActorNotIn(vs ...DecidedActor) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldDecidedActor, vs...))
+}
+
+// DecidedClientEQ applies the EQ predicate on the "decided_client" field.
+func DecidedClientEQ(v DecidedClient) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldDecidedClient, v))
+}
+
+// DecidedClientNEQ applies the NEQ predicate on the "decided_client" field.
+func DecidedClientNEQ(v DecidedClient) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldDecidedClient, v))
+}
+
+// DecidedClientIn applies the In predicate on the "decided_client" field.
+func DecidedClientIn(vs ...DecidedClient) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldDecidedClient, vs...))
+}
+
+// DecidedClientNotIn applies the NotIn predicate on the "decided_client" field.
+func DecidedClientNotIn(vs ...DecidedClient) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldDecidedClient, vs...))
+}
+
+// DecidedComputerEQ applies the EQ predicate on the "decided_computer" field.
+func DecidedComputerEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldDecidedComputer, v))
+}
+
+// DecidedComputerNEQ applies the NEQ predicate on the "decided_computer" field.
+func DecidedComputerNEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldDecidedComputer, v))
+}
+
+// DecidedComputerIn applies the In predicate on the "decided_computer" field.
+func DecidedComputerIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldDecidedComputer, vs...))
+}
+
+// DecidedComputerNotIn applies the NotIn predicate on the "decided_computer" field.
+func DecidedComputerNotIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldDecidedComputer, vs...))
+}
+
+// DecidedComputerGT applies the GT predicate on the "decided_computer" field.
+func DecidedComputerGT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGT(FieldDecidedComputer, v))
+}
+
+// DecidedComputerGTE applies the GTE predicate on the "decided_computer" field.
+func DecidedComputerGTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGTE(FieldDecidedComputer, v))
+}
+
+// DecidedComputerLT applies the LT predicate on the "decided_computer" field.
+func DecidedComputerLT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLT(FieldDecidedComputer, v))
+}
+
+// DecidedComputerLTE applies the LTE predicate on the "decided_computer" field.
+func DecidedComputerLTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLTE(FieldDecidedComputer, v))
+}
+
+// DecidedComputerContains applies the Contains predicate on the "decided_computer" field.
+func DecidedComputerContains(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContains(FieldDecidedComputer, v))
+}
+
+// DecidedComputerHasPrefix applies the HasPrefix predicate on the "decided_computer" field.
+func DecidedComputerHasPrefix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasPrefix(FieldDecidedComputer, v))
+}
+
+// DecidedComputerHasSuffix applies the HasSuffix predicate on the "decided_computer" field.
+func DecidedComputerHasSuffix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasSuffix(FieldDecidedComputer, v))
+}
+
+// DecidedComputerEqualFold applies the EqualFold predicate on the "decided_computer" field.
+func DecidedComputerEqualFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEqualFold(FieldDecidedComputer, v))
+}
+
+// DecidedComputerContainsFold applies the ContainsFold predicate on the "decided_computer" field.
+func DecidedComputerContainsFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldDecidedComputer, v))
+}
+
+// DecidedSessionIDEQ applies the EQ predicate on the "decided_session_id" field.
+func DecidedSessionIDEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDNEQ applies the NEQ predicate on the "decided_session_id" field.
+func DecidedSessionIDNEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDIn applies the In predicate on the "decided_session_id" field.
+func DecidedSessionIDIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldDecidedSessionID, vs...))
+}
+
+// DecidedSessionIDNotIn applies the NotIn predicate on the "decided_session_id" field.
+func DecidedSessionIDNotIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldDecidedSessionID, vs...))
+}
+
+// DecidedSessionIDGT applies the GT predicate on the "decided_session_id" field.
+func DecidedSessionIDGT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGT(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDGTE applies the GTE predicate on the "decided_session_id" field.
+func DecidedSessionIDGTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGTE(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDLT applies the LT predicate on the "decided_session_id" field.
+func DecidedSessionIDLT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLT(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDLTE applies the LTE predicate on the "decided_session_id" field.
+func DecidedSessionIDLTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLTE(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDContains applies the Contains predicate on the "decided_session_id" field.
+func DecidedSessionIDContains(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContains(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDHasPrefix applies the HasPrefix predicate on the "decided_session_id" field.
+func DecidedSessionIDHasPrefix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasPrefix(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDHasSuffix applies the HasSuffix predicate on the "decided_session_id" field.
+func DecidedSessionIDHasSuffix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasSuffix(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDEqualFold applies the EqualFold predicate on the "decided_session_id" field.
+func DecidedSessionIDEqualFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEqualFold(FieldDecidedSessionID, v))
+}
+
+// DecidedSessionIDContainsFold applies the ContainsFold predicate on the "decided_session_id" field.
+func DecidedSessionIDContainsFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldDecidedSessionID, v))
 }
 
 // And groups predicates with the AND operator between them.

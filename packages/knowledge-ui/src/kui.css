@@ -1,0 +1,39 @@
+/*
+ * The package's stylesheet outside the console (scripts/build.mjs): every
+ * rule is scoped to `.kui`, the element a host wraps the components in, so
+ * nothing here touches the host's page. The console's own variables are set
+ * on `.kui` from the DeepSeek Harness tokens of the same role (`--dsw-alias-*`,
+ * as @dsh-teamwork/ui's `--twui-*` are), with DSH Teamwork's neutral black and
+ * white when there are none. A host maps them to its own tokens by setting
+ * them on `.kui`.
+ */
+.kui {
+  --background: var(--dsw-alias-bg-base, #ffffff);
+  --foreground: var(--dsw-alias-label-primary, #0a0a0b);
+  --card: var(--dsw-alias-bg-layer-1, #ffffff);
+  --card-foreground: var(--dsw-alias-label-primary, #0a0a0b);
+  --popover: var(--dsw-alias-bg-layer-1, #ffffff);
+  --popover-foreground: var(--dsw-alias-label-primary, #0a0a0b);
+  --muted: var(--dsw-alias-bg-layer-2, #f7f7f8);
+  --muted-foreground: var(--dsw-alias-label-secondary, #5c5c66);
+  --primary: var(--dsw-alias-button-primary-fill, #0a0a0b);
+  --primary-foreground: var(--dsw-alias-label-primary-foreground, #ffffff);
+  --secondary: var(--dsw-alias-bg-layer-2, #f7f7f8);
+  --secondary-foreground: var(--dsw-alias-label-primary, #0a0a0b);
+  --accent: var(--dsw-alias-interactive-bg-hover, rgba(10, 10, 11, 0.05));
+  --accent-foreground: var(--dsw-alias-label-primary, #0a0a0b);
+  --destructive: var(--dsw-alias-state-error-primary, #c2261d);
+  --destructive-foreground: #ffffff;
+  --brand: #1e2f6d;
+  --brand-foreground: #ffffff;
+  --signal: #e8a33d;
+  --success: var(--dsw-alias-state-success-primary, #15803d);
+  --warning: var(--dsw-alias-state-warn-primary, #a16207);
+  --border: var(--dsw-alias-border-l2, #e8e8ea);
+  --input: var(--dsw-alias-border-l3, #d9d9de);
+  --ring: var(--dsw-focus-ring-color, #1e2f6d);
+  --radius: var(--dsw-radius-md, 8px);
+  --font-mono: ui-monospace, 'SF Mono', monospace;
+  color: var(--foreground);
+  font-family: var(--dsw-font-family, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+}

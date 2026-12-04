@@ -195,11 +195,11 @@ function KnowledgeLately({ base }: { base: string }) {
           {shown.map((c) => (
             <li key={`${c.documentId}-${c.number}`}>
               <Link to={c.number > 1 ? `${page}/${c.documentId}?compare=${c.number}` : `${page}/${c.documentId}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50">
-                {c.source === 'agent' ? <Bot className="size-4 shrink-0 text-brand" aria-hidden /> : <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+                {c.actor === 'agent' ? <Bot className="size-4 shrink-0 text-brand" aria-hidden /> : <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate font-medium">{c.title}</span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {[c.source === 'agent' ? tk('home.byAgent', { name: personName(c.author) }) : personName(c.author), tk('home.version', { n: c.number })].join(' · ')}
+                    {[c.actor === 'agent' ? tk('home.byAgent', { name: personName(c.author) }) : personName(c.author), tk('home.version', { n: c.number })].join(' · ')}
                   </span>
                 </span>
                 <time dateTime={c.createdAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(c.createdAt), now)}</time>
