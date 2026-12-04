@@ -80,6 +80,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0087 — The server keeps Google's picture](0087-the-server-keeps-googles-picture.md) — a Google account's picture copied into avatar storage; no client loads from Google.
 - [0088 — A member's email is theirs](0088-a-members-email-is-theirs.md) — teammates read a name and handle; only the team's admin reads emails.
 - [0089 — A person chooses a drawn face](0089-a-person-chooses-a-drawn-face.md) — `users.image` holds `pf:` and a face; shuffle under the avatar.
+- [0090 — A member's agent acts as they do](0090-a-members-agent-acts-as-they-do.md) — plugin and computer tokens act for their person; every change records actor, client, computer and session.
 
 The template:
 
