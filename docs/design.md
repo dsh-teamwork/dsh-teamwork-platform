@@ -256,7 +256,7 @@ icons'.
 
 A knowledge page's icon and cover are Teamwork's own before they are anyone's
 (`packages/shared/src/page-art.ts`, drawn by `AvatarArt` in
-`apps/web/src/components/preset-avatar.tsx`).
+`packages/knowledge-ui/src/art.tsx`, which the console's preset avatars draw with too).
 
 - **The 24 icons speak the preset avatars' language** above: an abstract
   emblem of a kind of page (a winding way to a goal for a roadmap, layers for

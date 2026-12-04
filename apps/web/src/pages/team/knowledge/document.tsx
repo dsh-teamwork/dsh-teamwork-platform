@@ -34,7 +34,7 @@ import { useFormatter, useTranslations } from 'use-intl';
 
 import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
-import { KnowledgeDiff, KnowledgeEditor, type AttachmentResolver, type KnowledgeEditorHandle, type Linkable, type MemberResolver, type Quote } from '@dsh-teamwork/knowledge-ui';
+import { coverLook, headingsOf, KnowledgeDiff, KnowledgeEditor, Outline, PageTop, PropertiesForm, PropertiesRow, type AttachmentResolver, type KnowledgeEditorHandle, type Linkable, type MemberResolver, type Quote } from '@dsh-teamwork/knowledge-ui';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -43,7 +43,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { forgetDraft, keepDraft, readDraft } from '@/lib/knowledge-drafts';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
-import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
+import { ARTIFACT_EMBED, attachmentUrl, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
 import { NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
@@ -53,9 +53,7 @@ import { AttachButton, AttachmentList, shownInline, useAttach, useFileSize, type
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
-import { coverLook, PageTop } from './page-top';
 import { CompareView, HistoryList, OriginBadge } from './history';
-import { PropertiesForm, PropertiesRow } from './properties';
 import { ActionMenu } from './shared';
 
 type Doc = Schemas['KnowledgeDocument'];
@@ -728,11 +726,11 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
           <TitleField title={doc.title} editable={ours} onRename={(title) => void rename(title)} />
         </PageTop>
       )}
-      {!editing && !showHistory && !compare && properties && <PropertiesRow team={team} properties={properties} />}
+      {!editing && !showHistory && !compare && properties && <PropertiesRow members={team.members} properties={properties} />}
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}
       {editing && (
         <PropertiesForm
-          team={team}
+          members={team.members}
           properties={readProperties(editing.frontMatter)}
           onChange={(next) => setProperty(next)}
         />
@@ -865,7 +863,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
             onClose={() => setCommentsOpen(false)}
           />
         )}
-        {!commentsOpen && outline.length > 1 && <Outline headings={outline} key={doc.version} />}
+        {!commentsOpen && outline.length > 1 && <Outline headings={outline} key={doc.version} className="hidden self-start xl:sticky xl:top-[76px] xl:flex" />}
         </div>
       )}
       {quote && !editing && (
@@ -911,26 +909,6 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
       </div>
     </article>
   );
-}
-
-/**
- * A document's headings to the third level, outside fenced code, with the anchors the editor gives them: the slug of
- * the heading as it reads, so links, `[[wiki]]` links and emphasis marks give their words only.
- */
-function headingsOf(body: string) {
-  const out: { level: number; text: string; id: string }[] = [];
-  let fenced = false;
-  for (const line of body.split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-    const heading = fenced ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (!heading) continue;
-    const text = heading[2]
-      .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2')
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-      .replace(/[*_`~]/g, '');
-    out.push({ level: heading[1].length, text, id: headingSlug(text) });
-  }
-  return out;
 }
 
 /** The document's title above its text, as large as a page's: an editor renames it in place, on Enter or leaving it. */
@@ -986,61 +964,6 @@ function useHeadingAnchor() {
     window.history.replaceState(null, '', `#${encodeURIComponent(shown.id)}`);
   };
   return { shown, over, leave, copy };
-}
-
-/**
- * The document's headings beside its text, each jumping to its place, and the one being read marked as the reader
- * scrolls: the last heading above the top of the window, under the pinned header.
- */
-function Outline({ headings }: { headings: { level: number; text: string; id: string }[] }) {
-  const t = useTranslations('team.knowledge.document');
-  const top = Math.min(...headings.map((h) => h.level));
-  const [active, setActive] = useState('');
-  useEffect(() => {
-    let frame = 0;
-    const find = () => {
-      frame = 0;
-      let current = '';
-      for (const h of headings) {
-        const el = document.getElementById(h.id);
-        if (el && el.getBoundingClientRect().top <= 96) current = h.id;
-      }
-      setActive(current || headings[0]?.id || '');
-    };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(find); };
-    find();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [headings]);
-  return (
-    <nav aria-label={t('outline')} className="hidden self-start text-sm xl:sticky xl:top-[76px] xl:flex xl:flex-col xl:gap-0.5">
-      <span className="pb-2 text-xs text-muted-foreground">{t('outline')}</span>
-      {headings.map((h, i) => (
-        <a
-          key={`${h.id}-${i}`}
-          href={`#${encodeURIComponent(h.id)}`}
-          aria-current={h.id === active ? 'location' : undefined}
-          onClick={(e) => {
-            const target = document.getElementById(h.id);
-            if (!target) return;
-            e.preventDefault();
-            target.scrollIntoView({ block: 'start', behavior: 'smooth' });
-            window.history.replaceState(null, '', `#${encodeURIComponent(h.id)}`);
-          }}
-          className={cn(
-            'truncate rounded-md border-l-2 py-1 pr-2 hover:bg-accent hover:text-foreground',
-            h.id === active ? 'border-brand font-medium text-foreground' : 'border-transparent text-muted-foreground',
-          )}
-          style={{ paddingLeft: `${0.5 + (h.level - top) * 0.75}rem` }}
-        >
-          {h.text}
-        </a>
-      ))}
-    </nav>
-  );
 }
 
 /** Above the text: proposals on this document waiting for a decision, leading to the one, or to them all. */

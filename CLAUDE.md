@@ -375,8 +375,10 @@ packages/shared      the languages and the rule that picks one, the model
                      document's format, properties, tree and line
                      difference, shared by the
                      console, an edition's console and the closed mobile app
-packages/knowledge-ui  the knowledge editor and the comparison of two
-                     versions, with their words: the console imports its
+packages/knowledge-ui  the knowledge editor, the comparison of two
+                     versions and the parts of a document's page (icon and
+                     cover, properties, outline, a folder's table), with
+                     their words: the console imports its
                      sources, and its build is the DSH plugin's (scoped to
                      `.kui`)
 packages/relay-client  the relay's client: the encrypted channel (the

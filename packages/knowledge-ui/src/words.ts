@@ -6,7 +6,7 @@
  */
 
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
-import { createTranslator } from 'use-intl';
+import { createFormatter, createTranslator } from 'use-intl';
 
 import en from '../messages/en.json';
 import zhCN from '../messages/zh-CN.json';
@@ -24,4 +24,10 @@ export function KnowledgeUIProvider({ locale, children }: { locale: KnowledgeLoc
 export function useWords<N extends keyof typeof en>(namespace: N) {
   const locale = useContext(Locale);
   return useMemo(() => createTranslator({ locale, messages: locale === 'zh-CN' ? zhCN : en, namespace }), [locale, namespace]);
+}
+
+/** Dates and numbers in the provider's language. */
+export function useFormat() {
+  const locale = useContext(Locale);
+  return useMemo(() => createFormatter({ locale }), [locale]);
 }

@@ -94,7 +94,7 @@ since people and agents already know them.
 | Callouts and folding | `> [!warning] Title`; `-` after the kind folds it until opened, `+` lets it fold | A box coloured by its kind; a collapsible one | Built |
 | Diagrams | a `mermaid` code block | The diagram; an agent reads and edits its source | Built |
 | Properties | YAML front matter: `owner` (a member, `@[Name](member-id)`), `status`, `tags`, `summary` | A row of properties under the title | Built |
-| Icon and cover | Front matter `icon` (one of Teamwork's 24, `tw:{id}`, or an emoji) and `cover` (one of Teamwork's 6, `tw:{id}`, or an image attached to the document; `packages/shared/src/page-art.ts`) | An icon left of the title and beside the document in the tree, and a cover as a band under the page's header across its whole width, behind the icon and the title, which stand on it in white (in ink on a light cover), with the properties under it; it takes no room, so the title and text stand where they stand without one (`pages/team/knowledge/page-top.tsx`) | Built |
+| Icon and cover | Front matter `icon` (one of Teamwork's 24, `tw:{id}`, or an emoji) and `cover` (one of Teamwork's 6, `tw:{id}`, or an image attached to the document; `packages/shared/src/page-art.ts`) | An icon left of the title and beside the document in the tree, and a cover as a band under the page's header across its whole width, behind the icon and the title, which stand on it in white (in ink on a light cover), with the properties under it; it takes no room, so the title and text stand where they stand without one (`packages/knowledge-ui/src/page-top.tsx`) | Built |
 | Templates | ordinary documents in the folder a space names for them; `{{title}}` and `{{date}}` are filled in | A choice when creating a document | Built |
 | Backlinks | computed from links | The documents linking here, at the foot | Built |
 | Mentions | `@[Name](member-id)` | Pick by display name or handle (ADR 0083). The saved ID is the account ID. Mentions lists the documents naming the reader | Built |
@@ -143,11 +143,16 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 ```
 
 - **`packages/knowledge-ui`** is the editor and the comparison of two
-  versions, one copy for the console and the DSH plugin
+  versions, and the parts of a document's page around them: its icon and
+  cover (`PageTop`), its properties (`PropertiesRow`, `PropertiesForm`), its
+  outline, a folder as a table (`KnowledgeTable`, its rows fetched by the
+  host) and an empty space's starter (`SpaceStarter`, the documents it hands
+  back made by the host); one copy for the console and the DSH plugin
   ([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md)). Its words
   are its own (`messages/`, `KnowledgeUIProvider`), every request is the
-  host's, handed in as callbacks, and Mermaid comes through
-  `configureKnowledgeUI` or a dynamic import. The console reads its sources
+  host's, handed in as callbacks, and Mermaid and the covers' artwork come
+  through `configureKnowledgeUI` (a dynamic import and the console's
+  `/knowledge-covers/` without it). The console reads its sources
   and draws its Tailwind classes with its own styles; `scripts/build.mjs`
   builds it for the plugin: ESM with its dependencies left to the host, and
   a stylesheet whose every rule is scoped to `.kui`, the box the plugin

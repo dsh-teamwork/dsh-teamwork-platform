@@ -1,15 +1,22 @@
 # @dsh-teamwork/knowledge-ui
 
-The DSH Teamwork knowledge editor (Milkdown, Markdown as its model) and the
-comparison of two versions: one copy for the console (`apps/web`) and the
-DSH plugin. See `docs/tech/knowledge.md`, "Architecture".
+The DSH Teamwork knowledge editor (Milkdown, Markdown as its model), the
+comparison of two versions, and the parts of a document's page around them
+(icon and cover, properties, outline, a folder as a table): one copy for the
+console (`apps/web`) and the DSH plugin. See `docs/tech/knowledge.md`, "Architecture".
 
 - **Words** are the package's own, English and Chinese (`messages/`). Wrap the
   components in `<KnowledgeUIProvider locale="zh-CN">`; English without it.
 - **Requests** are the host's: links, attachments, members and artifacts are
-  resolved by callbacks the host passes to `KnowledgeEditor`.
+  resolved by callbacks the host passes to `KnowledgeEditor`; the team's
+  `members`, a cover's upload and a table's rows are props, and a table's
+  titles are linked by the host's `link`.
 - **Diagrams** load Mermaid on demand, by a dynamic import unless the host
   passes its own loader to `configureKnowledgeUI({ loadMermaid })`.
+- **Covers** are Teamwork's artwork at `/knowledge-covers/{id}.svg`, the
+  console's; elsewhere pass `configureKnowledgeUI({ coverUrl })`.
+- **`@dsh-teamwork/knowledge-ui/art`** is `AvatarArt` alone, for a host that
+  draws preset avatars or page icons without the editor.
 - **React** 18.2 or later is a peer dependency.
 
 ## In the console
@@ -30,7 +37,7 @@ theme.
   ProseMirror's rules and the editor's own, every rule scoped to `.kui`.
 
 The package also exports the shared knowledge format and tree helpers
-(`src/format.ts`: front matter, the leading title, `[[…]]` links), which a host
+(`src/format.ts`: front matter, the leading title, `[[…]]` links, a template's `{{…}}` filled in), which a host
 outside the console cannot import from `@dsh-teamwork/shared`.
 
 Load the stylesheet, and render the components inside an element with the

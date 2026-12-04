@@ -17,6 +17,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./avatars": "./src/avatars.ts",
     "./knowledge-diff": "./src/knowledge-diff.ts",
     "./knowledge-format": "./src/knowledge-format.ts",
     "./knowledge-properties": "./src/knowledge-properties.ts",

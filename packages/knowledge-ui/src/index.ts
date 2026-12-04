@@ -12,4 +12,12 @@ export { KnowledgeDiff, KnowledgeInlineDiff } from './diff';
 export { configureKnowledgeUI, type MemberResolver, type Mermaid } from './blocks';
 export type { Quote } from './comments';
 export type { Linkable, Mentionable } from './slash';
+export { AvatarArt } from './art';
+export { PageIcon, PageTop, coverLook, type CoverLook } from './page-top';
+export { PropertiesForm, PropertiesRow, ownerName, type Member } from './properties';
+export { headingsOf, Outline, type OutlineHeading } from './outline';
+export { SpaceStarter, STARTERS, useStarterDocuments, type Starter, type StarterDocument } from './starter';
+export { KnowledgeTable, queryRows, readRows, type ReadRow, type TableColumn, type TableQuery, type TableRow } from './table';
+// The properties' helpers read YAML, so they are here rather than in `./format`, which a host loads before the editor.
+export { NO_PROPERTIES, ownerMention, parseOwner, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 export * from './format';
