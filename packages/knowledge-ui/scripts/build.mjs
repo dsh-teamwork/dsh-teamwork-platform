@@ -5,6 +5,9 @@
 //                    host's to bundle; @dsh-teamwork/shared, which is not
 //                    published, is compiled in; Mermaid is loaded only through
 //                    `configureKnowledgeUI` or a dynamic import.
+//   dist/format.js   The format and tree helpers alone (src/format.ts), with
+//                    no editor, for a host that lists and links documents
+//                    before it loads the editor.
 //   dist/types/      The declarations, from tsconfig.build.json: the package's
 //                    (knowledge-ui/src/index.d.ts) with the words they name,
 //                    and @dsh-teamwork/shared's that they import.
@@ -34,9 +37,9 @@ mkdirSync(dist, { recursive: true });
 const external = [...Object.keys(pkg.dependencies), ...Object.keys(pkg.peerDependencies)]
   .filter((name) => name !== '@dsh-teamwork/shared')
   .flatMap((name) => [name, `${name}/*`]);
-await build({
-  entryPoints: [join(root, 'src', 'index.ts')],
-  outfile: join(dist, 'index.js'),
+for (const entry of ['index', 'format']) await build({
+  entryPoints: [join(root, 'src', `${entry}.ts`)],
+  outfile: join(dist, `${entry}.js`),
   bundle: true,
   format: 'esm',
   platform: 'browser',
@@ -108,4 +111,4 @@ tree.walkRules((rule) => {
 });
 const { code } = transform({ filename: 'style.css', code: Buffer.from(tree.toString()), minify: true, targets: { chrome: 100 << 16, safari: 15 << 16, firefox: 100 << 16 } });
 writeFileSync(join(dist, 'style.css'), code);
-console.log(`dist/index.js, dist/types, dist/style.css (${(code.length / 1024).toFixed(1)} KiB)`);
+console.log(`dist/index.js, dist/format.js, dist/types, dist/style.css (${(code.length / 1024).toFixed(1)} KiB)`);

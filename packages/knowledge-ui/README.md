@@ -24,6 +24,7 @@ theme.
 
 - `dist/index.js`, ESM, its npm dependencies left to the host's bundler and
   `@dsh-teamwork/shared` compiled in, and no stylesheet imported;
+- `dist/format.js`, the format and tree helpers alone (`src/format.ts`), for a host that lists and links documents before it loads the editor;
 - `dist/types/`, the declarations (`knowledge-ui/src/index.d.ts`) with the words they name and those of `@dsh-teamwork/shared` they import;
 - `dist/style.css`, Tailwind's utilities for the classes the sources use,
   ProseMirror's rules and the editor's own, every rule scoped to `.kui`.
