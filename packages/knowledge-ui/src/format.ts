@@ -5,7 +5,7 @@
  */
 
 export {
-  ARTIFACT_EMBED, ATTACHMENT_EXTENSIONS, MAX_ATTACHMENT, attachmentNameOf, attachmentNamesIn, isAttachmentName, isImageName, headingSlug, parseWikiTarget, pastedName, planSave, readableLine,
+  ARTIFACT_EMBED, ATTACHMENT_EXTENSIONS, MAX_ATTACHMENT, attachmentNameOf, fillTemplate, attachmentNamesIn, isAttachmentName, isImageName, headingSlug, parseWikiTarget, pastedName, planSave, readableLine,
   splitFrontMatter, splitLeadingTitle, suggestAttachmentName,
   type PlannedVersion, type WikiTarget,
 } from '@dsh-teamwork/shared/knowledge-format';

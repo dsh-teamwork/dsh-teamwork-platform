@@ -145,8 +145,9 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 - **`packages/knowledge-ui`** is the editor and the comparison of two
   versions, and the parts of a document's page around them: its icon and
   cover (`PageTop`), its properties (`PropertiesRow`, `PropertiesForm`), its
-  outline and a folder as a table (`KnowledgeTable`, its rows fetched by the
-  host); one copy for the console and the DSH plugin
+  outline, a folder as a table (`KnowledgeTable`, its rows fetched by the
+  host) and an empty space's starter (`SpaceStarter`, the documents it hands
+  back made by the host); one copy for the console and the DSH plugin
   ([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md)). Its words
   are its own (`messages/`, `KnowledgeUIProvider`), every request is the
   host's, handed in as callbacks, and Mermaid and the covers' artwork come

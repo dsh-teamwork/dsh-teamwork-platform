@@ -26,6 +26,7 @@ import { headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format
 import { folderPaths, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useTeamError } from '@/components/team/use-mutation';
 import { useApi } from '@/lib/use-api';
+import { SpaceStarter as PackageStarter, type StarterDocument } from '@dsh-teamwork/knowledge-ui';
 
 import { activityLink, useActivityLine, type Activity } from './deleted';
 import { useNote } from './shared';
@@ -508,30 +509,25 @@ export function SpaceHome({ team, space, onChanged }: { team: { id: string }; sp
   );
 }
 
-const STARTERS = ['faq', 'handbook', 'decision', 'checklist'] as const;
-
 /**
- * An empty space's start, for its editors: one of a few shapes for the first document, written with the guide to the
- * space beside it, then opened ready to write in; or a blank one. The words are the reader's language, and once saved
- * they are ordinary documents anyone may change or delete.
+ * An empty space's start, for its editors: the package's `SpaceStarter`, whose guide and first document are made
+ * here and the first opened ready to write in.
  */
 function SpaceStarter({ teamId, space, onChanged }: { teamId: string; space: KnowledgeSpace; onChanged: () => Promise<unknown> }) {
-  const t = useTranslations('team.knowledge.starter');
   const word = useTeamError();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const base = `teams/${encodeURIComponent(teamId)}/knowledge`;
-  const create = (title: string, text: string) =>
+  const create = ({ title, text }: StarterDocument) =>
     api<Schemas['KnowledgeDocument']>(`${base}/documents`, { body: { spaceId: space.id, folderId: '', title, text } });
 
-  async function start(starter: (typeof STARTERS)[number] | 'blank') {
+  async function start([guide, first]: [StarterDocument, StarterDocument]) {
     setBusy(true);
     try {
-      await create(t('guide.title'), t('guide.body', { space: space.name }));
-      const title = starter === 'blank' ? t('blankTitle') : t(`shapes.${starter}.title`);
-      const first = await create(title, starter === 'blank' ? `# ${title}\n` : t(`shapes.${starter}.body`));
+      await create(guide);
+      const made = await create(first);
       await onChanged();
-      void navigate(`/teams/${teamId}/knowledge/${first.id}`);
+      void navigate(`/teams/${teamId}/knowledge/${made.id}`);
     } catch (error) {
       toast.error(word(error));
       await onChanged();
@@ -540,29 +536,5 @@ function SpaceStarter({ teamId, space, onChanged }: { teamId: string; space: Kno
     }
   }
 
-  return (
-    <section className="flex flex-col gap-5">
-      <div className="flex max-w-2xl flex-col gap-1">
-        <h2 className="text-base font-semibold">{t('title')}</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">{t('note')}</p>
-      </div>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {STARTERS.map((starter) => (
-          <li key={starter}>
-            <button type="button" disabled={busy} onClick={() => void start(starter)} className="flex h-full w-full flex-col gap-1 rounded-lg border px-4 py-3.5 text-left hover:bg-accent/50 disabled:opacity-60">
-              <span className="font-medium">{t(`shapes.${starter}.name`)}</span>
-              <span className="text-sm text-muted-foreground">{t(`shapes.${starter}.about`)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => void start('blank')}>
-          <Plus className="size-4" aria-hidden />
-          {t('blank')}
-        </Button>
-        <span className="text-xs text-muted-foreground">{t('guideNote')}</span>
-      </div>
-    </section>
-  );
+  return <PackageStarter space={space.name} busy={busy} onStart={(documents) => void start(documents)} />;
 }

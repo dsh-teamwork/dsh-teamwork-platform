@@ -37,7 +37,7 @@ theme.
   ProseMirror's rules and the editor's own, every rule scoped to `.kui`.
 
 The package also exports the shared knowledge format and tree helpers
-(`src/format.ts`: front matter, the leading title, `[[…]]` links), which a host
+(`src/format.ts`: front matter, the leading title, `[[…]]` links, a template's `{{…}}` filled in), which a host
 outside the console cannot import from `@dsh-teamwork/shared`.
 
 Load the stylesheet, and render the components inside an element with the
