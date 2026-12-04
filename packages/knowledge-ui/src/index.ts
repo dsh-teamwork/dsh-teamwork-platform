@@ -17,4 +17,6 @@ export { PageIcon, PageTop, coverLook, type CoverLook } from './page-top';
 export { PropertiesForm, PropertiesRow, ownerName, type Member } from './properties';
 export { Outline, type OutlineHeading } from './outline';
 export { KnowledgeTable, queryRows, readRows, type ReadRow, type TableColumn, type TableQuery, type TableRow } from './table';
+// The properties' helpers read YAML, so they are here rather than in `./format`, which a host loads before the editor.
+export { NO_PROPERTIES, ownerMention, parseOwner, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 export * from './format';
