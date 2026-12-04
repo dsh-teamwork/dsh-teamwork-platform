@@ -12,12 +12,11 @@ import { TextSelection } from '@milkdown/kit/prose/state';
 import { Copy, GripVertical, Link2, Plus, Trash2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
-import { useWords } from './words';
 
 import { MenuPortal } from './menu-portal';
 import { cn } from './utils';
-
 import { turnInto, type Turn } from './slash';
+import { useWords } from './words';
 
 const TURNS: Turn[] = ['paragraph', 'heading1', 'heading2', 'heading3', 'bulletList', 'orderedList', 'taskList', 'quote', 'codeBlock'];
 

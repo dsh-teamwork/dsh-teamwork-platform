@@ -8,10 +8,10 @@
  * changes into one line saying how many are hidden.
  */
 
-import { useWords } from './words';
-
 import { diffInline, diffStats, diffText, foldDiff } from '@dsh-teamwork/shared/knowledge-diff';
+
 import { cn } from './utils';
+import { useWords } from './words';
 
 export function KnowledgeDiff({ before, after, beforeLabel, afterLabel }: { before: string; after: string; beforeLabel: string; afterLabel: string }) {
   const t = useWords('diff');

@@ -34,10 +34,8 @@ import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { $inputRule, $node, $prose, $remark, $view, getMarkdown } from '@milkdown/kit/utils';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useWords } from './words';
 
 import { ARTIFACT_EMBED, headingSlug, isAttachmentName, isImageName, knownCalloutKind, parseWikiTarget, WIKILINK } from '@dsh-teamwork/shared/knowledge-format';
-import { cn } from './utils';
 
 import {
   calloutInputRule,
@@ -58,6 +56,8 @@ import { commentsPlugin, refreshComments, selectedQuote, type CommentMark, type 
 import { BlockHandle } from './block-handle';
 import { FormatBar, findFormat, formatPlugin, type FormatOpen } from './format-bar';
 import { headingQuery, insertMention, linkItems, mentionItems, type Linkable, runSlash, slashItems, SlashMenu, slashPlugin, type Mentionable, type SlashItemId, type SlashOpen } from './slash';
+import { cn } from './utils';
+import { useWords } from './words';
 
 /** Where a `[[link]]` goes: a console path, or null for a title no document has (a broken link). */
 export type WikiResolver = (raw: string) => string | null;

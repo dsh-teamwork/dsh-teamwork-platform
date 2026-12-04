@@ -15,12 +15,11 @@ import { $prose } from '@milkdown/kit/utils';
 import { Bold, ChevronDown, Code, Italic, Link2, MessageSquarePlus, Strikethrough, Unlink } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
-import { useWords } from './words';
 
 import { MenuPortal } from './menu-portal';
 import { cn } from './utils';
-
 import { turnInto, type Turn } from './slash';
+import { useWords } from './words';
 
 /** The kinds a selected block may be turned into, in the order the bar lists them. */
 const TURNS: Turn[] = ['paragraph', 'heading1', 'heading2', 'heading3', 'bulletList', 'orderedList', 'taskList', 'quote', 'codeBlock'];

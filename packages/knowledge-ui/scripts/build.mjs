@@ -5,7 +5,9 @@
 //                    host's to bundle; @dsh-teamwork/shared, which is not
 //                    published, is compiled in; Mermaid is loaded only through
 //                    `configureKnowledgeUI` or a dynamic import.
-//   dist/style.css   Tailwind's utilities for the classes the sources use,
+//   dist/style.css   Tailwind's preflight, which the components are written
+//                    against as the console loads it, its utilities for the
+//                    classes the sources use,
 //                    ProseMirror's and the editor's own rules and the
 //                    variables of src/kui.css, every rule scoped to `.kui`.
 //
@@ -44,6 +46,7 @@ await build({
 
 // The console's theme names, as apps/web/src/globals.css defines them, over the variables src/kui.css sets.
 const theme = `@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @theme inline {
   ${['background', 'foreground', 'card', 'card-foreground', 'popover', 'popover-foreground', 'muted', 'muted-foreground', 'primary',
@@ -68,7 +71,8 @@ const tree = postcss.parse(css);
 tree.walkRules((rule) => {
   if (rule.parent?.type === 'atrule' && /keyframes$/.test(rule.parent.name)) return;
   rule.selectors = rule.selectors.map((sel) => {
-    if (/^(:root|:host|\.kui)$/.test(sel)) return '.kui';
+    // The page's own elements are the scope: preflight's resets of <html> and <body> are the box's.
+    if (/^(:root|:host|html|body|\.kui)$/.test(sel)) return '.kui';
     if (sel.startsWith('.kui ')) return sel;
     // Dark is the console's `.dark` on <html>, or DeepSeek Harness's `data-ds-dark-theme` on <body>: an ancestor of the scope.
     if (sel.startsWith('.dark ')) return `:is(.dark, [data-ds-dark-theme]) .kui ${sel.slice(6)}`;
