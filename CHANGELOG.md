@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-03 — A member's agent acts as they do, and deletions wait 30 days
+
+- **What:** Every write in knowledge and artifacts records its origin: `actor` (`person` or `agent`), `client` (`console`, `app`, `plugin`, `computer`), `computer` and an agent's `sessionId`, on versions, proposals and their decisions, comments, attachments and artifact versions. The plugin and a computer say who acts in `Teamwork-Actor` (an agent when absent) and `Teamwork-Session`; the computer is the plugin grant's relay host, else `Teamwork-Computer`, or the computer token's host. Every knowledge and artifact route takes the plugin's and a computer's tokens, and an agent may do what its member may except in a space that reviews agents' changes, which answers `knowledge_space_reviews`. Deleting a document or an artifact moves it to Recently deleted for 30 days (`GET`, `POST …/restore`, `DELETE` under `…/knowledge/deleted` and `…/artifacts/deleted`), and an hourly collector deletes the rest. `team_activity` records renames, moves, deletions, restores, access, settings, sharing and decisions for 180 days (`GET …/knowledge/activity`, `GET …/artifacts/{id}/activity`). The console shows all of it on the Knowledge home, an artifact's rail and two Recently deleted pages.
+- **Why:** ADR 0090: an agent is a member's hands, so it may do what they may, and the platform says who did what from where instead of forbidding it; a deletion by anyone, an agent's included, can be undone.
+- **Breaking:** `source` is gone from knowledge versions, changes and proposals: read `actor` (the phone app is updated with it). `knowledge_agent_proposes` is replaced by `knowledge_space_reviews`. A plugin sends `computer` and `sessionId` as headers, no longer in a proposal's or an upload's body (the plugin is updated with it).
+- **Upgrade:** Three migrations on each dialect (provenance with a backfill, soft delete and activity, dropping `source`); nothing to configure.
+- **Refs:** `docs/adr/0090-a-members-agent-acts-as-they-do.md`, `docs/tech/knowledge.md`, `docs/tech/artifacts.md`, `server/internal/origin`, `server/internal/activity`
+
 ## 2026-12-03 — A person shuffles to another drawn face
 
 - **What:** Under the avatar on the profile, a person without a picture has a "Shuffle" link that picks another of the seventy-two drawn faces at random and saves it, so teammates see it too. `users.image` holds it as `pf:{plate}.{hair}.{facing}`, set by `PUT /api/profile/face`; a face replaces an uploaded picture, and a Google sign-in never replaces a face. `@dsh-teamwork/shared` reads it with `personAvatar`; `pickPersonAvatar` is replaced by `pickPersonFace` and `personFaceArt`.
