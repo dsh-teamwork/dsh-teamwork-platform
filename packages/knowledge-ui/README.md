@@ -24,9 +24,13 @@ theme.
 
 - `dist/index.js`, ESM, its npm dependencies left to the host's bundler and
   `@dsh-teamwork/shared` compiled in, and no stylesheet imported;
-- `dist/types/`, the declarations (`src/index.d.ts`) with the words they name;
+- `dist/types/`, the declarations (`knowledge-ui/src/index.d.ts`) with the words they name and those of `@dsh-teamwork/shared` they import;
 - `dist/style.css`, Tailwind's utilities for the classes the sources use,
   ProseMirror's rules and the editor's own, every rule scoped to `.kui`.
+
+The package also exports the shared knowledge format and tree helpers
+(`src/format.ts`: front matter, the leading title, `[[…]]` links), which a host
+outside the console cannot import from `@dsh-teamwork/shared`.
 
 Load the stylesheet, and render the components inside an element with the
 class `kui`. Its colours are variables set on `.kui` from DeepSeek Harness's

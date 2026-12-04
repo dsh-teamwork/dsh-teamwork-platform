@@ -4,8 +4,9 @@
     "noEmit": false,
     "declaration": true,
     "emitDeclarationOnly": true,
+    "rootDir": "..",
     "outDir": "dist/types"
   },
-  "include": ["src/**/*", "messages/*.json"],
-  "exclude": ["src/**/*.test.tsx", "src/**/*.test.ts"]
+  "include": ["src/**/*", "messages/*.json", "../shared/src/*.ts"],
+  "exclude": ["src/**/*.test.tsx", "src/**/*.test.ts", "../shared/src/__tests__"]
 }

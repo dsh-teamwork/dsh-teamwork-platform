@@ -5,8 +5,9 @@
 //                    host's to bundle; @dsh-teamwork/shared, which is not
 //                    published, is compiled in; Mermaid is loaded only through
 //                    `configureKnowledgeUI` or a dynamic import.
-//   dist/types/      The declarations, from tsconfig.build.json, with the
-//                    words they name (messages/) and no stylesheet imports.
+//   dist/types/      The declarations, from tsconfig.build.json: the package's
+//                    (knowledge-ui/src/index.d.ts) with the words they name,
+//                    and @dsh-teamwork/shared's that they import.
 //   dist/style.css   Tailwind's preflight, which the components are written
 //                    against as the console loads it, its utilities for the
 //                    classes the sources use,
@@ -22,7 +23,7 @@ import postcss from 'postcss';
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -56,10 +57,18 @@ await build({
 
 rmSync(join(dist, 'types'), { recursive: true, force: true });
 execFileSync(process.execPath, [createRequire(import.meta.url).resolve('typescript/bin/tsc'), '-p', join(root, 'tsconfig.build.json')], { stdio: 'inherit' });
-cpSync(join(root, 'messages'), join(dist, 'types', 'messages'), { recursive: true });
-for (const file of readdirSync(join(dist, 'types', 'src'))) {
-  const at = join(dist, 'types', 'src', file);
-  writeFileSync(at, readFileSync(at, 'utf8').replace(/^import '[^']*\.css';\n/gm, ''));
+// The declarations of @dsh-teamwork/shared, which is not published, come along beside the package's own, and every
+// import of it names them by their path.
+const types = join(dist, 'types');
+cpSync(join(root, 'messages'), join(types, 'knowledge-ui', 'messages'), { recursive: true });
+for (const dir of [join(types, 'knowledge-ui', 'src'), join(types, 'shared', 'src')]) {
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.d.ts'))) {
+    const at = join(dir, file);
+    const shared = relative(dir, join(types, 'shared', 'src')).split(sep).join('/') || '.';
+    writeFileSync(at, readFileSync(at, 'utf8')
+      .replace(/^import '[^']*\.css';\n/gm, '')
+      .replace(/(['"])@dsh-teamwork\/shared\/([\w-]+)\1/g, (_, q, name) => `${q}${shared.startsWith('.') ? shared : `./${shared}`}/${name}${q}`));
+  }
 }
 
 // The console's theme names, as apps/web/src/globals.css defines them, over the variables src/kui.css sets.
