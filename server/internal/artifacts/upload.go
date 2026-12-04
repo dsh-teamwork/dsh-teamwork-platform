@@ -20,7 +20,9 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactfile"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/ids"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -29,8 +31,6 @@ type Meta struct {
 	Title       string `json:"title"`
 	Kind        string `json:"kind"`
 	Note        string `json:"note"`
-	SessionID   string `json:"sessionId"`
-	Computer    string `json:"computer"`
 	BaseVersion int    `json:"baseVersion"`
 }
 
@@ -200,8 +200,8 @@ func (u *upload) validate() error {
 	if utf8.RuneCountInString(m.Note) > 200 {
 		is.Add("At most 200 characters", "note")
 	}
-	if len(m.SessionID) > 128 || utf8.RuneCountInString(m.Computer) > 64 || m.BaseVersion < 0 {
-		is.Add("Invalid session, computer or base version")
+	if m.BaseVersion < 0 {
+		is.Add("Invalid base version", "baseVersion")
 	}
 	if ok {
 		has := false
@@ -242,7 +242,7 @@ func (s *Service) Create(ctx context.Context, c Caller, teamID string, r *http.R
 	err = s.commit(ctx, teamID, u, func(tx *ent.Tx, at time.Time) error {
 		return tx.Artifact.Create().SetID(id).SetTeamID(teamID).SetOwnerID(author).SetKind(artifact.Kind(u.meta.Kind)).
 			SetTitle(u.meta.Title).SetCurrentVersion(1).SetUpdatedAt(at).Exec(ctx)
-	}, id, 1, author)
+	}, id, 1, author, c.Origin)
 	if err != nil {
 		return Published{}, err
 	}
@@ -277,13 +277,13 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, artifactID s
 	}
 	next := u.meta.BaseVersion + 1
 	err = s.commit(ctx, teamID, u, func(tx *ent.Tx, at time.Time) error {
-		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.CurrentVersion(u.meta.BaseVersion)).
+		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.CurrentVersion(u.meta.BaseVersion), artifact.DeletedAtIsNil()).
 			SetCurrentVersion(next).SetUpdatedAt(at).SetTitle(title).Save(ctx)
 		if err == nil && n == 0 {
 			return wire.E(http.StatusConflict, "artifact_stale")
 		}
 		return err
-	}, p.ID, next, author)
+	}, p.ID, next, author, c.Origin)
 	if err != nil {
 		return Published{}, err
 	}
@@ -293,7 +293,7 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, artifactID s
 // commit stores the files the team does not hold yet, then writes the artifact
 // (head), the version and its files in one transaction. Objects this call
 // wrote that no row names are deleted again when it fails.
-func (s *Service) commit(ctx context.Context, teamID string, u *upload, head func(*ent.Tx, time.Time) error, artifactID string, number int, author string) error {
+func (s *Service) commit(ctx context.Context, teamID string, u *upload, head func(*ent.Tx, time.Time) error, artifactID string, number int, author string, from origin.Origin) error {
 	if s.Store == nil {
 		return wire.E(http.StatusServiceUnavailable, "package_storage_unavailable")
 	}
@@ -337,7 +337,8 @@ func (s *Service) commit(ctx context.Context, teamID string, u *upload, head fun
 			return err
 		}
 		v, err := tx.ArtifactVersion.Create().SetArtifactID(artifactID).SetNumber(number).SetAuthorID(author).
-			SetComputer(u.meta.Computer).SetSessionID(u.meta.SessionID).SetNote(u.meta.Note).SetSize(total).SetCreatedAt(at).Save(ctx)
+			SetActor(artifactversion.Actor(from.Actor)).SetClient(artifactversion.Client(from.Client)).
+			SetComputer(from.Computer).SetSessionID(from.Session).SetNote(u.meta.Note).SetSize(total).SetCreatedAt(at).Save(ctx)
 		if ent.IsConstraintError(err) {
 			return wire.E(http.StatusConflict, "artifact_stale")
 		}

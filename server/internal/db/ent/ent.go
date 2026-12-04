@@ -48,6 +48,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
@@ -149,6 +150,7 @@ func checkColumn(t, c string) error {
 			relaypairingoffer.Table:    relaypairingoffer.ValidColumn,
 			resourcesubmission.Table:   resourcesubmission.ValidColumn,
 			team.Table:                 team.ValidColumn,
+			teamactivity.Table:         teamactivity.ValidColumn,
 			teamconfig.Table:           teamconfig.ValidColumn,
 			teamprovider.Table:         teamprovider.ValidColumn,
 			usagerequest.Table:         usagerequest.ValidColumn,

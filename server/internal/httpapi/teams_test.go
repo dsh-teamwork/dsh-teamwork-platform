@@ -46,7 +46,7 @@ func (b *browser) send(method, path string, body any) response {
 }
 
 func (p *plugin) send(method, path string, body any) response {
-	return do(p.e.t, http.DefaultClient, method, p.e.url+path, body, map[string]string{"Authorization": "Bearer " + p.token})
+	return do(p.e.t, http.DefaultClient, method, p.e.url+path, body, p.headers())
 }
 
 // refused asserts a refusal by status and code.

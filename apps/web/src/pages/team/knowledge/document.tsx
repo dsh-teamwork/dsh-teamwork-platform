@@ -58,7 +58,7 @@ import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments'
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
 import { coverLook, PageTop } from './page-top';
-import { CompareView, HistoryList, SourceBadge } from './history';
+import { CompareView, HistoryList, OriginBadge } from './history';
 import { PropertiesForm, PropertiesRow } from './properties';
 import { ActionMenu } from './shared';
 
@@ -625,7 +625,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
           <span className="flex min-w-0 items-center gap-2 truncate text-sm text-muted-foreground">
             {/* Who saved it is a hover away, and in the history; the row says only which version and when. */}
             <span className="truncate" title={personName(latest.author)}>{t('versionLine', { n: latest.number, at: format.relativeTime(new Date(latest.createdAt), new Date()) })}</span>
-            <SourceBadge source={latest.source} />
+            <OriginBadge actor={latest.actor} />
           </span>
         )}
         <span className="ml-auto" aria-hidden />

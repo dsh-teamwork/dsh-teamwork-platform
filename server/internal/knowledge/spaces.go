@@ -5,14 +5,15 @@ import (
 	"net/http"
 	"sort"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgefolder"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
@@ -72,7 +73,7 @@ func (s *Service) Tree(ctx context.Context, c Caller, teamID string) (Tree, erro
 	if err != nil {
 		return Tree{}, err
 	}
-	out := Tree{CanCreateSpace: m.Role == membership.RoleAdmin && !c.Agent, Spaces: []SpaceView{}}
+	out := Tree{CanCreateSpace: m.Role == membership.RoleAdmin, Spaces: []SpaceView{}}
 	for _, sp := range spaces {
 		a, err := s.standing(ctx, m, sp)
 		if err != nil {
@@ -81,7 +82,7 @@ func (s *Service) Tree(ctx context.Context, c Caller, teamID string) (Tree, erro
 		if !a.read {
 			continue
 		}
-		v, err := s.spaceView(ctx, a, c.Agent)
+		v, err := s.spaceView(ctx, a, c)
 		if err != nil {
 			return Tree{}, err
 		}
@@ -90,8 +91,8 @@ func (s *Service) Tree(ctx context.Context, c Caller, teamID string) (Tree, erro
 	return out, nil
 }
 
-func (s *Service) spaceView(ctx context.Context, a access, agent bool) (SpaceView, error) {
-	v := SpaceView{ID: a.space.ID, Name: a.space.Name, Reading: string(a.space.Reading), CanEdit: a.edit && !agent, TemplatesFolderID: a.space.TemplatesFolderID,
+func (s *Service) spaceView(ctx context.Context, a access, c Caller) (SpaceView, error) {
+	v := SpaceView{ID: a.space.ID, Name: a.space.Name, Reading: string(a.space.Reading), CanEdit: a.editor(c) == nil, TemplatesFolderID: a.space.TemplatesFolderID,
 		OwnerID: a.space.OwnerID, Edits: string(a.space.Edits), Folders: []FolderView{}, Documents: []DocumentSummary{}}
 	folders, err := s.DB.KnowledgeFolder.Query().Where(knowledgefolder.SpaceID(a.space.ID)).Order(ent.Asc(knowledgefolder.FieldName)).All(ctx)
 	if err != nil {
@@ -100,7 +101,7 @@ func (s *Service) spaceView(ctx context.Context, a access, agent bool) (SpaceVie
 	for _, f := range folders {
 		v.Folders = append(v.Folders, FolderView{ID: f.ID, ParentID: f.ParentID, Name: f.Name})
 	}
-	docs, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.SpaceID(a.space.ID)).Order(ent.Asc(knowledgedocument.FieldTitle)).All(ctx)
+	docs, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.SpaceID(a.space.ID), knowledgedocument.DeletedAtIsNil()).Order(ent.Asc(knowledgedocument.FieldTitle)).All(ctx)
 	if err != nil {
 		return v, err
 	}
@@ -141,11 +142,8 @@ func (s *Service) summaries(ctx context.Context, spaceID string, docs []*ent.Kno
 }
 
 // CreateSpace makes a space of teamID, read by the whole team. Only the
-// team's admin creates one.
+// team's admin, or their agent, creates one.
 func (s *Service) CreateSpace(ctx context.Context, c Caller, teamID, spaceName string) (SpaceView, error) {
-	if c.Agent {
-		return SpaceView{}, agentProposes()
-	}
 	m, err := s.member(ctx, c, teamID)
 	if err != nil {
 		return SpaceView{}, err
@@ -184,19 +182,29 @@ func (s *Service) UpdateSpace(ctx context.Context, c Caller, teamID, spaceID str
 	if err != nil {
 		return err
 	}
-	u := s.DB.KnowledgeSpace.UpdateOneID(spaceID)
+	sp := a.space
+	var changes []activity.Entry
+	change := func(action teamactivity.Action, before, after string) {
+		if before != after {
+			changes = append(changes, activity.Entry{Subject: teamactivity.SubjectSpace, SubjectID: sp.ID, SpaceID: sp.ID, Title: sp.Name,
+				Action: action, Before: before, After: after})
+		}
+	}
+	var set []func(*ent.KnowledgeSpaceUpdateOne)
 	if in.Name != nil {
 		n, err := name(*in.Name, 80, "name")
 		if err != nil {
 			return err
 		}
-		u.SetName(n)
+		set = append(set, func(u *ent.KnowledgeSpaceUpdateOne) { u.SetName(n) })
+		change(teamactivity.ActionRenamed, sp.Name, n)
 	}
 	if in.TemplatesFolderID != nil {
 		if err := s.inFolder(ctx, spaceID, *in.TemplatesFolderID); err != nil {
 			return err
 		}
-		u.SetTemplatesFolderID(*in.TemplatesFolderID)
+		set = append(set, func(u *ent.KnowledgeSpaceUpdateOne) { u.SetTemplatesFolderID(*in.TemplatesFolderID) })
+		change(teamactivity.ActionSettings, "templates: "+folderName(ctx, s.DB, sp.TemplatesFolderID), "templates: "+folderName(ctx, s.DB, *in.TemplatesFolderID))
 	}
 	if in.OwnerID != nil {
 		m, err := s.DB.Membership.Query().Where(membership.TeamID(teamID), membership.UserID(*in.OwnerID)).Only(ctx)
@@ -213,15 +221,31 @@ func (s *Service) UpdateSpace(ctx context.Context, c Caller, teamID, spaceID str
 		if !owner.edit {
 			return wire.E(http.StatusBadRequest, "knowledge_owner_not_editor")
 		}
-		u.SetOwnerID(*in.OwnerID)
+		set = append(set, func(u *ent.KnowledgeSpaceUpdateOne) { u.SetOwnerID(*in.OwnerID) })
+		change(teamactivity.ActionSettings, "owner: "+sp.OwnerID, "owner: "+*in.OwnerID)
 	}
 	if in.Edits != nil {
 		if knowledgespace.EditsValidator(knowledgespace.Edits(*in.Edits)) != nil {
 			return invalid("direct or review", "edits")
 		}
-		u.SetEdits(knowledgespace.Edits(*in.Edits))
+		set = append(set, func(u *ent.KnowledgeSpaceUpdateOne) { u.SetEdits(knowledgespace.Edits(*in.Edits)) })
+		change(teamactivity.ActionSettings, "edits: "+string(sp.Edits), "edits: "+*in.Edits)
 	}
-	err = u.Exec(ctx)
+	err = s.inTx(ctx, func(tx *ent.Tx) error {
+		u := tx.KnowledgeSpace.UpdateOneID(spaceID)
+		for _, f := range set {
+			f(u)
+		}
+		if err := u.Exec(ctx); err != nil {
+			return err
+		}
+		for _, e := range changes {
+			if err := s.record(ctx, tx.Client(), c, teamID, e); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 	if ent.IsConstraintError(err) {
 		return taken()
 	}
@@ -231,19 +255,19 @@ func (s *Service) UpdateSpace(ctx context.Context, c Caller, teamID, spaceID str
 // DeleteSpace deletes a space with every folder, document, version and
 // proposal in it; an editor's.
 func (s *Service) DeleteSpace(ctx context.Context, c Caller, teamID, spaceID string) error {
-	if _, err := s.editing(ctx, c, teamID, spaceID); err != nil {
-		return err
-	}
-	tx, err := s.DB.Tx(ctx)
+	a, err := s.editing(ctx, c, teamID, spaceID)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
-	digests, err := deleteSpace(ctx, tx.Client(), spaceID)
-	if err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
+	var digests []string
+	if err := s.inTx(ctx, func(tx *ent.Tx) error {
+		var err error
+		if digests, err = deleteSpace(ctx, tx.Client(), spaceID); err != nil {
+			return err
+		}
+		return s.record(ctx, tx.Client(), c, teamID, activity.Entry{Subject: teamactivity.SubjectSpace, SubjectID: spaceID,
+			SpaceID: spaceID, Title: a.space.Name, Action: teamactivity.ActionDeleted})
+	}); err != nil {
 		return err
 	}
 	s.Forget(context.WithoutCancel(ctx), teamID, digests)
@@ -257,23 +281,9 @@ func deleteSpace(ctx context.Context, db *ent.Client, spaceID string) ([]string,
 	if err != nil {
 		return nil, err
 	}
-	var digests []string
-	if len(docs) > 0 {
-		if digests, err = deleteAttachments(ctx, db, docs); err != nil {
-			return nil, err
-		}
-		if _, err := db.KnowledgeVersion.Delete().Where(knowledgeversion.DocumentIDIn(docs...)).Exec(ctx); err != nil {
-			return nil, err
-		}
-		if _, err := db.KnowledgeProposal.Delete().Where(knowledgeproposal.DocumentIDIn(docs...)).Exec(ctx); err != nil {
-			return nil, err
-		}
-		if err := deleteComments(ctx, db, docs); err != nil {
-			return nil, err
-		}
-		if _, err := db.KnowledgeDocument.Delete().Where(knowledgedocument.IDIn(docs...)).Exec(ctx); err != nil {
-			return nil, err
-		}
+	digests, err := purgeDocuments(ctx, db, docs)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := db.KnowledgeFolder.Delete().Where(knowledgefolder.SpaceID(spaceID)).Exec(ctx); err != nil {
 		return nil, err
@@ -349,7 +359,8 @@ func (s *Service) GetAccess(ctx context.Context, c Caller, teamID, spaceID strin
 // names must be in the team; readers are kept only while reading is
 // "members", and a member named both ways is an editor.
 func (s *Service) SetAccess(ctx context.Context, c Caller, teamID, spaceID string, in Access) (Access, error) {
-	if _, err := s.editing(ctx, c, teamID, spaceID); err != nil {
+	before, err := s.GetAccess(ctx, c, teamID, spaceID)
+	if err != nil {
 		return Access{}, err
 	}
 	roles := map[string]knowledgespacemember.Role{}
@@ -385,15 +396,32 @@ func (s *Service) SetAccess(ctx context.Context, c Caller, teamID, spaceID strin
 	if _, err := tx.KnowledgeSpaceMember.Delete().Where(knowledgespacemember.SpaceID(spaceID)).Exec(ctx); err != nil {
 		return Access{}, err
 	}
+	readers, editors := 0, 0
 	for u, role := range roles {
 		if err := tx.KnowledgeSpaceMember.Create().SetSpaceID(spaceID).SetUserID(u).SetRole(role).Exec(ctx); err != nil {
 			return Access{}, err
 		}
+		if role == knowledgespacemember.RoleEditor {
+			editors++
+		} else {
+			readers++
+		}
+	}
+	if err := s.record(ctx, tx.Client(), c, teamID, activity.Entry{Subject: teamactivity.SubjectSpace, SubjectID: spaceID, SpaceID: spaceID,
+		Title: spaceName(ctx, tx.Client(), spaceID), Action: teamactivity.ActionAccess,
+		Before: reach(before.Reading, len(before.Readers), len(before.Editors)), After: reach(in.Reading, readers, editors)}); err != nil {
+		return Access{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return Access{}, err
 	}
 	return s.GetAccess(ctx, c, teamID, spaceID)
+}
+
+// reach is a space's access in short, for a record of its change: whether
+// the team or its members read it, and how many members are named.
+func reach(reading string, readers, editors int) string {
+	return reading + ", " + itoa(readers) + " readers, " + itoa(editors) + " editors"
 }
 
 // FolderInput makes or renames a folder.
@@ -447,15 +475,22 @@ func (s *Service) folder(ctx context.Context, c Caller, teamID, folderID string)
 }
 
 // RenameFolder renames a folder; an editor's.
-func (s *Service) RenameFolder(ctx context.Context, c Caller, teamID, folderID, folderName string) error {
-	if _, err := s.folder(ctx, c, teamID, folderID); err != nil {
-		return err
-	}
-	n, err := name(folderName, 80, "name")
+func (s *Service) RenameFolder(ctx context.Context, c Caller, teamID, folderID, newName string) error {
+	f, err := s.folder(ctx, c, teamID, folderID)
 	if err != nil {
 		return err
 	}
-	err = s.DB.KnowledgeFolder.UpdateOneID(folderID).SetName(n).Exec(ctx)
+	n, err := name(newName, 80, "name")
+	if err != nil {
+		return err
+	}
+	err = s.inTx(ctx, func(tx *ent.Tx) error {
+		if err := tx.KnowledgeFolder.UpdateOneID(folderID).SetName(n).Exec(ctx); err != nil {
+			return err
+		}
+		return s.record(ctx, tx.Client(), c, teamID, activity.Entry{Subject: teamactivity.SubjectFolder, SubjectID: f.ID, SpaceID: f.SpaceID,
+			Title: n, Action: teamactivity.ActionRenamed, Before: f.Name, After: n})
+	})
 	if ent.IsConstraintError(err) {
 		return taken()
 	}
@@ -465,12 +500,13 @@ func (s *Service) RenameFolder(ctx context.Context, c Caller, teamID, folderID, 
 // DeleteFolder deletes an empty folder; an editor's. One that still holds a
 // folder or a document is knowledge_folder_not_empty.
 func (s *Service) DeleteFolder(ctx context.Context, c Caller, teamID, folderID string) error {
-	if _, err := s.folder(ctx, c, teamID, folderID); err != nil {
+	f, err := s.folder(ctx, c, teamID, folderID)
+	if err != nil {
 		return err
 	}
 	inside, err := s.DB.KnowledgeFolder.Query().Where(knowledgefolder.ParentID(folderID)).Exist(ctx)
 	if err == nil && !inside {
-		inside, err = s.DB.KnowledgeDocument.Query().Where(knowledgedocument.FolderID(folderID)).Exist(ctx)
+		inside, err = s.DB.KnowledgeDocument.Query().Where(knowledgedocument.FolderID(folderID), knowledgedocument.DeletedAtIsNil()).Exist(ctx)
 	}
 	if err != nil {
 		return err
@@ -488,6 +524,10 @@ func (s *Service) DeleteFolder(ctx context.Context, c Caller, teamID, folderID s
 		return err
 	}
 	if err := tx.KnowledgeFolder.DeleteOneID(folderID).Exec(ctx); err != nil {
+		return err
+	}
+	if err := s.record(ctx, tx.Client(), c, teamID, activity.Entry{Subject: teamactivity.SubjectFolder, SubjectID: f.ID, SpaceID: f.SpaceID,
+		Title: f.Name, Action: teamactivity.ActionDeleted}); err != nil {
 		return err
 	}
 	return tx.Commit()

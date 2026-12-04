@@ -90,8 +90,9 @@ func (s *Service) attachments(ctx context.Context, documentID string) ([]Attachm
 
 // Attach stores the one file of a multipart body (part "file", its file name
 // the attachment's name) on a document the caller reads. A reader's and an
-// agent's upload is allowed: a file does nothing until a version names it,
-// and only an editor makes a version. The same name with the same bytes is
+// agent's upload is allowed, in any space: a file does nothing until a
+// version names it, and only an editor, or their agent where the space takes
+// its changes, makes a version. The same name with the same bytes is
 // the same attachment; with other bytes it is knowledge_name_taken, since
 // versions that name it must keep showing what they showed.
 func (s *Service) Attach(ctx context.Context, c Caller, teamID, documentID string, r *http.Request) (Attachment, bool, error) {
@@ -139,7 +140,9 @@ func (s *Service) Attach(ctx context.Context, c Caller, teamID, documentID strin
 		wrote = true
 	}
 	row, err := s.DB.KnowledgeAttachment.Create().SetTeamID(teamID).SetDocumentID(d.ID).SetName(file.name).
-		SetContentType(file.contentType).SetSize(file.size).SetDigest(file.digest).SetCreatedBy(c.UserID).Save(ctx)
+		SetContentType(file.contentType).SetSize(file.size).SetDigest(file.digest).SetCreatedBy(c.UserID).
+		SetActor(knowledgeattachment.Actor(c.Origin.Actor)).SetClient(knowledgeattachment.Client(c.Origin.Client)).
+		SetComputer(c.Origin.Computer).SetSessionID(c.Origin.Session).Save(ctx)
 	if err != nil {
 		if wrote {
 			s.Forget(context.WithoutCancel(ctx), teamID, []string{file.digest})

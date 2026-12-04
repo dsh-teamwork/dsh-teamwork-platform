@@ -86,10 +86,22 @@ func (KnowledgeDocument) Fields() []ent.Field {
 		// current_version moves by a conditional update, never a lock.
 		field.Int("current_version"),
 		field.Time("updated_at").SchemaType(mysqlTime).Default(now),
+		// deleted_at is when it was deleted: it is kept, with its versions,
+		// proposals, comments and attachments, for 30 days under Recently
+		// deleted (ADR 0090), and nil while it is live. deleted_by is who
+		// deleted it; deleted_id is its own id once deleted and empty while
+		// live, so its title is free for a new document meanwhile.
+		field.Time("deleted_at").SchemaType(mysqlTime).Optional().Nillable(),
+		field.String("deleted_by").MaxLen(32).Default(""),
+		field.String("deleted_id").MaxLen(32).Default(""),
 	}
 }
 func (KnowledgeDocument) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("space_id", "folder_id", "title").Unique(), index.Fields("team_id", "updated_at")}
+	return []ent.Index{
+		index.Fields("space_id", "folder_id", "title", "deleted_id").Unique(),
+		index.Fields("team_id", "updated_at"),
+		index.Fields("deleted_at"),
+	}
 }
 
 // KnowledgeVersion is one immutable text of a document.
@@ -97,19 +109,15 @@ type KnowledgeVersion struct{ ent.Schema }
 
 func (KnowledgeVersion) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (KnowledgeVersion) Fields() []ent.Field {
-	return []ent.Field{
+	fields := []ent.Field{
 		field.String("document_id").MaxLen(32).Immutable(),
 		field.Int("number").Immutable(),
 		field.String("author_id").MaxLen(32).Immutable(),
-		// source is where it came from: a person in the console, or an
-		// agent's proposal a person accepted.
-		field.Enum("source").Values("console", "agent").Immutable(),
-		// computer and session_id say where an agent's accepted proposal came from.
-		field.String("computer").MaxLen(runes(64)).Default("").Immutable(),
-		field.String("session_id").MaxLen(128).Default("").Immutable(),
 		field.String("note").MaxLen(runes(200)).Default("").Immutable(),
 		field.Text("text").Immutable(),
 	}
+	// Where its text came from: an accepted proposal's is its author's.
+	return append(fields, origin("", true)...)
 }
 func (KnowledgeVersion) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("document_id", "number").Unique()}
@@ -121,14 +129,11 @@ type KnowledgeProposal struct{ ent.Schema }
 
 func (KnowledgeProposal) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (KnowledgeProposal) Fields() []ent.Field {
-	return []ent.Field{
+	fields := []ent.Field{
 		field.String("team_id").MaxLen(32).Immutable(),
 		field.String("document_id").MaxLen(32).Immutable(),
 		field.Int("base_version").Immutable(),
 		field.String("author_id").MaxLen(32).Immutable(),
-		field.Enum("source").Values("console", "agent").Immutable(),
-		field.String("computer").MaxLen(runes(64)).Default("").Immutable(),
-		field.String("session_id").MaxLen(128).Default("").Immutable(),
 		field.String("note").MaxLen(runes(200)).Default("").Immutable(),
 		field.Text("text").Immutable(),
 		// state moves once, from pending, by a conditional update.
@@ -139,6 +144,8 @@ func (KnowledgeProposal) Fields() []ent.Field {
 		// version is the number an acceptance made.
 		field.Int("version").Default(0),
 	}
+	// Where it was proposed from, and where it was decided from.
+	return append(append(fields, origin("", true)...), origin("decided_", false)...)
 }
 func (KnowledgeProposal) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("team_id", "state", "created_at"), index.Fields("document_id", "state")}
@@ -152,7 +159,7 @@ type KnowledgeAttachment struct{ ent.Schema }
 
 func (KnowledgeAttachment) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (KnowledgeAttachment) Fields() []ent.Field {
-	return []ent.Field{
+	fields := []ent.Field{
 		field.String("team_id").MaxLen(32).Immutable(),
 		field.String("document_id").MaxLen(32).Immutable(),
 		field.String("name").MaxLen(runes(120)).Immutable(),
@@ -161,6 +168,7 @@ func (KnowledgeAttachment) Fields() []ent.Field {
 		field.String("digest").MaxLen(32).Immutable(),
 		field.String("created_by").MaxLen(32).Immutable(),
 	}
+	return append(fields, origin("", true)...)
 }
 func (KnowledgeAttachment) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("document_id", "name").Unique(), index.Fields("team_id", "digest")}
@@ -174,7 +182,7 @@ type KnowledgeComment struct{ ent.Schema }
 
 func (KnowledgeComment) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (KnowledgeComment) Fields() []ent.Field {
-	return []ent.Field{
+	fields := []ent.Field{
 		field.String("team_id").MaxLen(32).Immutable(),
 		field.String("document_id").MaxLen(32).Immutable(),
 		// parent_id is empty for a thread's first comment.
@@ -189,6 +197,7 @@ func (KnowledgeComment) Fields() []ent.Field {
 		field.String("resolved_by").MaxLen(32).Default(""),
 		field.Time("resolved_at").SchemaType(mysqlTime).Optional().Nillable(),
 	}
+	return append(fields, origin("", true)...)
 }
 func (KnowledgeComment) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("document_id", "created_at"), index.Fields("author_id")}

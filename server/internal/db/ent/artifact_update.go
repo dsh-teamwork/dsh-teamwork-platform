@@ -92,6 +92,40 @@ func (_u *ArtifactUpdate) SetNillableUpdatedAt(v *time.Time) *ArtifactUpdate {
 	return _u
 }
 
+// SetDeletedAt sets the "deleted_at" field.
+func (_u *ArtifactUpdate) SetDeletedAt(v time.Time) *ArtifactUpdate {
+	_u.mutation.SetDeletedAt(v)
+	return _u
+}
+
+// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
+func (_u *ArtifactUpdate) SetNillableDeletedAt(v *time.Time) *ArtifactUpdate {
+	if v != nil {
+		_u.SetDeletedAt(*v)
+	}
+	return _u
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (_u *ArtifactUpdate) ClearDeletedAt() *ArtifactUpdate {
+	_u.mutation.ClearDeletedAt()
+	return _u
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (_u *ArtifactUpdate) SetDeletedBy(v string) *ArtifactUpdate {
+	_u.mutation.SetDeletedBy(v)
+	return _u
+}
+
+// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
+func (_u *ArtifactUpdate) SetNillableDeletedBy(v *string) *ArtifactUpdate {
+	if v != nil {
+		_u.SetDeletedBy(*v)
+	}
+	return _u
+}
+
 // Mutation returns the ArtifactMutation object of the builder.
 func (_u *ArtifactUpdate) Mutation() *ArtifactMutation {
 	return _u.mutation
@@ -136,6 +170,11 @@ func (_u *ArtifactUpdate) check() error {
 			return &ValidationError{Name: "sharing", err: fmt.Errorf(`ent: validator failed for field "Artifact.sharing": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DeletedBy(); ok {
+		if err := artifact.DeletedByValidator(v); err != nil {
+			return &ValidationError{Name: "deleted_by", err: fmt.Errorf(`ent: validator failed for field "Artifact.deleted_by": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -171,6 +210,15 @@ func (_u *ArtifactUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(artifact.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.DeletedAt(); ok {
+		_spec.SetField(artifact.FieldDeletedAt, field.TypeTime, value)
+	}
+	if _u.mutation.DeletedAtCleared() {
+		_spec.ClearField(artifact.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DeletedBy(); ok {
+		_spec.SetField(artifact.FieldDeletedBy, field.TypeString, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -257,6 +305,40 @@ func (_u *ArtifactUpdateOne) SetNillableUpdatedAt(v *time.Time) *ArtifactUpdateO
 	return _u
 }
 
+// SetDeletedAt sets the "deleted_at" field.
+func (_u *ArtifactUpdateOne) SetDeletedAt(v time.Time) *ArtifactUpdateOne {
+	_u.mutation.SetDeletedAt(v)
+	return _u
+}
+
+// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
+func (_u *ArtifactUpdateOne) SetNillableDeletedAt(v *time.Time) *ArtifactUpdateOne {
+	if v != nil {
+		_u.SetDeletedAt(*v)
+	}
+	return _u
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (_u *ArtifactUpdateOne) ClearDeletedAt() *ArtifactUpdateOne {
+	_u.mutation.ClearDeletedAt()
+	return _u
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (_u *ArtifactUpdateOne) SetDeletedBy(v string) *ArtifactUpdateOne {
+	_u.mutation.SetDeletedBy(v)
+	return _u
+}
+
+// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
+func (_u *ArtifactUpdateOne) SetNillableDeletedBy(v *string) *ArtifactUpdateOne {
+	if v != nil {
+		_u.SetDeletedBy(*v)
+	}
+	return _u
+}
+
 // Mutation returns the ArtifactMutation object of the builder.
 func (_u *ArtifactUpdateOne) Mutation() *ArtifactMutation {
 	return _u.mutation
@@ -314,6 +396,11 @@ func (_u *ArtifactUpdateOne) check() error {
 			return &ValidationError{Name: "sharing", err: fmt.Errorf(`ent: validator failed for field "Artifact.sharing": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DeletedBy(); ok {
+		if err := artifact.DeletedByValidator(v); err != nil {
+			return &ValidationError{Name: "deleted_by", err: fmt.Errorf(`ent: validator failed for field "Artifact.deleted_by": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -366,6 +453,15 @@ func (_u *ArtifactUpdateOne) sqlSave(ctx context.Context) (_node *Artifact, err 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(artifact.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.DeletedAt(); ok {
+		_spec.SetField(artifact.FieldDeletedAt, field.TypeTime, value)
+	}
+	if _u.mutation.DeletedAtCleared() {
+		_spec.ClearField(artifact.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DeletedBy(); ok {
+		_spec.SetField(artifact.FieldDeletedBy, field.TypeString, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Artifact{config: _u.config}

@@ -1,4 +1,4 @@
-h1:QEmhJFVoSr8x25VjOU0zq7AhpkvS619/jBGT9qiRHDY=
+h1:nq36bfzs4FGoLG4RWIBhnAbz4MC40+2PCHZgqbHE1tM=
 20261114012021_init.sql h1:iMOUyNDjsoN2pj1dEAgWtcpU2a5fByVlZgoCXiaOC0s=
 20261115041609_usage_metering.sql h1:hmiNJMr1kxsgtgVBku/vxrvrU1Hqyzw2Q0wEosNSm30=
 20261115044856_budget_reservations.sql h1:4ZPHNOx9bCw/rSuKnOs0NRy2fMJfOBPyohDlmcPtQUI=
@@ -41,3 +41,6 @@ h1:QEmhJFVoSr8x25VjOU0zq7AhpkvS619/jBGT9qiRHDY=
 20261202112018_plugin_grant_client.sql h1:dDCFymnBsrJkJyu03vcEphQn5njHlOZaOWWGDg/we4E=
 20261203024300_grant_device.sql h1:5B7yI2/I+5iMjbdauCR3OAEZMKXx7jbY5pEcCQc3iz8=
 20261203024448_team_icons.sql h1:EBdlWfCoR73fc447X3CNn3nmZwSw/84IjYQibvNHLe8=
+20261204021150_provenance.sql h1:sNNqLCgvxLE+swsLotaexNju3sIlfsCzcIE+Y3i5uZ4=
+20261204024827_soft_delete_and_activity.sql h1:kWNDvGopE7jX/jSRaTUYBZZ+TkUpa7VkipB96uoDDeg=
+20261204030000_drop_source.sql h1:/mldaZkel5MsPI7MAES0690kSktxu3AiPG9x4BAu72g=

@@ -38,7 +38,15 @@ type KnowledgeComment struct {
 	// ResolvedBy holds the value of the "resolved_by" field.
 	ResolvedBy string `json:"resolved_by,omitempty"`
 	// ResolvedAt holds the value of the "resolved_at" field.
-	ResolvedAt   *time.Time `json:"resolved_at,omitempty"`
+	ResolvedAt *time.Time `json:"resolved_at,omitempty"`
+	// Actor holds the value of the "actor" field.
+	Actor knowledgecomment.Actor `json:"actor,omitempty"`
+	// Client holds the value of the "client" field.
+	Client knowledgecomment.Client `json:"client,omitempty"`
+	// Computer holds the value of the "computer" field.
+	Computer string `json:"computer,omitempty"`
+	// SessionID holds the value of the "session_id" field.
+	SessionID    string `json:"session_id,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -49,7 +57,7 @@ func (*KnowledgeComment) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case knowledgecomment.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case knowledgecomment.FieldID, knowledgecomment.FieldTeamID, knowledgecomment.FieldDocumentID, knowledgecomment.FieldParentID, knowledgecomment.FieldAuthorID, knowledgecomment.FieldQuote, knowledgecomment.FieldAnchor, knowledgecomment.FieldBody, knowledgecomment.FieldResolvedBy:
+		case knowledgecomment.FieldID, knowledgecomment.FieldTeamID, knowledgecomment.FieldDocumentID, knowledgecomment.FieldParentID, knowledgecomment.FieldAuthorID, knowledgecomment.FieldQuote, knowledgecomment.FieldAnchor, knowledgecomment.FieldBody, knowledgecomment.FieldResolvedBy, knowledgecomment.FieldActor, knowledgecomment.FieldClient, knowledgecomment.FieldComputer, knowledgecomment.FieldSessionID:
 			values[i] = new(sql.NullString)
 		case knowledgecomment.FieldCreatedAt, knowledgecomment.FieldResolvedAt:
 			values[i] = new(sql.NullTime)
@@ -141,6 +149,30 @@ func (_m *KnowledgeComment) assignValues(columns []string, values []any) error {
 				_m.ResolvedAt = new(time.Time)
 				*_m.ResolvedAt = value.Time
 			}
+		case knowledgecomment.FieldActor:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field actor", values[i])
+			} else if value.Valid {
+				_m.Actor = knowledgecomment.Actor(value.String)
+			}
+		case knowledgecomment.FieldClient:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field client", values[i])
+			} else if value.Valid {
+				_m.Client = knowledgecomment.Client(value.String)
+			}
+		case knowledgecomment.FieldComputer:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field computer", values[i])
+			} else if value.Valid {
+				_m.Computer = value.String
+			}
+		case knowledgecomment.FieldSessionID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field session_id", values[i])
+			} else if value.Valid {
+				_m.SessionID = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -211,6 +243,18 @@ func (_m *KnowledgeComment) String() string {
 		builder.WriteString("resolved_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("actor=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Actor))
+	builder.WriteString(", ")
+	builder.WriteString("client=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Client))
+	builder.WriteString(", ")
+	builder.WriteString("computer=")
+	builder.WriteString(_m.Computer)
+	builder.WriteString(", ")
+	builder.WriteString("session_id=")
+	builder.WriteString(_m.SessionID)
 	builder.WriteByte(')')
 	return builder.String()
 }

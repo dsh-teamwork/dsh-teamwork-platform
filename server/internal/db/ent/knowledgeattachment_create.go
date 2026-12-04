@@ -79,6 +79,62 @@ func (_c *KnowledgeAttachmentCreate) SetCreatedBy(v string) *KnowledgeAttachment
 	return _c
 }
 
+// SetActor sets the "actor" field.
+func (_c *KnowledgeAttachmentCreate) SetActor(v knowledgeattachment.Actor) *KnowledgeAttachmentCreate {
+	_c.mutation.SetActor(v)
+	return _c
+}
+
+// SetNillableActor sets the "actor" field if the given value is not nil.
+func (_c *KnowledgeAttachmentCreate) SetNillableActor(v *knowledgeattachment.Actor) *KnowledgeAttachmentCreate {
+	if v != nil {
+		_c.SetActor(*v)
+	}
+	return _c
+}
+
+// SetClient sets the "client" field.
+func (_c *KnowledgeAttachmentCreate) SetClient(v knowledgeattachment.Client) *KnowledgeAttachmentCreate {
+	_c.mutation.SetClient(v)
+	return _c
+}
+
+// SetNillableClient sets the "client" field if the given value is not nil.
+func (_c *KnowledgeAttachmentCreate) SetNillableClient(v *knowledgeattachment.Client) *KnowledgeAttachmentCreate {
+	if v != nil {
+		_c.SetClient(*v)
+	}
+	return _c
+}
+
+// SetComputer sets the "computer" field.
+func (_c *KnowledgeAttachmentCreate) SetComputer(v string) *KnowledgeAttachmentCreate {
+	_c.mutation.SetComputer(v)
+	return _c
+}
+
+// SetNillableComputer sets the "computer" field if the given value is not nil.
+func (_c *KnowledgeAttachmentCreate) SetNillableComputer(v *string) *KnowledgeAttachmentCreate {
+	if v != nil {
+		_c.SetComputer(*v)
+	}
+	return _c
+}
+
+// SetSessionID sets the "session_id" field.
+func (_c *KnowledgeAttachmentCreate) SetSessionID(v string) *KnowledgeAttachmentCreate {
+	_c.mutation.SetSessionID(v)
+	return _c
+}
+
+// SetNillableSessionID sets the "session_id" field if the given value is not nil.
+func (_c *KnowledgeAttachmentCreate) SetNillableSessionID(v *string) *KnowledgeAttachmentCreate {
+	if v != nil {
+		_c.SetSessionID(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *KnowledgeAttachmentCreate) SetID(v string) *KnowledgeAttachmentCreate {
 	_c.mutation.SetID(v)
@@ -131,6 +187,22 @@ func (_c *KnowledgeAttachmentCreate) defaults() {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := knowledgeattachment.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
+	}
+	if _, ok := _c.mutation.Actor(); !ok {
+		v := knowledgeattachment.DefaultActor
+		_c.mutation.SetActor(v)
+	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		v := knowledgeattachment.DefaultClient
+		_c.mutation.SetClient(v)
+	}
+	if _, ok := _c.mutation.Computer(); !ok {
+		v := knowledgeattachment.DefaultComputer
+		_c.mutation.SetComputer(v)
+	}
+	if _, ok := _c.mutation.SessionID(); !ok {
+		v := knowledgeattachment.DefaultSessionID
+		_c.mutation.SetSessionID(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := knowledgeattachment.DefaultID()
@@ -192,6 +264,38 @@ func (_c *KnowledgeAttachmentCreate) check() error {
 	if v, ok := _c.mutation.CreatedBy(); ok {
 		if err := knowledgeattachment.CreatedByValidator(v); err != nil {
 			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "KnowledgeAttachment.created_by": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Actor(); !ok {
+		return &ValidationError{Name: "actor", err: errors.New(`ent: missing required field "KnowledgeAttachment.actor"`)}
+	}
+	if v, ok := _c.mutation.Actor(); ok {
+		if err := knowledgeattachment.ActorValidator(v); err != nil {
+			return &ValidationError{Name: "actor", err: fmt.Errorf(`ent: validator failed for field "KnowledgeAttachment.actor": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		return &ValidationError{Name: "client", err: errors.New(`ent: missing required field "KnowledgeAttachment.client"`)}
+	}
+	if v, ok := _c.mutation.GetClient(); ok {
+		if err := knowledgeattachment.ClientValidator(v); err != nil {
+			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "KnowledgeAttachment.client": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Computer(); !ok {
+		return &ValidationError{Name: "computer", err: errors.New(`ent: missing required field "KnowledgeAttachment.computer"`)}
+	}
+	if v, ok := _c.mutation.Computer(); ok {
+		if err := knowledgeattachment.ComputerValidator(v); err != nil {
+			return &ValidationError{Name: "computer", err: fmt.Errorf(`ent: validator failed for field "KnowledgeAttachment.computer": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.SessionID(); !ok {
+		return &ValidationError{Name: "session_id", err: errors.New(`ent: missing required field "KnowledgeAttachment.session_id"`)}
+	}
+	if v, ok := _c.mutation.SessionID(); ok {
+		if err := knowledgeattachment.SessionIDValidator(v); err != nil {
+			return &ValidationError{Name: "session_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeAttachment.session_id": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
@@ -266,6 +370,22 @@ func (_c *KnowledgeAttachmentCreate) createSpec() (*KnowledgeAttachment, *sqlgra
 	if value, ok := _c.mutation.CreatedBy(); ok {
 		_spec.SetField(knowledgeattachment.FieldCreatedBy, field.TypeString, value)
 		_node.CreatedBy = value
+	}
+	if value, ok := _c.mutation.Actor(); ok {
+		_spec.SetField(knowledgeattachment.FieldActor, field.TypeEnum, value)
+		_node.Actor = value
+	}
+	if value, ok := _c.mutation.GetClient(); ok {
+		_spec.SetField(knowledgeattachment.FieldClient, field.TypeEnum, value)
+		_node.Client = value
+	}
+	if value, ok := _c.mutation.Computer(); ok {
+		_spec.SetField(knowledgeattachment.FieldComputer, field.TypeString, value)
+		_node.Computer = value
+	}
+	if value, ok := _c.mutation.SessionID(); ok {
+		_spec.SetField(knowledgeattachment.FieldSessionID, field.TypeString, value)
+		_node.SessionID = value
 	}
 	return _node, _spec
 }
@@ -359,6 +479,18 @@ func (u *KnowledgeAttachmentUpsertOne) UpdateNewValues() *KnowledgeAttachmentUps
 		}
 		if _, exists := u.create.mutation.CreatedBy(); exists {
 			s.SetIgnore(knowledgeattachment.FieldCreatedBy)
+		}
+		if _, exists := u.create.mutation.Actor(); exists {
+			s.SetIgnore(knowledgeattachment.FieldActor)
+		}
+		if _, exists := u.create.mutation.GetClient(); exists {
+			s.SetIgnore(knowledgeattachment.FieldClient)
+		}
+		if _, exists := u.create.mutation.Computer(); exists {
+			s.SetIgnore(knowledgeattachment.FieldComputer)
+		}
+		if _, exists := u.create.mutation.SessionID(); exists {
+			s.SetIgnore(knowledgeattachment.FieldSessionID)
 		}
 	}))
 	return u
@@ -597,6 +729,18 @@ func (u *KnowledgeAttachmentUpsertBulk) UpdateNewValues() *KnowledgeAttachmentUp
 			}
 			if _, exists := b.mutation.CreatedBy(); exists {
 				s.SetIgnore(knowledgeattachment.FieldCreatedBy)
+			}
+			if _, exists := b.mutation.Actor(); exists {
+				s.SetIgnore(knowledgeattachment.FieldActor)
+			}
+			if _, exists := b.mutation.GetClient(); exists {
+				s.SetIgnore(knowledgeattachment.FieldClient)
+			}
+			if _, exists := b.mutation.Computer(); exists {
+				s.SetIgnore(knowledgeattachment.FieldComputer)
+			}
+			if _, exists := b.mutation.SessionID(); exists {
+				s.SetIgnore(knowledgeattachment.FieldSessionID)
 			}
 		}
 	}))

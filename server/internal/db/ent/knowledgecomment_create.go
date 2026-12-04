@@ -137,6 +137,62 @@ func (_c *KnowledgeCommentCreate) SetNillableResolvedAt(v *time.Time) *Knowledge
 	return _c
 }
 
+// SetActor sets the "actor" field.
+func (_c *KnowledgeCommentCreate) SetActor(v knowledgecomment.Actor) *KnowledgeCommentCreate {
+	_c.mutation.SetActor(v)
+	return _c
+}
+
+// SetNillableActor sets the "actor" field if the given value is not nil.
+func (_c *KnowledgeCommentCreate) SetNillableActor(v *knowledgecomment.Actor) *KnowledgeCommentCreate {
+	if v != nil {
+		_c.SetActor(*v)
+	}
+	return _c
+}
+
+// SetClient sets the "client" field.
+func (_c *KnowledgeCommentCreate) SetClient(v knowledgecomment.Client) *KnowledgeCommentCreate {
+	_c.mutation.SetClient(v)
+	return _c
+}
+
+// SetNillableClient sets the "client" field if the given value is not nil.
+func (_c *KnowledgeCommentCreate) SetNillableClient(v *knowledgecomment.Client) *KnowledgeCommentCreate {
+	if v != nil {
+		_c.SetClient(*v)
+	}
+	return _c
+}
+
+// SetComputer sets the "computer" field.
+func (_c *KnowledgeCommentCreate) SetComputer(v string) *KnowledgeCommentCreate {
+	_c.mutation.SetComputer(v)
+	return _c
+}
+
+// SetNillableComputer sets the "computer" field if the given value is not nil.
+func (_c *KnowledgeCommentCreate) SetNillableComputer(v *string) *KnowledgeCommentCreate {
+	if v != nil {
+		_c.SetComputer(*v)
+	}
+	return _c
+}
+
+// SetSessionID sets the "session_id" field.
+func (_c *KnowledgeCommentCreate) SetSessionID(v string) *KnowledgeCommentCreate {
+	_c.mutation.SetSessionID(v)
+	return _c
+}
+
+// SetNillableSessionID sets the "session_id" field if the given value is not nil.
+func (_c *KnowledgeCommentCreate) SetNillableSessionID(v *string) *KnowledgeCommentCreate {
+	if v != nil {
+		_c.SetSessionID(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *KnowledgeCommentCreate) SetID(v string) *KnowledgeCommentCreate {
 	_c.mutation.SetID(v)
@@ -205,6 +261,22 @@ func (_c *KnowledgeCommentCreate) defaults() {
 	if _, ok := _c.mutation.ResolvedBy(); !ok {
 		v := knowledgecomment.DefaultResolvedBy
 		_c.mutation.SetResolvedBy(v)
+	}
+	if _, ok := _c.mutation.Actor(); !ok {
+		v := knowledgecomment.DefaultActor
+		_c.mutation.SetActor(v)
+	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		v := knowledgecomment.DefaultClient
+		_c.mutation.SetClient(v)
+	}
+	if _, ok := _c.mutation.Computer(); !ok {
+		v := knowledgecomment.DefaultComputer
+		_c.mutation.SetComputer(v)
+	}
+	if _, ok := _c.mutation.SessionID(); !ok {
+		v := knowledgecomment.DefaultSessionID
+		_c.mutation.SetSessionID(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := knowledgecomment.DefaultID()
@@ -277,6 +349,38 @@ func (_c *KnowledgeCommentCreate) check() error {
 	if v, ok := _c.mutation.ResolvedBy(); ok {
 		if err := knowledgecomment.ResolvedByValidator(v); err != nil {
 			return &ValidationError{Name: "resolved_by", err: fmt.Errorf(`ent: validator failed for field "KnowledgeComment.resolved_by": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Actor(); !ok {
+		return &ValidationError{Name: "actor", err: errors.New(`ent: missing required field "KnowledgeComment.actor"`)}
+	}
+	if v, ok := _c.mutation.Actor(); ok {
+		if err := knowledgecomment.ActorValidator(v); err != nil {
+			return &ValidationError{Name: "actor", err: fmt.Errorf(`ent: validator failed for field "KnowledgeComment.actor": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GetClient(); !ok {
+		return &ValidationError{Name: "client", err: errors.New(`ent: missing required field "KnowledgeComment.client"`)}
+	}
+	if v, ok := _c.mutation.GetClient(); ok {
+		if err := knowledgecomment.ClientValidator(v); err != nil {
+			return &ValidationError{Name: "client", err: fmt.Errorf(`ent: validator failed for field "KnowledgeComment.client": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Computer(); !ok {
+		return &ValidationError{Name: "computer", err: errors.New(`ent: missing required field "KnowledgeComment.computer"`)}
+	}
+	if v, ok := _c.mutation.Computer(); ok {
+		if err := knowledgecomment.ComputerValidator(v); err != nil {
+			return &ValidationError{Name: "computer", err: fmt.Errorf(`ent: validator failed for field "KnowledgeComment.computer": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.SessionID(); !ok {
+		return &ValidationError{Name: "session_id", err: errors.New(`ent: missing required field "KnowledgeComment.session_id"`)}
+	}
+	if v, ok := _c.mutation.SessionID(); ok {
+		if err := knowledgecomment.SessionIDValidator(v); err != nil {
+			return &ValidationError{Name: "session_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeComment.session_id": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
@@ -363,6 +467,22 @@ func (_c *KnowledgeCommentCreate) createSpec() (*KnowledgeComment, *sqlgraph.Cre
 	if value, ok := _c.mutation.ResolvedAt(); ok {
 		_spec.SetField(knowledgecomment.FieldResolvedAt, field.TypeTime, value)
 		_node.ResolvedAt = &value
+	}
+	if value, ok := _c.mutation.Actor(); ok {
+		_spec.SetField(knowledgecomment.FieldActor, field.TypeEnum, value)
+		_node.Actor = value
+	}
+	if value, ok := _c.mutation.GetClient(); ok {
+		_spec.SetField(knowledgecomment.FieldClient, field.TypeEnum, value)
+		_node.Client = value
+	}
+	if value, ok := _c.mutation.Computer(); ok {
+		_spec.SetField(knowledgecomment.FieldComputer, field.TypeString, value)
+		_node.Computer = value
+	}
+	if value, ok := _c.mutation.SessionID(); ok {
+		_spec.SetField(knowledgecomment.FieldSessionID, field.TypeString, value)
+		_node.SessionID = value
 	}
 	return _node, _spec
 }
@@ -489,6 +609,18 @@ func (u *KnowledgeCommentUpsertOne) UpdateNewValues() *KnowledgeCommentUpsertOne
 		}
 		if _, exists := u.create.mutation.Body(); exists {
 			s.SetIgnore(knowledgecomment.FieldBody)
+		}
+		if _, exists := u.create.mutation.Actor(); exists {
+			s.SetIgnore(knowledgecomment.FieldActor)
+		}
+		if _, exists := u.create.mutation.GetClient(); exists {
+			s.SetIgnore(knowledgecomment.FieldClient)
+		}
+		if _, exists := u.create.mutation.Computer(); exists {
+			s.SetIgnore(knowledgecomment.FieldComputer)
+		}
+		if _, exists := u.create.mutation.SessionID(); exists {
+			s.SetIgnore(knowledgecomment.FieldSessionID)
 		}
 	}))
 	return u
@@ -765,6 +897,18 @@ func (u *KnowledgeCommentUpsertBulk) UpdateNewValues() *KnowledgeCommentUpsertBu
 			}
 			if _, exists := b.mutation.Body(); exists {
 				s.SetIgnore(knowledgecomment.FieldBody)
+			}
+			if _, exists := b.mutation.Actor(); exists {
+				s.SetIgnore(knowledgecomment.FieldActor)
+			}
+			if _, exists := b.mutation.GetClient(); exists {
+				s.SetIgnore(knowledgecomment.FieldClient)
+			}
+			if _, exists := b.mutation.Computer(); exists {
+				s.SetIgnore(knowledgecomment.FieldComputer)
+			}
+			if _, exists := b.mutation.SessionID(); exists {
+				s.SetIgnore(knowledgecomment.FieldSessionID)
 			}
 		}
 	}))

@@ -25,6 +25,7 @@ import (
 	"golang.org/x/net/publicsuffix"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/config"
@@ -330,7 +331,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	}
 	stops := []func(){}
 	if cfg.ServiceRole != "manage" {
-		stops = append(stops, meter.StartMaintenance())
+		stops = append(stops, meter.StartMaintenance(), startCollecting(client, srv.Knowledge, srv.Artifacts))
 	}
 	stop := func() {
 		for i := len(stops) - 1; i >= 0; i-- {
@@ -426,4 +427,31 @@ func checkSubdomains(appURL, domain string, served map[string]http.Handler) erro
 		}
 	}
 	return nil
+}
+
+// startCollecting deletes, every hour, what ADR 0090 keeps for a while: the
+// documents and artifacts deleted more than 30 days ago, and the activity
+// record older than 180 days. It returns the function that stops it.
+func startCollecting(db *ent.Client, k *knowledge.Service, a *artifacts.Service) func() {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			step, stop := context.WithTimeout(ctx, 5*time.Minute)
+			err := errors.Join(k.Collect(step), a.Collect(step), activity.Collect(step, db, time.Now().UTC()))
+			stop()
+			if err != nil && ctx.Err() == nil {
+				slog.Error("collecting deleted knowledge and artifacts failed", "error", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
+	return func() { cancel(); <-done }
 }

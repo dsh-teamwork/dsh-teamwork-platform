@@ -180,6 +180,18 @@ func (s *Server) Handler() http.Handler {
 			write("PUT", "/api/teams/{teamId}/artifacts/{id}/sharing", s.shareArtifact)
 			post("/api/teams/{teamId}/artifacts/{id}/versions/{n}/restore", s.restoreArtifact)
 			write("DELETE", "/api/teams/{teamId}/artifacts/{id}", s.deleteArtifact)
+			get("/api/teams/{teamId}/artifacts/{id}/activity", s.artifactRoute(200, func(r *http.Request, c artifacts.Caller) (any, error) {
+				return s.Artifacts.Activity(r.Context(), c, r.PathValue("teamId"), r.PathValue("id"))
+			}))
+			get("/api/teams/{teamId}/artifacts/deleted", s.artifactRoute(200, func(r *http.Request, c artifacts.Caller) (any, error) {
+				return s.Artifacts.Deleted(r.Context(), c, r.PathValue("teamId"))
+			}))
+			post("/api/teams/{teamId}/artifacts/deleted/{id}/restore", s.artifactRoute(204, func(r *http.Request, c artifacts.Caller) (any, error) {
+				return nil, s.Artifacts.Undelete(r.Context(), c, r.PathValue("teamId"), r.PathValue("id"))
+			}))
+			write("DELETE", "/api/teams/{teamId}/artifacts/deleted/{id}", s.artifactRoute(204, func(r *http.Request, c artifacts.Caller) (any, error) {
+				return nil, s.Artifacts.Purge(r.Context(), c, r.PathValue("teamId"), r.PathValue("id"))
+			}))
 			mux.HandleFunc("GET /a/", s.siteArtifacts)
 		}
 

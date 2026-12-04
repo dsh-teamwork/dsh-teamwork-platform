@@ -1744,7 +1744,7 @@
       "restrict": "Restrict",
       "restore": "Restore version {n}",
       "delete": "Delete artifact",
-      "deleteConfirm": "Delete \"{title}\" and every version of it? This cannot be undone.",
+      "deleteConfirm": "Move \"{title}\" to Recently deleted? You can restore it for 30 days; then it is deleted for good.",
       "actionFailed": "That did not work. Try again.",
       "shareDialog": {
         "title": "Share \"{title}\"",
@@ -1846,7 +1846,29 @@
         "grid": "Grid"
       },
       "rename": "Rename",
-      "renameTitle": "Rename {title}"
+      "renameTitle": "Rename {title}",
+      "deleted": {
+        "title": "Recently deleted",
+        "note": "Artifacts you own, or deleted as the team's admin, in the last 30 days. Restore one to bring it back as it was, with its versions and sharing; after 30 days it is deleted for good.",
+        "none": "Nothing was deleted lately.",
+        "by": "Deleted by {name} {when}",
+        "owner": "owned by {name}",
+        "purgedOn": "deleted for good on {date}",
+        "restore": "Restore",
+        "restored": "Restored {title}",
+        "purge": "Delete for good",
+        "purgeConfirm": "Delete \"{title}\" for good, with every version? This cannot be undone.",
+        "purged": "Deleted {title} for good",
+        "failed": "That did not work. Try again."
+      },
+      "activity": {
+        "title": "Activity",
+        "renamed": "Renamed from “{before}”",
+        "sharing": "Sharing changed: {before} → {after}",
+        "deleted": "Moved to Recently deleted",
+        "restored": "Restored from Recently deleted",
+        "other": "Changed ({action})"
+      }
     },
     "knowledge": {
       "title": "Knowledge",
@@ -1989,8 +2011,8 @@
         "moveTo": "Folder",
         "spaceRoot": "The space itself (no folder)",
         "delete": "Delete document",
-        "deleteConfirm": "Delete \"{title}\" with every version and proposal? This cannot be undone.",
-        "deleted": "Deleted {title}",
+        "deleteConfirm": "Move \"{title}\" to Recently deleted? Its space's editors can restore it for 30 days; then it is deleted for good.",
+        "deleted": "Moved {title} to Recently deleted",
         "readerEditing": "You read this space but do not edit it, so your save becomes a proposal that an editor accepts or declines.",
         "proposeTitle": "Propose this change",
         "proposeNote": "An editor of this space sees the difference and accepts or declines it.",
@@ -2316,7 +2338,8 @@
         "seeChange": "See the change",
         "undo": "Undo",
         "undoConfirm": "Undo this change to {title}? Version {n} is restored as a new version; nothing is lost.",
-        "undone": "Undid the change to {title}"
+        "undone": "Undid the change to {title}",
+        "actedByAgent": "{name}'s agent changed {title}"
       },
       "starter": {
         "title": "Start this space",
@@ -2356,7 +2379,37 @@
         }
       },
       "documents": "Documents",
-      "clearFind": "Clear"
+      "clearFind": "Clear",
+      "deleted": {
+        "title": "Recently deleted",
+        "note": "Documents deleted in the last 30 days from the spaces you edit. Restore one to put it back where it was; after 30 days it is deleted for good.",
+        "none": "Nothing was deleted lately.",
+        "by": "Deleted by {name} {when}",
+        "purgedOn": "deleted for good on {date}",
+        "restore": "Restore",
+        "restored": "Restored {title}",
+        "purge": "Delete for good",
+        "purgeConfirm": "Delete \"{title}\" for good, with every version, suggested change, comment and attachment? This cannot be undone.",
+        "purged": "Deleted {title} for good"
+      },
+      "activity": {
+        "root": "the space's root",
+        "document_renamed": "Renamed from “{before}”",
+        "document_moved": "Moved from {before} to {after}",
+        "document_deleted": "Moved to Recently deleted",
+        "document_restored": "Restored from Recently deleted",
+        "document_purged": "Deleted for good",
+        "folder_renamed": "Folder renamed from “{before}”",
+        "folder_deleted": "Folder deleted",
+        "space_renamed": "Space renamed from “{before}”",
+        "space_settings": "Settings changed: {before} → {after}",
+        "space_access": "Access changed: {before} → {after}",
+        "space_deleted": "Space deleted",
+        "proposal_accepted": "Suggested change accepted",
+        "proposal_declined": "Suggested change declined",
+        "proposal_declinedWhy": "Suggested change declined: {reason}",
+        "other": "Changed ({action})"
+      }
     }
   },
   "usage": {
@@ -2583,7 +2636,7 @@
     "knowledge_owner_not_editor": "The space's owner must be someone who can edit it.",
     "knowledge_too_large": "The document is too large: its text may be at most 1 MiB.",
     "knowledge_not_author": "Only its author can withdraw a proposal.",
-    "knowledge_agent_proposes": "An agent can only propose changes.",
+    "knowledge_space_reviews": "This space reviews agents' changes: an agent can only propose them.",
     "knowledge_team_full": "The team's attachments have reached their 2 GiB. Delete documents with files you no longer need first.",
     "knowledge_storage_unavailable": "This server has no file storage set up, so files cannot be attached.",
     "host_not_found": "That computer is not one of yours. Reload the page and try again.",

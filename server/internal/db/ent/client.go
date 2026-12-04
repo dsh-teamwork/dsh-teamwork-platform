@@ -51,6 +51,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
@@ -137,6 +138,8 @@ type Client struct {
 	ResourceSubmission *ResourceSubmissionClient
 	// Team is the client for interacting with the Team builders.
 	Team *TeamClient
+	// TeamActivity is the client for interacting with the TeamActivity builders.
+	TeamActivity *TeamActivityClient
 	// TeamConfig is the client for interacting with the TeamConfig builders.
 	TeamConfig *TeamConfigClient
 	// TeamProvider is the client for interacting with the TeamProvider builders.
@@ -194,6 +197,7 @@ func (c *Client) init() {
 	c.RelayPairingOffer = NewRelayPairingOfferClient(c.config)
 	c.ResourceSubmission = NewResourceSubmissionClient(c.config)
 	c.Team = NewTeamClient(c.config)
+	c.TeamActivity = NewTeamActivityClient(c.config)
 	c.TeamConfig = NewTeamConfigClient(c.config)
 	c.TeamProvider = NewTeamProviderClient(c.config)
 	c.UsageRequest = NewUsageRequestClient(c.config)
@@ -327,6 +331,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		RelayPairingOffer:    NewRelayPairingOfferClient(cfg),
 		ResourceSubmission:   NewResourceSubmissionClient(cfg),
 		Team:                 NewTeamClient(cfg),
+		TeamActivity:         NewTeamActivityClient(cfg),
 		TeamConfig:           NewTeamConfigClient(cfg),
 		TeamProvider:         NewTeamProviderClient(cfg),
 		UsageRequest:         NewUsageRequestClient(cfg),
@@ -387,6 +392,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		RelayPairingOffer:    NewRelayPairingOfferClient(cfg),
 		ResourceSubmission:   NewResourceSubmissionClient(cfg),
 		Team:                 NewTeamClient(cfg),
+		TeamActivity:         NewTeamActivityClient(cfg),
 		TeamConfig:           NewTeamConfigClient(cfg),
 		TeamProvider:         NewTeamProviderClient(cfg),
 		UsageRequest:         NewUsageRequestClient(cfg),
@@ -430,7 +436,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
 		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
 		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.Team, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
+		c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
 		c.VerificationCode,
 	} {
 		n.Use(hooks...)
@@ -450,7 +456,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
 		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
 		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.Team, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
+		c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
 		c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
@@ -532,6 +538,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ResourceSubmission.mutate(ctx, m)
 	case *TeamMutation:
 		return c.Team.mutate(ctx, m)
+	case *TeamActivityMutation:
+		return c.TeamActivity.mutate(ctx, m)
 	case *TeamConfigMutation:
 		return c.TeamConfig.mutate(ctx, m)
 	case *TeamProviderMutation:
@@ -5495,6 +5503,139 @@ func (c *TeamClient) mutate(ctx context.Context, m *TeamMutation) (Value, error)
 	}
 }
 
+// TeamActivityClient is a client for the TeamActivity schema.
+type TeamActivityClient struct {
+	config
+}
+
+// NewTeamActivityClient returns a client for the TeamActivity from the given config.
+func NewTeamActivityClient(c config) *TeamActivityClient {
+	return &TeamActivityClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `teamactivity.Hooks(f(g(h())))`.
+func (c *TeamActivityClient) Use(hooks ...Hook) {
+	c.hooks.TeamActivity = append(c.hooks.TeamActivity, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `teamactivity.Intercept(f(g(h())))`.
+func (c *TeamActivityClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TeamActivity = append(c.inters.TeamActivity, interceptors...)
+}
+
+// Create returns a builder for creating a TeamActivity entity.
+func (c *TeamActivityClient) Create() *TeamActivityCreate {
+	mutation := newTeamActivityMutation(c.config, OpCreate)
+	return &TeamActivityCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TeamActivity entities.
+func (c *TeamActivityClient) CreateBulk(builders ...*TeamActivityCreate) *TeamActivityCreateBulk {
+	return &TeamActivityCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TeamActivityClient) MapCreateBulk(slice any, setFunc func(*TeamActivityCreate, int)) *TeamActivityCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TeamActivityCreateBulk{err: fmt.Errorf("calling to TeamActivityClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TeamActivityCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TeamActivityCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TeamActivity.
+func (c *TeamActivityClient) Update() *TeamActivityUpdate {
+	mutation := newTeamActivityMutation(c.config, OpUpdate)
+	return &TeamActivityUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TeamActivityClient) UpdateOne(_m *TeamActivity) *TeamActivityUpdateOne {
+	mutation := newTeamActivityMutation(c.config, OpUpdateOne, withTeamActivity(_m))
+	return &TeamActivityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TeamActivityClient) UpdateOneID(id string) *TeamActivityUpdateOne {
+	mutation := newTeamActivityMutation(c.config, OpUpdateOne, withTeamActivityID(id))
+	return &TeamActivityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TeamActivity.
+func (c *TeamActivityClient) Delete() *TeamActivityDelete {
+	mutation := newTeamActivityMutation(c.config, OpDelete)
+	return &TeamActivityDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TeamActivityClient) DeleteOne(_m *TeamActivity) *TeamActivityDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TeamActivityClient) DeleteOneID(id string) *TeamActivityDeleteOne {
+	builder := c.Delete().Where(teamactivity.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TeamActivityDeleteOne{builder}
+}
+
+// Query returns a query builder for TeamActivity.
+func (c *TeamActivityClient) Query() *TeamActivityQuery {
+	return &TeamActivityQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTeamActivity},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TeamActivity entity by its id.
+func (c *TeamActivityClient) Get(ctx context.Context, id string) (*TeamActivity, error) {
+	return c.Query().Where(teamactivity.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TeamActivityClient) GetX(ctx context.Context, id string) *TeamActivity {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *TeamActivityClient) Hooks() []Hook {
+	return c.hooks.TeamActivity
+}
+
+// Interceptors returns the client interceptors.
+func (c *TeamActivityClient) Interceptors() []Interceptor {
+	return c.inters.TeamActivity
+}
+
+func (c *TeamActivityClient) mutate(ctx context.Context, m *TeamActivityMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TeamActivityCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TeamActivityUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TeamActivityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TeamActivityDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TeamActivity mutation op: %q", m.Op())
+	}
+}
+
 // TeamConfigClient is a client for the TeamConfig schema.
 type TeamConfigClient struct {
 	config
@@ -6266,8 +6407,8 @@ type (
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
 		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
-		ResourceSubmission, Team, TeamConfig, TeamProvider, UsageRequest, User,
-		VerificationCode []ent.Hook
+		ResourceSubmission, Team, TeamActivity, TeamConfig, TeamProvider, UsageRequest,
+		User, VerificationCode []ent.Hook
 	}
 	inters struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetExclusion,
@@ -6277,8 +6418,8 @@ type (
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
 		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
-		ResourceSubmission, Team, TeamConfig, TeamProvider, UsageRequest, User,
-		VerificationCode []ent.Interceptor
+		ResourceSubmission, Team, TeamActivity, TeamConfig, TeamProvider, UsageRequest,
+		User, VerificationCode []ent.Interceptor
 	}
 )
 

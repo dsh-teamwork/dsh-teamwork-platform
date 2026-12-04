@@ -18,10 +18,10 @@ import { personName } from '@/lib/utils';
 
 type Doc = Schemas['KnowledgeDocument'];
 
-/** Where a version or a proposal came from: an agent's session is marked, the console is the default and is not. */
-export function SourceBadge({ source, computer }: { source: 'console' | 'agent'; computer?: string }) {
+/** Who made a version or a proposal: an agent's is marked, with its computer; a person's is the default and is not (ADR 0090). */
+export function OriginBadge({ actor, computer }: { actor: 'person' | 'agent'; computer?: string }) {
   const t = useTranslations('team.knowledge');
-  if (source !== 'agent') return null;
+  if (actor !== 'agent') return null;
   return (
     <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground">
       <Bot className="size-3" aria-hidden />
@@ -52,7 +52,7 @@ export function HistoryList({ doc, onView, onCompare, onRestore, busy }: {
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2">
                   <span>{personName(v.author)}</span>
-                  <SourceBadge source={v.source} computer={v.computer} />
+                  <OriginBadge actor={v.actor} computer={v.computer} />
                   {v.number === doc.currentVersion && <span className="text-xs text-muted-foreground">{t('current')}</span>}
                 </span>
                 <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">

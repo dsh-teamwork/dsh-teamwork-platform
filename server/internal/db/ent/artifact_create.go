@@ -95,6 +95,34 @@ func (_c *ArtifactCreate) SetNillableUpdatedAt(v *time.Time) *ArtifactCreate {
 	return _c
 }
 
+// SetDeletedAt sets the "deleted_at" field.
+func (_c *ArtifactCreate) SetDeletedAt(v time.Time) *ArtifactCreate {
+	_c.mutation.SetDeletedAt(v)
+	return _c
+}
+
+// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
+func (_c *ArtifactCreate) SetNillableDeletedAt(v *time.Time) *ArtifactCreate {
+	if v != nil {
+		_c.SetDeletedAt(*v)
+	}
+	return _c
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (_c *ArtifactCreate) SetDeletedBy(v string) *ArtifactCreate {
+	_c.mutation.SetDeletedBy(v)
+	return _c
+}
+
+// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
+func (_c *ArtifactCreate) SetNillableDeletedBy(v *string) *ArtifactCreate {
+	if v != nil {
+		_c.SetDeletedBy(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ArtifactCreate) SetID(v string) *ArtifactCreate {
 	_c.mutation.SetID(v)
@@ -156,6 +184,10 @@ func (_c *ArtifactCreate) defaults() {
 		v := artifact.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.DeletedBy(); !ok {
+		v := artifact.DefaultDeletedBy
+		_c.mutation.SetDeletedBy(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := artifact.DefaultID()
 		_c.mutation.SetID(v)
@@ -212,6 +244,14 @@ func (_c *ArtifactCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Artifact.updated_at"`)}
+	}
+	if _, ok := _c.mutation.DeletedBy(); !ok {
+		return &ValidationError{Name: "deleted_by", err: errors.New(`ent: missing required field "Artifact.deleted_by"`)}
+	}
+	if v, ok := _c.mutation.DeletedBy(); ok {
+		if err := artifact.DeletedByValidator(v); err != nil {
+			return &ValidationError{Name: "deleted_by", err: fmt.Errorf(`ent: validator failed for field "Artifact.deleted_by": %w`, err)}
+		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := artifact.IDValidator(v); err != nil {
@@ -285,6 +325,14 @@ func (_c *ArtifactCreate) createSpec() (*Artifact, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(artifact.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.DeletedAt(); ok {
+		_spec.SetField(artifact.FieldDeletedAt, field.TypeTime, value)
+		_node.DeletedAt = &value
+	}
+	if value, ok := _c.mutation.DeletedBy(); ok {
+		_spec.SetField(artifact.FieldDeletedBy, field.TypeString, value)
+		_node.DeletedBy = value
 	}
 	return _node, _spec
 }
@@ -389,6 +437,36 @@ func (u *ArtifactUpsert) SetUpdatedAt(v time.Time) *ArtifactUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *ArtifactUpsert) UpdateUpdatedAt() *ArtifactUpsert {
 	u.SetExcluded(artifact.FieldUpdatedAt)
+	return u
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (u *ArtifactUpsert) SetDeletedAt(v time.Time) *ArtifactUpsert {
+	u.Set(artifact.FieldDeletedAt, v)
+	return u
+}
+
+// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
+func (u *ArtifactUpsert) UpdateDeletedAt() *ArtifactUpsert {
+	u.SetExcluded(artifact.FieldDeletedAt)
+	return u
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (u *ArtifactUpsert) ClearDeletedAt() *ArtifactUpsert {
+	u.SetNull(artifact.FieldDeletedAt)
+	return u
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (u *ArtifactUpsert) SetDeletedBy(v string) *ArtifactUpsert {
+	u.Set(artifact.FieldDeletedBy, v)
+	return u
+}
+
+// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
+func (u *ArtifactUpsert) UpdateDeletedBy() *ArtifactUpsert {
+	u.SetExcluded(artifact.FieldDeletedBy)
 	return u
 }
 
@@ -512,6 +590,41 @@ func (u *ArtifactUpsertOne) SetUpdatedAt(v time.Time) *ArtifactUpsertOne {
 func (u *ArtifactUpsertOne) UpdateUpdatedAt() *ArtifactUpsertOne {
 	return u.Update(func(s *ArtifactUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (u *ArtifactUpsertOne) SetDeletedAt(v time.Time) *ArtifactUpsertOne {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.SetDeletedAt(v)
+	})
+}
+
+// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
+func (u *ArtifactUpsertOne) UpdateDeletedAt() *ArtifactUpsertOne {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.UpdateDeletedAt()
+	})
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (u *ArtifactUpsertOne) ClearDeletedAt() *ArtifactUpsertOne {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.ClearDeletedAt()
+	})
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (u *ArtifactUpsertOne) SetDeletedBy(v string) *ArtifactUpsertOne {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.SetDeletedBy(v)
+	})
+}
+
+// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
+func (u *ArtifactUpsertOne) UpdateDeletedBy() *ArtifactUpsertOne {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.UpdateDeletedBy()
 	})
 }
 
@@ -802,6 +915,41 @@ func (u *ArtifactUpsertBulk) SetUpdatedAt(v time.Time) *ArtifactUpsertBulk {
 func (u *ArtifactUpsertBulk) UpdateUpdatedAt() *ArtifactUpsertBulk {
 	return u.Update(func(s *ArtifactUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (u *ArtifactUpsertBulk) SetDeletedAt(v time.Time) *ArtifactUpsertBulk {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.SetDeletedAt(v)
+	})
+}
+
+// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
+func (u *ArtifactUpsertBulk) UpdateDeletedAt() *ArtifactUpsertBulk {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.UpdateDeletedAt()
+	})
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (u *ArtifactUpsertBulk) ClearDeletedAt() *ArtifactUpsertBulk {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.ClearDeletedAt()
+	})
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (u *ArtifactUpsertBulk) SetDeletedBy(v string) *ArtifactUpsertBulk {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.SetDeletedBy(v)
+	})
+}
+
+// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
+func (u *ArtifactUpsertBulk) UpdateDeletedBy() *ArtifactUpsertBulk {
+	return u.Update(func(s *ArtifactUpsert) {
+		s.UpdateDeletedBy()
 	})
 }
 

@@ -468,6 +468,20 @@ func (s *Service) Grants(ctx context.Context, userID string) ([]Grant, error) {
 	return out, nil
 }
 
+// GrantComputer is the name of the DSH the relay last saw connect with a
+// sign-in, or "" for one that never connected.
+func (s *Service) GrantComputer(ctx context.Context, userID, grantID string) (string, error) {
+	h, err := s.DB.RelayHost.Query().Where(relayhost.UserID(userID), relayhost.GrantID(grantID)).
+		Order(ent.Desc(relayhost.FieldLastSeenAt)).First(ctx)
+	if ent.IsNotFound(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return h.Name, nil
+}
+
 // RevokeGrant deletes one of the account's sign-ins; its token opens nothing
 // from the next request on. It answers whether the account had it.
 func (s *Service) RevokeGrant(ctx context.Context, userID, id string) (bool, error) {

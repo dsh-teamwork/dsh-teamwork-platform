@@ -114,6 +114,9 @@ type ResourceSubmission func(*sql.Selector)
 // Team is the predicate function for team builders.
 type Team func(*sql.Selector)
 
+// TeamActivity is the predicate function for teamactivity builders.
+type TeamActivity func(*sql.Selector)
+
 // TeamConfig is the predicate function for teamconfig builders.
 type TeamConfig func(*sql.Selector)
 

@@ -25,16 +25,18 @@ type KnowledgeVersion struct {
 	Number int `json:"number,omitempty"`
 	// AuthorID holds the value of the "author_id" field.
 	AuthorID string `json:"author_id,omitempty"`
-	// Source holds the value of the "source" field.
-	Source knowledgeversion.Source `json:"source,omitempty"`
-	// Computer holds the value of the "computer" field.
-	Computer string `json:"computer,omitempty"`
-	// SessionID holds the value of the "session_id" field.
-	SessionID string `json:"session_id,omitempty"`
 	// Note holds the value of the "note" field.
 	Note string `json:"note,omitempty"`
 	// Text holds the value of the "text" field.
-	Text         string `json:"text,omitempty"`
+	Text string `json:"text,omitempty"`
+	// Actor holds the value of the "actor" field.
+	Actor knowledgeversion.Actor `json:"actor,omitempty"`
+	// Client holds the value of the "client" field.
+	Client knowledgeversion.Client `json:"client,omitempty"`
+	// Computer holds the value of the "computer" field.
+	Computer string `json:"computer,omitempty"`
+	// SessionID holds the value of the "session_id" field.
+	SessionID    string `json:"session_id,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -45,7 +47,7 @@ func (*KnowledgeVersion) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case knowledgeversion.FieldNumber:
 			values[i] = new(sql.NullInt64)
-		case knowledgeversion.FieldID, knowledgeversion.FieldDocumentID, knowledgeversion.FieldAuthorID, knowledgeversion.FieldSource, knowledgeversion.FieldComputer, knowledgeversion.FieldSessionID, knowledgeversion.FieldNote, knowledgeversion.FieldText:
+		case knowledgeversion.FieldID, knowledgeversion.FieldDocumentID, knowledgeversion.FieldAuthorID, knowledgeversion.FieldNote, knowledgeversion.FieldText, knowledgeversion.FieldActor, knowledgeversion.FieldClient, knowledgeversion.FieldComputer, knowledgeversion.FieldSessionID:
 			values[i] = new(sql.NullString)
 		case knowledgeversion.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -94,11 +96,29 @@ func (_m *KnowledgeVersion) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AuthorID = value.String
 			}
-		case knowledgeversion.FieldSource:
+		case knowledgeversion.FieldNote:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field source", values[i])
+				return fmt.Errorf("unexpected type %T for field note", values[i])
 			} else if value.Valid {
-				_m.Source = knowledgeversion.Source(value.String)
+				_m.Note = value.String
+			}
+		case knowledgeversion.FieldText:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field text", values[i])
+			} else if value.Valid {
+				_m.Text = value.String
+			}
+		case knowledgeversion.FieldActor:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field actor", values[i])
+			} else if value.Valid {
+				_m.Actor = knowledgeversion.Actor(value.String)
+			}
+		case knowledgeversion.FieldClient:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field client", values[i])
+			} else if value.Valid {
+				_m.Client = knowledgeversion.Client(value.String)
 			}
 		case knowledgeversion.FieldComputer:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -111,18 +131,6 @@ func (_m *KnowledgeVersion) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field session_id", values[i])
 			} else if value.Valid {
 				_m.SessionID = value.String
-			}
-		case knowledgeversion.FieldNote:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field note", values[i])
-			} else if value.Valid {
-				_m.Note = value.String
-			}
-		case knowledgeversion.FieldText:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field text", values[i])
-			} else if value.Valid {
-				_m.Text = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -172,20 +180,23 @@ func (_m *KnowledgeVersion) String() string {
 	builder.WriteString("author_id=")
 	builder.WriteString(_m.AuthorID)
 	builder.WriteString(", ")
-	builder.WriteString("source=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Source))
+	builder.WriteString("note=")
+	builder.WriteString(_m.Note)
+	builder.WriteString(", ")
+	builder.WriteString("text=")
+	builder.WriteString(_m.Text)
+	builder.WriteString(", ")
+	builder.WriteString("actor=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Actor))
+	builder.WriteString(", ")
+	builder.WriteString("client=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Client))
 	builder.WriteString(", ")
 	builder.WriteString("computer=")
 	builder.WriteString(_m.Computer)
 	builder.WriteString(", ")
 	builder.WriteString("session_id=")
 	builder.WriteString(_m.SessionID)
-	builder.WriteString(", ")
-	builder.WriteString("note=")
-	builder.WriteString(_m.Note)
-	builder.WriteString(", ")
-	builder.WriteString("text=")
-	builder.WriteString(_m.Text)
 	builder.WriteByte(')')
 	return builder.String()
 }

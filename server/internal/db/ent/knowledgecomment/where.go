@@ -119,6 +119,16 @@ func ResolvedAt(v time.Time) predicate.KnowledgeComment {
 	return predicate.KnowledgeComment(sql.FieldEQ(FieldResolvedAt, v))
 }
 
+// Computer applies equality check predicate on the "computer" field. It's identical to ComputerEQ.
+func Computer(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldEQ(FieldComputer, v))
+}
+
+// SessionID applies equality check predicate on the "session_id" field. It's identical to SessionIDEQ.
+func SessionID(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldEQ(FieldSessionID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.KnowledgeComment {
 	return predicate.KnowledgeComment(sql.FieldEQ(FieldCreatedAt, v))
@@ -767,6 +777,176 @@ func ResolvedAtIsNil() predicate.KnowledgeComment {
 // ResolvedAtNotNil applies the NotNil predicate on the "resolved_at" field.
 func ResolvedAtNotNil() predicate.KnowledgeComment {
 	return predicate.KnowledgeComment(sql.FieldNotNull(FieldResolvedAt))
+}
+
+// ActorEQ applies the EQ predicate on the "actor" field.
+func ActorEQ(v Actor) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldEQ(FieldActor, v))
+}
+
+// ActorNEQ applies the NEQ predicate on the "actor" field.
+func ActorNEQ(v Actor) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldNEQ(FieldActor, v))
+}
+
+// ActorIn applies the In predicate on the "actor" field.
+func ActorIn(vs ...Actor) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldIn(FieldActor, vs...))
+}
+
+// ActorNotIn applies the NotIn predicate on the "actor" field.
+func ActorNotIn(vs ...Actor) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldNotIn(FieldActor, vs...))
+}
+
+// ClientEQ applies the EQ predicate on the "client" field.
+func ClientEQ(v Client) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldEQ(FieldClient, v))
+}
+
+// ClientNEQ applies the NEQ predicate on the "client" field.
+func ClientNEQ(v Client) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldNEQ(FieldClient, v))
+}
+
+// ClientIn applies the In predicate on the "client" field.
+func ClientIn(vs ...Client) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldIn(FieldClient, vs...))
+}
+
+// ClientNotIn applies the NotIn predicate on the "client" field.
+func ClientNotIn(vs ...Client) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldNotIn(FieldClient, vs...))
+}
+
+// ComputerEQ applies the EQ predicate on the "computer" field.
+func ComputerEQ(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldEQ(FieldComputer, v))
+}
+
+// ComputerNEQ applies the NEQ predicate on the "computer" field.
+func ComputerNEQ(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldNEQ(FieldComputer, v))
+}
+
+// ComputerIn applies the In predicate on the "computer" field.
+func ComputerIn(vs ...string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldIn(FieldComputer, vs...))
+}
+
+// ComputerNotIn applies the NotIn predicate on the "computer" field.
+func ComputerNotIn(vs ...string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldNotIn(FieldComputer, vs...))
+}
+
+// ComputerGT applies the GT predicate on the "computer" field.
+func ComputerGT(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldGT(FieldComputer, v))
+}
+
+// ComputerGTE applies the GTE predicate on the "computer" field.
+func ComputerGTE(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldGTE(FieldComputer, v))
+}
+
+// ComputerLT applies the LT predicate on the "computer" field.
+func ComputerLT(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldLT(FieldComputer, v))
+}
+
+// ComputerLTE applies the LTE predicate on the "computer" field.
+func ComputerLTE(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldLTE(FieldComputer, v))
+}
+
+// ComputerContains applies the Contains predicate on the "computer" field.
+func ComputerContains(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldContains(FieldComputer, v))
+}
+
+// ComputerHasPrefix applies the HasPrefix predicate on the "computer" field.
+func ComputerHasPrefix(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldHasPrefix(FieldComputer, v))
+}
+
+// ComputerHasSuffix applies the HasSuffix predicate on the "computer" field.
+func ComputerHasSuffix(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldHasSuffix(FieldComputer, v))
+}
+
+// ComputerEqualFold applies the EqualFold predicate on the "computer" field.
+func ComputerEqualFold(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldEqualFold(FieldComputer, v))
+}
+
+// ComputerContainsFold applies the ContainsFold predicate on the "computer" field.
+func ComputerContainsFold(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldContainsFold(FieldComputer, v))
+}
+
+// SessionIDEQ applies the EQ predicate on the "session_id" field.
+func SessionIDEQ(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldEQ(FieldSessionID, v))
+}
+
+// SessionIDNEQ applies the NEQ predicate on the "session_id" field.
+func SessionIDNEQ(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldNEQ(FieldSessionID, v))
+}
+
+// SessionIDIn applies the In predicate on the "session_id" field.
+func SessionIDIn(vs ...string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldIn(FieldSessionID, vs...))
+}
+
+// SessionIDNotIn applies the NotIn predicate on the "session_id" field.
+func SessionIDNotIn(vs ...string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldNotIn(FieldSessionID, vs...))
+}
+
+// SessionIDGT applies the GT predicate on the "session_id" field.
+func SessionIDGT(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldGT(FieldSessionID, v))
+}
+
+// SessionIDGTE applies the GTE predicate on the "session_id" field.
+func SessionIDGTE(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldGTE(FieldSessionID, v))
+}
+
+// SessionIDLT applies the LT predicate on the "session_id" field.
+func SessionIDLT(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldLT(FieldSessionID, v))
+}
+
+// SessionIDLTE applies the LTE predicate on the "session_id" field.
+func SessionIDLTE(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldLTE(FieldSessionID, v))
+}
+
+// SessionIDContains applies the Contains predicate on the "session_id" field.
+func SessionIDContains(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldContains(FieldSessionID, v))
+}
+
+// SessionIDHasPrefix applies the HasPrefix predicate on the "session_id" field.
+func SessionIDHasPrefix(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldHasPrefix(FieldSessionID, v))
+}
+
+// SessionIDHasSuffix applies the HasSuffix predicate on the "session_id" field.
+func SessionIDHasSuffix(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldHasSuffix(FieldSessionID, v))
+}
+
+// SessionIDEqualFold applies the EqualFold predicate on the "session_id" field.
+func SessionIDEqualFold(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldEqualFold(FieldSessionID, v))
+}
+
+// SessionIDContainsFold applies the ContainsFold predicate on the "session_id" field.
+func SessionIDContainsFold(v string) predicate.KnowledgeComment {
+	return predicate.KnowledgeComment(sql.FieldContainsFold(FieldSessionID, v))
 }
 
 // And groups predicates with the AND operator between them.

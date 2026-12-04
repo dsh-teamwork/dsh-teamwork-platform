@@ -103,6 +103,48 @@ func (_c *KnowledgeDocumentCreate) SetNillableUpdatedAt(v *time.Time) *Knowledge
 	return _c
 }
 
+// SetDeletedAt sets the "deleted_at" field.
+func (_c *KnowledgeDocumentCreate) SetDeletedAt(v time.Time) *KnowledgeDocumentCreate {
+	_c.mutation.SetDeletedAt(v)
+	return _c
+}
+
+// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
+func (_c *KnowledgeDocumentCreate) SetNillableDeletedAt(v *time.Time) *KnowledgeDocumentCreate {
+	if v != nil {
+		_c.SetDeletedAt(*v)
+	}
+	return _c
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (_c *KnowledgeDocumentCreate) SetDeletedBy(v string) *KnowledgeDocumentCreate {
+	_c.mutation.SetDeletedBy(v)
+	return _c
+}
+
+// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
+func (_c *KnowledgeDocumentCreate) SetNillableDeletedBy(v *string) *KnowledgeDocumentCreate {
+	if v != nil {
+		_c.SetDeletedBy(*v)
+	}
+	return _c
+}
+
+// SetDeletedID sets the "deleted_id" field.
+func (_c *KnowledgeDocumentCreate) SetDeletedID(v string) *KnowledgeDocumentCreate {
+	_c.mutation.SetDeletedID(v)
+	return _c
+}
+
+// SetNillableDeletedID sets the "deleted_id" field if the given value is not nil.
+func (_c *KnowledgeDocumentCreate) SetNillableDeletedID(v *string) *KnowledgeDocumentCreate {
+	if v != nil {
+		_c.SetDeletedID(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *KnowledgeDocumentCreate) SetID(v string) *KnowledgeDocumentCreate {
 	_c.mutation.SetID(v)
@@ -168,6 +210,14 @@ func (_c *KnowledgeDocumentCreate) defaults() {
 		v := knowledgedocument.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.DeletedBy(); !ok {
+		v := knowledgedocument.DefaultDeletedBy
+		_c.mutation.SetDeletedBy(v)
+	}
+	if _, ok := _c.mutation.DeletedID(); !ok {
+		v := knowledgedocument.DefaultDeletedID
+		_c.mutation.SetDeletedID(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := knowledgedocument.DefaultID()
 		_c.mutation.SetID(v)
@@ -224,6 +274,22 @@ func (_c *KnowledgeDocumentCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "KnowledgeDocument.updated_at"`)}
+	}
+	if _, ok := _c.mutation.DeletedBy(); !ok {
+		return &ValidationError{Name: "deleted_by", err: errors.New(`ent: missing required field "KnowledgeDocument.deleted_by"`)}
+	}
+	if v, ok := _c.mutation.DeletedBy(); ok {
+		if err := knowledgedocument.DeletedByValidator(v); err != nil {
+			return &ValidationError{Name: "deleted_by", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.deleted_by": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.DeletedID(); !ok {
+		return &ValidationError{Name: "deleted_id", err: errors.New(`ent: missing required field "KnowledgeDocument.deleted_id"`)}
+	}
+	if v, ok := _c.mutation.DeletedID(); ok {
+		if err := knowledgedocument.DeletedIDValidator(v); err != nil {
+			return &ValidationError{Name: "deleted_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeDocument.deleted_id": %w`, err)}
+		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := knowledgedocument.IDValidator(v); err != nil {
@@ -297,6 +363,18 @@ func (_c *KnowledgeDocumentCreate) createSpec() (*KnowledgeDocument, *sqlgraph.C
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(knowledgedocument.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.DeletedAt(); ok {
+		_spec.SetField(knowledgedocument.FieldDeletedAt, field.TypeTime, value)
+		_node.DeletedAt = &value
+	}
+	if value, ok := _c.mutation.DeletedBy(); ok {
+		_spec.SetField(knowledgedocument.FieldDeletedBy, field.TypeString, value)
+		_node.DeletedBy = value
+	}
+	if value, ok := _c.mutation.DeletedID(); ok {
+		_spec.SetField(knowledgedocument.FieldDeletedID, field.TypeString, value)
+		_node.DeletedID = value
 	}
 	return _node, _spec
 }
@@ -425,6 +503,48 @@ func (u *KnowledgeDocumentUpsert) SetUpdatedAt(v time.Time) *KnowledgeDocumentUp
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *KnowledgeDocumentUpsert) UpdateUpdatedAt() *KnowledgeDocumentUpsert {
 	u.SetExcluded(knowledgedocument.FieldUpdatedAt)
+	return u
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (u *KnowledgeDocumentUpsert) SetDeletedAt(v time.Time) *KnowledgeDocumentUpsert {
+	u.Set(knowledgedocument.FieldDeletedAt, v)
+	return u
+}
+
+// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsert) UpdateDeletedAt() *KnowledgeDocumentUpsert {
+	u.SetExcluded(knowledgedocument.FieldDeletedAt)
+	return u
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (u *KnowledgeDocumentUpsert) ClearDeletedAt() *KnowledgeDocumentUpsert {
+	u.SetNull(knowledgedocument.FieldDeletedAt)
+	return u
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (u *KnowledgeDocumentUpsert) SetDeletedBy(v string) *KnowledgeDocumentUpsert {
+	u.Set(knowledgedocument.FieldDeletedBy, v)
+	return u
+}
+
+// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsert) UpdateDeletedBy() *KnowledgeDocumentUpsert {
+	u.SetExcluded(knowledgedocument.FieldDeletedBy)
+	return u
+}
+
+// SetDeletedID sets the "deleted_id" field.
+func (u *KnowledgeDocumentUpsert) SetDeletedID(v string) *KnowledgeDocumentUpsert {
+	u.Set(knowledgedocument.FieldDeletedID, v)
+	return u
+}
+
+// UpdateDeletedID sets the "deleted_id" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsert) UpdateDeletedID() *KnowledgeDocumentUpsert {
+	u.SetExcluded(knowledgedocument.FieldDeletedID)
 	return u
 }
 
@@ -570,6 +690,55 @@ func (u *KnowledgeDocumentUpsertOne) SetUpdatedAt(v time.Time) *KnowledgeDocumen
 func (u *KnowledgeDocumentUpsertOne) UpdateUpdatedAt() *KnowledgeDocumentUpsertOne {
 	return u.Update(func(s *KnowledgeDocumentUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (u *KnowledgeDocumentUpsertOne) SetDeletedAt(v time.Time) *KnowledgeDocumentUpsertOne {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.SetDeletedAt(v)
+	})
+}
+
+// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsertOne) UpdateDeletedAt() *KnowledgeDocumentUpsertOne {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.UpdateDeletedAt()
+	})
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (u *KnowledgeDocumentUpsertOne) ClearDeletedAt() *KnowledgeDocumentUpsertOne {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.ClearDeletedAt()
+	})
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (u *KnowledgeDocumentUpsertOne) SetDeletedBy(v string) *KnowledgeDocumentUpsertOne {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.SetDeletedBy(v)
+	})
+}
+
+// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsertOne) UpdateDeletedBy() *KnowledgeDocumentUpsertOne {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.UpdateDeletedBy()
+	})
+}
+
+// SetDeletedID sets the "deleted_id" field.
+func (u *KnowledgeDocumentUpsertOne) SetDeletedID(v string) *KnowledgeDocumentUpsertOne {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.SetDeletedID(v)
+	})
+}
+
+// UpdateDeletedID sets the "deleted_id" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsertOne) UpdateDeletedID() *KnowledgeDocumentUpsertOne {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.UpdateDeletedID()
 	})
 }
 
@@ -882,6 +1051,55 @@ func (u *KnowledgeDocumentUpsertBulk) SetUpdatedAt(v time.Time) *KnowledgeDocume
 func (u *KnowledgeDocumentUpsertBulk) UpdateUpdatedAt() *KnowledgeDocumentUpsertBulk {
 	return u.Update(func(s *KnowledgeDocumentUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (u *KnowledgeDocumentUpsertBulk) SetDeletedAt(v time.Time) *KnowledgeDocumentUpsertBulk {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.SetDeletedAt(v)
+	})
+}
+
+// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsertBulk) UpdateDeletedAt() *KnowledgeDocumentUpsertBulk {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.UpdateDeletedAt()
+	})
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (u *KnowledgeDocumentUpsertBulk) ClearDeletedAt() *KnowledgeDocumentUpsertBulk {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.ClearDeletedAt()
+	})
+}
+
+// SetDeletedBy sets the "deleted_by" field.
+func (u *KnowledgeDocumentUpsertBulk) SetDeletedBy(v string) *KnowledgeDocumentUpsertBulk {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.SetDeletedBy(v)
+	})
+}
+
+// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsertBulk) UpdateDeletedBy() *KnowledgeDocumentUpsertBulk {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.UpdateDeletedBy()
+	})
+}
+
+// SetDeletedID sets the "deleted_id" field.
+func (u *KnowledgeDocumentUpsertBulk) SetDeletedID(v string) *KnowledgeDocumentUpsertBulk {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.SetDeletedID(v)
+	})
+}
+
+// UpdateDeletedID sets the "deleted_id" field to the value that was provided on create.
+func (u *KnowledgeDocumentUpsertBulk) UpdateDeletedID() *KnowledgeDocumentUpsertBulk {
+	return u.Update(func(s *KnowledgeDocumentUpsert) {
+		s.UpdateDeletedID()
 	})
 }
 

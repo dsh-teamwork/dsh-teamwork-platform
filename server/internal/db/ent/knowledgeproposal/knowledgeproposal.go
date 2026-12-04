@@ -24,12 +24,6 @@ const (
 	FieldBaseVersion = "base_version"
 	// FieldAuthorID holds the string denoting the author_id field in the database.
 	FieldAuthorID = "author_id"
-	// FieldSource holds the string denoting the source field in the database.
-	FieldSource = "source"
-	// FieldComputer holds the string denoting the computer field in the database.
-	FieldComputer = "computer"
-	// FieldSessionID holds the string denoting the session_id field in the database.
-	FieldSessionID = "session_id"
 	// FieldNote holds the string denoting the note field in the database.
 	FieldNote = "note"
 	// FieldText holds the string denoting the text field in the database.
@@ -44,6 +38,22 @@ const (
 	FieldReason = "reason"
 	// FieldVersion holds the string denoting the version field in the database.
 	FieldVersion = "version"
+	// FieldActor holds the string denoting the actor field in the database.
+	FieldActor = "actor"
+	// FieldClient holds the string denoting the client field in the database.
+	FieldClient = "client"
+	// FieldComputer holds the string denoting the computer field in the database.
+	FieldComputer = "computer"
+	// FieldSessionID holds the string denoting the session_id field in the database.
+	FieldSessionID = "session_id"
+	// FieldDecidedActor holds the string denoting the decided_actor field in the database.
+	FieldDecidedActor = "decided_actor"
+	// FieldDecidedClient holds the string denoting the decided_client field in the database.
+	FieldDecidedClient = "decided_client"
+	// FieldDecidedComputer holds the string denoting the decided_computer field in the database.
+	FieldDecidedComputer = "decided_computer"
+	// FieldDecidedSessionID holds the string denoting the decided_session_id field in the database.
+	FieldDecidedSessionID = "decided_session_id"
 	// Table holds the table name of the knowledgeproposal in the database.
 	Table = "knowledge_proposals"
 )
@@ -56,9 +66,6 @@ var Columns = []string{
 	FieldDocumentID,
 	FieldBaseVersion,
 	FieldAuthorID,
-	FieldSource,
-	FieldComputer,
-	FieldSessionID,
 	FieldNote,
 	FieldText,
 	FieldState,
@@ -66,6 +73,14 @@ var Columns = []string{
 	FieldDecidedAt,
 	FieldReason,
 	FieldVersion,
+	FieldActor,
+	FieldClient,
+	FieldComputer,
+	FieldSessionID,
+	FieldDecidedActor,
+	FieldDecidedClient,
+	FieldDecidedComputer,
+	FieldDecidedSessionID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -87,14 +102,6 @@ var (
 	DocumentIDValidator func(string) error
 	// AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
 	AuthorIDValidator func(string) error
-	// DefaultComputer holds the default value on creation for the "computer" field.
-	DefaultComputer string
-	// ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
-	ComputerValidator func(string) error
-	// DefaultSessionID holds the default value on creation for the "session_id" field.
-	DefaultSessionID string
-	// SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
-	SessionIDValidator func(string) error
 	// DefaultNote holds the default value on creation for the "note" field.
 	DefaultNote string
 	// NoteValidator is a validator for the "note" field. It is called by the builders before save.
@@ -109,34 +116,27 @@ var (
 	ReasonValidator func(string) error
 	// DefaultVersion holds the default value on creation for the "version" field.
 	DefaultVersion int
+	// DefaultComputer holds the default value on creation for the "computer" field.
+	DefaultComputer string
+	// ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
+	ComputerValidator func(string) error
+	// DefaultSessionID holds the default value on creation for the "session_id" field.
+	DefaultSessionID string
+	// SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	SessionIDValidator func(string) error
+	// DefaultDecidedComputer holds the default value on creation for the "decided_computer" field.
+	DefaultDecidedComputer string
+	// DecidedComputerValidator is a validator for the "decided_computer" field. It is called by the builders before save.
+	DecidedComputerValidator func(string) error
+	// DefaultDecidedSessionID holds the default value on creation for the "decided_session_id" field.
+	DefaultDecidedSessionID string
+	// DecidedSessionIDValidator is a validator for the "decided_session_id" field. It is called by the builders before save.
+	DecidedSessionIDValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
-
-// Source defines the type for the "source" enum field.
-type Source string
-
-// Source values.
-const (
-	SourceConsole Source = "console"
-	SourceAgent   Source = "agent"
-)
-
-func (s Source) String() string {
-	return string(s)
-}
-
-// SourceValidator is a validator for the "source" field enum values. It is called by the builders before save.
-func SourceValidator(s Source) error {
-	switch s {
-	case SourceConsole, SourceAgent:
-		return nil
-	default:
-		return fmt.Errorf("knowledgeproposal: invalid enum value for source field: %q", s)
-	}
-}
 
 // State defines the type for the "state" enum field.
 type State string
@@ -163,6 +163,114 @@ func StateValidator(s State) error {
 		return nil
 	default:
 		return fmt.Errorf("knowledgeproposal: invalid enum value for state field: %q", s)
+	}
+}
+
+// Actor defines the type for the "actor" enum field.
+type Actor string
+
+// ActorPerson is the default value of the Actor enum.
+const DefaultActor = ActorPerson
+
+// Actor values.
+const (
+	ActorPerson Actor = "person"
+	ActorAgent  Actor = "agent"
+)
+
+func (a Actor) String() string {
+	return string(a)
+}
+
+// ActorValidator is a validator for the "actor" field enum values. It is called by the builders before save.
+func ActorValidator(a Actor) error {
+	switch a {
+	case ActorPerson, ActorAgent:
+		return nil
+	default:
+		return fmt.Errorf("knowledgeproposal: invalid enum value for actor field: %q", a)
+	}
+}
+
+// Client defines the type for the "client" enum field.
+type Client string
+
+// ClientConsole is the default value of the Client enum.
+const DefaultClient = ClientConsole
+
+// Client values.
+const (
+	ClientConsole  Client = "console"
+	ClientApp      Client = "app"
+	ClientPlugin   Client = "plugin"
+	ClientComputer Client = "computer"
+)
+
+func (c Client) String() string {
+	return string(c)
+}
+
+// ClientValidator is a validator for the "client" field enum values. It is called by the builders before save.
+func ClientValidator(c Client) error {
+	switch c {
+	case ClientConsole, ClientApp, ClientPlugin, ClientComputer:
+		return nil
+	default:
+		return fmt.Errorf("knowledgeproposal: invalid enum value for client field: %q", c)
+	}
+}
+
+// DecidedActor defines the type for the "decided_actor" enum field.
+type DecidedActor string
+
+// DecidedActorPerson is the default value of the DecidedActor enum.
+const DefaultDecidedActor = DecidedActorPerson
+
+// DecidedActor values.
+const (
+	DecidedActorPerson DecidedActor = "person"
+	DecidedActorAgent  DecidedActor = "agent"
+)
+
+func (da DecidedActor) String() string {
+	return string(da)
+}
+
+// DecidedActorValidator is a validator for the "decided_actor" field enum values. It is called by the builders before save.
+func DecidedActorValidator(da DecidedActor) error {
+	switch da {
+	case DecidedActorPerson, DecidedActorAgent:
+		return nil
+	default:
+		return fmt.Errorf("knowledgeproposal: invalid enum value for decided_actor field: %q", da)
+	}
+}
+
+// DecidedClient defines the type for the "decided_client" enum field.
+type DecidedClient string
+
+// DecidedClientConsole is the default value of the DecidedClient enum.
+const DefaultDecidedClient = DecidedClientConsole
+
+// DecidedClient values.
+const (
+	DecidedClientConsole  DecidedClient = "console"
+	DecidedClientApp      DecidedClient = "app"
+	DecidedClientPlugin   DecidedClient = "plugin"
+	DecidedClientComputer DecidedClient = "computer"
+)
+
+func (dc DecidedClient) String() string {
+	return string(dc)
+}
+
+// DecidedClientValidator is a validator for the "decided_client" field enum values. It is called by the builders before save.
+func DecidedClientValidator(dc DecidedClient) error {
+	switch dc {
+	case DecidedClientConsole, DecidedClientApp, DecidedClientPlugin, DecidedClientComputer:
+		return nil
+	default:
+		return fmt.Errorf("knowledgeproposal: invalid enum value for decided_client field: %q", dc)
 	}
 }
 
@@ -199,21 +307,6 @@ func ByAuthorID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAuthorID, opts...).ToFunc()
 }
 
-// BySource orders the results by the source field.
-func BySource(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSource, opts...).ToFunc()
-}
-
-// ByComputer orders the results by the computer field.
-func ByComputer(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldComputer, opts...).ToFunc()
-}
-
-// BySessionID orders the results by the session_id field.
-func BySessionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSessionID, opts...).ToFunc()
-}
-
 // ByNote orders the results by the note field.
 func ByNote(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldNote, opts...).ToFunc()
@@ -247,4 +340,44 @@ func ByReason(opts ...sql.OrderTermOption) OrderOption {
 // ByVersion orders the results by the version field.
 func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVersion, opts...).ToFunc()
+}
+
+// ByActor orders the results by the actor field.
+func ByActor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActor, opts...).ToFunc()
+}
+
+// ByClient orders the results by the client field.
+func ByClient(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClient, opts...).ToFunc()
+}
+
+// ByComputer orders the results by the computer field.
+func ByComputer(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldComputer, opts...).ToFunc()
+}
+
+// BySessionID orders the results by the session_id field.
+func BySessionID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSessionID, opts...).ToFunc()
+}
+
+// ByDecidedActor orders the results by the decided_actor field.
+func ByDecidedActor(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDecidedActor, opts...).ToFunc()
+}
+
+// ByDecidedClient orders the results by the decided_client field.
+func ByDecidedClient(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDecidedClient, opts...).ToFunc()
+}
+
+// ByDecidedComputer orders the results by the decided_computer field.
+func ByDecidedComputer(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDecidedComputer, opts...).ToFunc()
+}
+
+// ByDecidedSessionID orders the results by the decided_session_id field.
+func ByDecidedSessionID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDecidedSessionID, opts...).ToFunc()
 }

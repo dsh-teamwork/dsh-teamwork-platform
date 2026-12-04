@@ -18,7 +18,6 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
@@ -186,7 +185,7 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 			}
 			for i, v := range document.Versions {
 				if err := tx.KnowledgeVersion.Create().SetDocumentID(document.ID).SetNumber(seed.Version + i).SetAuthorID(ownerID).
-					SetSource(knowledgeversion.SourceConsole).SetNote(seedNote(v.Note)).SetText(v.Text).SetCreatedAt(day(at, last-i)).Exec(ctx); err != nil {
+					SetNote(seedNote(v.Note)).SetText(v.Text).SetCreatedAt(day(at, last-i)).Exec(ctx); err != nil {
 					return 0, err
 				}
 			}
@@ -205,7 +204,7 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 			}
 			if p := document.Proposal; p != nil {
 				if err := tx.KnowledgeProposal.Create().SetTeamID(teamID).SetDocumentID(document.ID).SetBaseVersion(current).
-					SetAuthorID(ownerID).SetSource(knowledgeproposal.SourceAgent).SetNote(p.Note).SetText(p.Text).SetCreatedAt(at).Exec(ctx); err != nil {
+					SetAuthorID(ownerID).SetActor(knowledgeproposal.ActorAgent).SetClient(knowledgeproposal.ClientPlugin).SetNote(p.Note).SetText(p.Text).SetCreatedAt(at).Exec(ctx); err != nil {
 					return 0, err
 				}
 			}

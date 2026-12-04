@@ -185,18 +185,33 @@ func (b *browser) get(path string) response {
 	return do(b.e.t, b.client, "GET", b.e.url+path, nil, nil)
 }
 
-// plugin is the DSH plugin with its Bearer token.
+// plugin is the DSH plugin with its Bearer token, and the headers it says
+// who acted with (ADR 0090).
 type plugin struct {
-	e     *env
-	token string
+	e      *env
+	token  string
+	saying map[string]string
+}
+
+// as is the same plugin sending headers on every request.
+func (p *plugin) as(headers map[string]string) *plugin {
+	return &plugin{e: p.e, token: p.token, saying: headers}
+}
+
+func (p *plugin) headers() map[string]string {
+	h := map[string]string{"Authorization": "Bearer " + p.token}
+	for k, v := range p.saying {
+		h[k] = v
+	}
+	return h
 }
 
 func (p *plugin) post(path string, body any) response {
-	return do(p.e.t, http.DefaultClient, "POST", p.e.url+path, body, map[string]string{"Authorization": "Bearer " + p.token})
+	return do(p.e.t, http.DefaultClient, "POST", p.e.url+path, body, p.headers())
 }
 
 func (p *plugin) get(path string) response {
-	return do(p.e.t, http.DefaultClient, "GET", p.e.url+path, nil, map[string]string{"Authorization": "Bearer " + p.token})
+	return do(p.e.t, http.DefaultClient, "GET", p.e.url+path, nil, p.headers())
 }
 
 func must(t *testing.T, r response, status int) map[string]any {

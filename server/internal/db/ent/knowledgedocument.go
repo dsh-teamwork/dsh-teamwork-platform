@@ -32,7 +32,13 @@ type KnowledgeDocument struct {
 	// CurrentVersion holds the value of the "current_version" field.
 	CurrentVersion int `json:"current_version,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
-	UpdatedAt    time.Time `json:"updated_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// DeletedAt holds the value of the "deleted_at" field.
+	DeletedAt *time.Time `json:"deleted_at,omitempty"`
+	// DeletedBy holds the value of the "deleted_by" field.
+	DeletedBy string `json:"deleted_by,omitempty"`
+	// DeletedID holds the value of the "deleted_id" field.
+	DeletedID    string `json:"deleted_id,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -43,9 +49,9 @@ func (*KnowledgeDocument) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case knowledgedocument.FieldCurrentVersion:
 			values[i] = new(sql.NullInt64)
-		case knowledgedocument.FieldID, knowledgedocument.FieldTeamID, knowledgedocument.FieldSpaceID, knowledgedocument.FieldFolderID, knowledgedocument.FieldTitle, knowledgedocument.FieldIcon:
+		case knowledgedocument.FieldID, knowledgedocument.FieldTeamID, knowledgedocument.FieldSpaceID, knowledgedocument.FieldFolderID, knowledgedocument.FieldTitle, knowledgedocument.FieldIcon, knowledgedocument.FieldDeletedBy, knowledgedocument.FieldDeletedID:
 			values[i] = new(sql.NullString)
-		case knowledgedocument.FieldCreatedAt, knowledgedocument.FieldUpdatedAt:
+		case knowledgedocument.FieldCreatedAt, knowledgedocument.FieldUpdatedAt, knowledgedocument.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -116,6 +122,25 @@ func (_m *KnowledgeDocument) assignValues(columns []string, values []any) error 
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case knowledgedocument.FieldDeletedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
+			} else if value.Valid {
+				_m.DeletedAt = new(time.Time)
+				*_m.DeletedAt = value.Time
+			}
+		case knowledgedocument.FieldDeletedBy:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field deleted_by", values[i])
+			} else if value.Valid {
+				_m.DeletedBy = value.String
+			}
+		case knowledgedocument.FieldDeletedID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field deleted_id", values[i])
+			} else if value.Valid {
+				_m.DeletedID = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -175,6 +200,17 @@ func (_m *KnowledgeDocument) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.DeletedAt; v != nil {
+		builder.WriteString("deleted_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("deleted_by=")
+	builder.WriteString(_m.DeletedBy)
+	builder.WriteString(", ")
+	builder.WriteString("deleted_id=")
+	builder.WriteString(_m.DeletedID)
 	builder.WriteByte(')')
 	return builder.String()
 }

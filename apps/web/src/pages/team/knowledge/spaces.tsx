@@ -13,7 +13,7 @@
  * change. The team's admin creates a space here or from the sidebar.
  */
 
-import { AtSign, BookText, Bot, FileText, GitPullRequestArrow, Lock, Plus, Search, Table2, Undo2, UsersRound } from 'lucide-react';
+import { AtSign, BookText, Bot, FileText, GitPullRequestArrow, History, Lock, Plus, RotateCcw, Search, Table2, Trash2, Undo2, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -27,6 +27,7 @@ import { folderPaths, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamw
 import { useTeamError } from '@/components/team/use-mutation';
 import { useApi } from '@/lib/use-api';
 
+import { activityLink, useActivityLine, type Activity } from './deleted';
 import { useNote } from './shared';
 import { personName } from '@/lib/utils';
 
@@ -56,6 +57,8 @@ export function SpacesOverview({ team, me, tree, pending, onNewSpace, onChanged 
 }) {
   const t = useTranslations('team.knowledge');
   const changes = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/changes`);
+  const activity = useApi<{ entries: Activity[] }>(`teams/${encodeURIComponent(team.id)}/knowledge/activity`);
+  const deleted = useApi<{ documents: Schemas['KnowledgeDeleted'][] }>(tree.spaces.some((s) => s.canEdit) ? `teams/${encodeURIComponent(team.id)}/knowledge/deleted` : null);
   // A search begun elsewhere (the workspace's home) arrives as `?q=`.
   const [params] = useSearchParams();
   const [query, setQuery] = useState(() => params.get('q') ?? '');
@@ -94,9 +97,18 @@ export function SpacesOverview({ team, me, tree, pending, onNewSpace, onChanged 
         <SearchResults team={team} tree={tree} query={query.trim()} />
       ) : (
         <div className="flex flex-wrap items-start gap-10">
-          <Changes team={team} tree={tree} changes={changes.data?.changes} />
+          <Changes team={team} tree={tree} changes={changes.data?.changes} activity={activity.data?.entries} />
           <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-8">
-            <Waiting team={team} me={me} tree={tree} pending={pending} changes={changes.data?.changes ?? []} onChanged={() => Promise.all([changes.reload(), onChanged()])} />
+            <Waiting
+              team={team}
+              me={me}
+              tree={tree}
+              pending={pending}
+              changes={changes.data?.changes ?? []}
+              activity={activity.data?.entries ?? []}
+              deleted={deleted.data?.documents ?? []}
+              onChanged={() => Promise.all([changes.reload(), activity.reload(), deleted.reload(), onChanged()])}
+            />
             <Spaces team={team} tree={tree} onNewSpace={onNewSpace} />
           </aside>
         </div>
@@ -150,8 +162,20 @@ function SearchResults({ team, tree, query }: { team: Team; tree: KnowledgeTree;
   );
 }
 
-/** The newest versions of documents the reader reads, by day, each opening what it changed. */
-function Changes({ team, tree, changes: all }: { team: Team; tree: KnowledgeTree; changes?: Schemas['KnowledgeChange'][] }) {
+/** Who made a change, and from where: a person, or their agent on a computer (ADR 0090). */
+function useByLine() {
+  const t = useTranslations('team.knowledge');
+  return (who: { actor: 'person' | 'agent'; computer: string }, person: Parameters<typeof personName>[0]) =>
+    who.actor === 'agent' ? [t('home.byAgent', { name: personName(person) }), who.computer].filter(Boolean).join(' · ') : personName(person);
+}
+
+type Change = { kind: 'version'; at: string; c: Schemas['KnowledgeChange'] } | { kind: 'activity'; at: string; a: Activity };
+
+/**
+ * The newest versions of documents the reader reads, with the renames, moves, deletions and decisions the team's
+ * activity records, by day, each opening what it changed.
+ */
+function Changes({ team, tree, changes: versions, activity }: { team: Team; tree: KnowledgeTree; changes?: Schemas['KnowledgeChange'][]; activity?: Activity[] }) {
   const t = useTranslations('team.knowledge');
   const format = useFormatter();
   const note = useNote();
@@ -163,9 +187,16 @@ function Changes({ team, tree, changes: all }: { team: Team; tree: KnowledgeTree
     const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
     return days === 0 ? t('home.today') : days === 1 ? t('home.yesterday') : format.dateTime(d, { month: 'long', day: 'numeric', weekday: 'short' });
   };
-  const days: { day: string; changes: Schemas['KnowledgeChange'][] }[] = [];
+  const line = useActivityLine();
+  const by = useByLine();
+  const live = new Set(tree.spaces.flatMap((s) => s.documents.map((d) => d.id)));
+  const all: Change[] | undefined = versions && [
+    ...versions.map((c): Change => ({ kind: 'version', at: c.createdAt, c })),
+    ...(activity ?? []).map((a): Change => ({ kind: 'activity', at: a.createdAt, a })),
+  ].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+  const days: { day: string; changes: Change[] }[] = [];
   for (const c of all ?? []) {
-    const day = dayOf(c.createdAt);
+    const day = dayOf(c.at);
     if (days[days.length - 1]?.day === day) days[days.length - 1].changes.push(c);
     else days.push({ day, changes: [c] });
   }
@@ -177,27 +208,54 @@ function Changes({ team, tree, changes: all }: { team: Team; tree: KnowledgeTree
         <div key={day} className="flex flex-col">
           <h3 className="pt-3 pb-1 text-xs text-muted-foreground">{day}</h3>
           <ul className="flex flex-col divide-y">
-            {changes.map((c) => (
-              <li key={`${c.documentId}-${c.number}`}>
-                <Link to={c.number > 1 ? `${page}/${c.documentId}?compare=${c.number}` : `${page}/${c.documentId}`} className="flex gap-3 rounded-md px-2 py-3 hover:bg-accent/50">
-                  {c.source === 'agent' ? (
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand" aria-hidden><Bot className="size-4" /></span>
-                  ) : (
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium" aria-hidden>{personName(c.author).slice(0, 1).toUpperCase()}</span>
-                  )}
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-medium">{c.title}</span>
-                      <span className="text-xs text-muted-foreground">{spaces.get(c.spaceId)}</span>
+            {changes.map((x) => {
+              if (x.kind === 'activity') {
+                const a = x.a;
+                const to = activityLink(page, a, (id) => !live.has(id));
+                const inner = (
+                  <>
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" aria-hidden>
+                      {a.action === 'deleted' || a.action === 'purged' ? <Trash2 className="size-4" /> : a.action === 'restored' ? <RotateCcw className="size-4" /> : <History className="size-4" />}
                     </span>
-                    <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{c.number === 1 ? t('home.created') : note(c.note) || t('home.noNote')}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {[c.source === 'agent' ? t('home.byAgent', { name: personName(c.author) }) : personName(c.author), t('home.version', { n: c.number }), format.relativeTime(new Date(c.createdAt), now)].join(' · ')}
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-medium">{a.title}</span>
+                        <span className="text-xs text-muted-foreground">{spaces.get(a.spaceId)}</span>
+                      </span>
+                      <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{line(a)}</span>
+                      <span className="text-xs text-muted-foreground">{[by(a, a.by), format.relativeTime(new Date(a.createdAt), now)].join(' · ')}</span>
                     </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
+                  </>
+                );
+                return (
+                  <li key={a.id}>
+                    {to ? <Link to={to} className="flex gap-3 rounded-md px-2 py-3 hover:bg-accent/50">{inner}</Link> : <div className="flex gap-3 px-2 py-3">{inner}</div>}
+                  </li>
+                );
+              }
+              const c = x.c;
+              return (
+                <li key={`${c.documentId}-${c.number}`}>
+                  <Link to={c.number > 1 ? `${page}/${c.documentId}?compare=${c.number}` : `${page}/${c.documentId}`} className="flex gap-3 rounded-md px-2 py-3 hover:bg-accent/50">
+                    {c.actor === 'agent' ? (
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand" aria-hidden><Bot className="size-4" /></span>
+                    ) : (
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium" aria-hidden>{personName(c.author).slice(0, 1).toUpperCase()}</span>
+                    )}
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-medium">{c.title}</span>
+                        <span className="text-xs text-muted-foreground">{spaces.get(c.spaceId)}</span>
+                      </span>
+                      <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{c.number === 1 ? t('home.created') : note(c.note) || t('home.noNote')}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {[by(c, c.author), t('home.version', { n: c.number }), format.relativeTime(new Date(c.createdAt), now)].join(' · ')}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}
@@ -209,16 +267,18 @@ function Changes({ team, tree, changes: all }: { team: Team; tree: KnowledgeTree
 const TOLD_FOR = 14 * 86_400_000;
 
 /**
- * What waits on the reader: proposals for them to decide; the changes another member's agent saved directly in a
- * space they own, each undone by restoring the version before it while it is still the current one; then the
- * documents mentioning them.
+ * What waits on the reader: proposals for them to decide; everything another member's agent did directly in a space
+ * they own (ADR 0090), a saved change undone by restoring the version before it while it is still the current one
+ * and a deleted document restored while it is under Recently deleted; then the documents mentioning them.
  */
-function Waiting({ team, me, tree, pending, changes, onChanged }: {
+function Waiting({ team, me, tree, pending, changes, activity, deleted, onChanged }: {
   team: Team;
   me: string;
   tree: KnowledgeTree;
   pending: Schemas['KnowledgeProposal'][];
   changes: Schemas['KnowledgeChange'][];
+  activity: Activity[];
+  deleted: Schemas['KnowledgeDeleted'][];
   onChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('team.knowledge');
@@ -228,7 +288,24 @@ function Waiting({ team, me, tree, pending, changes, onChanged }: {
   // Only spaces that save directly: in one under review, an agent's version is a proposal an editor accepted.
   const owned = new Map(tree.spaces.filter((s) => s.ownerId === me && s.edits === 'direct').map((s) => [s.id, s]));
   const current = (c: Schemas['KnowledgeChange']) => owned.get(c.spaceId)?.documents.find((d) => d.id === c.documentId)?.currentVersion === c.number;
-  const told = changes.filter((c) => c.source === 'agent' && c.author.id !== me && owned.has(c.spaceId) && c.number > 1 && Date.now() - Date.parse(c.createdAt) < TOLD_FOR);
+  const told = changes.filter((c) => c.actor === 'agent' && c.author.id !== me && owned.has(c.spaceId) && c.number > 1 && Date.now() - Date.parse(c.createdAt) < TOLD_FOR);
+  // A restore undoes a deletion, and a proposal's decision is the owner's own business: neither is told.
+  const acted = activity.filter((a) => a.actor === 'agent' && a.by.id !== me && owned.has(a.spaceId) && a.action !== 'restored' && a.subject !== 'proposal' && Date.now() - Date.parse(a.createdAt) < TOLD_FOR);
+  const restorable = new Set(deleted.map((d) => d.id));
+  const live = new Set(tree.spaces.flatMap((s) => s.documents.map((d) => d.id)));
+  const line = useActivityLine();
+  async function restore(a: Activity) {
+    setUndoing(a.id);
+    try {
+      await api(`teams/${encodeURIComponent(team.id)}/knowledge/deleted/${encodeURIComponent(a.subjectId)}/restore`, { method: 'POST' });
+      toast.success(t('deleted.restored', { title: a.title }));
+      await onChanged();
+    } catch (error) {
+      toast.error(word(error));
+    } finally {
+      setUndoing('');
+    }
+  }
   async function undo(c: Schemas['KnowledgeChange']) {
     if (!(await confirmAction(t('home.undoConfirm', { title: c.title, n: c.number - 1 })))) return;
     setUndoing(`${c.documentId}-${c.number}`);
@@ -264,15 +341,20 @@ function Waiting({ team, me, tree, pending, changes, onChanged }: {
         <Link to={`${page}/mentions`} aria-label={t('mentions.title')} title={t('mentions.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
           <AtSign className="size-4" aria-hidden />
         </Link>
+        {tree.spaces.some((s) => s.canEdit) && (
+          <Link to={`${page}/deleted`} aria-label={t('deleted.title')} title={t('deleted.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+            <Trash2 className="size-4" aria-hidden />
+          </Link>
+        )}
       </div>
-      {toDecide.length === 0 && told.length === 0 && named.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{t('home.nothingWaiting')}</p>}
+      {toDecide.length === 0 && told.length === 0 && acted.length === 0 && named.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{t('home.nothingWaiting')}</p>}
       <ul className="flex flex-col divide-y">
         {toDecide.slice(0, 5).map((p) => (
           <li key={p.id}>
             <Link to={`${page}/proposals/${p.id}`} className="flex gap-3 px-4 py-3 text-sm hover:bg-accent/50">
               <GitPullRequestArrow className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="[overflow-wrap:anywhere]">{t(p.source === 'agent' ? 'home.proposedByAgent' : 'home.proposedBy', { name: personName(p.author), title: p.documentTitle })}</span>
+                <span className="[overflow-wrap:anywhere]">{t(p.actor === 'agent' ? 'home.proposedByAgent' : 'home.proposedBy', { name: personName(p.author), title: p.documentTitle })}</span>
                 <span className="text-xs text-muted-foreground">{format.relativeTime(new Date(p.createdAt), new Date())}</span>
               </span>
             </Link>
@@ -296,6 +378,27 @@ function Waiting({ team, me, tree, pending, changes, onChanged }: {
             </span>
           </li>
         ))}
+        {acted.slice(0, 5).map((a) => {
+          const to = activityLink(page, a, (id) => !live.has(id));
+          return (
+            <li key={a.id} className="flex gap-3 px-4 py-3 text-sm">
+              <Bot className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="[overflow-wrap:anywhere]">{t('home.actedByAgent', { name: personName(a.by), title: a.title })}</span>
+                <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{[line(a), format.relativeTime(new Date(a.createdAt), new Date())].join(' · ')}</span>
+                <span className="flex gap-4 text-xs">
+                  {to && <Link to={to} className="text-brand hover:underline">{t('home.seeChange')}</Link>}
+                  {a.subject === 'document' && a.action === 'deleted' && restorable.has(a.subjectId) && (
+                    <button type="button" disabled={undoing !== ''} onClick={() => void restore(a)} className="flex items-center gap-1 text-muted-foreground hover:text-foreground disabled:opacity-60">
+                      <Undo2 className="size-3.5" aria-hidden />
+                      {t('deleted.restore')}
+                    </button>
+                  )}
+                </span>
+              </span>
+            </li>
+          );
+        })}
         {named.map((d) => (
           <li key={d.id}>
             <Link to={`${page}/${d.id}${d.heading ? `#${encodeURIComponent(headingSlug(d.heading))}` : ''}`} className="flex gap-3 px-4 py-3 text-sm hover:bg-accent/50">

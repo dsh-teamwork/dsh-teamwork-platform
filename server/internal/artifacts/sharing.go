@@ -13,6 +13,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -40,7 +41,7 @@ func (s *Service) governed(ctx context.Context, c Caller, teamID, artifactID str
 	if err != nil {
 		return nil, other, err
 	}
-	p, err := s.DB.Artifact.Query().Where(artifact.ID(artifactID), artifact.TeamID(teamID)).Only(ctx)
+	p, err := s.DB.Artifact.Query().Where(artifact.ID(artifactID), artifact.TeamID(teamID), artifact.DeletedAtIsNil()).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, other, notFound()
 	}
@@ -139,12 +140,25 @@ func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID s
 			return wire.E(http.StatusForbidden, "artifact_sharing_widened")
 		}
 	}
+	before, err := s.reach(ctx, p)
+	if err != nil {
+		return err
+	}
+	after := in.Mode
+	if in.Mode == "members" {
+		after = "members: " + strconv.Itoa(len(chosen))
+	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
 		if err := tx.Artifact.UpdateOneID(p.ID).SetSharing(artifact.Sharing(in.Mode)).Exec(ctx); err != nil {
 			return err
 		}
 		if _, err := tx.ArtifactMember.Delete().Where(artifactmember.ArtifactID(p.ID)).Exec(ctx); err != nil {
 			return err
+		}
+		if before != after {
+			if err := s.record(ctx, tx.Client(), c, p, teamactivity.ActionSharing, before, after); err != nil {
+				return err
+			}
 		}
 		if len(chosen) == 0 {
 			return nil
@@ -170,7 +184,15 @@ func (s *Service) Rename(ctx context.Context, c Caller, teamID, artifactID, titl
 	if title == "" || utf8.RuneCountInString(title) > 120 {
 		return invalid("A title of at most 120 characters", "title")
 	}
-	return s.DB.Artifact.UpdateOneID(p.ID).SetTitle(title).Exec(ctx)
+	if title == p.Title {
+		return nil
+	}
+	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
+		if err := tx.Artifact.UpdateOneID(p.ID).SetTitle(title).Exec(ctx); err != nil {
+			return err
+		}
+		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionRenamed, p.Title, title)
+	})
 }
 
 // Restore adds a version copying version n's files: the owner's alone. Its
@@ -202,6 +224,8 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 			return err
 		}
 		v, err := tx.ArtifactVersion.Create().SetArtifactID(p.ID).SetNumber(next).SetAuthorID(c.UserID).SetSize(old.Size).
+			SetActor(artifactversion.Actor(c.Origin.Actor)).SetClient(artifactversion.Client(c.Origin.Client)).
+			SetComputer(c.Origin.Computer).SetSessionID(c.Origin.Session).
 			SetNote(restoredNote(n)).SetCreatedAt(at).Save(ctx)
 		if err != nil {
 			return err
@@ -221,7 +245,8 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 func restoredNote(n int) string { return "Restored version " + strconv.Itoa(n) }
 
 // Delete deletes an artifact, its versions, files and members, then each of its
-// objects no other artifact of the team names. The owner or the team's admin.
+// Delete moves an artifact to Recently deleted, where it is kept with its
+// versions and objects for Kept (ADR 0090); its owner's or an admin's.
 func (s *Service) Delete(ctx context.Context, c Caller, teamID, artifactID string) error {
 	p, r, err := s.governed(ctx, c, teamID, artifactID)
 	if err != nil {
@@ -230,31 +255,14 @@ func (s *Service) Delete(ctx context.Context, c Caller, teamID, artifactID strin
 	if r == other {
 		return notOwner()
 	}
-	versions, err := s.DB.ArtifactVersion.Query().Where(artifactversion.ArtifactID(p.ID)).IDs(ctx)
-	if err != nil {
-		return err
-	}
-	var digests []string
-	if err := s.DB.ArtifactFile.Query().Where(artifactfile.VersionIDIn(versions...)).Unique(true).Select(artifactfile.FieldDigest).Scan(ctx, &digests); err != nil {
-		return err
-	}
-	err = withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		if _, err := tx.ArtifactMember.Delete().Where(artifactmember.ArtifactID(p.ID)).Exec(ctx); err != nil {
+	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
+		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtIsNil()).SetDeletedAt(s.now()).SetDeletedBy(c.UserID).Save(ctx)
+		if err != nil {
 			return err
 		}
-		if _, err := tx.ArtifactFile.Delete().Where(artifactfile.VersionIDIn(versions...)).Exec(ctx); err != nil {
-			return err
+		if n == 0 {
+			return notFound()
 		}
-		if _, err := tx.ArtifactVersion.Delete().Where(artifactversion.ArtifactID(p.ID)).Exec(ctx); err != nil {
-			return err
-		}
-		return tx.Artifact.DeleteOneID(p.ID).Exec(ctx)
+		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionDeleted, "", "")
 	})
-	if err != nil {
-		return err
-	}
-	if s.Store != nil {
-		s.forget(teamID, digests)
-	}
-	return nil
 }

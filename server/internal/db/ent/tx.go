@@ -86,6 +86,8 @@ type Tx struct {
 	ResourceSubmission *ResourceSubmissionClient
 	// Team is the client for interacting with the Team builders.
 	Team *TeamClient
+	// TeamActivity is the client for interacting with the TeamActivity builders.
+	TeamActivity *TeamActivityClient
 	// TeamConfig is the client for interacting with the TeamConfig builders.
 	TeamConfig *TeamConfigClient
 	// TeamProvider is the client for interacting with the TeamProvider builders.
@@ -263,6 +265,7 @@ func (tx *Tx) init() {
 	tx.RelayPairingOffer = NewRelayPairingOfferClient(tx.config)
 	tx.ResourceSubmission = NewResourceSubmissionClient(tx.config)
 	tx.Team = NewTeamClient(tx.config)
+	tx.TeamActivity = NewTeamActivityClient(tx.config)
 	tx.TeamConfig = NewTeamConfigClient(tx.config)
 	tx.TeamProvider = NewTeamProviderClient(tx.config)
 	tx.UsageRequest = NewUsageRequestClient(tx.config)

@@ -141,7 +141,7 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 			SetContentType("text/plain").SetSize(10).SetDigest(attachmentObject).SetCreatedBy(user.ID).SaveX(ctx)
 		d.Client.KnowledgeComment.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetAuthorID(user.ID).SetVersion(1).SetBody("comment").SaveX(ctx)
 		d.Client.KnowledgeProposal.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetBaseVersion(1).
-			SetAuthorID(user.ID).SetSource(knowledgeproposal.SourceConsole).SetText("proposal").SaveX(ctx)
+			SetAuthorID(user.ID).SetText("proposal").SaveX(ctx)
 
 		if _, err := s.ResetTeamContent(ctx, demo.ID, demo.OwnerID, seed); err != nil {
 			t.Fatal(err)
@@ -166,7 +166,7 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 			t.Fatalf("comments survived: %d", n)
 		}
 		proposals := d.Client.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(demo.ID)).AllX(ctx)
-		if len(proposals) != 1 || proposals[0].Source != knowledgeproposal.SourceAgent || proposals[0].State != knowledgeproposal.StatePending || proposals[0].BaseVersion != 2 {
+		if len(proposals) != 1 || proposals[0].Actor != knowledgeproposal.ActorAgent || proposals[0].State != knowledgeproposal.StatePending || proposals[0].BaseVersion != 2 {
 			t.Fatalf("proposals: %+v", proposals)
 		}
 		assertSeededHistory(t, ctx, d.Client, seed)

@@ -13,6 +13,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -49,9 +50,8 @@ type VersionView struct {
 	Author    Person    `json:"author"`
 	CreatedAt time.Time `json:"createdAt"`
 	Note      string    `json:"note"`
-	Computer  string    `json:"computer"`
-	SessionID string    `json:"sessionId"`
-	Size      int64     `json:"size"`
+	origin.Origin
+	Size int64 `json:"size"`
 }
 
 // Detail is one artifact: how the caller stands to it, and for a reader its
@@ -111,7 +111,7 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 		return List{}, err
 	}
 	query := func(which string) *ent.ArtifactQuery {
-		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID))
+		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtIsNil())
 		switch which {
 		case "mine":
 			return q.Where(artifact.OwnerID(c.UserID))
@@ -217,7 +217,7 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) 
 	d.Versions = make([]VersionView, len(versions))
 	for i, v := range versions {
 		d.Versions[i] = VersionView{Number: v.Number, Author: people(v.AuthorID), CreatedAt: v.CreatedAt.UTC(), Note: v.Note,
-			Computer: v.Computer, SessionID: v.SessionID, Size: v.Size}
+			Origin: origin.Origin{Actor: string(v.Actor), Client: string(v.Client), Computer: v.Computer, Session: v.SessionID}, Size: v.Size}
 	}
 	return d, nil
 }

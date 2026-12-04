@@ -4,47 +4,46 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// ProposalInput is a change to a document on top of BaseVersion. Computer and
-// SessionID say where an agent's came from.
+// ProposalInput is a change to a document on top of BaseVersion.
 type ProposalInput struct {
 	BaseVersion int    `json:"baseVersion"`
 	Text        string `json:"text"`
 	Note        string `json:"note"`
-	Computer    string `json:"computer"`
-	SessionID   string `json:"sessionId"`
 }
 
 // Proposal is a proposal as a list shows it. Stale is worked out: its base is
 // no longer the document's current version.
 type Proposal struct {
-	ID            string  `json:"id"`
-	DocumentID    string  `json:"documentId"`
-	DocumentTitle string  `json:"documentTitle"`
-	SpaceID       string  `json:"spaceId"`
-	BaseVersion   int     `json:"baseVersion"`
-	Author        Person  `json:"author"`
-	Source        string  `json:"source"`
-	Computer      string  `json:"computer"`
-	SessionID     string  `json:"sessionId"`
-	Note          string  `json:"note"`
-	State         string  `json:"state"`
-	Stale         bool    `json:"stale"`
-	CanDecide     bool    `json:"canDecide"`
-	Reason        string  `json:"reason"`
-	Version       int     `json:"version"`
-	CreatedAt     string  `json:"createdAt"`
-	DecidedAt     *string `json:"decidedAt"`
+	ID            string `json:"id"`
+	DocumentID    string `json:"documentId"`
+	DocumentTitle string `json:"documentTitle"`
+	SpaceID       string `json:"spaceId"`
+	BaseVersion   int    `json:"baseVersion"`
+	Author        Person `json:"author"`
+	origin.Origin
+	Note      string  `json:"note"`
+	State     string  `json:"state"`
+	Stale     bool    `json:"stale"`
+	CanDecide bool    `json:"canDecide"`
+	Reason    string  `json:"reason"`
+	Version   int     `json:"version"`
+	CreatedAt string  `json:"createdAt"`
+	DecidedAt *string `json:"decidedAt"`
 }
 
 // ProposalDetail is one proposal with its text and the text it started from,
@@ -61,8 +60,7 @@ type ProposalList struct {
 }
 
 // Propose records a change to a document the caller reads, on top of its
-// current version. A plugin's or computer's change is an agent's; the
-// console's is a reader's.
+// current version, with where it came from.
 func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID string, in ProposalInput) (ProposalDetail, error) {
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
@@ -75,20 +73,12 @@ func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID stri
 	if err := text(in.Text); err != nil {
 		return ProposalDetail{}, err
 	}
-	in.Computer, in.SessionID = strings.TrimSpace(in.Computer), strings.TrimSpace(in.SessionID)
-	if utf8.RuneCountInString(in.Computer) > 64 || len(in.SessionID) > 128 {
-		return ProposalDetail{}, invalid("A computer name of at most 64 characters and a session id of at most 128", "computer")
-	}
 	if in.BaseVersion != d.CurrentVersion {
 		return ProposalDetail{}, stale()
 	}
-	source := knowledgeproposal.SourceConsole
-	if c.Agent {
-		source = knowledgeproposal.SourceAgent
-	}
 	p, err := s.DB.KnowledgeProposal.Create().SetTeamID(teamID).SetDocumentID(d.ID).SetBaseVersion(in.BaseVersion).
-		SetAuthorID(c.UserID).SetSource(source).SetComputer(in.Computer).SetSessionID(in.SessionID).
-		SetNote(n).SetText(in.Text).Save(ctx)
+		SetAuthorID(c.UserID).SetActor(knowledgeproposal.Actor(c.Origin.Actor)).SetClient(knowledgeproposal.Client(c.Origin.Client)).
+		SetComputer(c.Origin.Computer).SetSessionID(c.Origin.Session).SetNote(n).SetText(in.Text).Save(ctx)
 	if err != nil {
 		return ProposalDetail{}, err
 	}
@@ -97,9 +87,9 @@ func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID stri
 	// and the space's owner sees it among the changes (ADR 0081). A version
 	// saved since the check above leaves it pending, a proposal like any
 	// other, so nobody's change is written over.
-	if c.Agent && a.edit && a.space.Edits == knowledgespace.EditsDirect {
+	if c.Origin.IsAgent() && a.editor(c) == nil {
 		var lost *wire.Error
-		if err := s.accept(ctx, p, c.UserID); err != nil && !(errors.As(err, &lost) && lost.Code == "knowledge_stale") {
+		if err := s.accept(ctx, p, c.UserID, c.Origin); err != nil && !(errors.As(err, &lost) && lost.Code == "knowledge_stale") {
 			return ProposalDetail{}, err
 		}
 	}
@@ -125,13 +115,18 @@ func (s *Service) Proposals(ctx context.Context, c Caller, teamID, state string)
 		return ProposalList{}, err
 	}
 	out := ProposalList{Proposals: []Proposal{}}
-	edits := map[string]bool{}
+	// standing is, per space, whether the caller edits it and may decide.
+	type standing struct{ edit, decide bool }
+	spaces := map[string]standing{}
 	for _, p := range rows {
 		d, err := s.DB.KnowledgeDocument.Get(ctx, p.DocumentID)
 		if err != nil {
 			return ProposalList{}, err
 		}
-		edit, seen := edits[d.SpaceID]
+		if d.DeletedAt != nil {
+			continue // back with its document if it is restored
+		}
+		st, seen := spaces[d.SpaceID]
 		if !seen {
 			sp, err := s.DB.KnowledgeSpace.Query().Where(knowledgespace.ID(d.SpaceID)).Only(ctx)
 			if err != nil {
@@ -141,13 +136,13 @@ func (s *Service) Proposals(ctx context.Context, c Caller, teamID, state string)
 			if err != nil {
 				return ProposalList{}, err
 			}
-			edit = a.edit
-			edits[d.SpaceID] = edit
+			st = standing{edit: a.edit, decide: a.editor(c) == nil}
+			spaces[d.SpaceID] = st
 		}
-		if !edit && p.AuthorID != c.UserID {
+		if !st.edit && p.AuthorID != c.UserID {
 			continue
 		}
-		view, err := s.view(ctx, p, d, edit && !c.Agent)
+		view, err := s.view(ctx, p, d, st.decide)
 		if err != nil {
 			return ProposalList{}, err
 		}
@@ -161,8 +156,9 @@ func (s *Service) view(ctx context.Context, p *ent.KnowledgeProposal, d *ent.Kno
 	if err != nil {
 		return Proposal{}, err
 	}
+	made := origin.Origin{Actor: string(p.Actor), Client: string(p.Client), Computer: p.Computer, Session: p.SessionID}
 	v := Proposal{ID: p.ID, DocumentID: d.ID, DocumentTitle: d.Title, SpaceID: d.SpaceID, BaseVersion: p.BaseVersion,
-		Author: people[p.AuthorID], Source: string(p.Source), Computer: p.Computer, SessionID: p.SessionID, Note: p.Note,
+		Author: people[p.AuthorID], Origin: made, Note: p.Note,
 		State: string(p.State), Stale: p.State == knowledgeproposal.StatePending && p.BaseVersion != d.CurrentVersion,
 		CanDecide: canDecide && p.State == knowledgeproposal.StatePending, Reason: p.Reason, Version: p.Version, CreatedAt: team.Time(p.CreatedAt)}
 	if p.DecidedAt != nil {
@@ -205,7 +201,7 @@ func (s *Service) GetProposal(ctx context.Context, c Caller, teamID, proposalID 
 	if err != nil && !ent.IsNotFound(err) {
 		return ProposalDetail{}, err
 	}
-	v, err := s.view(ctx, p, d, a.edit && !c.Agent)
+	v, err := s.view(ctx, p, d, a.editor(c) == nil)
 	if err != nil {
 		return ProposalDetail{}, err
 	}
@@ -222,7 +218,8 @@ type Decision struct {
 }
 
 // Accept makes a pending proposal the document's next version, under its
-// author's name; an editor's in the console. A proposal on a version that
+// author's name; an editor's, or their agent's where the space takes its
+// changes. A proposal on a version that
 // is no longer current is knowledge_stale and stays pending.
 func (s *Service) Accept(ctx context.Context, c Caller, teamID, proposalID string) (ProposalDetail, error) {
 	p, d, _, err := s.decidable(ctx, c, teamID, proposalID)
@@ -232,29 +229,45 @@ func (s *Service) Accept(ctx context.Context, c Caller, teamID, proposalID strin
 	if p.BaseVersion != d.CurrentVersion {
 		return ProposalDetail{}, stale()
 	}
-	if err := s.accept(ctx, p, c.UserID); err != nil {
+	if err := s.accept(ctx, p, c.UserID, c.Origin); err != nil {
 		return ProposalDetail{}, err
 	}
 	return s.GetProposal(ctx, c, teamID, p.ID)
 }
 
 // accept writes a pending proposal's text as the next version of its
-// document, under its author's name, and closes it as accepted by `by`. A
-// version saved meanwhile makes it knowledge_stale, and a proposal decided
-// meanwhile knowledge_proposal_decided.
-func (s *Service) accept(ctx context.Context, p *ent.KnowledgeProposal, by string) error {
-	source := knowledgeversion.SourceConsole
-	if p.Source == knowledgeproposal.SourceAgent {
-		source = knowledgeversion.SourceAgent
-	}
-	return s.write(ctx, p.DocumentID, p.BaseVersion, p.AuthorID, source, origin{p.Computer, p.SessionID}, p.Note, p.Text, func(tx *ent.Tx) error {
-		n, err := tx.KnowledgeProposal.Update().Where(knowledgeproposal.ID(p.ID), knowledgeproposal.StateEQ(knowledgeproposal.StatePending)).
+// document, under its author's name and with where it came from, and
+// closes it as accepted by `by` from `from`. A version saved meanwhile makes
+// it knowledge_stale, and a proposal decided meanwhile
+// knowledge_proposal_decided.
+func (s *Service) accept(ctx context.Context, p *ent.KnowledgeProposal, by string, from origin.Origin) error {
+	made := origin.Origin{Actor: string(p.Actor), Client: string(p.Client), Computer: p.Computer, Session: p.SessionID}
+	return s.write(ctx, p.DocumentID, p.BaseVersion, p.AuthorID, made, p.Note, p.Text, func(tx *ent.Tx) error {
+		n, err := decided(tx.KnowledgeProposal.Update().Where(knowledgeproposal.ID(p.ID), knowledgeproposal.StateEQ(knowledgeproposal.StatePending)), from).
 			SetState(knowledgeproposal.StateAccepted).SetDecidedBy(by).SetDecidedAt(s.now()).SetVersion(p.BaseVersion + 1).Save(ctx)
 		if err == nil && n == 0 {
 			return wire.E(http.StatusConflict, "knowledge_proposal_decided")
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		// The version already says who made it: a proposal its own author's agent accepted as it was made says
+		// nothing more, so only a decision by someone else is recorded.
+		if by == p.AuthorID {
+			return nil
+		}
+		return decision(ctx, tx.Client(), p, by, from, s.now(), teamactivity.ActionAccepted, "")
 	})
+}
+
+// decision records a proposal's acceptance or decline (ADR 0090).
+func decision(ctx context.Context, db *ent.Client, p *ent.KnowledgeProposal, by string, from origin.Origin, at time.Time, action teamactivity.Action, reason string) error {
+	d, err := db.KnowledgeDocument.Get(ctx, p.DocumentID)
+	if err != nil {
+		return err
+	}
+	return activity.Record(ctx, db, p.TeamID, by, from, at, activity.Entry{Subject: teamactivity.SubjectProposal, SubjectID: p.ID,
+		SpaceID: d.SpaceID, Title: d.Title, Action: action, After: reason})
 }
 
 // Decline closes a pending proposal with a reason; an editor's.
@@ -267,7 +280,12 @@ func (s *Service) Decline(ctx context.Context, c Caller, teamID, proposalID stri
 	if reason == "" || utf8.RuneCountInString(reason) > 500 {
 		return ProposalDetail{}, invalid("A reason of 1 to 500 characters", "reason")
 	}
-	if err := s.close(ctx, p.ID, knowledgeproposal.StateDeclined, c.UserID, reason); err != nil {
+	if err := s.inTx(ctx, func(tx *ent.Tx) error {
+		if err := closeProposal(ctx, tx.Client(), p.ID, knowledgeproposal.StateDeclined, c.UserID, c.Origin, s.now(), reason); err != nil {
+			return err
+		}
+		return decision(ctx, tx.Client(), p, c.UserID, c.Origin, s.now(), teamactivity.ActionDeclined, reason)
+	}); err != nil {
 		return ProposalDetail{}, err
 	}
 	return s.GetProposal(ctx, c, teamID, p.ID)
@@ -282,22 +300,19 @@ func (s *Service) Withdraw(ctx context.Context, c Caller, teamID, proposalID str
 	if p.AuthorID != c.UserID {
 		return ProposalDetail{}, wire.E(http.StatusForbidden, "knowledge_not_author")
 	}
-	if err := s.close(ctx, p.ID, knowledgeproposal.StateWithdrawn, c.UserID, ""); err != nil {
+	if err := closeProposal(ctx, s.DB, p.ID, knowledgeproposal.StateWithdrawn, c.UserID, c.Origin, s.now(), ""); err != nil {
 		return ProposalDetail{}, err
 	}
 	return s.GetProposal(ctx, c, teamID, p.ID)
 }
 
 func (s *Service) decidable(ctx context.Context, c Caller, teamID, proposalID string) (*ent.KnowledgeProposal, *ent.KnowledgeDocument, access, error) {
-	if c.Agent {
-		return nil, nil, access{}, agentProposes()
-	}
 	p, d, a, err := s.proposal(ctx, c, teamID, proposalID)
 	if err != nil {
 		return nil, nil, access{}, err
 	}
-	if !a.edit {
-		return nil, nil, access{}, notEditor()
+	if err := a.editor(c); err != nil {
+		return nil, nil, access{}, err
 	}
 	if p.State != knowledgeproposal.StatePending {
 		return nil, nil, access{}, wire.E(http.StatusConflict, "knowledge_proposal_decided")
@@ -305,10 +320,16 @@ func (s *Service) decidable(ctx context.Context, c Caller, teamID, proposalID st
 	return p, d, a, nil
 }
 
-// close moves a pending proposal to state once, by a conditional update.
-func (s *Service) close(ctx context.Context, id string, state knowledgeproposal.State, by, reason string) error {
-	n, err := s.DB.KnowledgeProposal.Update().Where(knowledgeproposal.ID(id), knowledgeproposal.StateEQ(knowledgeproposal.StatePending)).
-		SetState(state).SetDecidedBy(by).SetDecidedAt(s.now()).SetReason(reason).Save(ctx)
+// decided records where a proposal's decision came from.
+func decided(u *ent.KnowledgeProposalUpdate, from origin.Origin) *ent.KnowledgeProposalUpdate {
+	return u.SetDecidedActor(knowledgeproposal.DecidedActor(from.Actor)).SetDecidedClient(knowledgeproposal.DecidedClient(from.Client)).
+		SetDecidedComputer(from.Computer).SetDecidedSessionID(from.Session)
+}
+
+// closeProposal moves a pending proposal to state once, by a conditional update.
+func closeProposal(ctx context.Context, db *ent.Client, id string, state knowledgeproposal.State, by string, from origin.Origin, at time.Time, reason string) error {
+	n, err := decided(db.KnowledgeProposal.Update().Where(knowledgeproposal.ID(id), knowledgeproposal.StateEQ(knowledgeproposal.StatePending)), from).
+		SetState(state).SetDecidedBy(by).SetDecidedAt(at).SetReason(reason).Save(ctx)
 	if err != nil {
 		return err
 	}

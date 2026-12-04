@@ -1326,6 +1326,59 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ArtifactList' }
         default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/artifacts/{id}/activity:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: An artifact's renames, sharing changes, deletions and restorations, newest first, for whoever reads it (ADR 0090)
+      responses:
+        '200':
+          description: The activity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries]
+                additionalProperties: false
+                properties:
+                  entries: { type: array, items: { $ref: '#/components/schemas/ArtifactActivity' } }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/artifacts/deleted:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Recently deleted, the caller's own artifacts and those they deleted in the last 30 days, newest first (ADR 0090)
+      responses:
+        '200':
+          description: The deleted artifacts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [artifacts]
+                additionalProperties: false
+                properties:
+                  artifacts: { type: array, items: { $ref: '#/components/schemas/ArtifactDeleted' } }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/artifacts/deleted/{id}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: Delete an artifact under Recently deleted at once, with its versions and objects; its owner's, or the admin's who deleted it
+      responses:
+        '204': { description: Deleted for good }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/artifacts/deleted/{id}/restore:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Bring an artifact back from Recently deleted as it was; its owner's, or the admin's who deleted it
+      responses:
+        '204': { description: Restored }
+        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/artifacts/{id}:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -1355,7 +1408,7 @@ paths:
         '204': { description: Renamed }
         default: { $ref: '#/components/responses/Error' }
     delete:
-      summary: Delete an artifact and every version; its owner or the team's admin
+      summary: Move an artifact to Recently deleted, kept 30 days with every version (ADR 0090); its owner or the team's admin
       responses:
         '204': { description: Deleted }
         default: { $ref: '#/components/responses/Error' }
@@ -1623,7 +1676,7 @@ paths:
               schema: { $ref: '#/components/schemas/KnowledgeDocument' }
         default: { $ref: '#/components/responses/Error' }
     delete:
-      summary: Delete a document with its versions and proposals; an editor's
+      summary: Move a document to Recently deleted, kept 30 days with everything it holds and its title freed (ADR 0090); an editor's
       responses:
         '204': { description: Deleted }
         default: { $ref: '#/components/responses/Error' }
@@ -1670,7 +1723,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     post:
-      summary: Propose a change on top of baseVersion; any reader's, and the only change an agent makes
+      summary: Propose a change on top of baseVersion; any reader's, and the only change an agent makes in a space that reviews its changes
       requestBody:
         required: true
         content:
@@ -1682,8 +1735,6 @@ paths:
                 baseVersion: { type: integer, minimum: 1 }
                 text: { type: string }
                 note: { type: string, maxLength: 200 }
-                computer: { type: string, maxLength: 64 }
-                sessionId: { type: string, maxLength: 128 }
       responses:
         '201':
           description: The proposal
@@ -1870,6 +1921,64 @@ paths:
             application/octet-stream:
               schema: { type: string, format: binary }
         '304': { description: Unchanged }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/knowledge/activity:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The renames, moves, deletions, access and settings changes and decisions in the spaces the caller reads, newest first, at most 50, the last 180 days (ADR 0090)
+      parameters:
+        - { name: spaceId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: The activity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries]
+                additionalProperties: false
+                properties:
+                  entries: { type: array, items: { $ref: '#/components/schemas/KnowledgeActivity' } }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/knowledge/deleted:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Recently deleted, the documents deleted in the last 30 days from the spaces the caller edits, newest first (ADR 0090)
+      responses:
+        '200':
+          description: The deleted documents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [documents]
+                additionalProperties: false
+                properties:
+                  documents: { type: array, items: { $ref: '#/components/schemas/KnowledgeDeleted' } }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/knowledge/deleted/{id}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: Delete a document under Recently deleted at once, with everything it holds; an editor's
+      responses:
+        '204': { description: Deleted for good }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/knowledge/deleted/{id}/restore:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Put a deleted document back where it was, or at its space's root when its folder is gone; an editor's. A live document of its title there since is knowledge_name_taken
+      responses:
+        '200':
+          description: The document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KnowledgeDocument' }
         default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/knowledge/proposals:
     parameters:
@@ -2183,7 +2292,12 @@ components:
     bearer:
       type: http
       scheme: bearer
-      description: A plugin token. GET /api/configs and the model gateway also accept a computer token (ADR 0038), limited to its one team.
+      description: >-
+        A plugin token. GET /api/configs, the model gateway, knowledge and artifacts also accept a computer token
+        (ADR 0038), limited to its one team. With either, a request to knowledge or artifacts says who acted (ADR 0090):
+        `Teamwork-Actor: person | agent` (an agent when absent), `Teamwork-Session` (an agent's session, at most 128
+        characters), and `Teamwork-Computer` (the computer's name, used when the relay has not seen the plugin's DSH).
+        Each change records them with the client the credential tells.
   responses:
     Error:
       description: A refusal
@@ -2196,6 +2310,37 @@ components:
       required: [name]
       properties:
         name: { type: string, minLength: 1, maxLength: 80 }
+    KnowledgeActivity:
+      type: object
+      required: [id, subject, subjectId, spaceId, title, action, before, after, by, actor, client, computer, sessionId, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        subject: { type: string, enum: [space, folder, document, artifact, proposal] }
+        subjectId: { type: string }
+        spaceId: { type: string, description: A knowledge change's space; empty for an artifact's }
+        title: { type: string, description: The subject's title or name at the time }
+        action: { type: string, enum: [renamed, moved, deleted, restored, purged, access, settings, sharing, accepted, declined] }
+        before: { type: string }
+        after: { type: string, description: "The new value, or a decline's reason" }
+        by: { $ref: '#/components/schemas/KnowledgePerson' }
+        actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
+        client: { type: string, enum: [console, app, plugin, computer] }
+        computer: { type: string, description: The DSH or cloud computer it came from; empty from the console and the app }
+        sessionId: { type: string, description: An agent's session; empty for a person }
+        createdAt: { type: string, format: date-time }
+    KnowledgeDeleted:
+      type: object
+      required: [id, title, spaceId, folderId, deletedBy, deletedAt, purgedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        title: { type: string }
+        spaceId: { type: string }
+        folderId: { type: string }
+        deletedBy: { $ref: '#/components/schemas/KnowledgePerson' }
+        deletedAt: { type: string, format: date-time }
+        purgedAt: { type: string, format: date-time, description: When it is deleted for good unless restored }
     KnowledgePerson:
       type: object
       description: "Someone a teammate reads about: by name and handle, never by their email (ADR 0088)"
@@ -2257,19 +2402,20 @@ components:
         editors: { type: array, items: { type: string } }
     KnowledgeVersion:
       type: object
-      required: [number, author, source, computer, sessionId, note, createdAt]
+      required: [number, author, actor, client, computer, sessionId, note, createdAt]
       additionalProperties: false
       properties:
         number: { type: integer }
         author: { $ref: '#/components/schemas/KnowledgePerson' }
-        source: { type: string, enum: [console, agent] }
-        computer: { type: string, description: The computer an agent's accepted proposal came from; empty otherwise }
-        sessionId: { type: string }
+        actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
+        client: { type: string, enum: [console, app, plugin, computer] }
+        computer: { type: string, description: The DSH or cloud computer it came from; empty from the console and the app }
+        sessionId: { type: string, description: An agent's session; empty for a person }
         note: { type: string }
         createdAt: { type: string, format: date-time }
     KnowledgeChange:
       type: object
-      required: [documentId, title, spaceId, number, author, source, computer, sessionId, note, createdAt]
+      required: [documentId, title, spaceId, number, author, actor, client, computer, sessionId, note, createdAt]
       additionalProperties: false
       properties:
         documentId: { type: string }
@@ -2277,9 +2423,10 @@ components:
         spaceId: { type: string }
         number: { type: integer }
         author: { $ref: '#/components/schemas/KnowledgePerson' }
-        source: { type: string, enum: [console, agent] }
-        computer: { type: string }
-        sessionId: { type: string }
+        actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
+        client: { type: string, enum: [console, app, plugin, computer] }
+        computer: { type: string, description: The DSH or cloud computer it came from; empty from the console and the app }
+        sessionId: { type: string, description: An agent's session; empty for a person }
         note: { type: string }
         createdAt: { type: string, format: date-time }
     KnowledgeDocument:
@@ -2329,7 +2476,7 @@ components:
         frontMatter: { type: string, description: 'The current text''s YAML front matter with its fences, or empty' }
     KnowledgeComment:
       type: object
-      required: [id, parentId, version, quote, anchor, body, author, createdAt, resolvedBy, resolvedAt, canResolve, canDelete]
+      required: [id, parentId, version, quote, anchor, body, author, actor, client, computer, sessionId, createdAt, resolvedBy, resolvedAt, canResolve, canDelete]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2339,6 +2486,10 @@ components:
         anchor: { type: string }
         body: { type: string }
         author: { $ref: '#/components/schemas/KnowledgePerson' }
+        actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
+        client: { type: string, enum: [console, app, plugin, computer] }
+        computer: { type: string, description: The DSH or cloud computer it came from; empty from the console and the app }
+        sessionId: { type: string, description: An agent's session; empty for a person }
         createdAt: { type: string, format: date-time }
         resolvedBy:
           allOf: [{ $ref: '#/components/schemas/KnowledgePerson' }]
@@ -2364,7 +2515,7 @@ components:
         size: { type: integer, format: int64 }
     KnowledgeProposal:
       type: object
-      required: [id, documentId, documentTitle, spaceId, baseVersion, author, source, computer, sessionId, note, state, stale, canDecide, reason, version, createdAt, decidedAt]
+      required: [id, documentId, documentTitle, spaceId, baseVersion, author, actor, client, computer, sessionId, note, state, stale, canDecide, reason, version, createdAt, decidedAt]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2373,9 +2524,10 @@ components:
         spaceId: { type: string }
         baseVersion: { type: integer }
         author: { $ref: '#/components/schemas/KnowledgePerson' }
-        source: { type: string, enum: [console, agent] }
-        computer: { type: string }
-        sessionId: { type: string }
+        actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
+        client: { type: string, enum: [console, app, plugin, computer] }
+        computer: { type: string, description: The DSH or cloud computer it came from; empty from the console and the app }
+        sessionId: { type: string, description: An agent's session; empty for a person }
         note: { type: string }
         state: { type: string, enum: [pending, accepted, declined, withdrawn] }
         stale: { type: boolean, description: Pending on a version that is no longer current }
@@ -2386,7 +2538,7 @@ components:
         decidedAt: { type: string, format: date-time, nullable: true }
     KnowledgeProposalDetail:
       type: object
-      required: [id, documentId, documentTitle, spaceId, baseVersion, author, source, computer, sessionId, note, state, stale, canDecide, reason, version, createdAt, decidedAt, text, baseText]
+      required: [id, documentId, documentTitle, spaceId, baseVersion, author, actor, client, computer, sessionId, note, state, stale, canDecide, reason, version, createdAt, decidedAt, text, baseText]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2395,9 +2547,10 @@ components:
         spaceId: { type: string }
         baseVersion: { type: integer }
         author: { $ref: '#/components/schemas/KnowledgePerson' }
-        source: { type: string, enum: [console, agent] }
-        computer: { type: string }
-        sessionId: { type: string }
+        actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
+        client: { type: string, enum: [console, app, plugin, computer] }
+        computer: { type: string, description: The DSH or cloud computer it came from; empty from the console and the app }
+        sessionId: { type: string, description: An agent's session; empty for a person }
         note: { type: string }
         state: { type: string, enum: [pending, accepted, declined, withdrawn] }
         stale: { type: boolean, description: Pending on a version that is no longer current }
@@ -2460,8 +2613,6 @@ components:
         title: { type: string, maxLength: 120 }
         kind: { type: string, enum: [html, svg] }
         note: { type: string, maxLength: 200 }
-        sessionId: { type: string, maxLength: 128 }
-        computer: { type: string, maxLength: 64 }
         baseVersion: { type: integer, minimum: 0 }
     ArtifactPublished:
       type: object
@@ -2473,6 +2624,37 @@ components:
         version: { type: integer }
         title: { type: string }
         kind: { type: string, enum: [html, svg] }
+    ArtifactActivity:
+      type: object
+      required: [id, subject, subjectId, spaceId, title, action, before, after, by, actor, client, computer, sessionId, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        subject: { type: string, enum: [space, folder, document, artifact, proposal] }
+        subjectId: { type: string }
+        spaceId: { type: string, description: A knowledge change's space; empty for an artifact's }
+        title: { type: string, description: The subject's title or name at the time }
+        action: { type: string, enum: [renamed, moved, deleted, restored, purged, access, settings, sharing, accepted, declined] }
+        before: { type: string }
+        after: { type: string, description: "The new value, or a decline's reason" }
+        by: { $ref: '#/components/schemas/ArtifactPerson' }
+        actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
+        client: { type: string, enum: [console, app, plugin, computer] }
+        computer: { type: string, description: The DSH or cloud computer it came from; empty from the console and the app }
+        sessionId: { type: string, description: An agent's session; empty for a person }
+        createdAt: { type: string, format: date-time }
+    ArtifactDeleted:
+      type: object
+      required: [id, title, kind, owner, deletedBy, deletedAt, purgedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        title: { type: string }
+        kind: { type: string, enum: [html, svg] }
+        owner: { $ref: '#/components/schemas/ArtifactPerson' }
+        deletedBy: { $ref: '#/components/schemas/ArtifactPerson' }
+        deletedAt: { type: string, format: date-time }
+        purgedAt: { type: string, format: date-time, description: When it is deleted for good unless restored }
     ArtifactPerson:
       type: object
       description: "Someone a teammate reads about: by name and handle, never by their email (ADR 0088)"
@@ -2532,15 +2714,17 @@ components:
         versions: { type: array, items: { $ref: '#/components/schemas/ArtifactVersion' } }
     ArtifactVersion:
       type: object
-      required: [number, author, createdAt, note, computer, sessionId, size]
+      required: [number, author, createdAt, note, actor, client, computer, sessionId, size]
       additionalProperties: false
       properties:
         number: { type: integer }
         author: { $ref: '#/components/schemas/ArtifactPerson' }
         createdAt: { type: string, format: date-time }
         note: { type: string }
-        computer: { type: string }
-        sessionId: { type: string }
+        actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
+        client: { type: string, enum: [console, app, plugin, computer] }
+        computer: { type: string, description: The DSH or cloud computer it came from; empty from the console and the app }
+        sessionId: { type: string, description: An agent's session; empty for a person }
         size: { type: integer, format: int64 }
     ArtifactView:
       type: object

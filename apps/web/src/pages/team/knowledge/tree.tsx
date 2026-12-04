@@ -53,7 +53,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   /** The open document. */
   openId: string;
   /** Which of the lists above the tree is open, if one is. */
-  open: 'proposals' | 'mentions' | '';
+  open: 'proposals' | 'mentions' | 'deleted' | '';
   /** Proposals waiting on this reader's decision. */
   pending: number;
 }) {
@@ -165,6 +165,11 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
         <Link to={`${page}/mentions`} aria-label={t('mentions.title')} title={t('mentions.title')} aria-current={open === 'mentions' ? 'page' : undefined} className={columnButton(open === 'mentions')}>
           <AtSign className="size-4" aria-hidden />
         </Link>
+        {(tree?.spaces.some((s) => s.canEdit) ?? false) && (
+          <Link to={`${page}/deleted`} aria-label={t('deleted.title')} title={t('deleted.title')} aria-current={open === 'deleted' ? 'page' : undefined} className={columnButton(open === 'deleted')}>
+            <Trash2 className="size-4" aria-hidden />
+          </Link>
+        )}
         {current?.canEdit && (
           <button type="button" aria-label={t('spaceSettings')} title={t('spaceSettings')} onClick={() => setSettings(current)} className={columnButton(false)}>
             <Settings className="size-4" aria-hidden />

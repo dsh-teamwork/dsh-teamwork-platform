@@ -157,7 +157,8 @@ func (s *Service) backlinks(ctx context.Context, tree Tree, documentID, title st
 	return out, nil
 }
 
-// currentIn keeps the current version of each document in the spaces ids.
+// currentIn keeps the current version of each live document in the spaces
+// ids.
 func currentIn(ids []any) predicate.KnowledgeVersion {
 	return predicate.KnowledgeVersion(func(sel *sql.Selector) {
 		d := sql.Table(knowledgedocument.Table)
@@ -165,16 +166,18 @@ func currentIn(ids []any) predicate.KnowledgeVersion {
 		sel.Where(sql.And(
 			sql.ColumnsEQ(sel.C(knowledgeversion.FieldNumber), d.C(knowledgedocument.FieldCurrentVersion)),
 			sql.In(d.C(knowledgedocument.FieldSpaceID), ids...),
+			sql.IsNull(d.C(knowledgedocument.FieldDeletedAt)),
 		))
 	})
 }
 
-// inSpaces is the versions, any of them, of the documents in the given spaces.
+// inSpaces is the versions, any of them, of the live documents in the given
+// spaces.
 func inSpaces(ids []any) predicate.KnowledgeVersion {
 	return predicate.KnowledgeVersion(func(sel *sql.Selector) {
 		d := sql.Table(knowledgedocument.Table)
 		sel.Join(d).On(sel.C(knowledgeversion.FieldDocumentID), d.C(knowledgedocument.FieldID))
-		sel.Where(sql.In(d.C(knowledgedocument.FieldSpaceID), ids...))
+		sel.Where(sql.And(sql.In(d.C(knowledgedocument.FieldSpaceID), ids...), sql.IsNull(d.C(knowledgedocument.FieldDeletedAt))))
 	})
 }
 

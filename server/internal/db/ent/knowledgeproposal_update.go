@@ -112,6 +112,62 @@ func (_u *KnowledgeProposalUpdate) AddVersion(v int) *KnowledgeProposalUpdate {
 	return _u
 }
 
+// SetDecidedActor sets the "decided_actor" field.
+func (_u *KnowledgeProposalUpdate) SetDecidedActor(v knowledgeproposal.DecidedActor) *KnowledgeProposalUpdate {
+	_u.mutation.SetDecidedActor(v)
+	return _u
+}
+
+// SetNillableDecidedActor sets the "decided_actor" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdate) SetNillableDecidedActor(v *knowledgeproposal.DecidedActor) *KnowledgeProposalUpdate {
+	if v != nil {
+		_u.SetDecidedActor(*v)
+	}
+	return _u
+}
+
+// SetDecidedClient sets the "decided_client" field.
+func (_u *KnowledgeProposalUpdate) SetDecidedClient(v knowledgeproposal.DecidedClient) *KnowledgeProposalUpdate {
+	_u.mutation.SetDecidedClient(v)
+	return _u
+}
+
+// SetNillableDecidedClient sets the "decided_client" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdate) SetNillableDecidedClient(v *knowledgeproposal.DecidedClient) *KnowledgeProposalUpdate {
+	if v != nil {
+		_u.SetDecidedClient(*v)
+	}
+	return _u
+}
+
+// SetDecidedComputer sets the "decided_computer" field.
+func (_u *KnowledgeProposalUpdate) SetDecidedComputer(v string) *KnowledgeProposalUpdate {
+	_u.mutation.SetDecidedComputer(v)
+	return _u
+}
+
+// SetNillableDecidedComputer sets the "decided_computer" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdate) SetNillableDecidedComputer(v *string) *KnowledgeProposalUpdate {
+	if v != nil {
+		_u.SetDecidedComputer(*v)
+	}
+	return _u
+}
+
+// SetDecidedSessionID sets the "decided_session_id" field.
+func (_u *KnowledgeProposalUpdate) SetDecidedSessionID(v string) *KnowledgeProposalUpdate {
+	_u.mutation.SetDecidedSessionID(v)
+	return _u
+}
+
+// SetNillableDecidedSessionID sets the "decided_session_id" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdate) SetNillableDecidedSessionID(v *string) *KnowledgeProposalUpdate {
+	if v != nil {
+		_u.SetDecidedSessionID(*v)
+	}
+	return _u
+}
+
 // Mutation returns the KnowledgeProposalMutation object of the builder.
 func (_u *KnowledgeProposalUpdate) Mutation() *KnowledgeProposalMutation {
 	return _u.mutation
@@ -161,6 +217,26 @@ func (_u *KnowledgeProposalUpdate) check() error {
 			return &ValidationError{Name: "reason", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.reason": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DecidedActor(); ok {
+		if err := knowledgeproposal.DecidedActorValidator(v); err != nil {
+			return &ValidationError{Name: "decided_actor", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.decided_actor": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DecidedClient(); ok {
+		if err := knowledgeproposal.DecidedClientValidator(v); err != nil {
+			return &ValidationError{Name: "decided_client", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.decided_client": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DecidedComputer(); ok {
+		if err := knowledgeproposal.DecidedComputerValidator(v); err != nil {
+			return &ValidationError{Name: "decided_computer", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.decided_computer": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DecidedSessionID(); ok {
+		if err := knowledgeproposal.DecidedSessionIDValidator(v); err != nil {
+			return &ValidationError{Name: "decided_session_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.decided_session_id": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -202,6 +278,18 @@ func (_u *KnowledgeProposalUpdate) sqlSave(ctx context.Context) (_node int, err 
 	}
 	if value, ok := _u.mutation.AddedVersion(); ok {
 		_spec.AddField(knowledgeproposal.FieldVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.DecidedActor(); ok {
+		_spec.SetField(knowledgeproposal.FieldDecidedActor, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DecidedClient(); ok {
+		_spec.SetField(knowledgeproposal.FieldDecidedClient, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DecidedComputer(); ok {
+		_spec.SetField(knowledgeproposal.FieldDecidedComputer, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DecidedSessionID(); ok {
+		_spec.SetField(knowledgeproposal.FieldDecidedSessionID, field.TypeString, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -308,6 +396,62 @@ func (_u *KnowledgeProposalUpdateOne) AddVersion(v int) *KnowledgeProposalUpdate
 	return _u
 }
 
+// SetDecidedActor sets the "decided_actor" field.
+func (_u *KnowledgeProposalUpdateOne) SetDecidedActor(v knowledgeproposal.DecidedActor) *KnowledgeProposalUpdateOne {
+	_u.mutation.SetDecidedActor(v)
+	return _u
+}
+
+// SetNillableDecidedActor sets the "decided_actor" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdateOne) SetNillableDecidedActor(v *knowledgeproposal.DecidedActor) *KnowledgeProposalUpdateOne {
+	if v != nil {
+		_u.SetDecidedActor(*v)
+	}
+	return _u
+}
+
+// SetDecidedClient sets the "decided_client" field.
+func (_u *KnowledgeProposalUpdateOne) SetDecidedClient(v knowledgeproposal.DecidedClient) *KnowledgeProposalUpdateOne {
+	_u.mutation.SetDecidedClient(v)
+	return _u
+}
+
+// SetNillableDecidedClient sets the "decided_client" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdateOne) SetNillableDecidedClient(v *knowledgeproposal.DecidedClient) *KnowledgeProposalUpdateOne {
+	if v != nil {
+		_u.SetDecidedClient(*v)
+	}
+	return _u
+}
+
+// SetDecidedComputer sets the "decided_computer" field.
+func (_u *KnowledgeProposalUpdateOne) SetDecidedComputer(v string) *KnowledgeProposalUpdateOne {
+	_u.mutation.SetDecidedComputer(v)
+	return _u
+}
+
+// SetNillableDecidedComputer sets the "decided_computer" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdateOne) SetNillableDecidedComputer(v *string) *KnowledgeProposalUpdateOne {
+	if v != nil {
+		_u.SetDecidedComputer(*v)
+	}
+	return _u
+}
+
+// SetDecidedSessionID sets the "decided_session_id" field.
+func (_u *KnowledgeProposalUpdateOne) SetDecidedSessionID(v string) *KnowledgeProposalUpdateOne {
+	_u.mutation.SetDecidedSessionID(v)
+	return _u
+}
+
+// SetNillableDecidedSessionID sets the "decided_session_id" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdateOne) SetNillableDecidedSessionID(v *string) *KnowledgeProposalUpdateOne {
+	if v != nil {
+		_u.SetDecidedSessionID(*v)
+	}
+	return _u
+}
+
 // Mutation returns the KnowledgeProposalMutation object of the builder.
 func (_u *KnowledgeProposalUpdateOne) Mutation() *KnowledgeProposalMutation {
 	return _u.mutation
@@ -370,6 +514,26 @@ func (_u *KnowledgeProposalUpdateOne) check() error {
 			return &ValidationError{Name: "reason", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.reason": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.DecidedActor(); ok {
+		if err := knowledgeproposal.DecidedActorValidator(v); err != nil {
+			return &ValidationError{Name: "decided_actor", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.decided_actor": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DecidedClient(); ok {
+		if err := knowledgeproposal.DecidedClientValidator(v); err != nil {
+			return &ValidationError{Name: "decided_client", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.decided_client": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DecidedComputer(); ok {
+		if err := knowledgeproposal.DecidedComputerValidator(v); err != nil {
+			return &ValidationError{Name: "decided_computer", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.decided_computer": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DecidedSessionID(); ok {
+		if err := knowledgeproposal.DecidedSessionIDValidator(v); err != nil {
+			return &ValidationError{Name: "decided_session_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.decided_session_id": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -428,6 +592,18 @@ func (_u *KnowledgeProposalUpdateOne) sqlSave(ctx context.Context) (_node *Knowl
 	}
 	if value, ok := _u.mutation.AddedVersion(); ok {
 		_spec.AddField(knowledgeproposal.FieldVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.DecidedActor(); ok {
+		_spec.SetField(knowledgeproposal.FieldDecidedActor, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DecidedClient(); ok {
+		_spec.SetField(knowledgeproposal.FieldDecidedClient, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.DecidedComputer(); ok {
+		_spec.SetField(knowledgeproposal.FieldDecidedComputer, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DecidedSessionID(); ok {
+		_spec.SetField(knowledgeproposal.FieldDecidedSessionID, field.TypeString, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &KnowledgeProposal{config: _u.config}
