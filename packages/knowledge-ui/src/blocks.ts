@@ -23,8 +23,8 @@ import { codeBlockSchema, paragraphSchema } from '@milkdown/kit/preset/commonmar
 import { InputRule } from '@milkdown/kit/prose/inputrules';
 import type { Node as ProseNode } from '@milkdown/kit/prose/model';
 import { TextSelection } from '@milkdown/kit/prose/state';
-import type { EditorView } from '@milkdown/kit/prose/view';
-import { $inputRule, $node, $remark, $view } from '@milkdown/kit/utils';
+import type { EditorView, NodeViewConstructor } from '@milkdown/kit/prose/view';
+import { $inputRule, $node, $remark, $view, type $View } from '@milkdown/kit/utils';
 
 import { CALLOUT, CALLOUT_KINDS, calloutFamily, DIAGRAM_LANGUAGE, type CalloutFold } from '@dsh-teamwork/shared/knowledge-format';
 
@@ -194,7 +194,7 @@ function option(value: string, label: string, selected: boolean) {
  * folds; while editing, its kind and how it folds, each a choice. A folded
  * one shows its title alone; one with no title shows its kind's name.
  */
-export function calloutView(words: { current: BlockWords }) {
+export function calloutView(words: { current: BlockWords }): $View<typeof calloutNode, NodeViewConstructor> {
   return $view(calloutNode, () => (initial, view, getPos) => {
     let node = initial;
     const dom = document.createElement('div');
@@ -334,7 +334,7 @@ async function drawDiagram(source: string): Promise<string> {
  * its diagram: under the source while editing, redrawn a moment after the
  * source changes, and in place of it while reading.
  */
-export function codeBlockView(words: { current: BlockWords }) {
+export function codeBlockView(words: { current: BlockWords }): $View<typeof codeBlockSchema.node, NodeViewConstructor> {
   return $view(codeBlockSchema.node, () => (initial, view) => {
     let node = initial;
     const language = String(node.attrs.language);

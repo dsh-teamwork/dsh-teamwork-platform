@@ -5,6 +5,8 @@
 //                    host's to bundle; @dsh-teamwork/shared, which is not
 //                    published, is compiled in; Mermaid is loaded only through
 //                    `configureKnowledgeUI` or a dynamic import.
+//   dist/types/      The declarations, from tsconfig.build.json, with the
+//                    words they name (messages/) and no stylesheet imports.
 //   dist/style.css   Tailwind's preflight, which the components are written
 //                    against as the console loads it, its utilities for the
 //                    classes the sources use,
@@ -17,7 +19,8 @@ import { compile } from '@tailwindcss/node';
 import { Scanner } from '@tailwindcss/oxide';
 import { transform } from 'lightningcss';
 import postcss from 'postcss';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,10 +42,25 @@ await build({
   target: 'es2020',
   jsx: 'automatic',
   external,
-  loader: { '.css': 'empty' },
+  // A stylesheet import, an npm package's too, is dropped: dist/style.css holds every rule.
+  plugins: [{
+    name: 'no-css',
+    setup(b) {
+      b.onResolve({ filter: /\.css$/ }, (args) => ({ path: args.path, namespace: 'no-css' }));
+      b.onLoad({ filter: /.*/, namespace: 'no-css' }, () => ({ contents: '', loader: 'empty' }));
+    },
+  }],
   legalComments: 'none',
   logLevel: 'warning',
 });
+
+rmSync(join(dist, 'types'), { recursive: true, force: true });
+execFileSync(process.execPath, [createRequire(import.meta.url).resolve('typescript/bin/tsc'), '-p', join(root, 'tsconfig.build.json')], { stdio: 'inherit' });
+cpSync(join(root, 'messages'), join(dist, 'types', 'messages'), { recursive: true });
+for (const file of readdirSync(join(dist, 'types', 'src'))) {
+  const at = join(dist, 'types', 'src', file);
+  writeFileSync(at, readFileSync(at, 'utf8').replace(/^import '[^']*\.css';\n/gm, ''));
+}
 
 // The console's theme names, as apps/web/src/globals.css defines them, over the variables src/kui.css sets.
 const theme = `@import 'tailwindcss/theme.css' layer(theme);
@@ -81,4 +99,4 @@ tree.walkRules((rule) => {
 });
 const { code } = transform({ filename: 'style.css', code: Buffer.from(tree.toString()), minify: true, targets: { chrome: 100 << 16, safari: 15 << 16, firefox: 100 << 16 } });
 writeFileSync(join(dist, 'style.css'), code);
-console.log(`dist/index.js, dist/style.css (${(code.length / 1024).toFixed(1)} KiB)`);
+console.log(`dist/index.js, dist/types, dist/style.css (${(code.length / 1024).toFixed(1)} KiB)`);

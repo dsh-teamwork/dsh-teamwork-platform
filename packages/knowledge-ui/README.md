@@ -23,7 +23,8 @@ theme.
 `pnpm --filter @dsh-teamwork/knowledge-ui build` writes:
 
 - `dist/index.js`, ESM, its npm dependencies left to the host's bundler and
-  `@dsh-teamwork/shared` compiled in;
+  `@dsh-teamwork/shared` compiled in, and no stylesheet imported;
+- `dist/types/`, the declarations (`src/index.d.ts`) with the words they name;
 - `dist/style.css`, Tailwind's utilities for the classes the sources use,
   ProseMirror's rules and the editor's own, every rule scoped to `.kui`.
 
