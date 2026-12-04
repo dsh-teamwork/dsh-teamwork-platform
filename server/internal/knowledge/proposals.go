@@ -24,6 +24,10 @@ type ProposalInput struct {
 	BaseVersion int    `json:"baseVersion"`
 	Text        string `json:"text"`
 	Note        string `json:"note"`
+	// Computer and SessionID are what a plugin from before ADR 0090 sends
+	// here rather than in headers (origin.WithBody).
+	Computer  string `json:"computer"`
+	SessionID string `json:"sessionId"`
 }
 
 // Proposal is a proposal as a list shows it. Stale is worked out: its base is
@@ -76,6 +80,7 @@ func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID stri
 	if in.BaseVersion != d.CurrentVersion {
 		return ProposalDetail{}, stale()
 	}
+	c.Origin = c.Origin.WithBody(in.Computer, in.SessionID)
 	p, err := s.DB.KnowledgeProposal.Create().SetTeamID(teamID).SetDocumentID(d.ID).SetBaseVersion(in.BaseVersion).
 		SetAuthorID(c.UserID).SetActor(knowledgeproposal.Actor(c.Origin.Actor)).SetClient(knowledgeproposal.Client(c.Origin.Client)).
 		SetComputer(c.Origin.Computer).SetSessionID(c.Origin.Session).SetNote(n).SetText(in.Text).Save(ctx)
