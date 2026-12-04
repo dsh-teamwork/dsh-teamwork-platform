@@ -177,7 +177,8 @@ try {
 
  // The agent copies the synced file into its workspace, changes it, and proposes it through the tool.
  let tool;
- registerKnowledgeTool({effect:f=>f(),tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge});
+ // The plugin also asks DSH to hold a deletion or a wider access for the member (`ctx.on('tools/pre-execute')`), which this run never reaches.
+ registerKnowledgeTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge});
  const copy=join(knowledgeSpace,'Runbook.md');
  await writeFile(copy,(await readFile(file,'utf8')).replace('Run the restart script.','Drain traffic first, then run the restart script.'));
  const exec={agent:{session:{header:{id:'session-e2e',cwd:knowledgeSpace}}},signal:new AbortController().signal};
