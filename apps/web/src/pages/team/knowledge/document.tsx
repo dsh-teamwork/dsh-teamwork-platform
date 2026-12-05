@@ -49,7 +49,7 @@ import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
-import { AttachButton, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
+import { AttachmentPicker, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
@@ -217,7 +217,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   const [quote, setQuote] = useState<Quote | null>(null);
   const [draft, setDraft] = useState<Quote | null>(null);
   const openCount = threads.filter((th) => !th.head.resolvedAt).length;
-  const { attach, busy: attaching, dialog: attachDialog } = useAttach({
+  const { attach, dialog: attachDialog } = useAttach({
     teamId: team.id,
     documentId,
     known: () => [...known.current.keys()],
@@ -593,6 +593,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   return (
     // A width container, so a cover spans the whole page while the title stays in the column (page-top.tsx).
     <article className="@container flex min-w-0 flex-1 flex-col">
+      <AttachmentPicker picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
       {/* Laid out as a DSH session's header: where the document lives and what it is now, and what to do with it,
           pinned while the text scrolls under it. */}
       <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-background/95 px-3 py-2.5 backdrop-blur md:px-4">
@@ -625,7 +626,6 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         <span className="ml-auto" aria-hidden />
         {editing && !doc.canEdit ? (
           <div className="flex flex-wrap items-center gap-2">
-            <AttachButton busy={attaching} picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
             <Button variant="outline" size="sm" disabled={saving} onClick={cancel}>{t('cancel')}</Button>
             <Button size="sm" disabled={saving || (editing.conflict && !editing.conflict.rebased)} onClick={() => setAsking('note')}>
               {t('propose')}
@@ -653,7 +653,6 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
                     {editing.conflict && !editing.conflict.rebased ? t('statusConflict') : t(status === 'saving' ? 'statusSaving' : 'statusSaved')}
                   </span>
                 )}
-                <AttachButton busy={attaching} picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
               </>
             )}
             {!editing && current && !compare && !showHistory && (

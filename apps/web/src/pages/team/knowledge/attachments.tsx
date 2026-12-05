@@ -2,14 +2,14 @@
  * A knowledge document's attachments (docs/tech/knowledge.md,
  * "Attachments"): the list under a document or a proposal, each file with its
  * size, whether the text names it and a download; and attaching, from the
- * editor's Attach button, a paste or a drop. A file goes up under its own
+ * editor's slash command, a paste or a drop. A file goes up under its own
  * name, a pasted image under Obsidian's `Pasted image {time}.png`; a name the
  * document already holds with other bytes keeps them, so the person picks
  * another name, `diagram (2).png` offered first, and it goes up again.
  */
 
-import { Download, FileText, Image as ImageIcon, Paperclip } from 'lucide-react';
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Download, FileText, Image as ImageIcon } from 'lucide-react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
@@ -204,29 +204,18 @@ function RenameDialog({ renaming }: { renaming: Renaming }) {
   );
 }
 
-/** The Attach button and the file picker it opens. */
-export function AttachButton({ busy, onFiles, picker }: { busy: boolean; onFiles: (files: File[]) => void; picker?: RefObject<HTMLInputElement | null> }) {
-  const t = useTranslations('team.knowledge.attachments');
-  const own = useRef<HTMLInputElement>(null);
-  const input = picker ?? own;
-  return (
-    <>
-      <input
-        ref={input}
-        type="file"
-        multiple
-        hidden
-        accept={[...ATTACHMENT_EXTENSIONS].map((ext) => `.${ext}`).join(',')}
-        onChange={(e) => {
-          const files = [...(e.target.files ?? [])];
-          e.target.value = '';
-          if (files.length) onFiles(files);
-        }}
-      />
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
-        <Paperclip className="size-4" aria-hidden />
-        {t('attach')}
-      </Button>
-    </>
-  );
+/** The hidden picker opened by the editor's slash command; there is no separate toolbar attachment button. */
+export function AttachmentPicker({ onFiles, picker }: { onFiles: (files: File[]) => void; picker: RefObject<HTMLInputElement | null> }) {
+  return <input
+    ref={picker}
+    type="file"
+    multiple
+    hidden
+    accept={[...ATTACHMENT_EXTENSIONS].map((ext) => `.${ext}`).join(',')}
+    onChange={(e) => {
+      const files = [...(e.target.files ?? [])];
+      e.target.value = '';
+      if (files.length) onFiles(files);
+    }}
+  />;
 }
