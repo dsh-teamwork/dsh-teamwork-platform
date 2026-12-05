@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Rebuild editions against the new extension point and regenerate API types.
 - **Refs:** `docs/adr/0091-primary-member-credentials.md`, `docs/tech/architecture.md`, `server/internal/httpapi/primary_credential_test.go`.
 
+## 2026-12-05 — Web Session rows use native DSH status indicators
+
+- **What:** The web Session list and search results share a native-shaped StateDot: a muted 14px ongoing track with a rotating and breathing arc, plus native-sized amber waiting and green unread-completion dots. Reduced motion holds the arc still.
+- **Why:** The old spinning Lucide loader and bare dots did not match native DSH, and the two web row paths repeated the status rendering.
+- **Breaking:** None; status priority and accessible labels are unchanged.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/session-status.tsx`, `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/globals.css`.
+
 ## 2026-12-05 — Phone messages attach videos as ordinary files
 
 - **What:** The phone's photo library accepts images and MP4, MOV, M4V, WebM and 3GP videos. Videos keep their format in app-owned cache copies and use the existing bounded file-receipt transport; the desktop plugin advertises and accepts the video extensions.

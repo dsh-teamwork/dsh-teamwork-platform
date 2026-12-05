@@ -76,6 +76,7 @@ import { useTeam } from './layout';
 import { ChangesReview, FileView, FilesPage, type FileTarget } from './session-files';
 import { openTab, setOpen } from './session-sidebar-state';
 import { acknowledgeCompletion, reconcileCompletionUnread, runningStates } from './session-completion';
+import { SessionStatus } from './session-status';
 import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState } from './session-sidebar';
 import { SessionMarkdown } from './session-markdown';
 import { SessionAttachments } from './session-attachments';
@@ -118,10 +119,6 @@ export function useRelayError() {
 /** Native Workspace/Session row geometry: 32px, a full-width hit area and a quiet selected fill. */
 export const row = 'relative flex items-center rounded-xl px-2.5 py-1.5 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 export const selected = 'bg-accent';
-
-export function Dot({ className, label }: { className: string; label?: string }) {
-  return <span className={cn('size-1.5 shrink-0 rounded-full', className)} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} />;
-}
 
 const SessionColumnContext = createContext({ open: () => {}, searchRequest: 0 });
 
@@ -682,9 +679,7 @@ function SearchResultRow({ computerId, base, result, open, completed, onOpen }: 
         className="block px-2.5 py-1 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">
         <span className="flex min-w-0 items-center">
           <span className="grid size-4 shrink-0 place-items-center">
-            {!archived && session.pending ? <Dot className="bg-signal" label={t(session.pending.kind === 'approval' ? 'waitingApproval' : 'waitingAnswer')} />
-              : !archived && session.status === 'running' ? <Loader className="size-3.5 animate-spin text-info motion-reduce:animate-none" role="img" aria-label={t('running')} />
-                : !archived && completed && <Dot className="bg-success" label={t('completed')} />}
+            <SessionStatus session={session} completed={completed} archived={archived} />
           </span>
           <span className={cn('mx-1.5 min-w-0 flex-1 truncate text-sm leading-5', archived && 'text-muted-foreground')}>{title}</span>
         </span>
@@ -808,9 +803,7 @@ function SessionRow({ computerId, base, session: s, completed, open, onPick, dep
               className="flex min-w-0 flex-1 items-center after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
             >
               <span className="grid size-4 shrink-0 place-items-center">
-                {!archived && s.pending ? <Dot className="bg-signal" label={t(s.pending.kind === 'approval' ? 'waitingApproval' : 'waitingAnswer')} />
-                  : !archived && s.status === 'running' ? <Loader className="size-3.5 animate-spin text-info motion-reduce:animate-none" role="img" aria-label={t('running')} />
-                    : !archived && completed && <Dot className="bg-success" label={t('completed')} />}
+                <SessionStatus session={s} completed={completed} archived={archived} />
               </span>
               <span className="mx-1.5 min-w-0 flex-1 truncate text-sm leading-5">{title}</span>
               <span className="session-row-resting shrink-0 items-center gap-1.5 text-muted-foreground">
