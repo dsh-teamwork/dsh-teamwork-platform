@@ -202,9 +202,9 @@ chat-completions route.
 
 ## Signing in on the web
 
-An edition may require one account-wide verification step for personal access. A primary login then issues a short-lived pending cookie. Browser verification creates a session, and phone verification authorizes only the matching PKCE handoff (ADR 0059).
+An edition may verify a primary member credential in process and pass the existing account to `Host.AuthenticateMember`, which issues the ordinary session after origin and management-role checks (ADR 0091). `EditionSecurity.signIn` composes that door into the shared page. The phone's PKCE confirmation uses the normal session; a local app lock is not a server sign-in.
 
-Every door is a route under `/api/auth/` and ends in a session cookie, a JWE
+Every built-in door is a route under `/api/auth/` and ends in a session cookie, a JWE
 under a key derived from `AUTH_SECRET`.
 
 - **Google**, where `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set. `GET /api/auth/google?next=…`
