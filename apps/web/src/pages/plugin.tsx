@@ -5,10 +5,9 @@ import { useTranslations } from 'use-intl';
 import { CopyButton } from '@/components/copy-button';
 import { CardPage, Failure, useTitle } from '@/components/page';
 import { Button } from '@/components/ui/button';
-import { api, ApiError, type PluginCode, type TeamSummary } from '@/lib/api';
+import { api, type PluginCode, type TeamSummary } from '@/lib/api';
 import { isLoopback } from '@/lib/return-path';
 import { useSession } from '@/lib/session';
-import { editionSecurity } from '@/lib/edition';
 import { useApi } from '@/lib/use-api';
 
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
@@ -29,7 +28,7 @@ export function PluginPage() {
   const challenge = params.get('challenge') ?? '';
   const redirectUri = params.get('redirect_uri');
   const [minted, setMinted] = useState<PluginCode | null>(null);
-  const [failure, setFailure] = useState<'verification_required' | 'failed' | null>(null);
+  const [failure, setFailure] = useState<'failed' | null>(null);
   const [pending, setPending] = useState(false);
   // What the code will reach: every team the account is in (the plugin syncs them all, ADR 0013).
   const teams = useApi<TeamSummary[]>(session.user && !session.user.mustChangePassword ? 'teams' : null);
@@ -38,15 +37,13 @@ export function PluginPage() {
   const valid = CHALLENGE.test(challenge) && to !== undefined;
   if (!valid) return <CardPage title={t('title')} description={t('invalid')} wide />;
   const here = location.pathname + location.search;
-  const appLogin = to === 'app' && session.appChallenge === challenge;
-  if (!session.user && !appLogin) return <Navigate to={`/sign-in?next=${encodeURIComponent(here)}`} replace />;
+  if (!session.user) return <Navigate to={`/sign-in?next=${encodeURIComponent(here)}`} replace />;
   if (session.user?.mustChangePassword) return <Navigate to={`/password?next=${encodeURIComponent(here)}`} replace />;
 
   async function authorize() {
     setFailure(null);
     setPending(true);
     try {
-      if (to === 'app') await editionSecurity()?.authorizeApp(challenge);
       const code = await api<PluginCode>('auth/plugin/code', { body: { challenge, ...(redirectUri ? { redirectUri } : {}) } });
       setMinted(code);
       if (code.returnTo) {
@@ -54,8 +51,8 @@ export function PluginPage() {
         back.searchParams.set('code', code.code);
         window.location.href = back.toString();
       }
-    } catch (error) {
-      setFailure(error instanceof ApiError && error.code === 'verification_required' ? 'verification_required' : 'failed');
+    } catch {
+      setFailure('failed');
     } finally {
       setPending(false);
     }

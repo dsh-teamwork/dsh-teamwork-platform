@@ -54,13 +54,13 @@ describe('the profile page', () => {
   }
 
   it("sends an installed app's link to an edition's security section on to the security page", () => {
-    setEditionSecurity({ account: () => null, authorizeApp: async () => {} });
+    setEditionSecurity({ account: () => null });
     open('/account#passkeys');
     expect(host.querySelector('[data-testid="where"]')?.textContent).toBe('/account/security#passkeys');
   });
 
   it('stays on the profile without an anchor, or with no edition security', () => {
-    setEditionSecurity({ account: () => null, authorizeApp: async () => {} });
+    setEditionSecurity({ account: () => null });
     open('/account');
     expect(host.querySelector('h1')?.textContent).toBe('Profile');
     act(() => root.unmount());

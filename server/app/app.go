@@ -253,7 +253,6 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	var adminRoutes []edition.AdminRoute
 	host := edition.Host{
 		AuthenticateMember: srv.AuthenticateMember,
-		AppLogin:           srv.AppLoginIdentity,
 		ServiceRole:        cfg.ServiceRole,
 		AddAdminRoutes:     func(routes []edition.AdminRoute) { adminRoutes = append(adminRoutes, routes...) },
 		SetAdminConsole:    func(c edition.AdminConsole) { console = c },
@@ -262,7 +261,6 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		OnSignOut: func(f func(context.Context, *edition.Identity) error) {
 			srv.SignOutHandlers = append(srv.SignOutHandlers, f)
 		},
-		RegisterSignInGate: func(g edition.SignInGate) { srv.SignInGate = g }, PendingLogin: srv.PendingLogin, CompleteLogin: srv.CompleteLogin,
 		Bearer: srv.BearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
 		MintComputerToken: srv.MintComputerToken,
 		SetPush: func(send edition.SendPush) error {

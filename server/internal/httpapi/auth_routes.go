@@ -15,10 +15,8 @@ import (
 // SessionView is GET /api/auth/session: who is signed in, if anyone, and the
 // doors this instance offers.
 type SessionView struct {
-	AppChallenge        string       `json:"appChallenge,omitempty"`
-	PendingVerification bool         `json:"pendingVerification,omitempty"`
-	User                *SessionUser `json:"user"`
-	Doors               struct {
+	User  *SessionUser `json:"user"`
+	Doors struct {
 		Password  bool `json:"password"`
 		EmailCode bool `json:"emailCode"`
 		Google    bool `json:"google"`
@@ -46,15 +44,6 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) error {
 	v.Doors.EmailCode = !s.Config.Passwords()
 	v.Doors.Google = s.Google != nil
 	v.AppRedirect = wire.AppReturn
-	if s.SignInGate != nil {
-		claims, _ := s.appClaims(r)
-		v.AppChallenge = claims.Challenge
-		pending, err := s.PendingLogin(r)
-		if err != nil {
-			return err
-		}
-		v.PendingVerification = pending != nil
-	}
 	c, err := s.identify(r)
 	if err != nil {
 		return err
@@ -202,33 +191,6 @@ func (s *Server) pluginCode(w http.ResponseWriter, r *http.Request) error {
 			return wire.E(http.StatusBadRequest, "invalid_redirect")
 		}
 		back = &to
-	}
-	if s.SignInGate != nil && back != nil && back.To == "app" {
-		who, err := s.AppLoginIdentity(r, in.Challenge)
-		if err != nil {
-			return err
-		}
-		if who == nil {
-			return errUnauthorized
-		}
-		user, err := s.Auth.DB.User.Get(r.Context(), who.UserID)
-		if err != nil {
-			return err
-		}
-		c = &caller{user: user, via: who.Via}
-		required, err := s.SignInGate.Required(r.Context(), who.UserID)
-		if err != nil {
-			return err
-		}
-		if required {
-			ok, err := s.SignInGate.ConsumeAppProof(r.Context(), who.UserID, who.SessionID, in.Challenge)
-			if err != nil {
-				return err
-			}
-			if !ok {
-				return wire.E(http.StatusForbidden, "verification_required")
-			}
-		}
 	}
 	if c == nil || c.bearer {
 		return errUnauthorized

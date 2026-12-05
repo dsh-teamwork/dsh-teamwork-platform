@@ -434,7 +434,7 @@ between is refused.
 
 ### Sign-in
 
-An edition may require one account-wide verification step for personal access. A primary login then issues a short-lived pending cookie. Browser verification creates a session, and phone verification authorizes only the matching PKCE handoff (ADR 0059).
+An edition may verify a primary member credential in process and call `Host.AuthenticateMember` for the existing account it identifies (ADR 0091). The host issues a normal session after origin and management-role checks; the shared sign-in page composes `EditionSecurity.signIn`. Phone PKCE authorization uses that session. A device-local app lock is not server authentication.
 
 Three doors, all in `server/internal/auth` (ADR 0014):
 

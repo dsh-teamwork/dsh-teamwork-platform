@@ -87,28 +87,12 @@ type AdminConsole struct {
 	GoogleOnly bool
 }
 
-// SignInGate adds a second verification step after primary authentication.
-type SignInGate interface {
-	// Required applies the same account policy to every personal sign-in.
-	Required(ctx context.Context, user string) (bool, error)
-	// ConsumeAppProof redeems verification for this login and PKCE challenge once.
-	ConsumeAppProof(ctx context.Context, user, session, challenge string) (bool, error)
-}
-
 type Host struct {
 	// AuthenticateMember issues a normal member session after an extension verifies a primary credential.
 	// The host rechecks the account and request origin; operator processes refuse this door.
 	AuthenticateMember func(http.ResponseWriter, *http.Request, string) error
-	// AppLogin resolves the pending phone login for a PKCE challenge or a browser session.
-	AppLogin func(*http.Request, string) (*Identity, error)
 	// OnSignOut registers cleanup for grants belonging to the closing login.
-	OnSignOut func(func(context.Context, *Identity) error)
-	// RegisterSignInGate installs the account verification policy.
-	RegisterSignInGate func(SignInGate)
-	// PendingLogin resolves the primary-authenticated browser awaiting verification.
-	PendingLogin func(*http.Request) (*Identity, error)
-	// CompleteLogin issues the browser session after successful verification.
-	CompleteLogin   func(http.ResponseWriter, *http.Request) error
+	OnSignOut       func(func(context.Context, *Identity) error)
 	ServiceRole     string
 	AddAdminRoutes  func([]AdminRoute)
 	SetAdminConsole func(AdminConsole)

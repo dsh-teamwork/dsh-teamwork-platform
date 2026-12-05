@@ -7,11 +7,11 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-05 — Editions can authenticate a primary member credential
 
-- **What:** `Host.AuthenticateMember` issues a normal member session after an in-process credential verifier identifies an existing account. `EditionSecurity.signIn` adds its primary sign-in door to the shared sign-in page.
-- **Why:** Passwordless authentication must create a normal session without pretending a password or email first factor already happened.
-- **Breaking:** None; the default community sign-in doors and operator authentication are unchanged.
-- **Upgrade:** Rebuild editions that use the new extension point.
-- **Refs:** `docs/tech/architecture.md`, `server/internal/httpapi/primary_credential_test.go`.
+- **What:** `Host.AuthenticateMember` issues a normal member session after an in-process credential verifier identifies an existing account. `EditionSecurity.signIn` adds its primary sign-in door to the shared sign-in page. The old `SignInGate`, pending-login cookies and phone-only proof path are removed.
+- **Why:** Passwordless authentication must create a normal session without pretending a password or email first factor already happened; a local app lock is not account-wide MFA.
+- **Breaking:** Editions using `SignInGate`, `PendingLogin`, `CompleteLogin`, `AppLogin` or `EditionSecurity.authorizeApp` must move to primary authentication or an explicit server-side MFA policy. Session responses no longer contain `pendingVerification` or `appChallenge`; legacy pending cookies are cleared. Default community sign-in and operator authentication are unchanged.
+- **Upgrade:** Rebuild editions against the new extension point and regenerate API types.
+- **Refs:** `docs/adr/0091-primary-member-credentials.md`, `docs/tech/architecture.md`, `server/internal/httpapi/primary_credential_test.go`.
 
 ## 2026-12-04 — The knowledge package's dark styles follow the host's theme
 
