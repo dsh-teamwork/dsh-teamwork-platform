@@ -34,7 +34,9 @@ theme.
 - `dist/format.js`, the format and tree helpers alone (`src/format.ts`), for a host that lists and links documents before it loads the editor;
 - `dist/types/`, the declarations (`knowledge-ui/src/index.d.ts`) with the words they name and those of `@dsh-teamwork/shared` they import;
 - `dist/style.css`, Tailwind's utilities for the classes the sources use,
-  ProseMirror's rules and the editor's own, every rule scoped to `.kui`.
+  ProseMirror's rules and the editor's own, every rule scoped to `.kui`; a
+  `dark:` utility applies under the host's dark theme (`.dark` or
+  `[data-ds-dark-theme]` on an ancestor), never the system's.
 
 The package also exports the shared knowledge format and tree helpers
 (`src/format.ts`: front matter, the leading title, `[[…]]` links, a template's `{{…}}` filled in), which a host

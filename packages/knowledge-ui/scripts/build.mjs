@@ -74,10 +74,13 @@ for (const dir of [join(types, 'knowledge-ui', 'src'), join(types, 'shared', 'sr
   }
 }
 
-// The console's theme names, as apps/web/src/globals.css defines them, over the variables src/kui.css sets.
+// The console's theme names, as apps/web/src/globals.css defines them, over the variables src/kui.css sets. A `dark:`
+// utility follows the host's theme, the console's `.dark` or DeepSeek Harness's `data-ds-dark-theme`, as the console's
+// own does, and not the system's: under a light DSH on a dark system, a cover would otherwise be dimmed.
 const theme = `@import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
+@custom-variant dark (&:where(.dark *, [data-ds-dark-theme] *));
 @theme inline {
   ${['background', 'foreground', 'card', 'card-foreground', 'popover', 'popover-foreground', 'muted', 'muted-foreground', 'primary',
     'primary-foreground', 'secondary', 'secondary-foreground', 'accent', 'accent-foreground', 'destructive', 'destructive-foreground',

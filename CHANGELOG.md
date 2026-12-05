@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-04 — The knowledge package's dark styles follow the host's theme
+
+- **What:** `packages/knowledge-ui/scripts/build.mjs` defines Tailwind's `dark:` variant as under `.dark` or `[data-ds-dark-theme]`, as the console's `globals.css` does, so `dist/style.css` no longer applies `dark:` utilities by `prefers-color-scheme`. The one such utility dims a document's cover.
+- **Why:** In DeepSeek Harness's light theme on a system set to dark, the plugin's covers were drawn at 70% brightness, much darker than the console's.
+- **Breaking:** None.
+- **Upgrade:** The DSH plugin syncs the package again.
+- **Refs:** `packages/knowledge-ui/README.md`
+
 ## 2026-12-04 — A document's page parts join the knowledge package
 
 - **What:** A knowledge document's icon and cover (`PageTop`, `PageIcon`, `coverLook`), its properties (`PropertiesRow`, `PropertiesForm`), its outline (`Outline`, `headingsOf`) and a folder as a table (`KnowledgeTable`, with `readRows` and `queryRows`) move from `apps/web/src/pages/team/knowledge` into `@dsh-teamwork/knowledge-ui`, with package-local copies of the console's input and select. They take the team's `members` and a `link` for titles instead of the console's `Team` and router; the console still fetches a table's rows. `AvatarArt` moves to `@dsh-teamwork/knowledge-ui/art`, `@dsh-teamwork/shared/avatars` is exported on its own, `configureKnowledgeUI` takes `coverUrl`, and the package (not `dist/format.js`, which stays free of YAML) re-exports the properties helpers (`readProperties`, `writeProperties`, `parseOwner`, `ownerMention`). An empty space's starter (`SpaceStarter`, `STARTERS`, `useStarterDocuments`) moves too, giving the guide and first document to make rather than making them, and `dist/format.js` gains `fillTemplate`. `team.knowledge.document.top`, `team.knowledge.document.outline`, `team.knowledge.properties`, `team.knowledge.table` and `team.knowledge.starter` leave the console's messages for the package's. The console looks as before.
