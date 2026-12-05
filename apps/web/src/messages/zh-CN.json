@@ -2184,6 +2184,9 @@
         "actedByAgent": "{name}的智能体改动了《{title}》"
       },
       "documents": "文档",
+      "viewOptions": "视图选项",
+      "filterBy": "筛选",
+      "loading": "加载中……",
       "clearFind": "清除",
       "deleted": {
         "title": "最近删除",

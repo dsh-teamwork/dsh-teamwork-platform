@@ -48,7 +48,8 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
   const tree = useApi<KnowledgeTree>(base);
   const waiting = useApi<{ proposals: Schemas['KnowledgeProposal'][] }>(`${base}/proposals?state=pending`);
   const pending = waiting.data?.proposals.filter((p) => p.canDecide).length ?? 0;
-  const changed = () => Promise.all([tree.reload(), waiting.reload()]);
+  const deleted = useApi<{ documents: Schemas['KnowledgeDeleted'][] }>(view === 'deleted' ? `${base}/deleted` : null);
+  const changed = () => Promise.all([tree.reload(), waiting.reload(), deleted.reload()]);
 
   // The space open: the one chosen, or the one holding the open document.
   const openDocument = !view && documentId && tree.data ? findDocument(tree.data, documentId) : null;
@@ -88,6 +89,8 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
         openId={view ? '' : documentId}
         open={view === 'proposals' || view === 'mentions' || view === 'deleted' ? view : ''}
         pending={pending}
+        deleted={deleted.data?.documents}
+        deletedError={deleted.error}
       />}
       {reading ? (
         // A document lays out its own page: a pinned header, then its text.
@@ -110,7 +113,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
           ) : view === 'mentions' && tree.data ? (
             <MentionsView team={team} tree={tree.data} />
           ) : view === 'deleted' && tree.data ? (
-            <DeletedView team={team} tree={tree.data} onChanged={changed} />
+            <DeletedView team={team} tree={tree.data} data={deleted.data} error={deleted.error} onChanged={changed} />
           ) : view === 'table' && tree.data ? (
             <TableView key={`${spaceId}/${folderId}`} team={team} tree={tree.data} spaceId={spaceId} folderId={folderId} />
           ) : view === 'space' && tree.data ? (

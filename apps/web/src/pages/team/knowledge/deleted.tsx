@@ -16,7 +16,6 @@ import { Button } from '@/components/ui/button';
 import { useTeamError } from '@/components/team/use-mutation';
 import { api, type Schemas, type Team } from '@/lib/api';
 import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
-import { useApi } from '@/lib/use-api';
 import { personName } from '@/lib/utils';
 
 export type Activity = Schemas['KnowledgeActivity'];
@@ -41,12 +40,17 @@ export function activityLink(page: string, a: Activity, gone: (id: string) => bo
   return null;
 }
 
-export function DeletedView({ team, tree, onChanged }: { team: Team; tree: KnowledgeTree; onChanged: () => Promise<unknown> }) {
+export function DeletedView({ team, tree, data, error, onChanged }: {
+  team: Team;
+  tree: KnowledgeTree;
+  data?: { documents: Schemas['KnowledgeDeleted'][] };
+  error?: unknown;
+  onChanged: () => Promise<unknown>;
+}) {
   const t = useTranslations('team.knowledge.deleted');
   const format = useFormatter();
   const word = useTeamError();
   const base = `teams/${encodeURIComponent(team.id)}/knowledge/deleted`;
-  const { data, error, reload } = useApi<{ documents: Schemas['KnowledgeDeleted'][] }>(base);
   const [busy, setBusy] = useState('');
   const spaces = new Map(tree.spaces.map((s) => [s.id, s]));
   const folder = (d: Schemas['KnowledgeDeleted']) => spaces.get(d.spaceId)?.folders.find((f) => f.id === d.folderId)?.name;
@@ -57,7 +61,7 @@ export function DeletedView({ team, tree, onChanged }: { team: Team; tree: Knowl
       if (purge) await api(`${base}/${encodeURIComponent(d.id)}`, { method: 'DELETE' });
       else await api(`${base}/${encodeURIComponent(d.id)}/restore`, { method: 'POST' });
       toast.success(t(purge ? 'purged' : 'restored', { title: d.title }));
-      await Promise.all([reload(), onChanged()]);
+      await onChanged();
     } catch (err) {
       toast.error(word(err));
     } finally {
@@ -75,7 +79,7 @@ export function DeletedView({ team, tree, onChanged }: { team: Team; tree: Knowl
       {data && data.documents.length > 0 && (
         <ul className="flex flex-col divide-y rounded-lg border">
           {data.documents.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <li key={d.id} id={`knowledge-deleted-${d.id}`} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
                   <span className="font-medium [overflow-wrap:anywhere]">{d.title}</span>

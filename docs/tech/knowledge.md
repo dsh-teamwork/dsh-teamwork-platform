@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-03
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-05
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -278,7 +278,11 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   alone, in a column laid out as DSH's session column
   (`pages/team/knowledge/tree.tsx`): the space's name and who reads it, with
   Proposals, Mentions and the space's settings as buttons beside it; **New
-  document**; then the documents, whose search button opens the find box; an empty one offers its editors a first document
+  document**; then a view bar whose menu filters Documents or Recently deleted
+  and holds the space's actions. Documents keep the folder tree and title/text
+  find. Recently deleted retains the last space, lists its deleted documents
+  with title filtering, and one choice scrolls to the shared page's matching
+  card; restore or purge refreshes both views. An empty space offers its editors a first document
   in one of four shapes (common questions, a team handbook, a decision
   record, a checklist) or blank, written with a guide to the space beside it,
   both from the console's words in the reader's language and ordinary

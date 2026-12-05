@@ -10,7 +10,7 @@
  * name the reader; any folder opens as a table of its documents' properties.
  */
 
-import { AtSign, ChevronRight, FilePlus, FileText, Folder, FolderPlus, GitPullRequestArrow, Lock, Pencil, Plus, Search, Settings, Table2, TextSearch, Trash2, Users, X } from 'lucide-react';
+import { AtSign, ChevronRight, FilePlus, FileText, Folder, FolderPlus, GitPullRequestArrow, Lock, Pencil, Plus, Search, Settings, SlidersHorizontal, Table2, TextSearch, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -43,7 +43,7 @@ type Naming =
   | { kind: 'document'; space: KnowledgeSpace; folderId: string }
   | { kind: 'renameFolder'; folder: Schemas['KnowledgeFolder'] };
 
-export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId, open, pending }: {
+export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId, open, pending, deleted, deletedError }: {
   team: Team;
   tree?: KnowledgeTree;
   error?: unknown;
@@ -56,8 +56,12 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   open: 'proposals' | 'mentions' | 'deleted' | '';
   /** Proposals waiting on this reader's decision. */
   pending: number;
+  /** The same recently-deleted answer shown by the page beside this tree. */
+  deleted?: Schemas['KnowledgeDeleted'][];
+  deletedError?: unknown;
 }) {
   const t = useTranslations('team.knowledge');
+  const tc = useTranslations('common');
   const word = useTeamError();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -65,11 +69,16 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   const [naming, setNaming] = useState<Naming | null>(null);
   const [settings, setSettings] = useState<KnowledgeSpace | null>(null);
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const [spaceHistory, setSpaceHistory] = useState({ spaceId, lastSpaceId: spaceId });
+  if (spaceHistory.spaceId !== spaceId) {
+    // Adjust state during render, rather than lag one committed render behind the route.
+    setSpaceHistory({ spaceId, lastSpaceId: spaceId || spaceHistory.lastSpaceId });
+  }
   const base = `teams/${encodeURIComponent(team.id)}/knowledge`;
   const page = `/teams/${team.id}/knowledge`;
   const searching = query.trim() !== '';
   // What the tree already shows by its title is not listed again.
-  const found = useTextSearch(base, query)?.filter((f) => !f.titleMatch) ?? null;
+  const found = useTextSearch(base, open === 'deleted' ? '' : query)?.filter((f) => !f.titleMatch) ?? null;
 
   const toggle = (id: string) => setFolded((was) => {
     const next = new Set(was);
@@ -136,10 +145,13 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
     );
   };
 
-  const current = tree?.spaces.find((sp) => sp.id === spaceId);
-  const nested = (tree?.spaces ?? []).map((space) => nestSpace(space, query));
+  const deletedView = open === 'deleted';
+  const current = tree?.spaces.find((sp) => sp.id === (spaceId || (deletedView ? spaceHistory.lastSpaceId : '')));
+  const nested = (tree?.spaces ?? []).map((space) => nestSpace(space, deletedView ? '' : query));
   // One space while one is open; every space while finding, so a title in another space is found too.
   const shown = searching ? nested.filter((n) => n.documents.length > 0 || n.folders.length > 0) : spaceId ? nested.filter((n) => n.space.id === spaceId) : nested;
+  const titleQuery = query.trim().toLocaleLowerCase();
+  const deletedDocuments = deleted?.filter((d) => (!current || d.spaceId === current.id) && d.title.toLocaleLowerCase().includes(titleQuery));
 
   return (
     <aside className="flex flex-col gap-2 border-b px-3 py-4 md:sticky md:top-0 md:h-dvh md:w-[280px] md:shrink-0 md:border-r md:border-b-0">
@@ -165,11 +177,6 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
         <Link to={`${page}/mentions`} aria-label={t('mentions.title')} title={t('mentions.title')} aria-current={open === 'mentions' ? 'page' : undefined} className={columnButton(open === 'mentions')}>
           <AtSign className="size-4" aria-hidden />
         </Link>
-        {(tree?.spaces.some((s) => s.canEdit) ?? false) && (
-          <Link to={`${page}/deleted`} aria-label={t('deleted.title')} title={t('deleted.title')} aria-current={open === 'deleted' ? 'page' : undefined} className={columnButton(open === 'deleted')}>
-            <Trash2 className="size-4" aria-hidden />
-          </Link>
-        )}
         {current?.canEdit && (
           <button type="button" aria-label={t('spaceSettings')} title={t('spaceSettings')} onClick={() => setSettings(current)} className={columnButton(false)}>
             <Settings className="size-4" aria-hidden />
@@ -203,23 +210,53 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
           </div>
         ) : (
           <>
-            <span className="mr-auto truncate px-1 text-sm">{t('documents')}</span>
+            <span className="mr-auto truncate px-1 text-sm">{t(deletedView ? 'deleted.title' : 'documents')}</span>
             <Button type="button" size="icon" variant="ghost" className="size-8" aria-label={t('find')} title={t('find')} onClick={() => setFinding(true)}>
               <Search className="size-4" aria-hidden />
             </Button>
-            {current && (
-              <ActionMenu
-                label={t('spaceActions', { name: current.name })}
-                items={[
-                  { label: t('openTable'), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/table/${current.id}`) },
+            <ActionMenu
+              label={t('viewOptions')}
+              icon={<SlidersHorizontal className="size-4" aria-hidden />}
+              items={[
+                { label: t('documents'), heading: t('filterBy'), icon: <FileText className="size-4" aria-hidden />, checked: !deletedView, onSelect: () => void navigate(current ? `${page}/spaces/${current.id}` : page) },
+                ...((tree?.spaces.some((s) => s.canEdit) ?? false) ? [{ label: t('deleted.title'), icon: <Trash2 className="size-4" aria-hidden />, checked: deletedView, onSelect: () => void navigate(`${page}/deleted`) }] : []),
+                ...(current ? [
+                  { label: t('openTable'), heading: t('spaceActions', { name: current.name }), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/table/${current.id}`) },
                   ...(current.canEdit ? [{ label: t('newFolder'), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: current, parentId: '' }) }] : []),
-                ]}
-              />
-            )}
+                ] : []),
+              ]}
+            />
           </>
         )}
       </div>
       <nav aria-label={t('title')} className="scrollbar-quiet flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        {deletedView ? (
+          <section aria-label={t('deleted.title')} className="flex flex-col gap-0.5">
+            {deletedError ? (
+              <div className="flex items-center gap-2 px-2.5 text-sm">
+                <p role="alert" className="min-w-0 flex-1 text-destructive">{word(deletedError)}</p>
+                <Button type="button" size="sm" variant="ghost" onClick={() => void reload()}>{tc('retry')}</Button>
+              </div>
+            ) : !deleted ? (
+              <p className="px-2.5 text-sm text-muted-foreground">{t('loading')}</p>
+            ) : deletedDocuments?.length ? (
+              deletedDocuments.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/50"
+                  onClick={() => document.getElementById(`knowledge-deleted-${d.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
+                >
+                  <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate">{d.title}</span>
+                </button>
+              ))
+            ) : (
+              <p className="px-2.5 text-sm text-muted-foreground">{t('deleted.none')}</p>
+            )}
+          </section>
+        ) : (
+        <>
         {error ? <p className="px-2.5 text-sm text-destructive">{word(error)}</p> : null}
         {tree && tree.spaces.length === 0 && <p className="px-2.5 text-sm text-muted-foreground">{t(tree.canCreateSpace ? 'noSpacesAdmin' : 'noSpaces')}</p>}
         {searching && tree && shown.length === 0 && (found?.length ?? 0) === 0 && <p className="px-2.5 text-sm text-muted-foreground">{t('noMatch')}</p>}
@@ -271,6 +308,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
               </Link>
             ))}
           </section>
+        )}
+        </>
         )}
       </nav>
       {naming?.kind === 'folder' && (

@@ -2184,6 +2184,9 @@
         "actedByAgent": "{name}'s agent changed {title}"
       },
       "documents": "Documents",
+      "viewOptions": "View options",
+      "filterBy": "Filter by",
+      "loading": "Loading…",
       "clearFind": "Clear",
       "deleted": {
         "title": "Recently deleted",

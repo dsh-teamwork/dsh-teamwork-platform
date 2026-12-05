@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-05 — Web knowledge trees share the plugin's view filters
+
+- **What:** The web knowledge column moves Recently deleted and space actions into one View options menu with grouped radio choices. The deleted view remembers the current space, lists and title-filters its deleted documents beside the page, and scrolls to a chosen card; both sides share one answer and refresh after restore or purge.
+- **Why:** Match the DSH plugin's sidebar strategy (plugin commit `14a2043`) instead of keeping separate toolbar shortcuts and no deleted-document tree.
+- **Breaking:** None. Document title/text search, folder actions and permissions are unchanged.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/knowledge/tree.tsx`, `shared.tsx`, `deleted.tsx`, `index.tsx`, `docs/tech/knowledge.md`.
+
 ## 2026-12-05 — Editions can authenticate a primary member credential
 
 - **What:** `Host.AuthenticateMember` issues a normal member session after an in-process credential verifier identifies an existing account. `EditionSecurity.signIn` adds its primary sign-in door to the shared sign-in page. The old `SignInGate`, pending-login cookies and phone-only proof path are removed.
