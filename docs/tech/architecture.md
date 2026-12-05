@@ -1,10 +1,19 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-03
+> **Status:** Current · **Updated:** 2026-12-05
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
 live in `CLAUDE.md`; this file shows the mechanism behind them.
+
+An edition that verifies a primary member credential can call the in-process
+`Host.AuthenticateMember` to issue the normal browser session for an existing
+account. The host rechecks account existence and same-origin requests, refuses
+Bearer requests and isolated management processes, and clears pending login
+cookies. This is not an HTTP API accepting an account id. Password-change
+obligations remain enforced by normal session consumers. `EditionSecurity.signIn`
+adds that door to the existing sign-in page without copying it; without an
+edition the default sign-in behavior is unchanged.
 
 The gateway records community usage and exact reference points in
 `server/internal/usage`, with immutable team model rates (ADR 0022).

@@ -96,6 +96,9 @@ type SignInGate interface {
 }
 
 type Host struct {
+	// AuthenticateMember issues a normal member session after an extension verifies a primary credential.
+	// The host rechecks the account and request origin; operator processes refuse this door.
+	AuthenticateMember func(http.ResponseWriter, *http.Request, string) error
 	// AppLogin resolves the pending phone login for a PKCE challenge or a browser session.
 	AppLogin func(*http.Request, string) (*Identity, error)
 	// OnSignOut registers cleanup for grants belonging to the closing login.

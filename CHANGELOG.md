@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-05 — Editions can authenticate a primary member credential
+
+- **What:** `Host.AuthenticateMember` issues a normal member session after an in-process credential verifier identifies an existing account. `EditionSecurity.signIn` adds its primary sign-in door to the shared sign-in page.
+- **Why:** Passwordless authentication must create a normal session without pretending a password or email first factor already happened.
+- **Breaking:** None; the default community sign-in doors and operator authentication are unchanged.
+- **Upgrade:** Rebuild editions that use the new extension point.
+- **Refs:** `docs/tech/architecture.md`, `server/internal/httpapi/primary_credential_test.go`.
+
 ## 2026-12-04 — The knowledge package's dark styles follow the host's theme
 
 - **What:** `packages/knowledge-ui/scripts/build.mjs` defines Tailwind's `dark:` variant as under `.dark` or `[data-ds-dark-theme]`, as the console's `globals.css` does, so `dist/style.css` no longer applies `dark:` utilities by `prefers-color-scheme`. The one such utility dims a document's cover.

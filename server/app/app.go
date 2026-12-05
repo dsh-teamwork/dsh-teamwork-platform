@@ -252,12 +252,13 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	var webFiles fs.FS
 	var adminRoutes []edition.AdminRoute
 	host := edition.Host{
-		AppLogin:        srv.AppLoginIdentity,
-		ServiceRole:     cfg.ServiceRole,
-		AddAdminRoutes:  func(routes []edition.AdminRoute) { adminRoutes = append(adminRoutes, routes...) },
-		SetAdminConsole: func(c edition.AdminConsole) { console = c },
-		SetWebConsole:   func(files fs.FS) { webFiles = files },
-		DB:              conn, Dialect: dialect, AppURL: cfg.AppURL, AuthSecret: cfg.AuthSecret, Mux: srv.Mux,
+		AuthenticateMember: srv.AuthenticateMember,
+		AppLogin:           srv.AppLoginIdentity,
+		ServiceRole:        cfg.ServiceRole,
+		AddAdminRoutes:     func(routes []edition.AdminRoute) { adminRoutes = append(adminRoutes, routes...) },
+		SetAdminConsole:    func(c edition.AdminConsole) { console = c },
+		SetWebConsole:      func(files fs.FS) { webFiles = files },
+		DB:                 conn, Dialect: dialect, AppURL: cfg.AppURL, AuthSecret: cfg.AuthSecret, Mux: srv.Mux,
 		OnSignOut: func(f func(context.Context, *edition.Identity) error) {
 			srv.SignOutHandlers = append(srv.SignOutHandlers, f)
 		},

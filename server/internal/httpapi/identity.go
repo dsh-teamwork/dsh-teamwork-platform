@@ -283,6 +283,20 @@ func (s *Server) CompleteLogin(w http.ResponseWriter, r *http.Request) error {
 	return s.issueSession(w, user, who.Via)
 }
 
+// AuthenticateMember accepts an account only after an in-process extension verified its credential.
+// It is not an HTTP handler: a caller cannot choose an account through a request field.
+func (s *Server) AuthenticateMember(w http.ResponseWriter, r *http.Request, account string) error {
+	if s.Config.ServiceRole == "manage" || r.Header.Get("Authorization") != "" || !s.sameOrigin(r) {
+		return errUnauthorized
+	}
+	user, err := s.Auth.DB.User.Get(r.Context(), account)
+	if err != nil {
+		return err
+	}
+	s.clearPending(w)
+	return s.issueSession(w, user, "passkey")
+}
+
 func (s *Server) issueSession(w http.ResponseWriter, user *ent.User, via string) error {
 	token, exp, err := s.Auth.Sealer.Seal(auth.Session, auth.Claims{Sub: user.ID, Via: via}, auth.SessionTTL)
 	if err != nil {
