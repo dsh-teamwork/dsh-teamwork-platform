@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Rebuild editions against the new extension point and regenerate API types.
 - **Refs:** `docs/adr/0091-primary-member-credentials.md`, `docs/tech/architecture.md`, `server/internal/httpapi/primary_credential_test.go`.
 
+## 2026-12-05 — Phone messages attach videos as ordinary files
+
+- **What:** The phone's photo library accepts images and MP4, MOV, M4V, WebM and 3GP videos. Videos keep their format in app-owned cache copies and use the existing bounded file-receipt transport; the desktop plugin advertises and accepts the video extensions.
+- **Why:** The transport already supported ordinary files, but the phone picker and desktop extension allowlist kept videos out.
+- **Breaking:** None. Existing file-count and byte limits are unchanged.
+- **Upgrade:** Update the phone app and desktop Teamwork plugin together.
+- **Refs:** `docs/tech/relay.md` ("File attachments"), the DSH plugin's `src/phone-uploads.ts`.
+
 ## 2026-12-04 — The knowledge package's dark styles follow the host's theme
 
 - **What:** `packages/knowledge-ui/scripts/build.mjs` defines Tailwind's `dark:` variant as under `.dark` or `[data-ds-dark-theme]`, as the console's `globals.css` does, so `dist/style.css` no longer applies `dark:` utilities by `prefers-color-scheme`. The one such utility dims a document's cover.
