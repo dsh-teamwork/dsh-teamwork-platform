@@ -525,7 +525,7 @@
           "browserBody": "直接在控制台里打开电脑上的会话。",
           "browserAction": "打开我的 DSH",
           "phoneTitle": "手机：DSH Teamwork App",
-          "phoneBody": "在应用商店搜索 DSH Teamwork，安装后同样用配对码连接。",
+          "phoneBody": "安装 iOS 或 Android 版 DSH Teamwork，登录同一账号后，用配对码连接电脑。",
           "later": "稍后再说"
         },
         "connected": "DSH 已接入",
@@ -548,10 +548,21 @@
         "builtin": "内置",
         "open": "开启会话"
       },
+      "models": {
+        "title": "模型服务",
+        "count": "{count} 个模型",
+        "empty": "团队还没有模型。",
+        "context": "上下文 {value}",
+        "text": "文本",
+        "vision": "视觉",
+        "reasoning": "推理",
+        "offline": "已下线",
+        "missingContext": "未配置上下文",
+        "unavailable": "不可用"
+      },
       "knowledge": {
         "title": "知识",
         "all": "打开知识库",
-        "search": "搜索团队知识",
         "empty": "还没有文档修改。"
       },
       "artifacts": {

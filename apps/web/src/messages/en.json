@@ -525,7 +525,7 @@
           "browserBody": "Open your computer's sessions right here in the console.",
           "browserAction": "Open My DSH",
           "phoneTitle": "On your phone: the app",
-          "phoneBody": "Search for DSH Teamwork in your app store, install it and pair with the same kind of code.",
+          "phoneBody": "Install DSH Teamwork for iOS or Android, sign in with the same account and pair with your computer using the code.",
           "later": "Not now"
         },
         "connected": "Your DSH is connected",
@@ -548,10 +548,21 @@
         "builtin": "Built in",
         "open": "Start a session"
       },
+      "models": {
+        "title": "Model services",
+        "count": "{count} models",
+        "empty": "The team has no models yet.",
+        "context": "{value} context",
+        "text": "Text",
+        "vision": "Vision",
+        "reasoning": "Reasoning",
+        "offline": "Offline",
+        "missingContext": "No context size",
+        "unavailable": "Unavailable"
+      },
       "knowledge": {
         "title": "Knowledge",
         "all": "Open knowledge",
-        "search": "Search the team’s knowledge",
         "empty": "No document has changed yet."
       },
       "artifacts": {
