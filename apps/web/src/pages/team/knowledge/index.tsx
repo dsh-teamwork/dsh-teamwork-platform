@@ -1,20 +1,19 @@
 /**
  * Knowledge (`/teams/{teamId}/knowledge`, `…/knowledge/spaces/{spaceId}`,
  * `…/knowledge/{documentId}`, `…/knowledge/proposals[/{proposalId}]`,
- * `…/knowledge/mentions`, `…/knowledge/deleted` and `…/knowledge/table/{spaceId}[/{folderId}]`,
+ * `…/knowledge/mentions` and `…/knowledge/deleted`,
  * docs/tech/knowledge.md): the team's documents, which people and agents keep
  * together, in Workspace for every member. The sidebar lists the spaces under
  * Knowledge (lib/knowledge-nav.ts), and this page tells it which is open: the
- * one chosen there, or the one holding the open document or table. The first
+ * one chosen there, or the one holding the open document. The first
  * column is that space's tree, or every space's while none is open or while
- * finding, and the home has none; the second shows the overview of spaces, a space's own page, the
- * open document, the proposals, the reader's mentions, Recently deleted or a folder as a
- * table. This page and its editor load only when opened, so Milkdown stays
+ * finding, and the home has none; with a space, Knowledge lands on the first one's own page; the second shows the empty overview, a space's own page, the
+ * open document, the proposals, the reader's mentions or Recently deleted. This page and its editor load only when opened, so Milkdown stays
  * out of the console's main bundle.
  */
 
 import { useEffect } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
 
@@ -32,13 +31,13 @@ import { DocumentView } from './document';
 import { MentionsView } from './mentions';
 import { ProposalsView } from './proposals';
 import { NameDialog } from './shared';
+import { SpaceSettings } from './space-settings';
 import { SpaceHome, SpacesOverview } from './spaces';
-import { TableView } from './table';
 import { KnowledgeTreePanel } from './tree';
 
-export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'deleted' | 'table' | 'space' }) {
+export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'deleted' | 'space' | 'spaceSettings' }) {
   const { team, me } = useTeam();
-  const { documentId = '', proposalId = '', spaceId = '', folderId = '' } = useParams();
+  const { documentId = '', proposalId = '', spaceId = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const t = useTranslations('team.knowledge');
@@ -47,13 +46,17 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
   const page = `/teams/${team.id}/knowledge`;
   const tree = useApi<KnowledgeTree>(base);
   const waiting = useApi<{ proposals: Schemas['KnowledgeProposal'][] }>(`${base}/proposals?state=pending`);
-  const pending = waiting.data?.proposals.filter((p) => p.canDecide).length ?? 0;
+  const mentions = useApi<{ documents: Schemas['KnowledgeFound'][] }>(`${base}/mentions`);
   const deleted = useApi<{ documents: Schemas['KnowledgeDeleted'][] }>(view === 'deleted' ? `${base}/deleted` : null);
-  const changed = () => Promise.all([tree.reload(), waiting.reload(), deleted.reload()]);
+  const changed = () => Promise.all([tree.reload(), waiting.reload(), mentions.reload(), deleted.reload()]);
+  const attention = new Set<string>([
+    ...(waiting.data?.proposals.map(p => p.documentId) ?? []),
+    ...(mentions.data?.documents.map(d => d.id) ?? []),
+  ]);
 
   // The space open: the one chosen, or the one holding the open document.
   const openDocument = !view && documentId && tree.data ? findDocument(tree.data, documentId) : null;
-  const currentSpace = view === 'space' || view === 'table' ? spaceId : (openDocument?.space.id ?? '');
+  const currentSpace = view === 'space' || view === 'spaceSettings' ? spaceId : (openDocument?.space.id ?? '');
   const space = tree.data?.spaces.find((s) => s.id === currentSpace);
 
   // The sidebar lists what this page read, with the open space selected.
@@ -76,6 +79,12 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
     setParams(next, { replace: true });
   };
 
+  const defaultSpace = home ? tree.data?.spaces[0] : undefined;
+  if (defaultSpace) {
+    const query = params.toString();
+    return <Navigate replace to={`${page}/spaces/${defaultSpace.id}${query ? `?${query}` : ''}`} />;
+  }
+
   return (
     <KnowledgeUIProvider locale={locale === 'zh-CN' ? 'zh-CN' : 'en'}>
     <div className="flex min-w-0 flex-1 flex-col md:flex-row">
@@ -88,7 +97,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
         spaceId={currentSpace}
         openId={view ? '' : documentId}
         open={view === 'proposals' || view === 'mentions' || view === 'deleted' ? view : ''}
-        pending={pending}
+        attention={attention}
         deleted={deleted.data?.documents}
         deletedError={deleted.error}
       />}
@@ -102,6 +111,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
             tree={tree.data!}
             documentId={documentId}
             pending={waiting.data?.proposals.filter((p) => p.documentId === documentId) ?? []}
+            mention={mentions.data?.documents.find(d => d.id === documentId)}
             onTreeChanged={changed}
           />
         </section>
@@ -114,12 +124,13 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
             <MentionsView team={team} tree={tree.data} />
           ) : view === 'deleted' && tree.data ? (
             <DeletedView team={team} tree={tree.data} data={deleted.data} error={deleted.error} onChanged={changed} />
-          ) : view === 'table' && tree.data ? (
-            <TableView key={`${spaceId}/${folderId}`} team={team} tree={tree.data} spaceId={spaceId} folderId={folderId} />
+          ) : view === 'spaceSettings' && tree.data ? (
+            space?.canEdit ? <SpaceSettings team={team} space={space} onChanged={() => void changed()}
+              onDeleted={() => { void changed(); void navigate(page); }} /> : <p role="alert" className="text-sm text-muted-foreground">{t('document.unavailable')}</p>
           ) : view === 'space' && tree.data ? (
-            space ? <SpaceHome team={team} space={space} onChanged={changed} /> : <p role="alert" className="text-sm text-muted-foreground">{t('document.unavailable')}</p>
+            space ? <SpaceHome team={team} me={me} tree={tree.data} space={space} attention={attention} pending={waiting.data?.proposals ?? []} onChanged={changed} /> : <p role="alert" className="text-sm text-muted-foreground">{t('document.unavailable')}</p>
           ) : tree.data && !documentId ? (
-            <SpacesOverview team={team} me={me} tree={tree.data} pending={waiting.data?.proposals ?? []} onNewSpace={() => setParams({ newSpace: '' }, { replace: true })} onChanged={changed} />
+            <SpacesOverview tree={tree.data} onNewSpace={() => setParams({ newSpace: '' }, { replace: true })} />
           ) : null}
         </div>
       </section>

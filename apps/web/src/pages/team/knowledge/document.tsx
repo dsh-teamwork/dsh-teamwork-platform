@@ -26,7 +26,7 @@
  * (./comments.tsx), marking the words each thread quotes.
  */
 
-import { ArrowLeft, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -43,7 +43,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { forgetDraft, keepDraft, readDraft } from '@/lib/knowledge-drafts';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
-import { ARTIFACT_EMBED, attachmentUrl, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
+import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
 import { NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
@@ -87,7 +87,7 @@ interface Editing {
   conflict?: { current: Doc; mine: string; rebased: boolean };
 }
 
-export function DocumentView({ team, me, tree, documentId, pending, onTreeChanged }: {
+export function DocumentView({ team, me, tree, documentId, pending, mention, onTreeChanged }: {
   team: Team;
   /** The reader's user id, whose mentions are marked. */
   me: string;
@@ -95,6 +95,8 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   documentId: string;
   /** The proposals on this document still pending that the reader sees: to decide, or their own. */
   pending: Schemas['KnowledgeProposal'][];
+  /** The current user's mention in this document, if any. */
+  mention?: Schemas['KnowledgeFound'];
   onTreeChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('team.knowledge.document');
@@ -713,7 +715,8 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
       </header>
 
       <div className={cn(PAGE_COLUMN, 'gap-4')}>
-      {!editing && !showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
+      {!showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
+      {!showHistory && !compare && mention && <MentionNotice mention={mention} />}
       {!showHistory && !compare && (
         <PageTop
           icon={top.icon}
@@ -976,8 +979,20 @@ function PendingNotice({ page, me, pending }: { page: string; me: string; pendin
       {toDecide.length > 0 && <span className="size-1.5 shrink-0 rounded-full bg-signal" aria-hidden />}
       <GitPullRequestArrow className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="min-w-0 flex-1">{toDecide.length > 0 ? t('pendingToDecide', { n: toDecide.length }) : t('pendingMine', { n: shown.length })}</span>
-      <span className="shrink-0 text-brand">{t('pendingOpen')}</span>
+      <span className="shrink-0 text-brand">{toDecide.length > 0 ? t('reviewChanges') : t('pendingOpen')}</span>
     </Link>
+  );
+}
+
+/** A mention belongs to this document, so its notice and anchor live here rather than in a global sidebar entry. */
+function MentionNotice({ mention }: { mention: Schemas['KnowledgeFound'] }) {
+  const t = useTranslations('team.knowledge.document');
+  return (
+    <div className="flex items-center gap-3 rounded-lg border px-4 py-3 text-sm">
+      <AtSign className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1">{t('mentionNotice')}</span>
+      {mention.heading && <a href={`#${encodeURIComponent(headingSlug(mention.heading))}`} className="shrink-0 text-brand hover:underline">{t('mentionOpen')}</a>}
+    </div>
   );
 }
 

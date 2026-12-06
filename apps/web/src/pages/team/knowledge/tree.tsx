@@ -10,7 +10,7 @@
  * name the reader; any folder opens as a table of its documents' properties.
  */
 
-import { AtSign, ChevronRight, FilePlus, FileText, Folder, FolderPlus, GitPullRequestArrow, Lock, Pencil, Plus, Search, Settings, SlidersHorizontal, Table2, TextSearch, Trash2, Users, X } from 'lucide-react';
+import { ChevronRight, FilePlus, FileText, Folder, FolderPlus, Lock, Pencil, Plus, Search, Settings, SlidersHorizontal, TextSearch, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -29,7 +29,6 @@ import { nestSpace, type FolderNode, type KnowledgeDocumentSummary, type Knowled
 import { cn, personName } from '@/lib/utils';
 
 import { ActionMenu, NameDialog } from './shared';
-import { SpaceSettingsDialog } from './space-settings';
 
 /** A round icon button in the column's header, as DSH's column draws its own. */
 const columnButton = (active: boolean) => cn(
@@ -43,7 +42,7 @@ type Naming =
   | { kind: 'document'; space: KnowledgeSpace; folderId: string }
   | { kind: 'renameFolder'; folder: Schemas['KnowledgeFolder'] };
 
-export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId, open, pending, deleted, deletedError }: {
+export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId, open, attention, deleted, deletedError }: {
   team: Team;
   tree?: KnowledgeTree;
   error?: unknown;
@@ -54,8 +53,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   openId: string;
   /** Which of the lists above the tree is open, if one is. */
   open: 'proposals' | 'mentions' | 'deleted' | '';
-  /** Proposals waiting on this reader's decision. */
-  pending: number;
+  /** Documents with a pending proposal or a mention for the reader. */
+  attention: ReadonlySet<string>;
   /** The same recently-deleted answer shown by the page beside this tree. */
   deleted?: Schemas['KnowledgeDeleted'][];
   deletedError?: unknown;
@@ -67,7 +66,6 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   const [query, setQuery] = useState('');
   const [finding, setFinding] = useState(false);
   const [naming, setNaming] = useState<Naming | null>(null);
-  const [settings, setSettings] = useState<KnowledgeSpace | null>(null);
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const [spaceHistory, setSpaceHistory] = useState({ spaceId, lastSpaceId: spaceId });
   if (spaceHistory.spaceId !== spaceId) {
@@ -107,6 +105,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
     >
       <PageIcon icon={d.icon} small fallback={<FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />} />
       <span className="min-w-0 flex-1 truncate">{d.title}</span>
+      {attention.has(d.id) && <span className="size-1.5 shrink-0 rounded-full bg-signal" title={t('attention')} aria-hidden="true" />}
     </Link>
   );
 
@@ -123,7 +122,6 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
           <ActionMenu
             label={t('folderActions', { name: node.folder.name })}
             items={[
-              { label: t('openTable'), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/table/${space.id}/${node.folder.id}`) },
               ...(space.canEdit
                 ? [
                     { label: t('newDocument'), icon: <FilePlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'document', space, folderId: node.folder.id }) },
@@ -155,8 +153,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
 
   return (
     <aside className="flex flex-col gap-2 border-b px-3 py-4 md:sticky md:top-0 md:h-dvh md:w-[280px] md:shrink-0 md:border-r md:border-b-0">
-      {/* Laid out as DSH's session column: the space's name and who reads it, with what waits on the reader and the
-          space's settings beside it; then the one thing to start, a new document; then the list's own row. */}
+      {/* Laid out as DSH's session column: the space's name and access, with settings beside it; then a new document
+          and the list's row. Document rows carry their own proposal and mention attention dots. */}
       <div className="flex items-start gap-1 px-1">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="truncate text-lg font-semibold tracking-tight">
@@ -169,16 +167,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
             </p>
           )}
         </div>
-        <Link to={`${page}/proposals`} aria-label={pending > 0 ? `${t('proposals.title')} · ${t('proposals.waiting', { n: pending })}` : t('proposals.title')} title={t('proposals.title')} aria-current={open === 'proposals' ? 'page' : undefined} className={columnButton(open === 'proposals')}>
-          <GitPullRequestArrow className="size-4" aria-hidden />
-          {/* Amber, as a dot: proposals wait on this reader (docs/design.md, "Component rules"). */}
-          {pending > 0 && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-signal" aria-hidden />}
-        </Link>
-        <Link to={`${page}/mentions`} aria-label={t('mentions.title')} title={t('mentions.title')} aria-current={open === 'mentions' ? 'page' : undefined} className={columnButton(open === 'mentions')}>
-          <AtSign className="size-4" aria-hidden />
-        </Link>
         {current?.canEdit && (
-          <button type="button" aria-label={t('spaceSettings')} title={t('spaceSettings')} onClick={() => setSettings(current)} className={columnButton(false)}>
+          <button type="button" aria-label={t('spaceSettings')} title={t('spaceSettings')} onClick={() => void navigate(`${page}/spaces/${current.id}/settings`)} className={columnButton(false)}>
             <Settings className="size-4" aria-hidden />
           </button>
         )}
@@ -220,10 +210,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
               items={[
                 { label: t('documents'), heading: t('filterBy'), icon: <FileText className="size-4" aria-hidden />, checked: !deletedView, onSelect: () => void navigate(current ? `${page}/spaces/${current.id}` : page) },
                 ...((tree?.spaces.some((s) => s.canEdit) ?? false) ? [{ label: t('deleted.title'), icon: <Trash2 className="size-4" aria-hidden />, checked: deletedView, onSelect: () => void navigate(`${page}/deleted`) }] : []),
-                ...(current ? [
-                  { label: t('openTable'), heading: t('spaceActions', { name: current.name }), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/table/${current.id}`) },
-                  ...(current.canEdit ? [{ label: t('newFolder'), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: current, parentId: '' }) }] : []),
-                ] : []),
+                ...(current?.canEdit ? [{ label: t('newFolder'), heading: t('spaceActions', { name: current.name }), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: current, parentId: '' }) }] : []),
               ]}
             />
           </>
@@ -270,12 +257,11 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
               <ActionMenu
                 label={t('spaceActions', { name: node.space.name })}
                 items={[
-                  { label: t('openTable'), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/table/${node.space.id}`) },
                   ...(node.space.canEdit
                     ? [
                         { label: t('newDocument'), icon: <FilePlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'document', space: node.space, folderId: '' }) },
                         { label: t('newFolder'), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: node.space, parentId: '' }) },
-                        { label: t('spaceSettings'), icon: <Settings className="size-4" aria-hidden />, onSelect: () => setSettings(node.space) },
+                        { label: t('spaceSettings'), icon: <Settings className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/spaces/${node.space.id}/settings`) },
                       ]
                     : []),
                 ]}
@@ -355,18 +341,6 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
           }}
         />
       )}
-      {settings && (
-        <SpaceSettingsDialog
-          team={team}
-          space={settings}
-          onClose={() => setSettings(null)}
-          onChanged={() => void reload()}
-          onDeleted={() => {
-            void reload();
-            void navigate(page);
-          }}
-        />
-      )}
     </aside>
   );
 }
@@ -376,7 +350,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
  * folder, which of its documents to start from: the new space's own first,
  * then the others', by space.
  */
-function NewDocumentDialog({ spaces, space, submit, onClose }: {
+export function NewDocumentDialog({ spaces, space, submit, onClose }: {
   spaces: KnowledgeSpace[];
   space: KnowledgeSpace;
   submit: (title: string, template: string) => Promise<unknown>;

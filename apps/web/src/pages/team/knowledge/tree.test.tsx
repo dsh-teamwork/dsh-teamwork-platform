@@ -15,7 +15,7 @@ import { KnowledgeTreePanel } from './tree';
 const team = { id: 'team', name: 'Team', icon: null, role: 'admin', members: [] } as Team;
 const tree = {
   canCreateSpace: false,
-  spaces: [{ id: 'sp1', name: 'Handbook', reading: 'team', canEdit: true, templatesFolderId: '', ownerId: 'u2', edits: 'direct', folders: [], documents: [] }],
+  spaces: [{ id: 'sp1', name: 'Handbook', reading: 'team', canEdit: true, templatesFolderId: '', ownerId: 'u2', edits: 'direct', folders: [], documents: [{ id: 'd1', folderId: '', title: 'Runbook', icon: '', currentVersion: 1, updatedAt: new Date().toISOString() }] }],
 } as KnowledgeTree;
 const deleted = [{
   id: 'gone', title: 'Deleted runbook', spaceId: 'sp1', folderId: '',
@@ -35,7 +35,7 @@ function Harness() {
         spaceId={spaceId}
         openId=""
         open={deletedView ? 'deleted' : ''}
-        pending={0}
+        attention={new Set(['d1'])}
         deleted={deleted}
       />
       {deletedView && <div id="knowledge-deleted-gone">The deleted document's card</div>}
@@ -82,6 +82,9 @@ describe('the knowledge tree view options', () => {
       </IntlProvider>,
     ));
     expect(container.querySelector('a[aria-label="Recently deleted"]')).toBeNull();
+    expect(container.querySelector('a[aria-label="Proposals"]')).toBeNull();
+    expect(container.querySelector('a[aria-label="Mentions"]')).toBeNull();
+    expect(container.querySelector('[title="Needs your attention"]')).not.toBeNull();
     expect(treeLabel()).toBe('Documents');
 
     await viewOptions();

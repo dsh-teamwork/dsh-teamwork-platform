@@ -110,7 +110,7 @@ func between(s, open, close string) string {
 
 func TestSMTPSendsTheCode(t *testing.T) {
 	url, got := fakeSMTP(t, false)
-	m := auth.SMTP{URL: url, From: "DSH Teamwork <codes@example.test>"}
+	m := auth.SMTP{URL: url, From: "codes@example.test"}
 	if err := m.SendCode(context.Background(), "a@example.test", "123456", "en"); err != nil {
 		t.Fatal(err)
 	}
