@@ -3,10 +3,10 @@
  * version takes the stage edge to edge, and a rail beside it, which folds away, says where it came from. That is whose agent made
  * the version shown, on which computer, when, what it changed and, for the reader's own version, a way back to the
  * session that made it (lib/session-link.ts); then every version, any of which can be shown or set side by side with another; then who can
- * read it. Changes are asked of an agent, never made here, so the way back to the session is the page's first action.
+ * read it. Changes are asked of an agent, never made here, so the way back to the session stays with the provenance.
  */
 
-import { ArrowLeft, ChevronDown, Columns2, Copy, ExternalLink, Lock, MessageSquare, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Columns2, Copy, ExternalLink, Lock, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -100,11 +100,6 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
           {shown === artifact.currentVersion ? t('latest', { n: shown }) : t('versionN', { n: shown })}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {session && (
-            <Button asChild size="sm">
-              <Link to={session}><MessageSquare className="size-4" aria-hidden />{t('openSession')}</Link>
-            </Button>
-          )}
           {artifact.access !== 'reader' && (
             // The button says who reads it now; clicking it changes that (an admin only narrows it).
             <Button

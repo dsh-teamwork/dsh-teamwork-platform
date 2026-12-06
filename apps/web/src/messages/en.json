@@ -1776,7 +1776,6 @@
       "noMatch": "No artifact here has that in its title.",
       "more": "Show more",
       "openPage": "Open in Artifacts",
-      "openSession": "Change it in its session",
       "openSessionLink": "Open the session that made it",
       "provenance": "Where it came from",
       "madeBy": "{name}'s agent",
