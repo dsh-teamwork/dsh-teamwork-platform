@@ -22,6 +22,10 @@ const (
 	FieldUserID = "user_id"
 	// FieldAppURL holds the string denoting the app_url field in the database.
 	FieldAppURL = "app_url"
+	// FieldComputerID holds the string denoting the computer_id field in the database.
+	FieldComputerID = "computer_id"
+	// FieldComputerName holds the string denoting the computer_name field in the database.
+	FieldComputerName = "computer_name"
 	// FieldConfigID holds the string denoting the config_id field in the database.
 	FieldConfigID = "config_id"
 	// FieldProvider holds the string denoting the provider field in the database.
@@ -79,6 +83,8 @@ var Columns = []string{
 	FieldTeamID,
 	FieldUserID,
 	FieldAppURL,
+	FieldComputerID,
+	FieldComputerName,
 	FieldConfigID,
 	FieldProvider,
 	FieldModel,
@@ -125,6 +131,14 @@ var (
 	DefaultAppURL string
 	// AppURLValidator is a validator for the "app_url" field. It is called by the builders before save.
 	AppURLValidator func(string) error
+	// DefaultComputerID holds the default value on creation for the "computer_id" field.
+	DefaultComputerID string
+	// ComputerIDValidator is a validator for the "computer_id" field. It is called by the builders before save.
+	ComputerIDValidator func(string) error
+	// DefaultComputerName holds the default value on creation for the "computer_name" field.
+	DefaultComputerName string
+	// ComputerNameValidator is a validator for the "computer_name" field. It is called by the builders before save.
+	ComputerNameValidator func(string) error
 	// ConfigIDValidator is a validator for the "config_id" field. It is called by the builders before save.
 	ConfigIDValidator func(string) error
 	// ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
@@ -213,6 +227,16 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByAppURL orders the results by the app_url field.
 func ByAppURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAppURL, opts...).ToFunc()
+}
+
+// ByComputerID orders the results by the computer_id field.
+func ByComputerID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldComputerID, opts...).ToFunc()
+}
+
+// ByComputerName orders the results by the computer_name field.
+func ByComputerName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldComputerName, opts...).ToFunc()
 }
 
 // ByConfigID orders the results by the config_id field.

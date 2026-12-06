@@ -18,15 +18,19 @@
  */
 
 import { formatPoints } from '@dsh-teamwork/shared';
-import { ArrowRight, AtSign, Bot, CircleCheck, FileText, Gauge, GitPullRequestArrow, MailWarning, MessageSquare, Search, Tag } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
+import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
+import { ArrowRight, AtSign, Bot, CircleCheck, FileText, Gauge, GitPullRequestArrow, MailWarning, MessageSquare, Tag } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
 
+import { Avatar } from '@/components/account';
 import { ARTIFACT_ICON, SharingBadge } from '@/components/artifact-viewer';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
 import { PresetAvatar } from '@/components/preset-avatar';
+import { ProviderMark } from '@/components/provider-mark';
 import { PageHeader } from '@/components/team/console-shell';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -40,6 +44,7 @@ import { ConnectDsh, DshConnected, Mark, useOwnDsh } from './connect-dsh';
 import { useTeam } from './layout';
 
 type Summary = Schemas['TeamSummary'];
+type HomeModel = Extract<TeamConfig, { kind: 'model' }>;
 /** Whose summary a page shows: the reader's own, or the team's for its admin. */
 type Scope = 'me' | 'team';
 
@@ -82,6 +87,7 @@ export function TeamHomePage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-8">
           <StartWork presets={configs.data.filter((c): c is Extract<TeamConfig, { kind: 'preset' }> => c.kind === 'preset')} base={base} />
+          <ModelServices models={configs.data.filter((c): c is HomeModel => c.kind === 'model')} base={base} />
           <KnowledgeLately base={base} />
           <ArtifactsLately base={base} />
         </div>
@@ -130,23 +136,24 @@ function StartWork({ presets, base }: { presets: Extract<TeamConfig, { kind: 'pr
       {shown.length === 0 ? (
         <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">{t('empty')}</p>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((p) => (
-            <li key={p.id} className="flex flex-col gap-3 rounded-lg border p-4">
-              <span className="flex items-center gap-3">
-                <PresetAvatar avatar={p.data.avatar} name={p.name} className="size-9 shrink-0" />
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium">{p.name}</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">{p.builtin ? t('builtin') : `v${p.version}`}</span>
+            <li key={p.id}>
+              <Link to={`${base}/my-dsh?preset=${encodeURIComponent(p.id)}`}
+                className="flex h-full flex-col gap-3 rounded-lg border p-4 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                <span className="flex items-center gap-3">
+                  <PresetAvatar avatar={p.data.avatar} name={p.name} className="size-9 shrink-0" />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-medium">{p.name}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{p.builtin ? t('builtin') : `v${p.version}`}</span>
+                  </span>
                 </span>
-              </span>
-              {p.data.description && <p className="line-clamp-2 text-sm text-muted-foreground">{p.data.description}</p>}
-              <Button asChild size="sm" variant="outline" className="mt-auto self-start">
-                <Link to={`${base}/my-dsh?preset=${encodeURIComponent(p.id)}`}>
+                {p.data.description && <p className="line-clamp-2 text-sm text-muted-foreground">{p.data.description}</p>}
+                <span className="mt-auto inline-flex items-center gap-2 self-start text-sm text-brand">
                   <MessageSquare className="size-4" aria-hidden />
                   {t('open')}
-                </Link>
-              </Button>
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
@@ -155,51 +162,89 @@ function StartWork({ presets, base }: { presets: Extract<TeamConfig, { kind: 'pr
   );
 }
 
-/** A search over the team's knowledge, which opens on the knowledge page, and the documents changed last, once each. */
+/** Every model the team provides, each row opening a new session with that model selected. */
+function ModelServices({ models, base }: { models: HomeModel[]; base: string }) {
+  const t = useTranslations('team.overview.models');
+  const start = useTranslations('team.overview.start');
+  return (
+    <Section title={t('title')} note={t('count', { count: models.length })}>
+      {models.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : (
+        <ul className="flex flex-col divide-y rounded-lg border">
+          {models.map((model) => {
+            const reason = model.data.offline ? t('offline') : !model.data.contextWindow ? t('missingContext') : !model.modelId ? t('unavailable') : undefined;
+            const capabilities = [t('text'), model.data.vision && t('vision'), model.data.reasoningEfforts?.length && t('reasoning')].filter(Boolean).join(' · ');
+            return (
+              <li key={model.id}>
+                <Link
+                  to={`${base}/my-dsh?model=${encodeURIComponent(model.modelId ?? '')}`}
+                  aria-label={`${model.name} · ${start('open')}`}
+                  aria-disabled={!!reason || undefined}
+                  tabIndex={reason ? -1 : undefined}
+                  title={reason}
+                  onClick={(event) => { if (reason) event.preventDefault(); }}
+                  className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50 aria-disabled:pointer-events-none aria-disabled:opacity-60"
+                >
+                  <ProviderMark hints={[model.modelId, model.name, model.data.model, model.data.provider]} name={model.name} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="truncate font-medium">{model.name}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <code>{model.modelId ?? '—'}</code>
+                      <span className="tabular-nums">{t('context', { value: modelTokens(model.data.contextWindow) })}</span>
+                      <span>{capabilities}</span>
+                    </span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium text-brand">
+                    {start('open')}<ArrowRight className="size-3.5" aria-hidden />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+/** 131072 → "131K", 1048576 → "1M": a model's context at a glance. */
+function modelTokens(value: number | undefined) {
+  if (!value) return '—';
+  if (value >= 999_500) return `${Number((value / 1_000_000).toFixed(1))}M`;
+  return value >= 1000 ? `${Math.round(value / 1000)}K` : String(value);
+}
+
+/** The documents changed last, once each, opening in the team's knowledge page. */
 function KnowledgeLately({ base }: { base: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.overview.knowledge');
   const tk = useTranslations('team.knowledge');
   const format = useFormatter();
   const now = useNow();
-  const navigate = useNavigate();
-  const [query, setQuery] = useState('');
   const changes = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/changes`);
+  const tree = useApi<KnowledgeTree>(`teams/${encodeURIComponent(team.id)}/knowledge`);
   const page = `${base}/knowledge`;
+  const documents = new Map(tree.data?.spaces.flatMap((space) => space.documents.map((document) => [document.id, { icon: document.icon, space: space.name }] as const)) ?? []);
   // One row a document, its newest version: the list is what changed, not each save.
   const shown = changes.data?.changes.filter((c, i, all) => all.findIndex((o) => o.documentId === c.documentId) === i).slice(0, 5);
   return (
     <Section title={t('title')} more={{ to: page, label: t('all') }}>
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (query.trim()) void navigate(`${page}?q=${encodeURIComponent(query.trim())}`);
-        }}
-      >
-        <label className="flex h-10 items-center gap-2 rounded-lg border px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
-          <Search className="size-4 shrink-0" aria-hidden />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('search')}
-            aria-label={t('search')}
-            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
-          />
-        </label>
-      </form>
       {shown && shown.length === 0 && <p className="text-sm text-muted-foreground">{t('empty')}</p>}
       {shown && shown.length > 0 && (
         <ul className="flex flex-col divide-y rounded-lg border">
           {shown.map((c) => (
             <li key={`${c.documentId}-${c.number}`}>
               <Link to={c.number > 1 ? `${page}/${c.documentId}?compare=${c.number}` : `${page}/${c.documentId}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50">
-                {c.actor === 'agent' ? <Bot className="size-4 shrink-0 text-brand" aria-hidden /> : <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <PageIcon icon={documents.get(c.documentId)?.icon ?? ''} small fallback={<FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />} />
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="truncate font-medium">{c.title}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {[c.actor === 'agent' ? tk('home.byAgent', { name: personName(c.author) }) : personName(c.author), tk('home.version', { n: c.number })].join(' · ')}
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Avatar id={c.author.id} name={c.author.name} email={c.author.handle} image={c.author.image} size="xs" />
+                      <span className="truncate">{c.actor === 'agent' ? tk('home.byAgent', { name: personName(c.author) }) : personName(c.author)}</span>
+                      {c.actor === 'agent' && <Bot className="size-3.5 shrink-0" role="img" aria-label={tk('agent')} />}
+                    </span>
+                    <span className="tabular-nums">{tk('home.version', { n: c.number })}</span>
+                    <span className="truncate">{documents.get(c.documentId)?.space}</span>
                   </span>
                 </span>
                 <time dateTime={c.createdAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(c.createdAt), now)}</time>
@@ -248,9 +293,13 @@ function ArtifactsLately({ base }: { base: string }) {
                 <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate font-medium">{a.title}</span>
-                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Avatar id={a.updatedBy.id} name={a.updatedBy.name} email={a.updatedBy.handle} image={a.updatedBy.image} size="xs" />
+                      <span className="truncate">{personName(a.updatedBy)}</span>
+                    </span>
+                    <span className="tabular-nums">{ta('versionN', { n: a.currentVersion })}</span>
                     {a.via ? <span>{ta(`via.${a.via}`, { name: personName(a.owner) })}</span> : <SharingBadge sharing={a.sharing} />}
-                    <span>{ta('versionN', { n: a.currentVersion })}</span>
                   </span>
                 </span>
                 <time dateTime={a.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(a.updatedAt), now)}</time>

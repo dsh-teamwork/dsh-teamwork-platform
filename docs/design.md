@@ -252,6 +252,54 @@ the profile, which is stored and seen by everyone (ADR 0089). It is clipped to
 a circle, as a picture is; the letter is 600 weight. Its hexes are the team
 icons'.
 
+### Entity identity and lists
+
+Knowledge documents, shared pages, presets and plugins use the same information
+hierarchy on the web console, the phone app and the DSH plugin. A compact
+navigation row may omit secondary facts, but it never substitutes a different
+meaning for the entity's identity.
+
+- **Entity first.** The title is the primary text. Beside it, a document draws
+  its own `PageIcon` (emoji included), a preset its `PresetAvatar`, a plugin the
+  Puzzle glyph and a shared page the Shapes glyph. A document's default is
+  FileText. Bot marks an agent's action in the metadata; it is never the
+  document's icon. A type glyph never appears without the entity's name.
+- **People are recognisable.** Where the API names an author, owner or updater,
+  use their `Avatar` (`PersonAvatar` on the phone and in the plugin), with their
+  display name in a content list when space permits. Never use an email as their
+  name or a generic person glyph instead of their avatar. A preset's role avatar
+  is not its publisher's avatar. A team-owned preset or plugin may use the
+  `TeamIcon`; a former member is named as such rather than assigned another
+  member's identity.
+- **Metadata has a stable reading order.** The second line begins with the
+  author or latest updater (avatar, then name), followed by the publication
+  version; useful context follows them — a document's space/folder, a page's
+  sharing or how it reached the reader, and a resource's use count. A plugin's
+  exact `package@version` and a description or search excerpt are separate,
+  quieter content; they never replace the people and version facts. Keep version
+  numbers and times in tabular numerals and give a web `<time>` its
+  machine-readable `dateTime`.
+- **Time is always the rightmost fact.** The icon, title and second-line
+  person/version metadata belong to the row's left side. Time is its own
+  non-shrinking element at the row's far right, after any state or action, never
+  mixed into the left-hand metadata. It stays at the right on narrow screens;
+  state and actions may wrap without moving time into the title or person line.
+- **Rows share one anatomy.** A regular content row has a leading identity
+  (16px in compact navigation, otherwise 32–40px when a tile is used), a
+  min-width-zero title/metadata column, then optional state/actions and time.
+  A preview card keeps the same title and metadata below its preview, with time
+  at the right of its metadata line. Titles truncate to one line in dense lists;
+  descriptions clamp to one line in rows and two in cards. Status and action
+  areas wrap below the identity on narrow screens, with their offset matching
+  the title, rather than squeezing the title. Touch rows remain at least 44px
+  high.
+- **Show facts, not inventions.** Use the newest `updatedBy` for a page or
+  document's update and reserve `owner` for ownership/sharing. If a search or
+  activity response does not include a person or icon, join an already loaded
+  knowledge tree for the icon and omit only the unavailable person; do not make
+  a list wait for an optional picture. `SharingBadge`, `Tags` and the attention
+  dot retain their existing meanings.
+
 ### Page icons and covers
 
 A knowledge page's icon and cover are Teamwork's own before they are anyone's

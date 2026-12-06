@@ -64,6 +64,34 @@ func (_c *UsageRequestCreate) SetNillableAppURL(v *string) *UsageRequestCreate {
 	return _c
 }
 
+// SetComputerID sets the "computer_id" field.
+func (_c *UsageRequestCreate) SetComputerID(v string) *UsageRequestCreate {
+	_c.mutation.SetComputerID(v)
+	return _c
+}
+
+// SetNillableComputerID sets the "computer_id" field if the given value is not nil.
+func (_c *UsageRequestCreate) SetNillableComputerID(v *string) *UsageRequestCreate {
+	if v != nil {
+		_c.SetComputerID(*v)
+	}
+	return _c
+}
+
+// SetComputerName sets the "computer_name" field.
+func (_c *UsageRequestCreate) SetComputerName(v string) *UsageRequestCreate {
+	_c.mutation.SetComputerName(v)
+	return _c
+}
+
+// SetNillableComputerName sets the "computer_name" field if the given value is not nil.
+func (_c *UsageRequestCreate) SetNillableComputerName(v *string) *UsageRequestCreate {
+	if v != nil {
+		_c.SetComputerName(*v)
+	}
+	return _c
+}
+
 // SetConfigID sets the "config_id" field.
 func (_c *UsageRequestCreate) SetConfigID(v string) *UsageRequestCreate {
 	_c.mutation.SetConfigID(v)
@@ -403,6 +431,14 @@ func (_c *UsageRequestCreate) defaults() {
 		v := usagerequest.DefaultAppURL
 		_c.mutation.SetAppURL(v)
 	}
+	if _, ok := _c.mutation.ComputerID(); !ok {
+		v := usagerequest.DefaultComputerID
+		_c.mutation.SetComputerID(v)
+	}
+	if _, ok := _c.mutation.ComputerName(); !ok {
+		v := usagerequest.DefaultComputerName
+		_c.mutation.SetComputerName(v)
+	}
 	if _, ok := _c.mutation.State(); !ok {
 		v := usagerequest.DefaultState
 		_c.mutation.SetState(v)
@@ -460,6 +496,22 @@ func (_c *UsageRequestCreate) check() error {
 	if v, ok := _c.mutation.AppURL(); ok {
 		if err := usagerequest.AppURLValidator(v); err != nil {
 			return &ValidationError{Name: "app_url", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.app_url": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ComputerID(); !ok {
+		return &ValidationError{Name: "computer_id", err: errors.New(`ent: missing required field "UsageRequest.computer_id"`)}
+	}
+	if v, ok := _c.mutation.ComputerID(); ok {
+		if err := usagerequest.ComputerIDValidator(v); err != nil {
+			return &ValidationError{Name: "computer_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.computer_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ComputerName(); !ok {
+		return &ValidationError{Name: "computer_name", err: errors.New(`ent: missing required field "UsageRequest.computer_name"`)}
+	}
+	if v, ok := _c.mutation.ComputerName(); ok {
+		if err := usagerequest.ComputerNameValidator(v); err != nil {
+			return &ValidationError{Name: "computer_name", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.computer_name": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.ConfigID(); !ok {
@@ -593,6 +645,14 @@ func (_c *UsageRequestCreate) createSpec() (*UsageRequest, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.AppURL(); ok {
 		_spec.SetField(usagerequest.FieldAppURL, field.TypeString, value)
 		_node.AppURL = value
+	}
+	if value, ok := _c.mutation.ComputerID(); ok {
+		_spec.SetField(usagerequest.FieldComputerID, field.TypeString, value)
+		_node.ComputerID = value
+	}
+	if value, ok := _c.mutation.ComputerName(); ok {
+		_spec.SetField(usagerequest.FieldComputerName, field.TypeString, value)
+		_node.ComputerName = value
 	}
 	if value, ok := _c.mutation.ConfigID(); ok {
 		_spec.SetField(usagerequest.FieldConfigID, field.TypeString, value)
@@ -771,6 +831,30 @@ func (u *UsageRequestUpsert) SetAppURL(v string) *UsageRequestUpsert {
 // UpdateAppURL sets the "app_url" field to the value that was provided on create.
 func (u *UsageRequestUpsert) UpdateAppURL() *UsageRequestUpsert {
 	u.SetExcluded(usagerequest.FieldAppURL)
+	return u
+}
+
+// SetComputerID sets the "computer_id" field.
+func (u *UsageRequestUpsert) SetComputerID(v string) *UsageRequestUpsert {
+	u.Set(usagerequest.FieldComputerID, v)
+	return u
+}
+
+// UpdateComputerID sets the "computer_id" field to the value that was provided on create.
+func (u *UsageRequestUpsert) UpdateComputerID() *UsageRequestUpsert {
+	u.SetExcluded(usagerequest.FieldComputerID)
+	return u
+}
+
+// SetComputerName sets the "computer_name" field.
+func (u *UsageRequestUpsert) SetComputerName(v string) *UsageRequestUpsert {
+	u.Set(usagerequest.FieldComputerName, v)
+	return u
+}
+
+// UpdateComputerName sets the "computer_name" field to the value that was provided on create.
+func (u *UsageRequestUpsert) UpdateComputerName() *UsageRequestUpsert {
+	u.SetExcluded(usagerequest.FieldComputerName)
 	return u
 }
 
@@ -1197,6 +1281,34 @@ func (u *UsageRequestUpsertOne) SetAppURL(v string) *UsageRequestUpsertOne {
 func (u *UsageRequestUpsertOne) UpdateAppURL() *UsageRequestUpsertOne {
 	return u.Update(func(s *UsageRequestUpsert) {
 		s.UpdateAppURL()
+	})
+}
+
+// SetComputerID sets the "computer_id" field.
+func (u *UsageRequestUpsertOne) SetComputerID(v string) *UsageRequestUpsertOne {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.SetComputerID(v)
+	})
+}
+
+// UpdateComputerID sets the "computer_id" field to the value that was provided on create.
+func (u *UsageRequestUpsertOne) UpdateComputerID() *UsageRequestUpsertOne {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.UpdateComputerID()
+	})
+}
+
+// SetComputerName sets the "computer_name" field.
+func (u *UsageRequestUpsertOne) SetComputerName(v string) *UsageRequestUpsertOne {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.SetComputerName(v)
+	})
+}
+
+// UpdateComputerName sets the "computer_name" field to the value that was provided on create.
+func (u *UsageRequestUpsertOne) UpdateComputerName() *UsageRequestUpsertOne {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.UpdateComputerName()
 	})
 }
 
@@ -1843,6 +1955,34 @@ func (u *UsageRequestUpsertBulk) SetAppURL(v string) *UsageRequestUpsertBulk {
 func (u *UsageRequestUpsertBulk) UpdateAppURL() *UsageRequestUpsertBulk {
 	return u.Update(func(s *UsageRequestUpsert) {
 		s.UpdateAppURL()
+	})
+}
+
+// SetComputerID sets the "computer_id" field.
+func (u *UsageRequestUpsertBulk) SetComputerID(v string) *UsageRequestUpsertBulk {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.SetComputerID(v)
+	})
+}
+
+// UpdateComputerID sets the "computer_id" field to the value that was provided on create.
+func (u *UsageRequestUpsertBulk) UpdateComputerID() *UsageRequestUpsertBulk {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.UpdateComputerID()
+	})
+}
+
+// SetComputerName sets the "computer_name" field.
+func (u *UsageRequestUpsertBulk) SetComputerName(v string) *UsageRequestUpsertBulk {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.SetComputerName(v)
+	})
+}
+
+// UpdateComputerName sets the "computer_name" field to the value that was provided on create.
+func (u *UsageRequestUpsertBulk) UpdateComputerName() *UsageRequestUpsertBulk {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.UpdateComputerName()
 	})
 }
 

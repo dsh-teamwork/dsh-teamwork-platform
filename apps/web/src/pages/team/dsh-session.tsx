@@ -913,8 +913,9 @@ export function Conversation({ computerId, sessionId, title, name, started, task
   const [search] = useSearchParams();
   const workspaceId = sessionId ? null : search.get('workspace');
   const workspace = workspaceId ? { id: workspaceId, title: search.get('workspaceName') || workspaceId } : undefined;
-  // A team preset the new session starts with, by its configuration's id (the workspace's home starts one so).
+  // A team preset or model the new session starts with, by its configuration's id or readable model id.
   const preset = sessionId ? undefined : search.get('preset') ?? undefined;
+  const model = sessionId ? undefined : search.get('model') ?? undefined;
   const [born, setBorn] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const [last, setLast] = useState(sessionId);
@@ -939,6 +940,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
       icon={icon}
       workspace={workspace}
       preset={preset}
+      modelId={model}
       started={(id) => {
         setBorn(id);
         started(id);
@@ -952,7 +954,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace, preset: askedPreset }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string }) {
+function SessionView({ computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace, preset: askedPreset, modelId }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string; modelId?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -969,6 +971,13 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   if (asked && !id && !took && options.agentPreset === undefined) {
     setTook(true);
     setOptions({ ...options, agentPreset: asked });
+  }
+  // A home model link selects the readable model id on this team's provider route (ADR 0080), once it is available.
+  const modelAvailable = modelId && config?.models.some((item) => item.provider === `teamwork-platform-${team.id}` && item.id === modelId);
+  const [tookModel, setTookModel] = useState(false);
+  if (modelAvailable && !id && !tookModel && options.model === undefined) {
+    setTookModel(true);
+    setOptions((current) => ({ ...current, model: { provider: `teamwork-platform-${team.id}`, model: modelId } }));
   }
   // A delivery names its task; only a computer whose tasks this page shows is asked for them.
   const { tasks: taskList } = useTasks(tasks ? computerId : '');

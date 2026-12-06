@@ -525,7 +525,7 @@
           "browserBody": "直接在控制台里打开电脑上的会话。",
           "browserAction": "打开我的 DSH",
           "phoneTitle": "手机：DSH Teamwork App",
-          "phoneBody": "在应用商店搜索 DSH Teamwork，安装后同样用配对码连接。",
+          "phoneBody": "安装 iOS 或 Android 版 DSH Teamwork，登录同一账号后，用配对码连接电脑。",
           "later": "稍后再说"
         },
         "connected": "DSH 已接入",
@@ -548,10 +548,21 @@
         "builtin": "内置",
         "open": "开启会话"
       },
+      "models": {
+        "title": "模型服务",
+        "count": "{count} 个模型",
+        "empty": "团队还没有模型。",
+        "context": "上下文 {value}",
+        "text": "文本",
+        "vision": "视觉",
+        "reasoning": "推理",
+        "offline": "已下线",
+        "missingContext": "未配置上下文",
+        "unavailable": "不可用"
+      },
       "knowledge": {
         "title": "知识",
         "all": "打开知识库",
-        "search": "搜索团队知识",
         "empty": "还没有文档修改。"
       },
       "artifacts": {
@@ -1171,10 +1182,10 @@
     },
     "myUsage": {
       "title": "我的用量",
-      "description": "团队可用的模型和单价，以及你自己在这个团队的使用情况：对你生效的额度、花了多少积分、用在了哪些模型上。",
+      "description": "查看当前可用额度、本期用量，以及用在哪些 DSH、模型和服务上。",
       "period": "时间范围",
       "days": "近 {count} 天",
-      "limits": "你的额度",
+      "limits": "当前额度",
       "noLimits": "这个团队没有对你生效的额度上限。",
       "today": "今日",
       "thisMonth": "本月",
@@ -1198,7 +1209,7 @@
       "dayDetail": "{day} · {calls} 次调用",
       "peak": "单日最高 {points} 积分",
       "noUse": "这段时间没有用量。",
-      "models": "模型",
+      "models": "按模型与服务",
       "modelsHint": "团队发布到你 DSH 里的模型，经团队服务器调用，密钥不离开服务器。点「积分单价」查看每百万 Token 的价格。",
       "noModels": "团队还没有发布模型，这段时间也没有用量。",
       "columns": {
@@ -1212,7 +1223,21 @@
       },
       "recent": "最近调用",
       "recentMore": "这段时间共 {count} 次，完整记录见 CSV",
-      "tokens": "输入 {input} · 输出 {output}"
+      "tokens": "输入 {input} · 输出 {output}",
+      "limitsNote": "当前生效的预算周期，不随下方历史时间范围变化。",
+      "periodUsage": "本期用量",
+      "scope": "仅统计你在当前团队的用量",
+      "computers": "按 DSH",
+      "computersHint": "仅统计经团队服务的用量；未记录 DSH 来源的历史用量单独列出。",
+      "unknownComputer": "未记录 DSH",
+      "unnamedComputer": "未命名 DSH",
+      "trend": "每日用量",
+      "trendMetric": "图表指标",
+      "trendHint": "悬停、聚焦或点按日期查看当天用量。",
+      "zeroPoints": "本期已有用量，积分为 0；可切换到调用次数查看分布。",
+      "zeroCalls": "本期没有模型调用，计量服务仍可能产生积分消耗。",
+      "sharePoints": "横条表示积分占比。",
+      "shareCalls": "积分总额为 0 时，横条表示调用次数占比。"
     },
     "dsh": {
       "sessions": "我的会话",

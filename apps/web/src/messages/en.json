@@ -525,7 +525,7 @@
           "browserBody": "Open your computer's sessions right here in the console.",
           "browserAction": "Open My DSH",
           "phoneTitle": "On your phone: the app",
-          "phoneBody": "Search for DSH Teamwork in your app store, install it and pair with the same kind of code.",
+          "phoneBody": "Install DSH Teamwork for iOS or Android, sign in with the same account and pair with your computer using the code.",
           "later": "Not now"
         },
         "connected": "Your DSH is connected",
@@ -548,10 +548,21 @@
         "builtin": "Built in",
         "open": "Start a session"
       },
+      "models": {
+        "title": "Model services",
+        "count": "{count} models",
+        "empty": "The team has no models yet.",
+        "context": "{value} context",
+        "text": "Text",
+        "vision": "Vision",
+        "reasoning": "Reasoning",
+        "offline": "Offline",
+        "missingContext": "No context size",
+        "unavailable": "Unavailable"
+      },
       "knowledge": {
         "title": "Knowledge",
         "all": "Open knowledge",
-        "search": "Search the team’s knowledge",
         "empty": "No document has changed yet."
       },
       "artifacts": {
@@ -1171,10 +1182,10 @@
     },
     "myUsage": {
       "title": "My usage",
-      "description": "The team's models and their rates, and your own use of the team: the limits that apply to you, the points you spent and the models you spent them on.",
+      "description": "Your available quota, usage in this team, and where it went.",
       "period": "Period",
       "days": "{count} days",
-      "limits": "Your limits",
+      "limits": "Current quota",
       "noLimits": "No limit applies to you in this team.",
       "today": "today",
       "thisMonth": "this month",
@@ -1198,7 +1209,7 @@
       "dayDetail": "{day} · {calls, plural, one {# call} other {# calls}}",
       "peak": "Busiest day: {points} points",
       "noUse": "Nothing used in this period.",
-      "models": "Models",
+      "models": "By model and service",
       "modelsHint": "The models the team publishes to your DSH, called through the team's server, so keys never leave it. Open a model's rate for its price per million tokens.",
       "noModels": "The team has published no models, and nothing was used in this period.",
       "columns": {
@@ -1212,7 +1223,21 @@
       },
       "recent": "Latest calls",
       "recentMore": "{count} in this period, all in the CSV",
-      "tokens": "{input} in · {output} out"
+      "tokens": "{input} in · {output} out",
+      "limitsNote": "Current budget windows, independent of the historical range below.",
+      "periodUsage": "Period usage",
+      "scope": "Only your own usage in this team",
+      "computers": "By DSH",
+      "computersHint": "Historical usage without a recorded DSH is listed separately. Only team-routed usage is counted.",
+      "unknownComputer": "DSH not recorded",
+      "unnamedComputer": "Unnamed DSH",
+      "trend": "Daily usage",
+      "trendMetric": "Chart metric",
+      "trendHint": "Hover, focus or tap a day to view its usage.",
+      "zeroPoints": "There was usage, with 0 points in this period. Switch to calls to see activity.",
+      "zeroCalls": "No model calls; metered services may still consume points.",
+      "sharePoints": "Bars show the share of points.",
+      "shareCalls": "Bars show the share of calls when points total 0."
     },
     "dsh": {
       "sessions": "My sessions",

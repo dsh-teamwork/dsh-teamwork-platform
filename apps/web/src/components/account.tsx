@@ -37,12 +37,12 @@ export function Avatar({
   name?: string | null;
   email?: string | null;
   image?: string | null;
-  size?: 'sm' | 'lg';
+  size?: 'xs' | 'sm' | 'lg';
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   const box = cn(
     'shrink-0 overflow-hidden rounded-full ring-1 ring-border',
-    size === 'sm' ? 'size-7' : 'size-16',
+    size === 'xs' ? 'size-4' : size === 'sm' ? 'size-7' : 'size-16',
   );
   const seed = id || email || name || '';
   const avatar = personAvatar(image, seed);

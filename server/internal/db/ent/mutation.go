@@ -32338,6 +32338,8 @@ type UsageRequestMutation struct {
 	team_id               *string
 	user_id               *string
 	app_url               *string
+	computer_id           *string
+	computer_name         *string
 	config_id             *string
 	provider              *string
 	model                 *string
@@ -32624,6 +32626,78 @@ func (m *UsageRequestMutation) OldAppURL(ctx context.Context) (v string, err err
 // ResetAppURL resets all changes to the "app_url" field.
 func (m *UsageRequestMutation) ResetAppURL() {
 	m.app_url = nil
+}
+
+// SetComputerID sets the "computer_id" field.
+func (m *UsageRequestMutation) SetComputerID(s string) {
+	m.computer_id = &s
+}
+
+// ComputerID returns the value of the "computer_id" field in the mutation.
+func (m *UsageRequestMutation) ComputerID() (r string, exists bool) {
+	v := m.computer_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldComputerID returns the old "computer_id" field's value of the UsageRequest entity.
+// If the UsageRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageRequestMutation) OldComputerID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldComputerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldComputerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldComputerID: %w", err)
+	}
+	return oldValue.ComputerID, nil
+}
+
+// ResetComputerID resets all changes to the "computer_id" field.
+func (m *UsageRequestMutation) ResetComputerID() {
+	m.computer_id = nil
+}
+
+// SetComputerName sets the "computer_name" field.
+func (m *UsageRequestMutation) SetComputerName(s string) {
+	m.computer_name = &s
+}
+
+// ComputerName returns the value of the "computer_name" field in the mutation.
+func (m *UsageRequestMutation) ComputerName() (r string, exists bool) {
+	v := m.computer_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldComputerName returns the old "computer_name" field's value of the UsageRequest entity.
+// If the UsageRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageRequestMutation) OldComputerName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldComputerName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldComputerName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldComputerName: %w", err)
+	}
+	return oldValue.ComputerName, nil
+}
+
+// ResetComputerName resets all changes to the "computer_name" field.
+func (m *UsageRequestMutation) ResetComputerName() {
+	m.computer_name = nil
 }
 
 // SetConfigID sets the "config_id" field.
@@ -33883,7 +33957,7 @@ func (m *UsageRequestMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UsageRequestMutation) Fields() []string {
-	fields := make([]string, 0, 27)
+	fields := make([]string, 0, 29)
 	if m.created_at != nil {
 		fields = append(fields, usagerequest.FieldCreatedAt)
 	}
@@ -33895,6 +33969,12 @@ func (m *UsageRequestMutation) Fields() []string {
 	}
 	if m.app_url != nil {
 		fields = append(fields, usagerequest.FieldAppURL)
+	}
+	if m.computer_id != nil {
+		fields = append(fields, usagerequest.FieldComputerID)
+	}
+	if m.computer_name != nil {
+		fields = append(fields, usagerequest.FieldComputerName)
 	}
 	if m.config_id != nil {
 		fields = append(fields, usagerequest.FieldConfigID)
@@ -33981,6 +34061,10 @@ func (m *UsageRequestMutation) Field(name string) (ent.Value, bool) {
 		return m.UserID()
 	case usagerequest.FieldAppURL:
 		return m.AppURL()
+	case usagerequest.FieldComputerID:
+		return m.ComputerID()
+	case usagerequest.FieldComputerName:
+		return m.ComputerName()
 	case usagerequest.FieldConfigID:
 		return m.ConfigID()
 	case usagerequest.FieldProvider:
@@ -34044,6 +34128,10 @@ func (m *UsageRequestMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldUserID(ctx)
 	case usagerequest.FieldAppURL:
 		return m.OldAppURL(ctx)
+	case usagerequest.FieldComputerID:
+		return m.OldComputerID(ctx)
+	case usagerequest.FieldComputerName:
+		return m.OldComputerName(ctx)
 	case usagerequest.FieldConfigID:
 		return m.OldConfigID(ctx)
 	case usagerequest.FieldProvider:
@@ -34126,6 +34214,20 @@ func (m *UsageRequestMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAppURL(v)
+		return nil
+	case usagerequest.FieldComputerID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetComputerID(v)
+		return nil
+	case usagerequest.FieldComputerName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetComputerName(v)
 		return nil
 	case usagerequest.FieldConfigID:
 		v, ok := value.(string)
@@ -34552,6 +34654,12 @@ func (m *UsageRequestMutation) ResetField(name string) error {
 		return nil
 	case usagerequest.FieldAppURL:
 		m.ResetAppURL()
+		return nil
+	case usagerequest.FieldComputerID:
+		m.ResetComputerID()
+		return nil
+	case usagerequest.FieldComputerName:
+		m.ResetComputerName()
 		return nil
 	case usagerequest.FieldConfigID:
 		m.ResetConfigID()

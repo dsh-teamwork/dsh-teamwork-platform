@@ -41,6 +41,9 @@ func (UsageRequest) Fields() []ent.Field {
 		field.String("team_id").MaxLen(32),
 		field.String("user_id").MaxLen(32),
 		field.String("app_url").MaxLen(500).Default(""),
+		// Attribution only: every request still belongs to its member, never to a shared host.
+		field.String("computer_id").MaxLen(80).Default(""),
+		field.String("computer_name").MaxLen(runes(100)).Default(""),
 		field.String("config_id").MaxLen(32),
 		field.String("provider").MaxLen(runes(100)),
 		field.String("model").MaxLen(runes(100)),

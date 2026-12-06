@@ -49,7 +49,8 @@ type target struct {
 // Caller is who a call is billed to: a member (UserID). A non-empty Team is
 // a computer token's: any other team's model is refused.
 type Caller struct {
-	UserID, Team string
+	UserID, Team             string
+	ComputerID, ComputerName string
 }
 
 func forbidden() error { return wire.E(http.StatusForbidden, wire.ModelForbidden) }
@@ -192,6 +193,7 @@ func (g *Gateway) Completions(w http.ResponseWriter, r *http.Request, who Caller
 	// Record before dispatch. A caller cannot supply attribution or price facts.
 	tracked, err := meter.Begin(ctx, usage.Call{TeamID: t.teamID, UserID: who.UserID,
 		ConfigID: t.configID, Provider: t.provider, Model: t.model, Stream: stream,
+		ComputerID: who.ComputerID, ComputerName: who.ComputerName,
 		Owner: t.owner, Reference: t.reference, Quote: quote,
 		Bounds: func() (usage.Tokens, error) {
 			if quote != nil {

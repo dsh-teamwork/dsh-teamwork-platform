@@ -14,8 +14,9 @@ import { assetName, isRecommended, reachOf, type AssetUse } from '@dsh-teamwork/
 import { ArrowRight, Check, Download, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useFormatter, useTranslations } from 'use-intl';
+import { useFormatter, useNow, useTranslations } from 'use-intl';
 
+import { AssetAuthor } from '@/components/asset-author';
 import { Failure } from '@/components/page';
 import { PresetAvatar } from '@/components/preset-avatar';
 import { PageHeader, twinOf } from '@/components/team/console-shell';
@@ -113,7 +114,6 @@ export function TeamLibraryPage() {
       key={item.id}
       item={item}
       name={assetName(item, c)}
-      author={author(item)}
       users={c.users[item.id] ?? 0}
       use={reachOf(item, c)}
       mine={item.assetOwnerId === me}
@@ -351,7 +351,6 @@ export function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommen
 function Row(props: {
   item: Item;
   name: string;
-  author: string;
   users: number;
   use: AssetUse;
   mine: boolean;
@@ -363,8 +362,11 @@ function Row(props: {
   onUpdate: () => void;
 }) {
   const { item, use } = props;
+  const { team, me } = useTeam();
   const t = useTranslations('team.library');
-  const description = item.kind === 'preset' ? item.data.description : item.data.description || `${item.data.package}@${item.data.version}`;
+  const format = useFormatter();
+  const now = useNow();
+  const description = item.data.description;
   return (
     <li className="flex flex-col gap-2 border-t px-4 py-3 first:border-t-0 sm:flex-row sm:items-center sm:gap-4">
       <button type="button" onClick={props.onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
@@ -375,13 +377,16 @@ function Row(props: {
             {/* Its group already says whether the team recommends it. */}
             <Tags mine={props.mine} recommended={false} withdrawn={!!item.assetArchived} />
           </span>
-          {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
-          <span className="text-xs text-muted-foreground">
-            {props.author} · {t('users', { count: props.users })}
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+            <AssetAuthor item={item} team={team} me={me} />
+            <span aria-hidden>·</span><span className="tabular-nums">v{item.version}</span>
+            <span aria-hidden>·</span><span>{t('users', { count: props.users })}</span>
           </span>
+          {item.kind === 'plugin' && <span className="truncate font-mono text-xs text-muted-foreground">{item.data.package}@{item.data.version}</span>}
+          {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
         </span>
       </button>
-      <div className="flex shrink-0 items-center gap-2 pl-12 sm:pl-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pl-12 sm:pl-0">
         {use.update ? (
           <>
             <span className="text-xs text-warning">{t('state.update', { version: item.version })}</span>
@@ -406,6 +411,7 @@ function Row(props: {
             {t('add')}
           </Button>
         )}
+        <time dateTime={item.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(item.updatedAt), now)}</time>
       </div>
     </li>
   );

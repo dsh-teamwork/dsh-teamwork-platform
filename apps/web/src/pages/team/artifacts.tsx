@@ -12,6 +12,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { Avatar } from '@/components/account';
 import { PAGE_COLUMN } from '@/components/page';
 import { artifactPath, ARTIFACT_ICON, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
 import { Button } from '@/components/ui/button';
@@ -190,8 +191,13 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
                   <span className="flex min-w-0 flex-col gap-1 px-0.5">
                     <span className="truncate font-medium group-hover:underline">{p.title}</span>
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Avatar id={p.updatedBy.id} name={p.updatedBy.name} email={p.updatedBy.handle} image={p.updatedBy.image} size="xs" />
+                        <span className="truncate">{personName(p.updatedBy)}</span>
+                      </span>
+                      <span className="tabular-nums">{t('versionN', { n: p.currentVersion })}</span>
                       {p.via ? <span>{t(`via.${p.via}`, { name: personName(p.owner) })}</span> : <SharingBadge sharing={p.sharing} />}
-                      <span>{format.relativeTime(new Date(p.updatedAt), new Date())}</span>
+                      <time dateTime={p.updatedAt} className="ml-auto">{format.relativeTime(new Date(p.updatedAt), new Date())}</time>
                     </span>
                   </span>
                 </Link>
@@ -212,10 +218,15 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="truncate font-medium">{p.title}</span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        {p.via ? <span>{t(`via.${p.via}`, { name: personName(p.owner) })}</span> : <SharingBadge sharing={p.sharing} />}
-                        <span>{t('versionN', { n: p.currentVersion })} · {personName(p.updatedBy)} · {format.relativeTime(new Date(p.updatedAt), new Date())}</span>
+                        <span className="flex items-center gap-1.5">
+                          <Avatar id={p.updatedBy.id} name={p.updatedBy.name} email={p.updatedBy.handle} image={p.updatedBy.image} size="xs" />
+                          <span>{personName(p.updatedBy)}</span>
+                        </span>
+                        <span aria-hidden>·</span><span className="tabular-nums">{t('versionN', { n: p.currentVersion })}</span>
+                        <span aria-hidden>·</span>{p.via ? <span>{t(`via.${p.via}`, { name: personName(p.owner) })}</span> : <SharingBadge sharing={p.sharing} />}
                       </span>
                     </span>
+                    <time dateTime={p.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(p.updatedAt), new Date())}</time>
                   </Link>
                 </li>
               );

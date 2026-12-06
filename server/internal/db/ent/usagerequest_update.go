@@ -73,6 +73,34 @@ func (_u *UsageRequestUpdate) SetNillableAppURL(v *string) *UsageRequestUpdate {
 	return _u
 }
 
+// SetComputerID sets the "computer_id" field.
+func (_u *UsageRequestUpdate) SetComputerID(v string) *UsageRequestUpdate {
+	_u.mutation.SetComputerID(v)
+	return _u
+}
+
+// SetNillableComputerID sets the "computer_id" field if the given value is not nil.
+func (_u *UsageRequestUpdate) SetNillableComputerID(v *string) *UsageRequestUpdate {
+	if v != nil {
+		_u.SetComputerID(*v)
+	}
+	return _u
+}
+
+// SetComputerName sets the "computer_name" field.
+func (_u *UsageRequestUpdate) SetComputerName(v string) *UsageRequestUpdate {
+	_u.mutation.SetComputerName(v)
+	return _u
+}
+
+// SetNillableComputerName sets the "computer_name" field if the given value is not nil.
+func (_u *UsageRequestUpdate) SetNillableComputerName(v *string) *UsageRequestUpdate {
+	if v != nil {
+		_u.SetComputerName(*v)
+	}
+	return _u
+}
+
 // SetConfigID sets the "config_id" field.
 func (_u *UsageRequestUpdate) SetConfigID(v string) *UsageRequestUpdate {
 	_u.mutation.SetConfigID(v)
@@ -481,6 +509,16 @@ func (_u *UsageRequestUpdate) check() error {
 			return &ValidationError{Name: "app_url", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.app_url": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ComputerID(); ok {
+		if err := usagerequest.ComputerIDValidator(v); err != nil {
+			return &ValidationError{Name: "computer_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.computer_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ComputerName(); ok {
+		if err := usagerequest.ComputerNameValidator(v); err != nil {
+			return &ValidationError{Name: "computer_name", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.computer_name": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ConfigID(); ok {
 		if err := usagerequest.ConfigIDValidator(v); err != nil {
 			return &ValidationError{Name: "config_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.config_id": %w`, err)}
@@ -545,6 +583,12 @@ func (_u *UsageRequestUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.AppURL(); ok {
 		_spec.SetField(usagerequest.FieldAppURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ComputerID(); ok {
+		_spec.SetField(usagerequest.FieldComputerID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ComputerName(); ok {
+		_spec.SetField(usagerequest.FieldComputerName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ConfigID(); ok {
 		_spec.SetField(usagerequest.FieldConfigID, field.TypeString, value)
@@ -725,6 +769,34 @@ func (_u *UsageRequestUpdateOne) SetAppURL(v string) *UsageRequestUpdateOne {
 func (_u *UsageRequestUpdateOne) SetNillableAppURL(v *string) *UsageRequestUpdateOne {
 	if v != nil {
 		_u.SetAppURL(*v)
+	}
+	return _u
+}
+
+// SetComputerID sets the "computer_id" field.
+func (_u *UsageRequestUpdateOne) SetComputerID(v string) *UsageRequestUpdateOne {
+	_u.mutation.SetComputerID(v)
+	return _u
+}
+
+// SetNillableComputerID sets the "computer_id" field if the given value is not nil.
+func (_u *UsageRequestUpdateOne) SetNillableComputerID(v *string) *UsageRequestUpdateOne {
+	if v != nil {
+		_u.SetComputerID(*v)
+	}
+	return _u
+}
+
+// SetComputerName sets the "computer_name" field.
+func (_u *UsageRequestUpdateOne) SetComputerName(v string) *UsageRequestUpdateOne {
+	_u.mutation.SetComputerName(v)
+	return _u
+}
+
+// SetNillableComputerName sets the "computer_name" field if the given value is not nil.
+func (_u *UsageRequestUpdateOne) SetNillableComputerName(v *string) *UsageRequestUpdateOne {
+	if v != nil {
+		_u.SetComputerName(*v)
 	}
 	return _u
 }
@@ -1150,6 +1222,16 @@ func (_u *UsageRequestUpdateOne) check() error {
 			return &ValidationError{Name: "app_url", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.app_url": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ComputerID(); ok {
+		if err := usagerequest.ComputerIDValidator(v); err != nil {
+			return &ValidationError{Name: "computer_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.computer_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ComputerName(); ok {
+		if err := usagerequest.ComputerNameValidator(v); err != nil {
+			return &ValidationError{Name: "computer_name", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.computer_name": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ConfigID(); ok {
 		if err := usagerequest.ConfigIDValidator(v); err != nil {
 			return &ValidationError{Name: "config_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.config_id": %w`, err)}
@@ -1231,6 +1313,12 @@ func (_u *UsageRequestUpdateOne) sqlSave(ctx context.Context) (_node *UsageReque
 	}
 	if value, ok := _u.mutation.AppURL(); ok {
 		_spec.SetField(usagerequest.FieldAppURL, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ComputerID(); ok {
+		_spec.SetField(usagerequest.FieldComputerID, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ComputerName(); ok {
+		_spec.SetField(usagerequest.FieldComputerName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.ConfigID(); ok {
 		_spec.SetField(usagerequest.FieldConfigID, field.TypeString, value)

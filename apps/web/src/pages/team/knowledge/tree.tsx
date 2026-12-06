@@ -23,7 +23,7 @@ import { useTeamError } from '@/components/team/use-mutation';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api, type Schemas, type Team } from '@/lib/api';
-import { PageIcon } from '@dsh-teamwork/knowledge-ui';
+import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
 import { fillTemplate, headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
 import { nestSpace, type FolderNode, type KnowledgeDocumentSummary, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { cn, personName } from '@/lib/utils';
@@ -146,6 +146,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   const deletedView = open === 'deleted';
   const current = tree?.spaces.find((sp) => sp.id === (spaceId || (deletedView ? spaceHistory.lastSpaceId : '')));
   const nested = (tree?.spaces ?? []).map((space) => nestSpace(space, deletedView ? '' : query));
+  const icons = new Map((tree?.spaces ?? []).flatMap((space) => space.documents.map((document) => [document.id, document.icon] as const)));
   // One space while one is open; every space while finding, so a title in another space is found too.
   const shown = searching ? nested.filter((n) => n.documents.length > 0 || n.folders.length > 0) : spaceId ? nested.filter((n) => n.space.id === spaceId) : nested;
   const titleQuery = query.trim().toLocaleLowerCase();
@@ -284,13 +285,17 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
               <Link
                 key={f.id}
                 to={`${page}/${f.id}${f.heading ? `#${encodeURIComponent(headingSlug(f.heading))}` : ''}`}
-                className={cn('flex flex-col gap-0.5 rounded-md px-2 py-1.5 text-sm', f.id === openId ? 'bg-accent' : 'hover:bg-accent/50')}
+                className={cn('flex items-start gap-2 rounded-md px-2 py-1.5 text-sm', f.id === openId ? 'bg-accent' : 'hover:bg-accent/50')}
               >
-                <span className="truncate font-medium">{f.title}</span>
-                {f.snippet && <span className="line-clamp-2 text-xs text-muted-foreground">{readableLine(f.snippet, (id) => {
-                  const member = team.members.find((m) => m.userId === id);
-                  return member ? personName(member) : null;
-                })}</span>}
+                <span className="pt-0.5"><PageIcon icon={icons.get(f.id) ?? ''} small fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} /></span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate font-medium">{f.title}</span>
+                  <span className="truncate text-xs text-muted-foreground">{[f.heading, t('home.version', { n: f.version })].filter(Boolean).join(' · ')}</span>
+                  {f.snippet && <span className="line-clamp-2 text-xs text-muted-foreground">{readableLine(f.snippet, (id) => {
+                    const member = team.members.find((m) => m.userId === id);
+                    return member ? personName(member) : null;
+                  })}</span>}
+                </span>
               </Link>
             ))}
           </section>

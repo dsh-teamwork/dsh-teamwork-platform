@@ -84,6 +84,16 @@ func AppURL(v string) predicate.UsageRequest {
 	return predicate.UsageRequest(sql.FieldEQ(FieldAppURL, v))
 }
 
+// ComputerID applies equality check predicate on the "computer_id" field. It's identical to ComputerIDEQ.
+func ComputerID(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldEQ(FieldComputerID, v))
+}
+
+// ComputerName applies equality check predicate on the "computer_name" field. It's identical to ComputerNameEQ.
+func ComputerName(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldEQ(FieldComputerName, v))
+}
+
 // ConfigID applies equality check predicate on the "config_id" field. It's identical to ConfigIDEQ.
 func ConfigID(v string) predicate.UsageRequest {
 	return predicate.UsageRequest(sql.FieldEQ(FieldConfigID, v))
@@ -422,6 +432,136 @@ func AppURLEqualFold(v string) predicate.UsageRequest {
 // AppURLContainsFold applies the ContainsFold predicate on the "app_url" field.
 func AppURLContainsFold(v string) predicate.UsageRequest {
 	return predicate.UsageRequest(sql.FieldContainsFold(FieldAppURL, v))
+}
+
+// ComputerIDEQ applies the EQ predicate on the "computer_id" field.
+func ComputerIDEQ(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldEQ(FieldComputerID, v))
+}
+
+// ComputerIDNEQ applies the NEQ predicate on the "computer_id" field.
+func ComputerIDNEQ(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldNEQ(FieldComputerID, v))
+}
+
+// ComputerIDIn applies the In predicate on the "computer_id" field.
+func ComputerIDIn(vs ...string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldIn(FieldComputerID, vs...))
+}
+
+// ComputerIDNotIn applies the NotIn predicate on the "computer_id" field.
+func ComputerIDNotIn(vs ...string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldNotIn(FieldComputerID, vs...))
+}
+
+// ComputerIDGT applies the GT predicate on the "computer_id" field.
+func ComputerIDGT(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldGT(FieldComputerID, v))
+}
+
+// ComputerIDGTE applies the GTE predicate on the "computer_id" field.
+func ComputerIDGTE(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldGTE(FieldComputerID, v))
+}
+
+// ComputerIDLT applies the LT predicate on the "computer_id" field.
+func ComputerIDLT(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldLT(FieldComputerID, v))
+}
+
+// ComputerIDLTE applies the LTE predicate on the "computer_id" field.
+func ComputerIDLTE(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldLTE(FieldComputerID, v))
+}
+
+// ComputerIDContains applies the Contains predicate on the "computer_id" field.
+func ComputerIDContains(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldContains(FieldComputerID, v))
+}
+
+// ComputerIDHasPrefix applies the HasPrefix predicate on the "computer_id" field.
+func ComputerIDHasPrefix(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldHasPrefix(FieldComputerID, v))
+}
+
+// ComputerIDHasSuffix applies the HasSuffix predicate on the "computer_id" field.
+func ComputerIDHasSuffix(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldHasSuffix(FieldComputerID, v))
+}
+
+// ComputerIDEqualFold applies the EqualFold predicate on the "computer_id" field.
+func ComputerIDEqualFold(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldEqualFold(FieldComputerID, v))
+}
+
+// ComputerIDContainsFold applies the ContainsFold predicate on the "computer_id" field.
+func ComputerIDContainsFold(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldContainsFold(FieldComputerID, v))
+}
+
+// ComputerNameEQ applies the EQ predicate on the "computer_name" field.
+func ComputerNameEQ(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldEQ(FieldComputerName, v))
+}
+
+// ComputerNameNEQ applies the NEQ predicate on the "computer_name" field.
+func ComputerNameNEQ(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldNEQ(FieldComputerName, v))
+}
+
+// ComputerNameIn applies the In predicate on the "computer_name" field.
+func ComputerNameIn(vs ...string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldIn(FieldComputerName, vs...))
+}
+
+// ComputerNameNotIn applies the NotIn predicate on the "computer_name" field.
+func ComputerNameNotIn(vs ...string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldNotIn(FieldComputerName, vs...))
+}
+
+// ComputerNameGT applies the GT predicate on the "computer_name" field.
+func ComputerNameGT(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldGT(FieldComputerName, v))
+}
+
+// ComputerNameGTE applies the GTE predicate on the "computer_name" field.
+func ComputerNameGTE(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldGTE(FieldComputerName, v))
+}
+
+// ComputerNameLT applies the LT predicate on the "computer_name" field.
+func ComputerNameLT(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldLT(FieldComputerName, v))
+}
+
+// ComputerNameLTE applies the LTE predicate on the "computer_name" field.
+func ComputerNameLTE(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldLTE(FieldComputerName, v))
+}
+
+// ComputerNameContains applies the Contains predicate on the "computer_name" field.
+func ComputerNameContains(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldContains(FieldComputerName, v))
+}
+
+// ComputerNameHasPrefix applies the HasPrefix predicate on the "computer_name" field.
+func ComputerNameHasPrefix(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldHasPrefix(FieldComputerName, v))
+}
+
+// ComputerNameHasSuffix applies the HasSuffix predicate on the "computer_name" field.
+func ComputerNameHasSuffix(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldHasSuffix(FieldComputerName, v))
+}
+
+// ComputerNameEqualFold applies the EqualFold predicate on the "computer_name" field.
+func ComputerNameEqualFold(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldEqualFold(FieldComputerName, v))
+}
+
+// ComputerNameContainsFold applies the ContainsFold predicate on the "computer_name" field.
+func ComputerNameContainsFold(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldContainsFold(FieldComputerName, v))
 }
 
 // ConfigIDEQ applies the EQ predicate on the "config_id" field.

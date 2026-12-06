@@ -715,8 +715,6 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
       </header>
 
       <div className={cn(PAGE_COLUMN, 'gap-4')}>
-      {!showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
-      {!showHistory && !compare && mention && <MentionNotice mention={mention} />}
       {!showHistory && !compare && (
         <PageTop
           icon={top.icon}
@@ -728,6 +726,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           <TitleField title={doc.title} editable={ours} onRename={(title) => void rename(title)} />
         </PageTop>
       )}
+      {/* PageTop's cover extends into the column's top padding; keep notices below it. */}
+      {!showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
+      {!showHistory && !compare && mention && <MentionNotice mention={mention} />}
       {!editing && !showHistory && !compare && properties && <PropertiesRow members={team.members} properties={properties} />}
       {editing && !doc.canEdit && <p className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{t('readerEditing')}</p>}
       {editing && (

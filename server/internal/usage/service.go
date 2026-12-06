@@ -37,6 +37,7 @@ func (s *Service) now() time.Time {
 // Call is resolved by the gateway, never populated from caller identity fields.
 type Call struct {
 	TeamID, UserID, ConfigID, Provider, Model string
+	ComputerID, ComputerName                  string
 	Stream                                    bool
 	Bounds                                    func() (Tokens, error)
 	Owner, Reference                          string

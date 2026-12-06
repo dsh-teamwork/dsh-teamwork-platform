@@ -3,6 +3,9 @@ package httpapi
 import (
 	"net/http"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
+
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
@@ -101,5 +104,28 @@ func (s *Server) completions(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return s.Gateway.Completions(w, r, gateway.Caller{UserID: c.user.ID, Team: c.team}, r.PathValue("teamId"), body)
+	// Attribute only from the authenticated credential. Never accept another host's id from a request body/header.
+	who := gateway.Caller{UserID: c.user.ID, Team: c.team}
+	if c.team != "" {
+		who.ComputerID, who.ComputerName = "computer:"+c.host, c.host
+	} else if c.grant != "" && !c.app {
+		host, err := s.Team.DB.RelayHost.Query().Where(relayhost.UserID(c.user.ID), relayhost.GrantID(c.grant)).Order(ent.Desc(relayhost.FieldLastSeenAt)).First(r.Context())
+		if err != nil && !ent.IsNotFound(err) {
+			return err
+		}
+		if host != nil {
+			who.ComputerID, who.ComputerName = "relay:"+host.ID, host.Name
+		} else {
+			// A sign-in not yet registered with the relay is still distinct, but never guessed to be a known host.
+			who.ComputerID = "login:" + c.grant
+			grant, err := s.Auth.DB.PluginGrant.Get(r.Context(), c.grant)
+			if err != nil {
+				return err
+			}
+			if grant.Device != nil {
+				who.ComputerName = *grant.Device
+			}
+		}
+	}
+	return s.Gateway.Completions(w, r, who, r.PathValue("teamId"), body)
 }
