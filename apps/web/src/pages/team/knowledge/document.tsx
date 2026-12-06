@@ -26,7 +26,7 @@
  * (./comments.tsx), marking the words each thread quotes.
  */
 
-import { ArrowLeft, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -43,13 +43,13 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { forgetDraft, keepDraft, readDraft } from '@/lib/knowledge-drafts';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
-import { ARTIFACT_EMBED, attachmentUrl, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
+import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
 import { NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
-import { AttachButton, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
+import { AttachmentPicker, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
 import { useLinkPreview } from './link-preview';
@@ -87,7 +87,7 @@ interface Editing {
   conflict?: { current: Doc; mine: string; rebased: boolean };
 }
 
-export function DocumentView({ team, me, tree, documentId, pending, onTreeChanged }: {
+export function DocumentView({ team, me, tree, documentId, pending, mention, onTreeChanged }: {
   team: Team;
   /** The reader's user id, whose mentions are marked. */
   me: string;
@@ -95,6 +95,8 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   documentId: string;
   /** The proposals on this document still pending that the reader sees: to decide, or their own. */
   pending: Schemas['KnowledgeProposal'][];
+  /** The current user's mention in this document, if any. */
+  mention?: Schemas['KnowledgeFound'];
   onTreeChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('team.knowledge.document');
@@ -217,7 +219,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   const [quote, setQuote] = useState<Quote | null>(null);
   const [draft, setDraft] = useState<Quote | null>(null);
   const openCount = threads.filter((th) => !th.head.resolvedAt).length;
-  const { attach, busy: attaching, dialog: attachDialog } = useAttach({
+  const { attach, dialog: attachDialog } = useAttach({
     teamId: team.id,
     documentId,
     known: () => [...known.current.keys()],
@@ -593,6 +595,7 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
   return (
     // A width container, so a cover spans the whole page while the title stays in the column (page-top.tsx).
     <article className="@container flex min-w-0 flex-1 flex-col">
+      <AttachmentPicker picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
       {/* Laid out as a DSH session's header: where the document lives and what it is now, and what to do with it,
           pinned while the text scrolls under it. */}
       <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-background/95 px-3 py-2.5 backdrop-blur md:px-4">
@@ -625,7 +628,6 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
         <span className="ml-auto" aria-hidden />
         {editing && !doc.canEdit ? (
           <div className="flex flex-wrap items-center gap-2">
-            <AttachButton busy={attaching} picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
             <Button variant="outline" size="sm" disabled={saving} onClick={cancel}>{t('cancel')}</Button>
             <Button size="sm" disabled={saving || (editing.conflict && !editing.conflict.rebased)} onClick={() => setAsking('note')}>
               {t('propose')}
@@ -653,7 +655,6 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
                     {editing.conflict && !editing.conflict.rebased ? t('statusConflict') : t(status === 'saving' ? 'statusSaving' : 'statusSaved')}
                   </span>
                 )}
-                <AttachButton busy={attaching} picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
               </>
             )}
             {!editing && current && !compare && !showHistory && (
@@ -714,7 +715,8 @@ export function DocumentView({ team, me, tree, documentId, pending, onTreeChange
       </header>
 
       <div className={cn(PAGE_COLUMN, 'gap-4')}>
-      {!editing && !showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
+      {!showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
+      {!showHistory && !compare && mention && <MentionNotice mention={mention} />}
       {!showHistory && !compare && (
         <PageTop
           icon={top.icon}
@@ -977,8 +979,20 @@ function PendingNotice({ page, me, pending }: { page: string; me: string; pendin
       {toDecide.length > 0 && <span className="size-1.5 shrink-0 rounded-full bg-signal" aria-hidden />}
       <GitPullRequestArrow className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="min-w-0 flex-1">{toDecide.length > 0 ? t('pendingToDecide', { n: toDecide.length }) : t('pendingMine', { n: shown.length })}</span>
-      <span className="shrink-0 text-brand">{t('pendingOpen')}</span>
+      <span className="shrink-0 text-brand">{toDecide.length > 0 ? t('reviewChanges') : t('pendingOpen')}</span>
     </Link>
+  );
+}
+
+/** A mention belongs to this document, so its notice and anchor live here rather than in a global sidebar entry. */
+function MentionNotice({ mention }: { mention: Schemas['KnowledgeFound'] }) {
+  const t = useTranslations('team.knowledge.document');
+  return (
+    <div className="flex items-center gap-3 rounded-lg border px-4 py-3 text-sm">
+      <AtSign className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1">{t('mentionNotice')}</span>
+      {mention.heading && <a href={`#${encodeURIComponent(headingSlug(mention.heading))}`} className="shrink-0 text-brand hover:underline">{t('mentionOpen')}</a>}
+    </div>
   );
 }
 

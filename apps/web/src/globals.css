@@ -843,6 +843,35 @@ body:has(.tide-story) {
   .session-turn-mark::before { transition: none; }
 }
 
+/* Native DSH's StateDot: a 6px state dot in a 10px cell, or its 14px ongoing rings. */
+.session-state-dot { position: relative; display: inline-block; flex: none; width: 10px; height: 10px; }
+.session-state-dot::after {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+.session-state-dot[data-state='done'] { color: var(--success); }
+.session-state-dot[data-state='warning'] { color: var(--signal); }
+.session-state-spinner { flex: none; color: var(--muted-foreground); }
+.session-state-spinner-motion { transform-origin: center; animation: session-state-spin 1.5s linear infinite; }
+.session-state-spinner-track,
+.session-state-spinner-arc { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.session-state-spinner-track { opacity: 0.25; }
+.session-state-spinner-arc { stroke-dasharray: 12 150; animation: session-state-dash 1.5s ease-in-out infinite; }
+@keyframes session-state-spin { to { transform: rotate(360deg); } }
+@keyframes session-state-dash {
+  0% { stroke-dasharray: 12 150; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 24 150; stroke-dashoffset: -6; }
+  100% { stroke-dasharray: 12 150; stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-state-spinner-motion,
+  .session-state-spinner-arc { animation: none; }
+  .session-state-spinner-arc { stroke-dasharray: 18 150; stroke-dashoffset: -3; }
+}
+
 /* Native Session rows: resting time/pin yield to actions only for a hover-capable pointer or keyboard focus. */
 .session-row-resting { display: inline-flex; }
 .session-row-actions { display: inline-flex; align-items: center; justify-content: center; }

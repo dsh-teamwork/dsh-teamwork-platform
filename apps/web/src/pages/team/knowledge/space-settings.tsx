@@ -8,12 +8,12 @@
  * with everything in it.
  */
 
-import { Check, PenLine, Search, ShieldCheck, Trash2, Users, UsersRound, X } from 'lucide-react';
+import { ArrowLeft, Check, PenLine, Search, ShieldCheck, Trash2, TriangleAlert, Users, UsersRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
-import { confirmAction } from '@/components/confirm';
 import { Field } from '@/components/team/field';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
@@ -26,10 +26,9 @@ import { cn, personMatches, personName } from '@/lib/utils';
 
 type Access = Schemas['KnowledgeAccess'];
 
-export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted }: {
+export function SpaceSettings({ team, space, onChanged, onDeleted }: {
   team: Team;
   space: KnowledgeSpace;
-  onClose: () => void;
   onChanged: () => void;
   onDeleted: () => void;
 }) {
@@ -44,6 +43,9 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
   const [loadFailed, setLoadFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [mismatch, setMismatch] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -77,7 +79,6 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
       if (Object.keys(patch).length > 0) await api(base, { method: 'PATCH', body: patch });
       toast.success(t('saved'));
       onChanged();
-      onClose();
     } catch (error) {
       setFailed(word(error));
     } finally {
@@ -86,13 +87,13 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
   }
 
   async function remove() {
-    if (!(await confirmAction(t('deleteConfirm', { name: space.name, documents: space.documents.length }), { destructive: true }))) return;
+    if (typed.trim() !== space.name) { setMismatch(true); return; }
     setBusy(true);
     try {
       await api(base, { method: 'DELETE' });
       toast.success(t('deleted', { name: space.name }));
       onDeleted();
-      onClose();
+      setDeleting(false);
     } catch (error) {
       setFailed(word(error));
     } finally {
@@ -108,12 +109,16 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
   const owners = access ? team.members.filter((m) => admins.has(m.userId) || access.editors.includes(m.userId) || m.userId === space.ownerId) : [];
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{t('title', { name: space.name })}</DialogTitle>
-          <DialogDescription>{t('note')}</DialogDescription>
-        </DialogHeader>
+    <div className="flex max-w-2xl flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Link to={`/teams/${team.id}/knowledge/spaces/${space.id}`} className="flex w-fit items-center gap-1 rounded-md px-1 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">
+          <ArrowLeft className="size-4" aria-hidden />{space.name}
+        </Link>
+        <div>
+          <h1 className="text-xl font-semibold">{t('title', { name: space.name })}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('note')}</p>
+        </div>
+      </div>
         <Field id="space-name" label={t('name')}>
           <Input id="space-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
         </Field>
@@ -208,18 +213,32 @@ export function SpaceSettingsDialog({ team, space, onClose, onChanged, onDeleted
           </>
         )}
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
-        <DialogFooter className="sm:justify-between">
-          <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => void remove()}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+          <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => setDeleting(true)}>
             <Trash2 className="size-4" aria-hidden />
             {t('delete')}
           </Button>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
+            <Button variant="outline" asChild><Link to={`/teams/${team.id}/knowledge/spaces/${space.id}`}>{t('cancel')}</Link></Button>
             <Button disabled={busy || !access || !name.trim()} onClick={() => void save()}>{t('save')}</Button>
           </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+        <Dialog open={deleting} onOpenChange={(open) => { setDeleting(open); if (!open) { setTyped(''); setMismatch(false); } }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2"><TriangleAlert className="size-5 shrink-0 text-warning" aria-hidden />{t('delete')}</DialogTitle>
+              <DialogDescription>{t('deleteConfirm', { name: space.name, documents: space.documents.length })}</DialogDescription>
+            </DialogHeader>
+            <Input autoFocus value={typed} placeholder={space.name} aria-label={t('typeName')} className="placeholder:text-muted-foreground/50"
+              onChange={(event) => { setTyped(event.target.value); setMismatch(false); }} />
+            {mismatch && <p role="alert" className="text-sm text-destructive">{t('nameMismatch', { name: space.name })}</p>}
+            <DialogFooter>
+              <Button variant="outline" disabled={busy} onClick={() => { setDeleting(false); setTyped(''); setMismatch(false); }}>{t('cancel')}</Button>
+              <Button variant="destructive" disabled={busy} onClick={() => void remove()}>{t('delete')}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+    </div>
   );
 }
 

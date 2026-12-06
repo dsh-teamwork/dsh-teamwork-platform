@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-12-02
+> **Status:** Current · **Updated:** 2026-12-05
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -575,10 +575,11 @@ the light theme.
 
 ## File attachments
 
-The attachment button beside Preset and Model opens the system document picker.
-Text, code, logs, CSV, JSON and PDF are ordinary file attachments; PDF reading
-still depends on the desktop tools. Files appear as removable cards above the
-composer. Selection prepares private local cache copies and immediately streams
+The attachment button beside Preset and Model opens the system document picker
+on the web and a file, photo-library or camera choice on the phone. Text, code,
+logs, CSV, JSON, PDF and MP4, MOV, M4V, WebM and 3GP videos are ordinary file
+attachments; PDF reading still depends on the desktop tools. Files appear as
+removable cards above the composer. Selection prepares private local cache copies and immediately streams
 files to the paired computer. Text remains editable during transfer; Send waits
 for every file to finish, applies the selected model, then submits one native
 prompt containing text and/or completed receipts. Send never transfers bytes. File-only messages are supported, including in history
@@ -644,9 +645,11 @@ native-shaped `{ result: { ok, value } }` replies. They are explicitly listed in
 `maxMessageBytes`, `chunkBytes` and `extensions`. The phone reads these before
 opening its picker. Missing support yields an update explanation; a failed
 capability read can be retried. File picking uses Expo SDK 55's
-[DocumentPicker](https://docs.expo.dev/versions/v55.0.0/sdk/document-picker/)
-with cache copies and [FileSystem](https://docs.expo.dev/versions/v55.0.0/sdk/filesystem/)
-file-handle reads; web development uses Blob slices and never localStorage.
+[DocumentPicker](https://docs.expo.dev/versions/v55.0.0/sdk/document-picker/),
+and the phone's photo library uses ImagePicker with images and videos. Images
+are prepared as JPEGs; videos keep their format in app-owned cache copies.
+[FileSystem](https://docs.expo.dev/versions/v55.0.0/sdk/filesystem/) file-handle
+reads feed both; web development uses Blob slices and never localStorage.
 
 Start passes native session admission under the pairing identity. Uploads may
 proceed while the agent is busy or its model is unavailable; desktop readiness
@@ -660,8 +663,8 @@ against its completed receipt metadata before forwarding a new prompt.
 ### Limits and recovery
 
 - Product limits: five files, 20 MiB each and 50 MiB per message, with the
-  supported extensions advertised by the plugin. This slice excludes images,
-  archives, audio and video.
+  supported extensions advertised by the plugin. Images have separate prepared-
+  image limits below; archives and audio are excluded.
 - Transport: 256 KiB raw chunks and one unacknowledged chunk at a time. One
   active transfer per pairing and two per host, with a 60-second idle timeout
   and five-minute total timeout. The existing 1 MiB WebSocket-message limit

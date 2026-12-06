@@ -2,13 +2,12 @@
  * The frame of a team's console (`/teams/{teamId}/…`): a sidebar with the team
  * switcher, the pages in groups and the account menu, and the page beside it.
  * The console is work first (ADR 0043): everyone sees Workspace — their own
- * home page, the presets and plugins the team shares,
- * their own usage and an edition's work pages — and the team's admin alone sees Team management at the
+ * home page, the team's artifacts and knowledge,
+ * their own usage and the DSHs they work in — and the team's admin alone sees Team management at the
  * sidebar's foot, opening on the team overview (ADR 0049); everyone enters a team on the home (ADR 0078). On a narrow screen the sidebar becomes a top bar whose menu opens the same navigation in a
  * sheet. Which pages exist is `GROUPS`; the router sends a member who opens a
- * management page home (`AdminOnly` in pages/team/layout.tsx). A page reached on several computers (My DSH, an
- * edition's Cloud DSH) folds out under its entry into the computers themselves, each opening its sessions in the
- * column beside the sidebar.
+ * management page home (`AdminOnly` in pages/team/layout.tsx). My DSH and an edition's Cloud DSH list their computers
+ * beneath the entry, always expanded; each computer opens its sessions in the column beside the sidebar.
  */
 
 import {
@@ -16,7 +15,6 @@ import {
   ChartColumn,
   ChartNoAxesCombined,
   Check,
-  ChevronRight,
   ChevronUp,
   ChevronsUpDown,
   Cpu,
@@ -24,7 +22,6 @@ import {
   House,
   Laptop,
   LibraryBig,
-  Layers,
   Lock,
   Plus,
   LayoutDashboard,
@@ -114,8 +111,7 @@ function MyDshNav({ teamId, current, onNavigate }: SubnavProps) {
 
 /**
  * Knowledge's spaces under its entry (lib/knowledge-nav.ts), each opening its
- * documents beside the sidebar, the open one selected; for the team's admin,
- * New space after them. Away from the knowledge page the tree is read once.
+ * documents beside the sidebar, the open one selected. New space is an action beside the parent entry. Away from the knowledge page the tree is read once.
  */
 function KnowledgeNav({ teamId, current, onNavigate }: SubnavProps) {
   const t = useTranslations('team');
@@ -154,18 +150,28 @@ function KnowledgeNav({ teamId, current, onNavigate }: SubnavProps) {
           {space.reading === 'members' && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label={t('knowledge.restricted')} />}
         </Link>
       ))}
-      {ours.canCreateSpace && (
-        <Link to={`/teams/${teamId}/knowledge?newSpace`} onClick={onNavigate} className={cn(item, 'gap-2 py-1 text-muted-foreground hover:text-foreground')}>
-          <Plus className="size-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 truncate">{t('knowledge.newSpace')}</span>
-        </Link>
-      )}
     </>
   );
 }
 
-/**
- * The console's pages, in their groups: each page's path below `/teams/{teamId}` and its icon.
+/** New space at the right of Knowledge itself, rather than another child in its space list. */
+function NewKnowledgeSpace({ teamId, onNavigate }: { teamId: string; onNavigate?: () => void }) {
+  const t = useTranslations('team');
+  const nav = useKnowledgeNav();
+  const location = useLocation();
+  if (nav?.teamId !== teamId || !nav.canCreateSpace) return null;
+  const params = new URLSearchParams(location.search);
+  params.set('newSpace', '');
+  return (
+    <Link to={`${location.pathname}?${params.toString()}`} onClick={onNavigate} aria-label={t('knowledge.newSpace')} title={t('knowledge.newSpace')}
+      className="mr-1 flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+      <Plus className="size-3.5" aria-hidden />
+      <span>{t('knowledge.newSpaceShort')}</span>
+    </Link>
+  );
+}
+
+/** The console's pages, in their groups: each page's path below `/teams/{teamId}` and its icon.
  * Workspace is everyone's; Team management's pages split by what they look after (ADR 0077): what reaches the
  * members' DSHs, who is in the team, what it spends, and the team itself. A group of one page is that page alone,
  * with no title over it. A page that lays out columns of its own fills the area beside the sidebar, as
@@ -175,18 +181,15 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
   {
     key: 'work',
     sections: [
-      // Work first: the DSHs to work in, then what the team shares, then the reader's own spend.
+      // Work first: shared pages and personal usage, then the DSHs to work in.
       { path: 'home', key: 'home', icon: House },
-      // Always listed, so a new member finds it before connecting; the same computers in every team. An edition's
-      // DSH (the hosted service's cloud DSH) follows it.
-      { path: 'my-dsh', key: 'myDsh', icon: Laptop, fill: true, subnav: MyDshNav, editions: true },
       // What agents published (docs/tech/artifacts.md); in every team, always listed.
       { path: 'artifacts', key: 'artifacts', icon: ARTIFACT_ICON, fill: true },
-      // What the team knows, as documents people and agents keep (docs/tech/knowledge.md); in every team.
-      // Its spaces fold out beneath it.
+      // What the team knows, as documents people and agents keep (docs/tech/knowledge.md); its spaces stay expanded.
       { path: 'knowledge', key: 'knowledge', icon: LibraryBig, fill: true, subnav: KnowledgeNav },
-      { path: 'presets', key: 'library', icon: Layers },
       { path: 'my-usage', key: 'myUsage', icon: ChartColumn },
+      // Always listed, so a new member finds it before connecting; an edition's Cloud DSH follows it.
+      { path: 'my-dsh', key: 'myDsh', icon: Laptop, fill: true, subnav: MyDshNav, editions: true },
     ],
   },
   // The team overview heads Team management on its own; the toggle below it names the part.
@@ -405,7 +408,8 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
 
   const link = (path: string, label: string, icon: LucideIcon, dot = false, Subnav?: ComponentType<SubnavProps>) =>
     Subnav ? (
-      <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate}>
+      <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate}
+        action={path === 'knowledge' ? <NewKnowledgeSpace teamId={team.id} onNavigate={onNavigate} /> : undefined}>
         <Subnav teamId={team.id} current={section === path ? computer : null} onNavigate={onNavigate} />
       </NavFold>
     ) : (
@@ -527,62 +531,22 @@ function NavLink({ to, onClick, current, icon: Icon, label, trailing }: { to: st
   );
 }
 
-/** Where the sidebar keeps whether an entry's computers are folded away, for the next visit; unset is unfolded. */
-const foldKey = (to: string) => `dsh-teamwork:nav-folded:${to.split('/').pop()}`;
-
-/**
- * An entry whose computers fold out beneath it (`children`, its subnav): the entry opens the page, and the chevron at
- * its end folds them away and back, remembered in this browser. Opening the page unfolds them; folded while the
- * person is on it, the entry itself is the one selected.
- */
-function NavFold({ to, label, icon: Icon, here, onNavigate, children }: { to: string; label: string; icon: LucideIcon; here: boolean; onNavigate?: () => void; children: ReactNode }) {
-  const t = useTranslations('team');
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem(foldKey(to)) !== '1';
-    } catch {
-      return true;
-    }
-  });
-  const fold = (next: boolean) => {
-    setOpen(next);
-    try {
-      if (next) localStorage.removeItem(foldKey(to));
-      else localStorage.setItem(foldKey(to), '1');
-    } catch {
-      // A browser that keeps nothing unfolds it again next time.
-    }
-  };
-  // Arriving on the page unfolds its computers, adjusted while rendering rather than in an effect.
-  const [wasHere, setWasHere] = useState(here);
-  if (here !== wasHere) {
-    setWasHere(here);
-    if (here && !open) setOpen(true);
-  }
+/** An entry with its spaces or computers always visible beneath it, as in the DSH plugin's sidebar. */
+function NavFold({ to, label, icon: Icon, here, onNavigate, action, children }: { to: string; label: string; icon: LucideIcon; here: boolean; onNavigate?: () => void; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <div className={cn('relative flex items-center rounded-md hover:bg-accent', here && !open && selected, here && open && 'font-medium')}>
+      <div className={cn('relative flex items-center rounded-md hover:bg-accent', here && 'font-medium')}>
         <Link
           to={to}
           onClick={onNavigate}
-          aria-current={here && !open ? 'page' : undefined}
           className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-1.5 pl-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <Icon className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">{label}</span>
         </Link>
-        <button
-          type="button"
-          onClick={() => fold(!open)}
-          aria-expanded={open}
-          aria-label={t(open ? 'nav.fold' : 'nav.unfold', { name: label })}
-          title={t(open ? 'nav.fold' : 'nav.unfold', { name: label })}
-          className="mr-1 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <ChevronRight className={cn('size-4 transition-transform motion-reduce:transition-none', open && 'rotate-90')} aria-hidden />
-        </button>
+        {action}
       </div>
-      {open && <div className="ml-[1.2rem] flex flex-col gap-0.5 border-l pl-2">{children}</div>}
+      <div className="relative ml-[1.2rem] flex flex-col gap-0.5 pl-2 before:absolute before:inset-y-0 before:-left-1 before:w-px before:bg-border">{children}</div>
     </div>
   );
 }
@@ -594,10 +558,10 @@ function NavFold({ to, label, icon: Icon, here, onNavigate, children }: { to: st
 export function SubnavLink({ to, name, twin, online, current, onNavigate }: { to: string; name: string; twin?: string | null; online: boolean; current: boolean; onNavigate?: () => void }) {
   const t = useTranslations('team.dsh');
   return (
-    <Link to={to} onClick={onNavigate} aria-current={current ? 'page' : undefined} title={name} className={cn(item, 'gap-2 py-1', current && selected, !online && 'text-muted-foreground')}>
-      <span className={cn('size-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-muted-foreground/50')} role="img" aria-label={t(online ? 'online' : 'offline')} />
-      <span className="min-w-0 truncate">{name}</span>
+    <Link to={to} onClick={onNavigate} aria-current={current ? 'page' : undefined} title={name} className={cn(item, 'gap-2 py-1', current && selected, !online && !current && 'text-muted-foreground')}>
+      <span className="min-w-0 flex-1 truncate">{name}</span>
       {twin && <span className="shrink-0 font-mono text-xs text-muted-foreground">{twin}</span>}
+      <span className={cn('ml-auto size-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-muted-foreground/50')} role="img" aria-label={t(online ? 'online' : 'offline')} />
     </Link>
   );
 }

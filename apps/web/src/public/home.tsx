@@ -205,6 +205,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
     dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: 'UTC',
   });
   const tag = locale === 'zh-CN' ? 'zh' : 'en';
+  const brandTagline = t('brandTagline');
 
   const origin = SITE_ORIGIN;
   const jsonLd = {
@@ -239,6 +240,7 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
         <a href="/" className="flex shrink-0 items-center gap-1 text-sm font-bold tracking-tight min-[22.5rem]:gap-1.5 min-[22.5rem]:text-base sm:gap-2.5 sm:text-lg">
           <img src="/logo.svg" alt="" width={30} height={30} className="max-[22.5rem]:size-7" />
           {tc('appName')}
+          {brandTagline && <span className="whitespace-nowrap text-[0.85em] font-medium text-muted-foreground">{brandTagline}</span>}
         </a>
         {/* Everything else sits at the right: where a visitor goes besides the story (the open edition marked by GitHub's), then the controls. */}
         <div className="ml-auto flex items-center min-[22.5rem]:gap-2">

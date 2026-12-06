@@ -67,12 +67,12 @@ describe('the native-shaped Web session list', () => {
     vi.restoreAllMocks();
   });
 
-  async function renderList(sessions: SessionSummary[], sessionId = '') {
+  async function renderList(sessions: SessionSummary[], sessionId = '', completionUnread = new Set<string>()) {
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages}>
         <MemoryRouter>
           <SessionClientContext.Provider value={relay}>
-            <SessionList computerId="computer" base="/base" sessions={sessions} completionUnread={new Set()} sessionId={sessionId} onPick={() => {}} />
+            <SessionList computerId="computer" base="/base" sessions={sessions} completionUnread={completionUnread} sessionId={sessionId} onPick={() => {}} />
           </SessionClientContext.Provider>
         </MemoryRouter>
       </IntlProvider>,
@@ -84,8 +84,21 @@ describe('the native-shaped Web session list', () => {
   const group = (name: string) => [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === name)!;
   const sessionLinks = () => [...container.querySelectorAll<HTMLAnchorElement>('a')].filter((link) => /^\/base\/s/.test(link.getAttribute('href') ?? ''));
 
+  it('renders native ongoing, waiting and unread-completion StateDots in real Session rows', async () => {
+    const running = { ...summary('s1'), status: 'running' as const };
+    const waiting = { ...summary('s2'), pending: { kind: 'approval' } as SessionSummary['pending'] };
+    const done = summary('s3');
+    await renderList([running, waiting, done], 's1', new Set(['s3']));
+    expect(container.querySelector('a[href="/base/s1"] svg.session-state-spinner[data-state="ongoing"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/base/s1"] .lucide-loader')).toBeNull();
+    expect(container.querySelector('a[href="/base/s2"] [data-state="warning"]')?.getAttribute('aria-label')).toBe('Waiting for approval');
+    expect(container.querySelector('a[href="/base/s3"] [data-state="done"]')?.getAttribute('aria-label')).toBe('Completed');
+  });
+
   it('opens only the current group by default and persists an explicit fold', async () => {
     await renderList([summary('s1'), summary('s2', 'v')], 's1');
+    expect(container.textContent).toContain('Sessions');
+    expect(container.textContent).not.toContain('Workspaces');
     expect(group('w').getAttribute('aria-expanded')).toBe('true');
     expect(group('v').getAttribute('aria-expanded')).toBe('false');
     expect(sessionLinks().map((link) => link.getAttribute('href'))).toEqual(['/base/s1']);

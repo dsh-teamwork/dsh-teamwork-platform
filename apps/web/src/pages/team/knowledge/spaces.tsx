@@ -1,19 +1,12 @@
 /**
- * Spaces on the knowledge page (docs/tech/knowledge.md, "The console"). The
- * home Knowledge opens on answers what a reader comes for: a search over every
- * document they read (begun with `?q=` from another page), what waits on them (proposals to decide, the changes
- * an editor's agent saved directly in the spaces they own, which they may
- * undo while nothing came after (ADR 0081), and the documents that mention
- * them), what changed lately (the newest versions, each opening its
- * difference) and the spaces, each with who reads it, what
- * it holds and when it last changed. A space's own page, opened from the
- * sidebar, lists its documents most recently changed first; an empty one
- * offers its editors a start: a guide to the space and a first document from
- * one of a few shapes, both written in the reader's language and theirs to
- * change. The team's admin creates a space here or from the sidebar.
+ * Spaces on the knowledge page (docs/tech/knowledge.md, "The console"). With no space, the only all-space home is a
+ * creation guide; otherwise Knowledge lands on the first space. A space's own page searches only itself and pairs its
+ * most recently changed documents with the work waiting there. An empty one offers its editors a guide and a first
+ * document from one of a few shapes, written in the reader's language and theirs to change. The team's admin creates
+ * a space over whichever knowledge page is open.
  */
 
-import { AtSign, BookText, Bot, FileText, GitPullRequestArrow, History, Lock, Plus, RotateCcw, Search, Table2, Trash2, Undo2, UsersRound } from 'lucide-react';
+import { AtSign, BookText, Bot, FilePlus, FileText, FolderPlus, GitPullRequestArrow, Lock, Plus, Search, Settings, Trash2, Undo2, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -22,18 +15,16 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas, type Team } from '@/lib/api';
-import { headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
+import { fillTemplate, headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
 import { folderPaths, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useTeamError } from '@/components/team/use-mutation';
 import { useApi } from '@/lib/use-api';
 import { SpaceStarter as PackageStarter, type StarterDocument } from '@dsh-teamwork/knowledge-ui';
 
 import { activityLink, useActivityLine, type Activity } from './deleted';
-import { useNote } from './shared';
+import { NameDialog } from './shared';
+import { NewDocumentDialog } from './tree';
 import { personName } from '@/lib/utils';
-
-/** When anything in a space last changed, or null for an empty one. */
-const lastChange = (space: KnowledgeSpace) => space.documents.reduce<string | null>((at, d) => (!at || d.updatedAt > at ? d.updatedAt : at), null);
 
 function Reading({ space }: { space: KnowledgeSpace }) {
   const t = useTranslations('team.knowledge.overview');
@@ -46,81 +37,26 @@ function Reading({ space }: { space: KnowledgeSpace }) {
   );
 }
 
-export function SpacesOverview({ team, me, tree, pending, onNewSpace, onChanged }: {
-  team: Team;
-  me: string;
+export function SpacesOverview({ tree, onNewSpace }: {
   tree: KnowledgeTree;
-  /** The pending proposals the reader sees: those to decide, and their own. */
-  pending: Schemas['KnowledgeProposal'][];
   onNewSpace: () => void;
-  /** Reads the tree again after an undo here. */
-  onChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('team.knowledge');
-  const changes = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/changes`);
-  const activity = useApi<{ entries: Activity[] }>(`teams/${encodeURIComponent(team.id)}/knowledge/activity`);
-  const deleted = useApi<{ documents: Schemas['KnowledgeDeleted'][] }>(tree.spaces.some((s) => s.canEdit) ? `teams/${encodeURIComponent(team.id)}/knowledge/deleted` : null);
-  // A search begun elsewhere (the workspace's home) arrives as `?q=`.
-  const [params] = useSearchParams();
-  const [query, setQuery] = useState(() => params.get('q') ?? '');
-  const searching = query.trim() !== '';
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('emptyTitle')}</h1>
-        {tree.spaces.length > 0 && (
-          <label className="flex h-12 items-center gap-3 rounded-xl border px-4 text-muted-foreground shadow-xs focus-within:ring-2 focus-within:ring-ring">
-            <Search className="size-5 shrink-0" aria-hidden />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('home.search')}
-              aria-label={t('home.search')}
-              className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none"
-            />
-          </label>
-        )}
-      </div>
-      {tree.spaces.length === 0 ? (
-        <div className="flex max-w-prose flex-col gap-3 rounded-lg border border-dashed px-5 py-6 text-sm text-muted-foreground">
-          <BookText className="size-6" aria-hidden />
-          <p>{t('emptyHow')}</p>
-          <p>{t(tree.canCreateSpace ? 'noSpacesAdmin' : 'noSpaces')}</p>
-          {tree.canCreateSpace && (
-            <Button size="sm" className="self-start" onClick={onNewSpace}>
-              <Plus className="size-4" aria-hidden />
-              {t('newSpace')}
-            </Button>
-          )}
-        </div>
-      ) : searching ? (
-        <SearchResults team={team} tree={tree} query={query.trim()} />
-      ) : (
-        <div className="flex flex-wrap items-start gap-10">
-          <Changes team={team} tree={tree} changes={changes.data?.changes} activity={activity.data?.entries} />
-          <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-8">
-            <Waiting
-              team={team}
-              me={me}
-              tree={tree}
-              pending={pending}
-              changes={changes.data?.changes ?? []}
-              activity={activity.data?.entries ?? []}
-              deleted={deleted.data?.documents ?? []}
-              onChanged={() => Promise.all([changes.reload(), activity.reload(), deleted.reload(), onChanged()])}
-            />
-            <Spaces team={team} tree={tree} onNewSpace={onNewSpace} />
-          </aside>
-        </div>
-      )}
-      <p className="max-w-prose text-sm text-muted-foreground">{t('emptyAgents')}</p>
+    <div className="flex max-w-prose flex-col items-start gap-4 py-8">
+      <BookText className="size-6 text-muted-foreground" aria-hidden />
+      <h1 className="text-2xl font-semibold tracking-tight">{t('emptyTitle')}</h1>
+      <p className="text-sm text-muted-foreground">{t('emptyHow')}</p>
+      <p className="text-sm text-muted-foreground">{t(tree.canCreateSpace ? 'noSpacesAdmin' : 'noSpaces')}</p>
+      {tree.canCreateSpace && <Button size="sm" onClick={onNewSpace}>
+        <Plus className="size-4" aria-hidden />{t('newSpace')}
+      </Button>}
     </div>
   );
 }
 
 /** The documents a search finds, title matches first, each with the line it found. */
-function SearchResults({ team, tree, query }: { team: Team; tree: KnowledgeTree; query: string }) {
+function SearchResults({ team, tree, query, spaceId = '' }: { team: Team; tree: KnowledgeTree; query: string; spaceId?: string }) {
   const t = useTranslations('team.knowledge');
   const [found, setFound] = useState<{ q: string; results: Schemas['KnowledgeFound'][] } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -145,10 +81,11 @@ function SearchResults({ team, tree, query }: { team: Team; tree: KnowledgeTree;
   };
   if (failed) return <p role="alert" className="text-sm text-destructive">{t('home.searchFailed')}</p>;
   if (!found || found.q !== query) return <p className="text-sm text-muted-foreground">{t('home.searching')}</p>;
-  if (found.results.length === 0) return <p className="text-sm text-muted-foreground">{t('home.noResults')}</p>;
+  const results = found.results.filter((f) => !spaceId || f.spaceId === spaceId);
+  if (results.length === 0) return <p className="text-sm text-muted-foreground">{t('home.noResults')}</p>;
   return (
     <ul className="flex flex-col divide-y">
-      {found.results.map((f) => (
+      {results.map((f) => (
         <li key={f.id}>
           <Link to={`${page}/${f.id}${f.heading ? `#${encodeURIComponent(headingSlug(f.heading))}` : ''}`} className="flex flex-col gap-1 rounded-md px-2 py-3 hover:bg-accent/50">
             <span className="flex flex-wrap items-baseline gap-x-2">
@@ -163,107 +100,6 @@ function SearchResults({ team, tree, query }: { team: Team; tree: KnowledgeTree;
   );
 }
 
-/** Who made a change, and from where: a person, or their agent on a computer (ADR 0090). */
-function useByLine() {
-  const t = useTranslations('team.knowledge');
-  return (who: { actor: 'person' | 'agent'; computer: string }, person: Parameters<typeof personName>[0]) =>
-    who.actor === 'agent' ? [t('home.byAgent', { name: personName(person) }), who.computer].filter(Boolean).join(' · ') : personName(person);
-}
-
-type Change = { kind: 'version'; at: string; c: Schemas['KnowledgeChange'] } | { kind: 'activity'; at: string; a: Activity };
-
-/**
- * The newest versions of documents the reader reads, with the renames, moves, deletions and decisions the team's
- * activity records, by day, each opening what it changed.
- */
-function Changes({ team, tree, changes: versions, activity }: { team: Team; tree: KnowledgeTree; changes?: Schemas['KnowledgeChange'][]; activity?: Activity[] }) {
-  const t = useTranslations('team.knowledge');
-  const format = useFormatter();
-  const note = useNote();
-  const page = `/teams/${team.id}/knowledge`;
-  const spaces = new Map(tree.spaces.map((s) => [s.id, s.name]));
-  const now = new Date();
-  const dayOf = (at: string) => {
-    const d = new Date(at);
-    const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
-    return days === 0 ? t('home.today') : days === 1 ? t('home.yesterday') : format.dateTime(d, { month: 'long', day: 'numeric', weekday: 'short' });
-  };
-  const line = useActivityLine();
-  const by = useByLine();
-  const live = new Set(tree.spaces.flatMap((s) => s.documents.map((d) => d.id)));
-  const all: Change[] | undefined = versions && [
-    ...versions.map((c): Change => ({ kind: 'version', at: c.createdAt, c })),
-    ...(activity ?? []).map((a): Change => ({ kind: 'activity', at: a.createdAt, a })),
-  ].sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
-  const days: { day: string; changes: Change[] }[] = [];
-  for (const c of all ?? []) {
-    const day = dayOf(c.at);
-    if (days[days.length - 1]?.day === day) days[days.length - 1].changes.push(c);
-    else days.push({ day, changes: [c] });
-  }
-  return (
-    <section className="flex min-w-0 flex-[999_1_28rem] flex-col gap-2">
-      <h2 className="text-base font-semibold">{t('home.changes')}</h2>
-      {all && all.length === 0 && <p className="text-sm text-muted-foreground">{t('home.noChanges')}</p>}
-      {days.map(({ day, changes }) => (
-        <div key={day} className="flex flex-col">
-          <h3 className="pt-3 pb-1 text-xs text-muted-foreground">{day}</h3>
-          <ul className="flex flex-col divide-y">
-            {changes.map((x) => {
-              if (x.kind === 'activity') {
-                const a = x.a;
-                const to = activityLink(page, a, (id) => !live.has(id));
-                const inner = (
-                  <>
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" aria-hidden>
-                      {a.action === 'deleted' || a.action === 'purged' ? <Trash2 className="size-4" /> : a.action === 'restored' ? <RotateCcw className="size-4" /> : <History className="size-4" />}
-                    </span>
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="font-medium">{a.title}</span>
-                        <span className="text-xs text-muted-foreground">{spaces.get(a.spaceId)}</span>
-                      </span>
-                      <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{line(a)}</span>
-                      <span className="text-xs text-muted-foreground">{[by(a, a.by), format.relativeTime(new Date(a.createdAt), now)].join(' · ')}</span>
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={a.id}>
-                    {to ? <Link to={to} className="flex gap-3 rounded-md px-2 py-3 hover:bg-accent/50">{inner}</Link> : <div className="flex gap-3 px-2 py-3">{inner}</div>}
-                  </li>
-                );
-              }
-              const c = x.c;
-              return (
-                <li key={`${c.documentId}-${c.number}`}>
-                  <Link to={c.number > 1 ? `${page}/${c.documentId}?compare=${c.number}` : `${page}/${c.documentId}`} className="flex gap-3 rounded-md px-2 py-3 hover:bg-accent/50">
-                    {c.actor === 'agent' ? (
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand" aria-hidden><Bot className="size-4" /></span>
-                    ) : (
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium" aria-hidden>{personName(c.author).slice(0, 1).toUpperCase()}</span>
-                    )}
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="font-medium">{c.title}</span>
-                        <span className="text-xs text-muted-foreground">{spaces.get(c.spaceId)}</span>
-                      </span>
-                      <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{c.number === 1 ? t('home.created') : note(c.note) || t('home.noNote')}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {[by(c, c.author), t('home.version', { n: c.number }), format.relativeTime(new Date(c.createdAt), now)].join(' · ')}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </section>
-  );
-}
-
 /** How long a change an agent saved directly stays among what waits on the space's owner. */
 const TOLD_FOR = 14 * 86_400_000;
 
@@ -272,7 +108,7 @@ const TOLD_FOR = 14 * 86_400_000;
  * they own (ADR 0090), a saved change undone by restoring the version before it while it is still the current one
  * and a deleted document restored while it is under Recently deleted; then the documents mentioning them.
  */
-function Waiting({ team, me, tree, pending, changes, activity, deleted, onChanged }: {
+function Waiting({ team, me, tree, pending, changes, activity, deleted, onChanged, spaceId = '' }: {
   team: Team;
   me: string;
   tree: KnowledgeTree;
@@ -281,6 +117,7 @@ function Waiting({ team, me, tree, pending, changes, activity, deleted, onChange
   activity: Activity[];
   deleted: Schemas['KnowledgeDeleted'][];
   onChanged: () => Promise<unknown>;
+  spaceId?: string;
 }) {
   const t = useTranslations('team.knowledge');
   const format = useFormatter();
@@ -323,7 +160,8 @@ function Waiting({ team, me, tree, pending, changes, activity, deleted, onChange
   const mentions = useApi<{ documents: Schemas['KnowledgeFound'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/mentions`);
   const page = `/teams/${team.id}/knowledge`;
   const toDecide = pending.filter((p) => p.canDecide && p.author.id !== me);
-  const named = mentions.data?.documents.slice(0, 3) ?? [];
+  const scopedMentions = mentions.data?.documents.filter((d) => !spaceId || d.spaceId === spaceId);
+  const named = scopedMentions?.slice(0, 3) ?? [];
   const nameOf = (id: string) => {
     const member = team.members.find((m) => m.userId === id);
     return member ? personName(member) : null;
@@ -335,18 +173,20 @@ function Waiting({ team, me, tree, pending, changes, activity, deleted, onChange
           {toDecide.length > 0 && <span className="size-1.5 rounded-full bg-signal" aria-hidden />}
           {t('home.waiting')}
         </h2>
-        {/* The home has no tree column, so every proposal and every mention are reached from here. */}
-        <Link to={`${page}/proposals`} aria-label={t('proposals.title')} title={t('proposals.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
-          <GitPullRequestArrow className="size-4" aria-hidden />
-        </Link>
-        <Link to={`${page}/mentions`} aria-label={t('mentions.title')} title={t('mentions.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
-          <AtSign className="size-4" aria-hidden />
-        </Link>
-        {tree.spaces.some((s) => s.canEdit) && (
-          <Link to={`${page}/deleted`} aria-label={t('deleted.title')} title={t('deleted.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
-            <Trash2 className="size-4" aria-hidden />
+        {/* Global lists stay on the all-space home; a space card only shows its own work. */}
+        {!spaceId && <>
+          <Link to={`${page}/proposals`} aria-label={t('proposals.title')} title={t('proposals.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+            <GitPullRequestArrow className="size-4" aria-hidden />
           </Link>
-        )}
+          <Link to={`${page}/mentions`} aria-label={t('mentions.title')} title={t('mentions.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+            <AtSign className="size-4" aria-hidden />
+          </Link>
+          {tree.spaces.some((s) => s.canEdit) && (
+            <Link to={`${page}/deleted`} aria-label={t('deleted.title')} title={t('deleted.title')} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+              <Trash2 className="size-4" aria-hidden />
+            </Link>
+          )}
+        </>}
       </div>
       {toDecide.length === 0 && told.length === 0 && acted.length === 0 && named.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{t('home.nothingWaiting')}</p>}
       <ul className="flex flex-col divide-y">
@@ -412,7 +252,7 @@ function Waiting({ team, me, tree, pending, changes, activity, deleted, onChange
           </li>
         ))}
       </ul>
-      {(toDecide.length > 5 || (mentions.data?.documents.length ?? 0) > 3) && (
+      {!spaceId && (toDecide.length > 5 || (mentions.data?.documents.length ?? 0) > 3) && (
         <div className="flex gap-4 border-t px-4 py-2.5 text-sm">
           {toDecide.length > 5 && <Link to={`${page}/proposals`} className="text-brand hover:underline">{t('home.allProposals')}</Link>}
           {(mentions.data?.documents.length ?? 0) > 3 && <Link to={`${page}/mentions`} className="text-brand hover:underline">{t('home.allMentions')}</Link>}
@@ -422,51 +262,24 @@ function Waiting({ team, me, tree, pending, changes, activity, deleted, onChange
   );
 }
 
-/** The spaces the reader reads, each leading to its own page. */
-function Spaces({ team, tree, onNewSpace }: { team: Team; tree: KnowledgeTree; onNewSpace: () => void }) {
+export function SpaceHome({ team, me, tree, space, attention, pending, onChanged }: {
+  team: Team; me: string; tree: KnowledgeTree; space: KnowledgeSpace; attention: ReadonlySet<string>;
+  pending: Schemas['KnowledgeProposal'][]; onChanged: () => Promise<unknown>;
+}) {
   const t = useTranslations('team.knowledge');
   const format = useFormatter();
   const page = `/teams/${team.id}/knowledge`;
-  return (
-    <section className="flex flex-col gap-1">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">{t('home.spaces')}</h2>
-        {tree.canCreateSpace && (
-          <Button size="sm" variant="ghost" onClick={onNewSpace}>
-            <Plus className="size-4" aria-hidden />
-            {t('newSpace')}
-          </Button>
-        )}
-      </div>
-      <ul className="flex flex-col divide-y">
-        {tree.spaces.map((space) => {
-          const at = lastChange(space);
-          return (
-            <li key={space.id}>
-              <Link to={`${page}/spaces/${space.id}`} className="flex flex-col gap-1 rounded-md px-2 py-2.5 hover:bg-accent/50">
-                <span className="flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate font-medium">{space.name}</span>
-                  <Reading space={space} />
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {t('overview.holds', { documents: space.documents.length, folders: space.folders.length })}
-                  {at && ` · ${t('overview.changed', { when: format.relativeTime(new Date(at), new Date()) })}`}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-export function SpaceHome({ team, space, onChanged }: { team: { id: string }; space: KnowledgeSpace; onChanged: () => Promise<unknown> }) {
-  const t = useTranslations('team.knowledge');
-  const format = useFormatter();
-  const page = `/teams/${team.id}/knowledge`;
+  const base = `teams/${encodeURIComponent(team.id)}/knowledge`;
   const paths = new Map(folderPaths(space).map((f) => [f.id, f.path.join(' / ')]));
   const recent = [...space.documents].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 12);
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(() => params.get('q') ?? '');
+  const navigate = useNavigate();
+  const [naming, setNaming] = useState<'document' | 'folder' | null>(null);
+  const changes = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`${base}/changes`);
+  const activity = useApi<{ entries: Activity[] }>(`${base}/activity`);
+  const deleted = useApi<{ documents: Schemas['KnowledgeDeleted'][] }>(space.canEdit ? `${base}/deleted` : null);
+  const reloadSpace = () => Promise.all([changes.reload(), activity.reload(), deleted.reload(), onChanged()]);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start gap-3">
@@ -477,34 +290,68 @@ export function SpaceHome({ team, space, onChanged }: { team: { id: string }; sp
             <span className="text-xs text-muted-foreground">{t('overview.holds', { documents: space.documents.length, folders: space.folders.length })}</span>
           </span>
         </div>
-        <Button size="sm" variant="outline" asChild>
-          <Link to={`${page}/table/${space.id}`}>
-            <Table2 className="size-4" aria-hidden />
-            {t('openTable')}
-          </Link>
-        </Button>
+        {space.canEdit && <div className="flex flex-wrap items-center justify-end gap-1">
+          <Button size="sm" variant="outline" onClick={() => setNaming('document')}>
+            <FilePlus className="size-4" aria-hidden />{t('newDocument')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setNaming('folder')}>
+            <FolderPlus className="size-4" aria-hidden />{t('newFolder')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => void navigate(`${page}/spaces/${space.id}/settings`)}>
+            <Settings className="size-4" aria-hidden />{t('spaceSettings')}
+          </Button>
+        </div>}
       </div>
+      {recent.length > 0 && <label className="flex h-10 items-center gap-2 rounded-lg border px-3 text-muted-foreground shadow-xs focus-within:ring-2 focus-within:ring-ring">
+        <Search className="size-4 shrink-0" aria-hidden />
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+          placeholder={t('home.searchSpace', { space: space.name })} aria-label={t('home.searchSpace', { space: space.name })}
+          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none" />
+      </label>}
       {recent.length === 0 ? (
-        space.canEdit ? <SpaceStarter teamId={team.id} space={space} onChanged={onChanged} /> : <p className="text-sm text-muted-foreground">{t('emptySpace')}</p>
-      ) : (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium">{t('overview.recent')}</h2>
-          <ul className="flex flex-col divide-y rounded-lg border">
-            {recent.map((d) => (
-              <li key={d.id}>
-                <Link to={`${page}/${d.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-accent/50">
-                  <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">
-                    {paths.get(d.folderId) && <span className="text-muted-foreground">{paths.get(d.folderId)} / </span>}
-                    {d.title}
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(d.updatedAt), new Date())}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        space.canEdit ? <SpaceStarter teamId={team.id} space={space} onChanged={reloadSpace} /> : <p className="text-sm text-muted-foreground">{t('emptySpace')}</p>
+      ) : query.trim() ? <SearchResults team={team} tree={tree} query={query.trim()} spaceId={space.id} /> : (
+        <div className="flex flex-wrap items-start gap-10">
+          <section className="flex min-w-0 flex-[999_1_28rem] flex-col gap-2">
+            <h2 className="text-sm font-medium">{t('overview.recent')}</h2>
+            <ul className="flex flex-col divide-y rounded-lg border">
+              {recent.map((d) => (
+                <li key={d.id}>
+                  <Link to={`${page}/${d.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-accent/50">
+                    <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">
+                      {paths.get(d.folderId) && <span className="text-muted-foreground">{paths.get(d.folderId)} / </span>}
+                      {d.title}
+                    </span>
+                    {attention.has(d.id) && <span className="size-1.5 shrink-0 rounded-full bg-signal" title={t('attention')} aria-hidden="true" />}
+                    <span className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(d.updatedAt), new Date())}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-8">
+            <Waiting team={team} me={me} tree={tree} spaceId={space.id}
+              pending={pending.filter((p) => p.spaceId === space.id)}
+              changes={(changes.data?.changes ?? []).filter((c) => c.spaceId === space.id)}
+              activity={(activity.data?.entries ?? []).filter((a) => a.spaceId === space.id)}
+              deleted={(deleted.data?.documents ?? []).filter((d) => d.spaceId === space.id)}
+              onChanged={reloadSpace} />
+          </aside>
+        </div>
       )}
+      {naming === 'folder' && <NameDialog title={t('newFolderTitle', { space: space.name })} label={t('folderName')} max={80} action={t('create')}
+        onClose={() => setNaming(null)} submit={async (name) => {
+          await api(`${base}/folders`, { body: { spaceId: space.id, parentId: '', name } });
+          await reloadSpace();
+        }} />}
+      {naming === 'document' && <NewDocumentDialog spaces={tree.spaces} space={space} onClose={() => setNaming(null)}
+        submit={async (title, template) => {
+          const text = template ? fillTemplate((await api<Schemas['KnowledgeDocument']>(`${base}/documents/${encodeURIComponent(template)}`)).text, title, new Date()) : `# ${title}\n`;
+          const created = await api<Schemas['KnowledgeDocument']>(`${base}/documents`, { body: { spaceId: space.id, folderId: '', title, text } });
+          await reloadSpace();
+          void navigate(`${page}/${created.id}`);
+        }} />}
     </div>
   );
 }

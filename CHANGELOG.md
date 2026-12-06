@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-05 — Web knowledge trees share the plugin's view filters
+
+- **What:** The web knowledge column moves Recently deleted and space actions into one View options menu with grouped radio choices. The deleted view remembers the current space, lists and title-filters its deleted documents beside the page, and scrolls to a chosen card; both sides share one answer and refresh after restore or purge.
+- **Why:** Match the DSH plugin's sidebar strategy (plugin commit `14a2043`) instead of keeping separate toolbar shortcuts and no deleted-document tree.
+- **Breaking:** None. Document title/text search, folder actions and permissions are unchanged.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/knowledge/tree.tsx`, `shared.tsx`, `deleted.tsx`, `index.tsx`, `docs/tech/knowledge.md`.
+
 ## 2026-12-05 — Editions can authenticate a primary member credential
 
 - **What:** `Host.AuthenticateMember` issues a normal member session after an in-process credential verifier identifies an existing account. `EditionSecurity.signIn` adds its primary sign-in door to the shared sign-in page. The old `SignInGate`, pending-login cookies and phone-only proof path are removed.
@@ -12,6 +20,22 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** Editions using `SignInGate`, `PendingLogin`, `CompleteLogin`, `AppLogin` or `EditionSecurity.authorizeApp` must move to primary authentication or an explicit server-side MFA policy. Session responses no longer contain `pendingVerification` or `appChallenge`; legacy pending cookies are cleared. Default community sign-in and operator authentication are unchanged.
 - **Upgrade:** Rebuild editions against the new extension point and regenerate API types.
 - **Refs:** `docs/adr/0091-primary-member-credentials.md`, `docs/tech/architecture.md`, `server/internal/httpapi/primary_credential_test.go`.
+
+## 2026-12-05 — Web Session rows use native DSH status indicators
+
+- **What:** The web Session list and search results share a native-shaped StateDot: a muted 14px ongoing track with a rotating and breathing arc, plus native-sized amber waiting and green unread-completion dots. Reduced motion holds the arc still.
+- **Why:** The old spinning Lucide loader and bare dots did not match native DSH, and the two web row paths repeated the status rendering.
+- **Breaking:** None; status priority and accessible labels are unchanged.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/session-status.tsx`, `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/globals.css`.
+
+## 2026-12-05 — Phone messages attach videos as ordinary files
+
+- **What:** The phone's photo library accepts images and MP4, MOV, M4V, WebM and 3GP videos. Videos keep their format in app-owned cache copies and use the existing bounded file-receipt transport; the desktop plugin advertises and accepts the video extensions.
+- **Why:** The transport already supported ordinary files, but the phone picker and desktop extension allowlist kept videos out.
+- **Breaking:** None. Existing file-count and byte limits are unchanged.
+- **Upgrade:** Update the phone app and desktop Teamwork plugin together.
+- **Refs:** `docs/tech/relay.md` ("File attachments"), the DSH plugin's `src/phone-uploads.ts`.
 
 ## 2026-12-04 — The knowledge package's dark styles follow the host's theme
 

@@ -120,6 +120,9 @@ func (m SMTP) SendMessage(ctx context.Context, message Message) error {
 	if err != nil {
 		return fmt.Errorf("AUTH_EMAIL_FROM: %w", err)
 	}
+	if sender.Name == "" {
+		sender.Name = "DSH Teamwork"
+	}
 	if err := c.Mail(sender.Address); err != nil {
 		return err
 	}
