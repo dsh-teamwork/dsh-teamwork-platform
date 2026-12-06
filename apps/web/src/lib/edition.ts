@@ -150,8 +150,9 @@ export function setEditionCommunity(value: ((locale: Locale) => EditionCommunity
 }
 
 export interface EditionSecurity {
+  /** An additional primary sign-in door, displayed beside the configured account doors. */
+  signIn?: ComponentType<{ next: string; busy: boolean; onSignedIn(): Promise<void> }>;
   account: ComponentType;
-  authorizeApp(challenge: string): Promise<void>;
 }
 
 let security: EditionSecurity | undefined;

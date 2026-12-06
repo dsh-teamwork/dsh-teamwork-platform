@@ -24,7 +24,6 @@ import (
 
 // Server holds what the handlers need.
 type Server struct {
-	SignInGate      edition.SignInGate
 	SignOutHandlers []func(context.Context, *edition.Identity) error
 	ManageRoot      bool
 	Config          config.Config

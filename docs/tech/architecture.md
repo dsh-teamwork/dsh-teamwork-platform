@@ -1,10 +1,19 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-03
+> **Status:** Current · **Updated:** 2026-12-05
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
 live in `CLAUDE.md`; this file shows the mechanism behind them.
+
+An edition that verifies a primary member credential can call the in-process
+`Host.AuthenticateMember` to issue the normal browser session for an existing
+account. The host rechecks account existence and same-origin requests, refuses
+Bearer requests and isolated management processes, and clears pending login
+cookies. This is not an HTTP API accepting an account id. Password-change
+obligations remain enforced by normal session consumers. `EditionSecurity.signIn`
+adds that door to the existing sign-in page without copying it; without an
+edition the default sign-in behavior is unchanged.
 
 The gateway records community usage and exact reference points in
 `server/internal/usage`, with immutable team model rates (ADR 0022).
@@ -193,9 +202,9 @@ chat-completions route.
 
 ## Signing in on the web
 
-An edition may require one account-wide verification step for personal access. A primary login then issues a short-lived pending cookie. Browser verification creates a session, and phone verification authorizes only the matching PKCE handoff (ADR 0059).
+An edition may verify a primary member credential in process and pass the existing account to `Host.AuthenticateMember`, which issues the ordinary session after origin and management-role checks (ADR 0091). `EditionSecurity.signIn` composes that door into the shared page. The phone's PKCE confirmation uses the normal session; a local app lock is not a server sign-in.
 
-Every door is a route under `/api/auth/` and ends in a session cookie, a JWE
+Every built-in door is a route under `/api/auth/` and ends in a session cookie, a JWE
 under a key derived from `AUTH_SECRET`.
 
 - **Google**, where `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set. `GET /api/auth/google?next=…`

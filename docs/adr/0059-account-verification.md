@@ -1,6 +1,6 @@
 # 0059. Account verification covers every personal sign-in
 
-> **Status:** Accepted · **Date:** 2026-11-20
+> **Status:** Superseded by [0091](0091-primary-member-credentials.md) · **Date:** 2026-11-20
 
 ## Context
 

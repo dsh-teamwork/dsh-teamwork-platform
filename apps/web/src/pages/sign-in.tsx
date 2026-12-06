@@ -13,6 +13,7 @@ import { api, type Session } from '@/lib/api';
 import { AUTH_ERRORS, authError, type AuthError } from '@/lib/auth-error';
 import { returnPath } from '@/lib/return-path';
 import { useSession } from '@/lib/session';
+import { editionSecurity } from '@/lib/edition';
 
 /** An `?error=` a sign-in round trip came back with; anything not ours reads as `unavailable`. */
 function fromQuery(value: string | null): AuthError | null {
@@ -123,6 +124,7 @@ export function SignInPage() {
     navigate(mustChangePassword ? `/password?next=${encodeURIComponent(next)}` : next, { replace: true });
   }
 
+  const CredentialSignIn = editionSecurity()?.signIn;
   const busy = pending !== null;
   const spinner = (what: string) => pending === what && <Loader2 className="animate-spin" aria-hidden />;
   const subtitle = doors.password ? (oauth.length ? 'subtitlePasswordGoogle' : 'subtitlePassword') : oauth.length ? 'subtitle' : 'subtitleEmailOnly';
@@ -162,6 +164,7 @@ export function SignInPage() {
               <p className="mt-2 text-sm text-muted-foreground">{codeSent ? t('codeSent', { email }) : t(subtitle)}</p>
 
               <div className="mt-8 flex flex-col gap-6">
+                {!codeSent && CredentialSignIn && <CredentialSignIn next={next} busy={busy} onSignedIn={() => signedIn()} />}
                 {!codeSent && oauth.length > 0 && (
                   <div className="flex flex-col gap-2.5">
                     {oauth.map(({ door, label, start, Mark }) => (

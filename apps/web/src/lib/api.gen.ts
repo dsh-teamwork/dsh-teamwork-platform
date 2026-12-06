@@ -6439,10 +6439,6 @@ export interface components {
             };
             /** @description No account exists yet: the sign-in page offers /setup to whoever opens it (ADR 0070). */
             setupOpen: boolean;
-            /** @description The pending phone login can authorize only this PKCE challenge. */
-            appChallenge?: string;
-            /** @description A second verification is pending before this browser signs in. */
-            pendingVerification?: boolean;
             /** @description The phone app's sign-in address, where /plugin sends its code (ADR 0046) */
             appRedirect: string;
         };
