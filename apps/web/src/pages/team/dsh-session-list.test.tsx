@@ -97,6 +97,8 @@ describe('the native-shaped Web session list', () => {
 
   it('opens only the current group by default and persists an explicit fold', async () => {
     await renderList([summary('s1'), summary('s2', 'v')], 's1');
+    expect(container.textContent).toContain('Sessions');
+    expect(container.textContent).not.toContain('Workspaces');
     expect(group('w').getAttribute('aria-expanded')).toBe('true');
     expect(group('v').getAttribute('aria-expanded')).toBe('false');
     expect(sessionLinks().map((link) => link.getAttribute('href'))).toEqual(['/base/s1']);

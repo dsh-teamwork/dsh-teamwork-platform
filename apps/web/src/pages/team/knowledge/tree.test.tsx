@@ -15,7 +15,7 @@ import { KnowledgeTreePanel } from './tree';
 const team = { id: 'team', name: 'Team', icon: null, role: 'admin', members: [] } as Team;
 const tree = {
   canCreateSpace: false,
-  spaces: [{ id: 'sp1', name: 'Handbook', reading: 'team', canEdit: true, templatesFolderId: '', ownerId: 'u2', edits: 'direct', folders: [], documents: [{ id: 'd1', folderId: '', title: 'Runbook', icon: '', currentVersion: 1, updatedAt: new Date().toISOString() }] }],
+  spaces: [{ id: 'sp1', name: 'Handbook', reading: 'team', canEdit: true, templatesFolderId: '', ownerId: 'u2', edits: 'direct', folders: [], documents: [{ id: 'd1', folderId: '', title: 'Runbook', icon: '', currentVersion: 1, updatedAt: new Date().toISOString(), updatedBy: { id: 'u2', name: 'Lee', handle: 'lee', image: null } }] }],
 } as KnowledgeTree;
 const deleted = [{
   id: 'gone', title: 'Deleted runbook', spaceId: 'sp1', folderId: '',

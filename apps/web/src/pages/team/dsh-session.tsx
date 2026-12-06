@@ -512,7 +512,7 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
     <div className="flex min-h-0 flex-1 flex-col gap-2">
         {newSession()}
         <div className="flex h-9 items-center gap-1 text-muted-foreground">
-          {!searchOpen && <span className="mr-auto max-w-[45%] truncate text-sm">{t(view.grouping === 'flat' ? 'sessions' : 'workspaces')}</span>}
+          {!searchOpen && <span className="mr-auto max-w-[45%] truncate text-sm">{t('sessionsTitle')}</span>}
           {search}
           {!searchOpen && (
             <DropdownMenu.Root>

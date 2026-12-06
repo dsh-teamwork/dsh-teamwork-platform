@@ -1215,6 +1215,7 @@
     },
     "dsh": {
       "sessions": "My sessions",
+      "sessionsTitle": "Sessions",
       "online": "Online",
       "offline": "Offline",
       "newSession": "New session",
