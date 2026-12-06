@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { Avatar } from '@/components/account';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { useTeamError } from '@/components/team/use-mutation';
@@ -85,9 +86,9 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
                   <span className="font-medium [overflow-wrap:anywhere]">{d.title}</span>
                   <span className="text-xs text-muted-foreground">{[spaces.get(d.spaceId)?.name, folder(d)].filter(Boolean).join(' / ')}</span>
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  {[t('by', { name: personName(d.deletedBy), when: format.relativeTime(new Date(d.deletedAt), new Date()) }),
-                    t('purgedOn', { date: format.dateTime(new Date(d.purgedAt), { dateStyle: 'medium' }) })].join(' · ')}
+                <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <Avatar id={d.deletedBy.id} name={d.deletedBy.name} email={d.deletedBy.handle} image={d.deletedBy.image} size="xs" />
+                  {[personName(d.deletedBy), t('purgedOn', { date: format.dateTime(new Date(d.purgedAt), { dateStyle: 'medium' }) })].join(' · ')}
                 </span>
               </span>
               <span className="flex gap-1">
@@ -99,6 +100,7 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
                   <Trash2 className="size-4" aria-hidden />
                   {t('purge')}
                 </Button>
+                <time dateTime={d.deletedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(d.deletedAt), new Date())}</time>
               </span>
             </li>
           ))}

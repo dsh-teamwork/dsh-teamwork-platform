@@ -11,8 +11,9 @@ import { assetName, isBehind, isRecommended } from '@dsh-teamwork/shared';
 import { History, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useTranslations } from 'use-intl';
+import { useFormatter, useNow, useTranslations } from 'use-intl';
 
+import { AssetAuthor } from '@/components/asset-author';
 import { Failure } from '@/components/page';
 import { PageHeader } from '@/components/team/console-shell';
 import { useMutation, useTeamError } from '@/components/team/use-mutation';
@@ -152,7 +153,7 @@ export function TeamAssetsPage() {
       ) : (
         <Group title={t(`filters.${filter}`)} hint={t('hint')}>
           {sorted.map((item) => (
-            <Row key={item.id} item={item} choices={c} author={author(item)} onOpen={() => setParam('item', item.id)} />
+            <Row key={item.id} item={item} choices={c} onOpen={() => setParam('item', item.id)} />
           ))}
         </Group>
       )}
@@ -205,11 +206,14 @@ export function TeamAssetsPage() {
 }
 
 /** One preset or plugin as the team has it: what it is, who shares it and how many use it, and what the team does with it. */
-function Row({ item, choices, author, onOpen }: { item: Item; choices: Choices; author: string; onOpen: () => void }) {
+function Row({ item, choices, onOpen }: { item: Item; choices: Choices; onOpen: () => void }) {
+  const { team, me } = useTeam();
   const t = useTranslations('team.assets');
   const tl = useTranslations('team.library');
+  const format = useFormatter();
+  const now = useNow();
   const recommendation = choices.defaults[item.id];
-  const description = item.kind === 'preset' ? item.data.description : item.data.description || `${item.data.package}@${item.data.version}`;
+  const description = item.data.description;
   return (
     <li className="border-t first:border-t-0">
       <button type="button" onClick={onOpen} className="flex w-full flex-col gap-2 px-4 py-3 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-row sm:items-center sm:gap-4">
@@ -220,10 +224,13 @@ function Row({ item, choices, author, onOpen }: { item: Item; choices: Choices; 
               {assetName(item, choices)}
               <Tags mine={false} recommended={isRecommended(item, choices)} withdrawn={!!item.assetArchived} />
             </span>
-            {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
-            <span className="text-xs text-muted-foreground">
-              {author} · {tl('users', { count: choices.users[item.id] ?? 0 })}
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+              <AssetAuthor item={item} team={team} me={me} />
+              <span aria-hidden>·</span><span className="tabular-nums">v{item.version}</span>
+              <span aria-hidden>·</span><span>{tl('users', { count: choices.users[item.id] ?? 0 })}</span>
             </span>
+            {item.kind === 'plugin' && <span className="truncate font-mono text-xs text-muted-foreground">{item.data.package}@{item.data.version}</span>}
+            {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2 pl-12 text-xs sm:pl-0">
@@ -243,6 +250,7 @@ function Row({ item, choices, author, onOpen }: { item: Item; choices: Choices; 
                     : t('state.notRecommended')}
             </span>
           )}
+          <time dateTime={item.updatedAt} className="shrink-0 text-muted-foreground">{format.relativeTime(new Date(item.updatedAt), now)}</time>
         </span>
       </button>
     </li>

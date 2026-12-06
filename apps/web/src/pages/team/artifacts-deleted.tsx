@@ -10,6 +10,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { Avatar } from '@/components/account';
+import { ARTIFACT_ICON } from '@/components/artifact-viewer';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas } from '@/lib/api';
@@ -48,11 +50,13 @@ export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChan
         <ul className="flex flex-col divide-y">
           {data.artifacts.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-3 px-2 py-3.5">
+              <ARTIFACT_ICON className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="truncate font-medium">{p.title}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <Avatar id={p.deletedBy.id} name={p.deletedBy.name} email={p.deletedBy.handle} image={p.deletedBy.image} size="xs" />
                   {[
-                    t('by', { name: personName(p.deletedBy), when: format.relativeTime(new Date(p.deletedAt), new Date()) }),
+                    personName(p.deletedBy),
                     p.owner.id !== p.deletedBy.id && t('owner', { name: personName(p.owner) }),
                     t('purgedOn', { date: format.dateTime(new Date(p.purgedAt), { dateStyle: 'medium' }) }),
                   ].filter(Boolean).join(' · ')}
@@ -67,6 +71,7 @@ export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChan
                   <Trash2 className="size-4" aria-hidden />
                   {t('purge')}
                 </Button>
+                <time dateTime={p.deletedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(p.deletedAt), new Date())}</time>
               </span>
             </li>
           ))}

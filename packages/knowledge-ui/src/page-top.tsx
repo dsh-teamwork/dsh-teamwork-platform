@@ -56,17 +56,8 @@ export function coverLook(cover: string, coverImage: (name: string) => string | 
   return image ? { background: `linear-gradient(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.45)), center / cover no-repeat url("${image}")`, light: false } : null;
 }
 
-/**
- * A page's icon: one of Teamwork's drawn, an emoji as written; at the page's top, or `small` in a list. For none, or
- * an icon of Teamwork's this package does not know (a newer one), it is `fallback`.
- */
-export function PageIcon({ icon, small, fallback = null }: { icon: string; small?: boolean; fallback?: ReactNode }) {
-  const art = pageIcon(icon);
-  if (art) return <AvatarArt art={art} className={small ? 'size-4' : 'size-10 drop-shadow-sm'} />;
-  // In a fragment, so the component is one under React 18's types too (the DSH plugin's), where a node may not be a bigint.
-  if (!icon || icon.startsWith(PAGE_ART)) return <>{fallback}</>;
-  return <span className={cn('leading-none', small ? 'grid size-4 shrink-0 place-items-center text-sm' : 'text-4xl')} role="img" aria-hidden>{icon}</span>;
-}
+import { PageIcon } from './page-icon';
+export { PageIcon };
 
 interface CoverEdit {
   cover: string;

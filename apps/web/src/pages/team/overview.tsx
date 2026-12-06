@@ -18,12 +18,16 @@
  */
 
 import { formatPoints } from '@dsh-teamwork/shared';
+import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
+import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
 import { ArrowRight, AtSign, Bot, CircleCheck, FileText, Gauge, GitPullRequestArrow, MailWarning, MessageSquare, Search, Tag } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
 
+import { Avatar } from '@/components/account';
 import { ARTIFACT_ICON, SharingBadge } from '@/components/artifact-viewer';
+import { AssetAuthor } from '@/components/asset-author';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
 import { PresetAvatar } from '@/components/preset-avatar';
@@ -124,6 +128,9 @@ function Section({ title, note, more, children }: { title: string; note?: ReactN
  */
 function StartWork({ presets, base }: { presets: Extract<TeamConfig, { kind: 'preset' }>[]; base: string }) {
   const t = useTranslations('team.overview.start');
+  const { team, me } = useTeam();
+  const format = useFormatter();
+  const now = useNow();
   const shown = [...presets].sort((a, b) => Number(!!b.builtin) - Number(!!a.builtin) || a.name.localeCompare(b.name)).slice(0, 6);
   return (
     <Section title={t('title')} note={t('note')} more={{ to: `${base}/presets`, label: t('all') }}>
@@ -141,6 +148,10 @@ function StartWork({ presets, base }: { presets: Extract<TeamConfig, { kind: 'pr
                 </span>
               </span>
               {p.data.description && <p className="line-clamp-2 text-sm text-muted-foreground">{p.data.description}</p>}
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                <AssetAuthor item={p} team={team} me={me} />
+                <time dateTime={p.updatedAt}>{format.relativeTime(new Date(p.updatedAt), now)}</time>
+              </span>
               <Button asChild size="sm" variant="outline" className="mt-auto self-start">
                 <Link to={`${base}/my-dsh?preset=${encodeURIComponent(p.id)}`}>
                   <MessageSquare className="size-4" aria-hidden />
@@ -165,7 +176,9 @@ function KnowledgeLately({ base }: { base: string }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const changes = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`teams/${encodeURIComponent(team.id)}/knowledge/changes`);
+  const tree = useApi<KnowledgeTree>(`teams/${encodeURIComponent(team.id)}/knowledge`);
   const page = `${base}/knowledge`;
+  const documents = new Map(tree.data?.spaces.flatMap((space) => space.documents.map((document) => [document.id, { icon: document.icon, space: space.name }] as const)) ?? []);
   // One row a document, its newest version: the list is what changed, not each save.
   const shown = changes.data?.changes.filter((c, i, all) => all.findIndex((o) => o.documentId === c.documentId) === i).slice(0, 5);
   return (
@@ -195,11 +208,17 @@ function KnowledgeLately({ base }: { base: string }) {
           {shown.map((c) => (
             <li key={`${c.documentId}-${c.number}`}>
               <Link to={c.number > 1 ? `${page}/${c.documentId}?compare=${c.number}` : `${page}/${c.documentId}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50">
-                {c.actor === 'agent' ? <Bot className="size-4 shrink-0 text-brand" aria-hidden /> : <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <PageIcon icon={documents.get(c.documentId)?.icon ?? ''} small fallback={<FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />} />
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="truncate font-medium">{c.title}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {[c.actor === 'agent' ? tk('home.byAgent', { name: personName(c.author) }) : personName(c.author), tk('home.version', { n: c.number })].join(' · ')}
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Avatar id={c.author.id} name={c.author.name} email={c.author.handle} image={c.author.image} size="xs" />
+                      <span className="truncate">{c.actor === 'agent' ? tk('home.byAgent', { name: personName(c.author) }) : personName(c.author)}</span>
+                      {c.actor === 'agent' && <Bot className="size-3.5 shrink-0" role="img" aria-label={tk('agent')} />}
+                    </span>
+                    <span className="tabular-nums">{tk('home.version', { n: c.number })}</span>
+                    <span className="truncate">{documents.get(c.documentId)?.space}</span>
                   </span>
                 </span>
                 <time dateTime={c.createdAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(c.createdAt), now)}</time>
@@ -248,9 +267,13 @@ function ArtifactsLately({ base }: { base: string }) {
                 <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate font-medium">{a.title}</span>
-                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Avatar id={a.updatedBy.id} name={a.updatedBy.name} email={a.updatedBy.handle} image={a.updatedBy.image} size="xs" />
+                      <span className="truncate">{personName(a.updatedBy)}</span>
+                    </span>
+                    <span className="tabular-nums">{ta('versionN', { n: a.currentVersion })}</span>
                     {a.via ? <span>{ta(`via.${a.via}`, { name: personName(a.owner) })}</span> : <SharingBadge sharing={a.sharing} />}
-                    <span>{ta('versionN', { n: a.currentVersion })}</span>
                   </span>
                 </span>
                 <time dateTime={a.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(a.updatedAt), now)}</time>

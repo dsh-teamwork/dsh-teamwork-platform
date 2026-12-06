@@ -12,6 +12,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { Avatar } from '@/components/account';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas, type Team } from '@/lib/api';
@@ -20,6 +21,7 @@ import { folderPaths, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamw
 import { useTeamError } from '@/components/team/use-mutation';
 import { useApi } from '@/lib/use-api';
 import { SpaceStarter as PackageStarter, type StarterDocument } from '@dsh-teamwork/knowledge-ui';
+import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
 
 import { activityLink, useActivityLine, type Activity } from './deleted';
 import { NameDialog } from './shared';
@@ -58,6 +60,7 @@ export function SpacesOverview({ tree, onNewSpace }: {
 /** The documents a search finds, title matches first, each with the line it found. */
 function SearchResults({ team, tree, query, spaceId = '' }: { team: Team; tree: KnowledgeTree; query: string; spaceId?: string }) {
   const t = useTranslations('team.knowledge');
+  const format = useFormatter();
   const [found, setFound] = useState<{ q: string; results: Schemas['KnowledgeFound'][] } | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -75,6 +78,7 @@ function SearchResults({ team, tree, query, spaceId = '' }: { team: Team; tree: 
   }, [team.id, query]);
   const page = `/teams/${team.id}/knowledge`;
   const spaces = new Map(tree.spaces.map((s) => [s.id, s.name]));
+  const icons = new Map(tree.spaces.flatMap((s) => s.documents.map((d) => [d.id, d.icon] as const)));
   const nameOf = (id: string) => {
     const member = team.members.find((m) => m.userId === id);
     return member ? personName(member) : null;
@@ -87,12 +91,16 @@ function SearchResults({ team, tree, query, spaceId = '' }: { team: Team; tree: 
     <ul className="flex flex-col divide-y">
       {results.map((f) => (
         <li key={f.id}>
-          <Link to={`${page}/${f.id}${f.heading ? `#${encodeURIComponent(headingSlug(f.heading))}` : ''}`} className="flex flex-col gap-1 rounded-md px-2 py-3 hover:bg-accent/50">
-            <span className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-medium">{f.title}</span>
-              <span className="text-xs text-muted-foreground">{[spaces.get(f.spaceId), f.heading].filter(Boolean).join(' · ')}</span>
+          <Link to={`${page}/${f.id}${f.heading ? `#${encodeURIComponent(headingSlug(f.heading))}` : ''}`} className="flex items-start gap-3 rounded-md px-2 py-3 hover:bg-accent/50">
+            <span className="pt-0.5"><PageIcon icon={icons.get(f.id) ?? ''} small fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} /></span>
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                <span className="font-medium">{f.title}</span>
+                <span className="text-xs text-muted-foreground">{[spaces.get(f.spaceId), f.heading, t('home.version', { n: f.version })].filter(Boolean).join(' · ')}</span>
+                <time dateTime={f.updatedAt} className="ml-auto text-xs text-muted-foreground">{format.relativeTime(new Date(f.updatedAt), new Date())}</time>
+              </span>
+              {f.snippet && <span className="line-clamp-2 text-sm text-muted-foreground">{readableLine(f.snippet, nameOf)}</span>}
             </span>
-            {f.snippet && <span className="line-clamp-2 text-sm text-muted-foreground">{readableLine(f.snippet, nameOf)}</span>}
           </Link>
         </li>
       ))}
@@ -317,14 +325,23 @@ export function SpaceHome({ team, me, tree, space, attention, pending, onChanged
             <ul className="flex flex-col divide-y rounded-lg border">
               {recent.map((d) => (
                 <li key={d.id}>
-                  <Link to={`${page}/${d.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-accent/50">
-                    <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">
-                      {paths.get(d.folderId) && <span className="text-muted-foreground">{paths.get(d.folderId)} / </span>}
-                      {d.title}
+                  <Link to={`${page}/${d.id}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent/50">
+                    <PageIcon icon={d.icon} small fallback={<FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />} />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium">{d.title}</span>
+                        {attention.has(d.id) && <span className="size-1.5 shrink-0 rounded-full bg-signal" title={t('attention')} aria-hidden="true" />}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <Avatar id={d.updatedBy.id} name={d.updatedBy.name} email={d.updatedBy.handle} image={d.updatedBy.image} size="xs" />
+                          <span className="truncate">{personName(d.updatedBy)}</span>
+                        </span>
+                        <span className="tabular-nums">{t('home.version', { n: d.currentVersion })}</span>
+                        {paths.get(d.folderId) && <span className="truncate">{paths.get(d.folderId)}</span>}
+                      </span>
                     </span>
-                    {attention.has(d.id) && <span className="size-1.5 shrink-0 rounded-full bg-signal" title={t('attention')} aria-hidden="true" />}
-                    <span className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(d.updatedAt), new Date())}</span>
+                    <time dateTime={d.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(d.updatedAt), new Date())}</time>
                   </Link>
                 </li>
               ))}

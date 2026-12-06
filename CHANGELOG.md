@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-06 — Entity lists share identity, provenance and time layout
+
+- **What:** Knowledge documents, shared pages, presets and plugins show their own icon, the responsible member and publication version in a consistent order, with update time at the row's far right. Knowledge notices no longer overlap a document cover, and `PageIcon` has an editor-free entry for lightweight lists.
+- **Why:** Members could not reliably identify a document or its latest updater, and activity icons, package descriptions and times used inconsistent positions across the console and its clients.
+- **Breaking:** None. The lightweight `@dsh-teamwork/knowledge-ui/page-icon` export is additive.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/design.md`, `apps/web/src/pages/team/overview.tsx`, `packages/knowledge-ui/src/page-icon.tsx`.
+
 ## 2026-12-05 — Web knowledge trees share the plugin's view filters
 
 - **What:** The web knowledge column moves Recently deleted and space actions into one View options menu with grouped radio choices. The deleted view remembers the current space, lists and title-filters its deleted documents beside the page, and scrolls to a chosen card; both sides share one answer and refresh after restore or purge.
