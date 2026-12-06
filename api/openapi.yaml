@@ -2852,7 +2852,7 @@ components:
         budget: { $ref: '#/components/schemas/QuotaSummary' }
     UsageStats:
       type: object
-      required: [since, until, timezone, totals, days, sources, members]
+      required: [since, until, timezone, totals, days, sources, members, computers]
       properties:
         since: { type: string, format: date-time }
         until: { type: string, format: date-time }
@@ -2904,6 +2904,19 @@ components:
               userId: { type: string }
               calls: { type: integer, minimum: 0, description: Model calls; edition meters are no calls }
               points: { type: string, description: "Points spent: priced model calls and edition meters" }
+              input: { type: integer, minimum: 0 }
+              output: { type: integer, minimum: 0 }
+        computers:
+          type: array
+          description: Usage by the authenticated DSH origin; empty id means historical origin was not recorded. Attribution never changes member billing.
+          items:
+            type: object
+            required: [id, name, calls, points, input, output]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              calls: { type: integer, minimum: 0 }
+              points: { type: string }
               input: { type: integer, minimum: 0 }
               output: { type: integer, minimum: 0 }
     QuotaSummary:

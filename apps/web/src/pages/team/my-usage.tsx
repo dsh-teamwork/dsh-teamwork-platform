@@ -1,111 +1,68 @@
 /**
- * Models and usage (`/teams/{teamId}/my-usage`), under Workspace for everyone,
- * an admin included (ADR 0049): the team's models and the reader's own use of
- * them. First the limits that apply to them now (`GET …/budgets`), then a
- * period's totals, every team model with its rate and what the reader spent on
- * it, each day's points (`GET …/usage/stats`, in the browser's time zone),
- * then their latest calls, with all of the period as CSV. Every read names the
- * reader, since an admin's unnamed read is the team's.
+ * My usage (`/teams/{teamId}/my-usage`), under Workspace for everyone, an admin
+ * included (ADR 0049): current limits (`GET …/budgets`), then the reader's own
+ * period totals, DSH origins, daily history and model/meter breakdown
+ * (`GET …/usage/stats`, in the browser's time zone). No call history or forecast.
+ * Every stats read names the reader, since an admin's unnamed read is the team's.
  */
 
 import { formatPoints } from '@dsh-teamwork/shared';
-import { Download } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { toast } from 'sonner';
 import { useFormatter, useLocale, useTranslations } from 'use-intl';
 
 import { ProviderMark } from '@/components/provider-mark';
-import { Failure } from '@/components/page';
 import { PageHeader } from '@/components/team/console-shell';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { download, type Schemas, type TeamConfig } from '@/lib/api';
+import type { Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
 import { useTeam } from './layout';
-import { ModelRateButton } from './model-rate';
 
 type Stats = Schemas['UsageStats'];
 type Budgets = { policies: Schemas['BudgetPolicy'][]; windows: Schemas['BudgetWindow'][] };
-type Entry = Schemas['UsageEntry'];
-type Page = { entries: Entry[]; total: number };
-
 const PERIODS = [7, 30, 90] as const;
 const DAY = 86_400_000;
 
+/** Own usage only, including for admins: current availability, period totals and where it went. */
 export function TeamMyUsagePage() {
   const { team, me } = useTeam();
   const t = useTranslations('team.myUsage');
   const tu = useTranslations('usage');
+  const format = useFormatter();
   const word = useTeamError();
   const [params, setParams] = useSearchParams();
   const days = PERIODS.find((d) => String(d) === params.get('days')) ?? 30;
-  // One instant for the whole page, so the stats, the calls and the CSV cover the same period.
-  const [anchor] = useState(() => Date.now());
+  const [anchor, setAnchor] = useState(() => Date.now());
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const period = new URLSearchParams({ userId: me, since: new Date(anchor - days * DAY).toISOString(), until: new Date(anchor).toISOString() });
   const stats = useApi<Stats>(`teams/${team.id}/usage/stats?${period}&timezone=${encodeURIComponent(zone)}`);
   const budgets = useApi<Budgets>(`teams/${team.id}/budgets`);
-  const recent = useApi<Page>(`teams/${team.id}/usage?${period}&size=10`);
-  const configs = useApi<TeamConfig[]>(`teams/${team.id}/configs`);
-  const [exporting, setExporting] = useState(false);
-
-  const failed = (!stats.data && stats.error) || (!budgets.data && budgets.error) || (!configs.data && configs.error);
-  if (failed) return <Failure message={word(failed)} />;
-
-  return (
-    <>
-      <PageHeader
-        title={t('title')}
-        description={t('description')}
-        action={
-          <Button
-            variant="outline"
-            disabled={exporting}
-            onClick={() => {
-              setExporting(true);
-              void download(`teams/${team.id}/usage/export?${period}`, 'teamwork-my-usage.csv')
-                .catch((error: unknown) => toast.error(word(error)))
-                .finally(() => setExporting(false));
-            }}
-          >
-            <Download />
-            {tu('export')}
-          </Button>
-        }
-      />
-      {budgets.data ? <Limits budgets={budgets.data} /> : <section aria-busy="true" className="h-24 rounded-lg border" />}
-
-      <div role="tablist" aria-label={t('period')} className="flex w-fit rounded-lg border p-0.5">
-        {PERIODS.map((d) => (
-          <button
-            key={d}
-            type="button"
-            role="tab"
-            aria-selected={d === days}
-            onClick={() => setParams((current) => { const next = new URLSearchParams(current); next.set('days', String(d)); return next; }, { replace: true })}
-            className={cn('rounded-md px-3 py-1.5 text-sm', d === days ? 'bg-secondary font-medium' : 'text-muted-foreground hover:text-foreground')}
-          >
-            {t('days', { count: d })}
-          </button>
-        ))}
+  const refresh = () => { setAnchor((n) => Math.max(Date.now(), n + 1)); void budgets.reload(); };
+  return <>
+    <PageHeader title={t('title')} description={t('description')} action={<Button variant="outline" onClick={refresh}><RefreshCw />{tu('refresh')}</Button>} />
+    {!!budgets.error && <p role="alert" className="text-sm text-destructive">{word(budgets.error)} <Button variant="ghost" size="sm" onClick={() => void budgets.reload()}>{tu('refresh')}</Button></p>}
+    {budgets.data ? <Limits budgets={budgets.data} /> : !budgets.error && <section aria-busy="true" className="h-20 rounded-lg border" />}
+    <section className="flex flex-col gap-4" aria-label={t('periodUsage')}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div role="group" aria-label={t('period')} className="flex w-fit rounded-lg border p-0.5">{PERIODS.map((d) => <button key={d} type="button" aria-pressed={d === days}
+          onClick={() => setParams((current) => { const next = new URLSearchParams(current); next.set('days', String(d)); return next; }, { replace: true })}
+          className={cn('rounded-md px-3 py-1.5 text-sm', d === days ? 'bg-secondary font-medium' : 'text-muted-foreground hover:text-foreground')}>{t('days', { count: d })}</button>)}</div>
+        <p className="text-xs text-muted-foreground">{t('scope')} · {format.dateTime(new Date(anchor - days * DAY), { dateStyle: 'medium', timeStyle: 'short' })} – {format.dateTime(new Date(anchor), { dateStyle: 'medium', timeStyle: 'short' })} · {zone}</p>
       </div>
-
-      {stats.data && configs.data ? (
-        <>
-          <Totals stats={stats.data} />
-          <Models stats={stats.data} configs={configs.data} />
-          <Daily stats={stats.data} />
-        </>
-      ) : (
-        <section aria-busy="true" className="h-64 rounded-lg border" />
-      )}
-      <Recent page={recent.data} stats={stats.data} />
-    </>
-  );
+      {!!stats.error && <p role="alert" className="text-sm text-destructive">{word(stats.error)} <Button variant="ghost" size="sm" onClick={() => void stats.reload()}>{tu('refresh')}</Button></p>}
+      {stats.data ? <>
+        <Totals stats={stats.data} />
+        <Daily key={`${team.id}:${days}`} stats={stats.data} />
+        <Computers stats={stats.data} />
+        <Models stats={stats.data} />
+      </> : !stats.error && <section aria-busy="true" className="h-64 rounded-lg border" />}
+    </section>
+  </>;
 }
 
 /** The limits that hold the reader now: the team's, the providers' and their own, each with its window. */
@@ -127,16 +84,15 @@ function Limits({ budgets }: { budgets: Budgets }) {
     .filter((r): r is { window: Schemas['BudgetWindow']; policy: Schemas['BudgetPolicy'] } => !!r.policy);
   const who = (w: Schemas['BudgetWindow']) => (w.scope === 'team' ? tw('team') : w.scope === 'provider' ? tw('provider', { name: w.subjectId }) : tw('you'));
 
+  if (rows.length === 0) return null;
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t('limits')}</CardTitle>
+        <p className="text-xs text-muted-foreground">{t('limitsNote')}</p>
       </CardHeader>
       <CardContent className="px-0 pb-2">
-        {rows.length === 0 ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">{t('noLimits')}</p>
-        ) : (
-          <ul>
+        <ul>
             {rows.map(({ window: w, policy: p }) => {
               const limit = w.pointLimit === null ? null : Number(w.pointLimit);
               const left = w.remaining === null ? null : Number(w.remaining);
@@ -170,8 +126,7 @@ function Limits({ budgets }: { budgets: Budgets }) {
                 </li>
               );
             })}
-          </ul>
-        )}
+        </ul>
       </CardContent>
     </Card>
   );
@@ -184,8 +139,8 @@ export function Totals({ stats }: { stats: Stats }) {
   const locale = useLocale();
   const { totals } = stats;
   const cells = [
-    { label: t('calls'), value: format.number(totals.calls), note: totals.unpriced > 0 ? t('unpriced', { count: totals.unpriced }) : t('callsNote') },
-    { label: t('points'), value: formatPoints(totals.points, locale), note: t('pointsNote') },
+    { label: t('points'), value: usagePoints(totals.points, locale), note: t('pointsNote') },
+    { label: t('calls'), value: format.number(totals.calls), note: t('callsNote') },
     { label: t('input'), value: format.number(totals.input), note: t('inputNote', { cached: format.number(totals.cacheRead) }) },
     { label: t('output'), value: format.number(totals.output), note: t('outputNote', { reasoning: format.number(totals.reasoning) }) },
   ];
@@ -202,193 +157,65 @@ export function Totals({ stats }: { stats: Stats }) {
   );
 }
 
-/**
- * Each day's points as columns from one baseline: one series, so no legend, in the neutral ink (navy is the team's).
- * Hovering or focusing a day reads it out above the plot; with none, the readout is the period's total.
- */
+/** Preserve non-zero fractional usage without turning it into a misleading zero. */
+function usagePoints(value: string, locale: string) {
+  return Number(value) > 0 && Number(value) < 1 ? '<1' : formatPoints(value, locale);
+}
+
 export function Daily({ stats }: { stats: Stats }) {
   const t = useTranslations('team.myUsage');
   const format = useFormatter();
   const locale = useLocale();
+  const [metric, setMetric] = useState<'points' | 'calls' | null>(null);
   const [active, setActive] = useState<number | null>(null);
-  const values = stats.days.map((d) => Number(d.points));
+  const selected = metric ?? (Number(stats.totals.points) > 0 ? 'points' : 'calls');
+  const values = stats.days.map((d) => Number(d[selected]));
   const max = Math.max(0, ...values);
   const label = (day: string) => format.dateTime(new Date(`${day}T00:00:00`), { month: 'short', day: 'numeric' });
   const shown = active === null ? null : stats.days[active];
-  const ticks = [0, Math.floor((stats.days.length - 1) / 2), stats.days.length - 1];
-  return (
-    <Card>
-      <CardHeader className="flex-row items-baseline justify-between gap-3">
-        <CardTitle>{t('daily')}</CardTitle>
-        <p aria-live="polite" className="text-sm tabular-nums">
-          {shown ? (
-            <>
-              <span className="font-semibold">{t('dayPoints', { points: formatPoints(shown.points, locale) })}</span>{' '}
-              <span className="text-muted-foreground">{t('dayDetail', { day: label(shown.day), calls: shown.calls })}</span>
-            </>
-          ) : (
-            <span className="text-muted-foreground">{t('peak', { points: formatPoints(max, locale) })}</span>
-          )}
-        </p>
-      </CardHeader>
-      <CardContent>
-        {max === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">{t('noUse')}</p>
-        ) : (
-          <>
-            <div className="flex h-40 items-end gap-0.5 border-b" onPointerLeave={() => setActive(null)}>
-              {stats.days.map((d, i) => (
-                <button
-                  key={d.day}
-                  type="button"
-                  aria-label={`${label(d.day)}: ${t('dayPoints', { points: formatPoints(d.points, locale) })}, ${t('dayCalls', { calls: d.calls })}`}
-                  onPointerEnter={() => setActive(i)}
-                  onFocus={() => setActive(i)}
-                  onBlur={() => setActive(null)}
-                  className="group flex h-full min-w-0 flex-1 items-end justify-center focus-visible:outline-none"
-                >
-                  {/* At most 24px wide, 4px rounded at its tip and square on the baseline; the hit area is the whole column. */}
-                  <span
-                    className={cn('w-full max-w-6 rounded-t-[4px] bg-primary/75 group-hover:bg-primary group-focus-visible:bg-primary group-focus-visible:ring-2 group-focus-visible:ring-ring', active === i && 'bg-primary')}
-                    style={{ height: `${(values[i] / max) * 100}%` }}
-                  />
-                </button>
-              ))}
-            </div>
-            <div className="relative mt-1.5 h-4 text-xs text-muted-foreground">
-              {ticks.map((i, n) => (
-                <span key={n} className={cn('absolute', n === 0 ? 'left-0' : n === 1 ? 'left-1/2 -translate-x-1/2' : 'right-0')}>
-                  {label(stats.days[i].day)}
-                </span>
-              ))}
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-type Model = Extract<TeamConfig, { kind: 'model' }>;
-type Source = Stats['sources'][number];
-
-/**
- * Every team model, with its rate and what the reader spent on it in the period, most first and then the ones not
- * used; then what they spent on a model since removed and on each edition meter, which have no rate to show.
- */
-function Models({ stats, configs }: { stats: Stats; configs: TeamConfig[] }) {
-  const { team } = useTeam();
-  const t = useTranslations('team.myUsage');
-  const format = useFormatter();
-  const locale = useLocale();
-  const total = Number(stats.totals.points);
-  const models = configs.filter((c): c is Model => c.kind === 'model');
-  const spent = new Map(stats.sources.filter((s) => s.kind === 'model').map((s) => [s.key, s]));
-  const rows: { key: string; model?: Model; source?: Source }[] = [
-    ...models.map((model) => ({ key: model.id, model, source: spent.get(model.id) })),
-    ...stats.sources.filter((s) => s.kind === 'meter' || !models.some((m) => m.id === s.key)).map((source) => ({ key: `${source.kind}:${source.key}`, source })),
-  ].sort((a, b) => Number(b.source?.points ?? -1) - Number(a.source?.points ?? -1));
-  const used = (source: Source | undefined, value: (s: Source) => string) => (source ? value(source) : '—');
-  return (
-    <Card className="overflow-hidden">
-      <CardHeader>
-        <CardTitle>{t('models')}</CardTitle>
-        <p className="text-sm text-muted-foreground">{t('modelsHint')}</p>
-      </CardHeader>
-      {rows.length === 0 ? (
-        <CardContent>
-          <p className="text-sm text-muted-foreground">{t('noModels')}</p>
-        </CardContent>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="border-y bg-muted text-xs text-muted-foreground">
-              <tr>
-                {(['model', 'rate', 'calls', 'points', 'share', 'input', 'output'] as const).map((key) => (
-                  <th key={key} className={cn('px-4 py-2.5 font-medium', key !== 'model' && key !== 'rate' && 'text-right')}>
-                    {t(`columns.${key}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ key, model, source }) => {
-                const meter = source?.kind === 'meter';
-                const name = model?.name ?? (meter ? (source.labels[locale] ?? source.name) : source?.name ?? '');
-                return (
-                  <tr key={key} className="border-b last:border-b-0">
-                    <td className="px-4 py-3">
-                      {meter ? (
-                        <span className="font-medium">{name}</span>
-                      ) : (
-                        <span className="flex items-center gap-2">
-                          <ProviderMark hints={model ? [model.data.model, model.name, model.data.provider] : [name]} name={name} />
-                          <span className="flex flex-col">
-                            <span className="font-medium">{name}</span>
-                            {model && <span className="text-xs text-muted-foreground">{model.data.model}</span>}
-                          </span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-2 py-3">
-                      {model && <ModelRateButton teamId={team.id} configId={model.id} name={model.name} admin={false} provider={model.data.provider} model={model.data.model} />}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{meter ? '—' : used(source, (s) => format.number(s.calls))}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{used(source, (s) => formatPoints(s.points, locale))}</td>
-                    <td className="px-4 py-3 text-right text-muted-foreground tabular-nums">{source && total > 0 ? format.number(Number(source.points) / total, { style: 'percent', maximumFractionDigits: 1 }) : '—'}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{meter ? '—' : used(source, (s) => format.number(s.input))}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{meter ? '—' : used(source, (s) => format.number(s.output))}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+  const ticks = [...new Set([0, Math.floor((stats.days.length - 1) / 2), stats.days.length - 1])].filter((i) => i >= 0);
+  return <Card>
+    <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+      <CardTitle>{t('trend')}</CardTitle>
+      <div role="group" aria-label={t('trendMetric')} className="flex gap-1">{(['points', 'calls'] as const).map((m) => <button key={m} type="button" aria-pressed={selected === m} onClick={() => { setMetric(m); setActive(null); }} className={cn('rounded-md px-3 py-1 text-sm', selected === m ? 'bg-secondary font-medium' : 'text-muted-foreground')}>{t(m)}</button>)}</div>
+    </CardHeader>
+    <CardContent>
+      <p aria-live="polite" className="mb-4 min-h-5 text-xs text-muted-foreground tabular-nums">{shown ? `${label(shown.day)} · ${t('dayPoints', { points: usagePoints(shown.points, locale) })} · ${t('dayCalls', { calls: shown.calls })}` : t('trendHint')}</p>
+      {max === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{stats.sources.length === 0 ? t('noUse') : t(selected === 'points' ? 'zeroPoints' : 'zeroCalls')}</p> : <>
+        <div className="flex h-36 items-end gap-0.5 border-b" onPointerLeave={() => setActive(null)}>
+          {stats.days.map((d, i) => <button key={d.day} type="button" aria-label={`${label(d.day)}: ${t('dayPoints', { points: usagePoints(d.points, locale) })}, ${t('dayCalls', { calls: d.calls })}`} onPointerEnter={() => setActive(i)} onFocus={() => setActive(i)} onBlur={() => setActive(null)} onClick={() => setActive(i)} className="group flex h-full min-w-0 flex-1 items-end justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="w-full max-w-6 rounded-t bg-primary/75 group-hover:bg-primary group-focus-visible:bg-primary" style={{ height: `${values[i] / max * 100}%` }} />
+          </button>)}
         </div>
-      )}
-    </Card>
-  );
+        <div className="mt-2 flex justify-between text-xs text-muted-foreground">{ticks.map((i) => <span key={i}>{label(stats.days[i].day)}</span>)}</div>
+      </>}
+    </CardContent>
+  </Card>;
 }
 
-/** The reader's latest calls in the period; the CSV in the header has all of them. */
-function Recent({ page, stats }: { page?: Page; stats?: Stats }) {
+type BreakdownRow = { key: string; name: string; calls: number; points: string; input: number; output: number; model?: boolean };
+function Breakdown({ title, description, rows }: { title: string; description?: string; rows: BreakdownRow[] }) {
   const t = useTranslations('team.myUsage');
-  const tu = useTranslations('usage');
   const format = useFormatter();
   const locale = useLocale();
-  // A call is named as its model is now, as the table above names it.
-  const names = new Map((stats?.sources ?? []).filter((s) => s.kind === 'model').map((s) => [s.key, s.name]));
-  const what = (row: Entry) => (row.meter ? (row.meter.labels[locale] ?? row.meter.name) : (names.get(row.configId) ?? row.model));
-  return (
-    <Card className="overflow-hidden">
-      <CardHeader className="flex-row items-baseline justify-between gap-3">
-        <CardTitle>{t('recent')}</CardTitle>
-        {page && page.total > page.entries.length && <span className="text-xs text-muted-foreground">{t('recentMore', { count: page.total })}</span>}
-      </CardHeader>
-      {!page ? null : page.entries.length === 0 ? (
-        <CardContent>
-          <p className="text-sm text-muted-foreground">{t('noUse')}</p>
-        </CardContent>
-      ) : (
-        <ul>
-          {page.entries.map((row) => (
-            <li key={row.id} className="flex items-baseline gap-3 border-t px-6 py-2.5 text-sm">
-              <time dateTime={row.createdAt} className="w-28 shrink-0 text-xs text-muted-foreground tabular-nums">
-                {format.dateTime(new Date(row.createdAt), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-              </time>
-              <span className="flex min-w-0 flex-1 items-center gap-2 self-center font-medium">
-                {!row.meter && <ProviderMark hints={[row.model, what(row), row.provider]} name={what(row)} />}
-                <span className="truncate">{what(row)}</span>
-              </span>
-              {!row.meter && (
-                <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">
-                  {t('tokens', { input: format.number(row.input ?? 0), output: format.number(row.output ?? 0) })}
-                </span>
-              )}
-              <span className="w-24 shrink-0 text-right tabular-nums">{row.points !== null ? formatPoints(row.points, locale) : <span className="text-xs text-muted-foreground">{tu(`states.${row.state}`)}</span>}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
+  const totalPoints = rows.reduce((n, r) => n + Number(r.points), 0);
+  const totalCalls = rows.reduce((n, r) => n + r.calls, 0);
+  return <Card className="overflow-hidden"><CardHeader><CardTitle>{title}</CardTitle>{description && <p className="text-xs text-muted-foreground">{description}</p>}</CardHeader>
+    {rows.length === 0 ? <CardContent><p className="text-sm text-muted-foreground">{t('noUse')}</p></CardContent> : <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-sm"><thead className="border-y bg-muted text-xs text-muted-foreground"><tr>{['name', 'points', 'calls', 'input', 'output'].map((key) => <th key={key} className={cn('px-5 py-2.5 font-medium', key !== 'name' && 'text-right')}>{key === 'name' ? title : t(`columns.${key}`)}</th>)}</tr></thead><tbody>
+      {rows.map((r) => {
+        const share = totalPoints > 0 ? Number(r.points) / totalPoints : totalCalls > 0 ? r.calls / totalCalls : 0;
+        return <tr key={r.key} className="border-b last:border-0"><td className="min-w-44 px-5 py-3"><span className="flex items-center gap-2 font-medium">{r.model && <ProviderMark hints={[r.name]} name={r.name} />}{r.name}</span><div className="mt-2 h-1 max-w-52 overflow-hidden rounded-full bg-secondary" aria-hidden><div className="h-full rounded-full bg-primary/70" style={{ width: `${share * 100}%` }} /></div></td>
+          <td className="px-5 py-3 text-right font-medium tabular-nums">{usagePoints(r.points, locale)}</td><td className="px-5 py-3 text-right tabular-nums">{format.number(r.calls)}</td><td className="px-5 py-3 text-right tabular-nums">{format.number(r.input)}</td><td className="px-5 py-3 text-right tabular-nums">{format.number(r.output)}</td></tr>;
+      })}
+    </tbody></table><p className="border-t px-5 py-2 text-xs text-muted-foreground">{t(totalPoints > 0 ? 'sharePoints' : 'shareCalls')}</p></div>}
+  </Card>;
+}
+function Models({ stats }: { stats: Stats }) {
+  const t = useTranslations('team.myUsage');
+  const locale = useLocale();
+  return <Breakdown title={t('models')} rows={stats.sources.map((s) => ({ ...s, key: `${s.kind}:${s.key}`, name: s.labels[locale] ?? s.name, model: s.kind === 'model' }))} />;
+}
+function Computers({ stats }: { stats: Stats }) {
+  const t = useTranslations('team.myUsage');
+  return <Breakdown title={t('computers')} description={t('computersHint')} rows={(stats.computers ?? []).map((s, i) => ({ ...s, key: `${s.id}:${i}`, name: s.name || t(s.id ? 'unnamedComputer' : 'unknownComputer') }))} />;
 }

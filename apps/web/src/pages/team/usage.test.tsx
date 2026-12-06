@@ -32,7 +32,7 @@ function stats(): Schemas['UsageStats'] {
   return {
     since: '2026-11-01T00:00:00Z', until: '2026-11-30T00:00:00Z', timezone: 'UTC',
     totals: { calls: 0, points: '0', unpriced: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0 },
-    days: [], sources: [], members: [],
+    days: [], sources: [], members: [], computers: [],
   };
 }
 

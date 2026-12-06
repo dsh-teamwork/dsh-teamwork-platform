@@ -6325,6 +6325,15 @@ export interface components {
                 input: number;
                 output: number;
             }[];
+            /** @description Usage by the authenticated DSH origin; empty id means historical origin was not recorded. Attribution never changes member billing. */
+            computers: {
+                id: string;
+                name: string;
+                calls: number;
+                points: string;
+                input: number;
+                output: number;
+            }[];
         };
         QuotaSummary: {
             /** @description Smallest current team/member points allowance after holds; advisory, not a wallet balance */
