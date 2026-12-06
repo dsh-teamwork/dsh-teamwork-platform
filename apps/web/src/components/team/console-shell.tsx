@@ -164,8 +164,9 @@ function NewKnowledgeSpace({ teamId, onNavigate }: { teamId: string; onNavigate?
   params.set('newSpace', '');
   return (
     <Link to={`${location.pathname}?${params.toString()}`} onClick={onNavigate} aria-label={t('knowledge.newSpace')} title={t('knowledge.newSpace')}
-      className="mr-1 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+      className="mr-1 flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
       <Plus className="size-3.5" aria-hidden />
+      <span>{t('knowledge.newSpaceShort')}</span>
     </Link>
   );
 }
@@ -558,9 +559,9 @@ export function SubnavLink({ to, name, twin, online, current, onNavigate }: { to
   const t = useTranslations('team.dsh');
   return (
     <Link to={to} onClick={onNavigate} aria-current={current ? 'page' : undefined} title={name} className={cn(item, 'gap-2 py-1', current && selected, !online && !current && 'text-muted-foreground')}>
-      {!current && <span className={cn('absolute -left-0.5 top-1/2 size-1.5 shrink-0 -translate-y-1/2 rounded-full', online ? 'bg-success' : 'bg-muted-foreground/50')} role="img" aria-label={t(online ? 'online' : 'offline')} />}
-      <span className="min-w-0 truncate">{name}</span>
+      <span className="min-w-0 flex-1 truncate">{name}</span>
       {twin && <span className="shrink-0 font-mono text-xs text-muted-foreground">{twin}</span>}
+      <span className={cn('ml-auto size-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-muted-foreground/50')} role="img" aria-label={t(online ? 'online' : 'offline')} />
     </Link>
   );
 }

@@ -1887,6 +1887,7 @@
       "emptySpace": "这里还没有内容。",
       "emptySpaceEditor": "这里还没有内容。点上方的“新建文档”开始。",
       "newSpace": "新建空间",
+      "newSpaceShort": "空间",
       "newSpaceTitle": "新建空间",
       "newSpaceNote": "新空间对全队可读；可以在空间设置里限定给选定成员，并指定编辑者。",
       "spaceName": "空间名称",

@@ -1887,6 +1887,7 @@
       "emptySpace": "Nothing here yet.",
       "emptySpaceEditor": "Nothing here yet. Start with New document above.",
       "newSpace": "New space",
+      "newSpaceShort": "Space",
       "newSpaceTitle": "New space",
       "newSpaceNote": "The whole team reads a new space; narrow it to chosen members, and choose its editors, in its settings.",
       "spaceName": "Space name",
