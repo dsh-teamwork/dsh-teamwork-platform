@@ -444,6 +444,7 @@
       "step3Body": "每个人都按同样的步骤接入自己的 DSH。"
     },
     "overview": {
+      "title": "{team} - 团队协作空间",
       "descriptionTeam": "团队的待处理事项、近期用量，以及发布到每位成员 DSH 的资源。",
       "description": "从这里开始今天的工作。",
       "setup": "起步清单",

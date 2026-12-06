@@ -81,7 +81,7 @@ export function TeamHomePage() {
 
   return (
     <>
-      <PageHeader title={team.name} description={t('description')} />
+      <PageHeader title={t('title', { team: team.name })} description={t('description')} />
       <ConnectDsh dsh={dsh} base={base} />
       <Waiting scope="me" summary={summary.data && proposals.data && mentions.data ? summary.data : undefined} base={base} extra={extra} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

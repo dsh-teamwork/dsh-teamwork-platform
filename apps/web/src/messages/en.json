@@ -444,6 +444,7 @@
       "step3Body": "Each of them connects their own DSH the same way."
     },
     "overview": {
+      "title": "{team} - Teamwork Space",
       "descriptionTeam": "What waits on the team, how it used its models lately, and what it publishes to every member’s DSH.",
       "description": "Start today’s work here.",
       "setup": "Getting started",
