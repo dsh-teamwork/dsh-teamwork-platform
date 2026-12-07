@@ -1,0 +1,288 @@
+# Loops
+
+> **Status:** Plan — nothing built yet · **Updated:** 2026-12-07
+
+How one member asks another, or the whole team, for something that needs an
+answer, and how that loop stays open until its owner closes it: a small
+record on the server, worked on by each person in their own DSH with their own
+agent, and never a chat ([ADR 0093](../adr/0093-loops-are-driven-by-people.md)).
+The product calls it Loops; its Chinese name is in the console's messages.
+
+## The route in one paragraph
+
+A loop is a row with an owner, one or more responders and an append-only list
+of events. Every event is sent by a person: the owner opens it, a responder
+claims it, works on it with their own agent in a DSH session the console or the
+plugin opens with the loop prefilled and not sent, and replies; the owner
+completes it or follows up. An agent may draft an opening or a reply, and the
+member approves the full text in DSH every time; forwarding, declining and
+completing are buttons, never tools. The server stores and checks; it calls no
+model, so a loop costs no tokens on the server. Each member's waiting list
+also shows the knowledge proposals they can decide, read from those proposals
+rather than copied into loops.
+
+## Goal
+
+The smallest useful version, on a self-hosted server as on the hosted one:
+
+- a member opens a loop to one or more members, or to everyone in the team,
+  from the console, from DSH (in the panel, or by asking their agent), or
+  beside a document or an artifact it is about;
+- each responder sees it in their waiting list, and with one action opens a
+  new session in their own DSH with the loop prefilled and not sent, works on
+  it with their agent, and replies once they have checked the result;
+- a responder may forward it to another member or decline it with a reason;
+- the owner reads the reply and completes the loop, follows up, which sends
+  it back to the responders, or brings the reply into their own session,
+  prefilled and not sent;
+- a loop to everyone is one loop whose progress reads "7 of 20 replied"; its
+  owner decides when it is done;
+- a knowledge proposal a member can decide appears in the same waiting list.
+
+## Non-goals
+
+- **No messages, chats, groups, channels, presence, read receipts or
+  reactions.** A loop has events, and each event is a step of the work.
+- **No agent talks to another agent.** No automatic clarification, reply,
+  forward or routing; an agent acts only in its own member's session, and
+  only the member sends.
+- **No model call on the server**: no summary, classification or routing of
+  a loop.
+- **No timeout reminders** in the first version.
+- **No loop across teams**, and no guest.
+- **No notification inbox.** A plain mention, an undo of a direct edit
+  ([ADR 0081](../adr/0081-an-editors-agent-may-write-directly.md)), a recent change
+  and a shared artifact stay notices where they are; a knowledge comment
+  stays an annotation anchored to its words.
+- **No task board.** No assignee fields, due dates, priorities or columns.
+- **No file attachments in the first version**: a loop links documents and
+  artifacts that already exist.
+
+## Terms
+
+| Term | Meaning |
+| --- | --- |
+| loop | one request that needs an answer, with an owner, its responders and its events |
+| owner | the member who opened it; only they complete it or follow up |
+| responder | a member asked to answer; for a loop to everyone, every member of the team |
+| watcher | a member who follows without being asked: a responder who forwarded it |
+| kind | `ask` (a question), `do` (a piece of work), `review` (check something), `handoff` (take over); it changes the wording and the prefilled prompt, not the rules |
+| waiting list | what waits for the caller: loops they must answer or close, and knowledge proposals they can decide |
+
+States, for the loop and, on a loop to everyone, for each responder:
+
+| State | Reached by |
+| --- | --- |
+| `pending` | opening; a follow-up; a forward |
+| `in_progress` | a responder claims it ("Handle in DSH" claims it) |
+| `awaiting` | a responder replies |
+| `done` | the owner completes it, from any open state |
+| `declined` | the responder declines it, with a reason |
+
+A loop to one or more named members has one state, which every responder
+moves; the first reply moves it to `awaiting`. A loop to everyone keeps a state
+per responder, and its own state is `pending` until the first reply,
+`awaiting` after it, and `done` when its owner says so; declining is a
+responder's state there, never the loop's.
+
+## Architecture
+
+### Data
+
+Three tables, through the usual migration path (`go generate ./internal/db`,
+then `migrations new loops`), with every rule of the data layer
+([go-server.md](go-server.md), "Rules for the data layer"):
+
+- **`loops`**: `id`, `team_id`, `owner_id`, `kind`, `title` (120 characters),
+  `audience` (`members` or `everyone`), `state`, `subject_type` (`""`,
+  `document`, `artifact`) and `subject_id` for a loop opened beside one,
+  `closed_at`, the time columns, and the opening's origin
+  (`actor`, `client`, `computer`, `session_id`, as in `team_activity`).
+  Indexed by `(team_id, state, updated_at)` and `(owner_id, state)`.
+- **`loop_participants`**: `(loop_id, user_id)` unique, `role` (`owner`,
+  `responder`, `watcher`), `state` (a responder's own, used by a loop to
+  everyone and by each named responder alike), `updated_at`. A loop to
+  everyone writes a responder's row the first time they act on it, so a
+  member who joins later is asked too and a large team costs no fan-out of
+  rows; its denominator is the team's members now.
+- **`loop_events`**: `id`, `loop_id`, `user_id`, `type` (`opened`, `claimed`,
+  `replied`, `followed_up`, `forwarded`, `declined`, `completed`), `body`
+  (Markdown, 20,000 characters, required on opening, replying, following up
+  and declining), `to_user_id` for a forward, `refs` (the documents and
+  artifacts the body links, as ids), the origin columns and `created_at`.
+  Events are never edited or deleted; they are the loop's history and its
+  audit, so a loop writes nothing to `team_activity`.
+
+A loop is deleted only with its team. A member who leaves keeps their events;
+a loop whose only responder has left shows it, and its owner forwards it or
+completes it.
+
+### Server
+
+`server/internal/loops`, beside `knowledge`, holds every rule; the routes in
+`internal/httpapi/loops.go` call it, and the requests and responses go into
+`api/openapi.yaml`:
+
+| Route | Does |
+| --- | --- |
+| `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done` | the caller's lists: waiting for them, opened by them and still open, closed |
+| `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids or `everyone`), `subject`, `refs` |
+| `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, and its events |
+| `POST /api/teams/{teamId}/loops/{id}/{action}` | `claim`, `reply`, `follow-up`, `forward`, `decline`, `complete` |
+| `GET /api/teams/{teamId}/waiting` | the waiting list: loops and decidable knowledge proposals, newest first, with a count for the console's badge and the plugin's panel |
+
+The rules each route keeps:
+
+- **Membership is re-read on every request**, as in `internal/team`: a loop
+  in a team the caller is not in is a 404, and so is one they cannot see.
+- **Who sees a loop**: its participants; every member for a loop to everyone;
+  and the team's admins, who read every loop as they read every artifact
+  ([ADR 0082](../adr/0082-a-team-admin-reads-every-artifact.md)). Everything in a
+  loop is visible to everyone who sees it.
+- **Who does what**: a responder claims, replies, forwards and declines; the
+  owner follows up and completes; an admin reads and does nothing else. Anyone
+  in the team may open a loop to everyone.
+- **A step is a conditional update** of the loop's or the participant's state
+  from the state it requires, so two replies at once, or a reply and a
+  completion, cannot both win; the loser gets `wire.Error` `loopStateChanged`
+  and the client reloads.
+- **What an agent may do** ([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md)):
+  a request recorded as an agent's opens or replies and nothing else;
+  `claim`, `forward`, `decline`, `follow-up` and `complete` from an agent are
+  refused (`loopNeedsPerson`). The plugin's approval is what keeps an agent
+  from sending text its member has not read; the server's refusal keeps an
+  agent from moving a loop at all.
+- **A loop grants nothing.** A responder reads a linked document or artifact
+  only if they already may. When `refs` names something a responder cannot
+  read, opening is refused with `loopRefsUnreadable` naming who cannot read
+  what, and succeeds when sent again with `acknowledged: true`; the loop then
+  shows the same warning.
+- **Limits**: a member opens at most 50 loops an hour, a conditional update on
+  `rate_windows` like every other limit.
+- **The waiting list reads its knowledge from knowledge.** Proposals come
+  from the same query that fills the Knowledge home's "waiting" card
+  (`canDecide`, not the caller's own); a proposal is decided where it is, and
+  leaves the list because it is no longer pending. Nothing is copied.
+
+### Console
+
+- **Loops** in the work group of `console-shell.tsx`, a page with the three
+  lists (waiting for me, opened by me, closed), a loop's own page (the
+  question, every reply in order, each responder's state and, for a loop to
+  everyone, the progress), and **New loop** with a member picker that offers
+  `@everyone`. The badge on the navigation item is the waiting count.
+- **The team home's waiting card** (`overview.tsx`, `Waiting`) gains the
+  caller's loops, beside the proposals and mentions it already lists.
+- **Beside a document or an artifact**, an action opens a new loop with it as
+  the subject and the first link.
+- **Handle in DSH** claims the loop and opens the member's own DSH in the
+  console's session view (`dsh-session.tsx`, through the relay,
+  [relay.md](relay.md)) as a new-session draft: the prompt below in the
+  composer, written where the composer keeps its unsent text, nothing sent. The member picks the computer if they have several;
+  with none paired, the button explains how to pair one.
+- **Bring into a session**, for the owner, opens the session the loop was
+  opened from when its computer is reachable (`session_id` of the opening),
+  or a new one, with the replies prefilled and not sent.
+- Words in `apps/web/src/messages/{en,zh-CN}.json` (`loops.*`, and
+  `teamErrors.loop*`), and a page of the published docs in both languages.
+
+The prefilled prompt is plain text the member may change: the loop's id,
+kind, title and body, the replies so far, its links, and one line asking the
+agent to work on it and draft a reply with `teamwork_loop` when the member
+asks for one.
+
+### Plugin
+
+In `../dsh-teamwork`:
+
+- **`teamwork_loop`**, one tool (`src/loop-tool.ts`, beside
+  `knowledge-tool.ts`) with `list`, `read`, `open` and `reply`. `open` and
+  `reply` always return `{ kind: 'ask' }` with the full text, the recipients
+  and any unreadable links in `displayReason`, in English and Chinese,
+  whatever the member's policy allows, as deleting a document does
+  (`knowledgeNeedsApproval`). There is no `forward`, `decline` or `complete`
+  action.
+- **The panel** (`src/web/TeamworkPanel.tsx`) shows the waiting count and
+  list from `GET .../waiting`, refreshed with the team sync, and on a loop
+  offers Handle in DSH (`uiWorkspace.startSession` with the prompt, which
+  fills a new session's input without sending it), forward, decline and, for
+  the owner, complete, follow up and bring into a session. The panel's calls
+  are the person's.
+- **A session opened from a loop** carries its id in the prompt; the tool
+  checks that a reply names a loop its member is a responder of.
+
+### Editions
+
+What this document plans is the community edition's. The closed edition adds,
+through `server/edition`: push to the phone app (`Host.SetPush`) and mail when
+a loop reaches someone's waiting list, Lark cards to open and answer one,
+handling a loop on a member's Cloud DSH or from the phone, routing by a
+company's roles, and audit export. Each needs one hook here, a callback when an
+event is written, added in the phase that first uses it.
+
+## Rules
+
+- Every event is sent by a person. An agent's draft is sent only after its
+  member approved the exact text.
+- The server calls no model for a loop.
+- A loop is visible in full to everyone who can see it, and to the team's
+  admins; it grants no access to what it links.
+- A loop's events are never edited or deleted.
+- Knowledge items in the waiting list are read from knowledge, never copied.
+
+## Order of work
+
+Each step lands only with its tests and docs, and the gate green.
+
+0. **Spike, answered by reading the code.** The plugin prefills a new
+   session's input with `uiWorkspace.startSession({ prompt })`; the console's
+   composer keeps unsent text per draft, so it can be written before the
+   view opens; a tool's approval is forced per call as deleting a document
+   forces it. Nothing to throw away.
+1. **The server slice**: the three tables and their migrations,
+   `internal/loops`, the routes, `openapi.yaml`, and the tests below. No
+   client yet.
+2. **The console**: the page, a loop's page, New loop, the waiting badge and
+   the home's card, Handle in DSH and Bring into a session, the published docs
+   page.
+3. **The plugin**: `teamwork_loop`, the panel, Handle in DSH; the end-to-end
+   test.
+4. **Knowledge in the waiting list**: decidable proposals. Review dates
+   ([knowledge.md](knowledge.md), "Order of work") join it when they are
+   built, as documents past review whose owner is the caller.
+5. **The experiment**: ten real loops taken from two weeks of a team's
+   direct messages, run through it. Measured from the database: time to
+   completion, time to first reply, how many were handled with Handle in DSH,
+   how many replies were sent as the agent drafted them, follow-ups per loop,
+   declines and forwards, loops left unanswered. Nothing tracks a person.
+6. **The closed edition's** push, mail and Lark, each when the experiment
+   says it is wanted.
+
+## Open questions
+
+- Whether a responder sees the other responders' replies on a loop to
+  everyone before they reply (decided: everything is visible; asked again if
+  the experiment shows answers copying each other).
+- How a waiting list reaches someone who is not looking: no reminder in the
+  first version; push and mail are the closed edition's.
+- Whether completion should offer "save as a knowledge proposal" in the first
+  version, or after the experiment.
+
+## How done is verified
+
+- **The server's suites, on SQLite, Postgres and MySQL**: every transition
+  from every state, and the refusals (`loopStateChanged` under two concurrent
+  replies, a completion racing a reply); who sees a loop (a non-participant is
+  a 404, an admin reads it, a removed member is refused on the next request);
+  a loop to everyone counted against the members now; an agent's request
+  refused for every action but opening and replying; `loopRefsUnreadable`;
+  the hourly limit; the waiting list's proposals matching the Knowledge
+  home's. Every response validated against `openapi.yaml`.
+- **The console's tests** for the page's lists and the badge, and the
+  generated types current.
+- **The plugin's end-to-end test** (`go test -tags e2e ./e2e`): a member's
+  agent opens a loop only after the approval, the responder's panel lists it,
+  their agent's reply is sent only after the approval, and a `complete` from
+  the agent's token is refused.
+- **By hand**, once: two members on two computers run one loop of each kind
+  through Handle in DSH, and one loop to everyone.
