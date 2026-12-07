@@ -1,42 +1,42 @@
 # Team catalogue
 
-> **Status:** Draft — no part is built; the spikes in "Order of work" come first · **Updated:** 2026-12-07
+> **Status:** Plan — not built; the spikes come first ([harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-07
 
 How a team's presets, plugins, skills and remote MCP servers are published,
 imported, recommended and installed: one rule for all four kinds, the two
-new ones, and what a preset becomes once it can reference the others.
+new kinds, and what a preset becomes once it can reference the others. The
+order this is built in, together with harness access, is the execution plan
+in [harness access](harness-access.md).
 
 ## Conclusion first
 
 - **The team's catalogue is its configuration store.** Every member sees
   every item in it. A member publishes into their own name with no review; a
-  team admin also **imports** common items into it in the team's name, and
+  team admin also **imports** common items in the team's name and
   **recommends** any item at one version. Skills and MCP servers join presets
   and plugins as two more kinds and follow the same rules.
-- **Nothing is installed until a member installs it, and only on a
-  computer.** Installing, updating and removing happen in the DSH plugin's
-  panel or in the web console's settings page for one of the member's
-  computers (`/teams/{teamId}/my-dsh/{hostId}/settings`), which reaches it
-  through the relay. The catalogue pages browse, publish, import and
-  recommend; they never install.
-- **Two things are on every member's DSH without asking**: the team's models,
-  and the team assistant preset, which is how a member reaches Teamwork from
-  DSH. This changes presets and plugins: today a recommended or team-owned
-  item is on every member's DSH unless they remove it.
+- **Nothing is installed until a member installs it, on one computer.** In
+  DSH, installing happens only in the plugin's panel or on the web console's
+  settings page for one of the member's computers
+  (`/teams/{teamId}/my-dsh/{hostId}/settings`), which reaches it through the
+  relay. In another harness, the Teamwork CLI's `connect` is the one place,
+  because that harness has no panel. The catalogue pages browse, publish,
+  import and recommend; they never install.
+- **Two things are on every member's DSH without asking**: the team's models
+  and the team assistant. Today a recommended or team-owned preset or plugin
+  is also on every member's DSH unless removed; that ends.
 - **A team MCP server is a template, never a credential.** Its headers name
-  `${credential:REF}` references, and each member enters the values when they
-  install it, on the computer or through the relay's end-to-end encrypted
-  channel; the server never sees them.
+  `${credential:REF}` references; each member enters the values on the
+  computer, or on its settings page through the relay's end-to-end encrypted
+  channel. The server never sees them.
 - **The DSH plugin installs through DSH's own services**:
-  `ctx.skills.register()` and `ctx.mcpManager.register()`. It does not depend
-  on a third-party connector plugin; `dsh-mcp-connector` is a reference for
-  card fields and redaction rules only.
+  `ctx.skills.register()` and `ctx.mcpManager.register()`, with no
+  third-party connector plugin.
 - **The first version is remote MCP over Streamable HTTP with a key or
   bearer.** OAuth, stdio servers and a server-side MCP proxy are later
   decisions.
 - **A preset becomes a thin composition**: a short role, the tools it needs,
-  and pinned references to skills, MCP servers and plugins. Installing it
-  offers to install what it references.
+  and pinned references to skills, MCP servers and plugins, installed with it.
 
 ## Why
 
@@ -44,96 +44,87 @@ Members already find skills and MCP servers on their own; what they lack is a
 way to hand them to each other and a starting set chosen by the team. Today
 that is chat messages and copied JSON: nobody knows which copy is current, a
 pasted config can carry a token, an update reaches nobody, and a person who
-leaves keeps everything. The single-user tools a member can reach for
-(`dsh-mcp-connector`, `dsh-armory`, `team-skill-hub`) manage one machine and
-know no team.
+leaves keeps everything. Single-user tools (`dsh-mcp-connector`,
+`dsh-armory`, `team-skill-hub`) manage one machine and know no team.
 
-What only Teamwork adds:
-
-- the team's own catalogue, private to its members and re-checked on every
-  sync, so a removed member stops receiving it;
-- a starting set an admin imports and recommends, so a new member sees what
-  the team uses first;
-- immutable versions, so a member can pin the one that works;
-- a preset that brings its skills and servers with it;
-- the same catalogue in other harnesses through the Teamwork CLI
-  ([harness access](harness-access.md)).
+What only Teamwork adds: a catalogue private to the team's members and
+re-checked on every sync; a starting set an admin imports and recommends;
+immutable versions a member can pin; presets that bring their skills and
+servers with them; and the same catalogue in another harness through the CLI.
 
 ## Non-goals
 
 - No review before publishing, for any kind.
-- No installation from the catalogue pages, and none on a member's computer
-  that the member did not make there, except the team's models and the team
+- No installation from the catalogue pages, and none on a computer that its
+  member did not make there, except the team's models and the team
   assistant.
 - No public marketplace run by the platform, and no fetching of public
-  registries by the server in the first version: an admin imports from what
-  they upload or name, and from the starter set the server ships.
+  registries or URLs by the server in this round.
 - No member's credential on the server, and no admin who can read one.
-- No team distribution of stdio servers or arbitrary commands in the first
-  version: a stdio server runs code on every computer that installs it.
-- No server-side proxy of MCP traffic in the first version.
+- No team distribution of stdio servers or arbitrary commands: a stdio
+  server runs code on every computer that installs it.
+- No server-side proxy of MCP traffic.
 - No promise that a preset converts losslessly into another harness's format.
 
 ## One rule for every kind
 
 | | Model | Team assistant | Preset | Plugin | Skill | MCP server |
 | --- | --- | --- | --- | --- | --- | --- |
-| Who adds it to the catalogue | Admin | The platform | A member publishes, or an admin imports | same | same | same |
+| Added to the catalogue by | An admin | The platform | A member publishes, or an admin imports | same | same | same |
 | Review | No | No | No | No | No | No |
-| Who sees it | Every member | Every member | Every member | same | same | same |
+| Seen by | Every member | Every member | Every member | same | same | same |
 | On a member's DSH without asking | **Yes** | **Yes** | No | No | No | No |
-| Where it is installed | — | — | DSH panel, or a computer's settings page on the web | same | same | same |
-| A member's install | — | — | Per computer: follow latest, or pin a version | same | same | same |
+| Installed in | — | — | The DSH panel, a computer's settings page, or `connect` for another harness | same | same | same |
+| An install is | — | — | Per computer: follow latest, or pin a version | same | same | same |
 | Admin recommends | — | — | Any item, at one version | same | same | same |
-| Withdrawn by | Admin | — | Its author or an admin | same | same | same |
-| What the member supplies | Nothing | Nothing | Nothing | Confirmation | Nothing | Credential values |
+| Withdrawn by | An admin | — | Its author or an admin | same | same | same |
+| The member supplies | Nothing | Nothing | Nothing | Confirmation | Nothing | Credential values |
+
+## The product
 
 ### Publishing and importing
 
 - **A member publishes** from the console, from the plugin's panel (a local
-  item, rebuilt from allowed fields), or from the CLI. The item is theirs:
-  they publish new versions and withdraw it.
+  item rebuilt from allowed fields) or from the CLI. The item is theirs: they
+  publish new versions and withdraw it.
 - **An admin imports** in Team management, into the team's name, and may
-  recommend in the same step. Sources in the first version:
-  - **the starter set** the server ships, a reviewed JSON file in the
-    repository like `team/assistant.json`, holding the built-in presets
+  recommend in the same step. Sources:
+  - **the starter set** the server ships: a reviewed JSON file in
+    `internal/team` beside `assistant.json`, holding the built-in presets
     below and a few widely used remote MCP servers and skills;
   - **a plugin** by npm package and exact version, as team plugins are pinned
     today;
   - **a skill** as an uploaded folder or archive;
-  - **an MCP server** as pasted standard `mcpServers` JSON, from which only
+  - **MCP servers** as pasted standard `mcpServers` JSON, of which only
     remote servers are taken and any literal secret is refused;
   - **a preset** as its portable JSON, which today's import already reads.
-- An imported item is a team-owned item: admins publish its versions and
-  withdraw it.
+- An imported item is team-owned: admins publish its versions and withdraw it.
 
 ### Recommending
 
-A recommendation is a label and a place at the top of the catalogue at one
-version, nothing more. Moving it to a newer version changes what is
-suggested, not what anyone runs; a member pinned to an older version sees
-that a newer one is recommended.
+A label, a place at the top of the catalogue and a version, nothing more.
+Moving it changes what is suggested, not what anyone runs; a computer pinned
+to an older version shows that a newer one is recommended.
 
 ### Installing
 
-**From the DSH panel**, on that computer: the catalogue with each item's
-state on this computer, and Install, Update, Pin and Remove.
-
-**From the web**, on `/teams/{teamId}/my-dsh/{hostId}/settings`: the same
-list for that computer, carried over the relay to its plugin, which does the
-work and reports back. The page works only while this browser is paired with
-the computer and the computer is online, as every other control there does.
-Credential values typed there travel inside the relay's end-to-end encrypted
-channel to the computer's DSH credential store (ADR 0072); the server relays
-bytes it cannot read.
-
-**The catalogue page's Install button** opens the member's computer list:
-an online, paired computer opens its settings page with the item selected,
-and otherwise the page says to install it from the DSH panel.
-
-**An install is per computer.** Installing on the laptop does not install on
-the desktop; each computer keeps its own list, because each holds its own
-credentials and runs its own processes.
+- **The DSH panel**, on that computer: the catalogue with this computer's
+  state for each item, and Install, Update, Pin and Remove.
+- **A computer's settings page on the web**: the same list for that computer,
+  carried over the relay to its plugin, which does the work and reports back.
+  It works while the browser is paired with the computer and the computer is
+  online, as every other control there does. Credential values typed there
+  travel inside the relay's end-to-end encrypted channel to the computer's DSH
+  credential store; the server relays bytes it cannot read.
+- **The catalogue's Install button** opens the member's computers: an online,
+  paired one opens its settings page with the item selected; otherwise the
+  page says to install it from the DSH panel.
+- **Per computer.** Installing on the laptop leaves the desktop as it was:
+  each holds its own credentials and runs its own processes.
+- **A computer the relay does not know yet** receives the team's models and
+  the assistant only, until its plugin first connects to the relay, which a
+  signed-in plugin does as soon as DSH runs. A cloud computer signed in with a
+  computer token (ADR 0038) receives what its edition provisions.
 
 ### What a member sees on a computer
 
@@ -143,170 +134,137 @@ credentials and runs its own processes.
 | Credentials (computer) | none needed, missing, set |
 | Connection (computer, MCP only) | not checked, connected, failed with a reason |
 
-The server knows only the install. Credentials and connection are read from
-DSH on the computer and never reported to the server.
+Credentials and connection are read from DSH and never reported to the
+server.
 
 ### Updates and withdrawal
 
 - **A new version** reaches a computer that follows latest on its next sync,
-  with one exception: **an MCP version that changes where credentials go is
-  held until the member confirms it there.** Credentials are bound to the
-  server's origin and header names; without the hold, a version from its
-  author could send every follower's key to a new address.
-- **A withdrawn item** keeps the installs that refer to it, as presets and
-  plugins do today, and shows as withdrawn.
-- **A member who leaves** stops receiving everything at their next sync, and
-  the plugin removes it. Locally stored credential values stay in DSH's
-  store, which the panel says, with a button to delete them; Teamwork cannot
-  revoke a key at a third party.
+  except that **an MCP version changing where credentials go is held until
+  the member confirms it on that computer.** Credentials are bound to the
+  server's origin and header names; without the hold, an author's new
+  version could send every follower's key to a new address.
+- **A withdrawn item** keeps the installs that refer to it and shows as
+  withdrawn, as presets and plugins do today.
+- **A member who leaves** stops receiving everything at the next sync, and the
+  plugin removes it. Locally stored credential values stay in DSH's store,
+  which the panel says, with a button to delete them.
 
 ### Presets become thin
-
-A preset keeps what only a preset can do: be chosen by a person at the start
-of a session, be the entry the web home, the phone and later a bot start
-from, and decide which skills and servers a session carries.
 
 - `PresetData` gains `skills` and `mcpServers`, each a list of
   `{configId, version}`, beside `pluginDependencies`.
 - Installing a preset lists what it references that the computer lacks and
-  installs those with it, after one confirmation; choosing an installed preset
+  installs those with it after one confirmation; choosing an installed preset
   whose references are missing offers the same instead of refusing.
-- The plugin registers a preset's skills in that preset's scope alone.
-- Long task knowledge in `systemPrompt` moves into skills over time.
-
-**A preset cannot restrict tools yet.** `requiredTools` and `optionalTools`
-are checked for presence when a preset is chosen (`checkPlugins` and
-`requirements` in the plugin's `src/index.ts`), but a team preset composes
-the host's whole plugin set, so a "read-only" preset is read-only only by its
-prompt. Spike S3 settles how DSH can enforce it.
+- A preset's skills are registered in that preset's scope alone.
+- **A preset cannot restrict tools yet.** `requiredTools` and `optionalTools`
+  are checked for presence (`checkPlugins` and `requirements` in the plugin's
+  `src/index.ts`), but a team preset composes the host's whole plugin set.
+  Spike S3 settles how DSH can enforce a narrower set; until then no preset is
+  described as read-only.
 
 ### Built-in presets in the starter set
 
 | Preset | Does | Waits for |
 | --- | --- | --- |
-| Team knowledge Q&A | Answers only from the team's knowledge, cites each source, says when it finds nothing | S3 (read-only) |
 | Progress report | Reads the repository's recent history and publishes a private report artifact | Nothing |
 | Experience capture | Turns a session or notes into knowledge proposals | Nothing |
+| Team knowledge Q&A | Answers only from the team's knowledge, cites each source, says when it finds nothing | S3 |
 
 ## The technical route
 
-### Server
+### Data
 
-- **`team_configs.kind` and `config_revisions.kind` gain `skill` and `mcp`**;
-  one migration in the three dialects. Publication, revisions and
-  recommendations apply unchanged.
-- **Installs replace selections and exclusions.** `asset_selections` (one row
-  per member and item, reaching every computer) and `asset_exclusions` (the
-  computers kept off) become one table of installs: member, item, computer
-  (the relay host, `docs/tech/relay.md`), mode (`latest` or `pinned`) and
-  version. No row means not installed. The migration writes a row for every
-  item each member's known computers receive today, recommendations and
-  team-owned items included, so nobody loses what they have.
-- **`GET /api/configs`** returns, for the calling computer, the team's
-  models, the team assistant and what is installed there; the catalogue
-  itself, with recommendations, is a separate read for the panel and the
-  console. `api/openapi.yaml` and the plugin's `src/client.ts` change
-  together.
-- **Install routes** take a computer and accept the plugin token of that
-  computer's own grant; the web settings page does not call them, the
-  computer's plugin does, on the member's instruction over the relay.
-- **`SkillData`**: `name` and `description` read from the front matter on
-  upload, `archiveId`, `digest`, `files`. The archive is a tarball under
-  `teams/{teamId}/skills/{archiveId}.tgz` in `internal/artifactstore`,
-  inspected without extraction as plugin archives are (ADR 0030): a bounded
-  size and file count, no links, no paths outside the root, a `SKILL.md` at
-  the root with a name and a description.
-- **`McpData`**: `serverName` (the tool namespace), `transport`
-  (`streamable-http` only), `url` (`https://`, or `http://` to loopback),
-  `headers`, and `credentials`, a list of `{ref, label, help}` naming every
-  reference the headers use. Validation refuses a reference the list does not
-  name, a listed name no header uses, and a header value that is neither a
-  reference nor on a short allow-list of non-secret headers.
-- **The starter set** is an embedded JSON file in `internal/team`, beside
-  `assistant.json`, validated by the same rules as any import.
+| Change | Migration |
+| --- | --- |
+| `team_configs.kind` and `config_revisions.kind` gain `skill` and `mcp` | `asset_kinds_skill_mcp` |
+| `asset_installs` (team, member, item, host, mode `latest`/`pinned`, version, revision) replaces `asset_selections` and `asset_exclusions`; unique on team, member, item and host | `asset_installs`: one row for each item each member's known computer receives today, recommendations and team-owned items included; then the two old tables are dropped |
+| A recommendation, today an `asset_selections` row with an empty member, becomes `team_configs.recommended_version` (0 for none) | the same migration |
+| `skill_archives` (team, author, archive id, digest, files, size, published): an uploaded skill's bytes are not an npm package, so they get their own table beside `plugin_packages`, and their objects live under `teams/{teamId}/skills/{archiveId}.tgz` in `internal/artifactstore` | `skill_archives` |
 
-### DSH plugin
+`SkillData`: `name` and `description` from the front matter, `archiveId`,
+`digest`, `files`. `McpData`: `serverName`, `transport`
+(`streamable-http`), `url` (`https://`, or `http://` to loopback), `headers`,
+and `credentials` (`{ref, label, help}` for every reference the headers use).
+`PresetData` gains `skills` and `mcpServers`.
 
-- **Skills.** An installed skill's archive is downloaded, verified against its
-  digest, unpacked read-only into
-  `<DSH home>/dsh-teamwork/skills/<team>/<id>@<version>/` and registered with
-  `ctx.skills.register()` as the bundled skills are (`src/bundled-skills.ts`).
-  A preset's skills register in the preset's scope.
-- **MCP servers.** An installed server is registered with
-  `ctx.mcpManager.register(name, {transport: 'streamable-http', url, headers,
-  expandTemplates: true})`, which the plugin already calls for a cloud
-  computer's servers. References resolve through `ctx.credentials` at
-  connection time and are redacted from diagnostics; each is namespaced by
-  team (`TEAMWORK_<team>_<REF>`). The plugin remembers the origin and header
-  names each value was entered for and holds a version that changes them.
-- **The relay** gains the frames the settings page needs: list the catalogue
-  with this computer's state, install, update, pin, remove, and set a
-  credential value. They pass the plugin's allow-list like every other relay
-  frame (`docs/tech/relay.md`).
-- **Publishing a local item** reads DSH's skill catalogue and MCP
-  configuration, rebuilds the item from allowed fields, refuses literal
-  secrets, and publishes it after the member's confirmation.
+### Validation (`internal/wire`, `internal/team`)
 
-### Other harnesses
+- **Skill archive**: at most 5 MiB packed, 200 files and 20 MiB unpacked; no
+  links, device files or paths outside the root; a `SKILL.md` at the root
+  whose front matter has a name and a description. Inspected without
+  extraction, as plugin archives are (ADR 0030).
+- **MCP template**: a header value is either made only of literal text with
+  `${credential:REF}` references in it and names a listed reference, or is on
+  an allow-list of non-secret headers (`Accept`, `Content-Type`,
+  `MCP-Protocol-Version`, `User-Agent`). Every listed reference is used.
+  `REF` follows DSH's credential grammar.
+- **Import**: each source is parsed into the same `ConfigData` a publish
+  sends and goes through the same validation; an `mcpServers` paste reports
+  each server it skipped and why.
 
-The Teamwork CLI is another place a computer installs from: it writes an
-installed skill into a harness's skills folder and a server into its MCP
-configuration, with each reference turned into that harness's
-environment-variable reference ([harness access](harness-access.md)).
+### Routes (`api/openapi.yaml`)
 
-## Order of work
+| Route | Who | Replaces |
+| --- | --- | --- |
+| `GET /api/teams/{teamId}/catalogue` | Member | `GET …/asset-choices` (items, recommendations, how many members use each, and the caller's installs on each of their computers) |
+| `PUT /api/teams/{teamId}/installs/{configId}` | The plugin, for its own computer | `PUT …/asset-choices/{id}`, `…/hosts`, `…/here` |
+| `DELETE /api/teams/{teamId}/installs/{configId}` | The plugin, for its own computer | the `removed` mode |
+| `PUT /api/teams/{teamId}/recommendations/{configId}` | Admin | `PUT …/asset-defaults/{id}` |
+| `POST /api/teams/{teamId}/imports` | Admin | new |
+| `POST /api/teams/{teamId}/skill-archives`, `GET …/{id}/download` | Member | new, beside `…/packages` |
+| `GET /api/configs` | Plugin, CLI | returns, for the calling computer, the team's models, the assistant and what is installed there |
 
-Each spike answers one unknown and is thrown away.
+The install routes take the computer from the caller: the relay host whose
+`grant_id` is the plugin token's grant. The web settings page never calls
+them; it sends the plugin a relay frame, and the plugin calls them.
 
-1. **S2: the plugin can install both.** From a scratch plugin: register a
-   Streamable HTTP server with a `${credential:…}` header through
-   `ctx.mcpManager`, set the value through `ctx.credentials`, call a tool; and
-   register a skill in one preset's scope only.
-2. **S3: a preset can restrict tools**, by composing less than the host's
-   plugin set or binding a DSH permission preset
-   (`@deepseek-ai/dsh-permission-presets`).
-3. **Per-computer installs** for presets and plugins: the table and its
-   migration, recommendations as a label, installing from the panel and from
-   the settings page over the relay, and the catalogue pages without
-   install buttons of their own. [Team assistant](team-assistant.md) is
-   rewritten in this commit.
-4. **Admin import and the starter set.**
-5. **Team skills**: the kind, publishing from the console, the panel and the
-   CLI, installing, and preset references.
-6. **Team MCP servers**: the kind, the template's validation, installing with
-   credentials from the panel and the settings page, and the hold on a
-   changed origin.
-7. **Built-in presets**: progress report and experience capture first; the
-   read-only one after S3.
+### DSH plugin (`../dsh-teamwork`)
 
-Each slice lands with its migration, its OpenAPI change, the plugin's client
-and its end-to-end test.
+- **Skills**: download, verify the digest, unpack read-only into
+  `<DSH home>/dsh-teamwork/skills/<team>/<id>@<version>/`, register with
+  `ctx.skills.register()` as `src/bundled-skills.ts` does; a preset's skills
+  in the preset's scope.
+- **MCP servers**: `ctx.mcpManager.register(name, {transport:
+  'streamable-http', url, headers, expandTemplates: true})`, the call the
+  plugin already makes for a cloud computer's servers. References resolve
+  through `ctx.credentials`, namespaced `TEAMWORK_<team>_<REF>`. The plugin
+  stores, per reference, the origin and header names the value was entered
+  for, and holds a version that changes them.
+- **Relay frames** for the settings page: `catalogue.list`,
+  `catalogue.install`, `catalogue.update`, `catalogue.remove` and
+  `credential.set`, each added to the plugin's allow-list
+  (`docs/tech/relay.md`, "The allow-list"). `credential.set` carries a value
+  only inside the encrypted channel, and its reply never echoes it.
+- **Panel**: a Catalogue tab replacing the Presets and Plugins tabs' choice
+  controls, with the states above, Install, Update, Pin, Remove, and Publish
+  for a local item.
 
-## Open questions
+### Console (`apps/web`)
 
-1. **A computer the relay does not know yet** (a cloud computer, a plugin that
-   has not connected) has no host id to install on. Either it installs under
-   its grant until it connects, or it receives only the models and the
-   assistant until it does.
-2. **OAuth servers.** DSH's MCP client takes headers but no OAuth flow: the
-   plugin implements PKCE, or the server holds a team credential and proxies
-   the calls. It depends on which servers teams add first.
-3. **A server-side MCP proxy with team credentials** is the company edition's
-   kind of feature and is decided with audit.
-4. **Importing from a URL or a public registry**, which needs the server to
-   fetch, and so the same address rules as providers (ADR 0006).
+- Workspace's *Presets and plugins* becomes *Catalogue*, for all four kinds:
+  browse, filter by kind and by recommended, publish, withdraw one's own, and
+  the Install button that opens a computer.
+- Team management's Team resources page gains Import and keeps Recommend,
+  Withdraw and the version history.
+- `my-dsh` settings gains the computer's catalogue section.
+- `/docs` (both languages) gains a page on the catalogue and on installing.
 
 ## How done is verified
 
-- End-to-end tests in `server/e2e`: a new member's DSH receives the team's
-  models and the assistant and nothing else; a recommendation and an import
-  install nothing; installing from the panel and from the settings page puts
-  the item on that computer only; a session calls the skill and the server's
-  tool; a version that changes the server's origin is held; a removed
+- End-to-end tests in `server/e2e` against the real plugin: a new member's DSH
+  receives the team's models and the assistant and nothing else; a
+  recommendation and an import install nothing; installing from the panel and
+  from the settings page puts an item on that computer only; a session calls
+  a team skill and a team MCP server's tool, with the credential set through
+  the relay; a version changing the server's origin is held; a removed
   member's next sync removes everything.
-- A test that no publishing or import path stores a header value that is not
-  a reference, and that a credential value sent from the settings page never
-  reaches the server in the clear.
+- Tests that no publish or import path stores a header value that is not a
+  reference, and that a value sent with `credential.set` never appears in a
+  server log, a usage row or a relay record in the clear.
+- The migration test: every item a member's computer receives before
+  `asset_installs` it still receives after.
 - What can be counted without tracking anyone (`docs/ops/analytics.md`) is
   counted from the database: items published, imported, recommended and
-  installed per team, and how many installs lag a recommended version.
+  installed per team, and how many installs lag a recommendation.

@@ -1,100 +1,86 @@
 # Harness access
 
-> **Status:** Draft — no part is built; both parts are in the next round of work, for OpenAI-compatible harnesses · **Updated:** 2026-12-07
+> **Status:** Plan — not built; OpenCode is the first harness · **Updated:** 2026-12-07
 
-How a developer working in another coding harness calls
-the team's models through the gateway, reads and adds to the team's knowledge,
-publishes results as artifacts, and uses the team's skills and MCP servers,
-without the DSH plugin.
+How a developer working in a coding harness other than DSH calls the team's
+models through the gateway, reads and adds to the team's knowledge, publishes
+results as artifacts, and installs the team's skills and MCP servers, and the
+execution plan for this together with the [team catalogue](team-catalogue.md).
 
 ## Conclusion first
 
+- **Teamwork serves harnesses other than DSH** (decided 2026-12-07), starting
+  with **OpenCode**. That widens `premium/docs/prd/positioning.md` ("the team
+  edition of DSH"); the ADR and the positioning change land in milestone M1.
 - **Two credentials, built together, with different scopes.**
 
   | | Gateway key | CLI sign-in |
   | --- | --- | --- |
   | For | A harness's model calls | The Teamwork CLI and its skill |
   | Scope | **One team** | **The account**: every team the member is in |
-  | Created and revoked by | **The member**, in that team | **The member**, by signing in |
-  | Managed in | The team's Workspace; admins see and revoke | The account's devices page |
+  | Made and revoked by | **The member**, in that team; an admin may revoke | **The member**, by signing in |
+  | Managed in | The team's Workspace; admins see every key in Team management | The account's devices page |
   | Reaches | The team's gateway routes alone | An allow-list of member routes; never the gateway |
-  | Spends | The member's points in that team, under the team's budgets | Nothing: it calls no model |
+  | Spends | The member's points in that team, under the team's budgets, counted per key | Nothing |
 
-- **Only OpenAI-compatible harnesses.** The gateway already speaks OpenAI Chat
-  Completions; it gains a model list and nothing else. Anthropic Messages and
-  OpenAI Responses are not planned, so a harness that speaks only those can
-  use the CLI but not the team's models.
-- **The CLI with a skill is the way in, not an MCP server.** A skill costs no
-  context until it is used, a CLI reads and writes local files (artifact
-  folders, skill directories, a harness's own configuration), and every
-  coding harness has a shell. An MCP server may later be an adapter over the
-  same API for clients without one.
-- **DSH keeps the plugin.** Its native `teamwork_knowledge`,
-  `teamwork_artifact` and `teamwork_query` tools stay its way in; a DSH with
-  the plugin is never also given the CLI's skill.
-- **A provider key never leaves the server, a gateway key is shown once to
-  the member who made it, and the CLI never touches one.**
-- **Teamwork serves harnesses other than DSH** (decided 2026-12-07). That
-  widens `premium/docs/prd/positioning.md` ("the team edition of DSH"); the
-  ADR and the positioning change land with the first commit of this work.
+- **Only OpenAI-compatible harnesses.** The gateway speaks OpenAI Chat
+  Completions and gains a model list; Anthropic Messages and OpenAI Responses
+  are not planned.
+- **The CLI with a skill is the way in, not an MCP server**: a skill costs no
+  context until used, a CLI reads and writes local files, and every coding
+  harness has a shell.
+- **DSH keeps the plugin**; `connect` refuses DSH as a target, so no DSH
+  session sees two ways to do one thing.
+- **A provider key never leaves the server, a gateway key is shown once to the
+  member who made it, and the CLI never reads or stores one.**
 
 ## Why
 
-The gateway, usage and budgets were built for the DSH plugin, but a team's
-developers also run other harnesses, and those calls use personal keys the
-team cannot see, limit or revoke. Knowledge and artifacts have the same gap: a
-developer outside DSH cannot read what the team knows or hand back what they
-learned. A gateway alone (LiteLLM, Portkey) answers the first and not the
-second; what Teamwork adds is that one membership governs both.
-
-The two credentials have different scopes because they reach different
-things. A gateway key spends points in one team, so it lives in that team,
-under its budgets, where its admins can see it. The CLI acts only as the
-member, within what the member may already do in each of their teams, so it
-is the member's own sign-in, as the plugin's is.
+A team's developers also run other harnesses, and those calls use personal
+keys the team cannot see, limit or revoke; they also cannot read what the
+team knows or hand back what they learned. A gateway alone answers the first;
+what Teamwork adds is that one membership governs both. A gateway key spends
+points in one team, so it lives in that team where its admins see it; the CLI
+acts only as the member, so it is the member's own sign-in, as the plugin's
+is.
 
 ## Non-goals
 
 - No coding agent of Teamwork's own.
-- No upload of sessions, terminal output, source or command history; a
-  harness publishes only what a person or their agent chooses to.
+- No upload of sessions, terminal output, source or command history.
 - No arbitrary API command in the CLI (`teamwork api <method> <path>`).
 - No admin action through the CLI: members, budgets, models, gateway keys and
   decisions on knowledge proposals stay in the console.
 - No sharing beyond the author from the CLI: an artifact it creates is
-  private, and widening access is done in the console or the app.
-- No gateway key without a member: no service account or CI identity in this
-  round.
+  private.
+- No gateway key without a member: no service account or CI identity.
 - No protocol but OpenAI Chat Completions on the gateway.
-- No "supported" label on a harness or a protocol that has not passed an
+- No "supported" label on a harness version that has not passed the
   end-to-end run.
 
 ## The product
 
 ### Gateway keys
 
-**A member makes their own, in one team.** In that team's Workspace, beside
-My usage, a **Gateway keys** page lists the member's keys there: name
-("laptop, OpenCode"), when it was made, when it expires, when it was last
-used, and its usage. The member creates a key, sees its secret once, copies
-the settings for a chosen harness (the base address, the model ids, and the
-environment variable to put the key in), and revokes it.
+In the team's Workspace, beside My usage, **Gateway keys** lists the member's
+keys in that team: name ("laptop, OpenCode"), created, expires, last used and
+usage. The member creates one, sees its secret once, copies the settings for
+OpenCode, and revokes it. Expiry is chosen at creation, at most a year.
 
-- **It spends the member's points in that team**, held by the member's, the
-  team's and the provider's budgets exactly as the plugin's calls are.
-- **Usage is counted per key**: the member's usage page and the admin's
-  usage pages group by key, so a member sees what each harness spent and an
-  admin sees which keys spend.
-- **Admins see every key in the team** on Team management's usage pages,
-  named with its member, and can revoke one; they cannot create one for
-  someone else or see a secret.
-- **Expiry** is chosen at creation, at most one year. A key whose member
-  leaves the team, or whose team is deleted, stops on its next call.
+- It spends the member's points in that team, held by the member's, the
+  team's and the provider's budgets as the plugin's calls are.
+- Usage is counted per key on the member's usage page and on the admin's
+  usage pages and exports.
+- Admins see every key in the team, with its member, on Team management's
+  usage pages, and can revoke one; they cannot create one for someone else or
+  see a secret.
+- A key stops on its next call once its member leaves the team or the team is
+  deleted.
 
 ### The CLI and its skill
 
-`npx @dsh-teamwork/cli` (the package name is open), for a person and for
-their agent alike, with `--json` on every command:
+`npx @dsh-teamwork/cli`, binary `teamwork`, for a person and their agent, with
+`--json` on every command:
 
 ```
 teamwork login | logout | status
@@ -104,152 +90,225 @@ teamwork knowledge propose --document <id> --base-version <n> --file <path> --no
 teamwork knowledge propose --new --space <id> --file <path> --note <why>
 teamwork artifact create --team <id> --title <t> --directory <dir>
 teamwork artifact update <id> --base-version <n> --directory <dir>
-teamwork publish skill <dir> --team <id>          in the member's own name
-teamwork publish mcp <name> --team <id>           from the harness's configuration
-teamwork connect --target <harness> [--team <id>]
-teamwork disconnect --target <harness>
+teamwork catalogue [--team <id>]                      what the team offers, and what is installed here
+teamwork install <item> --target opencode [--pin <n>]
+teamwork uninstall <item> --target opencode
+teamwork publish skill <dir> --team <id>
+teamwork publish mcp <name> --team <id> --target opencode
+teamwork connect --target opencode --team <id>       the Teamwork skill and the team's models
+teamwork disconnect --target opencode
 ```
 
-- **Sign-in is the member's**: the plugin's loopback PKCE flow through
-  `/plugin`, or its pasted code on a machine without a browser (ADRs 0001 and
-  0012). The token is kept in a file only the user can read.
-- **The member manages it on `/account/devices`**, beside the plugin and the
-  app: each CLI sign-in with the computer and harness it reported, when it was
-  last used, and a revoke button.
-- **One sign-in reaches every team the member is in**; a command that acts on
-  one team names it, or uses the member's only team.
-- **`connect`** shows every file it will create or change before writing,
-  writes nothing at install time, and `disconnect` restores what it changed.
-  It writes the Teamwork skill, the skills and MCP servers the member
-  installs through it ([team catalogue](team-catalogue.md)), and, with
-  `--team`, the harness's model settings: the base address and model ids,
-  with the key as a reference to an environment variable the member fills
-  with a gateway key they made. The CLI never reads or stores that key.
+- **Sign-in** is the plugin's loopback PKCE flow through `/plugin`, or its
+  pasted code on a machine without a browser (ADRs 0001 and 0012). The token
+  is kept in a file only the user can read. Each sign-in is listed on
+  `/account/devices` with the computer and harness it reported, and revoked
+  there.
+- **`connect`** writes the Teamwork skill and a provider for the team's
+  models; **`install`** writes one catalogue item. Both show every file they
+  will create or change first, write nothing at package install time, and are
+  undone by `disconnect` and `uninstall`.
 - **The Teamwork skill** tells the agent when to search knowledge and how to
-  cite a version, to keep three things apart (current progress goes in a
-  report artifact, reusable lessons in a knowledge proposal, raw sessions
-  nowhere), to use `--json`, to reread and reapply on a version conflict, and
-  never to read the token file. The skill is guidance; the limits below are
-  the boundary.
+  cite a version; to put progress in a report artifact, lessons in a
+  knowledge proposal and raw sessions nowhere; to use `--json`; to reread and
+  reapply on a version conflict; and never to read the token file. It is
+  guidance; the credential's allow-list is the boundary.
 
-### Sharing progress and lessons
+### What OpenCode receives
 
-No new "update" object. Progress is a private report artifact the member
-shares; a lesson is a knowledge proposal that a space's editors accept as they
-accept any other.
+OpenCode has two configuration generations (its v1 and v2 documentation): v1
+takes `provider` with `options.baseURL` and an `@ai-sdk/openai-compatible`
+package; v2 takes `providers` with `settings.baseURL` and its own
+OpenAI-compatible package. Both read `{env:NAME}` in strings, remote MCP
+servers with `headers`, and skills from `~/.config/opencode/skills/`. The
+target reads `opencode --version`, writes the shape of that generation, and
+refuses a version outside the range the end-to-end run covers.
+
+| What | Where | Content |
+| --- | --- | --- |
+| Teamwork skill | `~/.config/opencode/skills/teamwork/SKILL.md` | The CLI's skill |
+| Team models | `~/.config/opencode/opencode.json`, provider `teamwork-<team>` | Base URL `https://<server>/api/llm/teams/{teamId}`, key `{env:TEAMWORK_<TEAM>_KEY}`, the models from `GET …/models` |
+| A team skill | `~/.config/opencode/skills/teamwork-<team>-<name>/` | The archive, unpacked read-only |
+| A team MCP server | `opencode.json`, `mcp.teamwork-<team>-<name>` | `type: remote`, `url`, each `${credential:REF}` as `{env:TEAMWORK_<TEAM>_<REF>}`, `oauth: false` |
+
+- `opencode.json` is merged, never overwritten: the CLI keeps a manifest of
+  the keys it wrote beside its token, a backup of the file before its first
+  change, and removes only its own keys on `disconnect` or `uninstall`.
+- The member puts the gateway key and each MCP credential in their
+  environment; the CLI prints the variable names, never values.
+- A newer version of a followed MCP server that changes its origin or header
+  names is not written until the member runs `install` again, the same hold
+  as in DSH.
 
 ## The technical route
 
-### Gateway keys
+### Gateway keys (`server/internal/gateway`, `internal/auth`)
 
-- **A table of their own, `gateway_keys`**: `team_id`, `user_id`, `name`,
-  `secret_hash`, `expires_at`, `used_at`, `revoked_at`. They are not
-  `plugin_grants`: a grant is an account's sign-in and reaches every team,
-  while a key belongs to one team, where its admins see it.
-- **The secret** is an opaque random string with a recognisable prefix
-  (`dshtw_…`), shown once at creation, stored as an HMAC under a key derived
-  from `AUTH_SECRET` for this purpose alone, and looked up on each call.
-- **The gateway accepts it** on `/api/llm/teams/{teamId}/*` only, when the key
-  is live, its team is the path's, and its member is still in the team. Every
-  other route treats it as nobody, as a computer token (ADR 0038).
-- **Usage** rows record the key's id beside the member; the existing
-  reservation and settlement apply unchanged, and the usage reports and
-  exports gain a grouping by key.
-- **Routes**: a member lists, creates and revokes their own under
-  `/api/teams/{teamId}/gateway-keys`; an admin lists every key in the team and
-  revokes any. All in `api/openapi.yaml`.
-- **An ADR** in the commit that makes it: what a gateway key may open, who
-  makes it, and what an admin may do with it.
+- **`gateway_keys`**: `team_id`, `user_id`, `name`, `secret_hash`,
+  `expires_at`, `used_at`, `revoked_at`, `revoked_by`. Not `plugin_grants`: a
+  grant is an account's sign-in across its teams; a key belongs to one team.
+- **`usage_requests.gateway_key_id`**, empty for the plugin's calls; usage
+  stats and export group by it.
+- **The secret**: `dshtw_` and 32 random bytes in base62, stored as
+  HMAC-SHA-256 under a key derived from `AUTH_SECRET` for this purpose alone,
+  looked up per call by its hash; `used_at` is written at most once a minute.
+- **Admission**: on `/api/llm/teams/{teamId}/*` a Bearer with the prefix is
+  read as a key; it must be live, of the path's team, and its member still in
+  the team. The call then runs as that member's, through the existing
+  reservation and settlement. Every other route treats it as nobody.
+- **`GET /api/llm/teams/{teamId}/models`**, in OpenAI's list shape, the
+  team's models by readable id (ADR 0080); it accepts a key and the plugin's
+  token.
+- **Routes**: `GET`/`POST /api/teams/{teamId}/gateway-keys` (the caller's
+  own; with `?all=1`, every key, for an admin), `DELETE …/{keyId}` (its member
+  or an admin).
 
-### The gateway's routes
+### The CLI's credential (`internal/auth`, `internal/httpapi/identity.go`)
 
-- Base address `https://<server>/api/llm/teams/{teamId}`, which is what an
-  OpenAI-compatible harness takes as its base URL.
-- `chat/completions` stays as it is.
-- `models` is new: the team's models by their readable ids (ADR 0080), in
-  OpenAI's list shape, for harnesses that read it to fill their picker.
-
-### The CLI's credential
-
-- A **plugin grant whose `client` is `cli`**, beside the plugin's empty value
-  and the app's `app` (`auth.ClientApp`); `device` holds the computer and
-  harness the CLI reports. Revocation, renewal on use, the 30-day lapse and
-  the one-year limit (ADR 0060) apply as they do to the plugin.
+- A plugin grant whose `client` is `cli`, beside the plugin's empty value and
+  the app's `app`; `device` holds the computer and harness. The plugin's
+  lapse, renewal and limit apply (ADR 0060).
 - `requireUser` refuses a `cli` grant outside an allow-list: `GET
-  /api/configs`, knowledge reads and proposals, creating and updating the
-  member's own artifacts, downloading chosen skill archives, and publishing
-  the member's own skills and MCP servers. The gateway refuses it.
-- It is an agent's token under the knowledge rules (ADR 0084), so a space's
-  own rules decide what its proposals may do.
-- An ADR in the commit that makes it: what a CLI grant may open.
+  /api/configs`, the catalogue read, knowledge reads and proposals, creating
+  and updating the caller's own artifacts, skill archive download and upload,
+  and publishing the caller's own items. The gateway refuses it. A test walks
+  every OpenAPI route.
+- It is an agent's token under the knowledge rules (ADR 0084).
+- Installs from the CLI are not recorded on the server: another harness is not
+  a relay host, and the files the CLI wrote are its record.
 
-### The CLI
+### The CLI (`../dsh-teamwork`)
 
-- **One client, two shells.** The plugin's `src/client.ts` already signs in
-  and syncs without DSH; the CLI's API calls, file checks and error codes come
-  from the same code. Today's `dsh-teamwork` command controls a running DSH
-  over its socket and stays what it is.
-- **Uploads reuse the plugin's checks** for an artifact folder: inside the
-  given directory after resolving links, bounded count and size, no hidden
-  files, a digest per file.
-- **Stable output.** Every `--json` result has a code; every failure a
-  `wire.Error` code the server already words.
-- **Targets** are added one at a time, each with its end-to-end test: where
-  its skills live, how its MCP configuration names a server and an
-  environment-variable reference, where its model settings go, and how to
-  undo each.
+- A workspace package `cli/` (`@dsh-teamwork/cli`) beside `ui/`, importing
+  the plugin's `src/client.ts` for sign-in, API calls and error codes, and the
+  plugin's artifact folder checks for uploads, so the two cannot drift.
+  Today's `dsh-teamwork` command, which controls a running DSH over its
+  socket, stays as it is.
+- Targets are modules of one shape: detect, the files and keys to write for
+  each item, the reference syntax, and undo. OpenCode is the first; another
+  is added with its own end-to-end run.
+- Released with the plugin, from the same tag.
 
-### Next to the DSH plugin
+## Execution plan
 
-| On this computer | What it gets |
-| --- | --- |
-| DSH with the plugin | The plugin only: native tools, its own knowledge copy, its own model routes |
-| DSH with the plugin disabled or out of date | A prompt to fix the plugin, never a silent switch to the CLI |
-| Another harness | The CLI and its skill, per target, whatever DSH has |
+Milestones are vertical slices: each runs from the database to the member's
+harness, ships with its migration, its OpenAPI change, the web app's
+generated types, its `/docs` page in both languages, its `CHANGELOG.md` entry
+and its end-to-end test, and passes the gate before it is pushed.
 
-`connect` refuses DSH as a target.
+| # | Milestone | Repositories | Needs |
+| --- | --- | --- | --- |
+| M0 | Spikes S1–S3, thrown away | scratch | — |
+| M1 | Gateway keys and the model list, for OpenCode | platform | S1 |
+| M2 | The CLI, its skill, `connect` for OpenCode | plugin, platform | S1 |
+| M3 | Per-computer installs for presets and plugins | platform, plugin | — |
+| M4 | Admin import and the starter set | platform | M3 |
+| M5 | Team skills | platform, plugin | M3, S2; M2 for the CLI part |
+| M6 | Team MCP servers | platform, plugin | M3, M5, S2; M2 for the CLI part |
+| M7 | Built-in presets | platform | M4; S3 for the Q&A preset |
 
-## Order of work
+M1, M2 and M3 run in parallel; M5 and M6 are where they meet.
 
-1. **S1: one OpenAI-compatible harness through today's gateway.** Point the
-   first harness at `chat/completions` with a plugin token, stream a reply and
-   run a tool call, and note what it needs beyond that (the model list, a
-   field the allow-list drops). The run is thrown away; what it finds is the
-   list for step 2.
-2. **Gateway keys and `models`**: the table, the member's page, the admin's
-   view and revoke, usage by key, the ADR, the positioning change, and an
-   end-to-end test that drives the real harness or a recorded session of it.
-3. **The CLI and the Teamwork skill**, in parallel with step 2: sign-in, the
-   devices page, knowledge, artifacts, the `cli` allow-list and its ADR, and
-   `connect` for the first target.
-4. **Skills and MCP servers through `connect` and `publish`**, as each lands
-   in the [team catalogue](team-catalogue.md).
-5. **Further targets**, each with its own run.
+### M0: spikes
 
-## Open questions
+- **S1, OpenCode on today's gateway.** Point the current OpenCode at
+  `chat/completions` with a plugin token in its key field: stream a reply, run
+  a tool call, and record what else it asks for (the model list, request
+  fields the gateway's allow-list drops, headers it needs back). Note which
+  configuration generation the current release uses. Its findings are M1's
+  and M2's checklists.
+- **S2, the plugin installs a skill and a server.** From a scratch plugin:
+  register a Streamable HTTP server with a `${credential:…}` header through
+  `ctx.mcpManager`, set the value through `ctx.credentials`, call its tool;
+  register a skill in one preset's scope only.
+- **S3, a preset restricts tools.** Whether a team preset can compose less
+  than the host's plugin set, or bind a DSH permission preset
+  (`@deepseek-ai/dsh-permission-presets`).
 
-1. **Which OpenAI-compatible harness first**, and so which target `connect`
-   learns first.
-2. **Which edition.** Gateway keys and the CLI serve one team and fall in the
-   community edition under ADRs 0005 and 0021; organisation-wide policy and
-   audit of what agents publish would be closed.
-3. **A per-key spending cap** beside the member's budget, if admins ask for
-   one once keys are in use.
+### M1: gateway keys
+
+1. ADR: Teamwork serves other harnesses; `premium/docs/prd/positioning.md`
+   updated in the premium repository in the same working session.
+2. ADR: what a gateway key opens, who makes it, what an admin may do.
+3. Schema and migration `gateway_keys`, `usage_requests.gateway_key_id`.
+4. `internal/auth` key minting and lookup; gateway admission; `models`.
+5. Routes and OpenAPI; the Workspace page; the admin's usage grouping and
+   revoke; the OpenCode settings block.
+6. Tests: refusal after revoke, expiry, leaving, on another team's path and on
+   every other route; settlement against the member's points; usage by key.
+   The end-to-end test runs a pinned OpenCode non-interactively against the
+   server with a stubbed provider.
+
+### M2: the CLI
+
+1. ADR: what a CLI grant opens.
+2. `client` value `cli`, the allow-list in `requireUser`, the devices page
+   naming CLI sign-ins.
+3. `cli/` in the plugin repository: `login`, `status`, `knowledge`,
+   `artifact`, `connect`/`disconnect` for OpenCode, the Teamwork skill.
+4. Tests: the route walk; the plugin repository's unit tests for the OpenCode
+   target's merge and undo; the end-to-end run in `server/e2e` (sign in,
+   connect into a temporary home, OpenCode calls a team model with a key,
+   the agent reads a document, proposes a lesson, publishes an artifact).
+
+### M3: per-computer installs
+
+1. ADR: only the team's models and the assistant reach a DSH unasked;
+   installs are per computer and made only in the panel, the settings page or
+   the CLI.
+2. Migration `asset_installs` with `recommended_version`; the routes replacing
+   `asset-choices`, `asset-defaults`, `…/hosts` and `…/here`.
+3. Plugin: the Catalogue tab, the relay frames, `GET /api/configs` per
+   computer.
+4. Console: *Catalogue* without install controls, the settings page section,
+   the Install button.
+5. [Team assistant](team-assistant.md) rewritten for the new rule.
+6. Tests: the migration keeps what every computer had; a recommendation
+   installs nothing; installing on one computer leaves the others.
+
+### M4: import and the starter set
+
+The import route and its five sources, the starter set file, Team
+management's Import; tests that each source passes the publish validation
+and that an `mcpServers` paste with a literal secret is refused.
+
+### M5: team skills
+
+Kind and migration, `skill_archives`, archive validation, publish from the
+console, the panel and the CLI; install in the plugin and through
+`teamwork install`; preset references for skills. End-to-end: a member
+publishes, another installs on one computer, a session uses it; the same
+skill installed into OpenCode is listed by it.
+
+### M6: team MCP servers
+
+Kind and migration, template validation, publish from the console, the panel
+(rebuilt from DSH's configuration) and the CLI (from OpenCode's); install with
+credentials in the panel and through `credential.set` on the settings page;
+the origin hold; preset references for servers; `teamwork install` for
+OpenCode. End-to-end against a stub MCP server that checks the bearer.
+
+### M7: built-in presets
+
+Progress report and experience capture in the starter set; team knowledge
+Q&A once S3 has an answer.
 
 ## How done is verified
 
-- A gateway key is refused on its next call after its member or an admin
-  revokes it, after it expires, or once its member leaves; on another team's
-  path; and on every route but the gateway's. Its calls settle against its
-  member's points in its team, and no response but the one that created it
-  carries its secret.
-- A CLI grant is refused on the gateway and on every route outside its
-  allow-list, tested by walking the OpenAPI routes, and its owner revokes it
-  from the devices page.
-- The first harness completes the path end to end: the member makes a key,
-  connects the harness, calls a team model, reads a
-  document and cites its version, proposes a lesson an editor sees with its
-  source, and publishes a private artifact they then share; the member and the
-  admin see the usage under that key.
-- No token or key appears in the CLI's output, in what `connect` writes, or in
-  the skill.
+The whole path, end to end, on OpenCode: a member makes a gateway key, signs
+the CLI in, connects OpenCode, installs a team skill and a team MCP server,
+asks a question the skill and the server answer through a team model, reads a
+document and cites its version, proposes a lesson an editor sees with its
+source, and publishes a private artifact they then share; the member and the
+admin see the usage under that key; revoking the key, the CLI sign-in or the
+membership stops each part on its next request. No token or key appears in
+the CLI's output, in what it writes, or in the skill.
+
+## Open questions
+
+- **Which edition.** Gateway keys, the CLI and the catalogue serve one team
+  and fall in the community edition under ADRs 0005 and 0021; a server-side
+  MCP proxy, audit and organisation-wide policy would be closed.
+- **A per-key spending cap** beside the member's budget, if admins ask for
+  one once keys are in use.
+- **OAuth MCP servers**, decided after M6 from what teams publish.
