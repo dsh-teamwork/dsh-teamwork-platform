@@ -20,8 +20,8 @@ How documents are laid out, named and kept is the "Documentation" section of
 - [Automation tasks](tech/automation-tasks.md) — managing a computer's DSH Schedule tasks from the web and the phone.
 - [Artifacts](tech/artifacts.md) — what agents publish from sessions: storage, sharing, sandboxed viewing and the order of work.
 - [Knowledge](tech/knowledge.md) — the team's documents people and agents maintain together, read as context.
-- [Team skills and MCP](tech/team-skills-and-mcp.md) — publishing skills and remote MCP servers, and presets that reference them.
-- [Harness access](tech/harness-access.md) — gateway keys and the Teamwork CLI for Claude Code, Codex and other harnesses.
+- [Team skills and MCP](tech/team-skills-and-mcp.md) — sharing skills and MCP servers, one selection rule for every asset kind.
+- [Harness access](tech/harness-access.md) — admin-allocated gateway keys and the member's Teamwork CLI for other harnesses.
 - [Usage points and budgets](tech/usage-budgets.md) — community metering, model prices, team/member limits, reservations, reports and implementation acceptance.
 - [Community edition split](tech/community-edition.md) — how the open part becomes its own repository, runs from `npx`, and stays in step.
 - [Go server](tech/go-server.md) — how the server becomes one Go binary, and what each experiment found.
