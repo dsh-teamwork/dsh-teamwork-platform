@@ -32,7 +32,36 @@ func (User) Edges() []ent.Edge {
 		edge.To("password", Password.Type).Unique().Annotations(cascade),
 		edge.To("memberships", Membership.Type).Annotations(cascade),
 		edge.To("plugin_grants", PluginGrant.Type).Annotations(cascade),
+		edge.To("gateway_keys", GatewayKey.Type).Annotations(cascade),
 	}
+}
+
+// GatewayKey is a member's key to one team's model gateway, for a harness
+// other than DSH (docs/adr/0094-gateway-keys.md). The secret is shown once and
+// kept only as an HMAC; deleting the row revokes it. A call made with it is
+// billed to the member and attributed to the key, its usage row naming the
+// key the way another names a computer.
+type GatewayKey struct{ ent.Schema }
+
+func (GatewayKey) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+func (GatewayKey) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("team_id").MaxLen(32),
+		field.String("user_id").MaxLen(32),
+		field.String("name").MaxLen(runes(64)),
+		field.String("secret_hash").MaxLen(64).Unique(),
+		field.Time("expires_at").SchemaType(mysqlTime).Optional().Nillable(),
+		field.Time("used_at").SchemaType(mysqlTime).Optional().Nillable(),
+	}
+}
+func (GatewayKey) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("user", User.Type).Ref("gateway_keys").Field("user_id").Unique().Required(),
+		edge.From("team", Team.Type).Ref("gateway_keys").Field("team_id").Unique().Required(),
+	}
+}
+func (GatewayKey) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("team_id", "user_id")}
 }
 
 // PluginGrant is one sign-in of a DSH plugin or the phone app: its Bearer

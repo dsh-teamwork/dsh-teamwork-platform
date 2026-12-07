@@ -529,3 +529,59 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request) error {
 	s.endSession(w)
 	return noContent(w)
 }
+
+// keyHolder is the person managing gateway keys in the console
+// (docs/adr/0094-gateway-keys.md): a Bearer, an agent's or the app's, may not
+// mint or revoke the credentials a harness spends with.
+func (s *Server) keyHolder(r *http.Request) (*caller, error) {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return nil, err
+	}
+	if c.bearer {
+		return nil, wire.E(http.StatusForbidden, wire.GatewayKeyBrowserOnly)
+	}
+	return c, nil
+}
+
+func (s *Server) listGatewayKeys(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.keyHolder(r)
+	if err != nil {
+		return err
+	}
+	keys, err := s.Team.ListGatewayKeys(r.Context(), c.user.ID, r.PathValue("teamId"), r.URL.Query().Get("all") == "1")
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, keys)
+	return nil
+}
+
+func (s *Server) createGatewayKey(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.keyHolder(r)
+	if err != nil {
+		return err
+	}
+	var in wire.CreateGatewayKey
+	if err := decode(r, &in); err != nil {
+		return err
+	}
+	key, err := s.Team.CreateGatewayKey(r.Context(), c.user.ID, r.PathValue("teamId"), in)
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusCreated, key)
+	return nil
+}
+
+func (s *Server) deleteGatewayKey(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.keyHolder(r)
+	if err != nil {
+		return err
+	}
+	if err := s.Team.DeleteGatewayKey(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("keyId")); err != nil {
+		return err
+	}
+	return noContent(w)
+}

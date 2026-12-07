@@ -44,6 +44,13 @@ const (
 	ProviderKeysUnavailable = "provider_keys_unavailable"
 	// ModelMetadataUnavailable is a public model catalog that could not be read.
 	ModelMetadataUnavailable = "model_metadata_unavailable"
+	// GatewayKeyNotFound is a gateway key that is not the caller's to see;
+	// GatewayKeyLimit is a member already holding MaxGatewayKeys live keys
+	// in the team; GatewayKeyBrowserOnly is a Bearer asking to manage keys,
+	// which only the person in the console may.
+	GatewayKeyNotFound    = "gateway_key_not_found"
+	GatewayKeyLimit       = "gateway_key_limit"
+	GatewayKeyBrowserOnly = "gateway_key_browser_only"
 )
 
 var semver = regexp.MustCompile(`^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$`)
@@ -607,6 +614,26 @@ func (d *DeleteAccount) Validate() error {
 	var is Issues
 	if length(d.Confirm) < 1 || length(d.Confirm) > 320 {
 		is.Add("The account's email", "confirm")
+	}
+	return is.Err()
+}
+
+// CreateGatewayKey is POST /api/teams/{teamId}/gateway-keys
+// (docs/adr/0094-gateway-keys.md): a name its member will recognise, and how
+// many days it lives, at most a year.
+type CreateGatewayKey struct {
+	Name          string `json:"name"`
+	ExpiresInDays int    `json:"expiresInDays"`
+}
+
+func (c *CreateGatewayKey) Validate() error {
+	var is Issues
+	c.Name = strings.TrimSpace(c.Name)
+	if length(c.Name) < 1 || length(c.Name) > 64 {
+		is.Add("Between 1 and 64 characters", "name")
+	}
+	if c.ExpiresInDays < 1 || c.ExpiresInDays > 365 {
+		is.Add("A whole number from 1 to 365", "expiresInDays")
 	}
 	return is.Err()
 }

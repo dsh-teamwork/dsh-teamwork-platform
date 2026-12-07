@@ -28,6 +28,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetreservation"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -92,6 +93,8 @@ type Client struct {
 	BudgetWindow *BudgetWindowClient
 	// ConfigRevision is the client for interacting with the ConfigRevision builders.
 	ConfigRevision *ConfigRevisionClient
+	// GatewayKey is the client for interacting with the GatewayKey builders.
+	GatewayKey *GatewayKeyClient
 	// Identity is the client for interacting with the Identity builders.
 	Identity *IdentityClient
 	// Invite is the client for interacting with the Invite builders.
@@ -174,6 +177,7 @@ func (c *Client) init() {
 	c.BudgetReservation = NewBudgetReservationClient(c.config)
 	c.BudgetWindow = NewBudgetWindowClient(c.config)
 	c.ConfigRevision = NewConfigRevisionClient(c.config)
+	c.GatewayKey = NewGatewayKeyClient(c.config)
 	c.Identity = NewIdentityClient(c.config)
 	c.Invite = NewInviteClient(c.config)
 	c.KnowledgeAttachment = NewKnowledgeAttachmentClient(c.config)
@@ -308,6 +312,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		BudgetReservation:    NewBudgetReservationClient(cfg),
 		BudgetWindow:         NewBudgetWindowClient(cfg),
 		ConfigRevision:       NewConfigRevisionClient(cfg),
+		GatewayKey:           NewGatewayKeyClient(cfg),
 		Identity:             NewIdentityClient(cfg),
 		Invite:               NewInviteClient(cfg),
 		KnowledgeAttachment:  NewKnowledgeAttachmentClient(cfg),
@@ -369,6 +374,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		BudgetReservation:    NewBudgetReservationClient(cfg),
 		BudgetWindow:         NewBudgetWindowClient(cfg),
 		ConfigRevision:       NewConfigRevisionClient(cfg),
+		GatewayKey:           NewGatewayKeyClient(cfg),
 		Identity:             NewIdentityClient(cfg),
 		Invite:               NewInviteClient(cfg),
 		KnowledgeAttachment:  NewKnowledgeAttachmentClient(cfg),
@@ -430,7 +436,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion,
 		c.AssetExclusion, c.AssetSelection, c.BudgetEvent, c.BudgetGate,
 		c.BudgetNotice, c.BudgetPolicy, c.BudgetReservation, c.BudgetWindow,
-		c.ConfigRevision, c.Identity, c.Invite, c.KnowledgeAttachment,
+		c.ConfigRevision, c.GatewayKey, c.Identity, c.Invite, c.KnowledgeAttachment,
 		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
 		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
 		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
@@ -450,7 +456,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion,
 		c.AssetExclusion, c.AssetSelection, c.BudgetEvent, c.BudgetGate,
 		c.BudgetNotice, c.BudgetPolicy, c.BudgetReservation, c.BudgetWindow,
-		c.ConfigRevision, c.Identity, c.Invite, c.KnowledgeAttachment,
+		c.ConfigRevision, c.GatewayKey, c.Identity, c.Invite, c.KnowledgeAttachment,
 		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
 		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
 		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
@@ -492,6 +498,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.BudgetWindow.mutate(ctx, m)
 	case *ConfigRevisionMutation:
 		return c.ConfigRevision.mutate(ctx, m)
+	case *GatewayKeyMutation:
+		return c.GatewayKey.mutate(ctx, m)
 	case *IdentityMutation:
 		return c.Identity.mutate(ctx, m)
 	case *InviteMutation:
@@ -2281,6 +2289,171 @@ func (c *ConfigRevisionClient) mutate(ctx context.Context, m *ConfigRevisionMuta
 		return (&ConfigRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ConfigRevision mutation op: %q", m.Op())
+	}
+}
+
+// GatewayKeyClient is a client for the GatewayKey schema.
+type GatewayKeyClient struct {
+	config
+}
+
+// NewGatewayKeyClient returns a client for the GatewayKey from the given config.
+func NewGatewayKeyClient(c config) *GatewayKeyClient {
+	return &GatewayKeyClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `gatewaykey.Hooks(f(g(h())))`.
+func (c *GatewayKeyClient) Use(hooks ...Hook) {
+	c.hooks.GatewayKey = append(c.hooks.GatewayKey, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `gatewaykey.Intercept(f(g(h())))`.
+func (c *GatewayKeyClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GatewayKey = append(c.inters.GatewayKey, interceptors...)
+}
+
+// Create returns a builder for creating a GatewayKey entity.
+func (c *GatewayKeyClient) Create() *GatewayKeyCreate {
+	mutation := newGatewayKeyMutation(c.config, OpCreate)
+	return &GatewayKeyCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GatewayKey entities.
+func (c *GatewayKeyClient) CreateBulk(builders ...*GatewayKeyCreate) *GatewayKeyCreateBulk {
+	return &GatewayKeyCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GatewayKeyClient) MapCreateBulk(slice any, setFunc func(*GatewayKeyCreate, int)) *GatewayKeyCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GatewayKeyCreateBulk{err: fmt.Errorf("calling to GatewayKeyClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GatewayKeyCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GatewayKeyCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GatewayKey.
+func (c *GatewayKeyClient) Update() *GatewayKeyUpdate {
+	mutation := newGatewayKeyMutation(c.config, OpUpdate)
+	return &GatewayKeyUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GatewayKeyClient) UpdateOne(_m *GatewayKey) *GatewayKeyUpdateOne {
+	mutation := newGatewayKeyMutation(c.config, OpUpdateOne, withGatewayKey(_m))
+	return &GatewayKeyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GatewayKeyClient) UpdateOneID(id string) *GatewayKeyUpdateOne {
+	mutation := newGatewayKeyMutation(c.config, OpUpdateOne, withGatewayKeyID(id))
+	return &GatewayKeyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GatewayKey.
+func (c *GatewayKeyClient) Delete() *GatewayKeyDelete {
+	mutation := newGatewayKeyMutation(c.config, OpDelete)
+	return &GatewayKeyDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GatewayKeyClient) DeleteOne(_m *GatewayKey) *GatewayKeyDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GatewayKeyClient) DeleteOneID(id string) *GatewayKeyDeleteOne {
+	builder := c.Delete().Where(gatewaykey.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GatewayKeyDeleteOne{builder}
+}
+
+// Query returns a query builder for GatewayKey.
+func (c *GatewayKeyClient) Query() *GatewayKeyQuery {
+	return &GatewayKeyQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGatewayKey},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GatewayKey entity by its id.
+func (c *GatewayKeyClient) Get(ctx context.Context, id string) (*GatewayKey, error) {
+	return c.Query().Where(gatewaykey.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GatewayKeyClient) GetX(ctx context.Context, id string) *GatewayKey {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a GatewayKey.
+func (c *GatewayKeyClient) QueryUser(_m *GatewayKey) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(gatewaykey.Table, gatewaykey.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, gatewaykey.UserTable, gatewaykey.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTeam queries the team edge of a GatewayKey.
+func (c *GatewayKeyClient) QueryTeam(_m *GatewayKey) *TeamQuery {
+	query := (&TeamClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(gatewaykey.Table, gatewaykey.FieldID, id),
+			sqlgraph.To(team.Table, team.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, gatewaykey.TeamTable, gatewaykey.TeamColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GatewayKeyClient) Hooks() []Hook {
+	return c.hooks.GatewayKey
+}
+
+// Interceptors returns the client interceptors.
+func (c *GatewayKeyClient) Interceptors() []Interceptor {
+	return c.inters.GatewayKey
+}
+
+func (c *GatewayKeyClient) mutate(ctx context.Context, m *GatewayKeyMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GatewayKeyCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GatewayKeyUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GatewayKeyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GatewayKeyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GatewayKey mutation op: %q", m.Op())
 	}
 }
 
@@ -5478,6 +5651,22 @@ func (c *TeamClient) QueryInvites(_m *Team) *InviteQuery {
 	return query
 }
 
+// QueryGatewayKeys queries the gateway_keys edge of a Team.
+func (c *TeamClient) QueryGatewayKeys(_m *Team) *GatewayKeyQuery {
+	query := (&GatewayKeyClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(team.Table, team.FieldID, id),
+			sqlgraph.To(gatewaykey.Table, gatewaykey.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, team.GatewayKeysTable, team.GatewayKeysColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *TeamClient) Hooks() []Hook {
 	return c.hooks.Team
@@ -6239,6 +6428,22 @@ func (c *UserClient) QueryPluginGrants(_m *User) *PluginGrantQuery {
 	return query
 }
 
+// QueryGatewayKeys queries the gateway_keys edge of a User.
+func (c *UserClient) QueryGatewayKeys(_m *User) *GatewayKeyQuery {
+	query := (&GatewayKeyClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(gatewaykey.Table, gatewaykey.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.GatewayKeysTable, user.GatewayKeysColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	return c.hooks.User
@@ -6402,7 +6607,7 @@ type (
 	hooks struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetExclusion,
 		AssetSelection, BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy,
-		BudgetReservation, BudgetWindow, ConfigRevision, Identity, Invite,
+		BudgetReservation, BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
@@ -6413,7 +6618,7 @@ type (
 	inters struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetExclusion,
 		AssetSelection, BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy,
-		BudgetReservation, BudgetWindow, ConfigRevision, Identity, Invite,
+		BudgetReservation, BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,

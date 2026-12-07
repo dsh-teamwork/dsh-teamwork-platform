@@ -31,6 +31,7 @@ func (Team) Edges() []ent.Edge {
 		edge.To("configs", TeamConfig.Type).Annotations(cascade),
 		edge.To("providers", TeamProvider.Type).Annotations(cascade),
 		edge.To("invites", Invite.Type).Annotations(cascade),
+		edge.To("gateway_keys", GatewayKey.Type).Annotations(cascade),
 	}
 }
 

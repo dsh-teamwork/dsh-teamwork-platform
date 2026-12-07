@@ -18,6 +18,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetreservation"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -784,6 +785,51 @@ func init() {
 	// configrevision.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	configrevision.IDValidator = func() func(string) error {
 		validators := configrevisionDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	gatewaykeyMixin := schema.GatewayKey{}.Mixin()
+	gatewaykeyMixinFields0 := gatewaykeyMixin[0].Fields()
+	_ = gatewaykeyMixinFields0
+	gatewaykeyFields := schema.GatewayKey{}.Fields()
+	_ = gatewaykeyFields
+	// gatewaykeyDescCreatedAt is the schema descriptor for created_at field.
+	gatewaykeyDescCreatedAt := gatewaykeyMixinFields0[1].Descriptor()
+	// gatewaykey.DefaultCreatedAt holds the default value on creation for the created_at field.
+	gatewaykey.DefaultCreatedAt = gatewaykeyDescCreatedAt.Default.(func() time.Time)
+	// gatewaykeyDescTeamID is the schema descriptor for team_id field.
+	gatewaykeyDescTeamID := gatewaykeyFields[0].Descriptor()
+	// gatewaykey.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	gatewaykey.TeamIDValidator = gatewaykeyDescTeamID.Validators[0].(func(string) error)
+	// gatewaykeyDescUserID is the schema descriptor for user_id field.
+	gatewaykeyDescUserID := gatewaykeyFields[1].Descriptor()
+	// gatewaykey.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	gatewaykey.UserIDValidator = gatewaykeyDescUserID.Validators[0].(func(string) error)
+	// gatewaykeyDescName is the schema descriptor for name field.
+	gatewaykeyDescName := gatewaykeyFields[2].Descriptor()
+	// gatewaykey.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	gatewaykey.NameValidator = gatewaykeyDescName.Validators[0].(func(string) error)
+	// gatewaykeyDescSecretHash is the schema descriptor for secret_hash field.
+	gatewaykeyDescSecretHash := gatewaykeyFields[3].Descriptor()
+	// gatewaykey.SecretHashValidator is a validator for the "secret_hash" field. It is called by the builders before save.
+	gatewaykey.SecretHashValidator = gatewaykeyDescSecretHash.Validators[0].(func(string) error)
+	// gatewaykeyDescID is the schema descriptor for id field.
+	gatewaykeyDescID := gatewaykeyMixinFields0[0].Descriptor()
+	// gatewaykey.DefaultID holds the default value on creation for the id field.
+	gatewaykey.DefaultID = gatewaykeyDescID.Default.(func() string)
+	// gatewaykey.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	gatewaykey.IDValidator = func() func(string) error {
+		validators := gatewaykeyDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

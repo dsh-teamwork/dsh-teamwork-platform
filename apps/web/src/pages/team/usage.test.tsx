@@ -22,7 +22,9 @@ vi.mock('@/components/team/use-mutation', () => ({
 vi.mock('./my-usage', () => ({
   Totals: ({ stats }: { stats: Schemas['UsageStats'] }) => <div data-testid="totals">{stats.totals.points}</div>,
   Daily: () => <div data-testid="daily" />,
+  Computers: () => <div data-testid="computers" />,
 }));
+vi.mock('./gateway-keys', () => ({ GatewayKeyList: () => <div data-testid="gateway-keys" /> }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -49,6 +51,7 @@ function answer(path: string, windows: Schemas['BudgetWindow'][] = [], value = s
   if (path.includes('/usage/stats?')) return value;
   if (path.includes('/usage?')) return emptyPage;
   if (path.endsWith('/budgets')) return { policies: [], windows };
+  if (path.includes('/gateway-keys?all=1')) return [];
   throw new Error(`Unexpected request: ${path}`);
 }
 
@@ -101,8 +104,9 @@ describe('the admin usage dashboard', () => {
 
     now.mockReturnValue(2_000_000);
     await click('Refresh');
-    expect(request).toHaveBeenCalledTimes(6);
-    const refreshed = request.mock.calls.map(([path]) => path).slice(3);
+    // Usage, stats, budgets and every gateway key, then the first three again.
+    expect(request).toHaveBeenCalledTimes(7);
+    const refreshed = request.mock.calls.map(([path]) => path).slice(4);
     const nextUsage = refreshed.find(path => path.includes('/usage?'))!;
     const nextStats = refreshed.find(path => path.includes('/usage/stats?'))!;
     expect(new URLSearchParams(nextUsage.split('?')[1]).get('until')).toBe(new Date(2_000_000).toISOString());

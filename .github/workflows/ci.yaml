@@ -161,6 +161,8 @@ jobs:
       - name: Plugin end to end
         run: |
           (cd _plugin && pnpm install --frozen-lockfile --ignore-scripts)
+          # The harness the gateway keys are held to (server/e2e/opencode_test.go).
+          npm install -g opencode-ai@1.19.6
           for dir in $(git ls-files '*e2e/*_test.go' | xargs -n1 dirname | sort -u); do
             [ -z "$OPEN_SUITES" ] || [ "$dir" != server/e2e ] || continue
             (cd "$dir/.." && go test -tags e2e ./e2e)

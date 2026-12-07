@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Plan — not built; OpenCode is the first harness · **Updated:** 2026-12-07
+> **Status:** Plan — M1 (gateway keys) shipped; OpenCode is the first harness · **Updated:** 2026-12-07
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -9,9 +9,9 @@ execution plan for this together with the [team catalogue](team-catalogue.md).
 
 ## Conclusion first
 
-- **Teamwork serves harnesses other than DSH** (decided 2026-12-07), starting
-  with **OpenCode**. That widens `premium/docs/prd/positioning.md` ("the team
-  edition of DSH"); the ADR and the positioning change land in milestone M1.
+- **Teamwork serves harnesses other than DSH**, starting with **OpenCode**
+  ([ADR 0093](../adr/0093-teamwork-serves-other-harnesses.md)); gateway keys
+  are [ADR 0094](../adr/0094-gateway-keys.md).
 - **Two credentials, built together, with different scopes.**
 
   | | Gateway key | CLI sign-in |
@@ -158,23 +158,35 @@ then replaying its request through the gateway:
 
 ## The technical route
 
-### Gateway keys (`server/internal/gateway`, `internal/auth`)
+### Gateway keys (built)
 
-- **`gateway_keys`**: `team_id`, `user_id`, `name`, `secret_hash`,
-  `expires_at`, `used_at`, `revoked_at`, `revoked_by`. Not `plugin_grants`: a
-  grant is an account's sign-in across its teams; a key belongs to one team.
-- **`usage_requests.gateway_key_id`**, empty for the plugin's calls; usage
-  stats and export group by it.
-- **The secret**: `dshtw_` and 32 random bytes in base62, stored as
-  HMAC-SHA-256 under a key derived from `AUTH_SECRET` for this purpose alone,
-  looked up per call by its hash; `used_at` is written at most once a minute.
-- **Admission**: on `/api/llm/teams/{teamId}/*` a Bearer with the prefix is
-  read as a key; it must be live, of the path's team, and its member still in
-  the team. The call then runs as that member's, through the existing
-  reservation and settlement. Every other route treats it as nobody.
+- **`gateway_keys`** (`server/internal/db/schema/accounts.go`): `team_id`,
+  `user_id`, `name`, `secret_hash` (unique), `expires_at`, `used_at`.
+  Revoking deletes the row; leaving the team deletes the member's keys there
+  (`removeMembershipInTx`), and the team or account cascades. Not
+  `plugin_grants`: a grant is an account's sign-in across its teams; a key
+  belongs to one team.
+- **Usage by key needs no column**: a call made with a key records
+  `computer_id` `key:<id>` and `computer_name` the key's name, so the stats'
+  `computers`, the usage entries' `source` and the CSV's `source` and
+  `source_name` count it as they count a DSH.
+- **The secret** (`internal/auth/gateway_keys.go`): `dshtw_` and 32 random
+  bytes in base62, stored as HMAC-SHA-256 under a key derived from
+  `AUTH_SECRET` for this purpose alone, looked up per call by its hash;
+  `used_at` is written at most once a minute.
+- **Admission** (`completions` in `internal/httpapi/team_routes.go`,
+  `OpenGatewayKey` in `internal/team/gateway_keys.go`): a Bearer with the
+  prefix is read as a key on the gateway route alone; it must be unexpired, of
+  the path's team, and its member still in the team. The call then runs as
+  that member's, pinned to the team, through the existing reservation and
+  settlement. Every other route treats it as nobody.
 - **Routes**: `GET`/`POST /api/teams/{teamId}/gateway-keys` (the caller's
   own; with `?all=1`, every key, for an admin), `DELETE …/{keyId}` (its member
-  or an admin).
+  or an admin), a browser session only (`gateway_key_browser_only`).
+- **The console**: Workspace → Gateway keys (`pages/team/gateway-keys.tsx`)
+  makes, lists and revokes, and shows the secret once with the environment
+  variable and OpenCode's settings, each model with its `limit`; Team usage
+  lists every key and, for one member, usage by DSH and key.
 
 ### The CLI's credential (`internal/auth`, `internal/httpapi/identity.go`)
 
@@ -244,17 +256,14 @@ Done 2026-12-07.
 
 ### M1: gateway keys
 
-1. ADR: Teamwork serves other harnesses; `premium/docs/prd/positioning.md`
-   updated in the premium repository in the same working session.
-2. ADR: what a gateway key opens, who makes it, what an admin may do.
-3. Schema and migration `gateway_keys`, `usage_requests.gateway_key_id`.
-4. `internal/auth` key minting and lookup; gateway admission.
-5. Routes and OpenAPI; the Workspace page; the admin's usage grouping and
-   revoke; the OpenCode settings block.
-6. Tests: refusal after revoke, expiry, leaving, on another team's path and on
-   every other route; settlement against the member's points; usage by key.
-   The end-to-end test runs a pinned OpenCode non-interactively against the
-   server with a stubbed provider.
+Done 2026-12-07: ADRs 0093 and 0094, the migration `gateway_keys`, the
+routes, the Workspace page and the admin's list on Team usage, the `/docs`
+pages, `TestGatewayKeys` on all three databases, and
+`server/e2e/opencode_test.go`, which runs OpenCode 1.19.6 with a key and the
+console's settings against the server and a stubbed provider. Two choices
+differ from the plan: usage names the key in the existing computer columns
+instead of a `gateway_key_id` column, and revoking deletes the row instead of
+recording `revoked_at` and `revoked_by`.
 
 ### M2: the CLI
 

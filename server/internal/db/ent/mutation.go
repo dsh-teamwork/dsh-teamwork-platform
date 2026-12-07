@@ -25,6 +25,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetreservation"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -79,6 +80,7 @@ const (
 	TypeBudgetReservation    = "BudgetReservation"
 	TypeBudgetWindow         = "BudgetWindow"
 	TypeConfigRevision       = "ConfigRevision"
+	TypeGatewayKey           = "GatewayKey"
 	TypeIdentity             = "Identity"
 	TypeInvite               = "Invite"
 	TypeKnowledgeAttachment  = "KnowledgeAttachment"
@@ -11518,6 +11520,803 @@ func (m *ConfigRevisionMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ConfigRevisionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ConfigRevision edge %s", name)
+}
+
+// GatewayKeyMutation represents an operation that mutates the GatewayKey nodes in the graph.
+type GatewayKeyMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	name          *string
+	secret_hash   *string
+	expires_at    *time.Time
+	used_at       *time.Time
+	clearedFields map[string]struct{}
+	user          *string
+	cleareduser   bool
+	team          *string
+	clearedteam   bool
+	done          bool
+	oldValue      func(context.Context) (*GatewayKey, error)
+	predicates    []predicate.GatewayKey
+}
+
+var _ ent.Mutation = (*GatewayKeyMutation)(nil)
+
+// gatewaykeyOption allows management of the mutation configuration using functional options.
+type gatewaykeyOption func(*GatewayKeyMutation)
+
+// newGatewayKeyMutation creates new mutation for the GatewayKey entity.
+func newGatewayKeyMutation(c config, op Op, opts ...gatewaykeyOption) *GatewayKeyMutation {
+	m := &GatewayKeyMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeGatewayKey,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withGatewayKeyID sets the ID field of the mutation.
+func withGatewayKeyID(id string) gatewaykeyOption {
+	return func(m *GatewayKeyMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *GatewayKey
+		)
+		m.oldValue = func(ctx context.Context) (*GatewayKey, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().GatewayKey.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withGatewayKey sets the old GatewayKey of the mutation.
+func withGatewayKey(node *GatewayKey) gatewaykeyOption {
+	return func(m *GatewayKeyMutation) {
+		m.oldValue = func(context.Context) (*GatewayKey, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m GatewayKeyMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m GatewayKeyMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of GatewayKey entities.
+func (m *GatewayKeyMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *GatewayKeyMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *GatewayKeyMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().GatewayKey.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *GatewayKeyMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *GatewayKeyMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *GatewayKeyMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetTeamID sets the "team_id" field.
+func (m *GatewayKeyMutation) SetTeamID(s string) {
+	m.team = &s
+}
+
+// TeamID returns the value of the "team_id" field in the mutation.
+func (m *GatewayKeyMutation) TeamID() (r string, exists bool) {
+	v := m.team
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamID returns the old "team_id" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldTeamID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
+	}
+	return oldValue.TeamID, nil
+}
+
+// ResetTeamID resets all changes to the "team_id" field.
+func (m *GatewayKeyMutation) ResetTeamID() {
+	m.team = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *GatewayKeyMutation) SetUserID(s string) {
+	m.user = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *GatewayKeyMutation) UserID() (r string, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *GatewayKeyMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetName sets the "name" field.
+func (m *GatewayKeyMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *GatewayKeyMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *GatewayKeyMutation) ResetName() {
+	m.name = nil
+}
+
+// SetSecretHash sets the "secret_hash" field.
+func (m *GatewayKeyMutation) SetSecretHash(s string) {
+	m.secret_hash = &s
+}
+
+// SecretHash returns the value of the "secret_hash" field in the mutation.
+func (m *GatewayKeyMutation) SecretHash() (r string, exists bool) {
+	v := m.secret_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSecretHash returns the old "secret_hash" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldSecretHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSecretHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSecretHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSecretHash: %w", err)
+	}
+	return oldValue.SecretHash, nil
+}
+
+// ResetSecretHash resets all changes to the "secret_hash" field.
+func (m *GatewayKeyMutation) ResetSecretHash() {
+	m.secret_hash = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *GatewayKeyMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *GatewayKeyMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldExpiresAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ClearExpiresAt clears the value of the "expires_at" field.
+func (m *GatewayKeyMutation) ClearExpiresAt() {
+	m.expires_at = nil
+	m.clearedFields[gatewaykey.FieldExpiresAt] = struct{}{}
+}
+
+// ExpiresAtCleared returns if the "expires_at" field was cleared in this mutation.
+func (m *GatewayKeyMutation) ExpiresAtCleared() bool {
+	_, ok := m.clearedFields[gatewaykey.FieldExpiresAt]
+	return ok
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *GatewayKeyMutation) ResetExpiresAt() {
+	m.expires_at = nil
+	delete(m.clearedFields, gatewaykey.FieldExpiresAt)
+}
+
+// SetUsedAt sets the "used_at" field.
+func (m *GatewayKeyMutation) SetUsedAt(t time.Time) {
+	m.used_at = &t
+}
+
+// UsedAt returns the value of the "used_at" field in the mutation.
+func (m *GatewayKeyMutation) UsedAt() (r time.Time, exists bool) {
+	v := m.used_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUsedAt returns the old "used_at" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldUsedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUsedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUsedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUsedAt: %w", err)
+	}
+	return oldValue.UsedAt, nil
+}
+
+// ClearUsedAt clears the value of the "used_at" field.
+func (m *GatewayKeyMutation) ClearUsedAt() {
+	m.used_at = nil
+	m.clearedFields[gatewaykey.FieldUsedAt] = struct{}{}
+}
+
+// UsedAtCleared returns if the "used_at" field was cleared in this mutation.
+func (m *GatewayKeyMutation) UsedAtCleared() bool {
+	_, ok := m.clearedFields[gatewaykey.FieldUsedAt]
+	return ok
+}
+
+// ResetUsedAt resets all changes to the "used_at" field.
+func (m *GatewayKeyMutation) ResetUsedAt() {
+	m.used_at = nil
+	delete(m.clearedFields, gatewaykey.FieldUsedAt)
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *GatewayKeyMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[gatewaykey.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *GatewayKeyMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *GatewayKeyMutation) UserIDs() (ids []string) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *GatewayKeyMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// ClearTeam clears the "team" edge to the Team entity.
+func (m *GatewayKeyMutation) ClearTeam() {
+	m.clearedteam = true
+	m.clearedFields[gatewaykey.FieldTeamID] = struct{}{}
+}
+
+// TeamCleared reports if the "team" edge to the Team entity was cleared.
+func (m *GatewayKeyMutation) TeamCleared() bool {
+	return m.clearedteam
+}
+
+// TeamIDs returns the "team" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TeamID instead. It exists only for internal usage by the builders.
+func (m *GatewayKeyMutation) TeamIDs() (ids []string) {
+	if id := m.team; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTeam resets all changes to the "team" edge.
+func (m *GatewayKeyMutation) ResetTeam() {
+	m.team = nil
+	m.clearedteam = false
+}
+
+// Where appends a list predicates to the GatewayKeyMutation builder.
+func (m *GatewayKeyMutation) Where(ps ...predicate.GatewayKey) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the GatewayKeyMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *GatewayKeyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.GatewayKey, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *GatewayKeyMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *GatewayKeyMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (GatewayKey).
+func (m *GatewayKeyMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *GatewayKeyMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, gatewaykey.FieldCreatedAt)
+	}
+	if m.team != nil {
+		fields = append(fields, gatewaykey.FieldTeamID)
+	}
+	if m.user != nil {
+		fields = append(fields, gatewaykey.FieldUserID)
+	}
+	if m.name != nil {
+		fields = append(fields, gatewaykey.FieldName)
+	}
+	if m.secret_hash != nil {
+		fields = append(fields, gatewaykey.FieldSecretHash)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, gatewaykey.FieldExpiresAt)
+	}
+	if m.used_at != nil {
+		fields = append(fields, gatewaykey.FieldUsedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *GatewayKeyMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case gatewaykey.FieldCreatedAt:
+		return m.CreatedAt()
+	case gatewaykey.FieldTeamID:
+		return m.TeamID()
+	case gatewaykey.FieldUserID:
+		return m.UserID()
+	case gatewaykey.FieldName:
+		return m.Name()
+	case gatewaykey.FieldSecretHash:
+		return m.SecretHash()
+	case gatewaykey.FieldExpiresAt:
+		return m.ExpiresAt()
+	case gatewaykey.FieldUsedAt:
+		return m.UsedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *GatewayKeyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case gatewaykey.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case gatewaykey.FieldTeamID:
+		return m.OldTeamID(ctx)
+	case gatewaykey.FieldUserID:
+		return m.OldUserID(ctx)
+	case gatewaykey.FieldName:
+		return m.OldName(ctx)
+	case gatewaykey.FieldSecretHash:
+		return m.OldSecretHash(ctx)
+	case gatewaykey.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case gatewaykey.FieldUsedAt:
+		return m.OldUsedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown GatewayKey field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GatewayKeyMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case gatewaykey.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case gatewaykey.FieldTeamID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamID(v)
+		return nil
+	case gatewaykey.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case gatewaykey.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case gatewaykey.FieldSecretHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSecretHash(v)
+		return nil
+	case gatewaykey.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case gatewaykey.FieldUsedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUsedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *GatewayKeyMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *GatewayKeyMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GatewayKeyMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown GatewayKey numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *GatewayKeyMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(gatewaykey.FieldExpiresAt) {
+		fields = append(fields, gatewaykey.FieldExpiresAt)
+	}
+	if m.FieldCleared(gatewaykey.FieldUsedAt) {
+		fields = append(fields, gatewaykey.FieldUsedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *GatewayKeyMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *GatewayKeyMutation) ClearField(name string) error {
+	switch name {
+	case gatewaykey.FieldExpiresAt:
+		m.ClearExpiresAt()
+		return nil
+	case gatewaykey.FieldUsedAt:
+		m.ClearUsedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *GatewayKeyMutation) ResetField(name string) error {
+	switch name {
+	case gatewaykey.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case gatewaykey.FieldTeamID:
+		m.ResetTeamID()
+		return nil
+	case gatewaykey.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case gatewaykey.FieldName:
+		m.ResetName()
+		return nil
+	case gatewaykey.FieldSecretHash:
+		m.ResetSecretHash()
+		return nil
+	case gatewaykey.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case gatewaykey.FieldUsedAt:
+		m.ResetUsedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *GatewayKeyMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.user != nil {
+		edges = append(edges, gatewaykey.EdgeUser)
+	}
+	if m.team != nil {
+		edges = append(edges, gatewaykey.EdgeTeam)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *GatewayKeyMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case gatewaykey.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	case gatewaykey.EdgeTeam:
+		if id := m.team; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *GatewayKeyMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *GatewayKeyMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *GatewayKeyMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.cleareduser {
+		edges = append(edges, gatewaykey.EdgeUser)
+	}
+	if m.clearedteam {
+		edges = append(edges, gatewaykey.EdgeTeam)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *GatewayKeyMutation) EdgeCleared(name string) bool {
+	switch name {
+	case gatewaykey.EdgeUser:
+		return m.cleareduser
+	case gatewaykey.EdgeTeam:
+		return m.clearedteam
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *GatewayKeyMutation) ClearEdge(name string) error {
+	switch name {
+	case gatewaykey.EdgeUser:
+		m.ClearUser()
+		return nil
+	case gatewaykey.EdgeTeam:
+		m.ClearTeam()
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *GatewayKeyMutation) ResetEdge(name string) error {
+	switch name {
+	case gatewaykey.EdgeUser:
+		m.ResetUser()
+		return nil
+	case gatewaykey.EdgeTeam:
+		m.ResetTeam()
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey edge %s", name)
 }
 
 // IdentityMutation represents an operation that mutates the Identity nodes in the graph.
@@ -28587,6 +29386,9 @@ type TeamMutation struct {
 	invites               map[string]struct{}
 	removedinvites        map[string]struct{}
 	clearedinvites        bool
+	gateway_keys          map[string]struct{}
+	removedgateway_keys   map[string]struct{}
+	clearedgateway_keys   bool
 	done                  bool
 	oldValue              func(context.Context) (*Team, error)
 	predicates            []predicate.Team
@@ -29089,6 +29891,60 @@ func (m *TeamMutation) ResetInvites() {
 	m.removedinvites = nil
 }
 
+// AddGatewayKeyIDs adds the "gateway_keys" edge to the GatewayKey entity by ids.
+func (m *TeamMutation) AddGatewayKeyIDs(ids ...string) {
+	if m.gateway_keys == nil {
+		m.gateway_keys = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.gateway_keys[ids[i]] = struct{}{}
+	}
+}
+
+// ClearGatewayKeys clears the "gateway_keys" edge to the GatewayKey entity.
+func (m *TeamMutation) ClearGatewayKeys() {
+	m.clearedgateway_keys = true
+}
+
+// GatewayKeysCleared reports if the "gateway_keys" edge to the GatewayKey entity was cleared.
+func (m *TeamMutation) GatewayKeysCleared() bool {
+	return m.clearedgateway_keys
+}
+
+// RemoveGatewayKeyIDs removes the "gateway_keys" edge to the GatewayKey entity by IDs.
+func (m *TeamMutation) RemoveGatewayKeyIDs(ids ...string) {
+	if m.removedgateway_keys == nil {
+		m.removedgateway_keys = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.gateway_keys, ids[i])
+		m.removedgateway_keys[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedGatewayKeys returns the removed IDs of the "gateway_keys" edge to the GatewayKey entity.
+func (m *TeamMutation) RemovedGatewayKeysIDs() (ids []string) {
+	for id := range m.removedgateway_keys {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// GatewayKeysIDs returns the "gateway_keys" edge IDs in the mutation.
+func (m *TeamMutation) GatewayKeysIDs() (ids []string) {
+	for id := range m.gateway_keys {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetGatewayKeys resets all changes to the "gateway_keys" edge.
+func (m *TeamMutation) ResetGatewayKeys() {
+	m.gateway_keys = nil
+	m.clearedgateway_keys = false
+	m.removedgateway_keys = nil
+}
+
 // Where appends a list predicates to the TeamMutation builder.
 func (m *TeamMutation) Where(ps ...predicate.Team) {
 	m.predicates = append(m.predicates, ps...)
@@ -29297,7 +30153,7 @@ func (m *TeamMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *TeamMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.memberships != nil {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -29309,6 +30165,9 @@ func (m *TeamMutation) AddedEdges() []string {
 	}
 	if m.invites != nil {
 		edges = append(edges, team.EdgeInvites)
+	}
+	if m.gateway_keys != nil {
+		edges = append(edges, team.EdgeGatewayKeys)
 	}
 	return edges
 }
@@ -29341,13 +30200,19 @@ func (m *TeamMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case team.EdgeGatewayKeys:
+		ids := make([]ent.Value, 0, len(m.gateway_keys))
+		for id := range m.gateway_keys {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *TeamMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedmemberships != nil {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -29359,6 +30224,9 @@ func (m *TeamMutation) RemovedEdges() []string {
 	}
 	if m.removedinvites != nil {
 		edges = append(edges, team.EdgeInvites)
+	}
+	if m.removedgateway_keys != nil {
+		edges = append(edges, team.EdgeGatewayKeys)
 	}
 	return edges
 }
@@ -29391,13 +30259,19 @@ func (m *TeamMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case team.EdgeGatewayKeys:
+		ids := make([]ent.Value, 0, len(m.removedgateway_keys))
+		for id := range m.removedgateway_keys {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *TeamMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedmemberships {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -29409,6 +30283,9 @@ func (m *TeamMutation) ClearedEdges() []string {
 	}
 	if m.clearedinvites {
 		edges = append(edges, team.EdgeInvites)
+	}
+	if m.clearedgateway_keys {
+		edges = append(edges, team.EdgeGatewayKeys)
 	}
 	return edges
 }
@@ -29425,6 +30302,8 @@ func (m *TeamMutation) EdgeCleared(name string) bool {
 		return m.clearedproviders
 	case team.EdgeInvites:
 		return m.clearedinvites
+	case team.EdgeGatewayKeys:
+		return m.clearedgateway_keys
 	}
 	return false
 }
@@ -29452,6 +30331,9 @@ func (m *TeamMutation) ResetEdge(name string) error {
 		return nil
 	case team.EdgeInvites:
 		m.ResetInvites()
+		return nil
+	case team.EdgeGatewayKeys:
+		m.ResetGatewayKeys()
 		return nil
 	}
 	return fmt.Errorf("unknown Team edge %s", name)
@@ -34807,6 +35689,9 @@ type UserMutation struct {
 	plugin_grants        map[string]struct{}
 	removedplugin_grants map[string]struct{}
 	clearedplugin_grants bool
+	gateway_keys         map[string]struct{}
+	removedgateway_keys  map[string]struct{}
+	clearedgateway_keys  bool
 	done                 bool
 	oldValue             func(context.Context) (*User, error)
 	predicates           []predicate.User
@@ -35434,6 +36319,60 @@ func (m *UserMutation) ResetPluginGrants() {
 	m.removedplugin_grants = nil
 }
 
+// AddGatewayKeyIDs adds the "gateway_keys" edge to the GatewayKey entity by ids.
+func (m *UserMutation) AddGatewayKeyIDs(ids ...string) {
+	if m.gateway_keys == nil {
+		m.gateway_keys = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.gateway_keys[ids[i]] = struct{}{}
+	}
+}
+
+// ClearGatewayKeys clears the "gateway_keys" edge to the GatewayKey entity.
+func (m *UserMutation) ClearGatewayKeys() {
+	m.clearedgateway_keys = true
+}
+
+// GatewayKeysCleared reports if the "gateway_keys" edge to the GatewayKey entity was cleared.
+func (m *UserMutation) GatewayKeysCleared() bool {
+	return m.clearedgateway_keys
+}
+
+// RemoveGatewayKeyIDs removes the "gateway_keys" edge to the GatewayKey entity by IDs.
+func (m *UserMutation) RemoveGatewayKeyIDs(ids ...string) {
+	if m.removedgateway_keys == nil {
+		m.removedgateway_keys = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.gateway_keys, ids[i])
+		m.removedgateway_keys[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedGatewayKeys returns the removed IDs of the "gateway_keys" edge to the GatewayKey entity.
+func (m *UserMutation) RemovedGatewayKeysIDs() (ids []string) {
+	for id := range m.removedgateway_keys {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// GatewayKeysIDs returns the "gateway_keys" edge IDs in the mutation.
+func (m *UserMutation) GatewayKeysIDs() (ids []string) {
+	for id := range m.gateway_keys {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetGatewayKeys resets all changes to the "gateway_keys" edge.
+func (m *UserMutation) ResetGatewayKeys() {
+	m.gateway_keys = nil
+	m.clearedgateway_keys = false
+	m.removedgateway_keys = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -35702,7 +36641,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.identities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -35714,6 +36653,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.plugin_grants != nil {
 		edges = append(edges, user.EdgePluginGrants)
+	}
+	if m.gateway_keys != nil {
+		edges = append(edges, user.EdgeGatewayKeys)
 	}
 	return edges
 }
@@ -35744,13 +36686,19 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeGatewayKeys:
+		ids := make([]ent.Value, 0, len(m.gateway_keys))
+		for id := range m.gateway_keys {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedidentities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -35759,6 +36707,9 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removedplugin_grants != nil {
 		edges = append(edges, user.EdgePluginGrants)
+	}
+	if m.removedgateway_keys != nil {
+		edges = append(edges, user.EdgeGatewayKeys)
 	}
 	return edges
 }
@@ -35785,13 +36736,19 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeGatewayKeys:
+		ids := make([]ent.Value, 0, len(m.removedgateway_keys))
+		for id := range m.removedgateway_keys {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedidentities {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -35803,6 +36760,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	}
 	if m.clearedplugin_grants {
 		edges = append(edges, user.EdgePluginGrants)
+	}
+	if m.clearedgateway_keys {
+		edges = append(edges, user.EdgeGatewayKeys)
 	}
 	return edges
 }
@@ -35819,6 +36779,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedmemberships
 	case user.EdgePluginGrants:
 		return m.clearedplugin_grants
+	case user.EdgeGatewayKeys:
+		return m.clearedgateway_keys
 	}
 	return false
 }
@@ -35849,6 +36811,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgePluginGrants:
 		m.ResetPluginGrants()
+		return nil
+	case user.EdgeGatewayKeys:
+		m.ResetGatewayKeys()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)

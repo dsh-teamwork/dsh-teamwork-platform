@@ -849,7 +849,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080) */
+        /**
+         * The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080)
+         * @description Opens to a plugin, app or computer token, or to a member's gateway key (`dshtw_…`, ADR 0094) for this team, which opens nothing else.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1629,6 +1632,131 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Revoked, or was not there */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/gateway-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** The caller's gateway keys in the team, newest first (ADR 0094); a browser session only */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description An admin's view of every member's keys */
+                    all?: "1";
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The keys, never their secrets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GatewayKey"][];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** A member creates a gateway key for themselves in the team; a browser session only */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        expiresInDays: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The key and its secret, the only time it is seen */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GatewayKey"] & {
+                            secret: string;
+                        };
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/gateway-keys/{keyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                keyId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a gateway key, the caller's own or, for an admin, any in the team; a browser session only */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    keyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoked */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -6325,7 +6453,7 @@ export interface components {
                 input: number;
                 output: number;
             }[];
-            /** @description Usage by the authenticated DSH origin; empty id means historical origin was not recorded. Attribution never changes member billing. */
+            /** @description Usage by the authenticated DSH origin or gateway key (`key:…`, ADR 0094); empty id means historical origin was not recorded. Attribution never changes member billing. */
             computers: {
                 id: string;
                 name: string;
@@ -6387,6 +6515,9 @@ export interface components {
         };
         UsageEntry: {
             id: string;
+            /** @description Where the call came from, as the stats' computers name it: `relay:…` a DSH, `key:…` a gateway key (ADR 0094); empty when not recorded */
+            source: string;
+            sourceName: string;
             /** @description The member who made the call. */
             userId: string;
             configId: string;
@@ -6638,6 +6769,17 @@ export interface components {
         };
         Invite: {
             id: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            usedAt: string | null;
+        };
+        GatewayKey: {
+            id: string;
+            userId: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
             /** Format: date-time */
             expiresAt: string;
             /** Format: date-time */

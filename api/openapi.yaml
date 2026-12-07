@@ -373,6 +373,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     post:
       summary: The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080)
+      description: Opens to a plugin, app or computer token, or to a member's gateway key (`dshtw_…`, ADR 0094) for this team, which opens nothing else.
       requestBody:
         required: true
         content:
@@ -676,6 +677,60 @@ paths:
       summary: An admin revokes an invitation
       responses:
         '204': { description: 'Revoked, or was not there' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/gateway-keys:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The caller's gateway keys in the team, newest first (ADR 0094); a browser session only
+      parameters:
+        - { name: all, in: query, required: false, schema: { type: string, enum: ['1'] }, description: "An admin's view of every member's keys" }
+      responses:
+        '200':
+          description: The keys, never their secrets
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/GatewayKey' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      summary: A member creates a gateway key for themselves in the team; a browser session only
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, expiresInDays]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 64 }
+                expiresInDays: { type: integer, minimum: 1, maximum: 365 }
+      responses:
+        '201':
+          description: The key and its secret, the only time it is seen
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/GatewayKey' }
+                  - { type: object, required: [secret], properties: { secret: { type: string } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/gateway-keys/{keyId}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: keyId, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: Revoke a gateway key, the caller's own or, for an admin, any in the team; a browser session only
+      responses:
+        '204': { description: Revoked }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
@@ -2908,7 +2963,7 @@ components:
               output: { type: integer, minimum: 0 }
         computers:
           type: array
-          description: Usage by the authenticated DSH origin; empty id means historical origin was not recorded. Attribution never changes member billing.
+          description: Usage by the authenticated DSH origin or gateway key (`key:…`, ADR 0094); empty id means historical origin was not recorded. Attribution never changes member billing.
           items:
             type: object
             required: [id, name, calls, points, input, output]
@@ -2968,9 +3023,11 @@ components:
             configured: { type: boolean }
     UsageEntry:
       type: object
-      required: [id, userId, configId, provider, model, state, code, createdAt, finishedAt, input, cacheRead, cacheWrite, output, reasoning, points, meter]
+      required: [id, userId, configId, provider, model, state, code, createdAt, finishedAt, input, cacheRead, cacheWrite, output, reasoning, points, meter, source, sourceName]
       properties:
         id: { type: string }
+        source: { type: string, description: "Where the call came from, as the stats' computers name it: `relay:…` a DSH, `key:…` a gateway key (ADR 0094); empty when not recorded" }
+        sourceName: { type: string }
         userId:
           description: The member who made the call.
           type: string
@@ -3281,6 +3338,16 @@ components:
       required: [id, expiresAt, usedAt]
       properties:
         id: { type: string }
+        expiresAt: { type: string, format: date-time }
+        usedAt: { type: string, format: date-time, nullable: true }
+    GatewayKey:
+      type: object
+      required: [id, userId, name, createdAt, expiresAt, usedAt]
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
         usedAt: { type: string, format: date-time, nullable: true }
     Grant:

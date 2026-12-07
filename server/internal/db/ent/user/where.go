@@ -647,6 +647,29 @@ func HasPluginGrantsWith(preds ...predicate.PluginGrant) predicate.User {
 	})
 }
 
+// HasGatewayKeys applies the HasEdge predicate on the "gateway_keys" edge.
+func HasGatewayKeys() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, GatewayKeysTable, GatewayKeysColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGatewayKeysWith applies the HasEdge predicate on the "gateway_keys" edge with a given conditions (other predicates).
+func HasGatewayKeysWith(preds ...predicate.GatewayKey) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newGatewayKeysStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

@@ -168,6 +168,12 @@ exports them as CSV. Serving exceptions are metered automatically; the rare
 record with no usable evidence stays with the service operator rather than
 becoming your work.
 
+Members may make **gateway keys** to call the team's models from a coding
+tool other than DSH. A key spends its member's points under the same budgets.
+**Team usage** lists every member's keys, with when each was last used, and
+lets you revoke one; choose a member to see their usage by DSH and by key. You
+cannot make a key for someone else or see a secret.
+
 ## 6. Recommend what members share
 
 Open a member's preset or plugin in Team management's **Presets and plugins** and choose

@@ -20,6 +20,7 @@ import {
   Cpu,
   Gauge,
   House,
+  KeyRound,
   Laptop,
   LibraryBig,
   Lock,
@@ -52,7 +53,7 @@ import { knowledgeNav, publishKnowledgeNav, useKnowledgeNav } from '@/lib/knowle
 import { cn } from '@/lib/utils';
 import { useComputersChanged } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge';
+type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge';
 
 /** Where the sidebar shows an amber dot: something waits on the admin there. */
 export interface Waiting {
@@ -188,6 +189,8 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
       // What the team knows, as documents people and agents keep (docs/tech/knowledge.md); its spaces stay expanded.
       { path: 'knowledge', key: 'knowledge', icon: LibraryBig, fill: true, subnav: KnowledgeNav },
       { path: 'my-usage', key: 'myUsage', icon: ChartColumn },
+      // A member's keys for a harness other than DSH (docs/adr/0094-gateway-keys.md).
+      { path: 'gateway-keys', key: 'gatewayKeys', icon: KeyRound },
       // Always listed, so a new member finds it before connecting; an edition's Cloud DSH follows it.
       { path: 'my-dsh', key: 'myDsh', icon: Laptop, fill: true, subnav: MyDshNav, editions: true },
     ],

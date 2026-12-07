@@ -165,6 +165,18 @@ func (f ConfigRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ConfigRevisionMutation", m)
 }
 
+// The GatewayKeyFunc type is an adapter to allow the use of ordinary
+// function as GatewayKey mutator.
+type GatewayKeyFunc func(context.Context, *ent.GatewayKeyMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GatewayKeyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GatewayKeyMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GatewayKeyMutation", m)
+}
+
 // The IdentityFunc type is an adapter to allow the use of ordinary
 // function as Identity mutator.
 type IdentityFunc func(context.Context, *ent.IdentityMutation) (ent.Value, error)

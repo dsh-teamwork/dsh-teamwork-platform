@@ -25,6 +25,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetreservation"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -127,6 +128,7 @@ func checkColumn(t, c string) error {
 			budgetreservation.Table:    budgetreservation.ValidColumn,
 			budgetwindow.Table:         budgetwindow.ValidColumn,
 			configrevision.Table:       configrevision.ValidColumn,
+			gatewaykey.Table:           gatewaykey.ValidColumn,
 			identity.Table:             identity.ValidColumn,
 			invite.Table:               invite.ValidColumn,
 			knowledgeattachment.Table:  knowledgeattachment.ValidColumn,

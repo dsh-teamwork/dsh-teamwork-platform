@@ -282,7 +282,9 @@ all, so skipped locally never means skipped everywhere. A closed edition's
 own suites skip a database its migrations leave out
 (`server/edition/editiontest`). The plugin's
 end-to-end test is `go test -tags e2e ./e2e` in `server/`, against
-`../dsh-teamwork` or `DSH_TEAMWORK_PLUGIN`.
+`../dsh-teamwork` or `DSH_TEAMWORK_PLUGIN`; the same suite runs OpenCode
+with a gateway key, the version `opencode_test.go` pins on `PATH`
+(`npm i -g opencode-ai@<version>`) or at `OPENCODE`.
 
 **CI runs on a push to `main`** — a merge — **and on every pull request**, plus
 by hand from the Actions tab: the gate above, the plugin's end-to-end test in

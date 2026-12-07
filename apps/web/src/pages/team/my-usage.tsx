@@ -215,7 +215,7 @@ function Models({ stats }: { stats: Stats }) {
   const locale = useLocale();
   return <Breakdown title={t('models')} rows={stats.sources.map((s) => ({ ...s, key: `${s.kind}:${s.key}`, name: s.labels[locale] ?? s.name, model: s.kind === 'model' }))} />;
 }
-function Computers({ stats }: { stats: Stats }) {
+export function Computers({ stats }: { stats: Stats }) {
   const t = useTranslations('team.myUsage');
   return <Breakdown title={t('computers')} description={t('computersHint')} rows={(stats.computers ?? []).map((s, i) => ({ ...s, key: `${s.id}:${i}`, name: s.name || t(s.id ? 'unnamedComputer' : 'unknownComputer') }))} />;
 }

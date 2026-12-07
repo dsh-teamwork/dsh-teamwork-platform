@@ -45,6 +45,9 @@ type BudgetWindow func(*sql.Selector)
 // ConfigRevision is the predicate function for configrevision builders.
 type ConfigRevision func(*sql.Selector)
 
+// GatewayKey is the predicate function for gatewaykey builders.
+type GatewayKey func(*sql.Selector)
+
 // Identity is the predicate function for identity builders.
 type Identity func(*sql.Selector)
 

@@ -1,7 +1,8 @@
 /**
  * Usage (`/teams/{teamId}/usage`), an admin's: the team's usage at a glance for the period and member chosen — the
  * team's budget for the open window, the totals, each day's points, and who and which models spent them, each member
- * against their own budget (`GET …/usage/stats`, `GET …/budgets`) — then every call, with the period as CSV.
+ * against their own budget (`GET …/usage/stats`, `GET …/budgets`), one member's DSHs and gateway keys, every
+ * member's gateway keys to revoke (`GET …/gateway-keys?all=1`) — then every call, with the period as CSV.
  */
 
 import { formatPoints } from '@dsh-teamwork/shared';
@@ -21,7 +22,8 @@ import { download, type Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
-import { Daily, Totals } from './my-usage';
+import { GatewayKeyList } from './gateway-keys';
+import { Computers, Daily, Totals } from './my-usage';
 import { personName } from '@/lib/utils';
 
 type Entry = Schemas['UsageEntry'];
@@ -55,6 +57,7 @@ export function TeamUsagePage() {
   if (member) scope.set('userId', member);
   const stats = useApi<Stats>(`teams/${team.id}/usage/stats?${scope}`);
   const budgets = useApi<Budgets>(`teams/${team.id}/budgets`);
+  const keys = useApi<Schemas['GatewayKey'][]>(`teams/${team.id}/gateway-keys?all=1`);
   const refresh = () => {
     // The new anchor rereads usage and stats; budgets has no period in its path.
     setAnchor((current) => Math.max(Date.now(), current + 1));
@@ -81,6 +84,9 @@ export function TeamUsagePage() {
     {!!stats.error && <p role="alert" className="text-sm text-destructive">{word(stats.error)}</p>}
     {!!budgets.error && <p role="alert" className="text-sm text-destructive">{word(budgets.error)}</p>}
     {stats.data && (budgets.data || budgets.error) ? <UsageDashboard stats={stats.data} budgets={budgets.data} /> : !stats.error && !budgets.error && <section aria-busy="true" className="h-64 rounded-lg border" />}
+    {/* One member's DSHs and gateway keys (ADR 0094); across members the same name could be anyone's. */}
+    {stats.data && member && <Computers stats={stats.data} />}
+    {keys.data && <GatewayKeyList all keys={keys.data} reload={keys.reload} />}
     <h2 className="pt-2 text-base font-semibold">{t('calls')}</h2>
     {!!usage.error && <p role="alert" className="text-sm text-destructive">{word(usage.error)}</p>}
     <Card className="overflow-hidden">

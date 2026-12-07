@@ -47,6 +47,21 @@ Team models appear among your models. Calls go through the team's server, so
 your computer needs no key. Your team's budget applies to them. The console's
 **My usage** lists each team model's rate and what you spent on it.
 
+## Use team models in another coding tool
+
+To call the team's models from a coding tool other than DSH, such as
+OpenCode, open **Gateway keys** under Workspace and create a key named after
+the computer and the tool, with how long it lives (at most a year). Its secret
+is shown once, with an environment variable to set and the settings OpenCode
+reads (`~/.config/opencode/opencode.json`): merge them in, start OpenCode where
+the variable is set, and pick a team model with `/models`. Any tool that speaks
+OpenAI Chat Completions can use the same address and key.
+
+A key opens nothing but this team's models. Its calls spend your points in the
+team under the same budgets, and **My usage** lists them by the key's name.
+Revoke a key there when you no longer need it; it also stops when it expires or
+when you leave the team, and a team admin can revoke it.
+
 ## Install a pinned plugin
 
 Run `/teamwork plugins` to see which pinned plugins your presets need, then

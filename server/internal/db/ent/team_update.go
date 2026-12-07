@@ -10,6 +10,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
@@ -147,6 +148,21 @@ func (_u *TeamUpdate) AddInvites(v ...*Invite) *TeamUpdate {
 	return _u.AddInviteIDs(ids...)
 }
 
+// AddGatewayKeyIDs adds the "gateway_keys" edge to the GatewayKey entity by IDs.
+func (_u *TeamUpdate) AddGatewayKeyIDs(ids ...string) *TeamUpdate {
+	_u.mutation.AddGatewayKeyIDs(ids...)
+	return _u
+}
+
+// AddGatewayKeys adds the "gateway_keys" edges to the GatewayKey entity.
+func (_u *TeamUpdate) AddGatewayKeys(v ...*GatewayKey) *TeamUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddGatewayKeyIDs(ids...)
+}
+
 // Mutation returns the TeamMutation object of the builder.
 func (_u *TeamUpdate) Mutation() *TeamMutation {
 	return _u.mutation
@@ -234,6 +250,27 @@ func (_u *TeamUpdate) RemoveInvites(v ...*Invite) *TeamUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveInviteIDs(ids...)
+}
+
+// ClearGatewayKeys clears all "gateway_keys" edges to the GatewayKey entity.
+func (_u *TeamUpdate) ClearGatewayKeys() *TeamUpdate {
+	_u.mutation.ClearGatewayKeys()
+	return _u
+}
+
+// RemoveGatewayKeyIDs removes the "gateway_keys" edge to GatewayKey entities by IDs.
+func (_u *TeamUpdate) RemoveGatewayKeyIDs(ids ...string) *TeamUpdate {
+	_u.mutation.RemoveGatewayKeyIDs(ids...)
+	return _u
+}
+
+// RemoveGatewayKeys removes "gateway_keys" edges to GatewayKey entities.
+func (_u *TeamUpdate) RemoveGatewayKeys(v ...*GatewayKey) *TeamUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveGatewayKeyIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -496,6 +533,51 @@ func (_u *TeamUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.GatewayKeysCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GatewayKeysTable,
+			Columns: []string{team.GatewayKeysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(gatewaykey.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedGatewayKeysIDs(); len(nodes) > 0 && !_u.mutation.GatewayKeysCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GatewayKeysTable,
+			Columns: []string{team.GatewayKeysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(gatewaykey.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.GatewayKeysIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GatewayKeysTable,
+			Columns: []string{team.GatewayKeysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(gatewaykey.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -633,6 +715,21 @@ func (_u *TeamUpdateOne) AddInvites(v ...*Invite) *TeamUpdateOne {
 	return _u.AddInviteIDs(ids...)
 }
 
+// AddGatewayKeyIDs adds the "gateway_keys" edge to the GatewayKey entity by IDs.
+func (_u *TeamUpdateOne) AddGatewayKeyIDs(ids ...string) *TeamUpdateOne {
+	_u.mutation.AddGatewayKeyIDs(ids...)
+	return _u
+}
+
+// AddGatewayKeys adds the "gateway_keys" edges to the GatewayKey entity.
+func (_u *TeamUpdateOne) AddGatewayKeys(v ...*GatewayKey) *TeamUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddGatewayKeyIDs(ids...)
+}
+
 // Mutation returns the TeamMutation object of the builder.
 func (_u *TeamUpdateOne) Mutation() *TeamMutation {
 	return _u.mutation
@@ -720,6 +817,27 @@ func (_u *TeamUpdateOne) RemoveInvites(v ...*Invite) *TeamUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveInviteIDs(ids...)
+}
+
+// ClearGatewayKeys clears all "gateway_keys" edges to the GatewayKey entity.
+func (_u *TeamUpdateOne) ClearGatewayKeys() *TeamUpdateOne {
+	_u.mutation.ClearGatewayKeys()
+	return _u
+}
+
+// RemoveGatewayKeyIDs removes the "gateway_keys" edge to GatewayKey entities by IDs.
+func (_u *TeamUpdateOne) RemoveGatewayKeyIDs(ids ...string) *TeamUpdateOne {
+	_u.mutation.RemoveGatewayKeyIDs(ids...)
+	return _u
+}
+
+// RemoveGatewayKeys removes "gateway_keys" edges to GatewayKey entities.
+func (_u *TeamUpdateOne) RemoveGatewayKeys(v ...*GatewayKey) *TeamUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveGatewayKeyIDs(ids...)
 }
 
 // Where appends a list predicates to the TeamUpdate builder.
@@ -1005,6 +1123,51 @@ func (_u *TeamUpdateOne) sqlSave(ctx context.Context) (_node *Team, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(invite.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.GatewayKeysCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GatewayKeysTable,
+			Columns: []string{team.GatewayKeysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(gatewaykey.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedGatewayKeysIDs(); len(nodes) > 0 && !_u.mutation.GatewayKeysCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GatewayKeysTable,
+			Columns: []string{team.GatewayKeysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(gatewaykey.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.GatewayKeysIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GatewayKeysTable,
+			Columns: []string{team.GatewayKeysColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(gatewaykey.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

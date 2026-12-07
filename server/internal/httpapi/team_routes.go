@@ -6,6 +6,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
@@ -96,6 +97,23 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) completions(w http.ResponseWriter, r *http.Request) error {
+	// A gateway key (docs/adr/0094-gateway-keys.md) opens this route alone: the
+	// call is its member's, pinned to its team and attributed to the key.
+	if token := bearerToken(r.Header.Get("Authorization")); auth.IsGatewayKey(token) {
+		key, err := s.Team.OpenGatewayKey(r.Context(), r.PathValue("teamId"), token)
+		if err != nil {
+			return err
+		}
+		if key == nil {
+			return errUnauthorized
+		}
+		body, err := readBody(r, gateway.MaxBody)
+		if err != nil {
+			return err
+		}
+		who := gateway.Caller{UserID: key.UserID, Team: key.TeamID, ComputerID: "key:" + key.ID, ComputerName: key.Name}
+		return s.Gateway.Completions(w, r, who, key.TeamID, body)
+	}
 	c, err := s.requirePlugin(r)
 	if err != nil {
 		return err

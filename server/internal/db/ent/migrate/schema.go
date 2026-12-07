@@ -396,6 +396,44 @@ var (
 			},
 		},
 	}
+	// GatewayKeysColumns holds the columns for the "gateway_keys" table.
+	GatewayKeysColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "name", Type: field.TypeString, Size: 256},
+		{Name: "secret_hash", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "used_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+		{Name: "user_id", Type: field.TypeString, Size: 32},
+	}
+	// GatewayKeysTable holds the schema information for the "gateway_keys" table.
+	GatewayKeysTable = &schema.Table{
+		Name:       "gateway_keys",
+		Columns:    GatewayKeysColumns,
+		PrimaryKey: []*schema.Column{GatewayKeysColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "gateway_keys_teams_gateway_keys",
+				Columns:    []*schema.Column{GatewayKeysColumns[6]},
+				RefColumns: []*schema.Column{TeamsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "gateway_keys_users_gateway_keys",
+				Columns:    []*schema.Column{GatewayKeysColumns[7]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "gatewaykey_team_id_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{GatewayKeysColumns[6], GatewayKeysColumns[7]},
+			},
+		},
+	}
 	// IdentitiesColumns holds the columns for the "identities" table.
 	IdentitiesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
@@ -1289,6 +1327,7 @@ var (
 		BudgetReservationsTable,
 		BudgetWindowsTable,
 		ConfigRevisionsTable,
+		GatewayKeysTable,
 		IdentitiesTable,
 		InvitesTable,
 		KnowledgeAttachmentsTable,
@@ -1371,6 +1410,12 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	ConfigRevisionsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	GatewayKeysTable.ForeignKeys[0].RefTable = TeamsTable
+	GatewayKeysTable.ForeignKeys[1].RefTable = UsersTable
+	GatewayKeysTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

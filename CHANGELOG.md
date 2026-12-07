@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-07 — Gateway keys let other coding agents call a team's models
+
+- **What:** A member makes, names and revokes gateway keys (`dshtw_…`) under Workspace → Gateway keys, each for one team and at most a year, and copies the settings OpenCode reads. A key opens only `POST /api/llm/teams/{teamId}/chat/completions` for its team; its calls are the member's, under the same budgets, and usage names the key as it names a DSH (stats `computers`, usage entries' new `source`/`sourceName`, CSV `source`/`source_name`). Admins list and revoke every key on Team usage. Keys are managed from a browser session only. New routes `GET`/`POST /api/teams/{teamId}/gateway-keys` and `DELETE …/{keyId}`.
+- **Why:** Members using a coding agent other than DSH can spend the team's models instead of personal keys the team cannot see, limit or revoke (ADR 0093).
+- **Breaking:** None. The usage CSV gains two trailing columns.
+- **Upgrade:** Migration `gateway_keys` (applied at start). CI and the pre-push end-to-end suite now need OpenCode 1.19.6 on `PATH` (`npm i -g opencode-ai@1.19.6`) or at `OPENCODE`.
+- **Refs:** `docs/adr/0093-teamwork-serves-other-harnesses.md`, `docs/adr/0094-gateway-keys.md`, `docs/tech/harness-access.md`, `server/e2e/opencode_test.go`.
+
 ## 2026-12-06 — Link the published mobile apps from DSH connection steps
 
 - **What:** The phone step in the team's DSH connection guide links directly to the iOS App Store and Android Google Play listings, alongside instructions to sign in and pair with a computer.

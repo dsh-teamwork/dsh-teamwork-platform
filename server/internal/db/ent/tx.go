@@ -40,6 +40,8 @@ type Tx struct {
 	BudgetWindow *BudgetWindowClient
 	// ConfigRevision is the client for interacting with the ConfigRevision builders.
 	ConfigRevision *ConfigRevisionClient
+	// GatewayKey is the client for interacting with the GatewayKey builders.
+	GatewayKey *GatewayKeyClient
 	// Identity is the client for interacting with the Identity builders.
 	Identity *IdentityClient
 	// Invite is the client for interacting with the Invite builders.
@@ -242,6 +244,7 @@ func (tx *Tx) init() {
 	tx.BudgetReservation = NewBudgetReservationClient(tx.config)
 	tx.BudgetWindow = NewBudgetWindowClient(tx.config)
 	tx.ConfigRevision = NewConfigRevisionClient(tx.config)
+	tx.GatewayKey = NewGatewayKeyClient(tx.config)
 	tx.Identity = NewIdentityClient(tx.config)
 	tx.Invite = NewInviteClient(tx.config)
 	tx.KnowledgeAttachment = NewKnowledgeAttachmentClient(tx.config)
