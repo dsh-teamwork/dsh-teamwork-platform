@@ -104,8 +104,8 @@ describe('the admin usage dashboard', () => {
 
     now.mockReturnValue(2_000_000);
     await click('Refresh');
-    // Usage, stats, budgets and every gateway key, then the first three again.
-    expect(request).toHaveBeenCalledTimes(7);
+    // Usage, stats, budgets and every gateway key, then all four again.
+    expect(request).toHaveBeenCalledTimes(8);
     const refreshed = request.mock.calls.map(([path]) => path).slice(4);
     const nextUsage = refreshed.find(path => path.includes('/usage?'))!;
     const nextStats = refreshed.find(path => path.includes('/usage/stats?'))!;

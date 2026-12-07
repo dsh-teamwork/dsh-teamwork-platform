@@ -18,6 +18,10 @@ const MaxGatewayKeys = 20
 // gatewayKeyTouch is how often a key's last use is written at most.
 const gatewayKeyTouch = time.Minute
 
+// expiredKeyShown is how long an expired key stays listed, marked expired,
+// before the next key made in its team removes it.
+const expiredKeyShown = 7 * 24 * time.Hour
+
 // GatewayKey is a gateway key as the API shows it: never its secret.
 type GatewayKey struct {
 	ID        string  `json:"id"`
@@ -54,12 +58,8 @@ func (s *Service) CreateGatewayKey(ctx context.Context, userID, teamID string, i
 		return CreatedGatewayKey{}, err
 	}
 	now := s.now()
-	live, err := s.DB.GatewayKey.Query().Where(gatewaykey.TeamID(teamID), gatewaykey.UserID(userID), gatewaykey.ExpiresAtGT(now)).Count(ctx)
-	if err != nil {
+	if _, err := s.DB.GatewayKey.Delete().Where(gatewaykey.TeamID(teamID), gatewaykey.ExpiresAtLT(now.Add(-expiredKeyShown))).Exec(ctx); err != nil {
 		return CreatedGatewayKey{}, err
-	}
-	if live >= MaxGatewayKeys {
-		return CreatedGatewayKey{}, wire.E(http.StatusConflict, wire.GatewayKeyLimit)
 	}
 	secret, err := auth.NewGatewayKey()
 	if err != nil {
@@ -69,6 +69,20 @@ func (s *Service) CreateGatewayKey(ctx context.Context, userID, teamID string, i
 		SetSecretHash(s.Auth.GatewayKeyHash(secret)).SetExpiresAt(now.Add(time.Duration(in.ExpiresInDays) * 24 * time.Hour)).Save(ctx)
 	if err != nil {
 		return CreatedGatewayKey{}, err
+	}
+	// The limit holds without a lock: the new key counts itself with every
+	// other live one, so of two racing past it, each sees the other and the
+	// one over the limit takes itself back.
+	ahead, err := s.DB.GatewayKey.Query().Where(gatewaykey.TeamID(teamID), gatewaykey.UserID(userID), gatewaykey.ExpiresAtGT(now),
+		gatewaykey.Or(gatewaykey.CreatedAtLT(k.CreatedAt), gatewaykey.And(gatewaykey.CreatedAtEQ(k.CreatedAt), gatewaykey.IDLT(k.ID)))).Count(ctx)
+	if err != nil {
+		return CreatedGatewayKey{}, err
+	}
+	if ahead >= MaxGatewayKeys {
+		if err := s.DB.GatewayKey.DeleteOneID(k.ID).Exec(ctx); err != nil {
+			return CreatedGatewayKey{}, err
+		}
+		return CreatedGatewayKey{}, wire.E(http.StatusConflict, wire.GatewayKeyLimit)
 	}
 	return CreatedGatewayKey{GatewayKey: gatewayKeyOut(k), Secret: secret}, nil
 }

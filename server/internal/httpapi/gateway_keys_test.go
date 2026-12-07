@@ -45,7 +45,10 @@ func TestGatewayKeys(t *testing.T) {
 
 		// It calls the team's model with the team's provider key.
 		must(t, keyCall(e, teamID, model, secret), 200)
-		if got := u.auths[len(u.auths)-1]; got != "Bearer sk-team" {
+		u.mu.Lock()
+		got := u.auths[len(u.auths)-1]
+		u.mu.Unlock()
+		if got != "Bearer sk-team" {
 			t.Fatalf("upstream saw %q", got)
 		}
 		row := d.Client.UsageRequest.Query().Where(usagerequest.TeamID(teamID), usagerequest.UserID(memberID)).OnlyX(t.Context())
@@ -84,6 +87,10 @@ func TestGatewayKeys(t *testing.T) {
 			t.Fatalf("admin list %s", got.body)
 		}
 		refused(t, "another member revoking it", other.send("DELETE", path+"/"+keyID, nil), 404, "gateway_key_not_found")
+		for i := 1; i < 20; i++ {
+			must(t, other.post(path, map[string]any{"name": "Spare", "expiresInDays": 1}), 201)
+		}
+		refused(t, "a key past the limit", other.post(path, map[string]any{"name": "One too many", "expiresInDays": 1}), 409, "gateway_key_limit")
 
 		// Expired, it stops.
 		d.Client.GatewayKey.UpdateOneID(keyID).SetExpiresAt(time.Now().Add(-time.Second)).ExecX(t.Context())

@@ -62,6 +62,7 @@ export function TeamUsagePage() {
     // The new anchor rereads usage and stats; budgets has no period in its path.
     setAnchor((current) => Math.max(Date.now(), current + 1));
     void budgets.reload();
+    void keys.reload();
   };
   const update = (key: string, value: string) => setParams((current) => {
     const next = new URLSearchParams(current);

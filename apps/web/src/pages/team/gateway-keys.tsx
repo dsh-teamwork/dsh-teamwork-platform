@@ -60,7 +60,13 @@ export function openCodeSettings(origin: string, teamId: string, teamName: strin
   }, null, 2);
 }
 
+/** Keyed by the team, so a secret shown for one team never stays under another's settings. */
 export function GatewayKeysPage() {
+  const { team } = useTeam();
+  return <TeamGatewayKeys key={team.id} />;
+}
+
+function TeamGatewayKeys() {
   const { team } = useTeam();
   const t = useTranslations('team.gatewayKeys');
   const word = useTeamError();

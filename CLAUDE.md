@@ -469,7 +469,11 @@ Bearer, both JWE under keys derived from `AUTH_SECRET`, each kind under its
 own, so one never opens as the other. A **computer token** (ADR 0038) is a
 third kind, minted only by an edition for a cloud computer's plugin: one
 member, one team, an hour, accepted by `GET /api/configs` and the gateway
-alone (`requirePlugin` in `internal/httpapi/identity.go`).
+alone (`requirePlugin` in `internal/httpapi/identity.go`). A **gateway key**
+(`dshtw_…`, ADR 0094) is a member's own key to one team's gateway for another
+coding agent, made in the browser and stored as an HMAC, and opens that
+team's chat completions route alone (`completions` in
+`internal/httpapi/team_routes.go`).
 
 **The DSH plugin signs in through the website** (`docs/adr/0001-plugin-sign-in.md`).
 `/teamwork login` in DSH listens on `http://127.0.0.1:<port>` and prints
