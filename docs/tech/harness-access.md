@@ -24,8 +24,8 @@ execution plan for this together with the [team catalogue](team-catalogue.md).
   | Spends | The member's points in that team, under the team's budgets, counted per key | Nothing |
 
 - **Only OpenAI-compatible harnesses.** The gateway speaks OpenAI Chat
-  Completions and gains a model list; Anthropic Messages and OpenAI Responses
-  are not planned.
+  Completions, which OpenCode already uses unchanged (spike S1); Anthropic
+  Messages and OpenAI Responses are not planned.
 - **The CLI with a skill is the way in, not an MCP server**: a skill costs no
   context until used, a CLI reads and writes local files, and every coding
   harness has a shell.
@@ -116,18 +116,34 @@ teamwork disconnect --target opencode
 
 ### What OpenCode receives
 
-OpenCode has two configuration generations (its v1 and v2 documentation): v1
-takes `provider` with `options.baseURL` and an `@ai-sdk/openai-compatible`
-package; v2 takes `providers` with `settings.baseURL` and its own
-OpenAI-compatible package. Both read `{env:NAME}` in strings, remote MCP
-servers with `headers`, and skills from `~/.config/opencode/skills/`. The
-target reads `opencode --version`, writes the shape of that generation, and
-refuses a version outside the range the end-to-end run covers.
+OpenCode's documentation describes two configuration generations: v1 takes
+`provider` with `options.baseURL` and the `@ai-sdk/openai-compatible`
+package; v2 takes `providers` with `settings.baseURL`. The released 1.19
+reads v1 (spike S1). Both read `{env:NAME}` in strings, remote MCP servers
+with `headers`, and skills from `~/.config/opencode/skills/`. The target reads
+`opencode --version` and refuses a version outside the range the end-to-end
+run covers, which starts at 1.19.
+
+What spike S1 found, running OpenCode 1.19.6 against a recording provider and
+then replaying its request through the gateway:
+
+- Its requests carry `messages`, `model`, `max_tokens`, `stream`,
+  `stream_options`, `tools` and `tool_choice`, all on the gateway's
+  allow-list; a streamed reply and a tool call round trip unchanged.
+- It sends `max_tokens` from the model's `limit.output` (32,000 when unset),
+  and the gateway refuses one above the team model's `maxTokens`. So the
+  target writes each model's `limit.context` and `limit.output` from the
+  team model's context window and output limit.
+- It does not call `models`; it uses the models its configuration lists. The
+  gateway therefore gains no model list: the CLI and the key's settings
+  block take the models from the member's configuration snapshot.
+- `opencode run` waits on an open standard input, so tests run it with
+  standard input closed.
 
 | What | Where | Content |
 | --- | --- | --- |
 | Teamwork skill | `~/.config/opencode/skills/teamwork/SKILL.md` | The CLI's skill |
-| Team models | `~/.config/opencode/opencode.json`, provider `teamwork-<team>` | Base URL `https://<server>/api/llm/teams/{teamId}`, key `{env:TEAMWORK_<TEAM>_KEY}`, the models from `GET …/models` |
+| Team models | `~/.config/opencode/opencode.json`, provider `teamwork-<team>` | `npm: @ai-sdk/openai-compatible`, base URL `https://<server>/api/llm/teams/{teamId}`, key `{env:TEAMWORK_<TEAM>_KEY}`, each team model by its id with `limit.context` and `limit.output` |
 | A team skill | `~/.config/opencode/skills/teamwork-<team>-<name>/` | The archive, unpacked read-only |
 | A team MCP server | `opencode.json`, `mcp.teamwork-<team>-<name>` | `type: remote`, `url`, each `${credential:REF}` as `{env:TEAMWORK_<TEAM>_<REF>}`, `oauth: false` |
 
@@ -156,9 +172,6 @@ refuses a version outside the range the end-to-end run covers.
   read as a key; it must be live, of the path's team, and its member still in
   the team. The call then runs as that member's, through the existing
   reservation and settlement. Every other route treats it as nobody.
-- **`GET /api/llm/teams/{teamId}/models`**, in OpenAI's list shape, the
-  team's models by readable id (ADR 0080); it accepts a key and the plugin's
-  token.
 - **Routes**: `GET`/`POST /api/teams/{teamId}/gateway-keys` (the caller's
   own; with `?all=1`, every key, for an admin), `DELETE …/{keyId}` (its member
   or an admin).
@@ -199,31 +212,35 @@ and its end-to-end test, and passes the gate before it is pushed.
 | # | Milestone | Repositories | Needs |
 | --- | --- | --- | --- |
 | M0 | Spikes S1–S3, thrown away | scratch | — |
-| M1 | Gateway keys and the model list, for OpenCode | platform | S1 |
+| M1 | Gateway keys, for OpenCode | platform | S1 |
 | M2 | The CLI, its skill, `connect` for OpenCode | plugin, platform | S1 |
 | M3 | Per-computer installs for presets and plugins | platform, plugin | — |
 | M4 | Admin import and the starter set | platform | M3 |
 | M5 | Team skills | platform, plugin | M3, S2; M2 for the CLI part |
 | M6 | Team MCP servers | platform, plugin | M3, M5, S2; M2 for the CLI part |
-| M7 | Built-in presets | platform | M4; S3 for the Q&A preset |
+| M7 | Built-in presets | platform, plugin | M4 |
 
 M1, M2 and M3 run in parallel; M5 and M6 are where they meet.
 
 ### M0: spikes
 
-- **S1, OpenCode on today's gateway.** Point the current OpenCode at
-  `chat/completions` with a plugin token in its key field: stream a reply, run
-  a tool call, and record what else it asks for (the model list, request
-  fields the gateway's allow-list drops, headers it needs back). Note which
-  configuration generation the current release uses. Its findings are M1's
-  and M2's checklists.
-- **S2, the plugin installs a skill and a server.** From a scratch plugin:
-  register a Streamable HTTP server with a `${credential:…}` header through
-  `ctx.mcpManager`, set the value through `ctx.credentials`, call its tool;
-  register a skill in one preset's scope only.
-- **S3, a preset restricts tools.** Whether a team preset can compose less
-  than the host's plugin set, or bind a DSH permission preset
-  (`@deepseek-ai/dsh-permission-presets`).
+Done 2026-12-07.
+
+- **S1, OpenCode on today's gateway**: works as it is; findings under "What
+  OpenCode receives".
+- **S2, the plugin installs a skill and a server**: answered from DSH's
+  published declarations (`dsh-skill`, `dsh-mcp-manager`, `dsh-mcp-client`,
+  `dsh-credentials`). `ctx.skills.register()` called from inside a preset's
+  standing mount registers in that preset's scope alone;
+  `ctx.mcpManager.register()` takes Streamable HTTP with `headers` and
+  `expandTemplates`, resolving `${credential:REF}` through `ctx.credentials`,
+  whose `set` stores a value. No DSH runs in this repository's tests, so M5's
+  and M6's first live session is the confirmation.
+- **S3, a preset restricts tools**: DSH's sandbox has a `read-only` mode,
+  enforced by its confining shell executor and recorded per session as a
+  `sandbox/mode` event. A preset can set it when a session starts on it; the
+  member can still relax it with `/permission`, which is right for their own
+  machine. M7 adds a `sandbox` field to `PresetData` for this.
 
 ### M1: gateway keys
 
@@ -231,7 +248,7 @@ M1, M2 and M3 run in parallel; M5 and M6 are where they meet.
    updated in the premium repository in the same working session.
 2. ADR: what a gateway key opens, who makes it, what an admin may do.
 3. Schema and migration `gateway_keys`, `usage_requests.gateway_key_id`.
-4. `internal/auth` key minting and lookup; gateway admission; `models`.
+4. `internal/auth` key minting and lookup; gateway admission.
 5. Routes and OpenAPI; the Workspace page; the admin's usage grouping and
    revoke; the OpenCode settings block.
 6. Tests: refusal after revoke, expiry, leaving, on another team's path and on
@@ -291,7 +308,7 @@ OpenCode. End-to-end against a stub MCP server that checks the bearer.
 ### M7: built-in presets
 
 Progress report and experience capture in the starter set; team knowledge
-Q&A once S3 has an answer.
+Q&A with the preset `sandbox` field.
 
 ## How done is verified
 

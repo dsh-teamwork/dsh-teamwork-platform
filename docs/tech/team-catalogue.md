@@ -1,6 +1,6 @@
 # Team catalogue
 
-> **Status:** Plan — not built; the spikes come first ([harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-07
+> **Status:** Plan — not built; the spikes are done ([harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-07
 
 How a team's presets, plugins, skills and remote MCP servers are published,
 imported, recommended and installed: one rule for all four kinds, the two
@@ -158,11 +158,13 @@ server.
   installs those with it after one confirmation; choosing an installed preset
   whose references are missing offers the same instead of refusing.
 - A preset's skills are registered in that preset's scope alone.
-- **A preset cannot restrict tools yet.** `requiredTools` and `optionalTools`
-  are checked for presence (`checkPlugins` and `requirements` in the plugin's
-  `src/index.ts`), but a team preset composes the host's whole plugin set.
-  Spike S3 settles how DSH can enforce a narrower set; until then no preset is
-  described as read-only.
+- **A preset may start its sessions read-only.** `requiredTools` and
+  `optionalTools` are only checked for presence (`checkPlugins` and
+  `requirements` in the plugin's `src/index.ts`); a team preset composes the
+  host's whole plugin set. What narrows a session is DSH's sandbox, whose
+  `read-only` mode its shell executor enforces (spike S3). `PresetData` gains
+  `sandbox` (`read-only` or absent), which the plugin sets when a session
+  starts on the preset; the member may relax it with `/permission`.
 
 ### Built-in presets in the starter set
 
@@ -170,7 +172,7 @@ server.
 | --- | --- | --- |
 | Progress report | Reads the repository's recent history and publishes a private report artifact | Nothing |
 | Experience capture | Turns a session or notes into knowledge proposals | Nothing |
-| Team knowledge Q&A | Answers only from the team's knowledge, cites each source, says when it finds nothing | S3 |
+| Team knowledge Q&A | Answers only from the team's knowledge, cites each source, says when it finds nothing, in a read-only sandbox | Nothing |
 
 ## The technical route
 
