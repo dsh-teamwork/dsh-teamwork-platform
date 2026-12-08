@@ -377,6 +377,28 @@ author's name, or **Declines** it with a reason, and its author can
 **stale** and cannot be accepted; its author proposes again on the current
 version.
 
+## Loops
+
+A loop asks a teammate, several of them or everyone in the team for something
+that needs an answer: a question, a task, a review or a handover. Open one from
+**Loops** with **New loop**, or from a knowledge document's **⋯** menu with
+**Open a loop about it**. It stays open until you close it.
+
+When a loop waits on you, it shows under **Waiting for me** and on Home.
+**Handle in DSH** opens a new session on your computer with the loop already
+in its input, not sent: work on it with your agent, check what it found, then
+write your **Reply**. You can also **Hand over** a loop to a teammate, or
+**Decline** it with a reason.
+
+Once someone replies, the loop waits on you: **Close** it, **Follow up** to ask
+again, or **Bring into a session** to continue with the replies on your own
+computer. A loop to everyone shows how many have replied; you decide when it is
+done.
+
+Everyone in a loop sees all of it, and the team's admins can read every loop.
+A loop gives no one access to what it links: when someone cannot read a linked
+document, the loop says so. Your agent never answers a loop by itself.
+
 ## More than one team
 
 You can be in several teams. The plugin syncs all of them; the team selector in

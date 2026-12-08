@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Loops in the console
+
+- **What:** A Loops page in the workspace (waiting for me, opened by me, closed, and every loop for an admin), a loop's page with its steps and what the reader may do, New loop to named members or everyone, and Open a loop about it in a knowledge document's menu. Handle in DSH claims the loop and opens a new session on the member's computer with the loop in its input, unsent; Bring into a session does the same with the replies for its owner. The sidebar marks Loops and the home's waiting card lists them when one waits on the reader.
+- **Why:** The first way to use loops (ADR 0093).
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`, `apps/web/content/docs/*/members.md`.
+
 ## 2026-12-07 — Loops: the server
 
 - **What:** Three tables (`loops`, `loop_participants`, `loop_events`) and the routes under `/api/teams/{teamId}/loops`: a member opens a loop to named members or to everyone in the team; a responder claims, replies, forwards or declines it; its owner follows up or completes it. An agent's credential may only open and reply. A loop lists who may not read what it links and grants nothing. Deleting a team deletes its loops.

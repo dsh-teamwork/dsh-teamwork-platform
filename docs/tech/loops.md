@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — the server is built; the console and the plugin are next · **Updated:** 2026-12-07
+> **Status:** Plan — the server and the console are built; the plugin is next · **Updated:** 2026-12-07
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -185,9 +185,8 @@ The rules each route keeps:
   [relay.md](relay.md)) as a new-session draft: the prompt below in the
   composer, written where the composer keeps its unsent text, nothing sent. The member picks the computer if they have several;
   with none paired, the button explains how to pair one.
-- **Bring into a session**, for the owner, opens the session the loop was
-  opened from when its computer is reachable (`session_id` of the opening),
-  or a new one, with the replies prefilled and not sent.
+- **Bring into a session**, for the owner, opens a new session on their
+  computer with the question and the replies prefilled and not sent.
 - Words in `apps/web/src/messages/{en,zh-CN}.json` (`loops.*`, and
   `teamErrors.loop*`), and a page of the published docs in both languages.
 

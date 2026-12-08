@@ -24,6 +24,7 @@ import {
   LibraryBig,
   Lock,
   Plus,
+  Repeat,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -52,11 +53,12 @@ import { knowledgeNav, publishKnowledgeNav, useKnowledgeNav } from '@/lib/knowle
 import { cn } from '@/lib/utils';
 import { useComputersChanged } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge';
+type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
-/** Where the sidebar shows an amber dot: something waits on the admin there. */
+/** Where the sidebar shows an amber dot: something waits on the admin there (overview), or on the reader (loops). */
 export interface Waiting {
   overview: boolean;
+  loops: boolean;
 }
 
 /** A page in the navigation: its path and icon, and whether it fills the area beside the sidebar, as `TeamPage.fill` does. */
@@ -183,6 +185,8 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
     sections: [
       // Work first: shared pages and personal usage, then the DSHs to work in.
       { path: 'home', key: 'home', icon: House },
+      // Requests that need an answer, each worked by a person with their own agent (docs/tech/loops.md).
+      { path: 'loops', key: 'loops', icon: Repeat },
       // What agents published (docs/tech/artifacts.md); in every team, always listed.
       { path: 'artifacts', key: 'artifacts', icon: ARTIFACT_ICON, fill: true },
       // What the team knows, as documents people and agents keep (docs/tech/knowledge.md); its spaces stay expanded.
@@ -428,7 +432,7 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
   const group = ({ key, sections }: (typeof GROUPS)[number]) => {
     const entries = [
       ...sections.flatMap((s) => [
-        link(s.path, t(`nav.${s.key}`), s.icon, (s.key === 'overview' && waiting.overview), s.subnav),
+        link(s.path, t(`nav.${s.key}`), s.icon, (s.key === 'overview' && waiting.overview) || (s.key === 'loops' && waiting.loops), s.subnav),
         ...(s.editions ? editionLinks(key) : []),
       ]),
       ...(sections.some((s) => s.editions) ? [] : editionLinks(key)),
