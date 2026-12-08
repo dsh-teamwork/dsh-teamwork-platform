@@ -89,7 +89,7 @@
       "copy": "Paste this code into the terminal:",
       "expiry": "The code works for two minutes, and only for the CLI that asked for it.",
       "failed": "Authorization failed. Sign in again, or run teamwork login again.",
-      "scope": "The CLI will read the knowledge and artifacts of {count, plural, =0 {your teams} one {your team} other {all # teams you are in}}, and propose to them, through your account for 30 days. It cannot call the team's models or change any setting.",
+      "scope": "For 30 days, the CLI will work through your account in {count, plural, =0 {your teams} one {your team} other {all # teams you are in}}: read knowledge and propose changes to it, keep your artifacts, publish and install team skills and MCP servers, and read loops and draft them for you to send. It cannot call the team's models, take a step in a loop, send a draft or change any team setting.",
       "invalid": "This link is incomplete. Run teamwork login again."
     }
   },
@@ -379,7 +379,7 @@
     "allTeams": "All teams",
     "noTeams": "You are not in a team yet.",
     "session": "Session",
-    "sessionHint": "Sign out of this browser only. DSH plugins and the phone app stay signed in; end them under <devices>Devices</devices>.",
+    "sessionHint": "Sign out of this browser only. DSH plugins, the Teamwork CLI and the phone app stay signed in; end them under <devices>Devices</devices>.",
     "delete": "Delete account",
     "deleteHint": "Your profile, your sign-in and your place in every team. What you did in a team you leave (usage, published versions) stays with that team.",
     "deleteBlocked": "You administer these teams with other people in them. Make someone else the admin of each before you delete your account:",
@@ -407,8 +407,8 @@
     "email": "Sign-in email",
     "emailHint": "Your account is known by how you sign in, not by this address, which cannot be changed here.",
     "noEmail": "This account signs in without an email.",
-    "devicesHint": "Every DSH plugin and phone app signed in to your account. Each stops working after 30 days unused, and after a year at most.",
-    "noDevices": "No DSH plugin or phone app is signed in to your account.",
+    "devicesHint": "Every DSH plugin, Teamwork CLI and phone app signed in to your account. Each stops working after 30 days unused, and after a year at most.",
+    "noDevices": "No DSH plugin, Teamwork CLI or phone app is signed in to your account.",
     "clients": {
       "plugin": "DSH plugin",
       "app": "Phone app",
@@ -1245,8 +1245,8 @@
       "limitsNote": "Current budget windows, independent of the historical range below.",
       "periodUsage": "Period usage",
       "scope": "Only your own usage in this team",
-      "computers": "By DSH or gateway key",
-      "computersHint": "A gateway key is listed by its name. Historical usage without a recorded DSH is listed separately. Only team-routed usage is counted.",
+      "computers": "By DSH",
+      "computersHint": "Historical usage without a recorded DSH is listed separately. Only team-routed usage is counted.",
       "unknownComputer": "DSH not recorded",
       "unnamedComputer": "Unnamed DSH",
       "trend": "Daily usage",
@@ -1259,31 +1259,29 @@
     },
     "gatewayKeys": {
       "title": "Gateway keys",
-      "description": "Keys for a coding agent other than DSH, such as OpenCode, to call this team's models. Calls are billed to your points in this team, held by the same budgets, and counted per key in My usage.",
+      "description": "The team's keys for a coding agent other than DSH, such as OpenCode or a CI job, to call this team's models. A key belongs to the team, not to a member: its calls are counted on their own line in Usage, held by the team's and the provider's budgets, and may have a budget of their own.",
       "create": "New key",
-      "createHint": "Name it after the computer and the tool that will use it. The secret is shown once.",
+      "createHint": "Name it after where it will run. The secret is shown once.",
       "name": "Name",
-      "namePlaceholder": "Laptop, OpenCode",
+      "namePlaceholder": "CI, OpenCode",
       "expires": "Expires after",
       "days": "{count, plural, one {# day} other {# days}}",
       "createButton": "Create key",
       "created": "Key created",
       "secretTitle": "The secret for {name}",
-      "secretHint": "Copy it now: it is not shown again. Anyone holding it spends your points in this team until it expires or you revoke it.",
+      "secretHint": "Copy it now: it is not shown again. Anyone holding it spends this team's points until it expires or an admin revokes it.",
       "environment": "Environment variable",
       "openCode": "OpenCode settings (~/.config/opencode/opencode.json)",
       "openCodeHint": "Merge the provider into your OpenCode settings, set the variable in the shell that starts OpenCode, and pick a team model with /models.",
       "empty": "No keys yet.",
-      "createdAt": "Created {at}",
       "expiresAt": "expires {at}",
       "expired": "expired",
       "usedAt": "last used {at}",
       "neverUsed": "never used",
       "revoke": "Revoke",
       "revoked": "Key revoked",
-      "allTitle": "Gateway keys",
-      "allHint": "Every member's keys in this team. Revoking one stops it on its next call; its usage stays in the records.",
-      "formerMember": "Former member"
+      "formerMember": "Former member",
+      "createdBy": "Created {at} by {name}"
     },
     "dsh": {
       "sessions": "My sessions",
@@ -2535,7 +2533,11 @@
       "tokens": "{input} in · {output} out",
       "budget": "Own limit",
       "budgetUsed": "{used} of {limit} limit used"
-    }
+    },
+    "keys": "Gateway keys",
+    "keysHint": "Calls made with the team's gateway keys, counted apart from every member.",
+    "keyCall": "Key · {name}",
+    "revokedKey": "Revoked key"
   },
   "budgets": {
     "remaining": "Available points",
@@ -2555,7 +2557,8 @@
       "team": "Team",
       "default_member": "Default per member",
       "member": "Member override",
-      "provider": "Provider"
+      "provider": "Provider",
+      "key": "Gateway key"
     },
     "periods": {
       "day": "Calendar day",
@@ -2613,7 +2616,9 @@
     "saved": "Budget updated",
     "save": "Save budget",
     "cancel": "Cancel",
-    "created": "Budget created"
+    "created": "Budget created",
+    "key": "Gateway key",
+    "revokedKey": "Revoked key"
   },
   "teamErrors": {
     "available_at": "Available after {at}.",
@@ -2709,8 +2714,8 @@
     "grant_not_found": "That device is already signed out. Reload the page.",
     "icon_invalid": "That is not one of the team icon backgrounds.",
     "face_invalid": "That is not one of the drawn faces.",
-    "gateway_key_not_found": "That gateway key is not there, or not yours to revoke.",
-    "gateway_key_limit": "You already hold the most keys allowed in this team. Revoke one first.",
+    "gateway_key_not_found": "That gateway key is not in this team.",
+    "gateway_key_limit": "This team already holds the most gateway keys allowed. Revoke one first.",
     "gateway_key_browser_only": "Gateway keys are managed in the console, not by an agent.",
     "unsafe_skill": "Unsafe skill archive: it holds a link, a path outside its folder or a private file. Remove it and try again.",
     "invalid_skill": "Not a skill archive: it needs SKILL.md at its root, with a lowercase hyphenated name not starting with teamwork, and a description, within the size limits.",

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Gateway keys are the team's, issued by admins and metered on their own
+
+- **What:** Gateway keys move from Workspace to Team management (after Budgets): only a team admin makes, lists and revokes them, at most 50 live keys per team, and members see none. A key's call is no member's: no membership is read, its usage row has an empty `user_id` and names the key in the new `usage_requests.gateway_key_id`, and it is held by the team's and the provider's budgets and by a new budget scope `key`, never a member's. `GatewayKey` has `createdBy` instead of `userId`; `GET …/gateway-keys` loses `?all=1`; `UsageStats` gains `keys` and `computers` no longer lists `key:<id>`; `UsageEntry` gains `gatewayKeyId`; budget and window scopes gain `key` (`gateway_key_not_found` for an unknown key). Team usage shows each key's line and names its calls by the key; Budgets sets a key's limit. Removing a member no longer revokes keys. The Teamwork CLI tells a member to ask an admin for a key. The CLI's authorize page lists everything its token opens, and the account and devices pages name the Teamwork CLI.
+- **Why:** The harnesses a key is for (CI, a shared OpenCode setup) are the team's; a member's key charged their budget for work that was not theirs and let any member mint a long-lived credential spending the team's money (ADR 0101).
+- **Breaking:** Keys made under ADR 0096 are dropped with the unreleased table they lived in; an admin issues new ones. Clients reading `GatewayKey.userId`, `?all=1` or keys in `UsageStats.computers` change with this commit.
+- **Upgrade:** Migration `20261208075744_gateway_keys` (replaces the unreleased `20261208010100_gateway_keys`).
+- **Refs:** `docs/adr/0101-gateway-keys-belong-to-the-team.md`, `docs/tech/harness-access.md`.
+
 ## 2026-12-08 — The Teamwork CLI reads loops and drafts them
 
 - **What:** The CLI's token opens `GET …/loops`, `GET …/loops/{id}`, `GET`/`POST …/loop-drafts`, `PUT …/loop-drafts/{id}` and `GET /api/teams/{teamId}` (for the handles a draft names, without the members' emails it shows an admin), never a step or sending a draft. A CLI caller is an agent whatever `Teamwork-Actor` says, which before let it be recorded as its person, and so skip a space's review of its agents' changes. The CLI gains `teamwork loop list | read | drafts | open | reply`, and the Teamwork skill says when to use them.

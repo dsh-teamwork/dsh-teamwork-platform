@@ -14,7 +14,6 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 )
 
 // GatewayKeyQuery is the builder for querying GatewayKey entities.
@@ -24,7 +23,6 @@ type GatewayKeyQuery struct {
 	order      []gatewaykey.OrderOption
 	inters     []Interceptor
 	predicates []predicate.GatewayKey
-	withUser   *UserQuery
 	withTeam   *TeamQuery
 	modifiers  []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
@@ -61,28 +59,6 @@ func (_q *GatewayKeyQuery) Unique(unique bool) *GatewayKeyQuery {
 func (_q *GatewayKeyQuery) Order(o ...gatewaykey.OrderOption) *GatewayKeyQuery {
 	_q.order = append(_q.order, o...)
 	return _q
-}
-
-// QueryUser chains the current query on the "user" edge.
-func (_q *GatewayKeyQuery) QueryUser() *UserQuery {
-	query := (&UserClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(gatewaykey.Table, gatewaykey.FieldID, selector),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, gatewaykey.UserTable, gatewaykey.UserColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
 }
 
 // QueryTeam chains the current query on the "team" edge.
@@ -299,24 +275,12 @@ func (_q *GatewayKeyQuery) Clone() *GatewayKeyQuery {
 		order:      append([]gatewaykey.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.GatewayKey{}, _q.predicates...),
-		withUser:   _q.withUser.Clone(),
 		withTeam:   _q.withTeam.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
-}
-
-// WithUser tells the query-builder to eager-load the nodes that are connected to
-// the "user" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *GatewayKeyQuery) WithUser(opts ...func(*UserQuery)) *GatewayKeyQuery {
-	query := (&UserClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withUser = query
-	return _q
 }
 
 // WithTeam tells the query-builder to eager-load the nodes that are connected to
@@ -408,8 +372,7 @@ func (_q *GatewayKeyQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*G
 	var (
 		nodes       = []*GatewayKey{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
-			_q.withUser != nil,
+		loadedTypes = [1]bool{
 			_q.withTeam != nil,
 		}
 	)
@@ -434,12 +397,6 @@ func (_q *GatewayKeyQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*G
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withUser; query != nil {
-		if err := _q.loadUser(ctx, query, nodes, nil,
-			func(n *GatewayKey, e *User) { n.Edges.User = e }); err != nil {
-			return nil, err
-		}
-	}
 	if query := _q.withTeam; query != nil {
 		if err := _q.loadTeam(ctx, query, nodes, nil,
 			func(n *GatewayKey, e *Team) { n.Edges.Team = e }); err != nil {
@@ -449,35 +406,6 @@ func (_q *GatewayKeyQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*G
 	return nodes, nil
 }
 
-func (_q *GatewayKeyQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*GatewayKey, init func(*GatewayKey), assign func(*GatewayKey, *User)) error {
-	ids := make([]string, 0, len(nodes))
-	nodeids := make(map[string][]*GatewayKey)
-	for i := range nodes {
-		fk := nodes[i].UserID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(user.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "user_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
 func (_q *GatewayKeyQuery) loadTeam(ctx context.Context, query *TeamQuery, nodes []*GatewayKey, init func(*GatewayKey), assign func(*GatewayKey, *Team)) error {
 	ids := make([]string, 0, len(nodes))
 	nodeids := make(map[string][]*GatewayKey)
@@ -535,9 +463,6 @@ func (_q *GatewayKeyQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != gatewaykey.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
-		}
-		if _q.withUser != nil {
-			_spec.Node.AddColumnOnce(gatewaykey.FieldUserID)
 		}
 		if _q.withTeam != nil {
 			_spec.Node.AddColumnOnce(gatewaykey.FieldTeamID)

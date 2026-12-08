@@ -35,13 +35,15 @@ func (s *Service) now() time.Time {
 }
 
 // Call is resolved by the gateway, never populated from caller identity fields.
+// Call is one model call as it is admitted: its member (UserID), or the
+// team's gateway key it was made with (KeyID, ADR 0101), never both.
 type Call struct {
-	TeamID, UserID, ConfigID, Provider, Model string
-	ComputerID, ComputerName                  string
-	Stream                                    bool
-	Bounds                                    func() (Tokens, error)
-	Owner, Reference                          string
-	Quote                                     *edition.FundingQuote
+	TeamID, UserID, KeyID, ConfigID, Provider, Model string
+	ComputerID, ComputerName                         string
+	Stream                                           bool
+	Bounds                                           func() (Tokens, error)
+	Owner, Reference                                 string
+	Quote                                            *edition.FundingQuote
 }
 
 func (s *Service) latestRate(ctx context.Context, teamID, configID string) (*ent.ModelRate, error) {
@@ -198,6 +200,7 @@ func (s *Service) Finish(ctx context.Context, request *ent.UsageRequest, observa
 type EntryView struct {
 	ID         string     `json:"id"`
 	UserID     string     `json:"userId"`
+	KeyID      string     `json:"gatewayKeyId"`
 	ConfigID   string     `json:"configId"`
 	Provider   string     `json:"provider"`
 	Model      string     `json:"model"`
@@ -269,7 +272,7 @@ func (s *Service) List(ctx context.Context, f Filter) (Page, error) {
 }
 
 func (s *Service) entryView(r *ent.UsageRequest) EntryView {
-	v := EntryView{Meter: s.meterView(r.Meter, r.Quantity), ID: r.ID, UserID: r.UserID, ConfigID: r.ConfigID, Provider: r.Provider, Model: r.Model,
+	v := EntryView{Meter: s.meterView(r.Meter, r.Quantity), ID: r.ID, UserID: r.UserID, KeyID: r.GatewayKeyID, ConfigID: r.ConfigID, Provider: r.Provider, Model: r.Model,
 		State: string(r.State), Code: r.ErrorCode, CreatedAt: r.CreatedAt.UTC().Format(time.RFC3339Nano),
 		Input: r.InputTokens, CacheRead: r.CacheReadTokens, CacheWrite: r.CacheWriteTokens, Output: r.OutputTokens, Reasoning: r.ReasoningTokens,
 		Source: r.ComputerID, SourceName: r.ComputerName}

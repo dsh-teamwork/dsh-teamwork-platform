@@ -14,7 +14,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 )
 
 // GatewayKeyCreate is the builder for creating a GatewayKey entity.
@@ -45,9 +44,9 @@ func (_c *GatewayKeyCreate) SetTeamID(v string) *GatewayKeyCreate {
 	return _c
 }
 
-// SetUserID sets the "user_id" field.
-func (_c *GatewayKeyCreate) SetUserID(v string) *GatewayKeyCreate {
-	_c.mutation.SetUserID(v)
+// SetCreatedBy sets the "created_by" field.
+func (_c *GatewayKeyCreate) SetCreatedBy(v string) *GatewayKeyCreate {
+	_c.mutation.SetCreatedBy(v)
 	return _c
 }
 
@@ -103,11 +102,6 @@ func (_c *GatewayKeyCreate) SetNillableID(v *string) *GatewayKeyCreate {
 		_c.SetID(*v)
 	}
 	return _c
-}
-
-// SetUser sets the "user" edge to the User entity.
-func (_c *GatewayKeyCreate) SetUser(v *User) *GatewayKeyCreate {
-	return _c.SetUserID(v.ID)
 }
 
 // SetTeam sets the "team" edge to the Team entity.
@@ -173,12 +167,12 @@ func (_c *GatewayKeyCreate) check() error {
 			return &ValidationError{Name: "team_id", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.team_id": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.UserID(); !ok {
-		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "GatewayKey.user_id"`)}
+	if _, ok := _c.mutation.CreatedBy(); !ok {
+		return &ValidationError{Name: "created_by", err: errors.New(`ent: missing required field "GatewayKey.created_by"`)}
 	}
-	if v, ok := _c.mutation.UserID(); ok {
-		if err := gatewaykey.UserIDValidator(v); err != nil {
-			return &ValidationError{Name: "user_id", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.user_id": %w`, err)}
+	if v, ok := _c.mutation.CreatedBy(); ok {
+		if err := gatewaykey.CreatedByValidator(v); err != nil {
+			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.created_by": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Name(); !ok {
@@ -201,9 +195,6 @@ func (_c *GatewayKeyCreate) check() error {
 		if err := gatewaykey.IDValidator(v); err != nil {
 			return &ValidationError{Name: "id", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.id": %w`, err)}
 		}
-	}
-	if len(_c.mutation.UserIDs()) == 0 {
-		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "GatewayKey.user"`)}
 	}
 	if len(_c.mutation.TeamIDs()) == 0 {
 		return &ValidationError{Name: "team", err: errors.New(`ent: missing required edge "GatewayKey.team"`)}
@@ -248,6 +239,10 @@ func (_c *GatewayKeyCreate) createSpec() (*GatewayKey, *sqlgraph.CreateSpec) {
 		_spec.SetField(gatewaykey.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
 	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(gatewaykey.FieldCreatedBy, field.TypeString, value)
+		_node.CreatedBy = value
+	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(gatewaykey.FieldName, field.TypeString, value)
 		_node.Name = value
@@ -263,23 +258,6 @@ func (_c *GatewayKeyCreate) createSpec() (*GatewayKey, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UsedAt(); ok {
 		_spec.SetField(gatewaykey.FieldUsedAt, field.TypeTime, value)
 		_node.UsedAt = &value
-	}
-	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   gatewaykey.UserTable,
-			Columns: []string{gatewaykey.UserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeString),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.UserID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.TeamIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -362,15 +340,15 @@ func (u *GatewayKeyUpsert) UpdateTeamID() *GatewayKeyUpsert {
 	return u
 }
 
-// SetUserID sets the "user_id" field.
-func (u *GatewayKeyUpsert) SetUserID(v string) *GatewayKeyUpsert {
-	u.Set(gatewaykey.FieldUserID, v)
+// SetCreatedBy sets the "created_by" field.
+func (u *GatewayKeyUpsert) SetCreatedBy(v string) *GatewayKeyUpsert {
+	u.Set(gatewaykey.FieldCreatedBy, v)
 	return u
 }
 
-// UpdateUserID sets the "user_id" field to the value that was provided on create.
-func (u *GatewayKeyUpsert) UpdateUserID() *GatewayKeyUpsert {
-	u.SetExcluded(gatewaykey.FieldUserID)
+// UpdateCreatedBy sets the "created_by" field to the value that was provided on create.
+func (u *GatewayKeyUpsert) UpdateCreatedBy() *GatewayKeyUpsert {
+	u.SetExcluded(gatewaykey.FieldCreatedBy)
 	return u
 }
 
@@ -499,17 +477,17 @@ func (u *GatewayKeyUpsertOne) UpdateTeamID() *GatewayKeyUpsertOne {
 	})
 }
 
-// SetUserID sets the "user_id" field.
-func (u *GatewayKeyUpsertOne) SetUserID(v string) *GatewayKeyUpsertOne {
+// SetCreatedBy sets the "created_by" field.
+func (u *GatewayKeyUpsertOne) SetCreatedBy(v string) *GatewayKeyUpsertOne {
 	return u.Update(func(s *GatewayKeyUpsert) {
-		s.SetUserID(v)
+		s.SetCreatedBy(v)
 	})
 }
 
-// UpdateUserID sets the "user_id" field to the value that was provided on create.
-func (u *GatewayKeyUpsertOne) UpdateUserID() *GatewayKeyUpsertOne {
+// UpdateCreatedBy sets the "created_by" field to the value that was provided on create.
+func (u *GatewayKeyUpsertOne) UpdateCreatedBy() *GatewayKeyUpsertOne {
 	return u.Update(func(s *GatewayKeyUpsert) {
-		s.UpdateUserID()
+		s.UpdateCreatedBy()
 	})
 }
 
@@ -815,17 +793,17 @@ func (u *GatewayKeyUpsertBulk) UpdateTeamID() *GatewayKeyUpsertBulk {
 	})
 }
 
-// SetUserID sets the "user_id" field.
-func (u *GatewayKeyUpsertBulk) SetUserID(v string) *GatewayKeyUpsertBulk {
+// SetCreatedBy sets the "created_by" field.
+func (u *GatewayKeyUpsertBulk) SetCreatedBy(v string) *GatewayKeyUpsertBulk {
 	return u.Update(func(s *GatewayKeyUpsert) {
-		s.SetUserID(v)
+		s.SetCreatedBy(v)
 	})
 }
 
-// UpdateUserID sets the "user_id" field to the value that was provided on create.
-func (u *GatewayKeyUpsertBulk) UpdateUserID() *GatewayKeyUpsertBulk {
+// UpdateCreatedBy sets the "created_by" field to the value that was provided on create.
+func (u *GatewayKeyUpsertBulk) UpdateCreatedBy() *GatewayKeyUpsertBulk {
 	return u.Update(func(s *GatewayKeyUpsert) {
-		s.UpdateUserID()
+		s.UpdateCreatedBy()
 	})
 }
 

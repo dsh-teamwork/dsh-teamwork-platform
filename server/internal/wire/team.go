@@ -45,9 +45,8 @@ const (
 	ProviderKeysUnavailable = "provider_keys_unavailable"
 	// ModelMetadataUnavailable is a public model catalog that could not be read.
 	ModelMetadataUnavailable = "model_metadata_unavailable"
-	// GatewayKeyNotFound is a gateway key that is not the caller's to see;
-	// GatewayKeyLimit is a member already holding MaxGatewayKeys live keys
-	// in the team; GatewayKeyBrowserOnly is a Bearer asking to manage keys,
+	// GatewayKeyNotFound is a gateway key that is not in the team;
+	// GatewayKeyLimit is a team already holding MaxGatewayKeys live keys; GatewayKeyBrowserOnly is a Bearer asking to manage keys,
 	// which only the person in the console may.
 	GatewayKeyNotFound    = "gateway_key_not_found"
 	GatewayKeyLimit       = "gateway_key_limit"

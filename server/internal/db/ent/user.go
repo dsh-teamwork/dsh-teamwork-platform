@@ -50,11 +50,9 @@ type UserEdges struct {
 	Memberships []*Membership `json:"memberships,omitempty"`
 	// PluginGrants holds the value of the plugin_grants edge.
 	PluginGrants []*PluginGrant `json:"plugin_grants,omitempty"`
-	// GatewayKeys holds the value of the gateway_keys edge.
-	GatewayKeys []*GatewayKey `json:"gateway_keys,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [4]bool
 }
 
 // IdentitiesOrErr returns the Identities value or an error if the edge
@@ -93,15 +91,6 @@ func (e UserEdges) PluginGrantsOrErr() ([]*PluginGrant, error) {
 		return e.PluginGrants, nil
 	}
 	return nil, &NotLoadedError{edge: "plugin_grants"}
-}
-
-// GatewayKeysOrErr returns the GatewayKeys value or an error if the edge
-// was not loaded in eager-loading.
-func (e UserEdges) GatewayKeysOrErr() ([]*GatewayKey, error) {
-	if e.loadedTypes[4] {
-		return e.GatewayKeys, nil
-	}
-	return nil, &NotLoadedError{edge: "gateway_keys"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -219,11 +208,6 @@ func (_m *User) QueryMemberships() *MembershipQuery {
 // QueryPluginGrants queries the "plugin_grants" edge of the User entity.
 func (_m *User) QueryPluginGrants() *PluginGrantQuery {
 	return NewUserClient(_m.config).QueryPluginGrants(_m)
-}
-
-// QueryGatewayKeys queries the "gateway_keys" edge of the User entity.
-func (_m *User) QueryGatewayKeys() *GatewayKeyQuery {
-	return NewUserClient(_m.config).QueryGatewayKeys(_m)
 }
 
 // Update returns a builder for updating this User.

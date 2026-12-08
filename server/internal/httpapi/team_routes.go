@@ -107,8 +107,9 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) completions(w http.ResponseWriter, r *http.Request) error {
-	// A gateway key (docs/adr/0096-gateway-keys.md) opens this route alone: the
-	// call is its member's, pinned to its team and attributed to the key.
+	// A gateway key (docs/adr/0101-gateway-keys-belong-to-the-team.md) opens
+	// this route alone: the call is the team's, pinned to it and metered
+	// under the key, never a member's.
 	if token := bearerToken(r.Header.Get("Authorization")); auth.IsGatewayKey(token) {
 		key, err := s.Team.OpenGatewayKey(r.Context(), r.PathValue("teamId"), token)
 		if err != nil {
@@ -121,7 +122,7 @@ func (s *Server) completions(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		who := gateway.Caller{UserID: key.UserID, Team: key.TeamID, ComputerID: "key:" + key.ID, ComputerName: key.Name}
+		who := gateway.Caller{KeyID: key.ID, Team: key.TeamID}
 		return s.Gateway.Completions(w, r, who, key.TeamID, body)
 	}
 	c, err := s.requirePlugin(r)

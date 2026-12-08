@@ -23,8 +23,8 @@ vi.mock('./my-usage', () => ({
   Totals: ({ stats }: { stats: Schemas['UsageStats'] }) => <div data-testid="totals">{stats.totals.points}</div>,
   Daily: () => <div data-testid="daily" />,
   Computers: () => <div data-testid="computers" />,
+  Breakdown: ({ title }: { title: string }) => <div data-testid="breakdown">{title}</div>,
 }));
-vi.mock('./gateway-keys', () => ({ GatewayKeyList: () => <div data-testid="gateway-keys" /> }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -34,7 +34,7 @@ function stats(): Schemas['UsageStats'] {
   return {
     since: '2026-11-01T00:00:00Z', until: '2026-11-30T00:00:00Z', timezone: 'UTC',
     totals: { calls: 0, points: '0', unpriced: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0 },
-    days: [], sources: [], members: [], computers: [],
+    days: [], sources: [], members: [], computers: [], keys: [],
   };
 }
 
@@ -51,7 +51,7 @@ function answer(path: string, windows: Schemas['BudgetWindow'][] = [], value = s
   if (path.includes('/usage/stats?')) return value;
   if (path.includes('/usage?')) return emptyPage;
   if (path.endsWith('/budgets')) return { policies: [], windows };
-  if (path.includes('/gateway-keys?all=1')) return [];
+  if (path.endsWith('/gateway-keys')) return [];
   throw new Error(`Unexpected request: ${path}`);
 }
 

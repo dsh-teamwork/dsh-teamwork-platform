@@ -12,5 +12,5 @@
   "Footer": "This is a usage notification. It contains no conversation content or provider credentials.",
   "AdminReason": "You receive this as an admin of %s.",
   "MemberReason": "You receive this because your own budget in %s has crossed a threshold.",
-  "Scopes": { "team": "team", "member": "member", "provider": "provider" }
+  "Scopes": { "team": "team", "member": "member", "provider": "provider", "key": "gateway key" }
 }

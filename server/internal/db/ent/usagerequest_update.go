@@ -460,6 +460,20 @@ func (_u *UsageRequestUpdate) ClearQuantity() *UsageRequestUpdate {
 	return _u
 }
 
+// SetGatewayKeyID sets the "gateway_key_id" field.
+func (_u *UsageRequestUpdate) SetGatewayKeyID(v string) *UsageRequestUpdate {
+	_u.mutation.SetGatewayKeyID(v)
+	return _u
+}
+
+// SetNillableGatewayKeyID sets the "gateway_key_id" field if the given value is not nil.
+func (_u *UsageRequestUpdate) SetNillableGatewayKeyID(v *string) *UsageRequestUpdate {
+	if v != nil {
+		_u.SetGatewayKeyID(*v)
+	}
+	return _u
+}
+
 // Mutation returns the UsageRequestMutation object of the builder.
 func (_u *UsageRequestUpdate) Mutation() *UsageRequestMutation {
 	return _u.mutation
@@ -552,6 +566,11 @@ func (_u *UsageRequestUpdate) check() error {
 	if v, ok := _u.mutation.ErrorCode(); ok {
 		if err := usagerequest.ErrorCodeValidator(v); err != nil {
 			return &ValidationError{Name: "error_code", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.error_code": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.GatewayKeyID(); ok {
+		if err := usagerequest.GatewayKeyIDValidator(v); err != nil {
+			return &ValidationError{Name: "gateway_key_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.gateway_key_id": %w`, err)}
 		}
 	}
 	return nil
@@ -708,6 +727,9 @@ func (_u *UsageRequestUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.QuantityCleared() {
 		_spec.ClearField(usagerequest.FieldQuantity, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.GatewayKeyID(); ok {
+		_spec.SetField(usagerequest.FieldGatewayKeyID, field.TypeString, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -1160,6 +1182,20 @@ func (_u *UsageRequestUpdateOne) ClearQuantity() *UsageRequestUpdateOne {
 	return _u
 }
 
+// SetGatewayKeyID sets the "gateway_key_id" field.
+func (_u *UsageRequestUpdateOne) SetGatewayKeyID(v string) *UsageRequestUpdateOne {
+	_u.mutation.SetGatewayKeyID(v)
+	return _u
+}
+
+// SetNillableGatewayKeyID sets the "gateway_key_id" field if the given value is not nil.
+func (_u *UsageRequestUpdateOne) SetNillableGatewayKeyID(v *string) *UsageRequestUpdateOne {
+	if v != nil {
+		_u.SetGatewayKeyID(*v)
+	}
+	return _u
+}
+
 // Mutation returns the UsageRequestMutation object of the builder.
 func (_u *UsageRequestUpdateOne) Mutation() *UsageRequestMutation {
 	return _u.mutation
@@ -1265,6 +1301,11 @@ func (_u *UsageRequestUpdateOne) check() error {
 	if v, ok := _u.mutation.ErrorCode(); ok {
 		if err := usagerequest.ErrorCodeValidator(v); err != nil {
 			return &ValidationError{Name: "error_code", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.error_code": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.GatewayKeyID(); ok {
+		if err := usagerequest.GatewayKeyIDValidator(v); err != nil {
+			return &ValidationError{Name: "gateway_key_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.gateway_key_id": %w`, err)}
 		}
 	}
 	return nil
@@ -1438,6 +1479,9 @@ func (_u *UsageRequestUpdateOne) sqlSave(ctx context.Context) (_node *UsageReque
 	}
 	if _u.mutation.QuantityCleared() {
 		_spec.ClearField(usagerequest.FieldQuantity, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.GatewayKeyID(); ok {
+		_spec.SetField(usagerequest.FieldGatewayKeyID, field.TypeString, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &UsageRequest{config: _u.config}

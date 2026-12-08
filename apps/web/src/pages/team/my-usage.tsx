@@ -193,8 +193,8 @@ export function Daily({ stats }: { stats: Stats }) {
   </Card>;
 }
 
-type BreakdownRow = { key: string; name: string; calls: number; points: string; input: number; output: number; model?: boolean };
-function Breakdown({ title, description, rows }: { title: string; description?: string; rows: BreakdownRow[] }) {
+export type BreakdownRow = { key: string; name: string; calls: number; points: string; input: number; output: number; model?: boolean };
+export function Breakdown({ title, description, rows }: { title: string; description?: string; rows: BreakdownRow[] }) {
   const t = useTranslations('team.myUsage');
   const format = useFormatter();
   const locale = useLocale();

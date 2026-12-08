@@ -38,8 +38,6 @@ const (
 	EdgeMemberships = "memberships"
 	// EdgePluginGrants holds the string denoting the plugin_grants edge name in mutations.
 	EdgePluginGrants = "plugin_grants"
-	// EdgeGatewayKeys holds the string denoting the gateway_keys edge name in mutations.
-	EdgeGatewayKeys = "gateway_keys"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// IdentitiesTable is the table that holds the identities relation/edge.
@@ -70,13 +68,6 @@ const (
 	PluginGrantsInverseTable = "plugin_grants"
 	// PluginGrantsColumn is the table column denoting the plugin_grants relation/edge.
 	PluginGrantsColumn = "user_id"
-	// GatewayKeysTable is the table that holds the gateway_keys relation/edge.
-	GatewayKeysTable = "gateway_keys"
-	// GatewayKeysInverseTable is the table name for the GatewayKey entity.
-	// It exists in this package in order to avoid circular dependency with the "gatewaykey" package.
-	GatewayKeysInverseTable = "gateway_keys"
-	// GatewayKeysColumn is the table column denoting the gateway_keys relation/edge.
-	GatewayKeysColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -219,20 +210,6 @@ func ByPluginGrants(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newPluginGrantsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-
-// ByGatewayKeysCount orders the results by gateway_keys count.
-func ByGatewayKeysCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newGatewayKeysStep(), opts...)
-	}
-}
-
-// ByGatewayKeys orders the results by gateway_keys terms.
-func ByGatewayKeys(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newGatewayKeysStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
 func newIdentitiesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -259,12 +236,5 @@ func newPluginGrantsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(PluginGrantsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, PluginGrantsTable, PluginGrantsColumn),
-	)
-}
-func newGatewayKeysStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(GatewayKeysInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, GatewayKeysTable, GatewayKeysColumn),
 	)
 }

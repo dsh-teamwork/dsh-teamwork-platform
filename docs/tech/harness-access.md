@@ -11,17 +11,18 @@ order it was built in together with the [team catalogue](team-catalogue.md).
 
 - **Teamwork serves harnesses other than DSH**, starting with **OpenCode**
   ([ADR 0095](../adr/0095-teamwork-serves-other-harnesses.md)); gateway keys
-  are [ADR 0096](../adr/0096-gateway-keys.md).
+  are the team's ([ADR 0101](../adr/0101-gateway-keys-belong-to-the-team.md),
+  which supersedes [ADR 0096](../adr/0096-gateway-keys.md)'s member keys).
 - **Two credentials, built together, with different scopes.**
 
   | | Gateway key | CLI sign-in |
   | --- | --- | --- |
   | For | A harness's model calls | The Teamwork CLI and its skill |
   | Scope | **One team** | **The account**: every team the member is in |
-  | Made and revoked by | **The member**, in that team; an admin may revoke | **The member**, by signing in |
-  | Managed in | The team's Workspace; admins see every key in Team management | The account's devices page |
+  | Made and revoked by | **A team admin**; members see none | **The member**, by signing in |
+  | Managed in | Team management, beside Budgets | The account's devices page |
   | Reaches | The team's gateway routes alone | An allow-list of member routes; never the gateway |
-  | Spends | The member's points in that team, under the team's budgets, counted per key | Nothing |
+  | Spends | The team's points, no member's: its own usage line, under the team's, the provider's and its own budget | Nothing |
 
 - **Only OpenAI-compatible harnesses.** The gateway speaks OpenAI Chat
   Completions, which OpenCode already uses unchanged (spike S1); Anthropic
@@ -33,7 +34,7 @@ order it was built in together with the [team catalogue](team-catalogue.md).
 - **DSH keeps the plugin**; `connect` refuses DSH as a target, so no DSH
   session sees two ways to do one thing.
 - **A provider key never leaves the server, a gateway key is shown once to the
-  member who made it, and the CLI never reads or stores one.**
+  admin who made it, and the CLI never reads or stores one.**
 
 ## Why
 
@@ -41,7 +42,7 @@ A team's developers also run other harnesses, and those calls use personal
 keys the team cannot see, limit or revoke; they also cannot read what the
 team knows or hand back what they learned. A gateway alone answers the first;
 what Teamwork adds is that one membership governs both. A gateway key spends
-points in one team, so it lives in that team where its admins see it; the CLI
+the team's points, so it is the team's, made and capped by its admins; the CLI
 acts only as the member, so it is the member's own sign-in, as the plugin's
 is.
 
@@ -54,7 +55,7 @@ is.
   decisions on knowledge proposals stay in the console.
 - No sharing beyond the author from the CLI: an artifact it creates is
   private.
-- No gateway key without a member: no service account or CI identity.
+- No gateway key a member makes: a harness's key is the team's, issued by an admin.
 - No protocol but OpenAI Chat Completions on the gateway.
 - No "supported" label on a harness version that has not passed the
   end-to-end run.
@@ -63,20 +64,19 @@ is.
 
 ### Gateway keys
 
-In the team's Workspace, beside My usage, **Gateway keys** lists the member's
-keys in that team: name ("laptop, OpenCode"), created, expires, last used and
-usage. The member creates one, sees its secret once, copies the settings for
-OpenCode, and revokes it. Expiry is chosen at creation, at most a year.
+Under Team management, beside Budgets, **Gateway keys** lists the team's keys:
+name ("CI, OpenCode"), who made it, created, expires and last used. An admin
+creates one, sees its secret once, copies the settings for OpenCode, and
+revokes it. Expiry is chosen at creation, at most a year. Members see no key;
+one who wants OpenCode asks an admin.
 
-- It spends the member's points in that team, held by the member's, the
-  team's and the provider's budgets as the plugin's calls are.
-- Usage is counted per key on the member's usage page and on the admin's
-  usage pages and exports.
-- Admins see every key in the team, with its member, on Team management's
-  usage pages, and can revoke one; they cannot create one for someone else or
-  see a secret.
-- A key stops on its next call once its member leaves the team or the team is
-  deleted.
+- A key's calls are the team's, no member's: they spend the team's points,
+  held by the team's and the provider's budgets and by a budget of the key's
+  own (scope `key`), never by a member's.
+- Usage counts each key on its own line on the team's usage page, in its
+  calls list and in the export, apart from every member.
+- A key outlives the admin who made it; it stops on its next call once it is
+  revoked, expires, or the team is deleted.
 
 ### The CLI and its skill
 
@@ -178,7 +178,7 @@ then replaying its request through the gateway:
 - `opencode.json` is merged, never overwritten: the CLI keeps a manifest of
   the keys it wrote beside its token, a backup of the file before its first
   change, and removes only its own keys on `disconnect` or `uninstall`.
-- The member puts the gateway key and each MCP credential in their
+- The member puts the team's gateway key and each MCP credential in their
   environment; the CLI prints the variable names, never values.
 - A newer version of a followed MCP server that changes its origin or header
   names is not written until the member runs `install` again, the same hold
@@ -189,32 +189,35 @@ then replaying its request through the gateway:
 ### Gateway keys (built)
 
 - **`gateway_keys`** (`server/internal/db/schema/accounts.go`): `team_id`,
-  `user_id`, `name`, `secret_hash` (unique), `expires_at`, `used_at`.
-  Revoking deletes the row; leaving the team deletes the member's keys there
-  (`removeMembershipInTx`), and the team or account cascades. Not
-  `plugin_grants`: a grant is an account's sign-in across its teams; a key
-  belongs to one team.
-- **Usage by key needs no column**: a call made with a key records
-  `computer_id` `key:<id>` and `computer_name` the key's name, so the stats'
-  `computers`, the usage entries' `source` and the CSV's `source` and
-  `source_name` count it as they count a DSH.
+  `created_by`, `name`, `secret_hash` (unique), `expires_at`, `used_at`.
+  Revoking deletes the row; the team cascades. Removing a member, the one who
+  made it included, leaves it. Not `plugin_grants`: a grant is an account's
+  sign-in across its teams; a key belongs to one team.
+- **Usage by key is a column of its own**: a call made with a key records
+  `usage_requests.gateway_key_id` with an empty `user_id` and `computer_id`,
+  so the stats' `keys`, the usage entries' `gatewayKeyId` and the CSV count it
+  apart from every member and DSH.
 - **The secret** (`internal/auth/gateway_keys.go`): `dshtw_` and 32 random
   bytes in base62, stored as HMAC-SHA-256 under a key derived from
   `AUTH_SECRET` for this purpose alone, looked up per call by its hash;
   `used_at` is written at most once a minute.
 - **Admission** (`completions` in `internal/httpapi/team_routes.go`,
   `OpenGatewayKey` in `internal/team/gateway_keys.go`): a Bearer with the
-  prefix is read as a key on the gateway route alone; it must be unexpired, of
-  the path's team, and its member still in the team. The call then runs as
-  that member's, pinned to the team, through the existing reservation and
-  settlement. Every other route treats it as nobody.
-- **Routes**: `GET`/`POST /api/teams/{teamId}/gateway-keys` (the caller's
-  own; with `?all=1`, every key, for an admin), `DELETE …/{keyId}` (its member
-  or an admin), a browser session only (`gateway_key_browser_only`).
-- **The console**: Workspace → Gateway keys (`pages/team/gateway-keys.tsx`)
-  makes, lists and revokes, and shows the secret once with the environment
-  variable and OpenCode's settings, each model with its `limit`; Team usage
-  lists every key and, for one member, usage by DSH and key.
+  prefix is read as a key on the gateway route alone; it must be unexpired and
+  of the path's team. The call runs as `gateway.Caller` with `KeyID` and no
+  user, so no membership is read, and `usage.applicable` holds it by the
+  team's, the provider's and the key's own policies alone. Every other route
+  treats it as nobody.
+- **Routes**: `GET`/`POST /api/teams/{teamId}/gateway-keys` and
+  `DELETE …/{keyId}`, an admin's alone (`admin_required`), at most 50 live
+  keys per team, a browser session only (`gateway_key_browser_only`). A
+  budget of scope `key` names a key of the team (`gateway_key_not_found`),
+  notifies admins alone, and is hidden from members with its window.
+- **The console**: Team management → Gateway keys
+  (`pages/team/gateway-keys.tsx`) makes, lists and revokes, and shows the
+  secret once with the environment variable and OpenCode's settings, each
+  model with its `limit`; Team usage shows each key's line and names a key's
+  calls by the key; Budgets sets a key's limit.
 
 ### The CLI's credential (`internal/auth`, `internal/httpapi/identity.go`)
 
@@ -304,9 +307,11 @@ routes, the Workspace page and the admin's list on Team usage, the `/docs`
 pages, `TestGatewayKeys` on all three databases, and
 `server/e2e/opencode_test.go`, which runs OpenCode 1.19.6 with a key and the
 console's settings against the server and a stubbed provider. Two choices
-differ from the plan: usage names the key in the existing computer columns
-instead of a `gateway_key_id` column, and revoking deletes the row instead of
-recording `revoked_at` and `revoked_by`.
+differed from the plan: usage named the key in the existing computer columns,
+and revoking deletes the row instead of recording `revoked_at` and
+`revoked_by`. On 2026-12-08 keys became the team's
+([ADR 0101](../adr/0101-gateway-keys-belong-to-the-team.md)): admin-issued,
+with the `gateway_key_id` column the plan had named and a `key` budget scope.
 
 ### M2: the CLI
 
@@ -436,13 +441,13 @@ DSH.
 
 ## How done is verified
 
-The whole path, end to end, on OpenCode: a member makes a gateway key, signs
+The whole path, end to end, on OpenCode: an admin issues a gateway key, a member signs
 the CLI in, connects OpenCode, installs a team skill and a team MCP server,
 asks a question the skill and the server answer through a team model, reads a
 document and cites its version, proposes a lesson an editor sees with its
-source, and publishes a private artifact they then share; the member and the
-admin see the usage under that key; revoking the key, the CLI sign-in or the
-membership stops each part on its next request. No token or key appears in
+source, and publishes a private artifact they then share; the
+admin sees the usage under that key, charged to no member; revoking the key,
+the CLI sign-in or the membership stops each part on its next request. No token or key appears in
 the CLI's output, in what it writes, or in the skill.
 
 `server/e2e/opencode_test.go` runs this path with OpenCode against a stub

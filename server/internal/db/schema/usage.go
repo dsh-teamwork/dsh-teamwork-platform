@@ -39,6 +39,8 @@ func (UsageRequest) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (UsageRequest) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32),
+		// The member a call is billed to; empty for a team gateway key's call,
+		// which names its key in gateway_key_id instead (ADR 0101).
 		field.String("user_id").MaxLen(32),
 		field.String("app_url").MaxLen(500).Default(""),
 		// Attribution only: every request still belongs to its member, never to a shared host.
@@ -69,6 +71,8 @@ func (UsageRequest) Fields() []ent.Field {
 		// row has no config, provider, model or tokens; quantity is in its unit.
 		field.String("meter").MaxLen(runes(64)).Default("").Immutable(),
 		field.Int64("quantity").Optional().Nillable(),
+		// The team gateway key a call was made with (ADR 0101); empty otherwise.
+		field.String("gateway_key_id").MaxLen(32).Default(""),
 	}
 }
 func (UsageRequest) Indexes() []ent.Index {

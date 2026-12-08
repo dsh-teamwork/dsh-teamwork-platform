@@ -2299,22 +2299,6 @@ func (c *GatewayKeyClient) GetX(ctx context.Context, id string) *GatewayKey {
 	return obj
 }
 
-// QueryUser queries the user edge of a GatewayKey.
-func (c *GatewayKeyClient) QueryUser(_m *GatewayKey) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(gatewaykey.Table, gatewaykey.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, gatewaykey.UserTable, gatewaykey.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryTeam queries the team edge of a GatewayKey.
 func (c *GatewayKeyClient) QueryTeam(_m *GatewayKey) *TeamQuery {
 	query := (&TeamClient{config: c.config}).Query()
@@ -6985,22 +6969,6 @@ func (c *UserClient) QueryPluginGrants(_m *User) *PluginGrantQuery {
 			sqlgraph.From(user.Table, user.FieldID, id),
 			sqlgraph.To(plugingrant.Table, plugingrant.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.PluginGrantsTable, user.PluginGrantsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryGatewayKeys queries the gateway_keys edge of a User.
-func (c *UserClient) QueryGatewayKeys(_m *User) *GatewayKeyQuery {
-	query := (&GatewayKeyClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(gatewaykey.Table, gatewaykey.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.GatewayKeysTable, user.GatewayKeysColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

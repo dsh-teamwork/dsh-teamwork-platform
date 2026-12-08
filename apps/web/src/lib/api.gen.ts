@@ -1624,13 +1624,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The caller's gateway keys in the team, newest first (ADR 0096); a browser session only */
+        /** The team's gateway keys, newest first, for its admins (ADR 0101); a browser session only */
         get: {
             parameters: {
-                query?: {
-                    /** @description An admin's view of every member's keys */
-                    all?: "1";
-                };
+                query?: never;
                 header?: never;
                 path: {
                     teamId: string;
@@ -1654,7 +1651,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** A member creates a gateway key for themselves in the team; a browser session only */
+        /** An admin creates one of the team's gateway keys (ADR 0101); a browser session only */
         post: {
             parameters: {
                 query?: never;
@@ -1710,7 +1707,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke a gateway key, the caller's own or, for an admin, any in the team; a browser session only */
+        /** An admin revokes one of the team's gateway keys; a browser session only */
         delete: {
             parameters: {
                 query?: never;
@@ -6964,8 +6961,11 @@ export interface components {
             code: string;
         };
         BudgetPolicyInput: {
-            /** @enum {string} */
-            scope: "team" | "member" | "default_member" | "provider";
+            /**
+             * @description key is one of the team's gateway keys (subjectId its id, ADR 0101), which only admins see
+             * @enum {string}
+             */
+            scope: "team" | "member" | "default_member" | "provider" | "key";
             subjectId: string;
             /** @enum {string} */
             period: "day" | "month";
@@ -7003,7 +7003,7 @@ export interface components {
             /** @description Open budget windows at or past a notice threshold; outside scope=team, the team's, the providers' and the caller's own */
             nearLimit: {
                 /** @enum {string} */
-                scope: "team" | "member" | "provider";
+                scope: "team" | "member" | "provider" | "key";
                 subjectId: string;
                 /** @enum {string} */
                 period: "day" | "month";
@@ -7069,9 +7069,19 @@ export interface components {
                 input: number;
                 output: number;
             }[];
-            /** @description Usage by the authenticated DSH origin or gateway key (`key:…`, ADR 0096); empty id means historical origin was not recorded. Attribution never changes member billing. */
+            /** @description Usage by the authenticated DSH origin; empty id means historical origin was not recorded. Attribution never changes member billing. */
             computers: {
                 id: string;
+                name: string;
+                calls: number;
+                points: string;
+                input: number;
+                output: number;
+            }[];
+            /** @description What each of the team's gateway keys spent (ADR 0101), most points first: metered apart from every member, and empty when the read is one member's */
+            keys: {
+                id: string;
+                /** @description The key's name; empty for a key since revoked */
                 name: string;
                 calls: number;
                 points: string;
@@ -7095,7 +7105,7 @@ export interface components {
         BudgetWindow: {
             id: string;
             /** @enum {string} */
-            scope: "team" | "member" | "provider";
+            scope: "team" | "member" | "provider" | "key";
             subjectId: string;
             /** @enum {string} */
             period: "day" | "month";
@@ -7131,11 +7141,13 @@ export interface components {
         };
         UsageEntry: {
             id: string;
-            /** @description Where the call came from, as the stats' computers name it: `relay:…` a DSH, `key:…` a gateway key (ADR 0096); empty when not recorded */
+            /** @description Where the call came from, as the stats' computers name it: `relay:…` a DSH; empty when not recorded or for a gateway key's call */
             source: string;
             sourceName: string;
-            /** @description The member who made the call. */
+            /** @description The member who made the call; empty for a gateway key's, which is the team's. */
             userId: string;
+            /** @description The team gateway key the call was made with (ADR 0101); empty otherwise. */
+            gatewayKeyId: string;
             configId: string;
             provider: string;
             model: string;
@@ -7456,7 +7468,8 @@ export interface components {
         };
         GatewayKey: {
             id: string;
-            userId: string;
+            /** @description The admin who made it; the key is the team's, not theirs */
+            createdBy: string;
             name: string;
             /** Format: date-time */
             createdAt: string;

@@ -1,6 +1,6 @@
 # 0096. Gateway keys: a member's key to one team's models
 
-> **Status:** Accepted · **Date:** 2026-12-07
+> **Status:** Superseded by 0101 · **Date:** 2026-12-07
 
 ## Context
 

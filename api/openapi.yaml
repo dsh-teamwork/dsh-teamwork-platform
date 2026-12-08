@@ -662,9 +662,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: The caller's gateway keys in the team, newest first (ADR 0096); a browser session only
-      parameters:
-        - { name: all, in: query, required: false, schema: { type: string, enum: ['1'] }, description: "An admin's view of every member's keys" }
+      summary: The team's gateway keys, newest first, for its admins (ADR 0101); a browser session only
       responses:
         '200':
           description: The keys, never their secrets
@@ -675,7 +673,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
     post:
-      summary: A member creates a gateway key for themselves in the team; a browser session only
+      summary: An admin creates one of the team's gateway keys (ADR 0101); a browser session only
       requestBody:
         required: true
         content:
@@ -706,7 +704,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: keyId, in: path, required: true, schema: { type: string } }
     delete:
-      summary: Revoke a gateway key, the caller's own or, for an admin, any in the team; a browser session only
+      summary: An admin revokes one of the team's gateway keys; a browser session only
       responses:
         '204': { description: Revoked }
         '401': { $ref: '#/components/responses/Error' }
@@ -3181,7 +3179,7 @@ components:
       type: object
       required: [scope, subjectId, period, timezone, revision, enabled, notify, points, input, output, total]
       properties:
-        scope: { type: string, enum: [team, member, default_member, provider] }
+        scope: { type: string, enum: [team, member, default_member, provider, key], description: "key is one of the team's gateway keys (subjectId its id, ADR 0101), which only admins see" }
         subjectId: { type: string }
         period: { type: string, enum: [day, month] }
         timezone: { type: string }
@@ -3218,7 +3216,7 @@ components:
             type: object
             required: [scope, subjectId, period, threshold]
             properties:
-              scope: { type: string, enum: [team, member, provider] }
+              scope: { type: string, enum: [team, member, provider, key] }
               subjectId: { type: string }
               period: { type: string, enum: [day, month] }
               threshold: { type: integer, enum: [80, 95, 100] }
@@ -3229,7 +3227,7 @@ components:
         budget: { $ref: '#/components/schemas/QuotaSummary' }
     UsageStats:
       type: object
-      required: [since, until, timezone, totals, days, sources, members, computers]
+      required: [since, until, timezone, totals, days, sources, members, computers, keys]
       properties:
         since: { type: string, format: date-time }
         until: { type: string, format: date-time }
@@ -3285,13 +3283,26 @@ components:
               output: { type: integer, minimum: 0 }
         computers:
           type: array
-          description: Usage by the authenticated DSH origin or gateway key (`key:…`, ADR 0096); empty id means historical origin was not recorded. Attribution never changes member billing.
+          description: Usage by the authenticated DSH origin; empty id means historical origin was not recorded. Attribution never changes member billing.
           items:
             type: object
             required: [id, name, calls, points, input, output]
             properties:
               id: { type: string }
               name: { type: string }
+              calls: { type: integer, minimum: 0 }
+              points: { type: string }
+              input: { type: integer, minimum: 0 }
+              output: { type: integer, minimum: 0 }
+        keys:
+          type: array
+          description: "What each of the team's gateway keys spent (ADR 0101), most points first: metered apart from every member, and empty when the read is one member's"
+          items:
+            type: object
+            required: [id, name, calls, points, input, output]
+            properties:
+              id: { type: string }
+              name: { type: string, description: "The key's name; empty for a key since revoked" }
               calls: { type: integer, minimum: 0 }
               points: { type: string }
               input: { type: integer, minimum: 0 }
@@ -3310,7 +3321,7 @@ components:
       required: [id, scope, subjectId, period, startsAt, endsAt, spent, reserved, pointLimit, remaining, inputSpent, inputReserved, outputSpent, outputReserved, unpriced, unbounded]
       properties:
         id: { type: string }
-        scope: { type: string, enum: [team, member, provider] }
+        scope: { type: string, enum: [team, member, provider, key] }
         subjectId: { type: string }
         period: { type: string, enum: [day, month] }
         startsAt: { type: string, format: date-time }
@@ -3345,13 +3356,16 @@ components:
             configured: { type: boolean }
     UsageEntry:
       type: object
-      required: [id, userId, configId, provider, model, state, code, createdAt, finishedAt, input, cacheRead, cacheWrite, output, reasoning, points, meter, source, sourceName]
+      required: [id, userId, gatewayKeyId, configId, provider, model, state, code, createdAt, finishedAt, input, cacheRead, cacheWrite, output, reasoning, points, meter, source, sourceName]
       properties:
         id: { type: string }
-        source: { type: string, description: "Where the call came from, as the stats' computers name it: `relay:…` a DSH, `key:…` a gateway key (ADR 0096); empty when not recorded" }
+        source: { type: string, description: "Where the call came from, as the stats' computers name it: `relay:…` a DSH; empty when not recorded or for a gateway key's call" }
         sourceName: { type: string }
         userId:
-          description: The member who made the call.
+          description: The member who made the call; empty for a gateway key's, which is the team's.
+          type: string
+        gatewayKeyId:
+          description: The team gateway key the call was made with (ADR 0101); empty otherwise.
           type: string
         configId: { type: string }
         provider: { type: string }
@@ -3741,10 +3755,10 @@ components:
         usedAt: { type: string, format: date-time, nullable: true }
     GatewayKey:
       type: object
-      required: [id, userId, name, createdAt, expiresAt, usedAt]
+      required: [id, createdBy, name, createdAt, expiresAt, usedAt]
       properties:
         id: { type: string }
-        userId: { type: string }
+        createdBy: { type: string, description: "The admin who made it; the key is the team's, not theirs" }
         name: { type: string }
         createdAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }

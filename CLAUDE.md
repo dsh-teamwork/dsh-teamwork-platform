@@ -472,9 +472,9 @@ third kind, minted only by an edition for a cloud computer's plugin: one
 member, one team, an hour, accepted by `GET /api/configs`, the gateway and
 the routes an agent works through, knowledge's, artifacts' and loops', and
 by no other (`requirePlugin` in `internal/httpapi/identity.go`). A **gateway key**
-(`dshtw_…`, ADR 0096) is a member's own key to one team's gateway for another
-coding agent, made in the browser and stored as an HMAC, and opens that
-team's chat completions route alone (`completions` in
+(`dshtw_…`, ADR 0101) is a team's key to its gateway for another coding
+agent, made by a team admin in the browser, stored as an HMAC and metered as
+no member's, and opens that team's chat completions route alone (`completions` in
 `internal/httpapi/team_routes.go`). The **Teamwork CLI's** token (ADR 0097)
 is a plugin grant with `client` `cli`, for that agent: it opens `cliRoutes`
 in `internal/httpapi/identity.go` and nothing else, never the gateway.

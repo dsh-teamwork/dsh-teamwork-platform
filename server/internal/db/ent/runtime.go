@@ -764,10 +764,10 @@ func init() {
 	gatewaykeyDescTeamID := gatewaykeyFields[0].Descriptor()
 	// gatewaykey.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
 	gatewaykey.TeamIDValidator = gatewaykeyDescTeamID.Validators[0].(func(string) error)
-	// gatewaykeyDescUserID is the schema descriptor for user_id field.
-	gatewaykeyDescUserID := gatewaykeyFields[1].Descriptor()
-	// gatewaykey.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
-	gatewaykey.UserIDValidator = gatewaykeyDescUserID.Validators[0].(func(string) error)
+	// gatewaykeyDescCreatedBy is the schema descriptor for created_by field.
+	gatewaykeyDescCreatedBy := gatewaykeyFields[1].Descriptor()
+	// gatewaykey.CreatedByValidator is a validator for the "created_by" field. It is called by the builders before save.
+	gatewaykey.CreatedByValidator = gatewaykeyDescCreatedBy.Validators[0].(func(string) error)
 	// gatewaykeyDescName is the schema descriptor for name field.
 	gatewaykeyDescName := gatewaykeyFields[2].Descriptor()
 	// gatewaykey.NameValidator is a validator for the "name" field. It is called by the builders before save.
@@ -2654,6 +2654,12 @@ func init() {
 	usagerequest.DefaultMeter = usagerequestDescMeter.Default.(string)
 	// usagerequest.MeterValidator is a validator for the "meter" field. It is called by the builders before save.
 	usagerequest.MeterValidator = usagerequestDescMeter.Validators[0].(func(string) error)
+	// usagerequestDescGatewayKeyID is the schema descriptor for gateway_key_id field.
+	usagerequestDescGatewayKeyID := usagerequestFields[28].Descriptor()
+	// usagerequest.DefaultGatewayKeyID holds the default value on creation for the gateway_key_id field.
+	usagerequest.DefaultGatewayKeyID = usagerequestDescGatewayKeyID.Default.(string)
+	// usagerequest.GatewayKeyIDValidator is a validator for the "gateway_key_id" field. It is called by the builders before save.
+	usagerequest.GatewayKeyIDValidator = usagerequestDescGatewayKeyID.Validators[0].(func(string) error)
 	// usagerequestDescID is the schema descriptor for id field.
 	usagerequestDescID := usagerequestMixinFields0[0].Descriptor()
 	// usagerequest.DefaultID holds the default value on creation for the id field.

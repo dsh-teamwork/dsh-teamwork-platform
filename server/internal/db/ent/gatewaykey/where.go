@@ -75,9 +75,9 @@ func TeamID(v string) predicate.GatewayKey {
 	return predicate.GatewayKey(sql.FieldEQ(FieldTeamID, v))
 }
 
-// UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
-func UserID(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldEQ(FieldUserID, v))
+// CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
+func CreatedBy(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldEQ(FieldCreatedBy, v))
 }
 
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
@@ -205,69 +205,69 @@ func TeamIDContainsFold(v string) predicate.GatewayKey {
 	return predicate.GatewayKey(sql.FieldContainsFold(FieldTeamID, v))
 }
 
-// UserIDEQ applies the EQ predicate on the "user_id" field.
-func UserIDEQ(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldEQ(FieldUserID, v))
+// CreatedByEQ applies the EQ predicate on the "created_by" field.
+func CreatedByEQ(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldEQ(FieldCreatedBy, v))
 }
 
-// UserIDNEQ applies the NEQ predicate on the "user_id" field.
-func UserIDNEQ(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldNEQ(FieldUserID, v))
+// CreatedByNEQ applies the NEQ predicate on the "created_by" field.
+func CreatedByNEQ(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldNEQ(FieldCreatedBy, v))
 }
 
-// UserIDIn applies the In predicate on the "user_id" field.
-func UserIDIn(vs ...string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldIn(FieldUserID, vs...))
+// CreatedByIn applies the In predicate on the "created_by" field.
+func CreatedByIn(vs ...string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldIn(FieldCreatedBy, vs...))
 }
 
-// UserIDNotIn applies the NotIn predicate on the "user_id" field.
-func UserIDNotIn(vs ...string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldNotIn(FieldUserID, vs...))
+// CreatedByNotIn applies the NotIn predicate on the "created_by" field.
+func CreatedByNotIn(vs ...string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldNotIn(FieldCreatedBy, vs...))
 }
 
-// UserIDGT applies the GT predicate on the "user_id" field.
-func UserIDGT(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldGT(FieldUserID, v))
+// CreatedByGT applies the GT predicate on the "created_by" field.
+func CreatedByGT(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldGT(FieldCreatedBy, v))
 }
 
-// UserIDGTE applies the GTE predicate on the "user_id" field.
-func UserIDGTE(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldGTE(FieldUserID, v))
+// CreatedByGTE applies the GTE predicate on the "created_by" field.
+func CreatedByGTE(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldGTE(FieldCreatedBy, v))
 }
 
-// UserIDLT applies the LT predicate on the "user_id" field.
-func UserIDLT(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldLT(FieldUserID, v))
+// CreatedByLT applies the LT predicate on the "created_by" field.
+func CreatedByLT(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldLT(FieldCreatedBy, v))
 }
 
-// UserIDLTE applies the LTE predicate on the "user_id" field.
-func UserIDLTE(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldLTE(FieldUserID, v))
+// CreatedByLTE applies the LTE predicate on the "created_by" field.
+func CreatedByLTE(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldLTE(FieldCreatedBy, v))
 }
 
-// UserIDContains applies the Contains predicate on the "user_id" field.
-func UserIDContains(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldContains(FieldUserID, v))
+// CreatedByContains applies the Contains predicate on the "created_by" field.
+func CreatedByContains(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldContains(FieldCreatedBy, v))
 }
 
-// UserIDHasPrefix applies the HasPrefix predicate on the "user_id" field.
-func UserIDHasPrefix(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldHasPrefix(FieldUserID, v))
+// CreatedByHasPrefix applies the HasPrefix predicate on the "created_by" field.
+func CreatedByHasPrefix(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldHasPrefix(FieldCreatedBy, v))
 }
 
-// UserIDHasSuffix applies the HasSuffix predicate on the "user_id" field.
-func UserIDHasSuffix(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldHasSuffix(FieldUserID, v))
+// CreatedByHasSuffix applies the HasSuffix predicate on the "created_by" field.
+func CreatedByHasSuffix(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldHasSuffix(FieldCreatedBy, v))
 }
 
-// UserIDEqualFold applies the EqualFold predicate on the "user_id" field.
-func UserIDEqualFold(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldEqualFold(FieldUserID, v))
+// CreatedByEqualFold applies the EqualFold predicate on the "created_by" field.
+func CreatedByEqualFold(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldEqualFold(FieldCreatedBy, v))
 }
 
-// UserIDContainsFold applies the ContainsFold predicate on the "user_id" field.
-func UserIDContainsFold(v string) predicate.GatewayKey {
-	return predicate.GatewayKey(sql.FieldContainsFold(FieldUserID, v))
+// CreatedByContainsFold applies the ContainsFold predicate on the "created_by" field.
+func CreatedByContainsFold(v string) predicate.GatewayKey {
+	return predicate.GatewayKey(sql.FieldContainsFold(FieldCreatedBy, v))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.
@@ -498,29 +498,6 @@ func UsedAtIsNil() predicate.GatewayKey {
 // UsedAtNotNil applies the NotNil predicate on the "used_at" field.
 func UsedAtNotNil() predicate.GatewayKey {
 	return predicate.GatewayKey(sql.FieldNotNull(FieldUsedAt))
-}
-
-// HasUser applies the HasEdge predicate on the "user" edge.
-func HasUser() predicate.GatewayKey {
-	return predicate.GatewayKey(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasUserWith applies the HasEdge predicate on the "user" edge with a given conditions (other predicates).
-func HasUserWith(preds ...predicate.User) predicate.GatewayKey {
-	return predicate.GatewayKey(func(s *sql.Selector) {
-		step := newUserStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
 }
 
 // HasTeam applies the HasEdge predicate on the "team" edge.

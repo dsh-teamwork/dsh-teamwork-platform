@@ -14,7 +14,6 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 )
 
 // GatewayKeyUpdate is the builder for updating GatewayKey entities.
@@ -45,16 +44,16 @@ func (_u *GatewayKeyUpdate) SetNillableTeamID(v *string) *GatewayKeyUpdate {
 	return _u
 }
 
-// SetUserID sets the "user_id" field.
-func (_u *GatewayKeyUpdate) SetUserID(v string) *GatewayKeyUpdate {
-	_u.mutation.SetUserID(v)
+// SetCreatedBy sets the "created_by" field.
+func (_u *GatewayKeyUpdate) SetCreatedBy(v string) *GatewayKeyUpdate {
+	_u.mutation.SetCreatedBy(v)
 	return _u
 }
 
-// SetNillableUserID sets the "user_id" field if the given value is not nil.
-func (_u *GatewayKeyUpdate) SetNillableUserID(v *string) *GatewayKeyUpdate {
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *GatewayKeyUpdate) SetNillableCreatedBy(v *string) *GatewayKeyUpdate {
 	if v != nil {
-		_u.SetUserID(*v)
+		_u.SetCreatedBy(*v)
 	}
 	return _u
 }
@@ -127,11 +126,6 @@ func (_u *GatewayKeyUpdate) ClearUsedAt() *GatewayKeyUpdate {
 	return _u
 }
 
-// SetUser sets the "user" edge to the User entity.
-func (_u *GatewayKeyUpdate) SetUser(v *User) *GatewayKeyUpdate {
-	return _u.SetUserID(v.ID)
-}
-
 // SetTeam sets the "team" edge to the Team entity.
 func (_u *GatewayKeyUpdate) SetTeam(v *Team) *GatewayKeyUpdate {
 	return _u.SetTeamID(v.ID)
@@ -140,12 +134,6 @@ func (_u *GatewayKeyUpdate) SetTeam(v *Team) *GatewayKeyUpdate {
 // Mutation returns the GatewayKeyMutation object of the builder.
 func (_u *GatewayKeyUpdate) Mutation() *GatewayKeyMutation {
 	return _u.mutation
-}
-
-// ClearUser clears the "user" edge to the User entity.
-func (_u *GatewayKeyUpdate) ClearUser() *GatewayKeyUpdate {
-	_u.mutation.ClearUser()
-	return _u
 }
 
 // ClearTeam clears the "team" edge to the Team entity.
@@ -188,9 +176,9 @@ func (_u *GatewayKeyUpdate) check() error {
 			return &ValidationError{Name: "team_id", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.team_id": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.UserID(); ok {
-		if err := gatewaykey.UserIDValidator(v); err != nil {
-			return &ValidationError{Name: "user_id", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.user_id": %w`, err)}
+	if v, ok := _u.mutation.CreatedBy(); ok {
+		if err := gatewaykey.CreatedByValidator(v); err != nil {
+			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.created_by": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Name(); ok {
@@ -202,9 +190,6 @@ func (_u *GatewayKeyUpdate) check() error {
 		if err := gatewaykey.SecretHashValidator(v); err != nil {
 			return &ValidationError{Name: "secret_hash", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.secret_hash": %w`, err)}
 		}
-	}
-	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "GatewayKey.user"`)
 	}
 	if _u.mutation.TeamCleared() && len(_u.mutation.TeamIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "GatewayKey.team"`)
@@ -230,6 +215,9 @@ func (_u *GatewayKeyUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 			}
 		}
 	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(gatewaykey.FieldCreatedBy, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(gatewaykey.FieldName, field.TypeString, value)
 	}
@@ -247,35 +235,6 @@ func (_u *GatewayKeyUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if _u.mutation.UsedAtCleared() {
 		_spec.ClearField(gatewaykey.FieldUsedAt, field.TypeTime)
-	}
-	if _u.mutation.UserCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   gatewaykey.UserTable,
-			Columns: []string{gatewaykey.UserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeString),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   gatewaykey.UserTable,
-			Columns: []string{gatewaykey.UserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeString),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.TeamCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -342,16 +301,16 @@ func (_u *GatewayKeyUpdateOne) SetNillableTeamID(v *string) *GatewayKeyUpdateOne
 	return _u
 }
 
-// SetUserID sets the "user_id" field.
-func (_u *GatewayKeyUpdateOne) SetUserID(v string) *GatewayKeyUpdateOne {
-	_u.mutation.SetUserID(v)
+// SetCreatedBy sets the "created_by" field.
+func (_u *GatewayKeyUpdateOne) SetCreatedBy(v string) *GatewayKeyUpdateOne {
+	_u.mutation.SetCreatedBy(v)
 	return _u
 }
 
-// SetNillableUserID sets the "user_id" field if the given value is not nil.
-func (_u *GatewayKeyUpdateOne) SetNillableUserID(v *string) *GatewayKeyUpdateOne {
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *GatewayKeyUpdateOne) SetNillableCreatedBy(v *string) *GatewayKeyUpdateOne {
 	if v != nil {
-		_u.SetUserID(*v)
+		_u.SetCreatedBy(*v)
 	}
 	return _u
 }
@@ -424,11 +383,6 @@ func (_u *GatewayKeyUpdateOne) ClearUsedAt() *GatewayKeyUpdateOne {
 	return _u
 }
 
-// SetUser sets the "user" edge to the User entity.
-func (_u *GatewayKeyUpdateOne) SetUser(v *User) *GatewayKeyUpdateOne {
-	return _u.SetUserID(v.ID)
-}
-
 // SetTeam sets the "team" edge to the Team entity.
 func (_u *GatewayKeyUpdateOne) SetTeam(v *Team) *GatewayKeyUpdateOne {
 	return _u.SetTeamID(v.ID)
@@ -437,12 +391,6 @@ func (_u *GatewayKeyUpdateOne) SetTeam(v *Team) *GatewayKeyUpdateOne {
 // Mutation returns the GatewayKeyMutation object of the builder.
 func (_u *GatewayKeyUpdateOne) Mutation() *GatewayKeyMutation {
 	return _u.mutation
-}
-
-// ClearUser clears the "user" edge to the User entity.
-func (_u *GatewayKeyUpdateOne) ClearUser() *GatewayKeyUpdateOne {
-	_u.mutation.ClearUser()
-	return _u
 }
 
 // ClearTeam clears the "team" edge to the Team entity.
@@ -498,9 +446,9 @@ func (_u *GatewayKeyUpdateOne) check() error {
 			return &ValidationError{Name: "team_id", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.team_id": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.UserID(); ok {
-		if err := gatewaykey.UserIDValidator(v); err != nil {
-			return &ValidationError{Name: "user_id", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.user_id": %w`, err)}
+	if v, ok := _u.mutation.CreatedBy(); ok {
+		if err := gatewaykey.CreatedByValidator(v); err != nil {
+			return &ValidationError{Name: "created_by", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.created_by": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Name(); ok {
@@ -512,9 +460,6 @@ func (_u *GatewayKeyUpdateOne) check() error {
 		if err := gatewaykey.SecretHashValidator(v); err != nil {
 			return &ValidationError{Name: "secret_hash", err: fmt.Errorf(`ent: validator failed for field "GatewayKey.secret_hash": %w`, err)}
 		}
-	}
-	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "GatewayKey.user"`)
 	}
 	if _u.mutation.TeamCleared() && len(_u.mutation.TeamIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "GatewayKey.team"`)
@@ -557,6 +502,9 @@ func (_u *GatewayKeyUpdateOne) sqlSave(ctx context.Context) (_node *GatewayKey, 
 			}
 		}
 	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(gatewaykey.FieldCreatedBy, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(gatewaykey.FieldName, field.TypeString, value)
 	}
@@ -574,35 +522,6 @@ func (_u *GatewayKeyUpdateOne) sqlSave(ctx context.Context) (_node *GatewayKey, 
 	}
 	if _u.mutation.UsedAtCleared() {
 		_spec.ClearField(gatewaykey.FieldUsedAt, field.TypeTime)
-	}
-	if _u.mutation.UserCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   gatewaykey.UserTable,
-			Columns: []string{gatewaykey.UserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeString),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   gatewaykey.UserTable,
-			Columns: []string{gatewaykey.UserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeString),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.TeamCleared() {
 		edge := &sqlgraph.EdgeSpec{

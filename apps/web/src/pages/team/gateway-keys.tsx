@@ -1,9 +1,10 @@
 /**
- * Gateway keys (`/teams/{teamId}/gateway-keys`), under Workspace for everyone
- * (docs/adr/0096-gateway-keys.md): the reader's keys to this team's model
- * gateway for a harness other than DSH, made and revoked here, each secret
- * shown once with the settings OpenCode reads. `GatewayKeyList` with `all` is
- * an admin's view of every member's keys, on the team's usage page.
+ * Gateway keys (`/teams/{teamId}/gateway-keys`), an admin's page under Team
+ * management (docs/adr/0101-gateway-keys-belong-to-the-team.md): the team's
+ * keys to its model gateway for a harness other than DSH, made and revoked
+ * here, each secret shown once with the settings OpenCode reads. A key belongs
+ * to the team, not a member: its calls are metered on their own line, on the
+ * usage page, and may carry their own budget.
  */
 
 import { useState } from 'react';
@@ -126,8 +127,8 @@ function Snippet({ label, text }: { label: string; text: string }) {
   </div>;
 }
 
-/** Keys with their dates and a revoke button; with `all`, each names its member (an admin's view). */
-export function GatewayKeyList({ keys, reload, all, onRevoked }: { keys: GatewayKey[]; reload: () => Promise<unknown>; all?: boolean; onRevoked?: (id: string) => void }) {
+/** The team's keys with who made them, their dates and a revoke button. */
+function GatewayKeyList({ keys, reload, onRevoked }: { keys: GatewayKey[]; reload: () => Promise<unknown>; onRevoked?: (id: string) => void }) {
   const { team } = useTeam();
   const t = useTranslations('team.gatewayKeys');
   const format = useFormatter();
@@ -137,13 +138,12 @@ export function GatewayKeyList({ keys, reload, all, onRevoked }: { keys: Gateway
   // Read once at mount: a key that expires while the page stays open shows so on the next load.
   const [now] = useState(Date.now);
   return <Card className="overflow-hidden">
-    {all && <CardHeader><CardTitle>{t('allTitle')}</CardTitle><CardDescription>{t('allHint')}</CardDescription></CardHeader>}
     {keys.length === 0 ? <p className="p-6 text-sm text-muted-foreground">{t('empty')}</p> : <ul className="divide-y">
       {keys.map((k) => <li key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 text-sm">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-medium">{k.name}{all && <span className="font-normal text-muted-foreground"> · {names.get(k.userId) ?? t('formerMember')}</span>}</span>
+          <span className="truncate font-medium">{k.name}</span>
           <span className="text-xs text-muted-foreground">
-            {[t('createdAt', { at: date(k.createdAt) }),
+            {[t('createdBy', { at: date(k.createdAt), name: names.get(k.createdBy) ?? t('formerMember') }),
               Date.parse(k.expiresAt) > now ? t('expiresAt', { at: date(k.expiresAt) }) : t('expired'),
               k.usedAt ? t('usedAt', { at: date(k.usedAt) }) : t('neverUsed')].join(' · ')}
           </span>

@@ -1,7 +1,8 @@
 // OpenCode, a harness other than DSH, against a running Go server through
 // the Teamwork CLI (docs/tech/harness-access.md): the CLI signs in on
 // loopback, connects OpenCode in a home of its own, OpenCode calls a team
-// model with a member's gateway key (docs/adr/0096-gateway-keys.md) and sees
+// model with a team gateway key its admin issued
+// (docs/adr/0101-gateway-keys-belong-to-the-team.md) and sees
 // the Teamwork skill, and the CLI does what the skill tells an agent to: read
 // a document, propose a lesson, publish an artifact, and share and install a team skill and a team MCP server
 // (docs/adr/0100-team-mcp-servers-are-templates.md). Run by opencode_test.go,
@@ -150,8 +151,10 @@ assert.ok(seen.length > 0 && seen.every((s) => s.auth === 'Bearer sk-opencode'),
 assert.ok(seen.every((s) => s.request.max_tokens === undefined || s.request.max_tokens <= 8192), 'within the model limit');
 assert.ok(seen.some((s) => JSON.stringify(s.request).includes('Use the team\'s shared knowledge')), 'OpenCode offered the Teamwork skill');
 const stats = await browser(`teams/${team.id}/usage/stats`);
-const byKey = stats.computers.find((c) => c.id === `key:${key.id}`);
-assert.ok(byKey && byKey.calls === seen.length && byKey.name === 'CI, OpenCode', `usage by key: ${JSON.stringify(stats.computers)}`);
+// The key's calls are the team's own line, no member's.
+const byKey = stats.keys.find((k) => k.id === key.id);
+assert.ok(byKey && byKey.calls === seen.length && byKey.name === 'CI, OpenCode', `usage by key: ${JSON.stringify(stats.keys)}`);
+assert.equal(stats.members.length, 0, 'no member is charged for a key\'s calls');
 
 // What the skill tells the agent to do: find, read, propose, publish.
 const found = await teamwork('knowledge', 'search', 'migrations');

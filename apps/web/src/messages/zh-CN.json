@@ -89,7 +89,7 @@
       "copy": "将以下授权码粘贴到终端：",
       "expiry": "授权码两分钟内有效，且只对发起请求的 CLI 有效。",
       "failed": "授权失败。请重新登录，或重新运行 teamwork login。",
-      "scope": "CLI 将通过你的账号读取{count, plural, =0 {你的团队} one {你的团队} other {你所在的全部 # 个团队}}的知识库和共享页面，并提交修改建议，有效期 30 天。它不能调用团队模型，也不能修改任何设置。",
+      "scope": "CLI 将在 30 天内通过你的账号，在{count, plural, =0 {你的团队} one {你的团队} other {你所在的全部 # 个团队}}中：读取知识库并提交修改建议，管理你的共享页面，发布和安装团队技能与 MCP 服务，读取协作事项并为你起草（由你确认发送）。它不能调用团队模型，不能在协作事项中替你处理或发送草稿，也不能修改任何团队设置。",
       "invalid": "链接不完整，请重新运行 teamwork login。"
     }
   },
@@ -379,7 +379,7 @@
     "allTeams": "全部团队",
     "noTeams": "你还没有加入任何团队。",
     "session": "会话",
-    "sessionHint": "只退出这个浏览器。DSH 插件和手机 App 会保持登录，可以在<devices>已授权设备</devices>中让它们退出。",
+    "sessionHint": "只退出这个浏览器。DSH 插件、Teamwork CLI 和手机 App 会保持登录，可以在<devices>已授权设备</devices>中让它们退出。",
     "delete": "删除账号",
     "deleteHint": "删除你的资料、登录方式，以及你在每个团队中的成员身份。你在离开的团队里留下的记录（用量、已发布的版本）仍归该团队。",
     "deleteBlocked": "以下团队由你管理，且还有其他成员。删除账号前，请先把每个团队的管理员转给别人：",
@@ -407,8 +407,8 @@
     "email": "登录邮箱",
     "emailHint": "账号以登录方式识别，不以这个邮箱识别；邮箱无法在此修改。",
     "noEmail": "这个账号不使用邮箱登录。",
-    "devicesHint": "登录了你账号的每一个 DSH 插件和手机 App。连续 30 天未使用会自动失效，最长一年。",
-    "noDevices": "目前没有 DSH 插件或手机 App 登录你的账号。",
+    "devicesHint": "登录了你账号的每一个 DSH 插件、Teamwork CLI 和手机 App。连续 30 天未使用会自动失效，最长一年。",
+    "noDevices": "目前没有 DSH 插件、Teamwork CLI 或手机 App 登录你的账号。",
     "clients": {
       "plugin": "DSH 插件",
       "app": "手机 App",
@@ -1245,8 +1245,8 @@
       "limitsNote": "当前生效的预算周期，不随下方历史时间范围变化。",
       "periodUsage": "本期用量",
       "scope": "仅统计你在当前团队的用量",
-      "computers": "按 DSH 或网关密钥",
-      "computersHint": "网关密钥按名称列出。仅统计经团队服务的用量；未记录 DSH 来源的历史用量单独列出。",
+      "computers": "按 DSH",
+      "computersHint": "仅统计经团队服务的用量；未记录 DSH 来源的历史用量单独列出。",
       "unknownComputer": "未记录 DSH",
       "unnamedComputer": "未命名 DSH",
       "trend": "每日用量",
@@ -1259,31 +1259,29 @@
     },
     "gatewayKeys": {
       "title": "网关密钥",
-      "description": "供 DSH 以外的编码工具（如 OpenCode）调用本团队模型的密钥。调用扣你在本团队的积分，受同样的预算约束，并在「我的用量」中按密钥分别统计。",
+      "description": "供 DSH 以外的编码工具（如 OpenCode 或 CI 任务）调用本团队模型的团队密钥。密钥属于团队而非某个成员：它的调用在「用量」中单独统计，受团队和供应商预算约束，也可以设置自己的预算。",
       "create": "新建密钥",
-      "createHint": "以使用它的电脑和工具命名。密钥只显示一次。",
+      "createHint": "以它运行的地方命名。密钥只显示一次。",
       "name": "名称",
-      "namePlaceholder": "笔记本，OpenCode",
+      "namePlaceholder": "CI，OpenCode",
       "expires": "有效期",
       "days": "{count} 天",
       "createButton": "创建密钥",
       "created": "密钥已创建",
       "secretTitle": "{name} 的密钥",
-      "secretHint": "请现在复制：之后不再显示。持有它的人都能消耗你在本团队的积分，直到它过期或被你撤销。",
+      "secretHint": "请现在复制：之后不再显示。持有它的人都能消耗本团队的积分，直到它过期或被管理员撤销。",
       "environment": "环境变量",
       "openCode": "OpenCode 设置（~/.config/opencode/opencode.json）",
       "openCodeHint": "把这个 provider 合并进 OpenCode 的设置，在启动 OpenCode 的终端里设置该变量，再用 /models 选择团队模型。",
       "empty": "还没有密钥。",
-      "createdAt": "创建于 {at}",
       "expiresAt": "{at} 过期",
       "expired": "已过期",
       "usedAt": "最近使用 {at}",
       "neverUsed": "从未使用",
       "revoke": "撤销",
       "revoked": "密钥已撤销",
-      "allTitle": "网关密钥",
-      "allHint": "本团队所有成员的密钥。撤销后，它的下一次调用即被拒绝；已有用量记录保留。",
-      "formerMember": "已离开的成员"
+      "formerMember": "已离开的成员",
+      "createdBy": "{name} 创建于 {at}"
     },
     "dsh": {
       "sessions": "我的会话",
@@ -2535,7 +2533,11 @@
       "tokens": "输入 {input} · 输出 {output}",
       "budget": "个人额度",
       "budgetUsed": "额度已用 {used} / {limit}"
-    }
+    },
+    "keys": "网关密钥",
+    "keysHint": "用团队网关密钥发起的调用，与所有成员分开统计。",
+    "keyCall": "密钥 · {name}",
+    "revokedKey": "已撤销的密钥"
   },
   "budgets": {
     "remaining": "可用积分",
@@ -2555,7 +2557,8 @@
       "team": "团队",
       "default_member": "每位成员默认",
       "member": "成员单独额度",
-      "provider": "上游提供方"
+      "provider": "上游提供方",
+      "key": "网关密钥"
     },
     "periods": {
       "day": "自然日",
@@ -2613,7 +2616,9 @@
     "saved": "预算已更新",
     "save": "保存预算",
     "cancel": "取消",
-    "created": "预算已创建"
+    "created": "预算已创建",
+    "key": "网关密钥",
+    "revokedKey": "已撤销的密钥"
   },
   "teamErrors": {
     "available_at": "可在 {at} 后重试。",
@@ -2709,8 +2714,8 @@
     "grant_not_found": "这台设备已经退出登录，请刷新页面。",
     "icon_invalid": "这不是可选的团队图标背景。",
     "face_invalid": "这不是可选的默认头像。",
-    "gateway_key_not_found": "该网关密钥不存在，或你无权撤销。",
-    "gateway_key_limit": "你在本团队持有的密钥已达上限，请先撤销一个。",
+    "gateway_key_not_found": "本团队没有这个网关密钥。",
+    "gateway_key_limit": "本团队的网关密钥已达上限，请先撤销一个。",
     "gateway_key_browser_only": "网关密钥只能在控制台中管理，智能体不能操作。",
     "unsafe_skill": "技能压缩包不安全：包含链接、越出文件夹的路径或私密文件。移除后重试。",
     "invalid_skill": "不是有效的技能压缩包：根目录需要 SKILL.md，含不以 teamwork 开头的小写连字符名称和描述，且不超出大小限制。",

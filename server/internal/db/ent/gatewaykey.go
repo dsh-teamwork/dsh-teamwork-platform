@@ -11,7 +11,6 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 )
 
 // GatewayKey is the model entity for the GatewayKey schema.
@@ -23,8 +22,8 @@ type GatewayKey struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// TeamID holds the value of the "team_id" field.
 	TeamID string `json:"team_id,omitempty"`
-	// UserID holds the value of the "user_id" field.
-	UserID string `json:"user_id,omitempty"`
+	// CreatedBy holds the value of the "created_by" field.
+	CreatedBy string `json:"created_by,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
 	// SecretHash holds the value of the "secret_hash" field.
@@ -41,24 +40,11 @@ type GatewayKey struct {
 
 // GatewayKeyEdges holds the relations/edges for other nodes in the graph.
 type GatewayKeyEdges struct {
-	// User holds the value of the user edge.
-	User *User `json:"user,omitempty"`
 	// Team holds the value of the team edge.
 	Team *Team `json:"team,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
-}
-
-// UserOrErr returns the User value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e GatewayKeyEdges) UserOrErr() (*User, error) {
-	if e.User != nil {
-		return e.User, nil
-	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: user.Label}
-	}
-	return nil, &NotLoadedError{edge: "user"}
+	loadedTypes [1]bool
 }
 
 // TeamOrErr returns the Team value or an error if the edge
@@ -66,7 +52,7 @@ func (e GatewayKeyEdges) UserOrErr() (*User, error) {
 func (e GatewayKeyEdges) TeamOrErr() (*Team, error) {
 	if e.Team != nil {
 		return e.Team, nil
-	} else if e.loadedTypes[1] {
+	} else if e.loadedTypes[0] {
 		return nil, &NotFoundError{label: team.Label}
 	}
 	return nil, &NotLoadedError{edge: "team"}
@@ -77,7 +63,7 @@ func (*GatewayKey) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case gatewaykey.FieldID, gatewaykey.FieldTeamID, gatewaykey.FieldUserID, gatewaykey.FieldName, gatewaykey.FieldSecretHash:
+		case gatewaykey.FieldID, gatewaykey.FieldTeamID, gatewaykey.FieldCreatedBy, gatewaykey.FieldName, gatewaykey.FieldSecretHash:
 			values[i] = new(sql.NullString)
 		case gatewaykey.FieldCreatedAt, gatewaykey.FieldExpiresAt, gatewaykey.FieldUsedAt:
 			values[i] = new(sql.NullTime)
@@ -114,11 +100,11 @@ func (_m *GatewayKey) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.TeamID = value.String
 			}
-		case gatewaykey.FieldUserID:
+		case gatewaykey.FieldCreatedBy:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field user_id", values[i])
+				return fmt.Errorf("unexpected type %T for field created_by", values[i])
 			} else if value.Valid {
-				_m.UserID = value.String
+				_m.CreatedBy = value.String
 			}
 		case gatewaykey.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -159,11 +145,6 @@ func (_m *GatewayKey) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryUser queries the "user" edge of the GatewayKey entity.
-func (_m *GatewayKey) QueryUser() *UserQuery {
-	return NewGatewayKeyClient(_m.config).QueryUser(_m)
-}
-
 // QueryTeam queries the "team" edge of the GatewayKey entity.
 func (_m *GatewayKey) QueryTeam() *TeamQuery {
 	return NewGatewayKeyClient(_m.config).QueryTeam(_m)
@@ -198,8 +179,8 @@ func (_m *GatewayKey) String() string {
 	builder.WriteString("team_id=")
 	builder.WriteString(_m.TeamID)
 	builder.WriteString(", ")
-	builder.WriteString("user_id=")
-	builder.WriteString(_m.UserID)
+	builder.WriteString("created_by=")
+	builder.WriteString(_m.CreatedBy)
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)

@@ -31,11 +31,14 @@ export function TeamBudgetsPage() {
   const locale = useLocale();
   const data = useApi<Budgets>(`teams/${team.id}/budgets`);
   const providers = useApi<Provider[]>(`teams/${team.id}/providers`);
+  const keys = useApi<Schemas['GatewayKey'][]>(`teams/${team.id}/gateway-keys`);
   const notices = useApi<Schemas['BudgetNotice'][]>(`teams/${team.id}/budgets/notices`);
   const resend = useMutation(() => Promise.all([notices.reload(), reloadTeamSummary()]));
   const windows = data.data?.windows ?? [];
   const [editing, setEditing] = useState<Policy | 'new' | null>(null);
   const names = new Map(team.members.map((m) => [m.userId, personName(m)]));
+  // A key-scope policy names its gateway key; a revoked key's says so (ADR 0101).
+  const subjectName = (policy: Policy) => policy.scope === 'key' ? (keys.data?.find((k) => k.id === policy.subjectId)?.name ?? t('revokedKey')) : names.get(policy.subjectId) ?? policy.subjectId;
   return (
     <>
       <PageHeader title={t('title')} description={t('description')} action={
@@ -57,7 +60,7 @@ export function TeamBudgetsPage() {
             return <Card key={policy.id} className="flex flex-col gap-4 p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-semibold">{t(`scopes.${policy.scope}`)}{policy.subjectId && ` · ${names.get(policy.subjectId) ?? policy.subjectId}`}</h2>
+                  <h2 className="font-semibold">{t(`scopes.${policy.scope}`)}{policy.subjectId && ` · ${subjectName(policy)}`}</h2>
                   <p className="mt-1 text-xs text-muted-foreground">{t(`periods.${policy.period}`)} · {policy.activeTimezone}</p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setEditing(policy)}>{t('edit')}</Button>
@@ -102,7 +105,7 @@ export function TeamBudgetsPage() {
           </tr>)}
         </tbody></table></div>
       </Card>}
-      {editing && <BudgetDialog key={editing === 'new' ? 'new' : editing.id} current={editing === 'new' ? null : editing} policies={data.data?.policies ?? []} providers={providers.data ?? []} reload={() => Promise.all([data.reload(), reloadTeamSummary()])} close={() => setEditing(null)} />}
+      {editing && <BudgetDialog key={editing === 'new' ? 'new' : editing.id} current={editing === 'new' ? null : editing} policies={data.data?.policies ?? []} providers={providers.data ?? []} keys={keys.data ?? []} reload={() => Promise.all([data.reload(), reloadTeamSummary()])} close={() => setEditing(null)} />}
     </>
   );
 }
@@ -115,10 +118,11 @@ function WindowStatus({ window }: { window: Window }) {
   </div>;
 }
 
-function BudgetDialog({ current, policies, providers, reload, close }: {
+function BudgetDialog({ current, policies, providers, keys, reload, close }: {
   current: Policy | null;
   policies: Policy[];
   providers: Provider[];
+  keys: Schemas['GatewayKey'][];
   reload: () => Promise<unknown>;
   close: () => void;
 }) {
@@ -152,11 +156,12 @@ function BudgetDialog({ current, policies, providers, reload, close }: {
     <DialogHeader><DialogTitle>{t(current ? 'edit' : 'add')}</DialogTitle><DialogDescription>{t('formHint')}</DialogDescription></DialogHeader>
     <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void save(base); }}>
       <div className="grid grid-cols-2 gap-4">
-        <Field id="budget-scope" label={t('scope')}><Select id="budget-scope" label={t('scope')} disabled={pending || !!current} value={scope} options={(['team', 'default_member', 'member', 'provider'] as const).map((value) => ({ value, label: t(`scopes.${value}`) }))} change={(value) => { setScope(value as PolicyInput['scope']); setSubject(''); setNotify(value === 'member' || value === 'default_member' ? 'both' : 'admins'); }} /></Field>
+        <Field id="budget-scope" label={t('scope')}><Select id="budget-scope" label={t('scope')} disabled={pending || !!current} value={scope} options={(['team', 'default_member', 'member', 'provider', 'key'] as const).map((value) => ({ value, label: t(`scopes.${value}`) }))} change={(value) => { setScope(value as PolicyInput['scope']); setSubject(''); setNotify(value === 'member' || value === 'default_member' ? 'both' : 'admins'); }} /></Field>
         <Field id="budget-period" label={t('period')}><Select id="budget-period" label={t('period')} disabled={pending || !!current} value={period} options={(['day', 'month'] as const).map((value) => ({ value, label: t(`periods.${value}`) }))} change={(value) => setPeriod(value as PolicyInput['period'])} /></Field>
       </div>
       {scope === 'member' && <Field id="budget-member" label={t('member')}><Select id="budget-member" label={t('member')} disabled={pending || !!current} value={subjectId} options={team.members.map((m) => ({ value: m.userId, label: personName(m) }))} change={setSubject} /></Field>}
       {scope === 'provider' && <Field id="budget-provider" label={t('provider')}><Select id="budget-provider" label={t('provider')} disabled={pending || !!current} value={subjectId} options={providers.map((p) => ({ value: p.name, label: p.name }))} change={setSubject} /></Field>}
+      {scope === 'key' && <Field id="budget-key" label={t('key')}><Select id="budget-key" label={t('key')} disabled={pending || !!current} value={subjectId} options={keys.map((k) => ({ value: k.id, label: k.name }))} change={setSubject} /></Field>}
       {scope === 'member' && <Field id="budget-member-mode" label={t('memberMode')}><Select id="budget-member-mode" label={t('memberMode')} disabled={pending} value={memberMode} options={['limited', 'unlimited', 'inherit'].map((value) => ({ value, label: t(`memberModes.${value}`) }))} change={setMemberMode} /></Field>}
       {(scope !== 'member' || memberMode === 'limited') && <>
       <Field id="budget-points" label={t('pointLimit')} hint={t('blankUnlimited')}><Input id="budget-points" inputMode="decimal" maxLength={24} disabled={pending} value={points} onChange={(e) => setPoints(e.target.value)} /></Field>
@@ -171,7 +176,7 @@ function BudgetDialog({ current, policies, providers, reload, close }: {
       <DialogFooter>
         {current?.scope === 'member' && <Button type="button" variant="ghost" disabled={pending} onClick={() => void save({ ...base, enabled: false, points: null, input: null, output: null, total: null })}>{t('restoreDefault')}</Button>}
         <Button type="button" variant="outline" disabled={pending} onClick={close}>{t('cancel')}</Button>
-        <Button type="submit" disabled={pending || !!previous && !current || (scope === 'member' || scope === 'provider') && !subjectId}>{t('save')}</Button>
+        <Button type="submit" disabled={pending || !!previous && !current || (scope === 'member' || scope === 'provider' || scope === 'key') && !subjectId}>{t('save')}</Button>
       </DialogFooter>
     </form>
   </DialogContent></Dialog>;

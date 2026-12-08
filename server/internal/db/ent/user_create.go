@@ -12,7 +12,6 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
@@ -216,21 +215,6 @@ func (_c *UserCreate) AddPluginGrants(v ...*PluginGrant) *UserCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddPluginGrantIDs(ids...)
-}
-
-// AddGatewayKeyIDs adds the "gateway_keys" edge to the GatewayKey entity by IDs.
-func (_c *UserCreate) AddGatewayKeyIDs(ids ...string) *UserCreate {
-	_c.mutation.AddGatewayKeyIDs(ids...)
-	return _c
-}
-
-// AddGatewayKeys adds the "gateway_keys" edges to the GatewayKey entity.
-func (_c *UserCreate) AddGatewayKeys(v ...*GatewayKey) *UserCreate {
-	ids := make([]string, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddGatewayKeyIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -440,22 +424,6 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(plugingrant.FieldID, field.TypeString),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.GatewayKeysIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.GatewayKeysTable,
-			Columns: []string{user.GatewayKeysColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(gatewaykey.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

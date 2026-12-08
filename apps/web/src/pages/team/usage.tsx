@@ -1,8 +1,9 @@
 /**
  * Usage (`/teams/{teamId}/usage`), an admin's: the team's usage at a glance for the period and member chosen — the
  * team's budget for the open window, the totals, each day's points, and who and which models spent them, each member
- * against their own budget (`GET …/usage/stats`, `GET …/budgets`), one member's DSHs and gateway keys, every
- * member's gateway keys to revoke (`GET …/gateway-keys?all=1`) — then every call, with the period as CSV.
+ * against their own budget (`GET …/usage/stats`, `GET …/budgets`), one member's DSHs, and the team's gateway keys,
+ * each metered on its own line (docs/adr/0101-gateway-keys-belong-to-the-team.md) — then every call, a key's named by
+ * the key (`GET …/gateway-keys`), with the period as CSV.
  */
 
 import { formatPoints } from '@dsh-teamwork/shared';
@@ -22,8 +23,7 @@ import { download, type Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
-import { GatewayKeyList } from './gateway-keys';
-import { Computers, Daily, Totals } from './my-usage';
+import { Breakdown, Computers, Daily, Totals } from './my-usage';
 import { personName } from '@/lib/utils';
 
 type Entry = Schemas['UsageEntry'];
@@ -57,7 +57,7 @@ export function TeamUsagePage() {
   if (member) scope.set('userId', member);
   const stats = useApi<Stats>(`teams/${team.id}/usage/stats?${scope}`);
   const budgets = useApi<Budgets>(`teams/${team.id}/budgets`);
-  const keys = useApi<Schemas['GatewayKey'][]>(`teams/${team.id}/gateway-keys?all=1`);
+  const keys = useApi<Schemas['GatewayKey'][]>(`teams/${team.id}/gateway-keys`);
   const refresh = () => {
     // The new anchor rereads usage and stats; budgets has no period in its path.
     setAnchor((current) => Math.max(Date.now(), current + 1));
@@ -71,6 +71,9 @@ export function TeamUsagePage() {
     return next;
   });
   const names = new Map(team.members.map((m) => [m.userId, personName(m)]));
+  const keyNames = new Map((keys.data ?? []).map((k) => [k.id, k.name]));
+  // A key's call is the team's, not a member's: it names the key, or says the key is gone.
+  const who = (row: Entry) => row.gatewayKeyId ? t('keyCall', { name: keyNames.get(row.gatewayKeyId) ?? t('revokedKey') }) : names.get(row.userId) ?? t('formerMember');
   return <>
     <PageHeader title={t('title')} description={t('description')} action={<div className="flex gap-2"><Button variant="outline" disabled={exporting} onClick={() => {
       setExporting(true);
@@ -85,9 +88,9 @@ export function TeamUsagePage() {
     {!!stats.error && <p role="alert" className="text-sm text-destructive">{word(stats.error)}</p>}
     {!!budgets.error && <p role="alert" className="text-sm text-destructive">{word(budgets.error)}</p>}
     {stats.data && (budgets.data || budgets.error) ? <UsageDashboard stats={stats.data} budgets={budgets.data} /> : !stats.error && !budgets.error && <section aria-busy="true" className="h-64 rounded-lg border" />}
-    {/* One member's DSHs and gateway keys (ADR 0096); across members the same name could be anyone's. */}
+    {/* One member's DSHs; across members the same name could be anyone's. The keys' own line is the team's. */}
     {stats.data && member && <Computers stats={stats.data} />}
-    {keys.data && <GatewayKeyList all keys={keys.data} reload={keys.reload} />}
+    {stats.data && !member && stats.data.keys.length > 0 && <Keys stats={stats.data} />}
     <h2 className="pt-2 text-base font-semibold">{t('calls')}</h2>
     {!!usage.error && <p role="alert" className="text-sm text-destructive">{word(usage.error)}</p>}
     <Card className="overflow-hidden">
@@ -95,7 +98,7 @@ export function TeamUsagePage() {
         <thead className="border-b bg-muted text-xs text-muted-foreground"><tr>{(['when', 'member', 'model', 'input', 'cacheRead', 'output', 'points', 'status'] as const).map((key) => <th key={key} className="px-4 py-3 font-medium">{t(key)}</th>)}</tr></thead>
         <tbody>{usage.data.entries.map((row) => <tr key={row.id} className="border-b last:border-0">
           <td className="whitespace-nowrap px-4 py-3">{format.dateTime(new Date(row.createdAt), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
-          <td className="px-4 py-3">{names.get(row.userId) ?? t('formerMember')}</td><td className="px-4 py-3 font-medium"><span className="flex items-center gap-2">{!row.meter && <ProviderMark hints={[row.model, row.provider]} name={row.model} />}{what(row)}</span></td>
+          <td className="px-4 py-3">{who(row)}</td><td className="px-4 py-3 font-medium"><span className="flex items-center gap-2">{!row.meter && <ProviderMark hints={[row.model, row.provider]} name={row.model} />}{what(row)}</span></td>
           <td className="px-4 py-3 tabular-nums">{row.input ?? '—'}</td><td className="px-4 py-3 tabular-nums">{row.cacheRead ?? '—'}</td><td className="px-4 py-3 tabular-nums">{row.output ?? '—'}</td>
           <td className="px-4 py-3 tabular-nums">{row.points !== null ? formatPoints(row.points, locale) : '—'}</td><td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{t(`states.${row.state}`)}</td>
         </tr>)}</tbody>
@@ -104,6 +107,12 @@ export function TeamUsagePage() {
     <p className="text-xs text-muted-foreground">{t('accountingHint')}</p>
     {usage.data && <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground"><span>{t('count', { count: usage.data.total })}</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => update('page', String(page - 1))}>{t('previous')}</Button><Button variant="outline" size="sm" disabled={page * usage.data.size >= usage.data.total} onClick={() => update('page', String(page + 1))}>{t('next')}</Button></div></div>}
   </>;
+}
+
+/** What each team gateway key spent in the period, apart from every member (ADR 0101). */
+function Keys({ stats }: { stats: Stats }) {
+  const t = useTranslations('usage');
+  return <Breakdown title={t('keys')} description={t('keysHint')} rows={stats.keys.map((k) => ({ ...k, key: k.id, name: k.name || t('revokedKey') }))} />;
 }
 
 function UsageDashboard({ stats, budgets }: { stats: Stats; budgets?: Budgets }) {

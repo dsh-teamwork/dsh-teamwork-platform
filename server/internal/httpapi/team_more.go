@@ -561,7 +561,7 @@ func (s *Server) listGatewayKeys(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	keys, err := s.Team.ListGatewayKeys(r.Context(), c.user.ID, r.PathValue("teamId"), r.URL.Query().Get("all") == "1")
+	keys, err := s.Team.ListGatewayKeys(r.Context(), c.user.ID, r.PathValue("teamId"))
 	if err != nil {
 		return err
 	}

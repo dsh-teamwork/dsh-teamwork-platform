@@ -184,11 +184,14 @@ exports them as CSV. Serving exceptions are metered automatically; the rare
 record with no usable evidence stays with the service operator rather than
 becoming your work.
 
-Members may make **gateway keys** to call the team's models from a coding
-tool other than DSH. A key spends its member's points under the same budgets.
-**Team usage** lists every member's keys, with when each was last used, and
-lets you revoke one; choose a member to see their usage by DSH and by key. You
-cannot make a key for someone else or see a secret.
+**Gateway keys**, under Team management beside Budgets, are the team's keys
+for calling its models from a coding tool other than DSH, such as OpenCode or
+a CI job. Only admins make, see and revoke them; each secret is shown once,
+with the settings OpenCode reads. A key's calls are no member's: they spend
+the team's points under the team's and the provider's budgets, **Usage**
+counts each key on its own line, and **Budgets** can give a key a daily or
+monthly limit of its own. A key keeps working when the admin who made it
+leaves, until it expires or is revoked.
 
 ## 6. Recommend what members share
 

@@ -20,7 +20,7 @@ const stats: Schemas['UsageStats'] = {
  totals: { calls: 33, points: '0', unpriced: 0, input: 100, cacheRead: 80, cacheWrite: 0, output: 20, reasoning: 5 },
  days: [{ day: '2026-12-05', calls: 33, points: '0' }],
  sources: [{ kind: 'model', key: 'm', name: 'Model A', labels: {}, calls: 33, points: '0', input: 100, output: 20 }], members: [],
- computers: [{ id: 'relay:one', name: 'My laptop', calls: 30, points: '0', input: 90, output: 18 }, { id: '', name: '', calls: 3, points: '0', input: 10, output: 2 }],
+ computers: [{ id: 'relay:one', name: 'My laptop', calls: 30, points: '0', input: 90, output: 18 }, { id: '', name: '', calls: 3, points: '0', input: 10, output: 2 }], keys: [],
 };
 beforeEach(() => {
  container = document.body.appendChild(document.createElement('div')); root = createRoot(container);
