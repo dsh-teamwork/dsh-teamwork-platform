@@ -361,8 +361,11 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   both themes rather than the operating system's grey.
 - **Lists are rows, not cards.** Rows are divided by `--border` hairlines; a
   card's border and fill are kept for the one block that has to stand apart.
-- **Loops lead with the reader's next move, not management fields.** The main
-  column shows drafts to check, requests to answer and replies to wrap up, with
+- **Loops lead with the reader's next move, not management fields.** A solo
+  team first gets a module introduction, three steps and an in-place colleague
+  invitation, while previous work stays available below. Every workspace
+  role uses the same invitation dialog; the admin reviews all actual applicants
+  in Members, never grants admission just by making a link. The main column shows drafts to check, requests to answer and replies to wrap up, with
   one action per row; status and time stay quiet. A searchable people rail
   starts a request to a chosen teammate, with a direct jump on narrow screens.
   Empty lists explain the three human steps and offer editable examples, never

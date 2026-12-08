@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Rebuild the web app.
 - **Refs:** `apps/web/src/pages/team/dsh-session.tsx`.
 
+## 2026-12-08 — Invitations apply before admission
+
+- **What:** Every member can invite colleagues from an in-place workspace dialog. All links, including admin-issued and historical links, submit applications only. Members management shows applicant identity and requires the current admin's explicit approval before creating membership. Rejection, revocation and inviter removal cannot grant access. Solo Loops starts with an introduction and an invitation, preserving existing work below. Applicants see waiting/rejected status outside the team.
+- **Why:** Anyone who knows a forwarded link can use it; the admin must confirm the actual person's identity, not just authorize link creation.
+- **Breaking:** Invitation redemption now always returns a pending application, never admission. API clients must wait for approval before entering the team.
+- **Upgrade:** Rebuild server and web. Startup applies the appended member-invitation and all-invitations-review migrations. No new environment variables or password registration; existing sign-in doors remain unchanged.
+- **Refs:** `docs/adr/0096-invitations-apply-before-admission.md`, `docs/tech/architecture.md`, `server/internal/team/invites.go`, `apps/web/src/pages/team/invite-colleagues.tsx`.
+
 ## 2026-12-08 — Management content keeps its natural height
 
 - **What:** Shared content-page columns prevent their sections from flex-shrinking inside bounded management scrollers.

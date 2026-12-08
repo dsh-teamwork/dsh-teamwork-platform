@@ -40,7 +40,7 @@ func TestPrivatePackagePublicationAccess(t *testing.T) {
 			teamID := newTeam(t, admin, "Packages")
 			for _, person := range []*browser{a, b} {
 				_, token := invite(t, admin, teamID)
-				must(t, person.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+				admitByInvite(t, admin, person, token)
 			}
 			base := "/api/teams/" + teamID
 			archive := pluginArchive(t, "")

@@ -31,6 +31,7 @@ func (User) Edges() []ent.Edge {
 		edge.To("identities", Identity.Type).Annotations(cascade),
 		edge.To("password", Password.Type).Unique().Annotations(cascade),
 		edge.To("memberships", Membership.Type).Annotations(cascade),
+		edge.To("join_requests", TeamJoinRequest.Type).Annotations(cascade),
 		edge.To("plugin_grants", PluginGrant.Type).Annotations(cascade),
 	}
 }

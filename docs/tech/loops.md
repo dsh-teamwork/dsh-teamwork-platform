@@ -234,6 +234,13 @@ advice merely because they can read the loop.
 
 ### Console
 
+- **A solo team starts with the module introduction**, its three human steps
+  and an invitation action in the workspace, not a redirect to management.
+  Every member can invite a colleague. Existing requests and drafts remain
+  accessible below the introduction if other members have left. Empty tabs
+  are omitted from this first-run view. Invitations only submit applications;
+  every applicant, including an admin's invitee, needs final identity review
+  in Members ([ADR 0096](../adr/0096-invitations-apply-before-admission.md)).
 - **An action-first workspace** uses hairline-separated rows, each led by the
   request and who needs the reader, then its one next action. Drafts, due-soon
   work and other requests keep their tiers; snoozed work stays folded.
@@ -246,8 +253,8 @@ advice merely because they can read the loop.
 - **A people rail** lists teammates other than the reader, searchable by name
   or handle. A person links to `loops/new?to={userId}`, and the whole-team
   shortcut uses `everyone=1`. Only current teammates can be preselected; the
-  reader and unknown ids are ignored. A lone admin is offered the invitation
-  page. On narrow screens the rail follows the list, reached by Find a teammate.
+  reader and unknown ids are ignored. Every reader can open an in-place
+  invitation dialog, without entering management. On narrow screens the rail follows the list, reached by Find a teammate.
 - **Empty lists guide rather than stop**: three human steps and four examples
   (question, helping out, review and handover), inspired by artifacts' guide.
   Examples prefill editable title, body and kind only, create no server draft

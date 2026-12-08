@@ -87,6 +87,8 @@ or the hosted service, kept with the closed edition rather than here.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 
+- [0096 — Invitations apply before admission](0096-invitations-apply-before-admission.md) — every invited applicant needs final admin identity review, including admin-issued links.
+
 The template:
 
 ```markdown

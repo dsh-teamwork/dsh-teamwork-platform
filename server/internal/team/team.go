@@ -32,7 +32,7 @@ type Service struct {
 	Network *Network
 	Auth    *auth.Service
 	// Passwords is whether the instance holds passwords (no SMTP), where an
-	// admin creates members' accounts rather than inviting them.
+	// admin creates new accounts; existing accounts can still apply by invitation.
 	// ProtectedAccount prevents team administrators from controlling instance credentials.
 	ProtectedAccount func(string) bool
 	Passwords        bool

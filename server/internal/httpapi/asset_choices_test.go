@@ -24,7 +24,7 @@ func TestMemberAssetsAreDiscoverableAndSyncOnlyWhenSelected(t *testing.T) {
 		teamID := newTeam(t, admin, "Team assets")
 		for _, member := range []*browser{owner, reader} {
 			_, token := invite(t, admin, teamID)
-			must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+			admitByInvite(t, admin, member, token)
 		}
 		base := "/api/teams/" + teamID
 		preset := map[string]any{"kind": "preset", "name": "Daily notes", "data": map[string]any{}}
@@ -75,7 +75,7 @@ func TestMemberAssetsAreDiscoverableAndSyncOnlyWhenSelected(t *testing.T) {
 		must(t, admin.send("PUT", teamDefault, map[string]any{"version": 1, "name": "Team notes"}), 204)
 		assertSnap(1, "Team notes")
 		_, token := invite(t, admin, teamID)
-		must(t, newcomer.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, newcomer, token)
 		newTeams := must(t, env.pluginFor(newcomer).get("/api/configs"), 200)["teams"].([]any)
 		newConfigs := newTeams[0].(map[string]any)["configs"].([]any)
 		if len(newConfigs) != 2 {
@@ -142,7 +142,7 @@ func TestMemberAssetsAreDiscoverableAndSyncOnlyWhenSelected(t *testing.T) {
 		}
 		assertSnap(1, "Daily notes")
 		_, token = invite(t, admin, teamID)
-		must(t, owner.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, owner, token)
 		refused(t, "removed member reactivating a previous withdrawal after rejoining", owner.post(base+"/configs", preset), 409, "asset_restore_forbidden")
 
 		// A team's own preset is on every member's DSH until they remove it; the assistant stays.
@@ -181,7 +181,7 @@ func TestAssetsStayOffChosenComputers(t *testing.T) {
 		_, strangerID := env.person("hosts-stranger@x.io")
 		teamID := newTeam(t, admin, "Team hosts")
 		_, token := invite(t, admin, teamID)
-		must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, member, token)
 		base := "/api/teams/" + teamID
 		preset := must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Team review", "data": map[string]any{}}), 201)["id"].(string)
 
@@ -230,7 +230,7 @@ func TestAssetsStayOffChosenComputers(t *testing.T) {
 		// From a DSH panel: an item the member did not have goes on that computer alone.
 		author, _ := env.person("hosts-author@x.io")
 		_, invited := invite(t, admin, teamID)
-		must(t, author.post("/api/invites/redeem", map[string]string{"token": invited}), 200)
+		admitByInvite(t, admin, author, invited)
 		shared := must(t, author.post(base+"/configs", map[string]any{"kind": "preset", "name": "Author notes", "data": map[string]any{}}), 201)["id"].(string)
 		here := base + "/asset-choices/" + shared + "/here"
 		if has(laptop, shared) || has(desktop, shared) {

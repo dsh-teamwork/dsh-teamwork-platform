@@ -130,12 +130,23 @@ and plugins.
 
 ## 4. Bring people in
 
-Open **Members**. Depending on how the server signs people in:
+Every member can choose **Invite a colleague** in the workspace without
+opening management. A link works once, for 24 hours, and submits an application
+rather than admitting its holder. **All invitations need final admin review,
+even links you created yourself**: a link can be forwarded and does not prove
+who is using it. In **Team management → Members → Requests to join**, check the
+applicant's name, handle, account email when present, and inviter; choose
+**Approve and admit** or **Decline**, then confirm. Before approval the applicant
+cannot read team content or use team resources. A rejected applicant may apply
+again with a fresh link. Revoking a pending invitation rejects its application;
+removing its inviter invalidates their outstanding invitations and sponsorships.
 
-- **With email sign-in**, create an invitation link. It works once, for 24 hours.
-- **With passwords**, enter the person's email to create their account. Copy
-  the first password shown and give it to them; it is not shown again. They sign
-  in with it once and choose their own.
+Sign-in and account creation are unchanged. With email or Google sign-in, the
+colleague uses the existing sign-in flow. On password instances, invitations
+work for existing accounts; to create a new account, enter the person's email
+in **Members**, copy the first password shown once and give it to them. They
+sign in with it and choose their own. An invitation itself never creates an
+account or opens password registration.
 
 Send new members the [install guide](/docs/install).
 

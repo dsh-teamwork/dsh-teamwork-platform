@@ -590,9 +590,9 @@
     },
     "join": {
       "title": "Join a team",
-      "description": "Paste the invitation link or token an admin gave you.",
+      "description": "Paste the invitation link or token to apply. The team admin must confirm your identity before you can join, whoever created the link. Your name, handle and account email (if present) are shared with the reviewing admin.",
       "token": "Invitation link or token",
-      "submit": "Join team",
+      "submit": "Confirm invitation",
       "done": "You joined the team."
     },
     "leave": {
@@ -616,8 +616,8 @@
       "person": "Member",
       "role": "Role",
       "you": "you",
-      "descriptionInvites": "An invitation link works once, for 24 hours.",
-      "descriptionPasswords": "This instance sends no email: create the account here. The first password is shown once and must be changed at first sign-in.",
+      "descriptionInvites": "Invite colleagues, review applications and manage the people in this team.",
+      "descriptionPasswords": "Create accounts where needed, review applications and manage members. Invitation links work for existing accounts.",
       "makeAdmin": "Make admin",
       "makeAdminConfirm": "Make {name} the team's admin? You become a member, and only they can make you admin again.",
       "madeAdmin": "Admin handed over."
@@ -661,7 +661,7 @@
       "revoke": "Revoke",
       "revoked": "Invitation revoked.",
       "title": "Invitations",
-      "description": "Create a single-use link and send it; whoever signs in with it joins the team."
+      "description": "Single-use links valid for 24 hours. Every applicant needs final admin approval, including people using your own links."
     },
     "nav": {
       "label": "Team console",
@@ -2375,8 +2375,7 @@
         "ask": "Start a loop with {name}",
         "noMatch": "No teammate matches that name.",
         "everyone": "Ask the whole team",
-        "empty": "A loop needs a teammate. Invite someone to work with, or ask your admin to invite them.",
-        "invite": "Invite a teammate"
+        "empty": "A loop needs a teammate. Invite someone to work with, or ask your admin to invite them."
       },
       "guide": {
         "label": "Getting started with loops",
@@ -2568,7 +2567,41 @@
         "discarded": "Draft discarded",
         "gone": "This draft was sent or discarded.",
         "inReply": "Your agent drafted this reply. Edit it, then send."
+      },
+      "solo": {
+        "description": "Bring a question to a colleague, work through the reply, and leave a clear result.",
+        "title": "Move work forward, together",
+        "lead": "Loops keep a question, a request for help, a review or a handover in one place. Your colleague and their agent can help work it through; you stay in control of the reply and conclusion.",
+        "start": "Start with a colleague",
+        "invite": "You are the only person in this team right now. Invite a colleague here first; once they join, you can start a loop together."
       }
+    },
+    "invitation": {
+      "action": "Invite a colleague",
+      "title": "Invite a colleague to {team}",
+      "approval": "Send a single-use link to a colleague. After they sign in and apply, the team admin confirms their identity before admitting them. All invitations need this final review, including links made by the admin.",
+      "passwords": "This server uses passwords. Your colleague needs an existing account to sign in; a new account must still be created by an admin. This invitation does not create an account.",
+      "create": "Create invitation link",
+      "oneUse": "One person · valid for 24 hours",
+      "mine": "My unused invitations ({count})",
+      "private": "Keep the link private and copy it before closing; it is shown only once. An unused invitation can be revoked here.",
+      "applications": "Your team applications",
+      "waiting": "Waiting for admin approval",
+      "declined": "Not approved; ask a teammate for a new invitation to apply again.",
+      "applied": "Application sent. You are not a member yet. The team will appear in your teams after the admin approves; refresh this page to check.",
+      "reviewTitle": "Requests to join",
+      "reviewHint": "These people accepted an invitation link. Check who they are before admitting them; they cannot access team content until you approve. Review the account name, handle and email; the link itself does not prove identity.",
+      "invitedBy": "Invited by {name}",
+      "formerInviter": "a former member",
+      "approve": "Approve and admit",
+      "reject": "Decline",
+      "approveConfirm": "Allow {name} to join the team as a member?",
+      "rejectConfirm": "Decline {name}’s request to join?",
+      "approved": "Request approved. They are now a team member.",
+      "rejected": "Request declined.",
+      "refresh": "Refresh status",
+      "acknowledge": "Got it",
+      "accepted": "Invitation accepted."
     }
   },
   "usage": {
@@ -2818,7 +2851,12 @@
     "loop_drafts_full": "You have many drafts waiting. Send or discard some first.",
     "assist_off": "The AI assistant is not set up on this server.",
     "assist_rate_limited": "You have used today's AI help. Fill in the form yourself.",
-    "assist_failed": "AI could not prepare a result. Try again or continue without AI."
+    "assist_failed": "AI could not prepare a result. Try again or continue without AI.",
+    "invite_rate_limited": "Too many invitation links. Try again in an hour.",
+    "invite_not_found": "This invitation is unavailable or is not yours.",
+    "join_request_pending": "An application is already pending. Check Your team applications.",
+    "join_request_not_found": "This application is no longer available.",
+    "join_request_decided": "This application has already been reviewed. Refresh the list."
   },
   "docs": {
     "title": "Docs",

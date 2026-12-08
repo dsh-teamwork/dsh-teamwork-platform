@@ -72,7 +72,7 @@ func TestArtifactsArePrivateToTheirOwner(t *testing.T) {
 		b, _ := e.person("b@x.io")
 		for _, person := range []*browser{a, b} {
 			_, token := invite(t, admin, teamID)
-			must(t, person.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+			admitByInvite(t, admin, person, token)
 		}
 		pa, pb := e.pluginFor(a), e.pluginFor(b)
 		base := "/api/teams/" + teamID + "/artifacts"
@@ -276,7 +276,7 @@ func joined(t *testing.T, e *env, admin *browser, teamID, email string) (*browse
 	t.Helper()
 	b, id := e.person(email)
 	_, token := invite(t, admin, teamID)
-	must(t, b.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+	admitByInvite(t, admin, b, token)
 	return b, id
 }
 

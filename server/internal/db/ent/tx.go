@@ -98,6 +98,8 @@ type Tx struct {
 	TeamActivity *TeamActivityClient
 	// TeamConfig is the client for interacting with the TeamConfig builders.
 	TeamConfig *TeamConfigClient
+	// TeamJoinRequest is the client for interacting with the TeamJoinRequest builders.
+	TeamJoinRequest *TeamJoinRequestClient
 	// TeamProvider is the client for interacting with the TeamProvider builders.
 	TeamProvider *TeamProviderClient
 	// UsageRequest is the client for interacting with the UsageRequest builders.
@@ -279,6 +281,7 @@ func (tx *Tx) init() {
 	tx.Team = NewTeamClient(tx.config)
 	tx.TeamActivity = NewTeamActivityClient(tx.config)
 	tx.TeamConfig = NewTeamConfigClient(tx.config)
+	tx.TeamJoinRequest = NewTeamJoinRequestClient(tx.config)
 	tx.TeamProvider = NewTeamProviderClient(tx.config)
 	tx.UsageRequest = NewUsageRequestClient(tx.config)
 	tx.User = NewUserClient(tx.config)

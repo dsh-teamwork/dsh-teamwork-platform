@@ -42,7 +42,12 @@ func TestAutoLeaveTrialTeamOnCreateAndJoin(t *testing.T) {
 			t.Fatal(err)
 		}
 		other := d.Client.User.Create().SetEmail("invitee@example.test").SaveX(ctx)
-		if _, err := s.RedeemInvite(ctx, other.ID, wire.RedeemInvite{Token: invite.Token}); err != nil {
+		applied, err := s.RedeemInvite(ctx, other.ID, wire.RedeemInvite{Token: invite.Token})
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertMembership(t, ctx, d.Client, other.ID, created.ID, false, "an application grants no membership")
+		if err := s.DecideJoinRequest(ctx, user.ID, created.ID, applied.RequestID, "approve"); err != nil {
 			t.Fatal(err)
 		}
 		assertMembership(t, ctx, d.Client, other.ID, demo.ID, false, "a user who never joined the demo needs no exit")
@@ -59,7 +64,12 @@ func TestAutoLeaveTrialTeamOnCreateAndJoin(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.RedeemInvite(ctx, other.ID, wire.RedeemInvite{Token: invite2.Token}); err != nil {
+		applied, err = s.RedeemInvite(ctx, other.ID, wire.RedeemInvite{Token: invite2.Token})
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertMembership(t, ctx, d.Client, other.ID, demo.ID, true, "waiting for approval must not auto-leave")
+		if err := s.DecideJoinRequest(ctx, user.ID, second.ID, applied.RequestID, "approve"); err != nil {
 			t.Fatal(err)
 		}
 		assertMembership(t, ctx, d.Client, other.ID, demo.ID, false, "accepting an invitation must leave the demo")

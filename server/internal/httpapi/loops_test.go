@@ -22,7 +22,7 @@ func loopTeam(t *testing.T, e *env) (teamID string, admin, a, b, c *browser, aID
 	c, cID = e.person("c@x.io")
 	for _, person := range []*browser{a, b, c} {
 		_, token := invite(t, admin, teamID)
-		must(t, person.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, person, token)
 	}
 	return
 }
@@ -646,7 +646,7 @@ func TestLoopGuidanceIsPrivateGroundedAdviceNotAnAction(t *testing.T) {
 		if before != after {
 			t.Fatal("the model was shown a truncated record")
 		}
-		e.db.Client.RateWindow.Create().SetKey("assist:" + aID).SetCount(200).SetWindowStart(time.Now()).OnConflict().UpdateNewValues().ExecX(context.Background())
+		e.db.Client.RateWindow.Create().SetKey("assist:" + aID).SetCount(200).SetWindowStart(time.Now().UTC()).OnConflictColumns("key").UpdateNewValues().ExecX(context.Background())
 		refused(t, "daily model allowance", a.post(path+"/guidance", nil), 429, "assist_rate_limited")
 		must(t, a.post(path+"/complete", nil), 200)
 		refused(t, "closed loop advice", a.post(path+"/guidance", nil), 409, "loop_state_changed")

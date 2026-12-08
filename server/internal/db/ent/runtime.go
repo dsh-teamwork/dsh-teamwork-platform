@@ -47,6 +47,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
@@ -855,6 +856,12 @@ func init() {
 	inviteDescTokenHash := inviteFields[1].Descriptor()
 	// invite.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
 	invite.TokenHashValidator = inviteDescTokenHash.Validators[0].(func(string) error)
+	// inviteDescInviterID is the schema descriptor for inviter_id field.
+	inviteDescInviterID := inviteFields[2].Descriptor()
+	// invite.DefaultInviterID holds the default value on creation for the inviter_id field.
+	invite.DefaultInviterID = inviteDescInviterID.Default.(string)
+	// invite.InviterIDValidator is a validator for the "inviter_id" field. It is called by the builders before save.
+	invite.InviterIDValidator = inviteDescInviterID.Validators[0].(func(string) error)
 	// inviteDescID is the schema descriptor for id field.
 	inviteDescID := inviteMixinFields0[0].Descriptor()
 	// invite.DefaultID holds the default value on creation for the id field.
@@ -2463,6 +2470,69 @@ func init() {
 	// teamconfig.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	teamconfig.IDValidator = func() func(string) error {
 		validators := teamconfigDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	teamjoinrequestMixin := schema.TeamJoinRequest{}.Mixin()
+	teamjoinrequestMixinFields0 := teamjoinrequestMixin[0].Fields()
+	_ = teamjoinrequestMixinFields0
+	teamjoinrequestMixinFields1 := teamjoinrequestMixin[1].Fields()
+	_ = teamjoinrequestMixinFields1
+	teamjoinrequestFields := schema.TeamJoinRequest{}.Fields()
+	_ = teamjoinrequestFields
+	// teamjoinrequestDescCreatedAt is the schema descriptor for created_at field.
+	teamjoinrequestDescCreatedAt := teamjoinrequestMixinFields0[1].Descriptor()
+	// teamjoinrequest.DefaultCreatedAt holds the default value on creation for the created_at field.
+	teamjoinrequest.DefaultCreatedAt = teamjoinrequestDescCreatedAt.Default.(func() time.Time)
+	// teamjoinrequestDescUpdatedAt is the schema descriptor for updated_at field.
+	teamjoinrequestDescUpdatedAt := teamjoinrequestMixinFields1[0].Descriptor()
+	// teamjoinrequest.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	teamjoinrequest.DefaultUpdatedAt = teamjoinrequestDescUpdatedAt.Default.(func() time.Time)
+	// teamjoinrequest.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	teamjoinrequest.UpdateDefaultUpdatedAt = teamjoinrequestDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// teamjoinrequestDescTeamID is the schema descriptor for team_id field.
+	teamjoinrequestDescTeamID := teamjoinrequestFields[0].Descriptor()
+	// teamjoinrequest.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	teamjoinrequest.TeamIDValidator = teamjoinrequestDescTeamID.Validators[0].(func(string) error)
+	// teamjoinrequestDescUserID is the schema descriptor for user_id field.
+	teamjoinrequestDescUserID := teamjoinrequestFields[1].Descriptor()
+	// teamjoinrequest.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	teamjoinrequest.UserIDValidator = teamjoinrequestDescUserID.Validators[0].(func(string) error)
+	// teamjoinrequestDescSubmittedAt is the schema descriptor for submitted_at field.
+	teamjoinrequestDescSubmittedAt := teamjoinrequestFields[2].Descriptor()
+	// teamjoinrequest.DefaultSubmittedAt holds the default value on creation for the submitted_at field.
+	teamjoinrequest.DefaultSubmittedAt = teamjoinrequestDescSubmittedAt.Default.(func() time.Time)
+	// teamjoinrequestDescInviteID is the schema descriptor for invite_id field.
+	teamjoinrequestDescInviteID := teamjoinrequestFields[3].Descriptor()
+	// teamjoinrequest.InviteIDValidator is a validator for the "invite_id" field. It is called by the builders before save.
+	teamjoinrequest.InviteIDValidator = teamjoinrequestDescInviteID.Validators[0].(func(string) error)
+	// teamjoinrequestDescInviterID is the schema descriptor for inviter_id field.
+	teamjoinrequestDescInviterID := teamjoinrequestFields[4].Descriptor()
+	// teamjoinrequest.InviterIDValidator is a validator for the "inviter_id" field. It is called by the builders before save.
+	teamjoinrequest.InviterIDValidator = teamjoinrequestDescInviterID.Validators[0].(func(string) error)
+	// teamjoinrequestDescDecidedBy is the schema descriptor for decided_by field.
+	teamjoinrequestDescDecidedBy := teamjoinrequestFields[6].Descriptor()
+	// teamjoinrequest.DefaultDecidedBy holds the default value on creation for the decided_by field.
+	teamjoinrequest.DefaultDecidedBy = teamjoinrequestDescDecidedBy.Default.(string)
+	// teamjoinrequest.DecidedByValidator is a validator for the "decided_by" field. It is called by the builders before save.
+	teamjoinrequest.DecidedByValidator = teamjoinrequestDescDecidedBy.Validators[0].(func(string) error)
+	// teamjoinrequestDescID is the schema descriptor for id field.
+	teamjoinrequestDescID := teamjoinrequestMixinFields0[0].Descriptor()
+	// teamjoinrequest.DefaultID holds the default value on creation for the id field.
+	teamjoinrequest.DefaultID = teamjoinrequestDescID.Default.(func() string)
+	// teamjoinrequest.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	teamjoinrequest.IDValidator = func() func(string) error {
+		validators := teamjoinrequestDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

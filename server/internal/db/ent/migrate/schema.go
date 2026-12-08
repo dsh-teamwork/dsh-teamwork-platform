@@ -435,6 +435,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "token_hash", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "inviter_id", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "expires_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "used_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
@@ -447,7 +448,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "invites_teams_invites",
-				Columns:    []*schema.Column{InvitesColumns[5]},
+				Columns:    []*schema.Column{InvitesColumns[6]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -456,7 +457,7 @@ var (
 			{
 				Name:    "invite_team_id",
 				Unique:  false,
-				Columns: []*schema.Column{InvitesColumns[5]},
+				Columns: []*schema.Column{InvitesColumns[6]},
 			},
 		},
 	}
@@ -1282,6 +1283,57 @@ var (
 			},
 		},
 	}
+	// TeamJoinRequestsColumns holds the columns for the "team_join_requests" table.
+	TeamJoinRequestsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "submitted_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "invite_id", Type: field.TypeString, Size: 32},
+		{Name: "inviter_id", Type: field.TypeString, Size: 32},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "rejected"}, Default: "pending"},
+		{Name: "decided_by", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "decided_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+		{Name: "user_id", Type: field.TypeString, Size: 32},
+	}
+	// TeamJoinRequestsTable holds the schema information for the "team_join_requests" table.
+	TeamJoinRequestsTable = &schema.Table{
+		Name:       "team_join_requests",
+		Columns:    TeamJoinRequestsColumns,
+		PrimaryKey: []*schema.Column{TeamJoinRequestsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "team_join_requests_teams_join_requests",
+				Columns:    []*schema.Column{TeamJoinRequestsColumns[9]},
+				RefColumns: []*schema.Column{TeamsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "team_join_requests_users_join_requests",
+				Columns:    []*schema.Column{TeamJoinRequestsColumns[10]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "teamjoinrequest_team_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{TeamJoinRequestsColumns[9], TeamJoinRequestsColumns[10]},
+			},
+			{
+				Name:    "teamjoinrequest_team_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{TeamJoinRequestsColumns[9], TeamJoinRequestsColumns[6]},
+			},
+			{
+				Name:    "teamjoinrequest_user_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{TeamJoinRequestsColumns[10], TeamJoinRequestsColumns[6]},
+			},
+		},
+	}
 	// TeamProvidersColumns holds the columns for the "team_providers" table.
 	TeamProvidersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
@@ -1457,6 +1509,7 @@ var (
 		TeamsTable,
 		TeamActivitiesTable,
 		TeamConfigsTable,
+		TeamJoinRequestsTable,
 		TeamProvidersTable,
 		UsageRequestsTable,
 		UsersTable,
@@ -1637,6 +1690,12 @@ func init() {
 	}
 	TeamConfigsTable.ForeignKeys[0].RefTable = TeamsTable
 	TeamConfigsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	TeamJoinRequestsTable.ForeignKeys[0].RefTable = TeamsTable
+	TeamJoinRequestsTable.ForeignKeys[1].RefTable = UsersTable
+	TeamJoinRequestsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

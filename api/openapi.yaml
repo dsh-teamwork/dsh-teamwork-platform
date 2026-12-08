@@ -644,7 +644,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: An admin lists the team's invitations, newest first
+      summary: Members list their own invitations; an admin lists the team's, newest first
       responses:
         '200':
           description: The invitations, never their tokens
@@ -655,7 +655,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
     post:
-      summary: An admin creates a single-use invitation good for a day
+      summary: A member creates a single-use invitation good for a day; every accepted invitation needs a separate admin review
       responses:
         '201':
           description: The invitation and its token, the only time it is seen
@@ -668,20 +668,21 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /teams/{teamId}/invites/{id}:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     delete:
-      summary: An admin revokes an invitation
+      summary: A member revokes their own invitation or an admin any invitation; pending applications are rejected
       responses:
-        '204': { description: 'Revoked, or was not there' }
+        '204': { description: Revoked }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
   /invites/redeem:
     post:
-      summary: Spend an invitation token and join its team
+      summary: Spend an invitation token and apply to join; all invitations, including admin-issued links, require final admin approval
       requestBody:
         required: true
         content:
@@ -689,14 +690,46 @@ paths:
             schema: { type: object, required: [token], properties: { token: { type: string, minLength: 32, maxLength: 100 } } }
       responses:
         '200':
-          description: The team joined
+          description: Pending admin approval with no team access
           content:
             application/json:
-              schema: { type: object, required: [teamId], properties: { teamId: { type: string } } }
+              schema: { $ref: '#/components/schemas/RedeemedInvite' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+  /team-join-requests:
+    get:
+      summary: The signed-in person's pending or rejected team applications; no membership is granted
+      responses:
+        '200':
+          description: Own applications
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TeamJoinRequest' } }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/join-requests:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The team's admin reads pending applications with the applicant and inviter's public profiles
+      responses:
+        '200':
+          description: Pending applications
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TeamJoinRequest' } }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/join-requests/{id}/{decision}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: decision, in: path, required: true, schema: { type: string, enum: [approve, reject] } }
+    post:
+      summary: The current admin decides a pending application atomically; only approval creates membership and joining side effects
+      responses:
+        '204': { description: Decided }
+        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/configs/{id}:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -3634,11 +3667,34 @@ components:
               userId: { type: string }
               email: { type: string, nullable: true, description: "The member's address for the team's admin, who manages the members; null for every other caller (ADR 0088)" }
               role: { type: string, enum: [admin, member] }
-    Invite:
+    RedeemedInvite:
       type: object
-      required: [id, expiresAt, usedAt]
+      required: [teamId, status, requestId]
+      additionalProperties: false
+      properties:
+        teamId: { type: string }
+        status: { type: string, enum: [pending] }
+        requestId: { type: string }
+    TeamJoinRequest:
+      type: object
+      required: [id, teamId, teamName, applicant, applicantEmail, inviter, status, submittedAt, decidedAt]
+      additionalProperties: false
       properties:
         id: { type: string }
+        teamId: { type: string }
+        teamName: { type: string }
+        applicant: { $ref: '#/components/schemas/KnowledgePerson' }
+        applicantEmail: { type: string, nullable: true, description: 'Account address, visible only to the applicant and reviewing admin; never other members' }
+        inviter: { allOf: [{ $ref: '#/components/schemas/KnowledgePerson' }], nullable: true }
+        status: { type: string, enum: [pending, approved, rejected] }
+        submittedAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time, nullable: true }
+    Invite:
+      type: object
+      required: [id, inviterId, expiresAt, usedAt]
+      properties:
+        id: { type: string }
+        inviterId: { type: string, description: "Issuer; empty only for historical admin invitations" }
         expiresAt: { type: string, format: date-time }
         usedAt: { type: string, format: date-time, nullable: true }
     Grant:

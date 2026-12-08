@@ -16,12 +16,12 @@ let loopAssist = false;
 const answers = new Map<string, unknown>();
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
-  api: vi.fn(async (path: string, init?: { body?: unknown }) => {
+  api: vi.fn(async (path: string, init?: { body?: unknown; method?: string }) => {
     calls.push({ path, body: init?.body });
     if (answers.has(path)) {
       const value = answers.get(path);
       if (value instanceof Error) throw value;
-      return value;
+      return typeof value === 'function' ? value(init) : value;
     }
     if (path.endsWith('/guidance')) {
       if (guidance instanceof Error) throw guidance;
@@ -31,7 +31,7 @@ vi.mock('@/lib/api', async (original) => ({
   }),
 }));
 vi.mock('./layout', () => ({
-  useTeam: () => ({ team: { id: 't1', role: teamRole, members: roster }, me: 'b', loopAssist, reloadWaitingLoops: async () => undefined }),
+  useTeam: () => ({ team: { id: 't1', name: 'Team', role: teamRole, members: roster }, me: 'b', loopAssist, reloadWaitingLoops: async () => undefined }),
 }));
 vi.mock('./connect-dsh', () => ({ useOwnDsh: () => ({ hosts: [{ id: 'mac', name: 'Mac', online: true }] }) }));
 
@@ -358,7 +358,7 @@ describe('an action-first loops workspace', () => {
     expect(container.querySelector('button[aria-label="To: Ask the whole team"]')).not.toBeNull();
   });
 
-  it('does not mistake a load failure for an empty workspace, and offers invitation only to a lone admin', async () => {
+  it('does not mistake a load failure for an empty workspace, and introduces loops before inviting from a solo team', async () => {
     answers.set('teams/t1/loops?box=waiting', new Error('unavailable'));
     await render();
     expect(container.querySelector('section[aria-label="Getting started with loops"]')).toBeNull();
@@ -366,8 +366,34 @@ describe('an action-first loops workspace', () => {
     answers.set('teams/t1/loops?box=waiting', { loops: [], assist: false });
     roster = roster.filter((m) => m.userId === 'b'); teamRole = 'admin';
     await render();
-    expect(container.querySelector('a[href="/teams/t1/members"]')?.textContent).toBe('Invite a teammate');
+    expect(container.querySelector('a[href="/teams/t1/members"]')).toBeNull();
+    expect(container.textContent).toContain('Move work forward, together');
+    expect(container.textContent).toContain('Start with a colleague');
+    expect(container.querySelector('nav[aria-label="Loops"]')).toBeNull();
+    expect(calls.filter((c)=>c.path.endsWith('/invites'))).toEqual([]);
     expect(container.querySelector('a[href$="?everyone=1"]')).toBeNull();
+  });
+
+  it('invites in place as an ordinary member without entering management or sending an invitation on open', async () => {
+    answers.set('teams/t1/invites', []);
+    await render();
+    const button=[...container.querySelectorAll('button')].find((b)=>b.textContent==='Invite a colleague')!;
+    await click(button);
+    expect(document.body.textContent).toContain('All invitations need this final review');
+    expect(calls.filter((c)=>c.path==='teams/t1/invites')).toHaveLength(1);
+    expect(document.querySelector('a[href="/teams/t1/members"]')).toBeNull();
+    answers.set('teams/t1/invites',(init?:{method?:string})=>init?.method==='POST'?{id:'I1',token:'private-token',inviterId:'b',expiresAt:'2027-01-01T00:00:00Z',usedAt:null}:[]);
+    await click([...document.querySelectorAll('button')].find((b)=>b.textContent==='Create invitation link')!);
+    expect(document.querySelector<HTMLInputElement>('input[readonly]')?.value).toContain('/teams?invite=private-token');
+    expect(container.querySelector('nav[aria-label="Loops"]')).not.toBeNull();
+  });
+
+  it('keeps existing work available below the introduction when other members have left', async () => {
+    roster=roster.filter((m)=>m.userId==='b');teamRole='admin';
+    answers.set('teams/t1/loops?box=waiting',{loops:[loop({role:'owner',state:'awaiting'})],assist:false});
+    await render();
+    expect(container.textContent).toContain('Move work forward, together');
+    expect(container.textContent).toContain('Refund window');
   });
 
   it('keeps an explicitly selected teammate when AI fills content without naming anyone', async () => {

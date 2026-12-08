@@ -28,6 +28,7 @@ import { useApi } from '@/lib/use-api';
 import { cn, personMatches, personName } from '@/lib/utils';
 
 import { useOwnDsh } from './connect-dsh';
+import { InviteColleagues } from './invite-colleagues';
 import { prefillNewSession } from './dsh-session';
 import { ActionMenu } from './knowledge/shared';
 import { useTeam } from './layout';
@@ -75,6 +76,7 @@ function LoopList() {
   const boxes: Box[] = team.role === 'admin' ? ['waiting', 'mine', 'done', 'all'] : ['waiting', 'mine', 'done'];
   const box = boxes.find((b) => b === search.get('box')) ?? 'waiting';
   const base = `/teams/${encodeURIComponent(team.id)}/loops`;
+  const solo = !team.members.some((m) => m.userId !== me);
   const list = useApi<{ loops: Summary[]; assist: boolean; counts: Partial<Record<Box, number>> }>(`${teamPath(team.id)}/loops?box=${box}`);
   const drafts = useApi<{ drafts: Draft[] }>(box === 'waiting' ? `${teamPath(team.id)}/loop-drafts` : null);
   // Preserve the last totals while the next tab loads, but never across teams.
@@ -94,12 +96,14 @@ function LoopList() {
   const row = (l: Summary) => <LoopRow key={l.id} l={l} base={base} me={me} waiting={box === 'waiting'} handle={handle} reload={list.reload} />;
   return (
     <>
-      <PageHeader title={t('title')} description={t('workspace.lead')}
-        action={<div className="flex items-center gap-2">
+      <PageHeader title={t('title')} description={t(solo ? 'solo.description' : 'workspace.lead')}
+        action={solo ? undefined : <div className="flex items-center gap-2">
           <Button variant="ghost" asChild><a href="#loop-members"><Users className="size-4" aria-hidden />{t('members.find')}</a></Button>
           <Button asChild><Link to={`${base}/new`}><Plus className="size-4" aria-hidden />{t('new')}</Link></Button>
         </div>} />
-      <div className="grid min-w-0 items-start gap-10 xl:grid-cols-[minmax(0,1fr)_16rem]">
+      {solo && <FirstLoop />}
+      {solo && !!error && <Failure message={word(error)} />}
+      {(!solo || loops.length > 0 || mine.length > 0) && <div className={cn('grid min-w-0 items-start gap-10', !solo && 'xl:grid-cols-[minmax(0,1fr)_16rem]')}>
         <div className="flex min-w-0 flex-col gap-7">
           <nav className="flex flex-wrap gap-x-6 border-b" aria-label={t('title')}>
             {boxes.map((b) => <Link key={b} to={b === 'waiting' ? base : `${base}?box=${b}`}
@@ -127,10 +131,30 @@ function LoopList() {
             </details>}
           </>}
         </div>
-        <LoopMembers base={base} />
-      </div>
+        {!solo && <LoopMembers base={base} />}
+      </div>}
     </>
   );
+}
+
+/** Before there is anybody to ask, explain the module and invite from the workspace. */
+function FirstLoop() {
+  const t = useTranslations('team.loops');
+  return <>
+    <section className="flex max-w-3xl flex-col gap-8 py-4" aria-label={t('solo.title')}>
+      <div className="flex max-w-xl flex-col gap-3">
+        <span className="flex size-12 items-center justify-center rounded-xl bg-muted"><Users className="size-6 text-muted-foreground" aria-hidden /></span>
+        <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('solo.title')}</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">{t('solo.lead')}</p>
+      </div>
+      <ol className="grid gap-5 sm:grid-cols-3">{(['ask', 'work', 'close'] as const).map((step, i) => <li key={step} className="flex flex-col gap-2 border-t pt-4">
+        <span className="text-xs tabular-nums text-muted-foreground">0{i+1}</span><h3 className="font-medium">{t(`guide.steps.${step}.title`)}</h3><p className="text-sm leading-relaxed text-muted-foreground">{t(`guide.steps.${step}.body`)}</p>
+      </li>)}</ol>
+      <div className="flex flex-col items-start gap-3 rounded-xl bg-muted/40 p-5">
+        <h3 className="font-medium">{t('solo.start')}</h3><p className="max-w-xl text-sm leading-relaxed text-muted-foreground">{t('solo.invite')}</p><InviteColleagues />
+      </div>
+    </section>
+  </>;
 }
 
 /** An empty list teaches the workflow with editable examples, never fake records. */
@@ -194,7 +218,7 @@ function LoopMembers({ base }: { base: string }) {
         {shown.length === 0 && <p className="text-xs text-muted-foreground">{t('members.noMatch')}</p>}
         <Link to={`${base}/new?everyone=1`} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent/50 hover:text-foreground"><Users className="size-4" aria-hidden />{t('members.everyone')}<ArrowRight className="ml-auto size-3.5" aria-hidden /></Link>
       </> : <p className="text-sm leading-relaxed text-muted-foreground">{t('members.empty')}</p>}
-      {others.length === 0 && team.role === 'admin' && <Link to={`/teams/${encodeURIComponent(team.id)}/members`} className="text-sm text-brand hover:underline">{t('members.invite')}</Link>}
+      <InviteColleagues variant="ghost" className="justify-start" />
     </aside>
   );
 }
@@ -463,7 +487,7 @@ function NewLoop() {
         </fieldset>
         {note && <p role="alert" className="text-sm text-warning">{note} {t('compose.failureHint')}</p>}
         {!review && assist && f.body.trim() && !canRead && <p className="text-xs text-muted-foreground">{t('compose.tooLong')}</p>}
-        {!hasPeople && <p className="text-sm text-muted-foreground">{t('compose.noPeople')}{team.role === 'admin' && <> <Link to={`/teams/${encodeURIComponent(team.id)}/members`} className="text-brand hover:underline">{t('members.invite')}</Link></>}</p>}
+        {!hasPeople && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><p>{t('compose.noPeople')}</p><InviteColleagues variant="ghost" /></div>}
         {held && <Unreadable list={held.unreadable} />}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex min-h-9 items-center gap-2">

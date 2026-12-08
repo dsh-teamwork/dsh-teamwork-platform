@@ -20,6 +20,23 @@ your DSH and **Shared by me** what you share.
 with their rates, then shows the limits that apply to you, the points you spent
 by model and by day, and your latest calls, with a CSV of the period.
 
+## Invite a colleague or apply to a team
+
+Choose **Invite a colleague** in the workspace to create a private, single-use
+link, valid for 24 hours. You do not need to be an admin or open management.
+Copy the link before closing its dialog; unused invitations can be revoked
+there. Your colleague signs in through this server's existing sign-in flow and
+confirms the invitation. **Every applicant needs final admin approval**, even
+when the admin made the link. The link itself does not verify identity.
+
+Until approved, the colleague is not a member and cannot access team content.
+Their teams page shows **Your team applications** and **Waiting for admin
+approval**; **Refresh status** reads the real result. After approval the team
+appears in their teams. A rejected applicant may ask for a fresh invitation.
+Their name, handle and account email when present are shared only with the
+reviewing admin, not with other members. Password instances still require an
+existing account; only admins create new password accounts.
+
 ## Try the official demo team
 
 On the hosted service, the teams page can show **Whale Studio**, an official
@@ -378,6 +395,11 @@ author's name, or **Declines** it with a reason, and its author can
 version.
 
 ## Loops
+
+When you are the team's only member, Loops first introduces what the module
+helps with and its three steps, then offers **Invite a colleague** right here.
+Once a colleague joins you can start working together. Previous work remains
+available if other members have left.
 
 The page starts with what needs you: drafts to check, requests to answer and
 replies to wrap up. Every tab shows its full count, including zero; Waiting for
