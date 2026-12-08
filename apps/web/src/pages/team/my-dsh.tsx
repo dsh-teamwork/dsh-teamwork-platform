@@ -488,8 +488,10 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
     try {
       await action();
       toast.success(done);
+      return true;
     } catch (error) {
       toast.error(word(error));
+      return false;
     } finally {
       setBusy('');
       void load();
@@ -560,7 +562,7 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
 }
 
 /** An installed MCP server on the computer: a version waiting for the member, and each credential, set or not, with a field to set it. */
-function McpCredentials({ item, busy, save, confirm }: { item: CatalogueItem; busy: boolean; save: (ref: string, value: string) => Promise<void>; confirm: () => Promise<void> }) {
+function McpCredentials({ item, busy, save, confirm }: { item: CatalogueItem; busy: boolean; save: (ref: string, value: string) => Promise<boolean>; confirm: () => Promise<boolean> }) {
   const t = useTranslations('team.myDsh');
   const [values, setValues] = useState<Record<string, string>>({});
   const mcp = item.mcp!;
@@ -579,9 +581,8 @@ function McpCredentials({ item, busy, save, confirm }: { item: CatalogueItem; bu
           onSubmit={(event) => {
             event.preventDefault();
             const value = values[c.ref] ?? '';
-            // The field is emptied once the value is on its way: nothing here shows it again.
-            setValues((v) => ({ ...v, [c.ref]: '' }));
-            if (value) void save(c.ref, value);
+            // The field is emptied once the computer has the value, and keeps it to try again when that failed.
+            if (value) void save(c.ref, value).then((saved) => saved && setValues((v) => ({ ...v, [c.ref]: '' })));
           }}
         >
           <span className="min-w-40 text-xs">

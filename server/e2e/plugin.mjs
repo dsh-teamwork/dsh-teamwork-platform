@@ -169,7 +169,7 @@ try {
  await mcp.apply(snapshot);
  assert.equal(registered.size,0);
  await mcp.setCredential(team.id,server.id,'DOCS_TOKEN','mcp-secret');
- const name=credentialName(team.id,'DOCS_TOKEN');
+ const name=credentialName(team.id,server.id,'DOCS_TOKEN');
  assert.equal(store.get(name),'mcp-secret');
  assert.deepEqual(registered.get('team-docs').headers,{Authorization:`Bearer \${credential:${name}}`});
  assert.ok(!JSON.stringify(await browser(`teams/${team.id}/configs`)).includes('mcp-secret'));

@@ -393,8 +393,9 @@ takes its credentials and confirms a held version; OpenCode installs it
 through `teamwork mcp install`, as M5's skills install through `teamwork skill
 install`, rather than a general `teamwork install`; the frames are
 `teamwork/credential` and `teamwork/confirmMcp` (ADR 0098). Credentials are
-named `TEAMWORK_<TEAM>_MCP_<REF>` in DSH's store and OpenCode's environment
-alike, apart from the gateway key's variable. End to end, OpenCode installed
+named `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in DSH's store and OpenCode's
+environment alike, apart from another server's and from the gateway key's
+variable. End to end, OpenCode installed
 through the CLI calls the stub server with the member's credential and offers
 its tool to the model (`opencode.mjs`); the plugin's own code reads a
 published server and registers it once its credential is set

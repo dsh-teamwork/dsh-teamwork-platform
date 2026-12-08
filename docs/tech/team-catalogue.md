@@ -258,7 +258,8 @@ them; it sends the plugin a relay frame, and the plugin calls them.
 - **MCP servers** (shipped, `src/team-mcp.ts`): each installed server whose
   credentials are all set is registered with
   `ctx.mcpManager.register(serverName, {transport: 'streamable-http', url,
-  headers})`, each reference rewritten to `TEAMWORK_<TEAM>_MCP_<REF>`, which
+  headers})`, each reference rewritten to `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` (the
+  team's and the server's ids), which
   DSH resolves from `ctx.credentials` at each connection. The plugin keeps,
   per installed server, the origin and the names of the headers that carry a
   credential for the version the member accepted (`teamwork-mcp.json` beside

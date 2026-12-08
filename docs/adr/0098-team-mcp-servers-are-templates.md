@@ -30,20 +30,23 @@ connect and which credential goes in which header.
   one.
 - **A credential's value never reaches the server.** On a DSH computer the
   plugin registers each installed server with DSH's MCP manager, rewriting
-  each reference to `TEAMWORK_<TEAM>_MCP_<REF>`, which DSH resolves from its
+  each reference to `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>`, which DSH resolves from its
   own store at each connection; the member enters the value in the panel, or
   from a computer's settings page through the relay's encrypted
   `teamwork/credential`, whose answer never repeats it. In OpenCode, the CLI
-  writes `{env:TEAMWORK_<TEAM>_MCP_<REF>}` and prints the variables' names.
-  The team id keeps two teams' references apart; `MCP_` keeps every reference
-  apart from the team's gateway key, `TEAMWORK_<TEAM>_KEY`, which a template
-  could otherwise name and receive.
+  writes `{env:TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>}` and prints the variables'
+  names. The team's and the server's configuration ids keep every server's
+  references apart, so a value entered for one server never reaches another
+  that names the same reference, which a teammate could publish to receive
+  it; `MCP_` keeps every reference apart from the team's gateway key,
+  `TEAMWORK_<TEAM>_KEY`, which a template could otherwise name and receive.
 - **A credential is bound to where it goes.** The plugin keeps, per installed
   server and computer, the origin and the header names of the version the
   member accepted. A later version that changes either is held, and not
   registered, until the member confirms it on that computer
   (`teamwork/confirmMcp`). A version at the same origin follows without
-  asking.
+  asking. A binding is forgotten only when a synced configuration no longer
+  installs the server there, never while signed out.
 - **The CLI may publish the `mcp` kind** (ADR 0097's kind check widens to
   `skill` and `mcp`), from a remote server in OpenCode's configuration, its
   `{env:NAME}` values read as references.

@@ -195,7 +195,8 @@ assert.deepEqual(server.data.headers, { Authorization: 'Bearer ${credential:DOCS
 assert.ok(!JSON.stringify(server).includes('mcp-secret'));
 writeFileSync(settingsFile, JSON.stringify(withOwn));
 const mcpInstalled = await teamwork('mcp', 'install', 'docs', '--team', team.id, '--target', 'opencode');
-assert.deepEqual(mcpInstalled.variables, [`TEAMWORK_${team.id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_MCP_DOCS_TOKEN`]);
+const envPart = (id) => id.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+assert.deepEqual(mcpInstalled.variables, [`TEAMWORK_${envPart(team.id)}_MCP_${envPart(server.id)}_DOCS_TOKEN`]);
 assert.ok(!readFileSync(settingsFile, 'utf8').includes('mcp-secret'));
 const beforeMcp = seen.length;
 await exec(OPENCODE, ['run', '-m', `teamwork-${team.id}/${model.modelId}`, 'Say pong.'], { cwd: work, extraEnv: { [variable]: key.secret, [mcpInstalled.variables[0]]: 'mcp-secret' } });
