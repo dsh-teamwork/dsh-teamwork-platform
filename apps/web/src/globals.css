@@ -109,6 +109,14 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+@keyframes sign-in-bob {
+  from { transform: translateY(3px); }
+  to { transform: translateY(-3px); }
+}
+@keyframes sign-in-drift {
+  to { transform: translateX(-100px); }
+}
+
 /* One full-bleed water column. The section backgrounds meet at their edges;
    the artwork sits behind the text, screenshots and native controls. */
 body:has(.tide-story) {

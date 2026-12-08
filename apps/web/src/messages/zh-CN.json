@@ -32,6 +32,7 @@
   },
   "signIn": {
     "title": "登录",
+    "brandTitle": "DSH Teamwork 团队协作空间",
     "subtitle": "无需密码。使用 Google，或通过邮箱获取一次性验证码。",
     "subtitleEmailOnly": "无需密码。通过邮箱获取一次性验证码。",
     "google": "使用 Google 继续",

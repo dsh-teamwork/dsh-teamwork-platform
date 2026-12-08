@@ -32,6 +32,7 @@
   },
   "signIn": {
     "title": "Sign in",
+    "brandTitle": "DSH Teamwork",
     "subtitle": "Continue with Google, or get a one-time code by email. No password needed.",
     "subtitleEmailOnly": "No password. Get a one-time code by email.",
     "google": "Continue with Google",

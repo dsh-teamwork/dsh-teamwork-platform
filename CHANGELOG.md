@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Bring the app's launch scene to web sign-in
+
+- **What:** The desktop sign-in panel replaces the corner logo and static bands with a bobbing fluke above a leftward-drifting sea. The artwork stays still under reduced motion. The English headline is the product name; the Chinese headline adds the team workspace descriptor. When an edition credential is shown, the Google button sits closer to it.
+- **Why:** Identify the workspace and carry the app's launch artwork through to web sign-in.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/sign-in.tsx`.
+
 ## 2026-12-08 — Use paired sessions from several browser tabs
 
 - **What:** Same-account tabs share an authenticated relay connection and session updates, retain independent drafts and can act concurrently. The queue occupies its own strip above the input; a successful submission no longer opens a toast. The composer uses one primary button: Stop for an empty running draft, Send for text or attachments.

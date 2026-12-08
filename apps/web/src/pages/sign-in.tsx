@@ -44,26 +44,34 @@ const OAUTH: { door: keyof Session['doors']; label: 'google'; start: string; Mar
   { door: 'google', label: 'google', start: '/api/auth/google', Mark: GoogleMark },
 ];
 
-/** The navy plate's side of the screen: the mark, the promise and a layered sea, from the brand tokens. */
-function BrandPanel() {
-  const tc = useTranslations('common');
+/** The launch scene reuses the named paths of the brand artwork at their original 400-unit scale. */
+function BrandPanel({ title }: { title: string }) {
   const th = useTranslations('home');
   return (
-    <aside className="relative hidden overflow-hidden bg-brand text-brand-foreground lg:flex lg:flex-col">
-      <a href="/" className="relative z-10 flex items-center gap-2.5 p-10 text-lg font-bold tracking-tight">
-        <img src="/logo.svg" alt="" width={32} height={32} className="rounded-[22%] ring-1 ring-brand-foreground/25" />
-        {tc('appName')}
-      </a>
-      <div className="relative z-10 mt-[12vh] max-w-md px-10">
-        <p className="font-[Georgia,'Noto_Serif_CJK_SC','Songti_SC',serif] text-4xl leading-tight font-semibold tracking-tight">{th('title')}</p>
-        <p className="mt-5 text-base leading-relaxed opacity-80">{th('lede')}</p>
+    <aside className="hidden overflow-hidden bg-brand text-brand-foreground lg:flex lg:flex-col">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 translate-y-[min(4dvh,2.5rem)] flex-col justify-center px-[4vw] py-12">
+        <h2 className="text-[clamp(2.25rem,3.3vw,4rem)] leading-tight font-semibold tracking-tight text-balance [word-break:keep-all]">{title}</h2>
+        <p className="mt-5 max-w-lg text-base leading-relaxed text-balance opacity-80">{th('lede')}</p>
       </div>
-      {/* The mark's sea, settling in layers: flat bands of the plate's own foreground. */}
-      <svg viewBox="0 0 400 160" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-2/5 w-full" aria-hidden fill="currentColor">
-        <path opacity=".08" d="M0 40 Q50 28 100 40 T200 40 T300 40 T400 40 V160 H0Z" />
-        <path opacity=".08" d="M0 78 Q50 70 100 78 T200 78 T300 78 T400 78 V160 H0Z" />
-        <path opacity=".1" d="M0 114 Q50 109 100 114 T200 114 T300 114 T400 114 V160 H0Z" />
-      </svg>
+      <div aria-hidden="true" className="pointer-events-none relative aspect-square max-h-[52dvh] w-full shrink-0">
+        <svg viewBox="0 0 400 400" className="absolute inset-0 size-full">
+          <use href="/logo.svg#mark" className="motion-safe:animate-[sign-in-bob_1.6s_ease-in-out_infinite_alternate]" />
+        </svg>
+        <svg viewBox="0 0 400 400" preserveAspectRatio="none" className="absolute inset-0 size-full">
+          <defs>
+            <pattern id="sign-in-surface" patternUnits="userSpaceOnUse" width="400" height="400">
+              <use href="/logo.svg#sea" />
+              <use href="/logo.svg#surface" />
+            </pattern>
+            <pattern id="sign-in-swell" patternUnits="userSpaceOnUse" width="400" height="400">
+              <use href="/logo.svg#swell" />
+            </pattern>
+          </defs>
+          {/* Each tile contains four waves. Moving one period loops without a jump. */}
+          <rect width="500" height="400" fill="url(#sign-in-surface)" className="motion-safe:animate-[sign-in-drift_3.2s_linear_infinite]" />
+          <rect width="500" height="400" fill="url(#sign-in-swell)" className="motion-safe:animate-[sign-in-drift_5.2s_linear_infinite]" />
+        </svg>
+      </div>
     </aside>
   );
 }
@@ -131,7 +139,7 @@ export function SignInPage() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <BrandPanel />
+      <BrandPanel title={t('brandTitle')} />
       <div className="flex min-h-dvh flex-col">
         <header className="flex h-16 items-center gap-2 px-6">
           <a href="/" className="mr-auto flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
@@ -166,7 +174,7 @@ export function SignInPage() {
               <div className="mt-8 flex flex-col gap-6">
                 {!codeSent && CredentialSignIn && <CredentialSignIn next={next} busy={busy} onSignedIn={() => signedIn()} />}
                 {!codeSent && oauth.length > 0 && (
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2.5 not-first:-mt-3">
                     {oauth.map(({ door, label, start, Mark }) => (
                       <Button
                         key={door}
