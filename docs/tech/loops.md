@@ -83,7 +83,7 @@ States, for the loop and, on a loop to everyone, for each responder:
 | State | Reached by |
 | --- | --- |
 | `pending` | opening; a follow-up; a forward |
-| `in_progress` | a responder claims it ("Handle in DSH" claims it) |
+| `in_progress` | a responder claims it ("I'll handle it" claims it) |
 | `awaiting` | a responder replies |
 | `done` | the owner completes it, from any open state |
 | `declined` | the responder declines it, with a reason |
@@ -209,16 +209,36 @@ The rules each route keeps:
   lists (waiting for me, opened by me, closed), a loop's own page (the
   question, every reply in order, each responder's state and, for a loop to
   everyone, the progress), and **New loop** with a member picker that offers
-  `@everyone`. The badge on the navigation item is the waiting count.
+  `@everyone` and a due time. The badge on the navigation item is whether
+  anything waits that the member has not put off.
+- **The waiting list is in tiers** (`tiers` in `loops.tsx`): the drafts the
+  member has yet to send, then what is due within a day or overdue, then the
+  rest, then what they snoozed, folded away. Each row shows the brief (or
+  the kind and owner), the due time, one action (**I'll handle it** for a
+  responder, **Read replies** for its owner) and a menu that snoozes it for an
+  hour, until tomorrow at nine or until next Monday at nine, in the member's
+  own time.
+- **One sentence opens a loop** where the list says `assist`: `POST
+  loops/read` fills the form, which the member checks and sends. A loop
+  opened beside a document or an artifact is kept as a draft first and sent
+  at once, unless someone it reaches may not read its subject: then the
+  member sees who and sends anyway or changes it.
+- **A draft has its own page** (`loops/drafts/{id}`): a reply's body, or a
+  whole loop's fields, its origin and its warnings, with **Send** and
+  **Discard**. A reply draft also fills the loop's reply box, marked as the
+  agent's, and **Reply** sends it through the draft so its events keep that.
 - **The team home's waiting card** (`overview.tsx`, `Waiting`) gains the
   caller's loops, beside the proposals and mentions it already lists.
 - **Beside a document or an artifact**, an action opens a new loop with it as
   the subject and the first link.
-- **Handle in DSH** claims the loop and opens the member's own DSH in the
+- **I'll handle it** claims the loop and opens the member's own DSH in the
   console's session view (`dsh-session.tsx`, through the relay,
   [relay.md](relay.md)) as a new-session draft: the prompt below in the
   composer, written where the composer keeps its unsent text, nothing sent. The member picks the computer if they have several;
   with none paired, the button explains how to pair one.
+- **The owner closes with a conclusion**, typed in its own box (never the
+  follow-up's), which the digest can start; the brief and the digest are
+  marked as the platform model's.
 - **Bring into a session**, for the owner, opens a new session on their
   computer with the question and the replies prefilled and not sent.
 - Words in `apps/web/src/messages/{en,zh-CN}.json` (`loops.*`, and
@@ -287,20 +307,20 @@ Each step lands only with its tests and docs, and the gate green.
    `internal/loops`, the routes, `openapi.yaml`, and the tests below. No
    client yet.
 2. **The console**: the page, a loop's page, New loop, the waiting badge and
-   the home's card, Handle in DSH and Bring into a session, the published docs
+   the home's card, I'll handle it and Bring into a session, the published docs
    page.
-3. **The plugin**: `teamwork_loop`, the panel, Handle in DSH; the end-to-end
+3. **The plugin**: `teamwork_loop`, the panel, I'll handle it; the end-to-end
    test.
 4. **Knowledge in the waiting list**: decidable proposals. Review dates
    ([knowledge.md](knowledge.md), "Order of work") join it when they are
    built, as documents past review whose owner is the caller.
 5. **The experiment**: ten real loops taken from two weeks of a team's
    direct messages, run through it. Measured from the database: time to
-   completion, time to first reply, how many were handled with Handle in DSH,
+   completion, time to first reply, how many were handled with I'll handle it,
    how many replies were sent as the agent drafted them, follow-ups per loop,
    declines and forwards, loops left unanswered. Nothing tracks a person, and
    nothing new is recorded for it: a `claimed` event is written only by
-   Handle in DSH (the console's and the panel's), and an agent's reply is sent
+   I'll handle it (the console's and the panel's), and an agent's reply is sent
    only as the member approved its full text, so both are read from
    `loop_events`. The query, for Postgres (the hosted service's database),
    one row a team over the last fourteen days:
@@ -368,4 +388,4 @@ Each step lands only with its tests and docs, and the gate green.
   agent's reply is held for the approval, and a `complete` from the agent's
   token is refused.
 - **By hand**, once: two members on two computers run one loop of each kind
-  through Handle in DSH, and one loop to everyone.
+  through I'll handle it, and one loop to everyone.

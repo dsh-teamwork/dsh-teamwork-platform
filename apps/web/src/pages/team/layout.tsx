@@ -31,8 +31,10 @@ interface TeamState {
   teamSummary?: Schemas['TeamSummary'];
   /** Reads the team's summary again, after a write that changes what waits. */
   reloadTeamSummary: () => Promise<unknown>;
-  /** The loops that wait on the reader (`GET …/loops?box=waiting`); absent until read. */
+  /** The loops that wait on the reader and that they have not put off (`GET …/loops?box=waiting`); absent until read. */
   waitingLoops?: Schemas['LoopSummary'][];
+  /** Whether the platform's model is on (ADR 0094), as the same list says; false until read. */
+  loopAssist: boolean;
   /** Reads them again, after a step on a loop. */
   reloadWaitingLoops: () => Promise<unknown>;
 }
@@ -58,7 +60,7 @@ export function TeamLayout() {
   // else does. Only an admin has one, so it is read once the team says whose console this is.
   const admin = team.data?.role === 'admin';
   const summary = useApi<Schemas['TeamSummary']>(admin ? `teams/${encodeURIComponent(teamId)}/summary?scope=team` : null);
-  const loops = useApi<{ loops: Schemas['LoopSummary'][] }>(`teams/${encodeURIComponent(teamId)}/loops?box=waiting`);
+  const loops = useApi<{ loops: Schemas['LoopSummary'][]; assist: boolean }>(`teams/${encodeURIComponent(teamId)}/loops?box=waiting`);
   // Others move loops onto the reader's list: read it again whenever they come back to the tab.
   const reloadLoops = loops.reload;
   useEffect(() => {
@@ -90,12 +92,14 @@ export function TeamLayout() {
     );
   }
   if (!team.data || !teams.data || !session.user) return <Loading />;
+  // What the reader put off waits in its own fold of the Loops page, and asks for nothing here until then.
+  const waitingLoops = loops.data?.loops.filter((l) => !l.snoozedUntil) ?? (loops.error ? [] : undefined);
 
   return (
     <TeamContext.Provider
-      value={{ team: team.data, teams: teams.data, reload: team.reload, me: session.user.id, passwords: session.doors.password, teamSummary: summary.data, reloadTeamSummary: summary.reload, waitingLoops: loops.data?.loops ?? (loops.error ? [] : undefined), reloadWaitingLoops: loops.reload }}
+      value={{ team: team.data, teams: teams.data, reload: team.reload, me: session.user.id, passwords: session.doors.password, teamSummary: summary.data, reloadTeamSummary: summary.reload, waitingLoops, loopAssist: loops.data?.assist ?? false, reloadWaitingLoops: loops.reload }}
     >
-      <ConsoleShell team={team.data} teams={teams.data} waiting={{ ...waiting(summary.data), loops: (loops.data?.loops.length ?? 0) > 0 }}>
+      <ConsoleShell team={team.data} teams={teams.data} waiting={{ ...waiting(summary.data), loops: (waitingLoops?.length ?? 0) > 0 }}>
         <Outlet />
       </ConsoleShell>
     </TeamContext.Provider>

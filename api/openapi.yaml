@@ -2038,17 +2038,7 @@ paths:
           description: The fields it read
           content:
             application/json:
-              schema:
-                type: object
-                required: [kind, title, body, to, everyone, dueAt]
-                additionalProperties: false
-                properties:
-                  kind: { $ref: '#/components/schemas/LoopKind' }
-                  title: { type: string }
-                  body: { type: string }
-                  to: { type: array, items: { type: string }, description: "Member ids it names" }
-                  everyone: { type: boolean }
-                  dueAt: { type: string, format: date-time, nullable: true }
+              schema: { $ref: '#/components/schemas/LoopReading' }
         default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/loops/{id}:
     parameters:
@@ -2525,6 +2515,18 @@ components:
       properties:
         ref: { type: string }
         people: { type: array, items: { $ref: '#/components/schemas/KnowledgePerson' } }
+    LoopReading:
+      type: object
+      description: A loop's fields read from one sentence, for its author to check
+      required: [kind, title, body, to, everyone, dueAt]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/LoopKind' }
+        title: { type: string }
+        body: { type: string }
+        to: { type: array, items: { type: string }, description: "Member ids it names" }
+        everyone: { type: boolean }
+        dueAt: { type: string, format: date-time, nullable: true }
     LoopDraft:
       type: object
       required: [id, loop, kind, title, body, to, everyone, subject, refs, dueAt, actor, client, computer, sessionId, unreadable, createdAt, updatedAt]

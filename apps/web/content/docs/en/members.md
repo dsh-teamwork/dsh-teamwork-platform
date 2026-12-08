@@ -382,18 +382,26 @@ version.
 A loop asks a teammate, several of them or everyone in the team for something
 that needs an answer: a question, a task, a review or a handover. Open one from
 **Loops** with **New loop**, or from a knowledge document's **⋯** menu with
-**Open a loop about it**. It stays open until you close it.
+**Open a loop about it**. Where your server has its AI assistant on, say it in
+one sentence ("Ask Bo to check the refund page copy by Friday") and **Fill in
+the form**: check what it read, then **Send**. A loop may have a due time. It
+stays open until you close it.
 
-When a loop waits on you, it shows under **Waiting for me** and on Home.
-**Handle in DSH** opens a new session on your computer with the loop already
-in its input, not sent: work on it with your agent, check what it found, then
-write your **Reply**. You can also **Hand over** a loop to a teammate, or
-**Decline** it with a reason.
+When a loop waits on you, it shows under **Waiting for me** and on Home:
+what is due within a day comes first, then the rest, each with a one-line
+summary. **I'll handle it** opens a new session on your computer with the loop
+already in its input, not sent: your agent reads what it links, tells you what
+it found and drafts a reply. The draft waits under **Drafts to send** and on
+the loop itself: edit it and **Reply**, or **Discard** it. You can also
+**Hand over** a loop to a teammate, or **Decline** it with a reason. **More**
+puts a loop off until later (in an hour, tomorrow morning, next Monday
+morning); it comes back then, or as soon as someone else moves it.
 
-Once someone replies, the loop waits on you: **Close** it, **Follow up** to ask
-again, or **Bring into a session** to continue with the replies on your own
-computer. A loop to everyone shows how many have replied; you decide when it is
-done.
+Once someone replies, the loop waits on you, with a summary of where the
+replies stand. Write the **Conclusion** (or start from the summary) and close
+it, **Follow up** to ask again, or **Bring into a session** to continue with
+the replies on your own computer. A loop to everyone shows how many have
+replied; you decide when it is done.
 
 Everyone in a loop sees all of it, and the team's admins can read every loop.
 A loop gives no one access to what it links: when someone cannot read a linked

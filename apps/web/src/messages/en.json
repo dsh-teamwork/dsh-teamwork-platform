@@ -2327,8 +2327,8 @@
       "opened": "Loop sent",
       "people": "People",
       "unreadable": "{people} cannot read the linked {type}. A loop gives no access: share it with them, or say what they need in the loop.",
-      "handle": "Handle in DSH",
-      "handleHint": "Opens a new session on your computer with this loop in its input, not sent.",
+      "handle": "I'll handle it",
+      "handleHint": "Opens a new session on your computer with this loop in its input, not sent. Your agent reads what it links, then drafts a reply for you here.",
       "pickComputer": "Pick a computer",
       "offline": "{name} (offline)",
       "noComputer": "Connect your DSH to handle it there",
@@ -2352,7 +2352,58 @@
         "reply": "Reply from {who}:\n{body}",
         "bring": "Replies to my loop \"{title}\".\n\nWhat I asked:\n{body}"
       },
-      "openLink": "Open it"
+      "openLink": "Open it",
+      "readReplies": "Read replies",
+      "more": "More",
+      "aiLabel": "Summary by AI",
+      "briefLabel": "In short (AI)",
+      "digestLabel": "Where the replies stand (AI)",
+      "conclusionLabel": "Conclusion",
+      "conclusionPlaceholder": "What was decided, for everyone in the loop (optional)",
+      "useDigest": "Start from the AI summary",
+      "completeWith": "Close with this conclusion",
+      "followUpSend": "Send follow-up",
+      "cancel": "Cancel",
+      "snoozed": "Moved to later",
+      "due": "due {when}",
+      "overdue": "overdue, {when}",
+      "dueLabel": "Due (optional)",
+      "sendAnyway": "Send anyway",
+      "tier": {
+        "drafts": "Drafts to send ({count})",
+        "soon": "Due soon",
+        "rest": "Needs you",
+        "later": "Later ({count})"
+      },
+      "snooze": {
+        "heading": "Remind me",
+        "hour": "In an hour",
+        "tomorrow": "Tomorrow morning",
+        "monday": "Next Monday morning",
+        "wake": "Back to the list now"
+      },
+      "read": {
+        "label": "Say it in one sentence",
+        "placeholder": "Ask Bo to check the refund page copy by Friday",
+        "fill": "Fill in the form",
+        "reading": "Reading…",
+        "done": "Filled in below. Check it before you send."
+      },
+      "draft": {
+        "title": "Draft loop",
+        "replyTo": "Reply to: {title}",
+        "byAgent": "Drafted by your agent",
+        "byYou": "Your draft",
+        "warn": "Some people cannot read what it links",
+        "hint": "Nothing is sent until you send it.",
+        "agentHint": "Your agent drafted this. Nothing is sent until you check it and send it.",
+        "openLoop": "Open the loop",
+        "edit": "Edit the draft",
+        "discard": "Discard",
+        "discarded": "Draft discarded",
+        "gone": "This draft was sent or discarded.",
+        "inReply": "Your agent drafted this reply. Edit it, then send."
+      }
     }
   },
   "usage": {
@@ -2597,7 +2648,12 @@
     "loop_state_changed": "Someone moved this loop just now. It has been read again.",
     "loop_needs_person": "Only you can do this, not your agent.",
     "loop_not_participant": "Only its owner or the people it asks can do this.",
-    "loop_rate_limited": "You have opened many loops this hour. Try again later."
+    "loop_rate_limited": "You have opened many loops this hour. Try again later.",
+    "loop_draft_not_found": "This draft was sent or discarded.",
+    "loop_drafts_full": "You have many drafts waiting. Send or discard some first.",
+    "assist_off": "The AI assistant is not set up on this server.",
+    "assist_rate_limited": "You have used today's AI help. Fill in the form yourself.",
+    "assist_failed": "The AI could not read that. Fill in the form yourself, or try again."
   },
   "docs": {
     "title": "Docs",

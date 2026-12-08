@@ -5055,16 +5055,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            kind: components["schemas"]["LoopKind"];
-                            title: string;
-                            body: string;
-                            /** @description Member ids it names */
-                            to: string[];
-                            everyone: boolean;
-                            /** Format: date-time */
-                            dueAt: string | null;
-                        };
+                        "application/json": components["schemas"]["LoopReading"];
                     };
                 };
                 default: components["responses"]["Error"];
@@ -6153,6 +6144,17 @@ export interface components {
         LoopUnreadable: {
             ref: string;
             people: components["schemas"]["KnowledgePerson"][];
+        };
+        /** @description A loop's fields read from one sentence, for its author to check */
+        LoopReading: {
+            kind: components["schemas"]["LoopKind"];
+            title: string;
+            body: string;
+            /** @description Member ids it names */
+            to: string[];
+            everyone: boolean;
+            /** Format: date-time */
+            dueAt: string | null;
         };
         LoopDraft: {
             id: string;

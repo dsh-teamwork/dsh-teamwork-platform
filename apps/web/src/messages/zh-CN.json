@@ -2327,8 +2327,8 @@
       "opened": "事项已发出",
       "people": "参与人",
       "unreadable": "{people} 无法查看事项里链接的{type}。事项不会授予权限：请把它共享给对方，或在事项里写清所需内容。",
-      "handle": "在 DSH 中处理",
-      "handleHint": "在你的电脑上新建会话，事项内容已填入输入框，不会自动发送。",
+      "handle": "我来处理",
+      "handleHint": "在你的电脑上新建会话，事项内容已填入输入框，不会自动发送。智能体会先读它链接的内容，再在这里为你起草回复。",
       "pickComputer": "选择电脑",
       "offline": "{name}（离线）",
       "noComputer": "先连接你的 DSH，才能在其中处理",
@@ -2352,7 +2352,58 @@
         "reply": "{who} 的回复：\n{body}",
         "bring": "我发起的事项「{title}」收到了回复。\n\n我当时的问题：\n{body}"
       },
-      "openLink": "打开"
+      "openLink": "打开",
+      "readReplies": "查看回复",
+      "more": "更多",
+      "aiLabel": "AI 摘要",
+      "briefLabel": "一句话（AI）",
+      "digestLabel": "回复进展（AI）",
+      "conclusionLabel": "结论",
+      "conclusionPlaceholder": "最后定下了什么，会告诉事项里的所有人（可不填）",
+      "useDigest": "用 AI 摘要起个头",
+      "completeWith": "按此结论确认完成",
+      "followUpSend": "发送追问",
+      "cancel": "取消",
+      "snoozed": "已稍后提醒",
+      "due": "{when}截止",
+      "overdue": "已逾期（{when}）",
+      "dueLabel": "截止时间（可不填）",
+      "sendAnyway": "仍然发送",
+      "tier": {
+        "drafts": "待发送的草稿（{count}）",
+        "soon": "快到期",
+        "rest": "需要你",
+        "later": "稍后（{count}）"
+      },
+      "snooze": {
+        "heading": "稍后提醒",
+        "hour": "一小时后",
+        "tomorrow": "明天上午",
+        "monday": "下周一上午",
+        "wake": "现在放回列表"
+      },
+      "read": {
+        "label": "一句话说清楚",
+        "placeholder": "请小博周五前看一下退款页的文案",
+        "fill": "填入表单",
+        "reading": "正在理解…",
+        "done": "已填到下面，发送前请确认。"
+      },
+      "draft": {
+        "title": "事项草稿",
+        "replyTo": "回复：{title}",
+        "byAgent": "智能体起草",
+        "byYou": "你的草稿",
+        "warn": "有人无法查看它链接的内容",
+        "hint": "你点发送之前，什么都不会发出。",
+        "agentHint": "这是你的智能体起草的。确认并点发送之前，什么都不会发出。",
+        "openLoop": "打开事项",
+        "edit": "修改草稿",
+        "discard": "丢弃",
+        "discarded": "草稿已丢弃",
+        "gone": "这份草稿已经发送或丢弃了。",
+        "inReply": "这是智能体起草的回复，改好后发送。"
+      }
     }
   },
   "usage": {
@@ -2597,7 +2648,12 @@
     "loop_state_changed": "这个事项刚刚被别人更新过，已重新读取。",
     "loop_needs_person": "这一步只能由你本人操作，不能由智能体代办。",
     "loop_not_participant": "只有发起人或接收人可以这样做。",
-    "loop_rate_limited": "你这一小时发起的事项太多了，请稍后再试。"
+    "loop_rate_limited": "你这一小时发起的事项太多了，请稍后再试。",
+    "loop_draft_not_found": "这份草稿已经发送或丢弃了。",
+    "loop_drafts_full": "待发送的草稿太多了，请先发送或丢弃一些。",
+    "assist_off": "这台服务器没有开启 AI 助手。",
+    "assist_rate_limited": "今天的 AI 辅助次数已用完，请直接填写表单。",
+    "assist_failed": "AI 没能理解这句话，请直接填写表单或再试一次。"
   },
   "docs": {
     "title": "文档",

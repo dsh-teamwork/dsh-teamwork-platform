@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Loops in the console: tiers, drafts, one sentence and a conclusion
+
+- **What:** The console's waiting list is in tiers (drafts to send, due within a day, the rest, and what the member put off, folded), each row with its AI brief, its due time, one action (I'll handle it, which replaces Handle in DSH, or Read replies) and a snooze menu. New loop takes a due time and, where the platform model is on, one sentence that fills the form. A draft has its own page to edit, send or discard, and an agent's reply draft fills the loop's reply box. The owner closes with a conclusion, which the AI digest can start. `POST .../loops/read` answers the `LoopReading` schema.
+- **Why:** A member should see what needs them and act on it in one step, with the agent's work and the platform's summaries in front of them (ADR 0094).
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`.
+
 ## 2026-12-08 — Loops: agents draft, due times, snoozes and the platform's model
 
 - **What:** An agent no longer opens or replies in a loop: it keeps a draft (`loop_drafts`, routes under `/api/teams/{teamId}/loop-drafts`) that its member edits and sends, and whose events keep the agent's origin; every step from an agent's credential is `loop_needs_person`. Loops take a `dueAt`, a member may snooze one in their own list (`snooze`, `until`), and `box=waiting` lists what is due first and what is snoozed last. An optional platform model (`PLATFORM_MODEL_URL`, `PLATFORM_MODEL_KEY`, `PLATFORM_MODEL`) writes a loop's `brief` and its owner's `digest`, and `POST .../loops/read` reads one sentence into a loop's fields; it is charged to the member, 200 calls a day, never to a team's usage. The plugin's `teamwork_loop` keeps drafts instead of sending after an approval.
