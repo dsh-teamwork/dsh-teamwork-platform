@@ -8,6 +8,7 @@
 import {
   base64,
   createLiveRelay,
+  sharedRead,
   newWebCryptoKeyPair,
   webCryptoIdentity,
   type DeviceKeys,
@@ -18,6 +19,8 @@ import {
 import { useEffect } from 'react';
 
 import type { Schemas } from './api';
+import { clearPreviews, keepPreviewComputers } from './session-preview';
+import { dshTiming, measurePayload } from './dsh-timing';
 import { currentLocale } from './locale';
 
 const DB = 'dsh-teamwork-relay';
@@ -72,7 +75,16 @@ export class BrowserKeys implements DeviceKeys {
 
   peer(id: string) { return read<string>(`${this.account}:peer:${id}`); }
   trust(id: string, key: string) { return write(`${this.account}:peer:${id}`, key); }
-  forget(id: string) { return remove(`${this.account}:peer:${id}`); }
+  forget(id: string) {
+    void clearPreviews(([account, , route, computer]) => account === this.account && route === 'paired' && computer === id);
+    return remove(`${this.account}:peer:${id}`);
+  }
+}
+
+let browserKeys: { account: string; keys: BrowserKeys } | undefined;
+function keysFor(account: string) {
+  if (browserKeys?.account !== account) browserKeys = { account, keys: new BrowserKeys(account) };
+  return browserKeys.keys;
 }
 
 let current: { account: string; relay: RelayClient } | undefined;
@@ -90,11 +102,13 @@ export function relayFor(account: string): RelayClient {
   if (current?.account === account) return current.relay;
   current?.relay.reset();
   const relay = createLiveRelay({
-    keys: new BrowserKeys(account),
+    keys: keysFor(account),
     random: (n) => crypto.getRandomValues(new Uint8Array(n)),
     session: async () => ({ server: window.location.origin }),
     locale: currentLocale,
     device: 'web',
+    measure: dshTiming,
+    observePayload: measurePayload,
   });
   current = { account, relay };
   return relay;
@@ -163,17 +177,24 @@ export async function desktopWebAddress(hostId: string, returnTo: string): Promi
  * The member's own computers, most recently seen first, each with every device paired to it (`GET /relay/hosts`, ADR
  * 0048). This browser's handset credential goes along so its own pairings come back marked `current`.
  */
-export async function myComputers(account: string): Promise<MyComputer[]> {
+export const myComputers = sharedRead(async (account: string): Promise<MyComputer[]> => {
+  const start = performance.now();
   let key: string | undefined;
   try {
-    key = await new BrowserKeys(account).relayKey();
+    key = await keysFor(account).relayKey();
   } catch {
     // A browser that cannot keep keys has no pairing of its own to mark.
   }
   const response = await fetch('/relay/hosts', { credentials: 'same-origin', headers: key ? { 'x-device-key': key } : {} });
   if (!response.ok) throw new Error(`relay hosts: ${response.status}`);
-  return ((await response.json()) as { hosts: MyComputer[] }).hosts;
-}
+  const { hosts } = await response.json() as { hosts: MyComputer[] };
+  dshTiming('hosts', performance.now() - start);
+  if (key) {
+    const current = new Set(hosts.flatMap(host => host.pairings.filter(p => p.current && p.status === 'confirmed').map(p => p.id)));
+    keepPreviewComputers(account, '', 'paired', current);
+  }
+  return hosts;
+});
 
 /** Renames one of the member's own computers (`PATCH /relay/hosts/{id}`); the name holds when it reconnects. */
 export async function renameComputer(hostId: string, name: string): Promise<void> {

@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button';
 import { CodePrompt, CodeSlots } from '@/components/ui/code-entry';
 import { Input } from '@/components/ui/input';
 import { browserCanJoin, desktopWebAddress, myComputers, relayFor, removeComputer, removeDevice, renameComputer, useComputersChanged, type MyComputer } from '@/lib/relay';
+import { dshNavigationStart } from '@/lib/dsh-timing';
 import { cn } from '@/lib/utils';
 
 import { SignInSteps } from './connect-dsh';
@@ -54,6 +55,11 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   const tt = useTranslations('team.dsh');
   const navigate = useNavigate();
   const base = `/teams/${team.id}/my-dsh`;
+  const [visit, setVisit] = useState(() => ({ hostId, start: dshNavigationStart() }));
+  if (visit.hostId !== hostId) {
+    // The automatic first-host redirect belongs to the original visit. Picking a different host starts a new one.
+    setVisit({ hostId, start: visit.hostId ? dshNavigationStart() : visit.start });
+  }
   const [hosts, setHosts] = useState<MyComputer[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -98,7 +104,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   // computer is online, since nothing on the other side could answer otherwise.
   const paired = host?.pairings.find((p) => p.current && p.status === 'confirmed')?.id ?? '';
   const computerId = host?.online ? paired : '';
-  const { sessions, completionUnread, pin, failed: unreachable, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
+  const { sessions, preview, cacheScope, completionUnread, pin, failed: unreachable, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
   // The relay saying the computer cannot be reached is news the list may not have yet: read it again now.
   useEffect(() => {
     if (unreachable) void load();
@@ -145,7 +151,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
       header={host ? <ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} /> : <h1 className="truncate text-lg font-semibold tracking-tight">{t('title')}</h1>}
       list={(onPick) =>
         host ? (
-          <SessionList computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
+          <SessionList preview={preview} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
         ) : null
       }
     >
@@ -171,6 +177,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
       ) : showConversation ? (
         <Conversation
           key={computerId}
+          cacheScope={cacheScope}
           computerId={computerId}
           sessionId={sessionId}
           title={session?.title || tt('untitled')}
@@ -178,7 +185,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
           notice={failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
           sessions={sessions}
           tasks={`${base}/${host.id}/tasks`}
-          started={(id) => { void reload(); navigate(`${base}/${host.id}/${id}`); }}
+          started={(id) => { void reload(true); navigate(`${base}/${host.id}/${id}`); }}
         />
       ) : (
         <>

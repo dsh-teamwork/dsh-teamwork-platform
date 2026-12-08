@@ -69,6 +69,10 @@ import { Dialog as DialogRoot, DialogContent, DialogDescription, DialogFooter, D
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { dshNavigationStart, dshTiming } from '@/lib/dsh-timing';
+import { listPreviewRows, readPreview, recentMessages, savePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
+import { sessionReads } from '@/lib/session-reads';
+import { usePreview } from '@/lib/use-preview';
 import { relayFor } from '@/lib/relay';
 import { cn } from '@/lib/utils';
 
@@ -237,54 +241,90 @@ export function DshColumns({ header, list, children, contained = true }: { heade
  * One computer's sessions and PIN lock as its DSH reports them, followed while `computerId` is open (a pairing id;
  * none is "", and then nothing is read). `locked` is whether the PIN gate stands before everything else.
  */
-export function useComputer(computerId: string, openSessionId = '') {
+export function useComputer(computerId: string, openSessionId = '', cloudId?: string) {
+  const { team, me } = useTeam();
   const word = useRelayError();
   const relay = useSessionClient();
-  const [sessions, setSessions] = useState<SessionSummary[] | null>(null);
+  const scope = useMemo<PreviewScope>(() => [me, team.id, cloudId ? 'cloud' : 'paired', cloudId ?? computerId], [me, team.id, computerId, cloudId]);
+  const received = useRef(false);
+  const [result, setResult] = useState<{ scope: PreviewScope; items: SessionSummary[] } | null>(null);
+  const sessions = result?.scope === scope ? result.items : null;
   const [completionUnread, setCompletionUnread] = useState<ReadonlySet<string>>(new Set());
   const sessionStatuses = useRef<ReadonlyMap<string, boolean> | null>(null);
   const openedSession = useRef(openSessionId);
   openedSession.current = openSessionId;
-  const [pin, setPin] = useState<PinState | undefined>();
-  const [failed, setFailed] = useState<string | null>(null);
-
-  const reload = useCallback(async () => {
+  const [pinResult, setPin] = useState<{ scope: PreviewScope; state?: PinState } | null>(null);
+  const pin = pinResult?.scope === scope ? pinResult.state : undefined;
+  const [grant, setGrant] = useState<PreviewScope | null>(null);
+  const [failure, setFailure] = useState<{ scope: PreviewScope; message: string } | null>(null);
+  const failed = failure?.scope === scope ? failure.message : null;
+  const reads = useMemo(() => sessionReads(async current => {
     if (!computerId) return;
+    const start = performance.now();
     try {
       const items = await relay.listSessions(computerId);
+      if (!current()) return;
+      dshTiming('list-response', performance.now() - start, { rows: items.length });
       const previous = sessionStatuses.current;
       sessionStatuses.current = runningStates(items);
-      setCompletionUnread((unread) => reconcileCompletionUnread(unread, previous, items, openedSession.current));
-      setSessions(items);
-      setFailed(null);
+      setCompletionUnread(unread => reconcileCompletionUnread(unread, previous, items, openedSession.current));
+      received.current = true;
+      setResult({ scope, items });
+      setFailure(null);
+      if (!document.hidden) setGrant(scope);
+      savePreview(scope, listPreviewRows(items));
     } catch (error) {
-      // Locked: the PIN gate says so.
-      if (!(error instanceof RelayError && error.code === 'locked')) setFailed(word(error));
+      if (!current()) return;
+      setGrant(null);
+      if (!(error instanceof RelayError && error.code === 'locked')) setFailure({ scope, message: word(error) });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` is a fresh closure each render.
-  }, [relay, computerId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the error translator is a fresh closure on every render.
+  }), [relay, scope, computerId]);
+  const locked = !!computerId && pinPrompt(pin, false) !== null;
+  const authorized = grant === scope && !locked && !failed;
+  const previewReader = useMemo(() => authorized && !sessions ? () => readPreview(scope) : null, [authorized, sessions, scope]);
+  const preview = usePreview(previewReader);
 
   useEffect(() => {
-    if (openSessionId) setCompletionUnread((unread) => acknowledgeCompletion(unread, openSessionId));
+    if (openSessionId) setCompletionUnread(unread => acknowledgeCompletion(unread, openSessionId));
   }, [openSessionId]);
 
   useEffect(() => {
-    setSessions(null);
     setCompletionUnread(new Set());
     sessionStatuses.current = null;
-    setPin(undefined);
-    setFailed(null);
     if (!computerId) return;
-    void reload();
-    const unwatch = relay.watchSessions(computerId, () => void reload());
-    const unpin = relay.watchPin(computerId, (state) => {
-      setPin(state);
-      if (state?.kind === 'unlocked') void reload();
+    received.current = false;
+    let subscribing = true;
+    let wasLocked = false;
+    const unwatch = relay.watchSessions(computerId, () => void reads.refresh(true));
+    const unpin = relay.watchPin(computerId, state => {
+      setPin({ scope, state });
+      if (state?.kind === 'unlocked') {
+        if (!subscribing && !document.hidden) setGrant(scope);
+        if (wasLocked || !received.current) void reads.refresh(wasLocked);
+        wasLocked = false;
+      } else {
+        received.current = false;
+        wasLocked = !!state;
+        setGrant(null);
+        setResult(null);
+        reads.reset();
+      }
     });
-    return () => { unwatch(); unpin(); };
-  }, [relay, computerId, reload]);
+    subscribing = false;
+    void reads.refresh();
+    const visibility = () => {
+      setGrant(null);
+      if (!document.hidden) void reads.refresh();
+    };
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      reads.reset(); unwatch(); unpin();
+    };
+  }, [relay, computerId, scope, reads]);
 
-  return { sessions, completionUnread, pin, failed, reload, locked: computerId !== '' && pinPrompt(pin, false) !== null };
+  return { sessions, preview, cacheScope: authorized ? scope : null, completionUnread, pin, failed, reload: reads.refresh, locked };
 }
 
 /**
@@ -294,7 +334,7 @@ export function useComputer(computerId: string, openSessionId = '') {
  * content hits and reveals its target after opening. A live `workspace/follow` projection includes empty Workspaces;
  * older plugins fall back to `session/list` marks and local search. `unavailable` explains why no list can be read.
  */
-type SessionListProps = { computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
+type SessionListProps = { preview?: PreviewRow[] | null; startedAt?: number; computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
 export function SessionList(props: SessionListProps) {
   const { me } = useTeam();
   const storageKey = 'dsh.session-view:' + JSON.stringify([me, props.base, props.computerId]);
@@ -329,10 +369,18 @@ function sanitizeSearchQuery(value: string): string {
   return clean.slice(0, last >= 0xD800 && last <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF ? 499 : 500);
 }
 
-function ComputerSessionList({ computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
+function ComputerSessionList({ preview, startedAt, computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
   const t = useTranslations('team.dsh');
   const relay = useSessionClient();
   const { open, searchRequest } = useContext(SessionColumnContext);
+  const shown = preview || sessions;
+  const first = useRef({ preview: false, live: false });
+  useEffect(() => {
+    const source = preview ? 'preview' : 'live';
+    if (!shown || first.current[source] || unavailable || startedAt === undefined) return;
+    first.current[source] = true;
+    dshTiming(preview ? 'list-preview-visible' : 'list-live-visible', performance.now() - startedAt, { rows: shown.length });
+  }, [shown, preview, unavailable, startedAt]);
   const workspaceProjection = useWorkspaceProjection(computerId);
   const [view, setView] = useState(() => {
     try { return readSessionView(localStorage.getItem(storageKey)); } catch { return readSessionView(null); }
@@ -540,7 +588,11 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
           )}
         </div>
         <nav aria-label={t('sessions')} className="scrollbar-quiet -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-4">
-          {unavailable ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p> : found ? (
+          {!unavailable && preview && !sessions ? <>
+            <p role="status" className="px-3 py-2 text-xs text-muted-foreground">{t('cachedPreview')}</p>
+            {preview.filter(row => (view.filter === 'all' || !!row.marks?.archived === (view.filter === 'only')) && (!normalizedQuery || row.title.toLowerCase().includes(normalizedQuery.toLowerCase()))).map(row =>
+              <Link key={row.id} className="truncate rounded px-3 py-1.5 text-sm hover:bg-accent" to={base + '/' + encodeURIComponent(row.id)} onClick={onPick}>{row.title || t('untitled')}</Link>)}
+          </> : unavailable ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p> : found ? (
             <>
               {found.items.map((result) => <SearchResultRow key={result.session.id} computerId={computerId} base={base} result={result} open={result.session.id === sessionId} completed={completionUnread.has(result.session.id)} onOpen={() => openSearchResult(result.session)} />)}
               {searchPending && <SearchSkeleton count={found.items.length ? 1 : 2} />}
@@ -909,7 +961,7 @@ export function Presence({ online, label }: { online: boolean; label?: string })
  * address catches up with it, so its first message is not drawn a second time; any other change of `sessionId`
  * (another session, or a new one again) opens a fresh view.
  */
-export function Conversation({ computerId, sessionId, title, name, started, tasks, notice, sessions, icon }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon }) {
+export function Conversation({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon }) {
   const [search] = useSearchParams();
   const workspaceId = sessionId ? null : search.get('workspace');
   const workspace = workspaceId ? { id: workspaceId, title: search.get('workspaceName') || workspaceId } : undefined;
@@ -929,6 +981,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
   const fresh = sessionId === '' || sessionId === born;
   return (
     <SessionView
+      cacheScope={cacheScope}
       key={fresh ? `new:${round}` : sessionId}
       computerId={computerId}
       sessionId={sessionId}
@@ -954,7 +1007,7 @@ export function Conversation({ computerId, sessionId, title, name, started, task
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace, preset: askedPreset, modelId }: { computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string; modelId?: string }) {
+function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace, preset: askedPreset, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string; modelId?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -963,7 +1016,66 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   const [id, setId] = useState(sessionId);
   const [state, setState] = useState<SessionState>(EMPTY_SESSION);
   const [options, setOptions] = useState<SessionOptions>({});
-  const [config, setConfig] = useConfiguration(computerId, id);
+  const [hasSnapshot, setHasSnapshot] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [entered] = useState(dshNavigationStart);
+  const target = useRef(cacheScope);
+  target.current = cacheScope;
+  const lastSave = useRef(0);
+  const targetAtSave = useRef<PreviewScope | null>(null);
+  const lastSnapshot = useRef<SessionState['items'] | null>(null);
+  const reader = useMemo(() => cacheScope && id && !hasSnapshot && !unavailable ? () => readPreview(cacheScope, id) : null, [cacheScope, id, hasSnapshot, unavailable]);
+  const preview = usePreview(reader);
+  const firstSnapshot = useRef(false);
+  const firstPreview = useRef(false);
+  useEffect(() => {
+    if (hasSnapshot && !firstSnapshot.current) {
+      firstSnapshot.current = true;
+      dshTiming('detail-live-visible', performance.now() - entered);
+    } else if (preview && !firstPreview.current) {
+      firstPreview.current = true;
+      dshTiming('detail-preview-visible', performance.now() - entered);
+    }
+  }, [entered, hasSnapshot, preview]);
+  // Live events are applied a frame at a time (`frameBatch`), not one render each; a snapshot shows at once.
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    const batch = frameBatch<SessionEvent>((events) => setState((s) => events.reduce(applySessionEvent, s)));
+    const stop = relay.follow(computerId, id, (event) => {
+      if (!active) return;
+      if (event.type === 'snapshot') {
+        setHasSnapshot(true);
+        lastSnapshot.current = event.state.items;
+        if (target.current) {
+          savePreview(target.current, recentMessages(event.state.items), id);
+          targetAtSave.current = target.current;
+          lastSave.current = Date.now();
+        }
+      }
+      if (event.type === 'closed') setUnavailable(true);
+      if (event.type === 'snapshot') setUnavailable(false);
+      batch.push(event);
+      if (event.type === 'snapshot') batch.flush();
+    }, { minMessages: 8, minTurns: 2 });
+    return () => { active = false; stop(); batch.stop(); };
+  }, [relay, computerId, id]);
+
+  useEffect(() => {
+    if (!cacheScope || !hasSnapshot || unavailable || !id) return;
+    const snapshot = state.items === lastSnapshot.current;
+    // A snapshot may arrive before the page receives its grant. Save it as soon as both are available.
+    if (snapshot && lastSave.current && targetAtSave.current === cacheScope) return;
+    const save = () => {
+      savePreview(cacheScope, recentMessages(state.items), id);
+      lastSave.current = Date.now();
+      targetAtSave.current = cacheScope;
+    };
+    if (snapshot) { save(); return; }
+    const timer = setTimeout(save, Math.max(0, Math.min(2000, lastSave.current + 10000 - Date.now())));
+    return () => clearTimeout(timer);
+  }, [cacheScope, id, hasSnapshot, state.items, unavailable]);
+  const [config, setConfig, configUnavailable] = useConfiguration(computerId, id, !id || hasSnapshot || unavailable);
   // The team preset the address asks for, chosen once the computer says it has it and can run it; else its default.
   // The plugin names a team's preset `team:{teamId}:{configId}` in DSH.
   const asked = askedPreset ? config?.presets.find((item) => item.id === `team:${team.id}:${askedPreset}` && !item.blocked)?.id : undefined;
@@ -980,8 +1092,8 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
     setOptions((current) => ({ ...current, model: { provider: `teamwork-platform-${team.id}`, model: modelId } }));
   }
   // A delivery names its task; only a computer whose tasks this page shows is asked for them.
-  const { tasks: taskList } = useTasks(tasks ? computerId : '');
-  const files = useFiles(computerId);
+  const { tasks: taskList } = useTasks(tasks && hasSnapshot ? computerId : '');
+  const files = useFiles(computerId, config, configUnavailable);
   // The first message, shown until the session's own copy of it arrives.
   const [sent, setSent] = useState('');
   const [busy, setBusy] = useState(false);
@@ -996,17 +1108,6 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
   // A file the conversation names opens in a tab of the sidebar, where the computer's plugin can read it.
   const openFile = config?.files && id ? (target: FileTarget) => changeSidebar((s) => openTab(s, { kind: 'file', path: target.path, line: target.line })) : undefined;
   const openArtifact = (artifact: PublishedArtifact) => changeSidebar((s) => openTab(s, { kind: 'artifact', artifact }));
-
-  // Live events are applied a frame at a time (`frameBatch`), not one render each; a snapshot shows at once.
-  useEffect(() => {
-    if (!id) return;
-    const batch = frameBatch<SessionEvent>((events) => setState((s) => events.reduce(applySessionEvent, s)));
-    const stop = relay.follow(computerId, id, (event) => {
-      batch.push(event);
-      if (event.type === 'snapshot') batch.flush();
-    });
-    return () => { stop(); batch.stop(); };
-  }, [relay, computerId, id]);
 
   const [openedWork, setOpenedWork] = useState<ReadonlySet<string>>(new Set());
   const workKey = (work: string) => JSON.stringify([id, work]);
@@ -1109,7 +1210,7 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
         {id && <GoalDock computerId={computerId} sessionId={id} goal={state.goal} activation={state.goalActivation} client={relay} />}
         <Composer
           key={sessionKey}
-          busy={busy || !!state.pending || (!id && sent !== '')}
+          busy={busy || !!preview || !!state.pending || (!id && sent !== '')}
           rows={hero ? 3 : 2}
           draftKey={sessionKey}
           placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
@@ -1179,6 +1280,10 @@ function SessionView({ computerId, sessionId, title, name, started, tasks, notic
         <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll absolute inset-0 overflow-y-auto">
           <section className="session-content mx-auto flex min-h-full min-w-0 flex-col gap-5 py-5">
             {notice}
+            {preview && <>
+              <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>
+              {preview.map(row => <p key={row.id} className={cn('whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.text}</p>)}
+            </>}
             {!hero && state.earlier !== null && (
               <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(() => relay.older(computerId, id)))}>
                 {t('earlier')}
@@ -1305,19 +1410,21 @@ const chip = 'h-7 max-w-56 gap-1 border-transparent bg-transparent px-1.5 text-x
  * or that session's, which adds its `current`. The previous read stays while the next one comes, so the controls do
  * not blink when a new session gets its id. A computer whose plugin reports none leaves it null, and its defaults hold.
  */
-function useConfiguration(computerId: string, sessionId: string) {
+function useConfiguration(computerId: string, sessionId: string, enabled: boolean) {
   const relay = useSessionClient();
   const [data, setData] = useState<SessionConfiguration | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
     let live = true;
+    if (!enabled) return;
     relay.configuration(computerId, sessionId || undefined).then(
-      (read) => { if (live) setData(read); },
+      (read) => { if (live) { setData(read); setUnavailable(false); } },
       // An older plugin, or a computer that went away: the defaults hold, as before there were choices.
-      () => {},
+      () => { if (live) setUnavailable(true); },
     );
     return () => { live = false; };
-  }, [relay, computerId, sessionId]);
-  return [data, setData] as const;
+  }, [relay, computerId, sessionId, enabled]);
+  return [data, setData, unavailable] as const;
 }
 
 /**
@@ -1607,12 +1714,13 @@ type Files = ReturnType<typeof useFiles>;
  * acknowledged chunks, then one prompt with their receipts (`attachments` of the relay client, which the phone app
  * uses too). A computer whose plugin cannot take files offers none.
  */
-function useFiles(computerId: string) {
+function useFiles(computerId: string, config: SessionConfiguration | null, configUnavailable: boolean) {
   const t = useTranslations('team.dsh.files');
   const word = useRelayError();
   const relay = useSessionClient();
   const [files, setFiles] = useState<PickedFile[]>([]);
-  const [limits, setLimits] = useState<UploadLimits | null>(null);
+  const [fallback, setFallback] = useState<UploadLimits | null>(null);
+  const limits = configUnavailable ? fallback : config?.uploads ?? null;
   const [progress, setProgress] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const blobs = useRef(new Map<string, File>());
@@ -1620,9 +1728,10 @@ function useFiles(computerId: string) {
 
   useEffect(() => {
     let live = true;
-    relay.uploadCapabilities(computerId).then((read) => { if (live) setLimits(read); }, () => { if (live) setLimits(null); });
+    if (!configUnavailable) return;
+    relay.uploadCapabilities(computerId).then((read) => { if (live) setFallback(read); }, () => { if (live) setFallback(null); });
     return () => { live = false; };
-  }, [relay, computerId]);
+  }, [relay, computerId, configUnavailable]);
 
   function choose(next: PickedFile[]) {
     draft.current.files = next;

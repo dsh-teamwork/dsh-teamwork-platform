@@ -45,6 +45,30 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** The binary applies the `loops` migration on start.
 - **Refs:** `docs/tech/loops.md`, `docs/adr/0093-loops-are-driven-by-people.md`, `server/internal/loops`.
 
+## 2026-12-07 — Open recent conversations faster in the web console
+
+- **What:** List and configuration reads share inventory. Conversations open with a recent history window and show authorized, encrypted local previews during repeat visits.
+- **Why:** Fewer remote reads and smaller snapshots shorten initial and repeat loads.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/relay.md`.
+
+## 2026-12-07 — Open conversation snapshots alongside waiting events
+
+- **What:** A follow opens its history stream alongside the shared events subscription. Clients can request a turn-aligned initial window and continue paging older messages.
+- **Why:** Reading a conversation should start while other subscriptions connect.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `packages/relay-client/src/dsh-sessions.ts`, `docs/tech/relay.md`.
+
+## 2026-12-07 — Show session lists while the event stream opens
+
+- **What:** Paired and cloud session clients request the list concurrently with the waiting-event subscription.
+- **Why:** A slow stream on first connection delayed the list. Replayed waiting events already notify subscribers.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `packages/relay-client/src/dsh-sessions.ts`.
+
 ## 2026-12-06 — Link the published mobile apps from DSH connection steps
 
 - **What:** The phone step in the team's DSH connection guide links directly to the iOS App Store and Android Google Play listings, alongside instructions to sign in and pair with a computer.

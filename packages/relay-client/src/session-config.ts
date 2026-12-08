@@ -1,4 +1,5 @@
 /** Desktop-owned session configuration. Paths and native ids are preserved exactly. */
+import { UploadLimitsSchema } from './uploads';
 import { z } from 'zod';
 import { directoryName } from './dsh';
 import type { SessionSummary } from './types';
@@ -51,6 +52,7 @@ const CatalogSchema = z.object({
   failures: z.array(z.object({ name: z.string() })).default([]),
 });
 const ConfigurationSchema = z.object({
+  uploads: UploadLimitsSchema.nullish().catch(null),
   presets: PresetSchema.array(),
   /** Where the computer lets a session start: where DSH was started, then its workspaces. Older plugins send none. */
   directories: z.string().array().default([]),

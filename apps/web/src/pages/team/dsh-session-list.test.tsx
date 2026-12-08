@@ -5,9 +5,10 @@ import { IntlProvider } from 'use-intl';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
+import { EMPTY_SESSION, configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
+import { listPreviewRows, savePreview } from '@/lib/session-preview';
 import messages from '@/messages/en.json';
-import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, type SessionClient } from './dsh-session';
+import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, useComputer, type SessionClient } from './dsh-session';
 
 vi.mock('./layout', () => ({ useTeam: () => ({ me: 'member', team: { id: 'team' }, teams: [{ id: 'team', name: 'Team One' }, { id: 'other', name: 'Other Team' }] }) }));
 
@@ -65,6 +66,50 @@ describe('the native-shaped Web session list', () => {
     container.remove();
     document.body.querySelectorAll('[data-radix-portal]').forEach((portal) => portal.remove());
     vi.restoreAllMocks();
+  });
+
+  it('shares passive list reads, waits for a fresh grant, and ignores a late response after switching computers', async () => {
+    const waiting = new Map<string, (rows: SessionSummary[]) => void>();
+    let pin!: Parameters<SessionClient['watchPin']>[1];
+    relay.watchPin = (_, receive) => { pin = receive; receive({ kind: 'unlocked' }); return () => {}; };
+    relay.watchSessions = () => () => {};
+    relay.listSessions = vi.fn((id: string) => new Promise<SessionSummary[]>(resolve => waiting.set(id, resolve)));
+    savePreview(['member', 'team', 'paired', 'a'], listPreviewRows([summary('cached-a')]));
+    function Probe({ id }: { id: string }) {
+      const { sessions, preview } = useComputer(id);
+      return <p>{(sessions ?? preview)?.map(row => row.id).join(',')}</p>;
+    }
+    const show = (id: string) => act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}><SessionClientContext.Provider value={relay}><Probe id={id} /></SessionClientContext.Provider></IntlProvider>
+    ));
+    await show('a');
+    expect(container.textContent).toBe('');
+    await act(async () => pin({ kind: 'unlocked' }));
+    expect(container.textContent).toBe('cached-a');
+    expect(relay.listSessions).toHaveBeenCalledTimes(1);
+    await act(async () => pin({ kind: 'required', set: false }));
+    expect(container.textContent).toBe('');
+    await show('b');
+    await act(async () => { waiting.get('b')!([summary('live-b')]); waiting.get('a')!([summary('late-a')]); });
+    expect(container.textContent).toBe('live-b');
+  });
+
+  it('reopens recent text while the turn-aligned snapshot loads and replaces it with the live reply', async () => {
+    const scope = ['member', 'team', 'cloud', 'real-cloud-id'] as const;
+    let receive!: Parameters<SessionClient['follow']>[2];
+    relay.follow = vi.fn((_computer, _session, onEvent) => { receive = onEvent; return () => {}; });
+    relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: { provider: 'p', model: 'm' } }, { current: null, presets: [] }));
+    savePreview(scope, [{ kind: 'assistant', id: 'r', text: 'Saved reply' }], 's1');
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
+      <Conversation cacheScope={scope} computerId="cloud" sessionId="s1" title="Session" name="Computer" started={() => {}} />
+    </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
+    expect(container.textContent).toContain('Saved reply');
+    expect(relay.configuration).not.toHaveBeenCalled();
+    expect(relay.follow).toHaveBeenCalledWith('cloud', 's1', expect.any(Function), { minMessages: 8, minTurns: 2 });
+    await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, items: [{ kind: 'assistant', id: 'r', text: 'Current reply' }] } }));
+    expect(container.textContent).toContain('Current reply');
+    expect(relay.configuration).toHaveBeenCalledTimes(1);
+    expect(container.textContent).not.toContain('Saved reply');
   });
 
   async function renderList(sessions: SessionSummary[], sessionId = '', completionUnread = new Set<string>()) {
@@ -282,7 +327,10 @@ describe('the native-shaped Web session list', () => {
     );
     relay.configuration = vi.fn(async () => config);
     relay.uploadCapabilities = vi.fn(async () => null);
-    relay.follow = vi.fn(() => () => {});
+    relay.follow = vi.fn((_computer, _session, receive) => {
+      receive({ type: 'snapshot', state: EMPTY_SESSION });
+      return () => {};
+    });
     const registered = { ...summary('s1'), directory: 'project', marks: { pinned: false, archived: false, workspace: { id: 'w', title: 'Native project', index: 0, position: 0 } } };
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages}>
