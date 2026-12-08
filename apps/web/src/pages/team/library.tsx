@@ -1,16 +1,16 @@
 /**
  * Presets and plugins (`/teams/{teamId}/presets`, `?tab=plugins` for plugins): everything the team shares for DSH,
- * in one list for every member (docs/tech/team-assistant.md, "Member-owned assets"). A row says whether the item
- * is on the reader's DSH and adds, updates or removes it in one click; it opens its details beside the list. The
- * team's own items and the ones an admin recommends are on everyone's DSH until they remove them; a member's other
- * items are added by choice and follow their latest version unless pinned. What a member has reaches every computer
- * they sign in on, a new one included, except the ones they keep it off (`PUT …/asset-choices/{id}/hosts`).
+ * in one list for every member (docs/tech/team-assistant.md, "Member-owned assets"). A row says on how many of the
+ * reader's computers the item is, and opens its details beside the list. Nothing is installed from here: a computer
+ * has only what was installed on it (ADR 0096), from that computer's settings in My DSH (./my-dsh.tsx) or its Teamwork
+ * panel in DSH, so the details link each of the reader's computers to its settings. An admin's recommendation is a
+ * label; it installs nothing.
  *
  * It is the same page for an admin: what they create here is theirs to share, as a member's is. Recommending,
  * withdrawing others' items and the team's own are Team management's (./assets.tsx, ADR 0077).
  */
 
-import { assetName, isRecommended, reachOf, type AssetUse } from '@dsh-teamwork/shared';
+import { installedVersion, installsOf, isOutdated, isRecommended } from '@dsh-teamwork/shared';
 import { ArrowRight, Check, Download, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -38,9 +38,8 @@ import { blankDraft, presetDraft, PresetEditor, Tools, type Draft } from './pres
 export type Preset = ConfigOf<'preset'>;
 export type Plugin = ConfigOf<'plugin'>;
 export type Item = Preset | Plugin;
-export type Choices = Omit<Schemas['AssetChoices'], 'archived'> & { archived: TeamConfig[] };
+export type Catalogue = Omit<Schemas['Catalogue'], 'archived'> & { archived: TeamConfig[] };
 type Filter = 'all' | 'onDsh' | 'mine';
-type Choose = (item: Item, body: Schemas['PersonalChoice'], message: string) => Promise<boolean>;
 type Host = Schemas['RelayHost'];
 
 export function TeamLibraryPage() {
@@ -50,14 +49,14 @@ export function TeamLibraryPage() {
   const tt = useTranslations('team.templates');
   const word = useTeamError();
   const configs = useApi<TeamConfig[]>(`teams/${team.id}/configs`);
-  const choices = useApi<Choices>(`teams/${team.id}/asset-choices`);
+  const catalogue = useApi<Catalogue>(`teams/${team.id}/catalogue`);
   const dsh = useOwnDsh();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; template?: string; imported?: boolean } | null>(null);
   const [uploading, setUploading] = useState<{ kind: Item['kind']; target?: Item } | null>(null);
-  const reload = () => Promise.all([configs.reload(), choices.reload()]);
+  const reload = () => Promise.all([configs.reload(), catalogue.reload()]);
   const { pending, run } = useMutation(reload);
   const setParam = (key: string, value: string | null) =>
     setParams((current) => {
@@ -68,8 +67,8 @@ export function TeamLibraryPage() {
     }, { replace: true });
 
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
-  if (!choices.data) return choices.error ? <Failure message={word(choices.error)} /> : null;
-  const c = choices.data;
+  if (!catalogue.data) return catalogue.error ? <Failure message={word(catalogue.error)} /> : null;
+  const c = catalogue.data;
   const kind: Item['kind'] = params.get('tab') === 'plugins' ? 'plugin' : 'preset';
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
@@ -77,22 +76,20 @@ export function TeamLibraryPage() {
   const base = `/teams/${team.id}`;
 
   const author = (item: Item) => authorOf(item, team, me, t);
-  const choose: Choose = (item, body, message) => run(() => api(`teams/${team.id}/asset-choices/${item.id}`, { method: 'PUT', body }), message);
-  const add = (item: Item) => choose(item, { mode: isRecommended(item, c) ? 'default' : 'latest' }, t('added'));
-  const update = (item: Item) => choose(item, { mode: 'latest' }, t('updated'));
+  const hosts = dsh.hosts ?? [];
 
   const q = query.trim().toLocaleLowerCase();
   const shown = items.filter((item) => {
     if (item.kind !== kind) return false;
-    const use = reachOf(item, c);
+    const installed = installsOf(item, c.installs).length > 0;
     // A withdrawn item stays in view for whoever still has it and its author.
-    if (item.assetArchived && !use.on && item.assetOwnerId !== me) return false;
-    if (filter === 'onDsh' && !use.on) return false;
+    if (item.assetArchived && !installed && item.assetOwnerId !== me) return false;
+    if (filter === 'onDsh' && !installed) return false;
     if (filter === 'mine' && item.assetOwnerId !== me) return false;
-    return matches(item, c, q, author(item));
+    return matches(item, q, author(item));
   });
-  const recommended = shown.filter((i) => isRecommended(i, c));
-  const others = shown.filter((i) => !isRecommended(i, c)).sort((a, b) => (c.users[b.id] ?? 0) - (c.users[a.id] ?? 0));
+  const recommended = shown.filter((i) => isRecommended(i));
+  const others = shown.filter((i) => !isRecommended(i)).sort((a, b) => (c.users[b.id] ?? 0) - (c.users[a.id] ?? 0));
   const open = items.find((i) => i.id === params.get('item'));
 
   const fromTemplate = (template: PresetTemplate): Draft => ({
@@ -113,16 +110,11 @@ export function TeamLibraryPage() {
     <Row
       key={item.id}
       item={item}
-      name={assetName(item, c)}
       users={c.users[item.id] ?? 0}
-      use={reachOf(item, c)}
+      installs={installsOf(item, c.installs)}
       mine={item.assetOwnerId === me}
-      hosts={dsh.hosts ?? []}
-      off={c.off[item.id] ?? []}
-      pending={pending}
+      hosts={hosts}
       onOpen={() => setParam('item', item.id)}
-      onAdd={() => void add(item)}
-      onUpdate={() => void update(item)}
     />
   );
 
@@ -242,17 +234,13 @@ export function TeamLibraryPage() {
           key={open.id}
           item={open}
           teamId={team.id}
-          choices={c}
+          catalogue={c}
           mine={open.assetOwnerId === me}
           author={author(open)}
           items={items}
-          hosts={dsh.hosts ?? []}
-          use={reachOf(open, c)}
+          hosts={hosts}
           pending={pending}
           run={run}
-          choose={choose}
-          onAdd={() => void add(open)}
-          onUpdate={() => void update(open)}
           close={() => setParam('item', null)}
           // Only the author edits here, and what they share is a published preset or an uploaded plugin.
           edit={() => {
@@ -307,10 +295,10 @@ export function authorOf(item: Item, team: Team, me: string, t: ReturnType<typeo
   return member ? personName(member) : t('formerMember');
 }
 
-/** Whether an item answers a search, by its shown and own name, its description and its author. */
-export function matches(item: Item, choices: Choices, q: string, author: string): boolean {
+/** Whether an item answers a search, by its name, its description and its author. */
+export function matches(item: Item, q: string, author: string): boolean {
   const description = item.kind === 'preset' ? item.data.description : item.data.description ?? '';
-  return !q || `${assetName(item, choices)} ${item.name} ${description} ${author}`.toLocaleLowerCase().includes(q);
+  return !q || `${item.name} ${description} ${author}`.toLocaleLowerCase().includes(q);
 }
 
 export function Group({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
@@ -347,33 +335,23 @@ export function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommen
   );
 }
 
-/** One preset or plugin: what it is, who shares it and how many use it, and on the right, its state on the reader's DSH. */
-function Row(props: {
-  item: Item;
-  name: string;
-  users: number;
-  use: AssetUse;
-  mine: boolean;
-  hosts: Host[];
-  off: string[];
-  pending: boolean;
-  onOpen: () => void;
-  onAdd: () => void;
-  onUpdate: () => void;
-}) {
-  const { item, use } = props;
+/** One preset or plugin: what it is, who shares it and how many use it, and on the right, on how many of the reader's computers it is. */
+function Row(props: { item: Item; users: number; installs: Schemas['Install'][]; mine: boolean; hosts: Host[]; onOpen: () => void }) {
+  const { item, installs } = props;
   const { team, me } = useTeam();
   const t = useTranslations('team.library');
   const format = useFormatter();
   const now = useNow();
   const description = item.data.description;
+  // Installs on a computer the reader has since removed are not counted.
+  const on = installs.filter((i) => props.hosts.some((h) => h.id === i.hostId));
   return (
     <li className="flex flex-col gap-2 border-t px-4 py-3 first:border-t-0 sm:flex-row sm:items-center sm:gap-4">
       <button type="button" onClick={props.onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
         <ItemIcon item={item} />
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-            {props.name}
+            {item.name}
             {/* Its group already says whether the team recommends it. */}
             <Tags mine={props.mine} recommended={false} withdrawn={!!item.assetArchived} />
           </span>
@@ -387,28 +365,16 @@ function Row(props: {
         </span>
       </button>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pl-12 sm:pl-0">
-        {use.update ? (
-          <>
-            <span className="text-xs text-warning">{t('state.update', { version: item.version })}</span>
-            <Button size="sm" variant="outline" disabled={props.pending} onClick={props.onUpdate}>
-              {t('update')}
-            </Button>
-          </>
-        ) : use.on ? (
-          use.how === 'pinned' ? (
-            <span className="text-xs text-muted-foreground">{t('state.pinned', { version: use.version ?? 0 })}</span>
-          ) : (
-            <span className="flex items-center gap-1 text-xs text-success">
-              <Check className="size-3.5" aria-hidden />
-              {/* Kept off some of the reader's computers: say on how many it is. */}
-              {props.off.some((id) => props.hosts.some((h) => h.id === id))
-                ? t('state.onSome', { on: props.hosts.filter((h) => !props.off.includes(h.id)).length, all: props.hosts.length })
-                : t('state.onDsh')}
-            </span>
-          )
+        {on.some((i) => isOutdated(item, i)) ? (
+          <span className="text-xs text-warning">{t('state.update', { version: item.version })}</span>
+        ) : on.length > 0 ? (
+          <span className="flex items-center gap-1 text-xs text-success">
+            <Check className="size-3.5" aria-hidden />
+            {t('state.onSome', { on: on.length, all: props.hosts.length })}
+          </span>
         ) : item.assetArchived ? null : (
-          <Button size="sm" variant="outline" disabled={props.pending} onClick={props.onAdd}>
-            {t('add')}
+          <Button size="sm" variant="outline" onClick={props.onOpen}>
+            {t('install')}
           </Button>
         )}
         <time dateTime={item.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(item.updatedAt), now)}</time>
@@ -417,52 +383,26 @@ function Row(props: {
   );
 }
 
-/** One item in full, beside the list: what it needs, the reader's use of it, its author's actions, and its versions. */
+/** One item in full, beside the list: what it needs, the reader's computers that have it, its author's actions, and its versions. */
 function Details(props: {
   item: Item;
   teamId: string;
-  choices: Choices;
+  catalogue: Catalogue;
   mine: boolean;
   author: string;
   items: Item[];
   hosts: Host[];
-  use: AssetUse;
   pending: boolean;
   run: (action: () => Promise<unknown>, success?: string) => Promise<boolean>;
-  choose: Choose;
-  onAdd: () => void;
-  onUpdate: () => void;
   close: () => void;
   edit: () => void;
   upload: () => void;
 }) {
-  const { item, choices, use, pending } = props;
+  const { item, catalogue, pending } = props;
   const t = useTranslations('team.library');
-  const name = assetName(item, choices);
-  const recommendation = choices.defaults[item.id];
-  const recommended = isRecommended(item, choices);
+  const recommended = isRecommended(item);
+  const installs = installsOf(item, catalogue.installs);
   const [confirm, setConfirm] = useState(false);
-  // The team assistant is how a member reaches Teamwork from DSH, so it stays on every DSH.
-  const removable = use.on && item.builtin !== 'team-assistant';
-  const removeBody: Schemas['PersonalChoice'] = { mode: recommended ? 'removed' : 'default' };
-
-  let state: ReactNode;
-  if (item.assetArchived && !use.on) state = null;
-  else if (!use.on) state = <Button disabled={pending} onClick={props.onAdd}>{t('addToDsh')}</Button>;
-  else if (use.update) state = <Button disabled={pending} onClick={props.onUpdate}>{t('updateTo', { version: item.version })}</Button>;
-  else
-    state = (
-      <span className="flex items-center gap-1.5 text-sm text-success">
-        <Check className="size-4" aria-hidden />
-        {use.how === 'pinned'
-          ? t('onDsh.pinned', { version: use.version ?? 0 })
-          : use.how === 'recommended'
-            ? t('onDsh.recommended', { version: use.version ?? 0 })
-            : use.how === 'team'
-              ? t('onDsh.team')
-              : t('onDsh.latest')}
-      </span>
-    );
 
   return (
     <Dialog open onOpenChange={(next) => !next && !pending && props.close()}>
@@ -479,44 +419,37 @@ function Details(props: {
             <ItemIcon item={item} className="size-11" />
             <span className="flex min-w-0 flex-col gap-1">
               <span className="flex flex-wrap items-center gap-1.5 break-words">
-                {name}
+                {item.name}
                 <Tags mine={props.mine} recommended={recommended} withdrawn={!!item.assetArchived} />
               </span>
               <span className="text-xs font-normal text-muted-foreground">
-                {props.author} · v{item.version} · {t('users', { count: choices.users[item.id] ?? 0 })}
+                {props.author} · v{item.version} · {t('users', { count: catalogue.users[item.id] ?? 0 })}
               </span>
             </span>
           </DialogTitle>
-          {name !== item.name && <p className="text-xs text-muted-foreground">{t('originalName', { name: item.name })}</p>}
           <DialogDescription>{item.data.description || (item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : '')}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {state}
-          {item.kind === 'preset' && (
+        {item.kind === 'preset' && (
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="ghost" size="sm" onClick={() => downloadPreset(item)}>
               <Download />
               {t('export')}
             </Button>
-          )}
-          {removable && (
-            <Button variant="ghost" disabled={pending} onClick={() => void props.choose(item, removeBody, t('removed'))}>
-              {t('remove')}
-            </Button>
-          )}
-        </div>
+          </div>
+        )}
         {item.assetArchived && <p className="text-sm text-muted-foreground">{t('withdrawnNotice')}</p>}
-        {item.kind === 'plugin' && use.on && <p className="text-xs text-muted-foreground">{t('pluginInstall')}</p>}
+        {recommended && <p className="text-sm text-muted-foreground">{t('recommendedNotice', { version: item.recommendedVersion ?? 0 })}</p>}
 
-        <Needs item={item} items={props.items} choices={choices} />
+        <Needs item={item} items={props.items} installs={catalogue.installs} />
 
-        {use.on && props.hosts.length > 0 && item.builtin !== 'team-assistant' && (
-          <Computers item={item} teamId={props.teamId} hosts={props.hosts} items={props.items} choices={choices} pending={pending} run={props.run} />
+        {item.builtin !== 'team-assistant' && (!item.assetArchived || installs.length > 0) && (
+          <Computers item={item} teamId={props.teamId} hosts={props.hosts} installs={installs} />
         )}
 
         {props.mine && !item.assetArchived && (
           <Panel title={t('author.title')}>
-            <p className="text-sm text-muted-foreground">{t(recommendation?.version ? 'author.recommended' : 'author.body', { count: choices.users[item.id] ?? 0, version: recommendation?.version ?? 0 })}</p>
+            <p className="text-sm text-muted-foreground">{t(recommended ? 'author.recommended' : 'author.body', { count: catalogue.users[item.id] ?? 0, version: item.recommendedVersion ?? 0 })}</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" disabled={pending} onClick={props.edit}>
                 {t(item.kind === 'preset' ? 'author.edit' : 'author.upload')}
@@ -535,7 +468,7 @@ function Details(props: {
 
         {confirm && (
           <Confirm
-            message={t('withdrawConfirm', { name })}
+            message={t('withdrawConfirm', { name: item.name })}
             action={t('withdraw')}
             pending={pending}
             cancel={() => setConfirm(false)}
@@ -545,7 +478,7 @@ function Details(props: {
           />
         )}
 
-        {item.assetOwnerId && <Versions item={item} names={new Map(props.items.map((i) => [i.id, i.name]))} teamId={props.teamId} use={use} recommended={recommendation?.version} follow={recommended ? 'default' : 'latest'} pending={pending} choose={props.choose} />}
+        {item.assetOwnerId && <Versions item={item} names={new Map(props.items.map((i) => [i.id, i.name]))} teamId={props.teamId} />}
       </DialogContent>
     </Dialog>
   );
@@ -579,7 +512,7 @@ export function Panel({ title, team = false, children }: { title: string; team?:
 }
 
 /** What the item asks of the reader's DSH: its tools, and the plugins it depends on and whether they have them. */
-export function Needs({ item, items, choices }: { item: Item; items: Item[]; choices: Choices }) {
+export function Needs({ item, items, installs }: { item: Item; items: Item[]; installs: Schemas['Install'][] }) {
   const t = useTranslations('team.library.needs');
   const rows: [string, ReactNode][] = [];
   if (item.kind === 'preset') {
@@ -589,7 +522,7 @@ export function Needs({ item, items, choices }: { item: Item; items: Item[]; cho
       item.data.pluginDependencies.length
         ? item.data.pluginDependencies.map((dependency) => {
             const plugin = items.find((i): i is Plugin => i.id === dependency.pluginConfigId && i.kind === 'plugin');
-            const on = plugin && reachOf(plugin, choices).on;
+            const on = plugin && installsOf(plugin, installs).length > 0;
             return (
               <span key={dependency.pluginConfigId} className="mr-3 inline-flex items-center gap-1.5">
                 {plugin?.name ?? t('pluginMissing')}
@@ -620,49 +553,39 @@ export function Needs({ item, items, choices }: { item: Item; items: Item[]; cho
 }
 
 /**
- * The reader's computers, each with a switch: the item syncs to every computer that is on, a newly connected one
- * included. A preset still carries the plugins it pins, so a plugin kept off a computer where such a preset is says
- * that the preset will still ask to install it there.
+ * The reader's computers and how each has the item: following its latest version, pinned to one, or not at all. A
+ * computer installs and removes it itself, so each links to its settings in My DSH, where an online computer this
+ * browser is paired with does it; the Teamwork panel in its DSH does the same.
  */
-function Computers(props: { item: Item; teamId: string; hosts: Host[]; items: Item[]; choices: Choices; pending: boolean; run: (action: () => Promise<unknown>, success?: string) => Promise<boolean> }) {
-  const { item, hosts, choices } = props;
+function Computers({ item, teamId, hosts, installs }: { item: Item; teamId: string; hosts: Host[]; installs: Schemas['Install'][] }) {
   const t = useTranslations('team.library.computers');
-  const off = choices.off[item.id] ?? [];
-  const onHost = (other: Item, host: string) => reachOf(other, choices).on && !(choices.off[other.id] ?? []).includes(host);
-  const save = (next: string[], message: string) =>
-    props.run(() => api(`teams/${props.teamId}/asset-choices/${item.id}/hosts`, { method: 'PUT', body: { off: next } }), message);
-  const neededBy = (host: string): string | undefined => {
-    if (item.kind !== 'plugin') return undefined;
-    const presets = props.items.filter((p): p is Preset => p.kind === 'preset' && onHost(p, host) && p.data.pluginDependencies.some((d) => d.pluginConfigId === item.id));
-    return presets.length ? t('neededBy', { presets: presets.map((p) => p.name).join(t('separator')) }) : undefined;
-  };
   return (
     <Panel title={t('title')}>
-      <p className="text-xs text-muted-foreground">{t('hint')}</p>
-      <ul className="flex flex-col">
+      <p className="text-xs text-muted-foreground">{t(hosts.length ? 'hint' : 'none')}</p>
+      <ul className="flex flex-col empty:hidden">
         {hosts.map((host) => {
-          const on = !off.includes(host.id);
+          const install = installs.find((i) => i.hostId === host.id);
           const twin = twinOf(hosts, host);
-          const warning = on ? undefined : neededBy(host.id);
           return (
-            <li key={host.id} className="flex flex-col gap-0.5 border-t py-2 first:border-t-0">
-              <label className="flex items-center gap-2.5 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-foreground"
-                  checked={on}
-                  disabled={props.pending}
-                  onChange={() =>
-                    void save(on ? [...off, host.id] : off.filter((id) => id !== host.id), t(on ? 'turnedOff' : 'turnedOn', { name: host.name }))
-                  }
-                />
-                <span className="min-w-0 flex-1 truncate">
+            <li key={host.id} className="flex items-center gap-2.5 border-t py-2 text-sm first:border-t-0">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">
                   {host.name}
                   {twin && <span className="ml-1 text-muted-foreground">{twin}</span>}
                 </span>
-                <span className={cn('text-xs', host.online ? 'text-success' : 'text-muted-foreground')}>{t(host.online ? 'online' : 'offline')}</span>
-              </label>
-              {warning && <p className="pl-6.5 text-xs text-warning">{warning}</p>}
+                <span className={cn('text-xs', install ? 'text-success' : 'text-muted-foreground')}>
+                  {!install
+                    ? t('notInstalled')
+                    : install.mode === 'pinned'
+                      ? t(isOutdated(item, install) ? 'pinnedBehind' : 'pinned', { version: installedVersion(item, install), latest: item.version })
+                      : t('latest')}
+                  {' · '}
+                  {t(host.online ? 'online' : 'offline')}
+                </span>
+              </span>
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/teams/${teamId}/my-dsh/${host.id}/settings`}>{t(install ? 'manage' : 'install')}</Link>
+              </Button>
             </li>
           );
         })}
@@ -671,40 +594,18 @@ function Computers(props: { item: Item; teamId: string; hosts: Host[]; items: It
   );
 }
 
-/** A member's item version by version, newest first: each opens to its contents and can be pinned. */
-function Versions({ item, names, teamId, use, recommended, follow, pending, choose }: {
-  item: Item;
-  names: ReadonlyMap<string, string>;
-  teamId: string;
-  use: AssetUse;
-  recommended?: number;
-  /** Where a pinned reader goes back to: the team's recommendation, or the latest version. */
-  follow: 'default' | 'latest';
-  pending: boolean;
-  choose: Choose;
-}) {
+/** A member's item version by version, newest first: each opens to its contents. */
+function Versions({ item, names, teamId }: { item: Item; names: ReadonlyMap<string, string>; teamId: string }) {
   const t = useTranslations('team.library.versions');
-  const tl = useTranslations('team.library');
-  const pinned = use.how === 'pinned' && !item.assetArchived;
-  // A reader who pinned a version came here to choose one, so the list opens for them.
-  const [open, setOpen] = useState(pinned);
   const format = useFormatter();
   const history = useApi<Schemas['ConfigRevision'][]>(`teams/${teamId}/history?configId=${item.id}`);
   const [shown, setShown] = useState<number | null>(null);
   const rows = (history.data ?? []).filter((r) => r.kind === item.kind);
   return (
-    <details className="rounded-lg border p-3 text-sm" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="rounded-lg border p-3 text-sm">
       <summary className="font-semibold">
         {t('title')} <span className="font-normal text-muted-foreground">{t('count', { count: item.version })}</span>
       </summary>
-      {pinned && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2">
-          <span className="min-w-0 flex-1 text-xs text-muted-foreground">{tl('onDsh.pinned', { version: use.version ?? 0 })}</span>
-          <Button size="sm" variant="outline" disabled={pending} onClick={() => void choose(item, { mode: follow }, tl('followed'))}>
-            {tl(follow === 'default' ? 'followRecommended' : 'followLatest')}
-          </Button>
-        </div>
-      )}
       {!history.data ? (
         <p role="status" className="mt-2 text-muted-foreground">{t(history.error ? 'unavailable' : 'loading')}</p>
       ) : (
@@ -714,17 +615,11 @@ function Versions({ item, names, teamId, use, recommended, follow, pending, choo
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium tabular-nums">v{r.version}</span>
                 <span className="text-xs text-muted-foreground">{format.dateTime(new Date(r.createdAt), { dateStyle: 'medium' })}</span>
-                {r.version === recommended && <span className="rounded bg-brand/10 px-1.5 text-xs font-medium text-brand dark:text-foreground">{t('recommended')}</span>}
-                {use.on && r.version === use.version && <span className="rounded bg-secondary px-1.5 text-xs font-medium">{t('yours')}</span>}
+                {r.version === item.recommendedVersion && <span className="rounded bg-brand/10 px-1.5 text-xs font-medium text-brand dark:text-foreground">{t('recommended')}</span>}
                 <span className="ml-auto flex gap-1">
                   <Button size="sm" variant="ghost" aria-expanded={shown === r.version} onClick={() => setShown(shown === r.version ? null : r.version)}>
                     {t(shown === r.version ? 'hide' : 'show')}
                   </Button>
-                  {!(use.how === 'pinned' && use.version === r.version) && !item.assetArchived && (
-                    <Button size="sm" variant="ghost" disabled={pending} onClick={() => void choose(item, { mode: 'pinned', version: r.version }, t('pinned', { version: r.version }))}>
-                      {t('pin')}
-                    </Button>
-                  )}
                 </span>
               </div>
               {r.note && <p className="text-xs text-muted-foreground">{r.note}</p>}

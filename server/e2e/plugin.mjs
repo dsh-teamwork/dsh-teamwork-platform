@@ -101,7 +101,7 @@ for await (const chunk of adapter.stream({
 assert.equal(text, 'hi');
 
 
-// Exercise the plugin's actual local preparation, upload, default selection, sync and download path.
+// Exercise the plugin's actual local preparation, upload, recommendation and download path.
 const workspace=mkdtempSync(join(tmpdir(),'teamwork-share-e2e-'));
 let prepared;
 try {
@@ -112,12 +112,16 @@ try {
  prepared=await preparePlugin(workspace,'plugin',new AbortController().signal);
  const published=await client.publishPlugin(team.id,await readFile(prepared.path),prepared.sha256,{name:'Private fixture',description:'Actual client upload',baseVersion:0},new AbortController().signal);
  assert.equal(published.version,1);
- assert((await client.sync()).teams[0].configs.some(c=>c.id===published.id));
- await browser(`teams/${team.id}/asset-defaults/${published.id}`,{version:published.version},'PUT');
- const synced=await client.sync();const shared=synced.teams[0].configs.find(c=>c.kind==='plugin'&&c.name==='Private fixture');assert(shared);
+ // This DSH never reached the relay, so the server knows no computer to install it on (ADR 0096): it syncs nowhere,
+ // and an admin's recommendation is a label that installs nothing.
+ assert(!(await client.sync()).teams[0].configs.some(c=>c.id===published.id));
+ await browser(`teams/${team.id}/recommendations/${published.id}`,{version:published.version},'PUT');
+ assert(!(await client.sync()).teams[0].configs.some(c=>c.id===published.id));
+ const catalogue=await browser(`teams/${team.id}/configs`);
+ const shared=catalogue.find(c=>c.id===published.id);assert.equal(shared?.recommendedVersion,published.version);
  const downloaded=await client.downloadPackage(team.id,shared.data.packageId,shared.data.sha256);
  assert.deepEqual(await readFile(downloaded),await readFile(prepared.path));
- console.log('private plugin e2e ok: prepared, published, selected, synced and downloaded exact bytes');
+ console.log('private plugin e2e ok: prepared, published, recommended without installing, and downloaded exact bytes');
 } finally {if(prepared)await rm(prepared.directory,{recursive:true,force:true});await rm(workspace,{recursive:true,force:true});}
 
 // An artifact, as the plugin's teamwork_artifact tool publishes one (docs/tech/artifacts.md): its own file collection and upload,

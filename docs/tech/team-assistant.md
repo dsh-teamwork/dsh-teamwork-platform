@@ -1,17 +1,19 @@
 # Team assistant and shared resources
 
-> **Status:** Current · **Updated:** 2026-11-30
+> **Status:** Current · **Updated:** 2026-12-08
 
 New teams receive a Teamwork assistant. Members publish presets and plugins
 directly to their team's catalog, which the console calls **Presets and
-plugins**. A member adds an item to their own DSH and follows its latest
-version, pins one, or removes it; an admin recommends an item to the whole team
-at one version. Immutable publication history backs both.
+plugins**. A member installs an item on each of their computers, where it
+follows its latest version or stays pinned to one; an admin may mark an item
+recommended at one version, which installs nothing
+([ADR 0096](../adr/0096-installs-are-per-computer.md)). Immutable publication
+history backs both.
 
 ## Ownership and provisioning
 
 The community server owns authorization, submissions, publication history and
-private packages. The console's Workspace page Presets and plugins (`apps/web/src/pages/team/library.tsx`) lists, adds and publishes, the same for everyone; Team management's page of the same name (`apps/web/src/pages/team/assets.tsx`, ADR 0077) is where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
+private packages. The console's Workspace page Presets and plugins (`apps/web/src/pages/team/library.tsx`) lists and publishes, the same for everyone, and links each of the member's computers to its settings in My DSH, where an item is installed or removed; Team management's page of the same name (`apps/web/src/pages/team/assets.tsx`, ADR 0077) is where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
 The DSH plugin owns local inspection, package preparation, authenticated
 package download and host-approved assistant tools. Its panel's Plugins tab
 also lists readable profile-installed bundles and offers Share to Teamwork:
@@ -102,45 +104,39 @@ HTTP proxy or receives the platform Bearer token.
 Member-owned presets and plugins enter their team's catalog after validation.
 The asset keeps its owner and logical config ID. Writes validate the base
 version and same-team references. The catalog change, immutable revision and
-package publication commit together. New publications are selected for their author in the publication transaction. Owners and team admins can archive a config, which
-removes it from the catalog and preserves selections that already refer to it. An active owner can publish again under the same name after withdrawing their own asset. Administrative archives, membership removal and account deletion block same-name reactivation, including after a member rejoins. Removing a member archives their assets and clears their personal selections.
+package publication commit together. A new asset published from a computer's DSH is installed on that computer in the publication transaction; one published from the browser is installed nowhere. Owners and team admins can archive a config, which
+removes it from the catalog and keeps the installs that already refer to it. An active owner can publish again under the same name after withdrawing their own asset. Administrative archives, membership removal and account deletion block same-name reactivation, including after a member rejoins. Removing a member archives their assets and deletes their installs.
 
-A member's choice is one `asset_selections` row in one of three modes:
-`latest` follows the item's current version, `pinned` keeps one version and
-`removed` takes it off their DSH. With no row, the team's recommendation
-applies: a member asset an administrator recommended (the row with an empty
-user ID, which pins a version and may give a display name), or a team-owned
-item, which is on every member's DSH. A team-owned item takes only `removed`
-and back, and the team assistant takes neither, since it is how a member
-reaches Teamwork from DSH. Adding an item follows its latest version, and a
-new publication writes a `latest` row for its author in the same transaction,
-so authors see each version they publish. A recommendation stays at its
-version until an administrator moves it, which is the one review left after
-submissions were removed. The config snapshot applies these choices at read
-time, so new members get recommendations too. `GET /asset-choices` also
-answers how many members each item reaches. A revision check protects
-concurrent edits to a recommendation, and its history records the actor,
-time, name and version of each change.
+A computer has only what was installed on it. `asset_installs` holds one row
+per team, member, item and computer (a relay host, `docs/tech/relay.md`), in
+one of two modes: `latest` follows the item's current version and `pinned`
+keeps one version. `GET /api/configs` finds the caller's computer through the
+relay host whose `grant_id` is the plugin token's sign-in, and delivers the
+team's models, the team assistant (how a member reaches Teamwork from DSH, on
+every computer) and the presets and plugins installed there. A computer not
+known yet (one that has not connected to the relay, a browser, a cloud
+computer's token) gets models and the assistant alone. A preset still carries
+the plugins it pins, so a plugin it needs asks to be installed where the
+preset is. The rows go with the computer, the member's membership, the item,
+the account and the team.
 
-What a member has reaches every computer they sign in on, except the ones they
-keep it off. `asset_exclusions` holds one row per member, item and computer
-kept off; a computer is a relay host (`docs/tech/relay.md`), and
-`GET /api/configs` finds the caller's through the relay host whose `grant_id`
-is the plugin token's sign-in. A computer not known yet (one that has not
-connected to the relay, a browser, a cloud computer's token) gets everything,
-so a newly connected computer starts with all of it. Keeping an item off a
-computer delivers nothing about it there; a preset still carries the plugins
-it pins, so a plugin kept off a computer where such a preset is still asks to
-be installed there. The team assistant stays on every computer. The rows go
-with the computer, the member's membership, the account and the team.
+`PUT /installs/{id}` with `{mode, version}` and `DELETE /installs/{id}` name
+no computer: the server takes the caller's from its plugin sign-in, and
+answers 409 `host_unknown` from a browser or before that computer has
+connected. So only the computer installs: its DSH panel's "More from the
+team", and the console's computer settings in My DSH, which reach the
+computer's plugin through the relay (`teamwork/catalogue`, `teamwork/install`,
+`teamwork/uninstall`). A withdrawn item installs nowhere new and stays where
+it is. `GET /catalogue` answers the caller's installs on every computer, how
+many members have each item on a computer, the withdrawn items the caller may
+still see, and, for a plugin, which computer is asking.
 
-The DSH panel lists the team's presets and plugins that do not sync to its
-computer and installs one there alone with `PUT /asset-choices/{id}/here`,
-which names no computer: the server takes the caller's from its plugin
-sign-in, and answers 409 `host_unknown` before that computer has connected.
-An item the member did not have is added to their account and kept off their
-other computers; one they kept off this computer comes back. `on: false` keeps
-it off this computer only.
+An administrator's recommendation is `team_configs.recommended_version`,
+set with `PUT /recommendations/{id}` (`{version}`, 0 clears it), on any
+preset or plugin that is not withdrawn. It is a label naming a version, never
+an install, and a recommendation behind the latest version waits on the
+administrator to move it. Setting it leaves the item's update time alone, and
+its history is the item's.
 
 Legacy team configurations remain in the sync snapshot. Existing submissions
 remain readable by their author or the team administrator. Pending and
@@ -302,10 +298,9 @@ it. The plugin also validates synced current and pinned historical data.
 | --- | --- |
 | `GET /submissions`, `GET /submissions/{id}` | Authorized legacy history |
 | `POST /configs`, `PATCH /configs/{id}` | Validated publication and version-checked updates |
-| `GET /asset-choices`, `PUT /asset-choices/{id}` | Read choices, recommendations and reach; follow latest, pin, remove, or return to the recommendation |
-| `PUT /asset-choices/{id}/hosts` | Replace the caller's computers an item stays off |
-| `PUT /asset-choices/{id}/here` | From a DSH panel, put an item on that computer alone or take it off |
-| `PUT /asset-defaults/{id}` | Recommend at a version, rename, roll back or withdraw a recommendation |
+| `GET /catalogue` | The caller's installs, how many members have each item, the withdrawn items they may see, and the calling computer |
+| `PUT /installs/{id}`, `DELETE /installs/{id}` | From a computer's plugin, install an item there following its latest version or pinned, or remove it |
+| `PUT /recommendations/{id}` | Recommend at a version, move or clear the recommendation |
 | `POST /packages` | Bounded private upload |
 | `GET /packages/{id}`, `GET /packages/{id}/download` | Authorized metadata and immutable bytes |
 | `GET /history` | Filtered immutable publication history |
@@ -314,5 +309,6 @@ it. The plugin also validates synced current and pinned historical data.
 
 Tests cover team boundaries, direct publication, transaction rollback, version
 pinning, legacy history, archive access, restoration, and exact plugin package
-downloads. The DSH integration test publishes a locally prepared plugin, sets
-it as the team default, syncs, and verifies the downloaded bytes.
+downloads. The DSH integration test publishes a locally prepared plugin,
+recommends it, checks that a computer it was not installed on does not sync
+it, and verifies the downloaded bytes.

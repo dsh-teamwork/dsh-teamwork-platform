@@ -9,16 +9,18 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 )
 
-// AssetExclusion is the model entity for the AssetExclusion schema.
-type AssetExclusion struct {
+// AssetInstall is the model entity for the AssetInstall schema.
+type AssetInstall struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID string `json:"id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt holds the value of the "updated_at" field.
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// TeamID holds the value of the "team_id" field.
 	TeamID string `json:"team_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
@@ -26,18 +28,24 @@ type AssetExclusion struct {
 	// ConfigID holds the value of the "config_id" field.
 	ConfigID string `json:"config_id,omitempty"`
 	// HostID holds the value of the "host_id" field.
-	HostID       string `json:"host_id,omitempty"`
+	HostID string `json:"host_id,omitempty"`
+	// Mode holds the value of the "mode" field.
+	Mode assetinstall.Mode `json:"mode,omitempty"`
+	// Version holds the value of the "version" field.
+	Version      int `json:"version,omitempty"`
 	selectValues sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
-func (*AssetExclusion) scanValues(columns []string) ([]any, error) {
+func (*AssetInstall) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case assetexclusion.FieldID, assetexclusion.FieldTeamID, assetexclusion.FieldUserID, assetexclusion.FieldConfigID, assetexclusion.FieldHostID:
+		case assetinstall.FieldVersion:
+			values[i] = new(sql.NullInt64)
+		case assetinstall.FieldID, assetinstall.FieldTeamID, assetinstall.FieldUserID, assetinstall.FieldConfigID, assetinstall.FieldHostID, assetinstall.FieldMode:
 			values[i] = new(sql.NullString)
-		case assetexclusion.FieldCreatedAt:
+		case assetinstall.FieldCreatedAt, assetinstall.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -47,48 +55,66 @@ func (*AssetExclusion) scanValues(columns []string) ([]any, error) {
 }
 
 // assignValues assigns the values that were returned from sql.Rows (after scanning)
-// to the AssetExclusion fields.
-func (_m *AssetExclusion) assignValues(columns []string, values []any) error {
+// to the AssetInstall fields.
+func (_m *AssetInstall) assignValues(columns []string, values []any) error {
 	if m, n := len(values), len(columns); m < n {
 		return fmt.Errorf("mismatch number of scan values: %d != %d", m, n)
 	}
 	for i := range columns {
 		switch columns[i] {
-		case assetexclusion.FieldID:
+		case assetinstall.FieldID:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value.Valid {
 				_m.ID = value.String
 			}
-		case assetexclusion.FieldCreatedAt:
+		case assetinstall.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
 			}
-		case assetexclusion.FieldTeamID:
+		case assetinstall.FieldUpdatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
+			} else if value.Valid {
+				_m.UpdatedAt = value.Time
+			}
+		case assetinstall.FieldTeamID:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field team_id", values[i])
 			} else if value.Valid {
 				_m.TeamID = value.String
 			}
-		case assetexclusion.FieldUserID:
+		case assetinstall.FieldUserID:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
 			} else if value.Valid {
 				_m.UserID = value.String
 			}
-		case assetexclusion.FieldConfigID:
+		case assetinstall.FieldConfigID:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field config_id", values[i])
 			} else if value.Valid {
 				_m.ConfigID = value.String
 			}
-		case assetexclusion.FieldHostID:
+		case assetinstall.FieldHostID:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field host_id", values[i])
 			} else if value.Valid {
 				_m.HostID = value.String
+			}
+		case assetinstall.FieldMode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field mode", values[i])
+			} else if value.Valid {
+				_m.Mode = assetinstall.Mode(value.String)
+			}
+		case assetinstall.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = int(value.Int64)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -97,37 +123,40 @@ func (_m *AssetExclusion) assignValues(columns []string, values []any) error {
 	return nil
 }
 
-// Value returns the ent.Value that was dynamically selected and assigned to the AssetExclusion.
+// Value returns the ent.Value that was dynamically selected and assigned to the AssetInstall.
 // This includes values selected through modifiers, order, etc.
-func (_m *AssetExclusion) Value(name string) (ent.Value, error) {
+func (_m *AssetInstall) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// Update returns a builder for updating this AssetExclusion.
-// Note that you need to call AssetExclusion.Unwrap() before calling this method if this AssetExclusion
+// Update returns a builder for updating this AssetInstall.
+// Note that you need to call AssetInstall.Unwrap() before calling this method if this AssetInstall
 // was returned from a transaction, and the transaction was committed or rolled back.
-func (_m *AssetExclusion) Update() *AssetExclusionUpdateOne {
-	return NewAssetExclusionClient(_m.config).UpdateOne(_m)
+func (_m *AssetInstall) Update() *AssetInstallUpdateOne {
+	return NewAssetInstallClient(_m.config).UpdateOne(_m)
 }
 
-// Unwrap unwraps the AssetExclusion entity that was returned from a transaction after it was closed,
+// Unwrap unwraps the AssetInstall entity that was returned from a transaction after it was closed,
 // so that all future queries will be executed through the driver which created the transaction.
-func (_m *AssetExclusion) Unwrap() *AssetExclusion {
+func (_m *AssetInstall) Unwrap() *AssetInstall {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: AssetExclusion is not a transactional entity")
+		panic("ent: AssetInstall is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m
 }
 
 // String implements the fmt.Stringer.
-func (_m *AssetExclusion) String() string {
+func (_m *AssetInstall) String() string {
 	var builder strings.Builder
-	builder.WriteString("AssetExclusion(")
+	builder.WriteString("AssetInstall(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("updated_at=")
+	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
 	builder.WriteString("team_id=")
 	builder.WriteString(_m.TeamID)
@@ -140,9 +169,15 @@ func (_m *AssetExclusion) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("host_id=")
 	builder.WriteString(_m.HostID)
+	builder.WriteString(", ")
+	builder.WriteString("mode=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Mode))
+	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteByte(')')
 	return builder.String()
 }
 
-// AssetExclusions is a parsable slice of AssetExclusion.
-type AssetExclusions []*AssetExclusion
+// AssetInstalls is a parsable slice of AssetInstall.
+type AssetInstalls []*AssetInstall

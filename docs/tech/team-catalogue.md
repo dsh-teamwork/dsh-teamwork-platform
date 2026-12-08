@@ -1,6 +1,6 @@
 # Team catalogue
 
-> **Status:** Plan — not built; the spikes are done ([harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-07
+> **Status:** Plan — per-computer installs of presets and plugins shipped (M3 in [harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-08
 
 How a team's presets, plugins, skills and remote MCP servers are published,
 imported, recommended and installed: one rule for all four kinds, the two
@@ -23,8 +23,9 @@ in [harness access](harness-access.md).
   because that harness has no panel. The catalogue pages browse, publish,
   import and recommend; they never install.
 - **Two things are on every member's DSH without asking**: the team's models
-  and the team assistant. Today a recommended or team-owned preset or plugin
-  is also on every member's DSH unless removed; that ends.
+  and the team assistant. A recommended or team-owned preset or plugin is no
+  longer on every member's DSH unless removed
+  ([ADR 0096](../adr/0096-installs-are-per-computer.md)).
 - **A team MCP server is a template, never a credential.** Its headers name
   `${credential:REF}` references; each member enters the values on the
   computer, or on its settings page through the relay's end-to-end encrypted
@@ -181,7 +182,7 @@ server.
 | Change | Migration |
 | --- | --- |
 | `team_configs.kind` and `config_revisions.kind` gain `skill` and `mcp` | `asset_kinds_skill_mcp` |
-| `asset_installs` (team, member, item, host, mode `latest`/`pinned`, version, revision) replaces `asset_selections` and `asset_exclusions`; unique on team, member, item and host | `asset_installs`: one row for each item each member's known computer receives today, recommendations and team-owned items included; then the two old tables are dropped |
+| `asset_installs` (team, member, item, host, mode `latest`/`pinned`, version) replaces `asset_selections` and `asset_exclusions`; unique on team, member, item and host | `asset_installs`: one row for each item each member's known computer receives today, recommendations and team-owned items included; then the two old tables are dropped |
 | A recommendation, today an `asset_selections` row with an empty member, becomes `team_configs.recommended_version` (0 for none) | the same migration |
 | `skill_archives` (team, author, archive id, digest, files, size, published): an uploaded skill's bytes are not an npm package, so they get their own table beside `plugin_packages`, and their objects live under `teams/{teamId}/skills/{archiveId}.tgz` in `internal/artifactstore` | `skill_archives` |
 

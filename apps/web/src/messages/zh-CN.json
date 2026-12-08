@@ -703,24 +703,24 @@
     },
     "library": {
       "title": "预设和插件",
-      "description": "团队成员分享的预设和插件。添加后会出现在你的 DSH 里，团队推荐的已经自动添加。",
+      "description": "团队共享的预设和插件。每台电脑只有你在上面安装的内容；团队推荐的会有标记。",
       "presets": "预设",
       "plugins": "插件",
       "newPreset": "新建预设",
       "importPreset": "导入预设",
       "uploadPlugin": "上传插件",
-      "connect": "这些预设和插件会出现在你自己的 DSH 里。你还没有接入 DSH，去首页按步骤接入。",
+      "connect": "这些内容装在你自己的电脑上。你还没有连接电脑：首页有步骤。",
       "search": "搜索名称、用途或作者",
       "filter": "显示",
       "filters": {
         "all": "全部",
-        "onDsh": "在我的 DSH",
+        "onDsh": "已安装",
         "mine": "我分享的"
       },
       "groups": {
         "recommended": "团队推荐",
-        "recommendedHint": "已自动在每个人的 DSH 里",
-        "shared": "成员分享",
+        "recommendedHint": "由管理员挑选；装到你需要的电脑上",
+        "shared": "团队中的更多内容",
         "sharedHint": "按使用人数排序"
       },
       "empty": "这里还没有东西。",
@@ -733,34 +733,14 @@
       "team": "团队",
       "me": "我",
       "formerMember": "已离开的成员",
-      "users": "{count, plural, =0 {还没有人在用} other {# 人在用}}",
+      "users": "{count, plural, =0 {还没有人安装} other {# 人已安装}}",
       "state": {
-        "onDsh": "在我的 DSH",
-        "pinned": "固定 v{version}",
-        "update": "有更新 v{version}",
-        "onSome": "在 {on}/{all} 台 DSH"
+        "update": "v{version} 可用",
+        "onSome": "已装在 {all} 台电脑中的 {on} 台"
       },
-      "add": "添加",
       "export": "导出 JSON",
-      "addToDsh": "添加到我的 DSH",
-      "update": "更新",
-      "updateTo": "更新到 v{version}",
-      "remove": "从我的 DSH 移除",
-      "onDsh": {
-        "latest": "已在你的 DSH，自动跟随最新版本",
-        "pinned": "已在你的 DSH，固定在 v{version}",
-        "recommended": "已在你的 DSH，使用团队推荐的 v{version}",
-        "team": "已在每个人的 DSH"
-      },
-      "followLatest": "改回跟随最新版本",
-      "followRecommended": "改回使用团队推荐",
-      "added": "已添加，下次同步后出现在你的 DSH。",
-      "updated": "已更新，之后自动跟随最新版本。",
-      "removed": "已从你的 DSH 移除。",
-      "followed": "已保存。",
-      "withdrawnNotice": "已下架。已在用的人保留，不能再添加。",
+      "withdrawnNotice": "已撤回。已安装它的电脑会保留，不能再安装到新的电脑。",
       "pluginInstall": "DSH 会在安装插件前请你确认。",
-      "originalName": "原始名称：{name}",
       "withdraw": "下架",
       "withdrawConfirm": "下架「{name}」？它会从列表里消失，已在用的人保留。",
       "withdrawn": "已下架。",
@@ -776,13 +756,13 @@
         "usedBy": "依赖它的预设",
         "unused": "没有预设依赖它",
         "separator": "、",
-        "added": "已添加",
-        "notAdded": "未添加"
+        "added": "已装在某台电脑上",
+        "notAdded": "没有电脑安装"
       },
       "author": {
         "title": "我分享的",
-        "body": "{count, plural, =0 {还没有人在用。} other {# 人在用。}}跟随最新版本的人会直接用上每个新版本。",
-        "recommended": "{count} 人在用，团队推荐 v{version}。跟随最新版本的人会直接用上新版本；团队推荐要管理员更新后才会变。",
+        "body": "{count, plural, =0 {还没有人安装。} other {# 人已安装。}}跟随最新版的电脑会收到每个新版本。",
+        "recommended": "{count, plural, other {# 人已安装}}；团队推荐 v{version}。跟随最新版的电脑会收到每个新版本。",
         "edit": "编辑并发布",
         "import": "导入新版本",
         "upload": "上传新版本"
@@ -793,20 +773,17 @@
         "loading": "正在读取版本…",
         "unavailable": "无法读取版本。",
         "recommended": "推荐",
-        "yours": "我在用",
         "show": "查看",
-        "hide": "收起",
-        "pin": "固定此版本",
-        "pinned": "已固定在 v{version}。"
+        "hide": "收起"
       },
       "upload": {
         "importPreset": "导入预设",
         "uploadPlugin": "上传插件",
         "uploadVersion": "上传新版本",
-        "publicationHint": "通过校验后会出现在「预设和插件」里，并选中到你自己的 DSH。同步和安装是独立步骤，其他人需要时自己添加。",
+        "publicationHint": "检查通过后会出现在「预设和插件」中。从 DSH 发布会安装到那台电脑；要装到其他电脑，请在「我的 DSH」中打开该电脑的设置。",
         "importHint": "先检查文件内容，再在完整编辑器里确认、修改并发布。",
         "publish": "分享给团队",
-        "published": "已发布并选中到你的 DSH。同步和安装是独立步骤，不会自动安装到其他人的电脑。",
+        "published": "已发布。可在「我的 DSH」中电脑的设置或它的 Teamwork 面板中安装；不会自动安装。",
         "assetDescription": "描述",
         "replaceFile": "换一个文件",
         "dropPreset": "把预设文件拖到这里，或点击选择",
@@ -838,21 +815,26 @@
         "archive_invalid_manifest": "请确保 package/package.json 包含有效的包名和版本号。"
       },
       "computers": {
-        "title": "在哪些 DSH 上",
-        "hint": "勾选的 DSH 都会同步它，以后接入的新 DSH 也会。插件在每台电脑上安装前仍会请你确认。",
+        "title": "你的电脑",
+        "hint": "每台电脑只有安装在它上面的内容。可在这里打开电脑的设置安装或移除，也可以使用它的 DSH 中的 Teamwork 面板；插件安装前仍会在那里请你确认。",
         "online": "在线",
         "offline": "离线",
-        "turnedOff": "已在「{name}」上关掉。",
-        "turnedOn": "已在「{name}」上打开。",
-        "neededBy": "这台 DSH 上的 {presets} 依赖它，仍会提示安装。",
-        "separator": "、"
+        "none": "你还没有连接电脑：首页有步骤。",
+        "latest": "跟随最新版",
+        "pinned": "固定在 v{version}",
+        "pinnedBehind": "固定在 v{version}；v{latest} 已发布",
+        "notInstalled": "未安装",
+        "install": "安装",
+        "manage": "管理"
       },
       "manageHint": "推荐、下架、团队自有项和它们的版本历史都在团队管理里。",
-      "manageLink": "去那里处理"
+      "manageLink": "去那里处理",
+      "install": "安装",
+      "recommendedNotice": "团队推荐 v{version}。推荐本身不会安装任何东西。"
     },
     "assets": {
       "title": "预设和插件",
-      "description": "决定什么会出现在每个人的 DSH 里：团队自有的预设和插件，以及团队推荐哪些成员分享的。",
+      "description": "团队为成员的 DSH 提供的内容：团队自己的预设和插件、成员共享的，以及团队推荐哪些。推荐只是标记，不会安装任何东西。",
       "history": "版本记录",
       "newPreset": "新建团队预设",
       "importPreset": "导入预设",
@@ -866,31 +848,27 @@
         "withdrawn": "已下架"
       },
       "state": {
-        "team": "在每个人的 DSH 里",
         "recommended": "已推荐 v{version}",
         "notRecommended": "未推荐",
-        "behind": "已发布 v{latest}，团队仍是 v{version}"
+        "behind": "已发布 v{latest}，团队推荐 v{version}"
       },
-      "hint": "待处理的在前，然后是团队自有的，其余按使用人数排序",
+      "hint": "先列出等你处理的，然后是团队推荐的，再按安装人数排序",
       "waiting": "{count} 项推荐落后于最新版本",
       "manage": {
         "title": "团队",
-        "teamOwned": "团队自己的，在每个人的 DSH 里，除非他们自己移除。",
+        "teamOwned": "团队自己的：在这里编辑和删除。",
         "edit": "编辑",
         "delete": "删除",
-        "deleteConfirm": "删除「{name}」？下次同步后会从所有人的 DSH 中移除。",
+        "deleteConfirm": "删除「{name}」？已安装它的电脑会在下次同步时移除它。",
         "deleted": "已删除。",
-        "recommended": "已推荐 v{version}，会出现在每个人的 DSH 里，除非他们自己移除。",
-        "notRecommended": "没有推荐。推荐后会出现在每个人的 DSH 里。",
-        "behind": "{author} 发布了 v{latest}，团队推荐还是 v{version}。",
+        "recommended": "推荐版本 v{version}。成员会看到标记，并装到需要的电脑上。",
+        "notRecommended": "未推荐。推荐会为成员加上标记，但不会安装任何东西。",
+        "behind": "{author} 发布了 v{latest}；团队仍推荐 v{version}。",
         "recommend": "推荐给全队",
         "recommendVersion": "推荐 v{version}",
         "unrecommend": "取消推荐",
-        "displayName": "团队里显示的名称",
-        "saveName": "保存名称",
-        "nameSaved": "名称已保存。",
         "recommendedToast": "已把 v{version} 推荐给全队。",
-        "unrecommendedToast": "已取消推荐，自己添加的人不受影响。"
+        "unrecommendedToast": "已不再推荐；已安装的电脑会保留它。"
       }
     },
     "catalog": {
@@ -1666,7 +1644,21 @@
       "webTitle": "原生 DSH Web",
       "webHelp": "通过 Teamwork 在新标签页中打开这台电脑自己的 DSH Web。",
       "webOff": "电脑在线时，在它的 Teamwork 面板中打开「原生 DSH Web」开关。",
-      "devicesTitle": "已配对设备"
+      "devicesTitle": "已配对设备",
+      "catalogueTitle": "来自 {team} 的预设和插件",
+      "catalogueHelp": "这台电脑从团队安装的内容。在这里安装只影响这台电脑；插件运行前仍会在 DSH 中请你确认。",
+      "catalogueClosed": "将此浏览器与这台电脑配对并解锁后，即可在这里从团队安装；也可以使用 DSH 中的 Teamwork 面板。",
+      "catalogueEmpty": "团队还没有预设或插件。",
+      "catalogueTooOld": "请更新这台电脑上的 DSH Teamwork，才能在这里从团队安装。",
+      "catalogueRecommended": "推荐 v{version}",
+      "cataloguePinned": "固定在 v{version}",
+      "catalogueLatest": "已安装",
+      "catalogueWithdrawn": "已撤回",
+      "catalogueUsers": "{count} 位成员在用",
+      "catalogueInstall": "安装",
+      "catalogueFollow": "跟随最新版",
+      "catalogueRemove": "移除",
+      "catalogueChanged": "已保存，电脑正在应用。"
     },
     "tasks": {
       "title": "自动化任务",
@@ -2640,6 +2632,7 @@
     "schedule_conflict": "这个任务已在别处被修改，请重新打开后再试。",
     "schedule_ended": "这个任务已经结束。",
     "schedule_invalid": "电脑拒绝了这个任务，请检查名称、指令和时间。",
-    "target_archived": "它的会话已归档。请恢复该会话，或改选其他会话。"
+    "target_archived": "它的会话已归档。请恢复该会话，或改选其他会话。",
+    "install_refused": "团队服务器拒绝了此操作。它可能已被撤回，或你已不在该团队中。"
   }
 }

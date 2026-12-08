@@ -97,7 +97,7 @@ To manage picture input, edit a BYOK model and set **Image understanding**.
 ## 3. Add presets and plugins
 
 Both live in **Presets and plugins** under Team management. What you add there
-is the team's own and on every member's DSH, unless a member removes it. (The
+is the team's own; each member installs it on the computers they want it on. (The
 Workspace page of the same name is your own, as it is for every member: what
 you share from there is yours, not the team's.)
 
@@ -176,14 +176,14 @@ cannot make a key for someone else or see a secret.
 
 ## 6. Recommend what members share
 
-Open a member's preset or plugin in Team management's **Presets and plugins** and choose
-**Recommend to the team**: that version reaches every member's DSH at their
-next sync, under the name you give it if you give one. When its author
-publishes a newer version, the row says the recommendation is behind and the
-**Recommendation behind** filter collects them; read the change, then choose
-**Recommend v…** to move it. **Stop recommending** leaves it with whoever added
-it; **Withdraw** takes it out of the list for everyone, though whoever uses it
-keeps it.
+Open a preset or plugin in Team management's **Presets and plugins** and choose
+**Recommend to the team**: members see it marked at that version, first in
+their list. A recommendation installs nothing; each member installs it where
+they want it. When a newer version is published, the row says the
+recommendation is behind and the **Recommendation behind** filter collects
+them; read the change, then choose **Recommend v…** to move it. **Stop
+recommending** leaves it where it is installed; **Withdraw** takes a member's
+item out of the list for everyone, though the computers that have it keep it.
 
 ## 7. Share what the team knows
 

@@ -8,30 +8,30 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 )
 
-// AssetExclusionDelete is the builder for deleting a AssetExclusion entity.
-type AssetExclusionDelete struct {
+// AssetInstallDelete is the builder for deleting a AssetInstall entity.
+type AssetInstallDelete struct {
 	config
 	hooks    []Hook
-	mutation *AssetExclusionMutation
+	mutation *AssetInstallMutation
 }
 
-// Where appends a list predicates to the AssetExclusionDelete builder.
-func (_d *AssetExclusionDelete) Where(ps ...predicate.AssetExclusion) *AssetExclusionDelete {
+// Where appends a list predicates to the AssetInstallDelete builder.
+func (_d *AssetInstallDelete) Where(ps ...predicate.AssetInstall) *AssetInstallDelete {
 	_d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query and returns how many vertices were deleted.
-func (_d *AssetExclusionDelete) Exec(ctx context.Context) (int, error) {
+func (_d *AssetInstallDelete) Exec(ctx context.Context) (int, error) {
 	return withHooks(ctx, _d.sqlExec, _d.mutation, _d.hooks)
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *AssetExclusionDelete) ExecX(ctx context.Context) int {
+func (_d *AssetInstallDelete) ExecX(ctx context.Context) int {
 	n, err := _d.Exec(ctx)
 	if err != nil {
 		panic(err)
@@ -39,8 +39,8 @@ func (_d *AssetExclusionDelete) ExecX(ctx context.Context) int {
 	return n
 }
 
-func (_d *AssetExclusionDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(assetexclusion.Table, sqlgraph.NewFieldSpec(assetexclusion.FieldID, field.TypeString))
+func (_d *AssetInstallDelete) sqlExec(ctx context.Context) (int, error) {
+	_spec := sqlgraph.NewDeleteSpec(assetinstall.Table, sqlgraph.NewFieldSpec(assetinstall.FieldID, field.TypeString))
 	if ps := _d.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -56,32 +56,32 @@ func (_d *AssetExclusionDelete) sqlExec(ctx context.Context) (int, error) {
 	return affected, err
 }
 
-// AssetExclusionDeleteOne is the builder for deleting a single AssetExclusion entity.
-type AssetExclusionDeleteOne struct {
-	_d *AssetExclusionDelete
+// AssetInstallDeleteOne is the builder for deleting a single AssetInstall entity.
+type AssetInstallDeleteOne struct {
+	_d *AssetInstallDelete
 }
 
-// Where appends a list predicates to the AssetExclusionDelete builder.
-func (_d *AssetExclusionDeleteOne) Where(ps ...predicate.AssetExclusion) *AssetExclusionDeleteOne {
+// Where appends a list predicates to the AssetInstallDelete builder.
+func (_d *AssetInstallDeleteOne) Where(ps ...predicate.AssetInstall) *AssetInstallDeleteOne {
 	_d._d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query.
-func (_d *AssetExclusionDeleteOne) Exec(ctx context.Context) error {
+func (_d *AssetInstallDeleteOne) Exec(ctx context.Context) error {
 	n, err := _d._d.Exec(ctx)
 	switch {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{assetexclusion.Label}
+		return &NotFoundError{assetinstall.Label}
 	default:
 		return nil
 	}
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *AssetExclusionDeleteOne) ExecX(ctx context.Context) {
+func (_d *AssetInstallDeleteOne) ExecX(ctx context.Context) {
 	if err := _d.Exec(ctx); err != nil {
 		panic(err)
 	}

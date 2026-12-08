@@ -60,7 +60,11 @@ func (s *Server) createConfig(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	view, err := s.Team.CreateConfig(r.Context(), c.user.ID, r.PathValue("teamId"), in)
+	host, err := s.Team.HostOfGrant(r.Context(), c.user.ID, c.grant)
+	if err != nil {
+		return err
+	}
+	view, err := s.Team.CreateConfig(r.Context(), c.user.ID, r.PathValue("teamId"), host, in)
 	if err != nil {
 		return err
 	}
@@ -73,7 +77,9 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	// A computer gets what its member keeps on it; a browser or a computer token gets everything.
+	// A computer gets the team's models, the assistant and what is installed on
+	// it; one the relay does not know yet, a browser or a computer token, the
+	// models and the assistant alone (docs/adr/0096-installs-are-per-computer.md).
 	host, err := s.Team.HostOfGrant(r.Context(), c.user.ID, c.grant)
 	if err != nil {
 		return err

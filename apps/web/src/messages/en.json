@@ -703,24 +703,24 @@
     },
     "library": {
       "title": "Presets and plugins",
-      "description": "Presets and plugins your team shares. What you add shows up in your DSH; the team's recommendations are already there.",
+      "description": "Presets and plugins your team shares. Each of your computers has only what you install on it; the team's recommendations are marked.",
       "presets": "Presets",
       "plugins": "Plugins",
       "newPreset": "New preset",
       "importPreset": "Import a preset",
       "uploadPlugin": "Upload a plugin",
-      "connect": "These presets and plugins show up in your own DSH. Yours is not connected yet: Home has the steps.",
+      "connect": "You install these on your own computers. None is connected yet: Home has the steps.",
       "search": "Search by name, purpose or author",
       "filter": "Show",
       "filters": {
         "all": "All",
-        "onDsh": "On my DSH",
+        "onDsh": "Installed",
         "mine": "Shared by me"
       },
       "groups": {
         "recommended": "Recommended by the team",
-        "recommendedHint": "Already on everyone's DSH",
-        "shared": "Shared by members",
+        "recommendedHint": "Picked by an admin; install them where you want them",
+        "shared": "More from the team",
         "sharedHint": "Most used first"
       },
       "empty": "Nothing here yet.",
@@ -733,34 +733,14 @@
       "team": "Team",
       "me": "Me",
       "formerMember": "Former member",
-      "users": "{count, plural, =0 {No one uses it yet} one {# person uses it} other {# people use it}}",
+      "users": "{count, plural, =0 {No one has it yet} one {# person has it} other {# people have it}}",
       "state": {
-        "onDsh": "On my DSH",
-        "pinned": "Pinned at v{version}",
         "update": "v{version} available",
-        "onSome": "On {on} of {all} DSHs"
+        "onSome": "On {on} of {all} computers"
       },
-      "add": "Add",
       "export": "Export JSON",
-      "addToDsh": "Add to my DSH",
-      "update": "Update",
-      "updateTo": "Update to v{version}",
-      "remove": "Remove from my DSH",
-      "onDsh": {
-        "latest": "On your DSH, following the latest version",
-        "pinned": "On your DSH, pinned at v{version}",
-        "recommended": "On your DSH at the team's recommended v{version}",
-        "team": "On everyone's DSH"
-      },
-      "followLatest": "Follow the latest version",
-      "followRecommended": "Use the team's recommendation",
-      "added": "Added. It shows up in your DSH at the next sync.",
-      "updated": "Updated; it now follows the latest version.",
-      "removed": "Removed from your DSH.",
-      "followed": "Saved.",
-      "withdrawnNotice": "Withdrawn. Whoever already uses it keeps it; it cannot be added again.",
+      "withdrawnNotice": "Withdrawn. It stays on the computers that have it and installs nowhere new.",
       "pluginInstall": "DSH asks you to confirm before installing a plugin.",
-      "originalName": "Original name: {name}",
       "withdraw": "Withdraw",
       "withdrawConfirm": "Withdraw “{name}”? It leaves the list; whoever uses it keeps it.",
       "withdrawn": "Withdrawn.",
@@ -776,13 +756,13 @@
         "usedBy": "Presets that use it",
         "unused": "No preset depends on it",
         "separator": ", ",
-        "added": "added",
-        "notAdded": "not added"
+        "added": "on a computer",
+        "notAdded": "on no computer"
       },
       "author": {
         "title": "Shared by you",
-        "body": "{count, plural, =0 {No one uses it yet.} one {# person uses it.} other {# people use it.}} Whoever follows the latest version gets each new one.",
-        "recommended": "{count, plural, one {# person uses it} other {# people use it}}; the team gets v{version}. Whoever follows the latest version gets each new one; the recommendation moves when an admin updates it.",
+        "body": "{count, plural, =0 {No one has it yet.} one {# person has it.} other {# people have it.}} Every computer that follows the latest version gets each new one.",
+        "recommended": "{count, plural, one {# person has it} other {# people have it}}; the team recommends v{version}. Every computer that follows the latest version gets each new one.",
         "edit": "Edit and publish",
         "import": "Import a new version",
         "upload": "Upload a new version"
@@ -793,20 +773,17 @@
         "loading": "Loading versions…",
         "unavailable": "Could not load the versions.",
         "recommended": "Recommended",
-        "yours": "Yours",
         "show": "Show",
-        "hide": "Hide",
-        "pin": "Pin this version",
-        "pinned": "Pinned at v{version}."
+        "hide": "Hide"
       },
       "upload": {
         "importPreset": "Import a preset",
         "uploadPlugin": "Upload a plugin",
         "uploadVersion": "Upload a new version",
-        "publicationHint": "Once checked it is in Presets and plugins, and selected on your own DSH. Syncing and installation are separate; other members add it when they want it.",
+        "publicationHint": "Once checked it is in Presets and plugins. Publishing from DSH installs it on that computer; install it anywhere else from the computer's settings in My DSH.",
         "importHint": "Inspect the file, then review, adjust and publish it in the complete editor.",
         "publish": "Share with the team",
-        "published": "Published and selected on your DSH. Syncing and installation are separate; no other computer installs it automatically.",
+        "published": "Published. Install it from a computer's settings in My DSH or its Teamwork panel; nothing installs by itself.",
         "assetDescription": "Description",
         "replaceFile": "Choose another file",
         "dropPreset": "Drop a preset file here, or click to choose one",
@@ -838,21 +815,26 @@
         "archive_invalid_manifest": "Read a valid package name and version from package/package.json."
       },
       "computers": {
-        "title": "On which DSHs",
-        "hint": "It syncs to every DSH that is checked, and to any you connect later. Plugins still ask on each computer before they install.",
+        "title": "Your computers",
+        "hint": "Each computer has only what is installed on it. Install or remove it from the computer's settings here, or from the Teamwork panel in its DSH; plugins still ask there before they install.",
         "online": "Online",
         "offline": "Offline",
-        "turnedOff": "Kept off {name}.",
-        "turnedOn": "Back on {name}.",
-        "neededBy": "{presets} on this DSH still need it and will ask to install it.",
-        "separator": ", "
+        "none": "None of your computers is connected yet: Home has the steps.",
+        "latest": "Follows the latest version",
+        "pinned": "Pinned at v{version}",
+        "pinnedBehind": "Pinned at v{version}; v{latest} is out",
+        "notInstalled": "Not installed",
+        "install": "Install",
+        "manage": "Manage"
       },
       "manageHint": "Recommending, withdrawing, the team's own items and their version history are in Team management.",
-      "manageLink": "Open them there"
+      "manageLink": "Open them there",
+      "install": "Install",
+      "recommendedNotice": "The team recommends v{version}. A recommendation installs nothing by itself."
     },
     "assets": {
       "title": "Presets and plugins",
-      "description": "What reaches everyone's DSH: the team's own presets and plugins, and which of the members' the team recommends.",
+      "description": "What the team offers its members' DSH: the team's own presets and plugins, the members', and which the team recommends. A recommendation is a label; it installs nothing.",
       "history": "Version history",
       "newPreset": "New team preset",
       "importPreset": "Import a preset",
@@ -866,31 +848,27 @@
         "withdrawn": "Withdrawn"
       },
       "state": {
-        "team": "On everyone's DSH",
         "recommended": "Recommended v{version}",
         "notRecommended": "Not recommended",
-        "behind": "v{latest} published, team gets v{version}"
+        "behind": "v{latest} published, team recommends v{version}"
       },
-      "hint": "What waits on you first, then the team's own, then by how many use it",
+      "hint": "What waits on you first, then what the team recommends, then by how many have it",
       "waiting": "{count, plural, one {# recommendation} other {# recommendations}} behind the latest version",
       "manage": {
         "title": "For the team",
-        "teamOwned": "The team's own: on everyone's DSH unless they remove it.",
+        "teamOwned": "The team's own: you edit and delete it here.",
         "edit": "Edit",
         "delete": "Delete",
-        "deleteConfirm": "Delete “{name}”? It leaves everyone's DSH at their next sync.",
+        "deleteConfirm": "Delete “{name}”? It leaves every computer that has it at its next sync.",
         "deleted": "Deleted.",
-        "recommended": "Recommended at v{version}: on everyone's DSH unless they remove it.",
-        "notRecommended": "Not recommended. Recommending puts it on everyone's DSH.",
-        "behind": "{author} published v{latest}; the team still gets v{version}.",
+        "recommended": "Recommended at v{version}. Members see the mark and install it where they want it.",
+        "notRecommended": "Not recommended. Recommending marks it for members; it installs nothing.",
+        "behind": "{author} published v{latest}; the team still recommends v{version}.",
         "recommend": "Recommend to the team",
         "recommendVersion": "Recommend v{version}",
         "unrecommend": "Stop recommending",
-        "displayName": "Name the team sees",
-        "saveName": "Save name",
-        "nameSaved": "Name saved.",
         "recommendedToast": "Recommended v{version} to the team.",
-        "unrecommendedToast": "No longer recommended; whoever added it keeps it."
+        "unrecommendedToast": "No longer recommended; it stays where it is installed."
       }
     },
     "catalog": {
@@ -1666,7 +1644,21 @@
       "webTitle": "Native DSH Web",
       "webHelp": "Opens this computer's own DSH Web in a new tab, through Teamwork.",
       "webOff": "Turn on Native DSH Web in the computer's Teamwork panel, while the computer is online.",
-      "devicesTitle": "Paired devices"
+      "devicesTitle": "Paired devices",
+      "catalogueTitle": "Presets and plugins from {team}",
+      "catalogueHelp": "What this computer installs from the team. Installing here changes this computer only; a plugin still asks for your approval in DSH before it runs.",
+      "catalogueClosed": "Pair this browser with the computer and unlock it to install from the team here, or use the Teamwork panel in DSH.",
+      "catalogueEmpty": "The team has no presets or plugins yet.",
+      "catalogueTooOld": "Update DSH Teamwork on this computer to install from the team here.",
+      "catalogueRecommended": "Recommended v{version}",
+      "cataloguePinned": "Pinned to v{version}",
+      "catalogueLatest": "Installed",
+      "catalogueWithdrawn": "Withdrawn",
+      "catalogueUsers": "{count, plural, one {# member} other {# members}}",
+      "catalogueInstall": "Install",
+      "catalogueFollow": "Follow latest",
+      "catalogueRemove": "Remove",
+      "catalogueChanged": "Saved. The computer applies it now."
     },
     "tasks": {
       "title": "Automation tasks",
@@ -2640,6 +2632,7 @@
     "schedule_conflict": "This task was changed elsewhere. Open it again and retry.",
     "schedule_ended": "This task has ended.",
     "schedule_invalid": "The computer refused this task. Check its name, instruction and time.",
-    "target_archived": "Its session is archived. Restore the session or pick another."
+    "target_archived": "Its session is archived. Restore the session or pick another.",
+    "install_refused": "The team's server refused this. It may have been withdrawn, or you are no longer in the team."
   }
 }

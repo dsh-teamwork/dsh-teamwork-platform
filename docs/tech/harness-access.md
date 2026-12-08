@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Plan — M1 (gateway keys) and M2 (the CLI) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
+> **Status:** Plan — M1 (gateway keys), M2 (the CLI) and M3 (per-computer installs) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -96,7 +96,7 @@ teamwork connect --target opencode [--team <id>] [--yes]   the Teamwork skill an
 teamwork disconnect --target opencode [--team <id>] [--yes]
 ```
 
-Planned with M3, M5 and M6:
+Planned with M5 and M6:
 
 ```
 teamwork catalogue [--team <id>]                      what the team offers, and what is installed here
@@ -212,7 +212,7 @@ then replaying its request through the gateway:
   a team's knowledge tree, search, documents and attachments, proposing to a
   document and adding one, and listing, reading, creating and versioning the
   caller's own artifacts. The catalogue read and the skill and publishing
-  routes join the list with M3, M5 and M6. The gateway refuses it, and
+  routes join the list with M5 and M6. The gateway refuses it, and
   `BearerIdentity` reads it as nobody, so no edition route or relay opens.
   `TestCLIToken` walks every OpenAPI route.
 - It is an agent's token under the knowledge rules (ADR 0084), and its
@@ -324,6 +324,15 @@ proposal, and no npm release yet.
 5. [Team assistant](team-assistant.md) rewritten for the new rule.
 6. Tests: the migration keeps what every computer had; a recommendation
    installs nothing; installing on one computer leaves the others.
+
+Shipped as planned, with these differences: a recommendation is a version
+alone, with no name for the team and no revision check (an admin's second
+write simply wins); a new asset published from a computer's DSH is installed
+on that computer, and one published from the browser nowhere; the panel's
+catalogue is its "More from the team" section, with *Follow latest* for a
+pinned install behind, rather than a new tab; and the CLI's `catalogue`,
+`install` and `uninstall` wait for M5, since another harness takes skills
+and MCP servers, never DSH presets and plugins.
 
 ### M4: import and the starter set
 

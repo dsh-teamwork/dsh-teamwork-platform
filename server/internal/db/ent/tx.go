@@ -22,10 +22,8 @@ type Tx struct {
 	ArtifactMember *ArtifactMemberClient
 	// ArtifactVersion is the client for interacting with the ArtifactVersion builders.
 	ArtifactVersion *ArtifactVersionClient
-	// AssetExclusion is the client for interacting with the AssetExclusion builders.
-	AssetExclusion *AssetExclusionClient
-	// AssetSelection is the client for interacting with the AssetSelection builders.
-	AssetSelection *AssetSelectionClient
+	// AssetInstall is the client for interacting with the AssetInstall builders.
+	AssetInstall *AssetInstallClient
 	// BudgetEvent is the client for interacting with the BudgetEvent builders.
 	BudgetEvent *BudgetEventClient
 	// BudgetGate is the client for interacting with the BudgetGate builders.
@@ -235,8 +233,7 @@ func (tx *Tx) init() {
 	tx.ArtifactFile = NewArtifactFileClient(tx.config)
 	tx.ArtifactMember = NewArtifactMemberClient(tx.config)
 	tx.ArtifactVersion = NewArtifactVersionClient(tx.config)
-	tx.AssetExclusion = NewAssetExclusionClient(tx.config)
-	tx.AssetSelection = NewAssetSelectionClient(tx.config)
+	tx.AssetInstall = NewAssetInstallClient(tx.config)
 	tx.BudgetEvent = NewBudgetEventClient(tx.config)
 	tx.BudgetGate = NewBudgetGateClient(tx.config)
 	tx.BudgetNotice = NewBudgetNoticeClient(tx.config)

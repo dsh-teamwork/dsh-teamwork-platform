@@ -14,7 +14,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgecomment"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
@@ -118,10 +118,10 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 
 		model := d.Client.TeamConfig.Create().SetTeamID(demo.ID).SetKind(teamconfig.KindModel).SetName("Hosted").
 			SetData(json.RawMessage(`{"provider":"hosted","model":"deepseek-flash"}`)).SaveX(ctx)
-		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, wire.ConfigInput{Kind: "preset", Name: "Member preset", Data: json.RawMessage(`{}`)}); err != nil {
+		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, "", wire.ConfigInput{Kind: "preset", Name: "Member preset", Data: json.RawMessage(`{}`)}); err != nil {
 			t.Fatal(err)
 		}
-		d.Client.AssetSelection.Create().SetTeamID(demo.ID).SetUserID(user.ID).SetConfigID(seed.Configs[0].ID).SaveX(ctx)
+		d.Client.AssetInstall.Create().SetTeamID(demo.ID).SetUserID(user.ID).SetConfigID(seed.Configs[0].ID).SetHostID("laptop").SetMode(assetinstall.ModeLatest).SaveX(ctx)
 		d.Client.ResourceSubmission.Create().SetTeamID(demo.ID).SetAuthorID(user.ID).SetConfigID(seed.Configs[0].ID).
 			SetProposal(json.RawMessage(`{}`)).SaveX(ctx)
 		d.Client.ResourceSubmission.Create().SetTeamID(other.ID).SetAuthorID(other.OwnerID).SetConfigID(seed.Configs[0].ID).
@@ -170,8 +170,8 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 			t.Fatalf("proposals: %+v", proposals)
 		}
 		assertSeededHistory(t, ctx, d.Client, seed)
-		if n, _ := d.Client.AssetSelection.Query().Where(assetselection.TeamID(demo.ID)).Count(ctx); n != 0 {
-			t.Fatalf("asset choices survived: %d", n)
+		if n, _ := d.Client.AssetInstall.Query().Where(assetinstall.TeamID(demo.ID)).Count(ctx); n != 0 {
+			t.Fatalf("installs survived: %d", n)
 		}
 		if n, _ := d.Client.PluginPackage.Query().Count(ctx); n != 1 {
 			t.Fatalf("packages outside team were changed: %d", n)

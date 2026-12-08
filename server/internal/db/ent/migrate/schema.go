@@ -128,57 +128,38 @@ var (
 			},
 		},
 	}
-	// AssetExclusionsColumns holds the columns for the "asset_exclusions" table.
-	AssetExclusionsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeString, Size: 32},
-		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "team_id", Type: field.TypeString, Size: 32},
-		{Name: "user_id", Type: field.TypeString, Size: 32},
-		{Name: "config_id", Type: field.TypeString, Size: 32},
-		{Name: "host_id", Type: field.TypeString, Size: 32},
-	}
-	// AssetExclusionsTable holds the schema information for the "asset_exclusions" table.
-	AssetExclusionsTable = &schema.Table{
-		Name:       "asset_exclusions",
-		Columns:    AssetExclusionsColumns,
-		PrimaryKey: []*schema.Column{AssetExclusionsColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "assetexclusion_team_id_user_id_config_id_host_id",
-				Unique:  true,
-				Columns: []*schema.Column{AssetExclusionsColumns[2], AssetExclusionsColumns[3], AssetExclusionsColumns[4], AssetExclusionsColumns[5]},
-			},
-			{
-				Name:    "assetexclusion_host_id",
-				Unique:  false,
-				Columns: []*schema.Column{AssetExclusionsColumns[5]},
-			},
-		},
-	}
-	// AssetSelectionsColumns holds the columns for the "asset_selections" table.
-	AssetSelectionsColumns = []*schema.Column{
+	// AssetInstallsColumns holds the columns for the "asset_installs" table.
+	AssetInstallsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
-		{Name: "config_id", Type: field.TypeString, Size: 32},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
+		{Name: "config_id", Type: field.TypeString, Size: 32},
+		{Name: "host_id", Type: field.TypeString, Size: 32},
+		{Name: "mode", Type: field.TypeEnum, Enums: []string{"latest", "pinned"}},
 		{Name: "version", Type: field.TypeInt, Default: 0},
-		{Name: "mode", Type: field.TypeEnum, Enums: []string{"latest", "pinned", "removed"}, Default: "pinned"},
-		{Name: "name", Type: field.TypeString, Size: 480, Default: ""},
-		{Name: "history", Type: field.TypeJSON, Nullable: true},
-		{Name: "revision", Type: field.TypeInt, Default: 0},
 	}
-	// AssetSelectionsTable holds the schema information for the "asset_selections" table.
-	AssetSelectionsTable = &schema.Table{
-		Name:       "asset_selections",
-		Columns:    AssetSelectionsColumns,
-		PrimaryKey: []*schema.Column{AssetSelectionsColumns[0]},
+	// AssetInstallsTable holds the schema information for the "asset_installs" table.
+	AssetInstallsTable = &schema.Table{
+		Name:       "asset_installs",
+		Columns:    AssetInstallsColumns,
+		PrimaryKey: []*schema.Column{AssetInstallsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "assetselection_team_id_user_id_config_id",
+				Name:    "assetinstall_team_id_user_id_config_id_host_id",
 				Unique:  true,
-				Columns: []*schema.Column{AssetSelectionsColumns[3], AssetSelectionsColumns[5], AssetSelectionsColumns[4]},
+				Columns: []*schema.Column{AssetInstallsColumns[3], AssetInstallsColumns[4], AssetInstallsColumns[5], AssetInstallsColumns[6]},
+			},
+			{
+				Name:    "assetinstall_host_id",
+				Unique:  false,
+				Columns: []*schema.Column{AssetInstallsColumns[6]},
+			},
+			{
+				Name:    "assetinstall_team_id_config_id",
+				Unique:  false,
+				Columns: []*schema.Column{AssetInstallsColumns[3], AssetInstallsColumns[5]},
 			},
 		},
 	}
@@ -1148,6 +1129,7 @@ var (
 		{Name: "asset_owner_id", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "asset_archived", Type: field.TypeBool, Default: false},
 		{Name: "asset_owner_withdrawn", Type: field.TypeBool, Default: false},
+		{Name: "recommended_version", Type: field.TypeInt, Default: 0},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 	}
 	// TeamConfigsTable holds the schema information for the "team_configs" table.
@@ -1158,7 +1140,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "team_configs_teams_configs",
-				Columns:    []*schema.Column{TeamConfigsColumns[14]},
+				Columns:    []*schema.Column{TeamConfigsColumns[15]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1167,17 +1149,17 @@ var (
 			{
 				Name:    "teamconfig_team_id_kind_asset_owner_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[3], TeamConfigsColumns[11], TeamConfigsColumns[4]},
+				Columns: []*schema.Column{TeamConfigsColumns[15], TeamConfigsColumns[3], TeamConfigsColumns[11], TeamConfigsColumns[4]},
 			},
 			{
 				Name:    "teamconfig_team_id_builtin",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[6]},
+				Columns: []*schema.Column{TeamConfigsColumns[15], TeamConfigsColumns[6]},
 			},
 			{
 				Name:    "teamconfig_team_id_model_id",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[5]},
+				Columns: []*schema.Column{TeamConfigsColumns[15], TeamConfigsColumns[5]},
 			},
 		},
 	}
@@ -1318,8 +1300,7 @@ var (
 		ArtifactFilesTable,
 		ArtifactMembersTable,
 		ArtifactVersionsTable,
-		AssetExclusionsTable,
-		AssetSelectionsTable,
+		AssetInstallsTable,
 		BudgetEventsTable,
 		BudgetGatesTable,
 		BudgetNoticesTable,
@@ -1377,11 +1358,7 @@ func init() {
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}
-	AssetExclusionsTable.Annotation = &entsql.Annotation{
-		Charset:   "utf8mb4",
-		Collation: "utf8mb4_bin",
-	}
-	AssetSelectionsTable.Annotation = &entsql.Annotation{
+	AssetInstallsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

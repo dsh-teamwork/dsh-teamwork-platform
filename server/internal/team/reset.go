@@ -13,8 +13,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
@@ -84,12 +83,9 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 		return 0, err
 	}
 
-	// Personal choices and publication history belong to the content being
-	// replaced, not to the members or their usage history.
-	if _, err = tx.AssetSelection.Delete().Where(assetselection.TeamID(teamID)).Exec(ctx); err != nil {
-		return 0, err
-	}
-	if _, err = tx.AssetExclusion.Delete().Where(assetexclusion.TeamID(teamID)).Exec(ctx); err != nil {
+	// Installs and publication history belong to the content being replaced,
+	// not to the members or their usage history.
+	if _, err = tx.AssetInstall.Delete().Where(assetinstall.TeamID(teamID)).Exec(ctx); err != nil {
 		return 0, err
 	}
 	if _, err = tx.ResourceSubmission.Delete().Where(resourcesubmission.TeamID(teamID)).Exec(ctx); err != nil {

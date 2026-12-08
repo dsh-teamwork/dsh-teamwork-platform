@@ -188,6 +188,8 @@ type ConfigView struct {
 	AssetArchived bool            `json:"assetArchived,omitempty"`
 	AssetOwnerID  string          `json:"assetOwnerId,omitempty"`
 	Builtin       string          `json:"builtin,omitempty"`
+	// RecommendedVersion is the version an admin recommends, absent for none.
+	RecommendedVersion int `json:"recommendedVersion,omitempty"`
 }
 
 func configView(c *ent.TeamConfig) ConfigView {
@@ -195,7 +197,7 @@ func configView(c *ent.TeamConfig) ConfigView {
 	if c.ModelID != nil {
 		modelID = *c.ModelID
 	}
-	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin)}
+	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin), RecommendedVersion: c.RecommendedVersion}
 }
 
 var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2}
@@ -327,6 +329,6 @@ func (s *Service) checkReferences(ctx context.Context, teamID string, in *wire.C
 }
 
 // CreateConfig publishes a configuration.
-func (s *Service) CreateConfig(ctx context.Context, userID, teamID string, in wire.ConfigInput) (ConfigView, error) {
-	return s.publishDirect(ctx, userID, teamID, "", 0, in)
+func (s *Service) CreateConfig(ctx context.Context, userID, teamID, host string, in wire.ConfigInput) (ConfigView, error) {
+	return s.publishDirect(ctx, userID, teamID, host, "", 0, in)
 }

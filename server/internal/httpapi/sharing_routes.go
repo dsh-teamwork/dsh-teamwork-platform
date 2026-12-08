@@ -49,12 +49,16 @@ func (s *Server) getSubmission(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *Server) assetChoices(w http.ResponseWriter, r *http.Request) error {
+func (s *Server) catalogue(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requireUser(r)
 	if err != nil {
 		return err
 	}
-	result, err := s.Team.AssetChoices(r.Context(), c.user.ID, r.PathValue("teamId"))
+	host, err := s.Team.HostOfGrant(r.Context(), c.user.ID, c.grant)
+	if err != nil {
+		return err
+	}
+	result, err := s.Team.Catalogue(r.Context(), c.user.ID, r.PathValue("teamId"), host)
 	if err != nil {
 		return err
 	}
@@ -63,48 +67,16 @@ func (s *Server) assetChoices(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *Server) chooseAsset(w http.ResponseWriter, r *http.Request) error {
+// install and uninstall are a DSH plugin changing what its own computer has
+// (docs/adr/0096-installs-are-per-computer.md): the computer is the relay host
+// recorded for the caller's sign-in, so a browser, the app or a plugin not yet
+// on the relay names none and is refused with host_unknown.
+func (s *Server) install(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requireUser(r)
 	if err != nil {
 		return err
 	}
-	var in team.PersonalChoice
-	if err := decode(r, &in); err != nil {
-		return err
-	}
-	if err := s.Team.ChooseAsset(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("id"), in); err != nil {
-		return err
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-func (s *Server) setAssetHosts(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
-	if err != nil {
-		return err
-	}
-	var in team.AssetHosts
-	if err := decode(r, &in); err != nil {
-		return err
-	}
-	if err := s.Team.SetAssetHosts(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("id"), in); err != nil {
-		return err
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-// setAssetHere is a DSH panel putting an item on its own computer, or taking it off: the computer is the relay host
-// recorded for the caller's plugin sign-in.
-func (s *Server) setAssetHere(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
-	if err != nil {
-		return err
-	}
-	var in struct {
-		On bool `json:"on"`
-	}
+	var in team.InstallInput
 	if err := decode(r, &in); err != nil {
 		return err
 	}
@@ -112,25 +84,40 @@ func (s *Server) setAssetHere(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err := s.Team.SetAssetHere(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("id"), host, in.On); err != nil {
+	if err := s.Team.InstallOn(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("configId"), host, in); err != nil {
 		return err
 	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
+	return noContent(w)
 }
 
-func (s *Server) setAssetDefault(w http.ResponseWriter, r *http.Request) error {
+func (s *Server) uninstall(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requireUser(r)
 	if err != nil {
 		return err
 	}
-	var in team.TeamDefaultInput
+	host, err := s.Team.HostOfGrant(r.Context(), c.user.ID, c.grant)
+	if err != nil {
+		return err
+	}
+	if err := s.Team.Uninstall(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("configId"), host); err != nil {
+		return err
+	}
+	return noContent(w)
+}
+
+func (s *Server) recommend(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		Version int `json:"version"`
+	}
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	if err := s.Team.SetAssetDefault(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("id"), in); err != nil {
+	if err := s.Team.Recommend(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("configId"), in.Version); err != nil {
 		return err
 	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
+	return noContent(w)
 }

@@ -11,69 +11,69 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 )
 
-// AssetExclusionQuery is the builder for querying AssetExclusion entities.
-type AssetExclusionQuery struct {
+// AssetInstallQuery is the builder for querying AssetInstall entities.
+type AssetInstallQuery struct {
 	config
 	ctx        *QueryContext
-	order      []assetexclusion.OrderOption
+	order      []assetinstall.OrderOption
 	inters     []Interceptor
-	predicates []predicate.AssetExclusion
+	predicates []predicate.AssetInstall
 	modifiers  []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
 }
 
-// Where adds a new predicate for the AssetExclusionQuery builder.
-func (_q *AssetExclusionQuery) Where(ps ...predicate.AssetExclusion) *AssetExclusionQuery {
+// Where adds a new predicate for the AssetInstallQuery builder.
+func (_q *AssetInstallQuery) Where(ps ...predicate.AssetInstall) *AssetInstallQuery {
 	_q.predicates = append(_q.predicates, ps...)
 	return _q
 }
 
 // Limit the number of records to be returned by this query.
-func (_q *AssetExclusionQuery) Limit(limit int) *AssetExclusionQuery {
+func (_q *AssetInstallQuery) Limit(limit int) *AssetInstallQuery {
 	_q.ctx.Limit = &limit
 	return _q
 }
 
 // Offset to start from.
-func (_q *AssetExclusionQuery) Offset(offset int) *AssetExclusionQuery {
+func (_q *AssetInstallQuery) Offset(offset int) *AssetInstallQuery {
 	_q.ctx.Offset = &offset
 	return _q
 }
 
 // Unique configures the query builder to filter duplicate records on query.
 // By default, unique is set to true, and can be disabled using this method.
-func (_q *AssetExclusionQuery) Unique(unique bool) *AssetExclusionQuery {
+func (_q *AssetInstallQuery) Unique(unique bool) *AssetInstallQuery {
 	_q.ctx.Unique = &unique
 	return _q
 }
 
 // Order specifies how the records should be ordered.
-func (_q *AssetExclusionQuery) Order(o ...assetexclusion.OrderOption) *AssetExclusionQuery {
+func (_q *AssetInstallQuery) Order(o ...assetinstall.OrderOption) *AssetInstallQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
 
-// First returns the first AssetExclusion entity from the query.
-// Returns a *NotFoundError when no AssetExclusion was found.
-func (_q *AssetExclusionQuery) First(ctx context.Context) (*AssetExclusion, error) {
+// First returns the first AssetInstall entity from the query.
+// Returns a *NotFoundError when no AssetInstall was found.
+func (_q *AssetInstallQuery) First(ctx context.Context) (*AssetInstall, error) {
 	nodes, err := _q.Limit(1).All(setContextOp(ctx, _q.ctx, ent.OpQueryFirst))
 	if err != nil {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{assetexclusion.Label}
+		return nil, &NotFoundError{assetinstall.Label}
 	}
 	return nodes[0], nil
 }
 
 // FirstX is like First, but panics if an error occurs.
-func (_q *AssetExclusionQuery) FirstX(ctx context.Context) *AssetExclusion {
+func (_q *AssetInstallQuery) FirstX(ctx context.Context) *AssetInstall {
 	node, err := _q.First(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -81,22 +81,22 @@ func (_q *AssetExclusionQuery) FirstX(ctx context.Context) *AssetExclusion {
 	return node
 }
 
-// FirstID returns the first AssetExclusion ID from the query.
-// Returns a *NotFoundError when no AssetExclusion ID was found.
-func (_q *AssetExclusionQuery) FirstID(ctx context.Context) (id string, err error) {
+// FirstID returns the first AssetInstall ID from the query.
+// Returns a *NotFoundError when no AssetInstall ID was found.
+func (_q *AssetInstallQuery) FirstID(ctx context.Context) (id string, err error) {
 	var ids []string
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{assetexclusion.Label}
+		err = &NotFoundError{assetinstall.Label}
 		return
 	}
 	return ids[0], nil
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *AssetExclusionQuery) FirstIDX(ctx context.Context) string {
+func (_q *AssetInstallQuery) FirstIDX(ctx context.Context) string {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -104,10 +104,10 @@ func (_q *AssetExclusionQuery) FirstIDX(ctx context.Context) string {
 	return id
 }
 
-// Only returns a single AssetExclusion entity found by the query, ensuring it only returns one.
-// Returns a *NotSingularError when more than one AssetExclusion entity is found.
-// Returns a *NotFoundError when no AssetExclusion entities are found.
-func (_q *AssetExclusionQuery) Only(ctx context.Context) (*AssetExclusion, error) {
+// Only returns a single AssetInstall entity found by the query, ensuring it only returns one.
+// Returns a *NotSingularError when more than one AssetInstall entity is found.
+// Returns a *NotFoundError when no AssetInstall entities are found.
+func (_q *AssetInstallQuery) Only(ctx context.Context) (*AssetInstall, error) {
 	nodes, err := _q.Limit(2).All(setContextOp(ctx, _q.ctx, ent.OpQueryOnly))
 	if err != nil {
 		return nil, err
@@ -116,14 +116,14 @@ func (_q *AssetExclusionQuery) Only(ctx context.Context) (*AssetExclusion, error
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{assetexclusion.Label}
+		return nil, &NotFoundError{assetinstall.Label}
 	default:
-		return nil, &NotSingularError{assetexclusion.Label}
+		return nil, &NotSingularError{assetinstall.Label}
 	}
 }
 
 // OnlyX is like Only, but panics if an error occurs.
-func (_q *AssetExclusionQuery) OnlyX(ctx context.Context) *AssetExclusion {
+func (_q *AssetInstallQuery) OnlyX(ctx context.Context) *AssetInstall {
 	node, err := _q.Only(ctx)
 	if err != nil {
 		panic(err)
@@ -131,10 +131,10 @@ func (_q *AssetExclusionQuery) OnlyX(ctx context.Context) *AssetExclusion {
 	return node
 }
 
-// OnlyID is like Only, but returns the only AssetExclusion ID in the query.
-// Returns a *NotSingularError when more than one AssetExclusion ID is found.
+// OnlyID is like Only, but returns the only AssetInstall ID in the query.
+// Returns a *NotSingularError when more than one AssetInstall ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *AssetExclusionQuery) OnlyID(ctx context.Context) (id string, err error) {
+func (_q *AssetInstallQuery) OnlyID(ctx context.Context) (id string, err error) {
 	var ids []string
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
@@ -143,15 +143,15 @@ func (_q *AssetExclusionQuery) OnlyID(ctx context.Context) (id string, err error
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{assetexclusion.Label}
+		err = &NotFoundError{assetinstall.Label}
 	default:
-		err = &NotSingularError{assetexclusion.Label}
+		err = &NotSingularError{assetinstall.Label}
 	}
 	return
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *AssetExclusionQuery) OnlyIDX(ctx context.Context) string {
+func (_q *AssetInstallQuery) OnlyIDX(ctx context.Context) string {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -159,18 +159,18 @@ func (_q *AssetExclusionQuery) OnlyIDX(ctx context.Context) string {
 	return id
 }
 
-// All executes the query and returns a list of AssetExclusions.
-func (_q *AssetExclusionQuery) All(ctx context.Context) ([]*AssetExclusion, error) {
+// All executes the query and returns a list of AssetInstalls.
+func (_q *AssetInstallQuery) All(ctx context.Context) ([]*AssetInstall, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryAll)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return nil, err
 	}
-	qr := querierAll[[]*AssetExclusion, *AssetExclusionQuery]()
-	return withInterceptors[[]*AssetExclusion](ctx, _q, qr, _q.inters)
+	qr := querierAll[[]*AssetInstall, *AssetInstallQuery]()
+	return withInterceptors[[]*AssetInstall](ctx, _q, qr, _q.inters)
 }
 
 // AllX is like All, but panics if an error occurs.
-func (_q *AssetExclusionQuery) AllX(ctx context.Context) []*AssetExclusion {
+func (_q *AssetInstallQuery) AllX(ctx context.Context) []*AssetInstall {
 	nodes, err := _q.All(ctx)
 	if err != nil {
 		panic(err)
@@ -178,20 +178,20 @@ func (_q *AssetExclusionQuery) AllX(ctx context.Context) []*AssetExclusion {
 	return nodes
 }
 
-// IDs executes the query and returns a list of AssetExclusion IDs.
-func (_q *AssetExclusionQuery) IDs(ctx context.Context) (ids []string, err error) {
+// IDs executes the query and returns a list of AssetInstall IDs.
+func (_q *AssetInstallQuery) IDs(ctx context.Context) (ids []string, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
-	if err = _q.Select(assetexclusion.FieldID).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(assetinstall.FieldID).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *AssetExclusionQuery) IDsX(ctx context.Context) []string {
+func (_q *AssetInstallQuery) IDsX(ctx context.Context) []string {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -200,16 +200,16 @@ func (_q *AssetExclusionQuery) IDsX(ctx context.Context) []string {
 }
 
 // Count returns the count of the given query.
-func (_q *AssetExclusionQuery) Count(ctx context.Context) (int, error) {
+func (_q *AssetInstallQuery) Count(ctx context.Context) (int, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryCount)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return 0, err
 	}
-	return withInterceptors[int](ctx, _q, querierCount[*AssetExclusionQuery](), _q.inters)
+	return withInterceptors[int](ctx, _q, querierCount[*AssetInstallQuery](), _q.inters)
 }
 
 // CountX is like Count, but panics if an error occurs.
-func (_q *AssetExclusionQuery) CountX(ctx context.Context) int {
+func (_q *AssetInstallQuery) CountX(ctx context.Context) int {
 	count, err := _q.Count(ctx)
 	if err != nil {
 		panic(err)
@@ -218,7 +218,7 @@ func (_q *AssetExclusionQuery) CountX(ctx context.Context) int {
 }
 
 // Exist returns true if the query has elements in the graph.
-func (_q *AssetExclusionQuery) Exist(ctx context.Context) (bool, error) {
+func (_q *AssetInstallQuery) Exist(ctx context.Context) (bool, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryExist)
 	switch _, err := _q.FirstID(ctx); {
 	case IsNotFound(err):
@@ -231,7 +231,7 @@ func (_q *AssetExclusionQuery) Exist(ctx context.Context) (bool, error) {
 }
 
 // ExistX is like Exist, but panics if an error occurs.
-func (_q *AssetExclusionQuery) ExistX(ctx context.Context) bool {
+func (_q *AssetInstallQuery) ExistX(ctx context.Context) bool {
 	exist, err := _q.Exist(ctx)
 	if err != nil {
 		panic(err)
@@ -239,18 +239,18 @@ func (_q *AssetExclusionQuery) ExistX(ctx context.Context) bool {
 	return exist
 }
 
-// Clone returns a duplicate of the AssetExclusionQuery builder, including all associated steps. It can be
+// Clone returns a duplicate of the AssetInstallQuery builder, including all associated steps. It can be
 // used to prepare common query builders and use them differently after the clone is made.
-func (_q *AssetExclusionQuery) Clone() *AssetExclusionQuery {
+func (_q *AssetInstallQuery) Clone() *AssetInstallQuery {
 	if _q == nil {
 		return nil
 	}
-	return &AssetExclusionQuery{
+	return &AssetInstallQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]assetexclusion.OrderOption{}, _q.order...),
+		order:      append([]assetinstall.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.AssetExclusion{}, _q.predicates...),
+		predicates: append([]predicate.AssetInstall{}, _q.predicates...),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -268,15 +268,15 @@ func (_q *AssetExclusionQuery) Clone() *AssetExclusionQuery {
 //		Count int `json:"count,omitempty"`
 //	}
 //
-//	client.AssetExclusion.Query().
-//		GroupBy(assetexclusion.FieldCreatedAt).
+//	client.AssetInstall.Query().
+//		GroupBy(assetinstall.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
-func (_q *AssetExclusionQuery) GroupBy(field string, fields ...string) *AssetExclusionGroupBy {
+func (_q *AssetInstallQuery) GroupBy(field string, fields ...string) *AssetInstallGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
-	grbuild := &AssetExclusionGroupBy{build: _q}
+	grbuild := &AssetInstallGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = assetexclusion.Label
+	grbuild.label = assetinstall.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -290,23 +290,23 @@ func (_q *AssetExclusionQuery) GroupBy(field string, fields ...string) *AssetExc
 //		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
-//	client.AssetExclusion.Query().
-//		Select(assetexclusion.FieldCreatedAt).
+//	client.AssetInstall.Query().
+//		Select(assetinstall.FieldCreatedAt).
 //		Scan(ctx, &v)
-func (_q *AssetExclusionQuery) Select(fields ...string) *AssetExclusionSelect {
+func (_q *AssetInstallQuery) Select(fields ...string) *AssetInstallSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
-	sbuild := &AssetExclusionSelect{AssetExclusionQuery: _q}
-	sbuild.label = assetexclusion.Label
+	sbuild := &AssetInstallSelect{AssetInstallQuery: _q}
+	sbuild.label = assetinstall.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
 
-// Aggregate returns a AssetExclusionSelect configured with the given aggregations.
-func (_q *AssetExclusionQuery) Aggregate(fns ...AggregateFunc) *AssetExclusionSelect {
+// Aggregate returns a AssetInstallSelect configured with the given aggregations.
+func (_q *AssetInstallQuery) Aggregate(fns ...AggregateFunc) *AssetInstallSelect {
 	return _q.Select().Aggregate(fns...)
 }
 
-func (_q *AssetExclusionQuery) prepareQuery(ctx context.Context) error {
+func (_q *AssetInstallQuery) prepareQuery(ctx context.Context) error {
 	for _, inter := range _q.inters {
 		if inter == nil {
 			return fmt.Errorf("ent: uninitialized interceptor (forgotten import ent/runtime?)")
@@ -318,7 +318,7 @@ func (_q *AssetExclusionQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !assetexclusion.ValidColumn(f) {
+		if !assetinstall.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -332,16 +332,16 @@ func (_q *AssetExclusionQuery) prepareQuery(ctx context.Context) error {
 	return nil
 }
 
-func (_q *AssetExclusionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*AssetExclusion, error) {
+func (_q *AssetInstallQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*AssetInstall, error) {
 	var (
-		nodes = []*AssetExclusion{}
+		nodes = []*AssetInstall{}
 		_spec = _q.querySpec()
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
-		return (*AssetExclusion).scanValues(nil, columns)
+		return (*AssetInstall).scanValues(nil, columns)
 	}
 	_spec.Assign = func(columns []string, values []any) error {
-		node := &AssetExclusion{config: _q.config}
+		node := &AssetInstall{config: _q.config}
 		nodes = append(nodes, node)
 		return node.assignValues(columns, values)
 	}
@@ -360,7 +360,7 @@ func (_q *AssetExclusionQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	return nodes, nil
 }
 
-func (_q *AssetExclusionQuery) sqlCount(ctx context.Context) (int, error) {
+func (_q *AssetInstallQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
 	if len(_q.modifiers) > 0 {
 		_spec.Modifiers = _q.modifiers
@@ -372,8 +372,8 @@ func (_q *AssetExclusionQuery) sqlCount(ctx context.Context) (int, error) {
 	return sqlgraph.CountNodes(ctx, _q.driver, _spec)
 }
 
-func (_q *AssetExclusionQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(assetexclusion.Table, assetexclusion.Columns, sqlgraph.NewFieldSpec(assetexclusion.FieldID, field.TypeString))
+func (_q *AssetInstallQuery) querySpec() *sqlgraph.QuerySpec {
+	_spec := sqlgraph.NewQuerySpec(assetinstall.Table, assetinstall.Columns, sqlgraph.NewFieldSpec(assetinstall.FieldID, field.TypeString))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -382,9 +382,9 @@ func (_q *AssetExclusionQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, assetexclusion.FieldID)
+		_spec.Node.Columns = append(_spec.Node.Columns, assetinstall.FieldID)
 		for i := range fields {
-			if fields[i] != assetexclusion.FieldID {
+			if fields[i] != assetinstall.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -412,12 +412,12 @@ func (_q *AssetExclusionQuery) querySpec() *sqlgraph.QuerySpec {
 	return _spec
 }
 
-func (_q *AssetExclusionQuery) sqlQuery(ctx context.Context) *sql.Selector {
+func (_q *AssetInstallQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(assetexclusion.Table)
+	t1 := builder.Table(assetinstall.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = assetexclusion.Columns
+		columns = assetinstall.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {
@@ -448,33 +448,33 @@ func (_q *AssetExclusionQuery) sqlQuery(ctx context.Context) *sql.Selector {
 }
 
 // Modify adds a query modifier for attaching custom logic to queries.
-func (_q *AssetExclusionQuery) Modify(modifiers ...func(s *sql.Selector)) *AssetExclusionSelect {
+func (_q *AssetInstallQuery) Modify(modifiers ...func(s *sql.Selector)) *AssetInstallSelect {
 	_q.modifiers = append(_q.modifiers, modifiers...)
 	return _q.Select()
 }
 
-// AssetExclusionGroupBy is the group-by builder for AssetExclusion entities.
-type AssetExclusionGroupBy struct {
+// AssetInstallGroupBy is the group-by builder for AssetInstall entities.
+type AssetInstallGroupBy struct {
 	selector
-	build *AssetExclusionQuery
+	build *AssetInstallQuery
 }
 
 // Aggregate adds the given aggregation functions to the group-by query.
-func (_g *AssetExclusionGroupBy) Aggregate(fns ...AggregateFunc) *AssetExclusionGroupBy {
+func (_g *AssetInstallGroupBy) Aggregate(fns ...AggregateFunc) *AssetInstallGroupBy {
 	_g.fns = append(_g.fns, fns...)
 	return _g
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_g *AssetExclusionGroupBy) Scan(ctx context.Context, v any) error {
+func (_g *AssetInstallGroupBy) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _g.build.ctx, ent.OpQueryGroupBy)
 	if err := _g.build.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*AssetExclusionQuery, *AssetExclusionGroupBy](ctx, _g.build, _g, _g.build.inters, v)
+	return scanWithInterceptors[*AssetInstallQuery, *AssetInstallGroupBy](ctx, _g.build, _g, _g.build.inters, v)
 }
 
-func (_g *AssetExclusionGroupBy) sqlScan(ctx context.Context, root *AssetExclusionQuery, v any) error {
+func (_g *AssetInstallGroupBy) sqlScan(ctx context.Context, root *AssetInstallQuery, v any) error {
 	selector := root.sqlQuery(ctx).Select()
 	aggregation := make([]string, 0, len(_g.fns))
 	for _, fn := range _g.fns {
@@ -501,28 +501,28 @@ func (_g *AssetExclusionGroupBy) sqlScan(ctx context.Context, root *AssetExclusi
 	return sql.ScanSlice(rows, v)
 }
 
-// AssetExclusionSelect is the builder for selecting fields of AssetExclusion entities.
-type AssetExclusionSelect struct {
-	*AssetExclusionQuery
+// AssetInstallSelect is the builder for selecting fields of AssetInstall entities.
+type AssetInstallSelect struct {
+	*AssetInstallQuery
 	selector
 }
 
 // Aggregate adds the given aggregation functions to the selector query.
-func (_s *AssetExclusionSelect) Aggregate(fns ...AggregateFunc) *AssetExclusionSelect {
+func (_s *AssetInstallSelect) Aggregate(fns ...AggregateFunc) *AssetInstallSelect {
 	_s.fns = append(_s.fns, fns...)
 	return _s
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_s *AssetExclusionSelect) Scan(ctx context.Context, v any) error {
+func (_s *AssetInstallSelect) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _s.ctx, ent.OpQuerySelect)
 	if err := _s.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*AssetExclusionQuery, *AssetExclusionSelect](ctx, _s.AssetExclusionQuery, _s, _s.inters, v)
+	return scanWithInterceptors[*AssetInstallQuery, *AssetInstallSelect](ctx, _s.AssetInstallQuery, _s, _s.inters, v)
 }
 
-func (_s *AssetExclusionSelect) sqlScan(ctx context.Context, root *AssetExclusionQuery, v any) error {
+func (_s *AssetInstallSelect) sqlScan(ctx context.Context, root *AssetInstallQuery, v any) error {
 	selector := root.sqlQuery(ctx)
 	aggregation := make([]string, 0, len(_s.fns))
 	for _, fn := range _s.fns {
@@ -544,7 +544,7 @@ func (_s *AssetExclusionSelect) sqlScan(ctx context.Context, root *AssetExclusio
 }
 
 // Modify adds a query modifier for attaching custom logic to queries.
-func (_s *AssetExclusionSelect) Modify(modifiers ...func(s *sql.Selector)) *AssetExclusionSelect {
+func (_s *AssetInstallSelect) Modify(modifiers ...func(s *sql.Selector)) *AssetInstallSelect {
 	_s.modifiers = append(_s.modifiers, modifiers...)
 	return _s
 }

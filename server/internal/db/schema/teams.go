@@ -76,6 +76,9 @@ func (TeamConfig) Fields() []ent.Field {
 		field.String("asset_owner_id").MaxLen(32).Default("").Immutable(),
 		field.Bool("asset_archived").Default(false),
 		field.Bool("asset_owner_withdrawn").Default(false),
+		// The version an admin recommends, 0 for none: a label and a place in
+		// the catalogue, never an install (docs/adr/0096-installs-are-per-computer.md).
+		field.Int("recommended_version").Default(0),
 	}
 }
 func (TeamConfig) Edges() []ent.Edge {

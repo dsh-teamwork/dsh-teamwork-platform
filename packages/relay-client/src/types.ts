@@ -355,7 +355,9 @@ export type RelayErrorCode =
   /** DSH refused a task's input; `RelayError.detail` is DSH's own reason (`invalid_rule`, `not_future`, …). */
   | 'schedule_invalid'
   /** A task's session is archived, so nothing is delivered to it. */
-  | 'target_archived';
+  | 'target_archived'
+  /** The team's server refused to install or remove a preset or plugin on the computer. */
+  | 'install_refused';
 
 /**
  * Where a computer's PIN lock stands (the server's `docs/tech/relay.md`, "The PIN"): open, asked for (or asked
@@ -538,4 +540,34 @@ export interface RelayClient {
   runTask(computerId: string, taskId: string): Promise<AutomationTask>;
   /** One page of a task's deliveries, newest first; `before` is the previous page's cursor. */
   taskHistory(computerId: string, taskId: string, before?: string): Promise<TaskHistory>;
+  /** A team's presets and plugins as the computer has them, recommended first (the server's ADR 0096). */
+  listCatalogue(computerId: string, teamId: string): Promise<CatalogueItem[]>;
+  /** Installs one on the computer alone, following the latest version or pinned to one; `install_refused` when the team's server says no. */
+  install(computerId: string, teamId: string, configId: string, keep: CatalogueKeep): Promise<void>;
+  /** Takes one off the computer alone. */
+  uninstall(computerId: string, teamId: string, configId: string): Promise<void>;
+}
+
+/** How a computer keeps a team preset or plugin: always the latest version, or one version pinned. */
+export type CatalogueKeep = { mode: 'latest' } | { mode: 'pinned'; version: number };
+
+/** A team preset or plugin as a computer's catalogue lists it (the plugin's `teamwork/catalogue`). */
+export interface CatalogueItem {
+  id: string;
+  kind: 'preset' | 'plugin';
+  name: string;
+  description: string;
+  /** Its latest version. */
+  version: number;
+  avatar?: string;
+  /** Who shares it; empty for the team's own. */
+  author: string;
+  /** Members who have it on a computer. */
+  users: number;
+  /** The version the team's admin recommends, or 0. A label: it installs nothing. */
+  recommended: number;
+  /** How this computer has it; absent while it is not installed here. */
+  installed?: CatalogueKeep;
+  /** Withdrawn: it stays where it is installed and installs nowhere new. */
+  withdrawn: boolean;
 }

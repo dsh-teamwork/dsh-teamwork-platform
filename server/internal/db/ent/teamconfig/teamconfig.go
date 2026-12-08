@@ -43,6 +43,8 @@ const (
 	FieldAssetArchived = "asset_archived"
 	// FieldAssetOwnerWithdrawn holds the string denoting the asset_owner_withdrawn field in the database.
 	FieldAssetOwnerWithdrawn = "asset_owner_withdrawn"
+	// FieldRecommendedVersion holds the string denoting the recommended_version field in the database.
+	FieldRecommendedVersion = "recommended_version"
 	// EdgeTeam holds the string denoting the team edge name in mutations.
 	EdgeTeam = "team"
 	// Table holds the table name of the teamconfig in the database.
@@ -73,6 +75,7 @@ var Columns = []string{
 	FieldAssetOwnerID,
 	FieldAssetArchived,
 	FieldAssetOwnerWithdrawn,
+	FieldRecommendedVersion,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -118,6 +121,8 @@ var (
 	DefaultAssetArchived bool
 	// DefaultAssetOwnerWithdrawn holds the default value on creation for the "asset_owner_withdrawn" field.
 	DefaultAssetOwnerWithdrawn bool
+	// DefaultRecommendedVersion holds the default value on creation for the "recommended_version" field.
+	DefaultRecommendedVersion int
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -219,6 +224,11 @@ func ByAssetArchived(opts ...sql.OrderTermOption) OrderOption {
 // ByAssetOwnerWithdrawn orders the results by the asset_owner_withdrawn field.
 func ByAssetOwnerWithdrawn(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAssetOwnerWithdrawn, opts...).ToFunc()
+}
+
+// ByRecommendedVersion orders the results by the recommended_version field.
+func ByRecommendedVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecommendedVersion, opts...).ToFunc()
 }
 
 // ByTeamField orders the results by team field.

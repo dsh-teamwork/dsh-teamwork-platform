@@ -558,7 +558,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/asset-choices": {
+    "/teams/{teamId}/catalogue": {
         parameters: {
             query?: never;
             header?: never;
@@ -567,7 +567,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Read the caller's own choices, the team's recommendations, how many members use each asset, and withdrawn assets the caller still sees */
+        /** Read how many members have each preset and plugin, where the caller has each, and withdrawn items the caller still sees */
         get: {
             parameters: {
                 query?: never;
@@ -579,13 +579,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Asset selections */
+                /** @description The catalogue beside the configurations */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AssetChoices"];
+                        "application/json": components["schemas"]["Catalogue"];
                     };
                 };
                 default: components["responses"]["Error"];
@@ -599,20 +599,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/asset-choices/{id}": {
+    "/teams/{teamId}/installs/{configId}": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 teamId: string;
-                id: string;
+                configId: string;
             };
             cookie?: never;
         };
         get?: never;
         /**
-         * Choose how the caller uses a preset or plugin
-         * @description latest follows every new version, pinned keeps one, removed takes it off the caller's DSH, and default drops the caller's choice so the team's recommendation applies. A team's own preset or plugin takes only removed and default; the team assistant takes neither.
+         * Install a preset or plugin on the calling computer, following its latest version or pinned to one
+         * @description For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is 409 host_unknown (ADR 0096). The caller's other computers are unchanged. A withdrawn item keeps an install it has and takes no new one (409 config_conflict); the team assistant takes none.
          */
         put: {
             parameters: {
@@ -620,17 +620,17 @@ export interface paths {
                 header?: never;
                 path: {
                     teamId: string;
-                    id: string;
+                    configId: string;
                 };
                 cookie?: never;
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PersonalChoice"];
+                    "application/json": components["schemas"]["InstallInput"];
                 };
             };
             responses: {
-                /** @description Choice saved */
+                /** @description Installed */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -641,46 +641,20 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/teams/{teamId}/asset-choices/{id}/hosts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Replace the caller's computers a preset or plugin stays off
-         * @description Every other computer the caller signs in on syncs it, a newly connected one included. The ids are the caller's own relay hosts; the team assistant stays on every computer.
-         */
-        put: {
+        /** Take a preset or plugin off the calling computer */
+        delete: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
                     teamId: string;
-                    id: string;
+                    configId: string;
                 };
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        off: string[];
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Computers saved */
+                /** @description Uninstalled */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -690,27 +664,25 @@ export interface paths {
                 default: components["responses"]["Error"];
             };
         };
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/asset-choices/{id}/here": {
+    "/teams/{teamId}/recommendations/{configId}": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 teamId: string;
-                id: string;
+                configId: string;
             };
             cookie?: never;
         };
         get?: never;
         /**
-         * Put a preset or plugin on the calling computer alone, or take it off that computer
-         * @description For a DSH panel, whose plugin token names its computer once it has connected to the relay (else 409 host_unknown). On adds an item the caller did not have and keeps it off their other computers, or brings back one they kept off this computer; off keeps it off this computer. The team assistant takes neither.
+         * Recommend a preset or plugin at one version, or clear it, as an administrator
+         * @description A label and a place in the catalogue; it installs nothing (ADR 0096).
          */
         put: {
             parameters: {
@@ -718,64 +690,15 @@ export interface paths {
                 header?: never;
                 path: {
                     teamId: string;
-                    id: string;
+                    configId: string;
                 };
                 cookie?: never;
             };
             requestBody: {
                 content: {
                     "application/json": {
-                        on: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Saved */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/teams/{teamId}/asset-defaults/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /** Recommend a member's asset to the team at one version, rename or withdraw it, as an administrator */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description 0 withdraws the recommendation */
-                        version?: number;
-                        name?: string;
-                        revision?: number;
+                        /** @description 0 clears the recommendation */
+                        version: number;
                     };
                 };
             };
@@ -805,8 +728,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What the plugin syncs — every team the caller is in, with its configuration
-         * @description A computer token (ADR 0038) receives its one team alone.
+         * What the plugin syncs — every team the caller is in, with what reaches the calling computer
+         * @description The team's models and the team assistant, and the presets and plugins installed on the calling computer (ADR 0096); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the models and the assistant alone. A computer token receives its one team alone.
          */
         get: {
             parameters: {
@@ -6679,33 +6602,30 @@ export interface components {
             providesTools?: string[];
             description?: string;
         };
-        PersonalChoice: {
+        InstallInput: {
             /** @enum {string} */
-            mode: "latest" | "pinned" | "removed" | "default";
+            mode: "latest" | "pinned";
             /** @description The pinned version; only with pinned */
             version?: number;
         };
-        TeamDefault: {
-            version: number;
-            name: string;
-            revision: number;
-            adoptedVersions?: number[];
+        Install: {
+            configId: string;
+            /** @description The caller's computer (relay host) */
+            hostId: string;
+            /** @enum {string} */
+            mode: "latest" | "pinned";
+            /** @description The pinned version */
+            version?: number;
         };
-        AssetChoices: {
-            personal: {
-                [key: string]: components["schemas"]["PersonalChoice"];
-            };
-            defaults: {
-                [key: string]: components["schemas"]["TeamDefault"];
-            };
-            /** @description Members each preset and plugin reaches, by configuration id */
+        Catalogue: {
+            /** @description The calling computer (relay host), when the caller is a plugin the relay has seen */
+            host?: string;
+            /** @description Members with each preset and plugin on a computer, by configuration id */
             users: {
                 [key: string]: number;
             };
-            /** @description The caller's computers (relay host ids) each item stays off, by configuration id */
-            off: {
-                [key: string]: string[];
-            };
+            /** @description The caller's installs on each of their computers */
+            installs: components["schemas"]["Install"][];
             archived: components["schemas"]["Config"][];
         };
         ConfigInput: {
@@ -6739,6 +6659,8 @@ export interface components {
             version: number;
             /** Format: date-time */
             updatedAt: string;
+            /** @description The version an administrator recommends; absent for none. */
+            recommendedVersion?: number;
         };
         Snapshot: {
             teams: {

@@ -19,8 +19,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactfile"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetgate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetnotice"
@@ -75,10 +74,8 @@ type Client struct {
 	ArtifactMember *ArtifactMemberClient
 	// ArtifactVersion is the client for interacting with the ArtifactVersion builders.
 	ArtifactVersion *ArtifactVersionClient
-	// AssetExclusion is the client for interacting with the AssetExclusion builders.
-	AssetExclusion *AssetExclusionClient
-	// AssetSelection is the client for interacting with the AssetSelection builders.
-	AssetSelection *AssetSelectionClient
+	// AssetInstall is the client for interacting with the AssetInstall builders.
+	AssetInstall *AssetInstallClient
 	// BudgetEvent is the client for interacting with the BudgetEvent builders.
 	BudgetEvent *BudgetEventClient
 	// BudgetGate is the client for interacting with the BudgetGate builders.
@@ -168,8 +165,7 @@ func (c *Client) init() {
 	c.ArtifactFile = NewArtifactFileClient(c.config)
 	c.ArtifactMember = NewArtifactMemberClient(c.config)
 	c.ArtifactVersion = NewArtifactVersionClient(c.config)
-	c.AssetExclusion = NewAssetExclusionClient(c.config)
-	c.AssetSelection = NewAssetSelectionClient(c.config)
+	c.AssetInstall = NewAssetInstallClient(c.config)
 	c.BudgetEvent = NewBudgetEventClient(c.config)
 	c.BudgetGate = NewBudgetGateClient(c.config)
 	c.BudgetNotice = NewBudgetNoticeClient(c.config)
@@ -303,8 +299,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ArtifactFile:         NewArtifactFileClient(cfg),
 		ArtifactMember:       NewArtifactMemberClient(cfg),
 		ArtifactVersion:      NewArtifactVersionClient(cfg),
-		AssetExclusion:       NewAssetExclusionClient(cfg),
-		AssetSelection:       NewAssetSelectionClient(cfg),
+		AssetInstall:         NewAssetInstallClient(cfg),
 		BudgetEvent:          NewBudgetEventClient(cfg),
 		BudgetGate:           NewBudgetGateClient(cfg),
 		BudgetNotice:         NewBudgetNoticeClient(cfg),
@@ -365,8 +360,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ArtifactFile:         NewArtifactFileClient(cfg),
 		ArtifactMember:       NewArtifactMemberClient(cfg),
 		ArtifactVersion:      NewArtifactVersionClient(cfg),
-		AssetExclusion:       NewAssetExclusionClient(cfg),
-		AssetSelection:       NewAssetSelectionClient(cfg),
+		AssetInstall:         NewAssetInstallClient(cfg),
 		BudgetEvent:          NewBudgetEventClient(cfg),
 		BudgetGate:           NewBudgetGateClient(cfg),
 		BudgetNotice:         NewBudgetNoticeClient(cfg),
@@ -433,17 +427,16 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion,
-		c.AssetExclusion, c.AssetSelection, c.BudgetEvent, c.BudgetGate,
-		c.BudgetNotice, c.BudgetPolicy, c.BudgetReservation, c.BudgetWindow,
-		c.ConfigRevision, c.GatewayKey, c.Identity, c.Invite, c.KnowledgeAttachment,
-		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
-		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
-		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
-		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
-		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
-		c.VerificationCode,
+		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion, c.AssetInstall,
+		c.BudgetEvent, c.BudgetGate, c.BudgetNotice, c.BudgetPolicy,
+		c.BudgetReservation, c.BudgetWindow, c.ConfigRevision, c.GatewayKey,
+		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
+		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
+		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Membership, c.ModelRate,
+		c.Password, c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
+		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
+		c.ResourceSubmission, c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider,
+		c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Use(hooks...)
 	}
@@ -453,17 +446,16 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion,
-		c.AssetExclusion, c.AssetSelection, c.BudgetEvent, c.BudgetGate,
-		c.BudgetNotice, c.BudgetPolicy, c.BudgetReservation, c.BudgetWindow,
-		c.ConfigRevision, c.GatewayKey, c.Identity, c.Invite, c.KnowledgeAttachment,
-		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
-		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
-		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
-		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
-		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
-		c.VerificationCode,
+		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion, c.AssetInstall,
+		c.BudgetEvent, c.BudgetGate, c.BudgetNotice, c.BudgetPolicy,
+		c.BudgetReservation, c.BudgetWindow, c.ConfigRevision, c.GatewayKey,
+		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
+		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
+		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Membership, c.ModelRate,
+		c.Password, c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
+		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
+		c.ResourceSubmission, c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider,
+		c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -480,10 +472,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ArtifactMember.mutate(ctx, m)
 	case *ArtifactVersionMutation:
 		return c.ArtifactVersion.mutate(ctx, m)
-	case *AssetExclusionMutation:
-		return c.AssetExclusion.mutate(ctx, m)
-	case *AssetSelectionMutation:
-		return c.AssetSelection.mutate(ctx, m)
+	case *AssetInstallMutation:
+		return c.AssetInstall.mutate(ctx, m)
 	case *BudgetEventMutation:
 		return c.BudgetEvent.mutate(ctx, m)
 	case *BudgetGateMutation:
@@ -1095,107 +1085,107 @@ func (c *ArtifactVersionClient) mutate(ctx context.Context, m *ArtifactVersionMu
 	}
 }
 
-// AssetExclusionClient is a client for the AssetExclusion schema.
-type AssetExclusionClient struct {
+// AssetInstallClient is a client for the AssetInstall schema.
+type AssetInstallClient struct {
 	config
 }
 
-// NewAssetExclusionClient returns a client for the AssetExclusion from the given config.
-func NewAssetExclusionClient(c config) *AssetExclusionClient {
-	return &AssetExclusionClient{config: c}
+// NewAssetInstallClient returns a client for the AssetInstall from the given config.
+func NewAssetInstallClient(c config) *AssetInstallClient {
+	return &AssetInstallClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `assetexclusion.Hooks(f(g(h())))`.
-func (c *AssetExclusionClient) Use(hooks ...Hook) {
-	c.hooks.AssetExclusion = append(c.hooks.AssetExclusion, hooks...)
+// A call to `Use(f, g, h)` equals to `assetinstall.Hooks(f(g(h())))`.
+func (c *AssetInstallClient) Use(hooks ...Hook) {
+	c.hooks.AssetInstall = append(c.hooks.AssetInstall, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `assetexclusion.Intercept(f(g(h())))`.
-func (c *AssetExclusionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.AssetExclusion = append(c.inters.AssetExclusion, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `assetinstall.Intercept(f(g(h())))`.
+func (c *AssetInstallClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AssetInstall = append(c.inters.AssetInstall, interceptors...)
 }
 
-// Create returns a builder for creating a AssetExclusion entity.
-func (c *AssetExclusionClient) Create() *AssetExclusionCreate {
-	mutation := newAssetExclusionMutation(c.config, OpCreate)
-	return &AssetExclusionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a AssetInstall entity.
+func (c *AssetInstallClient) Create() *AssetInstallCreate {
+	mutation := newAssetInstallMutation(c.config, OpCreate)
+	return &AssetInstallCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of AssetExclusion entities.
-func (c *AssetExclusionClient) CreateBulk(builders ...*AssetExclusionCreate) *AssetExclusionCreateBulk {
-	return &AssetExclusionCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of AssetInstall entities.
+func (c *AssetInstallClient) CreateBulk(builders ...*AssetInstallCreate) *AssetInstallCreateBulk {
+	return &AssetInstallCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *AssetExclusionClient) MapCreateBulk(slice any, setFunc func(*AssetExclusionCreate, int)) *AssetExclusionCreateBulk {
+func (c *AssetInstallClient) MapCreateBulk(slice any, setFunc func(*AssetInstallCreate, int)) *AssetInstallCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &AssetExclusionCreateBulk{err: fmt.Errorf("calling to AssetExclusionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &AssetInstallCreateBulk{err: fmt.Errorf("calling to AssetInstallClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*AssetExclusionCreate, rv.Len())
+	builders := make([]*AssetInstallCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &AssetExclusionCreateBulk{config: c.config, builders: builders}
+	return &AssetInstallCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for AssetExclusion.
-func (c *AssetExclusionClient) Update() *AssetExclusionUpdate {
-	mutation := newAssetExclusionMutation(c.config, OpUpdate)
-	return &AssetExclusionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for AssetInstall.
+func (c *AssetInstallClient) Update() *AssetInstallUpdate {
+	mutation := newAssetInstallMutation(c.config, OpUpdate)
+	return &AssetInstallUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *AssetExclusionClient) UpdateOne(_m *AssetExclusion) *AssetExclusionUpdateOne {
-	mutation := newAssetExclusionMutation(c.config, OpUpdateOne, withAssetExclusion(_m))
-	return &AssetExclusionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *AssetInstallClient) UpdateOne(_m *AssetInstall) *AssetInstallUpdateOne {
+	mutation := newAssetInstallMutation(c.config, OpUpdateOne, withAssetInstall(_m))
+	return &AssetInstallUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *AssetExclusionClient) UpdateOneID(id string) *AssetExclusionUpdateOne {
-	mutation := newAssetExclusionMutation(c.config, OpUpdateOne, withAssetExclusionID(id))
-	return &AssetExclusionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *AssetInstallClient) UpdateOneID(id string) *AssetInstallUpdateOne {
+	mutation := newAssetInstallMutation(c.config, OpUpdateOne, withAssetInstallID(id))
+	return &AssetInstallUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for AssetExclusion.
-func (c *AssetExclusionClient) Delete() *AssetExclusionDelete {
-	mutation := newAssetExclusionMutation(c.config, OpDelete)
-	return &AssetExclusionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for AssetInstall.
+func (c *AssetInstallClient) Delete() *AssetInstallDelete {
+	mutation := newAssetInstallMutation(c.config, OpDelete)
+	return &AssetInstallDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *AssetExclusionClient) DeleteOne(_m *AssetExclusion) *AssetExclusionDeleteOne {
+func (c *AssetInstallClient) DeleteOne(_m *AssetInstall) *AssetInstallDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *AssetExclusionClient) DeleteOneID(id string) *AssetExclusionDeleteOne {
-	builder := c.Delete().Where(assetexclusion.ID(id))
+func (c *AssetInstallClient) DeleteOneID(id string) *AssetInstallDeleteOne {
+	builder := c.Delete().Where(assetinstall.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &AssetExclusionDeleteOne{builder}
+	return &AssetInstallDeleteOne{builder}
 }
 
-// Query returns a query builder for AssetExclusion.
-func (c *AssetExclusionClient) Query() *AssetExclusionQuery {
-	return &AssetExclusionQuery{
+// Query returns a query builder for AssetInstall.
+func (c *AssetInstallClient) Query() *AssetInstallQuery {
+	return &AssetInstallQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeAssetExclusion},
+		ctx:    &QueryContext{Type: TypeAssetInstall},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a AssetExclusion entity by its id.
-func (c *AssetExclusionClient) Get(ctx context.Context, id string) (*AssetExclusion, error) {
-	return c.Query().Where(assetexclusion.ID(id)).Only(ctx)
+// Get returns a AssetInstall entity by its id.
+func (c *AssetInstallClient) Get(ctx context.Context, id string) (*AssetInstall, error) {
+	return c.Query().Where(assetinstall.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *AssetExclusionClient) GetX(ctx context.Context, id string) *AssetExclusion {
+func (c *AssetInstallClient) GetX(ctx context.Context, id string) *AssetInstall {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -1204,160 +1194,27 @@ func (c *AssetExclusionClient) GetX(ctx context.Context, id string) *AssetExclus
 }
 
 // Hooks returns the client hooks.
-func (c *AssetExclusionClient) Hooks() []Hook {
-	return c.hooks.AssetExclusion
+func (c *AssetInstallClient) Hooks() []Hook {
+	return c.hooks.AssetInstall
 }
 
 // Interceptors returns the client interceptors.
-func (c *AssetExclusionClient) Interceptors() []Interceptor {
-	return c.inters.AssetExclusion
+func (c *AssetInstallClient) Interceptors() []Interceptor {
+	return c.inters.AssetInstall
 }
 
-func (c *AssetExclusionClient) mutate(ctx context.Context, m *AssetExclusionMutation) (Value, error) {
+func (c *AssetInstallClient) mutate(ctx context.Context, m *AssetInstallMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&AssetExclusionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AssetInstallCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&AssetExclusionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AssetInstallUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&AssetExclusionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AssetInstallUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&AssetExclusionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&AssetInstallDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("ent: unknown AssetExclusion mutation op: %q", m.Op())
-	}
-}
-
-// AssetSelectionClient is a client for the AssetSelection schema.
-type AssetSelectionClient struct {
-	config
-}
-
-// NewAssetSelectionClient returns a client for the AssetSelection from the given config.
-func NewAssetSelectionClient(c config) *AssetSelectionClient {
-	return &AssetSelectionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `assetselection.Hooks(f(g(h())))`.
-func (c *AssetSelectionClient) Use(hooks ...Hook) {
-	c.hooks.AssetSelection = append(c.hooks.AssetSelection, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `assetselection.Intercept(f(g(h())))`.
-func (c *AssetSelectionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.AssetSelection = append(c.inters.AssetSelection, interceptors...)
-}
-
-// Create returns a builder for creating a AssetSelection entity.
-func (c *AssetSelectionClient) Create() *AssetSelectionCreate {
-	mutation := newAssetSelectionMutation(c.config, OpCreate)
-	return &AssetSelectionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of AssetSelection entities.
-func (c *AssetSelectionClient) CreateBulk(builders ...*AssetSelectionCreate) *AssetSelectionCreateBulk {
-	return &AssetSelectionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *AssetSelectionClient) MapCreateBulk(slice any, setFunc func(*AssetSelectionCreate, int)) *AssetSelectionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &AssetSelectionCreateBulk{err: fmt.Errorf("calling to AssetSelectionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*AssetSelectionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &AssetSelectionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for AssetSelection.
-func (c *AssetSelectionClient) Update() *AssetSelectionUpdate {
-	mutation := newAssetSelectionMutation(c.config, OpUpdate)
-	return &AssetSelectionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *AssetSelectionClient) UpdateOne(_m *AssetSelection) *AssetSelectionUpdateOne {
-	mutation := newAssetSelectionMutation(c.config, OpUpdateOne, withAssetSelection(_m))
-	return &AssetSelectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *AssetSelectionClient) UpdateOneID(id string) *AssetSelectionUpdateOne {
-	mutation := newAssetSelectionMutation(c.config, OpUpdateOne, withAssetSelectionID(id))
-	return &AssetSelectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for AssetSelection.
-func (c *AssetSelectionClient) Delete() *AssetSelectionDelete {
-	mutation := newAssetSelectionMutation(c.config, OpDelete)
-	return &AssetSelectionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *AssetSelectionClient) DeleteOne(_m *AssetSelection) *AssetSelectionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *AssetSelectionClient) DeleteOneID(id string) *AssetSelectionDeleteOne {
-	builder := c.Delete().Where(assetselection.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &AssetSelectionDeleteOne{builder}
-}
-
-// Query returns a query builder for AssetSelection.
-func (c *AssetSelectionClient) Query() *AssetSelectionQuery {
-	return &AssetSelectionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeAssetSelection},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a AssetSelection entity by its id.
-func (c *AssetSelectionClient) Get(ctx context.Context, id string) (*AssetSelection, error) {
-	return c.Query().Where(assetselection.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *AssetSelectionClient) GetX(ctx context.Context, id string) *AssetSelection {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *AssetSelectionClient) Hooks() []Hook {
-	return c.hooks.AssetSelection
-}
-
-// Interceptors returns the client interceptors.
-func (c *AssetSelectionClient) Interceptors() []Interceptor {
-	return c.inters.AssetSelection
-}
-
-func (c *AssetSelectionClient) mutate(ctx context.Context, m *AssetSelectionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&AssetSelectionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&AssetSelectionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&AssetSelectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&AssetSelectionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown AssetSelection mutation op: %q", m.Op())
+		return nil, fmt.Errorf("ent: unknown AssetInstall mutation op: %q", m.Op())
 	}
 }
 
@@ -6605,9 +6462,9 @@ func (c *VerificationCodeClient) mutate(ctx context.Context, m *VerificationCode
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetExclusion,
-		AssetSelection, BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy,
-		BudgetReservation, BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
+		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetInstall,
+		BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy, BudgetReservation,
+		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
@@ -6616,9 +6473,9 @@ type (
 		User, VerificationCode []ent.Hook
 	}
 	inters struct {
-		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetExclusion,
-		AssetSelection, BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy,
-		BudgetReservation, BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
+		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetInstall,
+		BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy, BudgetReservation,
+		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,

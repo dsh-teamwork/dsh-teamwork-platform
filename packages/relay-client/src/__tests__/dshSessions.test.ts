@@ -396,4 +396,34 @@ describe('a computer\'s sessions over any link', () => {
     unwatch();
     expect(closed).not.toContainEqual({ streamId: stream.streamId, cancel: true });
   });
+
+  it('reads a computer\'s catalogue, leaves out what it does not know, and words a refused install', async () => {
+    const calls: Array<{ method: string; args: unknown }> = [];
+    const link: DshLink = {
+      async call(_computer, method, args) {
+        calls.push({ method, args });
+        if (method === 'teamwork/catalogue') return [
+          { id: 'p1', kind: 'preset', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
+          { id: 'g1', kind: 'plugin', name: 'lint', description: 'lint@1.0.0', version: 1, author: 'Ana', users: 0, recommended: 0, withdrawn: true },
+          { id: 'x1', kind: 'skill', name: 'Later', description: '', version: 1, author: '', users: 0, recommended: 0, withdrawn: false },
+        ];
+        if (method === 'teamwork/install') return bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/install_refused' } } });
+        return null;
+      },
+      async open() { return 'st'; },
+      close() {},
+    };
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    expect(await sessions.listCatalogue('c', 't1')).toEqual([
+      { id: 'p1', kind: 'preset', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
+      { id: 'g1', kind: 'plugin', name: 'lint', description: 'lint@1.0.0', version: 1, author: 'Ana', users: 0, recommended: 0, withdrawn: true },
+    ]);
+    await expect(sessions.install('c', 't1', 'p1', { mode: 'latest' })).rejects.toEqual(new RelayError('install_refused'));
+    await sessions.uninstall('c', 't1', 'p1');
+    expect(calls.map((call) => [call.method, call.args])).toEqual([
+      ['teamwork/catalogue', { request: { teamId: 't1' } }],
+      ['teamwork/install', { request: { teamId: 't1', configId: 'p1', keep: { mode: 'latest' } } }],
+      ['teamwork/uninstall', { request: { teamId: 't1', configId: 'p1' } }],
+    ]);
+  });
 });

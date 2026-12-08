@@ -15,11 +15,14 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/config"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/httpapi"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
@@ -227,6 +230,16 @@ func (e *env) pluginFor(b *browser) *plugin {
 	code := must(e.t, b.post("/api/auth/plugin/code", map[string]string{"challenge": auth.ChallengeOf(verifier)}), 200)["code"].(string)
 	tok := must(e.t, do(e.t, http.DefaultClient, "POST", e.url+"/api/auth/plugin/token", map[string]string{"code": code, "verifier": verifier}, nil), 200)
 	return &plugin{e: e, token: tok["token"].(string)}
+}
+
+// computerFor signs b's plugin in on a computer the relay has seen, so the
+// server knows which computer the token is and what is installed there (ADR 0096).
+func (e *env) computerFor(b *browser, name string) (*plugin, string) {
+	p := e.pluginFor(b)
+	grant := e.db.Client.PluginGrant.Query().Order(ent.Desc(plugingrant.FieldCreatedAt)).FirstX(context.Background())
+	host := e.db.Client.RelayHost.Create().SetUserID(grant.UserID).SetClientID(name).SetName(name).SetDshVersion("1").
+		SetLastSeenAt(time.Now()).SetGrantID(grant.ID).SaveX(context.Background())
+	return p, host.ID
 }
 
 // appFor signs b in on the phone app: the same hand-off, sent back to the
