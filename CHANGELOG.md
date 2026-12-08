@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — A DSH on a server is driven by `teamwork dsh`, in the Teamwork CLI
+
+- **What:** The plugin's `dsh-teamwork` command (server, login, authorize, status, sync, logout, pin, web, device) is now `teamwork dsh …` in the Teamwork CLI (`@dsh-teamwork/cli`), with the same subcommands; the plugin's package installs no command. The plugin's release workflow stages the CLI beside it. `/docs` (Commands, Install) says so in both languages.
+- **Why:** Three names said "teamwork" — `/teamwork` in DSH, `dsh-teamwork` and `teamwork` in a shell — and `teamwork login` signed in something other than the DSH beside it. One command whose two sign-ins are named by what they act for (`teamwork dsh login` for the DSH, `teamwork login` for another agent) is learnt once.
+- **Breaking:** Anyone running `dsh-teamwork` on a server: install `npm install -g @dsh-teamwork/cli` and type `teamwork dsh` where they typed `dsh-teamwork`, once the plugin release that drops it is out.
+- **Upgrade:** `@dsh-teamwork/cli` needs its npm trusted publisher before the plugin release that drops `dsh-teamwork`.
+- **Refs:** `docs/tech/harness-access.md`; the plugin's `src/dsh-commands.ts` and `cli/src/main.ts`.
+
 ## 2026-12-08 — A new knowledge document can be proposed
 
 - **What:** `POST /api/teams/{teamId}/knowledge/proposals` takes `spaceId`, `folders` (names from the space's root), `title`, `text` and `note` from any reader of the space and records a new document's proposal; accepting it makes the document as version 1 under the proposer's name. An editor's agent in a `direct` space has it made at once. Proposals gain `folderId`; a new document's has an empty `documentId` and `baseVersion` 0 until accepted. The console's proposal page shows it as a new document.

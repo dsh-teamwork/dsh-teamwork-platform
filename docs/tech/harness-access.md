@@ -252,15 +252,19 @@ then replaying its request through the gateway:
   the root build into one dependency-free file, so `npx` installs none of
   DSH's packages, which the plugin's `src/client.ts` would bring. It shares
   the plugin's loopback listener alone, and leaves every rule on paths, types
-  and sizes to the server, which says which one broke. Today's `dsh-teamwork`
-  command, which controls a running DSH over its socket, stays as it is.
+  and sizes to the server, which says which one broke.
+- `teamwork dsh` is the plugin's own command for a DSH on a server, folded in
+  (`src/dsh-commands.ts`): it drives the running DSH over the plugin's socket
+  and signs that DSH in, holding no grant of the CLI's. One command, two
+  sign-ins, each named by what it acts for: `teamwork login` is the agent's,
+  `teamwork dsh login` the DSH's. The plugin's package installs no command.
 - Targets are modules of one shape: detect, the files and keys to write for
   each item, the reference syntax, and undo. OpenCode is the first; another
   is added with its own end-to-end run.
-- Versioned with the plugin, which a test holds equal. Not yet on npm:
-  staging it from the plugin's release workflow waits on `@dsh-teamwork/cli`
-  being registered there as a trusted publisher, and until then the console
-  and `/docs` do not offer it.
+- Versioned with the plugin, which a test holds equal, and staged by the
+  plugin's release workflow after the plugin, once `@dsh-teamwork/cli` has its
+  npm trusted publisher. `/docs` offers it for `teamwork dsh`, which a DSH on a
+  server needs; the console offers the rest once it is on npm.
 
 ## Execution plan
 

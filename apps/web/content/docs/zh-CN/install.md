@@ -68,13 +68,13 @@ DSH 也可以运行在没有桌面的服务器上。在 Ubuntu 或 Debian 上，
 
    按 `Ctrl+B` 再按 `D` 离开会话，`tmux attach -t dsh` 回到会话。
 
-5. 在同一台机器的另一个终端里，安装插件附带的命令 `dsh-teamwork` 和 `dsh-teamwork-audit`。DSH profile 里的那一份不在 `PATH` 上：
+5. 在同一台机器的另一个终端里，安装 Teamwork CLI，用它的 `teamwork dsh` 操作刚启动的 DSH：
 
    ```sh
-   sudo npm install -g @dsh-teamwork/dsh-teamwork
+   sudo npm install -g @dsh-teamwork/cli
    ```
 
-6. 然后运行 `dsh-teamwork login`，见[命令](/docs/commands#在服务器上-dsh-teamwork)。服务器上不需要浏览器。
+6. 然后运行 `teamwork dsh login`，见[命令](/docs/commands#在服务器上-teamwork-dsh)。服务器上不需要浏览器。
 
 插件把文件保存在 `~/.dsh/dsh-teamwork/`（或 `$DSH_HOME/dsh-teamwork/`）中，与从哪个目录启动 DSH 无关。
 
@@ -94,11 +94,11 @@ DSH 也可以运行在没有桌面的服务器上。在 Ubuntu 或 Debian 上，
 
 ## 更新
 
-用安装时的插件管理器更新：桌面版在应用的 **Plugins** 页面。CLI 更新 profile 时要加 `--latest`，否则 0.10 之后的 0.11 这样的新版本不会被装上。在服务器上还要更新命令，然后重启 DSH：
+用安装时的插件管理器更新：桌面版在应用的 **Plugins** 页面。CLI 更新 profile 时要加 `--latest`，否则 0.10 之后的 0.11 这样的新版本不会被装上。在服务器上还要更新 Teamwork CLI，然后重启 DSH：
 
 ```sh
 dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork
-sudo npm install -g @dsh-teamwork/dsh-teamwork
+sudo npm install -g @dsh-teamwork/cli
 ```
 
 ## 遇到问题

@@ -1017,8 +1017,8 @@ or, where a browser sends none, as Chromium does on a WebSocket handshake,
 the exact Origin.
 The computer shows when its native Web is in use: the plugin counts the
 tunnels it serves and when one last moved, and its panel and
-`dsh-teamwork status` say "In use". "Disconnect all" in the panel, or
-`dsh-teamwork web disconnect`, closes the plugin's tunnels and sends
+`teamwork dsh status` say "In use". "Disconnect all" in the panel, or
+`teamwork dsh web disconnect`, closes the plugin's tunnels and sends
 `webRevoke`: the gateway draws a new generation for the computer, so no cookie
 opens any more, ends every session and drops unspent tickets, and the control
 connection and paired phones stay. Turning the feature off, signing out or
