@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Plan — M1 (gateway keys), M2 (the CLI) and M3 (per-computer installs) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
+> **Status:** Plan — M1 (gateway keys), M2 (the CLI), M3 (per-computer installs) and M4 (the starter set) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -339,6 +339,18 @@ and MCP servers, never DSH presets and plugins.
 The import route and its five sources, the starter set file, Team
 management's Import; tests that each source passes the publish validation
 and that an `mcpServers` paste with a literal secret is refused.
+
+Shipped smaller than planned: there is no import route. An import is the
+publish every item already goes through (`POST …/configs`, team-owned),
+followed by a recommendation when the admin asks for one, so it passes the
+publish validation by construction. Presets from portable JSON and plugins
+from npm were already imported that way. The starter set is
+`internal/team/starter.json`, read at `GET /api/teams/{teamId}/starter` in
+the reader's language; it holds the four preset templates the console used
+to carry, which members also start their own presets from, and Team
+management's *Starter set* imports one, with or without recommending it.
+Skill and MCP sources, and their starter entries, arrive with their kinds in
+M5 and M6; the built-in presets join the set in M7.
 
 ### M5: team skills
 

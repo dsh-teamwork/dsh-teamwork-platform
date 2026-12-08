@@ -273,6 +273,21 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Catalogue' }
         default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/starter:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Read the starter set the server ships, in the reader's language
+      description: >-
+        Items an admin imports into the team's name, publishing each with POST /configs as any team-owned item, or a
+        member starts a preset of their own from. Reading it changes nothing.
+      responses:
+        '200':
+          description: The starter set
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/StarterItem' } }
+        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/installs/{configId}:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -3219,6 +3234,16 @@ components:
         users: { type: object, description: "Members with each preset and plugin on a computer, by configuration id", additionalProperties: { type: integer, minimum: 0 } }
         installs: { type: array, description: "The caller's installs on each of their computers", items: { $ref: '#/components/schemas/Install' } }
         archived: { type: array, items: { $ref: '#/components/schemas/Config' } }
+    StarterItem:
+      type: object
+      required: [id, kind, name, area, persona, data]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [preset] }
+        name: { type: string }
+        area: { type: string, description: "What it is for, shown on its card" }
+        persona: { type: string, description: "Who it acts as, shown on its card" }
+        data: { $ref: '#/components/schemas/PresetData' }
     ConfigInput:
       type: object
       required: [kind, name, data]

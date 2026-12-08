@@ -103,8 +103,9 @@ you share from there is yours, not the team's.)
 
 - **Presets** are roles the team shares: the tools a preset needs and the way
   it works. As in DSH, a preset names no model; members choose that in the
-  session. Start from a template (writer, data analyst,
-  research analyst or presentation master) or a blank preset, and give it an
+  session. Import one from **Starter set** (writer, data analyst,
+  research analyst or presentation master), in your language, optionally
+  recommending it in the same step, or start from a blank preset, and give it an
   avatar, which members see beside it in the console and the phone app. The
   presentation master plans a talk, writes the slides and their speaker notes,
   and publishes the deck as an artifact that presents full screen and exports to PDF

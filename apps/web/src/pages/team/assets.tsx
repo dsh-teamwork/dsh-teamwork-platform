@@ -4,24 +4,25 @@
  * the recommendation is behind its latest version) or it is withdrawn; opened, it is recommended, moved to a newer
  * version, stopped, withdrawn, or, for the team's own, edited and deleted. A recommendation is a label naming a
  * version: it installs nothing, since a computer has only what was installed on it (ADR 0096). The team's own presets
- * are made here and its plugins pinned from npm; every publication is in the version history. What the reader has on
+ * are made here, imported from a file or the starter set the server ships, and its plugins pinned from npm; every publication is in the version history. What the reader has on
  * their own computers is the Workspace page (./library.tsx).
  */
 
 import { isBehind, isRecommended } from '@dsh-teamwork/shared';
-import { History, Plus, Upload } from 'lucide-react';
+import { History, Package, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
 
 import { AssetAuthor } from '@/components/asset-author';
 import { Failure } from '@/components/page';
+import { PresetAvatar } from '@/components/preset-avatar';
 import { PageHeader } from '@/components/team/console-shell';
 import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { api, type TeamConfig } from '@/lib/api';
+import { api, type Schemas, type TeamConfig } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
@@ -47,6 +48,7 @@ export function TeamAssetsPage() {
   const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; imported?: boolean } | null>(null);
   const [uploading, setUploading] = useState<{ kind: Item['kind']; target?: Item } | null>(null);
   const [npm, setNpm] = useState<Plugin | true | null>(null);
+  const [starter, setStarter] = useState(false);
   const reload = () => Promise.all([configs.reload(), catalogue.reload()]);
   const { pending, run } = useMutation(reload);
   const setParam = (key: string, value: string | null) =>
@@ -98,6 +100,10 @@ export function TeamAssetsPage() {
             </Button>
             {kind === 'preset' ? (
               <>
+                <Button variant="outline" onClick={() => setStarter(true)}>
+                  <Package />
+                  {t('starter.open')}
+                </Button>
                 <Button variant="outline" onClick={() => setUploading({ kind: 'preset' })}>
                   <Upload />
                   {t('importPreset')}
@@ -200,8 +206,69 @@ export function TeamAssetsPage() {
           }}
         />
       )}
+      {starter && <StarterDialog teamId={team.id} presets={live.filter((i): i is Preset => i.kind === 'preset' && !i.assetOwnerId)} reload={reload} onClose={() => setStarter(false)} />}
       {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} onClose={() => setNpm(null)} />}
     </>
+  );
+}
+
+/**
+ * The starter set (`GET /teams/{teamId}/starter`): presets the server ships, in the admin's language. Importing one
+ * publishes it as the team's own at version 1, as a new preset would be, and may recommend that version at once;
+ * an import is the same POST as any preset, so the history records it. One the team already has by that name shows
+ * as imported, since the name is unique in a team.
+ */
+function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; presets: Preset[]; reload: () => Promise<unknown>; onClose: () => void }) {
+  const t = useTranslations('team.assets.starter');
+  const word = useTeamError();
+  const starter = useApi<Schemas['StarterItem'][]>(`teams/${teamId}/starter`);
+  const { pending, run } = useMutation(reload);
+  const importItem = (item: Schemas['StarterItem'], recommend: boolean) =>
+    run(async () => {
+      const created = await api<TeamConfig>(`teams/${teamId}/configs`, { method: 'POST', body: { memberAsset: false, kind: item.kind, name: item.name, data: item.data } });
+      if (recommend) await api(`teams/${teamId}/recommendations/${created.id}`, { method: 'PUT', body: { version: created.version } });
+    }, t(recommend ? 'recommendedToast' : 'importedToast', { name: item.name }));
+
+  return (
+    <Dialog open onOpenChange={(next) => !next && !pending && onClose()}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('hint')}</DialogDescription>
+        </DialogHeader>
+        {!starter.data ? (
+          starter.error ? <p className="text-sm text-destructive">{word(starter.error)}</p> : null
+        ) : (
+          <ul className="flex flex-col">
+            {starter.data.map((item) => {
+              const imported = presets.some((p) => p.name === item.name);
+              return (
+                <li key={item.id} className="flex flex-col gap-3 border-t py-3 first:border-t-0 sm:flex-row sm:items-start">
+                  <PresetAvatar avatar={item.data.avatar} name={item.name} className="size-10 shrink-0" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-xs font-medium text-muted-foreground">{item.area}</span>
+                    <span className="text-sm font-medium">{item.name}</span>
+                    <span className="text-sm text-muted-foreground">{item.persona}</span>
+                  </span>
+                  {imported ? (
+                    <span className="shrink-0 text-xs text-muted-foreground">{t('imported')}</span>
+                  ) : (
+                    <span className="flex shrink-0 flex-wrap gap-2">
+                      <Button size="sm" variant="outline" disabled={pending} onClick={() => void importItem(item, false)}>
+                        {t('import')}
+                      </Button>
+                      <Button size="sm" disabled={pending} onClick={() => void importItem(item, true)}>
+                        {t('importRecommend')}
+                      </Button>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 

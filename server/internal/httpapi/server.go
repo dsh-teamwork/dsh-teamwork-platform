@@ -127,6 +127,7 @@ func (s *Server) Handler() http.Handler {
 		post("/api/invites/redeem", s.redeemInvite)
 		get("/api/teams/{teamId}/configs", s.listConfigs)
 		get("/api/teams/{teamId}/catalogue", s.catalogue)
+		get("/api/teams/{teamId}/starter", s.starter)
 		write("PUT", "/api/teams/{teamId}/installs/{configId}", s.install)
 		write("DELETE", "/api/teams/{teamId}/installs/{configId}", s.uninstall)
 		write("PUT", "/api/teams/{teamId}/recommendations/{configId}", s.recommend)

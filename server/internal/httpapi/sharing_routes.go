@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 	"net/http"
 	"strconv"
@@ -64,6 +65,24 @@ func (s *Server) catalogue(w http.ResponseWriter, r *http.Request) error {
 	}
 	noStore(w)
 	writeJSON(w, http.StatusOK, result)
+	return nil
+}
+
+// starter is the starter set in the reader's language (team.Starter).
+func (s *Server) starter(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	profile := ""
+	if c.user.Locale != nil {
+		profile = *c.user.Locale
+	}
+	items, err := s.Team.Starter(r.Context(), c.user.ID, r.PathValue("teamId"), web.ViewerLocale(r, profile))
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, items)
 	return nil
 }
 

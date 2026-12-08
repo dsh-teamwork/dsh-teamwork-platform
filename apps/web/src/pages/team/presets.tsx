@@ -1,8 +1,9 @@
 /**
  * The preset editor. A preset is a role the team shares, as DSH's own agent
  * presets are: the DSH tools it needs, the plugins it pins and the persona it
- * works by. It names no model; a session chooses that apart from its preset. It starts from a template (`PRESET_TEMPLATES`, copied in the writer's
- * language and theirs from then on) or from nothing, in an editor with three
+ * works by. It names no model; a session chooses that apart from its preset. It starts from a template (the server's starter set,
+ * `GET /teams/{teamId}/starter`, copied in the writer's language and theirs
+ * from then on) or from nothing, in an editor with three
  * tabs; each has an avatar from the library the phone app shares
  * (`@dsh-teamwork/shared`). Presets and plugins (library.tsx) opens it: an
  * admin's new preset is the team's own, a member's is theirs to share.
@@ -20,7 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { api, ApiError, type ApiIssue, type ConfigOf } from '@/lib/api';
-import { DSH_TOOLS } from '@/lib/preset-templates';
+import { DSH_TOOLS } from '@/lib/preset-tools';
 import { cn } from '@/lib/utils';
 
 type Preset = ConfigOf<'preset'>;

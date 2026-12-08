@@ -599,6 +599,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/starter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the starter set the server ships, in the reader's language
+         * @description Items an admin imports into the team's name, publishing each with POST /configs as any team-owned item, or a member starts a preset of their own from. Reading it changes nothing.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The starter set */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StarterItem"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{teamId}/installs/{configId}": {
         parameters: {
             query?: never;
@@ -6627,6 +6671,17 @@ export interface components {
             /** @description The caller's installs on each of their computers */
             installs: components["schemas"]["Install"][];
             archived: components["schemas"]["Config"][];
+        };
+        StarterItem: {
+            id: string;
+            /** @enum {string} */
+            kind: "preset";
+            name: string;
+            /** @description What it is for, shown on its card */
+            area: string;
+            /** @description Who it acts as, shown on its card */
+            persona: string;
+            data: components["schemas"]["PresetData"];
         };
         ConfigInput: {
             /** @description Create a member-owned asset in the team directory. */

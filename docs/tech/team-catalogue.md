@@ -1,6 +1,6 @@
 # Team catalogue
 
-> **Status:** Plan — per-computer installs of presets and plugins shipped (M3 in [harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-08
+> **Status:** Plan — per-computer installs of presets and plugins and the starter set shipped (M3 and M4 in [harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-08
 
 How a team's presets, plugins, skills and remote MCP servers are published,
 imported, recommended and installed: one rule for all four kinds, the two
@@ -91,8 +91,10 @@ servers with them; and the same catalogue in another harness through the CLI.
 - **An admin imports** in Team management, into the team's name, and may
   recommend in the same step. Sources:
   - **the starter set** the server ships: a reviewed JSON file in
-    `internal/team` beside `assistant.json`, holding the built-in presets
-    below and a few widely used remote MCP servers and skills;
+    `internal/team` beside `assistant.json` (`starter.json`, read at
+    `GET /api/teams/{teamId}/starter` in the reader's language), holding the
+    preset templates members also start from, and to come the built-in
+    presets below and a few widely used remote MCP servers and skills;
   - **a plugin** by npm package and exact version, as team plugins are pinned
     today;
   - **a skill** as an uploaded folder or archive;
@@ -100,6 +102,8 @@ servers with them; and the same catalogue in another harness through the CLI.
     remote servers are taken and any literal secret is refused;
   - **a preset** as its portable JSON, which today's import already reads.
 - An imported item is team-owned: admins publish its versions and withdraw it.
+  An import is that publish (`POST …/configs`), then a recommendation if the
+  admin asked for one; there is no separate import route.
 
 ### Recommending
 

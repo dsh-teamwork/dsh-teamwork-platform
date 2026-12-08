@@ -26,7 +26,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { api, type ConfigOf, type Schemas, type Team, type TeamConfig } from '@/lib/api';
 import { diffResource } from '@/lib/config-diff';
-import { PRESET_TEMPLATES, type PresetTemplate } from '@/lib/preset-templates';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
@@ -46,10 +45,11 @@ export function TeamLibraryPage() {
   const { team, me } = useTeam();
   const t = useTranslations('team.library');
   const tp = useTranslations('team.presets');
-  const tt = useTranslations('team.templates');
   const word = useTeamError();
   const configs = useApi<TeamConfig[]>(`teams/${team.id}/configs`);
   const catalogue = useApi<Catalogue>(`teams/${team.id}/catalogue`);
+  // The starter set is the server's, in the reader's language; a failure only hides the templates.
+  const starter = useApi<Schemas['StarterItem'][]>(`teams/${team.id}/starter`);
   const dsh = useOwnDsh();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
@@ -92,16 +92,16 @@ export function TeamLibraryPage() {
   const others = shown.filter((i) => !isRecommended(i)).sort((a, b) => (c.users[b.id] ?? 0) - (c.users[a.id] ?? 0));
   const open = items.find((i) => i.id === params.get('item'));
 
-  const fromTemplate = (template: PresetTemplate): Draft => ({
-    ...blankDraft(),
-    name: tt(`${template.id}.name`),
-    avatar: template.avatar,
-    description: tt(`${template.id}.description`),
-    outputDescription: tt(`${template.id}.deliverable`),
-    // Raw: a persona is prose with line breaks, not a message with placeholders.
-    systemPrompt: tt.raw(`${template.id}.systemPrompt`) as string,
-    required: [...template.requiredTools],
-    optional: [...template.optionalTools],
+  // A template is copied as the reader reads it, and is theirs from then on.
+  const fromTemplate = (template: Schemas['StarterItem'], blank = blankDraft()): Draft => ({
+    ...blank,
+    name: template.name,
+    avatar: template.data.avatar ?? blank.avatar,
+    description: template.data.description ?? '',
+    outputDescription: template.data.outputDescription ?? '',
+    systemPrompt: template.data.systemPrompt ?? '',
+    required: [...(template.data.requiredTools ?? [])],
+    optional: [...(template.data.optionalTools ?? [])],
   });
   // What anyone creates here, an admin included, is theirs to share; the team's own are made in Team management.
   const create = (draft: Draft, template?: string) => setEditing({ draft, template });
@@ -201,25 +201,25 @@ export function TeamLibraryPage() {
         </>
       )}
 
-      {kind === 'preset' && filter === 'all' && !q && (
+      {kind === 'preset' && filter === 'all' && !q && starter.data && starter.data.length > 0 && (
         <section className="flex flex-col gap-3">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-base font-semibold">{tp('templatesTitle')}</h2>
             <p className="text-sm text-muted-foreground">{tp('templatesHint')}</p>
           </div>
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {PRESET_TEMPLATES.map((template) => (
+            {starter.data.map((template) => (
               <li key={template.id} className="flex flex-col gap-3 rounded-lg border border-dashed bg-card p-4">
                 <div className="flex items-start gap-3">
-                  <PresetAvatar avatar={template.avatar} name={tt(`${template.id}.name`)} className="size-10" />
+                  <PresetAvatar avatar={template.data.avatar} name={template.name} className="size-10" />
                   <div className="flex flex-col gap-1">
-                    <span className="text-xs font-medium text-muted-foreground">{tt(`${template.id}.area`)}</span>
-                    <h3 className="font-semibold">{tt(`${template.id}.name`)}</h3>
+                    <span className="text-xs font-medium text-muted-foreground">{template.area}</span>
+                    <h3 className="font-semibold">{template.name}</h3>
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground">{tt(`${template.id}.persona`)}</p>
-                <Tools required={template.requiredTools} optional={template.optionalTools} />
-                <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => create(fromTemplate(template), tt(`${template.id}.name`))}>
+                <p className="text-sm text-muted-foreground">{template.persona}</p>
+                <Tools required={template.data.requiredTools ?? []} optional={template.data.optionalTools ?? []} />
+                <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => create(fromTemplate(template), template.name)}>
                   <Plus />
                   {tp('useTemplate')}
                 </Button>

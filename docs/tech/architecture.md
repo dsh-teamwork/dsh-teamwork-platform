@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-05
+> **Status:** Current · **Updated:** 2026-12-08
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -82,7 +82,7 @@ pinned plugins to a session. It calls the plugin's own host routes
 token never reaches the browser. Publishing and members also have pages in the web
 console, one page per task under `/teams/{teamId}`: the member's `home`, the admin's `overview`, `models`
 (providers from `packages/shared/src/provider-catalog.ts`, and team models), `presets` (from
-`lib/preset-templates.ts` or blank), `plugins`, `members`, `sharing` and `history`. The panel links
+the server's starter set, `GET /api/teams/{teamId}/starter`, or blank), `plugins`, `members`, `sharing` and `history`. The panel links
 there for management; separate host-approved agent tools call the same authorized server operations. Its components
 come from `@dsh-teamwork/ui`, the shared component library kept in the plugin
 repository's `ui/` until it moves to `dsh-teamwork/dsh-teamwork-ui`.

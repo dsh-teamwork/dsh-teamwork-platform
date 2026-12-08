@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — The preset templates are the server's starter set
+
+- **What:** New route `GET /api/teams/{teamId}/starter` (any member) returns the starter set, `server/internal/team/starter.json`, in the reader's language (profile, cookie, then `Accept-Language`): the writer, data analyst, research analyst and presentation master presets, each ready to publish (`StarterItem`). Team management's Presets and plugins gains *Starter set*, which imports one as the team's own preset at version 1 and may recommend it in the same step; Workspace's templates read the same set. The console's `lib/preset-templates.ts` and the `team.templates` messages are gone (`DSH_TOOLS` moved to `lib/preset-tools.ts`).
+- **Why:** What the server ships is the team catalogue's first import source; one copy lets an admin import it without the console carrying its own (`docs/tech/team-catalogue.md`).
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M4), `server/internal/team/starter.go`, `server/internal/httpapi/starter_test.go`.
+
 ## 2026-12-08 — Presets and plugins are installed per computer
 
 - **What:** A preset or plugin is on a computer only where it was installed there, following its latest version or pinned; only the team's models and the team assistant reach a DSH unasked, and a recommendation (`team_configs.recommended_version`) is a label naming a version that installs nothing. New routes `GET /api/teams/{teamId}/catalogue`, `PUT`/`DELETE …/installs/{configId}` (from a computer's plugin only; a browser gets `409 host_unknown`) and `PUT …/recommendations/{configId}` (`{version}`) replace `asset-choices` (with `…/hosts` and `…/here`) and `asset-defaults`; `Config` gains `recommendedVersion`. The DSH panel's "More from the team" installs here and follows the latest; the console's computer settings in My DSH list the team's presets and plugins and install or remove them through the relay (`teamwork/catalogue`, `teamwork/install`, `teamwork/uninstall`); Presets and plugins no longer installs, renames for the team or pins. Publishing from a computer's DSH installs on that computer.
