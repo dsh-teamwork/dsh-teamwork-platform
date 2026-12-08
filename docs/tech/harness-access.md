@@ -411,7 +411,8 @@ languages, and `PresetData.sandbox` (`read-only` or absent) starts a session
 that first takes the preset in DSH's read-only sandbox, through the session's
 `sandbox/mode` event; the member may relax it with `/permission`, and a
 resumed session or a later version of the same preset leaves it as they set
-it. The console's preset editor sets it. The server's suite imports every
+it, as does a fork of a session that set one. The console's preset editor and
+the team assistant keep it through an edit. The server's suite imports every
 starter item in both languages and refuses a wider mode; the plugin's end
 to end parses the knowledge Q&A's sandbox from a real import. No DSH session
 runs in these tests, so the read-only session itself is confirmed in a live

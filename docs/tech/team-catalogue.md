@@ -183,8 +183,8 @@ server; whether a registered server connects is DSH's to show.
   does, when a session first takes the preset (`startingSandbox` in its
   `src/preset-session.ts`): at creation, on selection before the first turn,
   or at the first request. A session that keeps the same preset, resumed or
-  on a later version, is left as the member set it, so relaxing it with
-  `/permission` holds; a session that switches away before its first turn
+  on a later version, or whose log already sets a mode (a fork), is left as
+  the member set it, so relaxing it with `/permission` holds; a session that switches away before its first turn
   stays read-only, the safe side. The console's preset editor sets it on the
   tools tab, and the catalogue's needs list shows it.
 
