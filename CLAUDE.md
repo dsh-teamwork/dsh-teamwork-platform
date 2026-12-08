@@ -282,8 +282,9 @@ all, so skipped locally never means skipped everywhere. A closed edition's
 own suites skip a database its migrations leave out
 (`server/edition/editiontest`). The plugin's
 end-to-end test is `go test -tags e2e ./e2e` in `server/`, against
-`../dsh-teamwork` or `DSH_TEAMWORK_PLUGIN`; the same suite runs OpenCode
-with a gateway key, the version `opencode_test.go` pins on `PATH`
+`../dsh-teamwork` or `DSH_TEAMWORK_PLUGIN` (with its CLI built, `node
+cli/build.mjs`); the same suite runs OpenCode through that CLI with a
+gateway key, the version `opencode_test.go` pins on `PATH`
 (`npm i -g opencode-ai@<version>`) or at `OPENCODE`.
 
 **CI runs on a push to `main`** — a merge — **and on every pull request**, plus
@@ -473,7 +474,9 @@ alone (`requirePlugin` in `internal/httpapi/identity.go`). A **gateway key**
 (`dshtw_…`, ADR 0094) is a member's own key to one team's gateway for another
 coding agent, made in the browser and stored as an HMAC, and opens that
 team's chat completions route alone (`completions` in
-`internal/httpapi/team_routes.go`).
+`internal/httpapi/team_routes.go`). The **Teamwork CLI's** token (ADR 0095)
+is a plugin grant with `client` `cli`, for that agent: it opens `cliRoutes`
+in `internal/httpapi/identity.go` and nothing else, never the gateway.
 
 **The DSH plugin signs in through the website** (`docs/adr/0001-plugin-sign-in.md`).
 `/teamwork login` in DSH listens on `http://127.0.0.1:<port>` and prints

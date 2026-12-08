@@ -6598,6 +6598,11 @@ export interface components {
         PluginCodeRequest: {
             challenge: string;
             redirectUri?: string;
+            /**
+             * @description cli for a code the Teamwork CLI trades for its own token, which opens an allow-list of routes (ADR 0095); omitted for the plugin
+             * @enum {string}
+             */
+            client?: "cli";
         };
         PluginCode: {
             code: string;
@@ -6788,13 +6793,13 @@ export interface components {
         Grant: {
             id: string;
             /**
-             * @description What signed in; a sign-in from before this was recorded reads as the plugin
+             * @description What signed in: the DSH plugin, the phone app or the Teamwork CLI; a sign-in from before this was recorded reads as the plugin
              * @enum {string}
              */
-            client: "plugin" | "app";
+            client: "plugin" | "app" | "cli";
             /** @description The door it signed in through: password, email, google or feishu */
             via: string;
-            /** @description What the client said it runs on when it signed in (the phone app's model); null when it said nothing */
+            /** @description What the client said it runs on when it signed in (the phone app's model, the CLI's computer); null when it said nothing */
             device: string | null;
             /** @description The name of the DSH the relay last saw connect with this sign-in; null for one that never connected */
             computer: string | null;

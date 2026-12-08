@@ -5,9 +5,9 @@
 //	go test -tags e2e ./e2e
 //
 // It needs node, the DSH plugin's repository (../dsh-teamwork beside this
-// one, or DSH_TEAMWORK_PLUGIN) and OpenCode at OpenCodeVersion
-// (opencode_test.go), and runs on SQLite, and on Postgres and MySQL
-// when TEST_POSTGRES_URL and TEST_MYSQL_URL are set.
+// one, or DSH_TEAMWORK_PLUGIN) with its Teamwork CLI built, and OpenCode at
+// OpenCodeVersion (opencode_test.go), and runs on SQLite, and on Postgres
+// and MySQL when TEST_POSTGRES_URL and TEST_MYSQL_URL are set.
 package e2e
 
 import (

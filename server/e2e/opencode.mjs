@@ -1,16 +1,19 @@
-// OpenCode, a harness other than DSH, against a running Go server with a
-// member's gateway key (docs/adr/0094-gateway-keys.md): the settings the
-// console shows, written into a home of its own, and `opencode run` calling a
-// team model through the gateway. Run by opencode_test.go, which starts the
-// server; $OPENCODE is the pinned binary.
+// OpenCode, a harness other than DSH, against a running Go server through
+// the Teamwork CLI (docs/tech/harness-access.md): the CLI signs in on
+// loopback, connects OpenCode in a home of its own, OpenCode calls a team
+// model with a member's gateway key (docs/adr/0094-gateway-keys.md) and sees
+// the Teamwork skill, and the CLI does what the skill tells an agent to: read
+// a document, propose a lesson, publish an artifact. Run by opencode_test.go,
+// which starts the server; $OPENCODE is the pinned binary and $TEAMWORK_CLI
+// the CLI's build in the plugin's checkout.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-const { BASE, OPENCODE } = process.env;
+const { BASE, OPENCODE, TEAMWORK_CLI } = process.env;
 
 // The team's provider: streams one answer, with usage, to the team's key.
 const seen = [];
@@ -51,45 +54,103 @@ const team = await browser('teams', { name: 'Core' });
 await browser(`teams/${team.id}/providers`, { name: 'stub', baseUrl: providerURL, apiKey: 'sk-opencode' });
 const model = await browser(`teams/${team.id}/configs`, { kind: 'model', name: 'Stub', data: { provider: 'stub', model: 'stub-model', contextWindow: 65536, maxTokens: 8192 } });
 await browser(`teams/${team.id}/model-rates/${model.id}`, { revision: 0, basis: 'cost', input: '1', cacheRead: '0', cacheWrite: '0', output: '1' }, 'PUT');
-const key = await browser(`teams/${team.id}/gateway-keys`, { name: 'CI, OpenCode', expiresInDays: 1 });
+const space = await browser(`teams/${team.id}/knowledge/spaces`, { name: 'Engineering' });
+const doc = await browser(`teams/${team.id}/knowledge/documents`, { spaceId: space.id, title: 'Deploy checklist', text: '# Deploy checklist\n\nRun the migrations first.\n', note: '' });
 
-// The settings the console offers for OpenCode: the team's gateway as an
-// OpenAI-compatible provider, the key read from the environment, and each
-// model's limits, without which OpenCode asks for 32000 output tokens.
+// A home of its own: OpenCode's settings, the CLI's sign-in, and a PATH on
+// which `opencode` is the pinned binary.
 const home = mkdtempSync(join(tmpdir(), 'opencode-e2e-'));
-mkdirSync(join(home, '.config', 'opencode'), { recursive: true });
-writeFileSync(join(home, '.config', 'opencode', 'opencode.json'), JSON.stringify({
-  $schema: 'https://opencode.ai/config.json',
-  provider: {
-    teamwork: {
-      npm: '@ai-sdk/openai-compatible',
-      name: 'Teamwork · Core',
-      options: { baseURL: `${BASE}/api/llm/teams/${team.id}`, apiKey: '{env:TEAMWORK_KEY}' },
-      models: { [model.modelId]: { name: 'Stub', limit: { context: 65536, output: 8192 } } },
-    },
-  },
-  model: `teamwork/${model.modelId}`,
-}));
-const work = mkdtempSync(join(tmpdir(), 'opencode-work-'));
-const output = await new Promise((resolve, reject) => {
-  const child = spawn(OPENCODE, ['run', 'Say pong.'], {
-    cwd: work,
-    env: { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), XDG_DATA_HOME: join(home, '.local', 'share'), XDG_CACHE_HOME: join(home, '.cache'), XDG_STATE_HOME: join(home, '.local', 'state'), TEAMWORK_KEY: key.secret },
-    // OpenCode waits on an open stdin.
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let out = '';
-  child.stdout.on('data', (d) => (out += d));
-  child.stderr.on('data', (d) => (out += d));
-  child.on('error', reject);
-  child.on('exit', (code) => (code === 0 ? resolve(out) : reject(new Error(`opencode exited ${code}:\n${out}`))));
-});
-provider.close();
+const env = {
+  ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), XDG_DATA_HOME: join(home, '.local', 'share'),
+  XDG_CACHE_HOME: join(home, '.cache'), XDG_STATE_HOME: join(home, '.local', 'state'), PATH: `${dirname(OPENCODE)}:${process.env.PATH}`,
+};
+mkdirSync(env.XDG_CONFIG_HOME, { recursive: true });
 
+/** Runs a command to its end; `onOutput` sees its output as it comes. */
+function exec(command, args, { cwd = home, extraEnv = {}, onOutput } = {}) {
+  return new Promise((resolve, reject) => {
+    // OpenCode waits on an open stdin; the CLI does not ask for a pasted code without one.
+    const child = spawn(command, args, { cwd, env: { ...env, ...extraEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    const take = (d) => { out += d; onOutput?.(out); };
+    child.stdout.on('data', take);
+    child.stderr.on('data', take);
+    child.on('error', reject);
+    child.on('exit', (code) => (code === 0 ? resolve(out) : reject(new Error(`${command} ${args.join(' ')} exited ${code}:\n${out}`))));
+  });
+}
+const teamwork = async (...args) => JSON.parse(await exec('node', [TEAMWORK_CLI, ...args, '--json']));
+
+// Sign in: the browser confirms on /plugin, and the code goes back to the
+// CLI's loopback listener (ADR 0012), a code for the CLI (ADR 0095).
+let confirmed;
+await exec('node', [TEAMWORK_CLI, 'login', '--server', BASE], {
+  onOutput: (out) => {
+    const link = /(https?:\/\/\S+\/plugin\?\S+)/.exec(out)?.[1];
+    if (!link || confirmed) return;
+    const params = new URL(link).searchParams;
+    assert.equal(params.get('client'), 'cli');
+    confirmed = browser('auth/plugin/code', { challenge: params.get('challenge'), redirectUri: params.get('redirect_uri'), client: 'cli' })
+      .then(({ code, returnTo }) => fetch(`${returnTo.url}?code=${encodeURIComponent(code)}`));
+  },
+});
+assert.equal((await confirmed).status, 200);
+const account = JSON.parse(readFileSync(join(env.XDG_CONFIG_HOME, 'dsh-teamwork', 'account.json'), 'utf8'));
+const grants = await browser('grants');
+assert.ok(grants.some((g) => g.client === 'cli'), `the devices page lists the CLI: ${JSON.stringify(grants)}`);
+
+// Its sign-in never reaches the gateway, nor an admin route.
+for (const [method, path] of [['POST', `llm/teams/${team.id}/chat/completions`], ['GET', `teams/${team.id}/gateway-keys`], ['GET', 'grants']]) {
+  const r = await fetch(`${BASE}/api/${path}`, { method, headers: { Authorization: `Bearer ${account.token}`, 'Content-Type': 'application/json' }, body: method === 'POST' ? '{}' : undefined });
+  assert.equal(r.status, 403, `${method} ${path}`);
+  assert.equal((await r.json()).error, 'cli_forbidden');
+}
+
+// Connect: a dry run first, then the skill and the team's provider.
+const status = await teamwork('status');
+assert.deepEqual(status.teams.map((t) => t.id), [team.id]);
+const planned = await teamwork('connect', '--target', 'opencode', '--team', team.id);
+assert.equal(planned.applied, false);
+assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'opencode.json')));
+const connected = await teamwork('connect', '--target', 'opencode', '--team', team.id, '--yes');
+assert.equal(connected.applied, true);
+const variable = connected.teams[0].keyVariable;
+const settings = JSON.parse(readFileSync(join(env.XDG_CONFIG_HOME, 'opencode', 'opencode.json'), 'utf8'));
+assert.deepEqual(settings.provider[`teamwork-${team.id}`].models[model.modelId].limit, { context: 65536, output: 8192 });
+
+// OpenCode calls the team model with a gateway key, and lists the skill.
+const key = await browser(`teams/${team.id}/gateway-keys`, { name: 'CI, OpenCode', expiresInDays: 1 });
+const work = mkdtempSync(join(tmpdir(), 'opencode-work-'));
+const output = await exec(OPENCODE, ['run', '-m', `teamwork-${team.id}/${model.modelId}`, 'Say pong.'], { cwd: work, extraEnv: { [variable]: key.secret } });
 assert.match(output, /pong from the team model/);
 assert.ok(seen.length > 0 && seen.every((s) => s.auth === 'Bearer sk-opencode'), 'the provider saw only the team key');
 assert.ok(seen.every((s) => s.request.max_tokens === undefined || s.request.max_tokens <= 8192), 'within the model limit');
+assert.ok(seen.some((s) => JSON.stringify(s.request).includes('Use the team\'s shared knowledge')), 'OpenCode offered the Teamwork skill');
 const stats = await browser(`teams/${team.id}/usage/stats`);
 const byKey = stats.computers.find((c) => c.id === `key:${key.id}`);
 assert.ok(byKey && byKey.calls === seen.length && byKey.name === 'CI, OpenCode', `usage by key: ${JSON.stringify(stats.computers)}`);
-console.log(`opencode e2e ok: ${seen.length} calls through the gateway on one key`);
+
+// What the skill tells the agent to do: find, read, propose, publish.
+const found = await teamwork('knowledge', 'search', 'migrations');
+assert.equal(found.results[0]?.id, doc.id);
+const read = await teamwork('knowledge', 'read', doc.id, '--team', team.id);
+assert.equal(read.version, 1);
+const lesson = join(work, 'lesson.md');
+writeFileSync(lesson, `${read.text}\nBack up the database before the migrations.\n`);
+const proposal = await teamwork('knowledge', 'propose', doc.id, '--team', team.id, '--base-version', '1', '--file', lesson, '--note', 'Learned in a failed deploy');
+const proposals = await browser(`teams/${team.id}/knowledge/proposals`);
+assert.ok(proposals.proposals.some((p) => p.id === proposal.id), `the proposal reached the team: ${JSON.stringify(proposals)}`);
+mkdirSync(join(work, 'report'));
+writeFileSync(join(work, 'report', 'index.html'), '<!doctype html><title>Progress</title><p>Deployed.</p>');
+const artifact = await teamwork('artifact', 'create', '--team', team.id, '--title', 'Progress', '--directory', join(work, 'report'));
+const published = await browser(`teams/${team.id}/artifacts/${artifact.id}`);
+assert.equal(published.sharing, 'private');
+
+// Undo: OpenCode's settings file, which the CLI created, and the skill go.
+await teamwork('disconnect', '--target', 'opencode', '--yes');
+assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'opencode.json')));
+assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'skills', 'teamwork')));
+await teamwork('logout');
+assert.equal((await fetch(`${BASE}/api/configs`, { headers: { Authorization: `Bearer ${account.token}` } })).status, 401);
+provider.close();
+console.log(`opencode e2e ok: the CLI connected OpenCode, ${seen.length} calls on one key, a proposal and an artifact`);

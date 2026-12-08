@@ -24,7 +24,10 @@ type caller struct {
 	bearer bool // the plugin's or the app's token, rather than the browser's cookie
 	// app is a Bearer issued to the phone app (ADR 0084), which acts for its
 	// person; any other Bearer is the plugin's, whose caller is an agent.
-	app    bool
+	app bool
+	// cli is a Bearer issued to the Teamwork CLI (ADR 0095): an agent's
+	// token, which requireUser admits only on cliRoutes.
+	cli    bool
 	issued time.Time
 	// grant is a plugin token's sign-in (ADR 0060), which names its computer once it has connected to the relay.
 	grant string
@@ -76,7 +79,8 @@ func (s *Server) identify(r *http.Request) (*caller, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &caller{user: user, via: claims.Via, bearer: bearer, app: bearer && claims.Client == auth.ClientApp, issued: time.Unix(claims.Iat, 0), grant: claims.Grant}, nil
+	return &caller{user: user, via: claims.Via, bearer: bearer, app: bearer && claims.Client == auth.ClientApp, cli: bearer && claims.Client == auth.ClientCLI,
+		issued: time.Unix(claims.Iat, 0), grant: claims.Grant}, nil
 }
 
 // openToken is a sealed value's claims and when it stops opening, or nil
@@ -100,8 +104,28 @@ func (s *Server) openToken(ctx context.Context, purpose auth.Purpose, token stri
 	return &claims, time.Unix(claims.Exp, 0), nil
 }
 
+// cliRoutes are the only routes the Teamwork CLI's token opens (ADR 0095),
+// by their mux pattern: the configuration, reading the team's knowledge,
+// proposing a change to a document and adding one (which a space that reviews
+// its agents' changes refuses, ADR 0090), and the member's own artifacts.
+// Never the gateway, an admin route, the account, or an edition's.
+var cliRoutes = map[string]bool{
+	"GET /api/configs":                                                    true,
+	"GET /api/teams/{teamId}/knowledge":                                   true,
+	"GET /api/teams/{teamId}/knowledge/search":                            true,
+	"GET /api/teams/{teamId}/knowledge/documents/{id}":                    true,
+	"GET /api/teams/{teamId}/knowledge/documents/{id}/attachments/{name}": true,
+	"POST /api/teams/{teamId}/knowledge/documents/{id}/proposals":         true,
+	"POST /api/teams/{teamId}/knowledge/documents":                        true,
+	"GET /api/teams/{teamId}/artifacts":                                   true,
+	"GET /api/teams/{teamId}/artifacts/{id}":                              true,
+	"POST /api/teams/{teamId}/artifacts":                                  true,
+	"POST /api/teams/{teamId}/artifacts/{id}/versions":                    true,
+}
+
 // requireUser is the caller, or 401. A browser session whose admin-set
-// password is still unchanged reaches nothing but sign-in until it is.
+// password is still unchanged reaches nothing but sign-in until it is; the
+// CLI's token reaches cliRoutes alone.
 func (s *Server) requireUser(r *http.Request) (*caller, error) {
 	c, err := s.identify(r)
 	if err != nil {
@@ -109,6 +133,9 @@ func (s *Server) requireUser(r *http.Request) (*caller, error) {
 	}
 	if c == nil {
 		return nil, errUnauthorized
+	}
+	if c.cli && !cliRoutes[r.Pattern] {
+		return nil, wire.E(http.StatusForbidden, wire.CLIForbidden)
 	}
 	if !c.bearer {
 		must, err := s.Auth.MustChange(r.Context(), c.user.ID)
@@ -259,7 +286,8 @@ func (s *Server) SessionIdentity(r *http.Request) (*edition.Identity, error) {
 	return who, nil
 }
 
-// BearerIdentity opens a token the plugin or the app holds, or is nil.
+// BearerIdentity opens a token the plugin or the app holds, or is nil: the
+// CLI's opens no route of an edition's (ADR 0095).
 func (s *Server) BearerIdentity(ctx context.Context, token string) (*edition.Identity, error) {
 	if token == "" {
 		return nil, nil
@@ -272,7 +300,7 @@ func (s *Server) SameOrigin(r *http.Request) bool { return s.sameOrigin(r) }
 
 func (s *Server) open(ctx context.Context, purpose auth.Purpose, token string) (*edition.Identity, error) {
 	claims, lapses, err := s.openToken(ctx, purpose, token)
-	if err != nil || claims == nil {
+	if err != nil || claims == nil || claims.Client == auth.ClientCLI {
 		return nil, err
 	}
 	user, err := s.Auth.DB.User.Get(ctx, claims.Sub)

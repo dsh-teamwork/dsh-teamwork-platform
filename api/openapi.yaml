@@ -3121,6 +3121,7 @@ components:
       properties:
         challenge: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
         redirectUri: { type: string }
+        client: { type: string, enum: [cli], description: "cli for a code the Teamwork CLI trades for its own token, which opens an allow-list of routes (ADR 0095); omitted for the plugin" }
     PluginCode:
       type: object
       required: [code, returnTo]
@@ -3356,9 +3357,9 @@ components:
       additionalProperties: false
       properties:
         id: { type: string }
-        client: { type: string, enum: [plugin, app], description: "What signed in; a sign-in from before this was recorded reads as the plugin" }
+        client: { type: string, enum: [plugin, app, cli], description: "What signed in: the DSH plugin, the phone app or the Teamwork CLI; a sign-in from before this was recorded reads as the plugin" }
         via: { type: string, description: "The door it signed in through: password, email, google or feishu" }
-        device: { type: string, nullable: true, description: "What the client said it runs on when it signed in (the phone app's model); null when it said nothing" }
+        device: { type: string, nullable: true, description: "What the client said it runs on when it signed in (the phone app's model, the CLI's computer); null when it said nothing" }
         computer: { type: string, nullable: true, description: "The name of the DSH the relay last saw connect with this sign-in; null for one that never connected" }
         createdAt: { type: string, format: date-time }
         usedAt: { type: string, format: date-time }

@@ -81,7 +81,17 @@
     "account": "Signed in as {email}.",
     "scope": "This DSH will reach {count, plural, =0 {your teams} one {your team} other {all # teams you are in}} through your account for 30 days.",
     "cancel": "Cancel",
-    "notYou": "Not you? Sign out"
+    "notYou": "Not you? Sign out",
+    "cli": {
+      "title": "Authorize the Teamwork CLI",
+      "description": "Only continue if you just ran teamwork login in your own terminal.",
+      "returning": "Returning to the terminal. If it does not finish signing in, paste this code there:",
+      "copy": "Paste this code into the terminal:",
+      "expiry": "The code works for two minutes, and only for the CLI that asked for it.",
+      "failed": "Authorization failed. Sign in again, or run teamwork login again.",
+      "scope": "The CLI will read the knowledge and artifacts of {count, plural, =0 {your teams} one {your team} other {all # teams you are in}}, and propose to them, through your account for 30 days. It cannot call the team's models or change any setting.",
+      "invalid": "This link is incomplete. Run teamwork login again."
+    }
   },
   "password": {
     "title": "Change your password",
@@ -401,7 +411,8 @@
     "noDevices": "No DSH plugin or phone app is signed in to your account.",
     "clients": {
       "plugin": "DSH plugin",
-      "app": "Phone app"
+      "app": "Phone app",
+      "cli": "Teamwork CLI"
     },
     "thisDevice": "This device",
     "deviceDates": "Signed in {signedIn} · used {used} · lapses {lapses} unless used",

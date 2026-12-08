@@ -74,11 +74,13 @@ func (PluginGrant) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("user_id").MaxLen(32),
 		field.String("via").MaxLen(32),
-		// Client is what signed in: auth.ClientApp for the phone app, empty
-		// for the DSH plugin, as in the token's claims (ADR 0084).
+		// Client is what signed in: auth.ClientApp for the phone app,
+		// auth.ClientCLI for the Teamwork CLI, empty for the DSH plugin, as in
+		// the token's claims (ADRs 0084, 0095).
 		field.String("client").MaxLen(16).Default(""),
 		// Device is what the client said it runs on when it signed in, the
-		// phone app's model; null when it said nothing (the plugin).
+		// phone app's model or the CLI's computer; null when it said nothing
+		// (the plugin).
 		field.String("device").Optional().Nillable().MaxLen(runes(64)),
 		field.Time("used_at").SchemaType(mysqlTime),
 	}

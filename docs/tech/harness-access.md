@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Plan — M1 (gateway keys) shipped; OpenCode is the first harness · **Updated:** 2026-12-07
+> **Status:** Plan — M1 (gateway keys) and M2 (the CLI) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -28,7 +28,8 @@ execution plan for this together with the [team catalogue](team-catalogue.md).
   Messages and OpenAI Responses are not planned.
 - **The CLI with a skill is the way in, not an MCP server**: a skill costs no
   context until used, a CLI reads and writes local files, and every coding
-  harness has a shell.
+  harness has a shell. What its sign-in opens is
+  [ADR 0095](../adr/0095-what-the-cli-opens.md).
 - **DSH keeps the plugin**; `connect` refuses DSH as a target, so no DSH
   session sees two ways to do one thing.
 - **A provider key never leaves the server, a gateway key is shown once to the
@@ -80,34 +81,45 @@ OpenCode, and revokes it. Expiry is chosen at creation, at most a year.
 ### The CLI and its skill
 
 `npx @dsh-teamwork/cli`, binary `teamwork`, for a person and their agent, with
-`--json` on every command:
+`--json` on every command. Built (M2):
 
 ```
-teamwork login | logout | status
+teamwork login [--server <url>] | logout | status
+teamwork knowledge spaces --team <id>
 teamwork knowledge search <query> [--team <id>]
-teamwork knowledge read <document>
-teamwork knowledge propose --document <id> --base-version <n> --file <path> --note <why>
-teamwork knowledge propose --new --space <id> --file <path> --note <why>
+teamwork knowledge read <document> --team <id> [--version <n>]
+teamwork knowledge propose <document> --team <id> --base-version <n> --file <path> --note <why>
+teamwork knowledge add --team <id> --space <id> --title <t> --file <path> --note <why>
 teamwork artifact create --team <id> --title <t> --directory <dir>
-teamwork artifact update <id> --base-version <n> --directory <dir>
+teamwork artifact update <id> --team <id> --base-version <n> --directory <dir>
+teamwork connect --target opencode [--team <id>] [--yes]   the Teamwork skill and the team's models
+teamwork disconnect --target opencode [--team <id>] [--yes]
+```
+
+Planned with M3, M5 and M6:
+
+```
 teamwork catalogue [--team <id>]                      what the team offers, and what is installed here
 teamwork install <item> --target opencode [--pin <n>]
 teamwork uninstall <item> --target opencode
 teamwork publish skill <dir> --team <id>
 teamwork publish mcp <name> --team <id> --target opencode
-teamwork connect --target opencode --team <id>       the Teamwork skill and the team's models
-teamwork disconnect --target opencode
 ```
 
-- **Sign-in** is the plugin's loopback PKCE flow through `/plugin`, or its
-  pasted code on a machine without a browser (ADRs 0001 and 0012). The token
-  is kept in a file only the user can read. Each sign-in is listed on
-  `/account/devices` with the computer and harness it reported, and revoked
-  there.
-- **`connect`** writes the Teamwork skill and a provider for the team's
-  models; **`install`** writes one catalogue item. Both show every file they
-  will create or change first, write nothing at package install time, and are
-  undone by `disconnect` and `uninstall`.
+- **Sign-in** is the plugin's loopback PKCE flow through `/plugin` with
+  `client=cli`, which the page words for the terminal, or its pasted code on
+  a machine without a browser (ADRs 0001 and 0012). The token is kept in
+  `account.json` under `$TEAMWORK_HOME`, else `$XDG_CONFIG_HOME/dsh-teamwork`,
+  readable by the user alone. Each sign-in is listed on `/account/devices` as
+  the Teamwork CLI with the computer it reported, and revoked there.
+- **`connect`** writes the Teamwork skill and a provider for each of the
+  member's teams, or the one `--team` names; **`install`** will write one
+  catalogue item. Without `--yes` each only lists the files it would create
+  or change; neither writes anything at package install time, and
+  `disconnect` and `uninstall` undo them.
+- **`knowledge add`** makes a new document, which a space that reviews its
+  agents' changes still holds for review (ADR 0090); the server has no
+  separate proposal for a new document.
 - **The Teamwork skill** tells the agent when to search knowledge and how to
   cite a version; to put progress in a report artifact, lessons in a
   knowledge proposal and raw sessions nowhere; to use `--json`; to reread and
@@ -190,29 +202,38 @@ then replaying its request through the gateway:
 
 ### The CLI's credential (`internal/auth`, `internal/httpapi/identity.go`)
 
-- A plugin grant whose `client` is `cli`, beside the plugin's empty value and
-  the app's `app`; `device` holds the computer and harness. The plugin's
-  lapse, renewal and limit apply (ADR 0060).
-- `requireUser` refuses a `cli` grant outside an allow-list: `GET
-  /api/configs`, the catalogue read, knowledge reads and proposals, creating
-  and updating the caller's own artifacts, skill archive download and upload,
-  and publishing the caller's own items. The gateway refuses it. A test walks
-  every OpenAPI route.
-- It is an agent's token under the knowledge rules (ADR 0084).
+- A plugin grant whose `client` is `cli`, asked for on
+  `POST /api/auth/plugin/code`, beside the plugin's empty value and the app's
+  `app`; `device` holds the computer. The plugin's lapse, renewal and limit
+  apply (ADR 0060).
+- `requireUser` refuses a `cli` grant outside `cliRoutes`
+  (`internal/httpapi/identity.go`) with `cli_forbidden`: `GET /api/configs`,
+  a team's knowledge tree, search, documents and attachments, proposing to a
+  document and adding one, and listing, reading, creating and versioning the
+  caller's own artifacts. The catalogue read and the skill and publishing
+  routes join the list with M3, M5 and M6. The gateway refuses it, and
+  `BearerIdentity` reads it as nobody, so no edition route or relay opens.
+  `TestCLIToken` walks every OpenAPI route.
+- It is an agent's token under the knowledge rules (ADR 0084), and its
+  writes record the plugin as their client.
 - Installs from the CLI are not recorded on the server: another harness is not
   a relay host, and the files the CLI wrote are its record.
 
 ### The CLI (`../dsh-teamwork`)
 
-- A workspace package `cli/` (`@dsh-teamwork/cli`) beside `ui/`, importing
-  the plugin's `src/client.ts` for sign-in, API calls and error codes, and the
-  plugin's artifact folder checks for uploads, so the two cannot drift.
-  Today's `dsh-teamwork` command, which controls a running DSH over its
-  socket, stays as it is.
+- A workspace package `cli/` (`@dsh-teamwork/cli`) beside `ui/`, bundled by
+  the root build into one dependency-free file, so `npx` installs none of
+  DSH's packages, which the plugin's `src/client.ts` would bring. It shares
+  the plugin's loopback listener alone, and leaves every rule on paths, types
+  and sizes to the server, which says which one broke. Today's `dsh-teamwork`
+  command, which controls a running DSH over its socket, stays as it is.
 - Targets are modules of one shape: detect, the files and keys to write for
   each item, the reference syntax, and undo. OpenCode is the first; another
   is added with its own end-to-end run.
-- Released with the plugin, from the same tag.
+- Versioned with the plugin, which a test holds equal. Not yet on npm:
+  staging it from the plugin's release workflow waits on `@dsh-teamwork/cli`
+  being registered there as a trusted publisher, and until then the console
+  and `/docs` do not offer it.
 
 ## Execution plan
 
@@ -266,6 +287,17 @@ instead of a `gateway_key_id` column, and revoking deletes the row instead of
 recording `revoked_at` and `revoked_by`.
 
 ### M2: the CLI
+
+Done 2026-12-08: ADR 0095, the `cli` client and its allow-list with
+`TestCLIToken` on all three databases, the `/plugin` page and the devices
+page naming the CLI, `cli/` in the plugin repository with its OpenCode
+target's unit tests, and `server/e2e/opencode_test.go`, which now signs the
+CLI in on loopback, connects OpenCode 1.19.6, sees OpenCode offer the
+Teamwork skill to the model, calls a team model with a key, and reads,
+proposes and publishes through the CLI. It differs from the plan where the
+sections above say so: no shared `client.ts`, `connect` lists before it
+writes rather than asking, `knowledge add` rather than a new-document
+proposal, and no npm release yet.
 
 1. ADR: what a CLI grant opens.
 2. `client` value `cli`, the allow-list in `requireUser`, the devices page

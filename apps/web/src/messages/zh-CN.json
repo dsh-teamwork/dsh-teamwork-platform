@@ -81,7 +81,17 @@
     "account": "当前登录：{email}。",
     "scope": "这台 DSH 将通过你的账号访问{count, plural, =0 {你的团队} one {你的团队} other {你所在的全部 # 个团队}}，有效期 30 天。",
     "cancel": "取消",
-    "notYou": "不是你？退出登录"
+    "notYou": "不是你？退出登录",
+    "cli": {
+      "title": "授权 Teamwork CLI",
+      "description": "仅在你刚在自己的终端中运行 teamwork login 时继续。",
+      "returning": "正在交回终端。如果没有自动完成登录，请把下面的授权码粘贴到终端：",
+      "copy": "将以下授权码粘贴到终端：",
+      "expiry": "授权码两分钟内有效，且只对发起请求的 CLI 有效。",
+      "failed": "授权失败。请重新登录，或重新运行 teamwork login。",
+      "scope": "CLI 将通过你的账号读取{count, plural, =0 {你的团队} one {你的团队} other {你所在的全部 # 个团队}}的知识库和共享页面，并提交修改建议，有效期 30 天。它不能调用团队模型，也不能修改任何设置。",
+      "invalid": "链接不完整，请重新运行 teamwork login。"
+    }
   },
   "password": {
     "title": "修改密码",
@@ -401,7 +411,8 @@
     "noDevices": "目前没有 DSH 插件或手机 App 登录你的账号。",
     "clients": {
       "plugin": "DSH 插件",
-      "app": "手机 App"
+      "app": "手机 App",
+      "cli": "Teamwork CLI"
     },
     "thisDevice": "当前设备",
     "deviceDates": "{signedIn} 登录 · {used}使用过 · 若不再使用，将于 {lapses} 失效",

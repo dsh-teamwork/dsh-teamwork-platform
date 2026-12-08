@@ -84,6 +84,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0091 — Editions supply primary member credentials](0091-primary-member-credentials.md) — verified external credentials issue normal member sessions; pending gates are removed.
 - [0093 — Teamwork serves coding agents other than DSH](0093-teamwork-serves-other-harnesses.md) — gateway keys and a CLI, Chat Completions only, supported once a pinned run passes.
 - [0094 — Gateway keys](0094-gateway-keys.md) — a member's key to one team's gateway: browser-made, billed and counted as theirs.
+- [0095 — What the CLI opens](0095-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway or an edition.
 
 The template:
 

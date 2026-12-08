@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — The Teamwork CLI signs in with a token that opens an allow-list
+
+- **What:** `POST /api/auth/plugin/code` takes `client: "cli"`, and the code buys the Teamwork CLI's own token: a `plugin_grants` row with `client` `cli`, listed on the devices page as the Teamwork CLI. It opens only `cliRoutes` (the configuration, reading a team's knowledge, proposing to a document and adding one, the member's own artifacts) and answers `403 cli_forbidden` everywhere else, the gateway included; an edition's routes and the relay read it as nobody. `/plugin?client=cli` words the page for the terminal. The CLI itself (`teamwork`, `cli/` in the plugin repository) signs in, reads and proposes knowledge, publishes artifacts, and connects OpenCode: the Teamwork skill and a provider per team, merged into `opencode.json` and undone key by key.
+- **Why:** A coding agent other than DSH can use what the team knows and give back what it learned without holding a credential that spends points or administers anything (ADR 0095).
+- **Breaking:** None. The grant's `client` gains the value `cli`.
+- **Upgrade:** Nothing on the server. CI and the end-to-end suite build the plugin checkout's CLI (`node cli/build.mjs`) before `server/e2e/opencode_test.go`, which now drives it.
+- **Refs:** `docs/adr/0095-what-the-cli-opens.md`, `docs/tech/harness-access.md`, `server/internal/httpapi/identity.go`, `server/internal/httpapi/cli_test.go`, `server/e2e/opencode.mjs`.
+
 ## 2026-12-07 — Gateway keys let other coding agents call a team's models
 
 - **What:** A member makes, names and revokes gateway keys (`dshtw_…`) under Workspace → Gateway keys, each for one team and at most a year, and copies the settings OpenCode reads. A key opens only `POST /api/llm/teams/{teamId}/chat/completions` for its team; its calls are the member's, under the same budgets, and usage names the key as it names a DSH (stats `computers`, usage entries' new `source`/`sourceName`, CSV `source`/`source_name`). Admins list and revoke every key on Team usage. Keys are managed from a browser session only. New routes `GET`/`POST /api/teams/{teamId}/gateway-keys` and `DELETE …/{keyId}`.
