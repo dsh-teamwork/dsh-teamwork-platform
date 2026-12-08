@@ -2348,7 +2348,7 @@
       "complete": "Close",
       "completed": "Closed",
       "prompt": {
-        "handle": "Teamwork loop {id} — a {kind} from {owner}: {title}\n\n{body}\n\nWork on this with me. When I ask for it, draft a reply with teamwork_loop (reply, loopId {id}); I will check it before it is sent.",
+        "handle": "Teamwork loop {id} — a {kind} from {owner}: {title}\n\n{body}\n\nWork on this with me: first read the documents and artifacts it links and tell me what you find. When I ask for it, draft a reply with teamwork_loop (reply, loopId {id}); it waits for me to edit and send.",
         "reply": "Reply from {who}:\n{body}",
         "bring": "Replies to my loop \"{title}\".\n\nWhat I asked:\n{body}"
       },

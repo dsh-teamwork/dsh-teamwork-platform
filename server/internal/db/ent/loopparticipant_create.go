@@ -89,6 +89,20 @@ func (_c *LoopParticipantCreate) SetNillableState(v *loopparticipant.State) *Loo
 	return _c
 }
 
+// SetSnoozedUntil sets the "snoozed_until" field.
+func (_c *LoopParticipantCreate) SetSnoozedUntil(v time.Time) *LoopParticipantCreate {
+	_c.mutation.SetSnoozedUntil(v)
+	return _c
+}
+
+// SetNillableSnoozedUntil sets the "snoozed_until" field if the given value is not nil.
+func (_c *LoopParticipantCreate) SetNillableSnoozedUntil(v *time.Time) *LoopParticipantCreate {
+	if v != nil {
+		_c.SetSnoozedUntil(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *LoopParticipantCreate) SetID(v string) *LoopParticipantCreate {
 	_c.mutation.SetID(v)
@@ -273,6 +287,10 @@ func (_c *LoopParticipantCreate) createSpec() (*LoopParticipant, *sqlgraph.Creat
 		_spec.SetField(loopparticipant.FieldState, field.TypeEnum, value)
 		_node.State = value
 	}
+	if value, ok := _c.mutation.SnoozedUntil(); ok {
+		_spec.SetField(loopparticipant.FieldSnoozedUntil, field.TypeTime, value)
+		_node.SnoozedUntil = &value
+	}
 	return _node, _spec
 }
 
@@ -358,6 +376,24 @@ func (u *LoopParticipantUpsert) SetState(v loopparticipant.State) *LoopParticipa
 // UpdateState sets the "state" field to the value that was provided on create.
 func (u *LoopParticipantUpsert) UpdateState() *LoopParticipantUpsert {
 	u.SetExcluded(loopparticipant.FieldState)
+	return u
+}
+
+// SetSnoozedUntil sets the "snoozed_until" field.
+func (u *LoopParticipantUpsert) SetSnoozedUntil(v time.Time) *LoopParticipantUpsert {
+	u.Set(loopparticipant.FieldSnoozedUntil, v)
+	return u
+}
+
+// UpdateSnoozedUntil sets the "snoozed_until" field to the value that was provided on create.
+func (u *LoopParticipantUpsert) UpdateSnoozedUntil() *LoopParticipantUpsert {
+	u.SetExcluded(loopparticipant.FieldSnoozedUntil)
+	return u
+}
+
+// ClearSnoozedUntil clears the value of the "snoozed_until" field.
+func (u *LoopParticipantUpsert) ClearSnoozedUntil() *LoopParticipantUpsert {
+	u.SetNull(loopparticipant.FieldSnoozedUntil)
 	return u
 }
 
@@ -460,6 +496,27 @@ func (u *LoopParticipantUpsertOne) SetState(v loopparticipant.State) *LoopPartic
 func (u *LoopParticipantUpsertOne) UpdateState() *LoopParticipantUpsertOne {
 	return u.Update(func(s *LoopParticipantUpsert) {
 		s.UpdateState()
+	})
+}
+
+// SetSnoozedUntil sets the "snoozed_until" field.
+func (u *LoopParticipantUpsertOne) SetSnoozedUntil(v time.Time) *LoopParticipantUpsertOne {
+	return u.Update(func(s *LoopParticipantUpsert) {
+		s.SetSnoozedUntil(v)
+	})
+}
+
+// UpdateSnoozedUntil sets the "snoozed_until" field to the value that was provided on create.
+func (u *LoopParticipantUpsertOne) UpdateSnoozedUntil() *LoopParticipantUpsertOne {
+	return u.Update(func(s *LoopParticipantUpsert) {
+		s.UpdateSnoozedUntil()
+	})
+}
+
+// ClearSnoozedUntil clears the value of the "snoozed_until" field.
+func (u *LoopParticipantUpsertOne) ClearSnoozedUntil() *LoopParticipantUpsertOne {
+	return u.Update(func(s *LoopParticipantUpsert) {
+		s.ClearSnoozedUntil()
 	})
 }
 
@@ -729,6 +786,27 @@ func (u *LoopParticipantUpsertBulk) SetState(v loopparticipant.State) *LoopParti
 func (u *LoopParticipantUpsertBulk) UpdateState() *LoopParticipantUpsertBulk {
 	return u.Update(func(s *LoopParticipantUpsert) {
 		s.UpdateState()
+	})
+}
+
+// SetSnoozedUntil sets the "snoozed_until" field.
+func (u *LoopParticipantUpsertBulk) SetSnoozedUntil(v time.Time) *LoopParticipantUpsertBulk {
+	return u.Update(func(s *LoopParticipantUpsert) {
+		s.SetSnoozedUntil(v)
+	})
+}
+
+// UpdateSnoozedUntil sets the "snoozed_until" field to the value that was provided on create.
+func (u *LoopParticipantUpsertBulk) UpdateSnoozedUntil() *LoopParticipantUpsertBulk {
+	return u.Update(func(s *LoopParticipantUpsert) {
+		s.UpdateSnoozedUntil()
+	})
+}
+
+// ClearSnoozedUntil clears the value of the "snoozed_until" field.
+func (u *LoopParticipantUpsertBulk) ClearSnoozedUntil() *LoopParticipantUpsertBulk {
+	return u.Update(func(s *LoopParticipantUpsert) {
+		s.ClearSnoozedUntil()
 	})
 }
 

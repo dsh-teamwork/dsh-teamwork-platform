@@ -1,6 +1,6 @@
 # 0093. Loops are driven by people
 
-> **Status:** Accepted · **Date:** 2026-12-07
+> **Status:** Superseded by 0094 · **Date:** 2026-12-07
 
 ## Context
 Teams already share knowledge and artifacts, but a request that needs an

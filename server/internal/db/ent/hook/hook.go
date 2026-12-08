@@ -297,6 +297,18 @@ func (f LoopFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error)
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LoopMutation", m)
 }
 
+// The LoopDraftFunc type is an adapter to allow the use of ordinary
+// function as LoopDraft mutator.
+type LoopDraftFunc func(context.Context, *ent.LoopDraftMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LoopDraftFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LoopDraftMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LoopDraftMutation", m)
+}
+
 // The LoopEventFunc type is an adapter to allow the use of ordinary
 // function as LoopEvent mutator.
 type LoopEventFunc func(context.Context, *ent.LoopEventMutation) (ent.Value, error)

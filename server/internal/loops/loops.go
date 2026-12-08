@@ -1,15 +1,18 @@
 // Package loops holds every rule about a team's loops (docs/tech/loops.md):
 // requests that need an answer, with an owner, responders and an append-only
-// list of events, each sent by a person (ADR 0093). An agent may open a loop
-// or reply to one for its member, and nothing else; the server calls no model.
+// list of events, each sent by a person (ADR 0093). An agent only drafts a
+// loop or a reply, which its member sends (ADR 0094); the platform's model,
+// where one is configured, writes a loop's brief and its owner's digest.
 // internal/httpapi maps routes to it.
 package loops
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -34,10 +37,25 @@ const (
 	MaxBody       = 20000
 	MaxRefs       = 10
 	MaxResponders = 50
+	// MaxDrafts is how many drafts one member keeps in a team.
+	MaxDrafts = 50
 	// OpensPerHour is how many loops one member opens in an hour.
 	OpensPerHour = 50
-	listSize     = 100
+	// AssistsPerDay is how often one member's steps call the platform's model
+	// in a day: a brief, a digest or a sentence read into a loop.
+	AssistsPerDay = 200
+	// MaxSnooze is how far ahead a loop may be put off, and MaxDue how far
+	// ahead it may be due.
+	MaxSnooze = 30 * 24 * time.Hour
+	MaxDue    = 366 * 24 * time.Hour
+	listSize  = 100
 )
+
+// Assistant is the platform's model (internal/assist): one question, one
+// answer, a JSON object where asJSON asks for one.
+type Assistant interface {
+	Complete(ctx context.Context, system, user string, asJSON bool) (string, error)
+}
 
 // Service is the loops' rules over the database. Knowledge and Artifacts
 // answer whether a responder may read what a loop links; either may be nil,
@@ -47,8 +65,17 @@ type Service struct {
 	Team      *team.Service
 	Knowledge *knowledge.Service
 	Artifacts *artifacts.Service
-	Now       func() time.Time
+	// Assist is the platform's model, nil while none is configured.
+	Assist Assistant
+	Now    func() time.Time
+
+	// jobs are the model's calls still running after the step that asked for
+	// them answered.
+	jobs sync.WaitGroup
 }
+
+// Wait returns once every call to the model a step started has finished.
+func (s *Service) Wait() { s.jobs.Wait() }
 
 func (s *Service) now() time.Time {
 	if s.Now != nil {
@@ -71,6 +98,7 @@ func changed() error     { return wire.E(http.StatusConflict, "loop_state_change
 func needsPerson() error { return wire.E(http.StatusForbidden, "loop_needs_person") }
 func notYours() error    { return wire.E(http.StatusForbidden, "loop_not_participant") }
 func tooMany() error     { return wire.E(http.StatusTooManyRequests, "loop_rate_limited") }
+func draftGone() error   { return wire.E(http.StatusNotFound, "loop_draft_not_found") }
 func invalid(message string, at ...any) error {
 	var is wire.Issues
 	is.Add(message, at...)
@@ -118,8 +146,15 @@ type Summary struct {
 	Subject  *Subject `json:"subject"`
 	// Role and MyState are the caller's: null for an admin or a member of a
 	// loop to everyone who has not acted on it yet.
-	Role      *string  `json:"role"`
-	MyState   *string  `json:"myState"`
+	Role    *string `json:"role"`
+	MyState *string `json:"myState"`
+	// SnoozedUntil is when the caller put it off until, null if they did not
+	// or that time has passed.
+	SnoozedUntil *string `json:"snoozedUntil"`
+	DueAt        *string `json:"dueAt"`
+	// Brief is the platform model's line on what is asked, null while it is
+	// off or has not answered.
+	Brief     *string  `json:"brief"`
 	Progress  Progress `json:"progress"`
 	CreatedAt string   `json:"createdAt"`
 	UpdatedAt string   `json:"updatedAt"`
@@ -157,6 +192,9 @@ type Detail struct {
 	Summary
 	Participants []Participant `json:"participants"`
 	Events       []Event       `json:"events"`
+	// Digest is the platform model's account of the replies so far, for its
+	// owner to close it on; null until there is one.
+	Digest *string `json:"digest"`
 	// Unreadable is null in the answer to a step that added no links.
 	Unreadable *[]Unreadable `json:"unreadable"`
 }
@@ -164,6 +202,9 @@ type Detail struct {
 // List is GET .../loops's answer.
 type List struct {
 	Loops []Summary `json:"loops"`
+	// Assist says whether the platform's model is on: a sentence may be read
+	// into a loop, and loops get briefs.
+	Assist bool `json:"assist"`
 }
 
 // Input opens a loop: to named members (To) or to everyone in the team.
@@ -175,14 +216,18 @@ type Input struct {
 	Everyone bool     `json:"everyone"`
 	Subject  *Subject `json:"subject"`
 	Refs     []string `json:"refs"`
+	// DueAt is when it is needed by, RFC 3339, or null.
+	DueAt *string `json:"dueAt"`
 }
 
 // Step is what an action on a loop carries: a body for a reply, a follow-up
-// and a decline, the member a forward goes to, and a reply's links.
+// and a decline, the member a forward goes to, a reply's links, and the time
+// a snooze lasts until (null to end one).
 type Step struct {
-	Body string   `json:"body"`
-	To   string   `json:"to"`
-	Refs []string `json:"refs"`
+	Body  string   `json:"body"`
+	To    string   `json:"to"`
+	Refs  []string `json:"refs"`
+	Until *string  `json:"until"`
 }
 
 // The actions on a loop, as the route names them.
@@ -193,6 +238,7 @@ const (
 	Forward  = "forward"
 	Decline  = "decline"
 	Complete = "complete"
+	Snooze   = "snooze"
 )
 
 var open = []loop.State{loop.StatePending, loop.StateInProgress, loop.StateAwaiting}
@@ -224,79 +270,128 @@ func refs(v []string, field string) ([]string, error) {
 
 // Open opens a loop and writes its first event. Anyone in the team may open
 // one to everyone; named responders are members of the team other than the
-// owner.
+// owner. An agent drafts one instead (Draft).
 func (s *Service) Open(ctx context.Context, c Caller, teamID string, in Input) (Detail, error) {
+	if c.Origin.IsAgent() {
+		return Detail{}, needsPerson()
+	}
+	return s.open(ctx, c, teamID, in, "")
+}
+
+// opening is an Input read and checked.
+type opening struct {
+	kind     loop.Kind
+	title    string
+	text     string
+	links    []string
+	subject  Subject
+	audience loop.Audience
+	to       []string
+	due      *time.Time
+}
+
+// check reads in as the caller would open it; a draft is held to the same.
+func (s *Service) check(ctx context.Context, c Caller, teamID string, in Input) (opening, error) {
+	o := opening{kind: loop.Kind(in.Kind), subject: Subject{Type: "none"}, audience: loop.AudienceMembers}
+	if loop.KindValidator(o.kind) != nil {
+		return o, invalid("ask, do, review or handoff", "kind")
+	}
+	o.title = strings.TrimSpace(in.Title)
+	if o.title == "" || utf8.RuneCountInString(o.title) > MaxTitle || strings.ContainsAny(o.title, "\r\n") {
+		return o, invalid("A title of 1 to 120 characters on one line", "title")
+	}
+	var err error
+	if o.text, err = body(in.Body, true); err != nil {
+		return o, err
+	}
+	if o.links, err = refs(in.Refs, "refs"); err != nil {
+		return o, err
+	}
+	if o.due, err = s.ahead(in.DueAt, MaxDue, "dueAt"); err != nil {
+		return o, err
+	}
+	if in.Subject != nil {
+		o.subject = *in.Subject
+		if o.subject.Type != "document" && o.subject.Type != "artifact" || o.subject.ID == "" || len(o.subject.ID) > 32 {
+			return o, invalid("A document or an artifact", "subject")
+		}
+		if ok, err := s.readable(ctx, c.UserID, teamID, o.subject.Type+":"+o.subject.ID); err != nil || !ok {
+			if err != nil {
+				return o, err
+			}
+			return o, invalid("A document or an artifact you read", "subject")
+		}
+		if ref := o.subject.Type + ":" + o.subject.ID; !slices.Contains(o.links, ref) && len(o.links) < MaxRefs {
+			o.links = append([]string{ref}, o.links...)
+		}
+	}
+	if in.Everyone {
+		if len(in.To) > 0 {
+			return o, invalid("Either everyone or named members", "to")
+		}
+		o.audience = loop.AudienceEveryone
+		return o, nil
+	}
+	for _, id := range in.To {
+		if id != c.UserID && !slices.Contains(o.to, id) {
+			o.to = append(o.to, id)
+		}
+	}
+	if len(o.to) == 0 || len(o.to) > MaxResponders {
+		return o, invalid("1 to 50 members other than you", "to")
+	}
+	n, err := s.DB.Membership.Query().Where(membership.TeamID(teamID), membership.UserIDIn(o.to...)).Count(ctx)
+	if err != nil {
+		return o, err
+	}
+	if n != len(o.to) {
+		return o, invalid("Members of this team", "to")
+	}
+	return o, nil
+}
+
+// ahead reads an RFC 3339 time no further ahead than limit, and not past; null
+// or empty is none.
+func (s *Service) ahead(v *string, limit time.Duration, field string) (*time.Time, error) {
+	if v == nil || strings.TrimSpace(*v) == "" {
+		return nil, nil
+	}
+	t, err := time.Parse(time.RFC3339, strings.TrimSpace(*v))
+	now := s.now()
+	// A minute's grace, for a clock a little behind the server's.
+	if err != nil || t.Before(now.Add(-time.Minute)) || t.After(now.Add(limit)) {
+		return nil, invalid("A time to come, in RFC 3339", field)
+	}
+	t = t.UTC()
+	return &t, nil
+}
+
+// open is Open for a person or for the draft they send, which it deletes in
+// the same transaction, so a draft sent twice at once opens one loop.
+func (s *Service) open(ctx context.Context, c Caller, teamID string, in Input, draft string) (Detail, error) {
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return Detail{}, err
 	}
-	kind := loop.Kind(in.Kind)
-	if loop.KindValidator(kind) != nil {
-		return Detail{}, invalid("ask, do, review or handoff", "kind")
-	}
-	title := strings.TrimSpace(in.Title)
-	if title == "" || utf8.RuneCountInString(title) > MaxTitle || strings.ContainsAny(title, "\r\n") {
-		return Detail{}, invalid("A title of 1 to 120 characters on one line", "title")
-	}
-	text, err := body(in.Body, true)
+	o, err := s.check(ctx, c, teamID, in)
 	if err != nil {
 		return Detail{}, err
-	}
-	links, err := refs(in.Refs, "refs")
-	if err != nil {
-		return Detail{}, err
-	}
-	subject := Subject{Type: "none"}
-	if in.Subject != nil {
-		subject = *in.Subject
-		if subject.Type != "document" && subject.Type != "artifact" || subject.ID == "" || len(subject.ID) > 32 {
-			return Detail{}, invalid("A document or an artifact", "subject")
-		}
-		if ok, err := s.readable(ctx, c.UserID, teamID, subject.Type+":"+subject.ID); err != nil || !ok {
-			if err != nil {
-				return Detail{}, err
-			}
-			return Detail{}, invalid("A document or an artifact you read", "subject")
-		}
-		if ref := subject.Type + ":" + subject.ID; !slices.Contains(links, ref) && len(links) < MaxRefs {
-			links = append([]string{ref}, links...)
-		}
-	}
-	audience := loop.AudienceMembers
-	var to []string
-	if in.Everyone {
-		if len(in.To) > 0 {
-			return Detail{}, invalid("Either everyone or named members", "to")
-		}
-		audience = loop.AudienceEveryone
-	} else {
-		for _, id := range in.To {
-			if id != c.UserID && !slices.Contains(to, id) {
-				to = append(to, id)
-			}
-		}
-		if len(to) == 0 || len(to) > MaxResponders {
-			return Detail{}, invalid("1 to 50 members other than you", "to")
-		}
-		n, err := s.DB.Membership.Query().Where(membership.TeamID(teamID), membership.UserIDIn(to...)).Count(ctx)
-		if err != nil {
-			return Detail{}, err
-		}
-		if n != len(to) {
-			return Detail{}, invalid("Members of this team", "to")
-		}
 	}
 	now := s.now()
 	var id string
 	err = s.tx(ctx, func(tx *ent.Tx) error {
+		if err := spendDraft(ctx, tx, c, teamID, draft); err != nil {
+			return err
+		}
 		// Counted in the same transaction, so an opening that fails spends nothing.
-		if ok, err := s.spend(ctx, tx.Client(), "loop:"+c.UserID); err != nil || !ok {
+		if ok, err := s.spend(ctx, tx.Client(), "loop:"+c.UserID, OpensPerHour, time.Hour); err != nil || !ok {
 			if err != nil {
 				return err
 			}
 			return tooMany()
 		}
-		row, err := tx.Loop.Create().SetTeamID(teamID).SetOwnerID(c.UserID).SetKind(kind).SetTitle(title).
-			SetAudience(audience).SetSubjectType(loop.SubjectType(subject.Type)).SetSubjectID(subject.ID).
+		row, err := tx.Loop.Create().SetTeamID(teamID).SetOwnerID(c.UserID).SetKind(o.kind).SetTitle(o.title).
+			SetAudience(o.audience).SetSubjectType(loop.SubjectType(o.subject.Type)).SetSubjectID(o.subject.ID).
+			SetNillableDueAt(o.due).
 			SetActor(loop.Actor(c.Origin.Actor)).SetClient(loop.Client(c.Origin.Client)).
 			SetComputer(c.Origin.Computer).SetSessionID(c.Origin.Session).
 			SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
@@ -306,34 +401,36 @@ func (s *Service) Open(ctx context.Context, c Caller, teamID string, in Input) (
 		id = row.ID
 		parts := []*ent.LoopParticipantCreate{tx.LoopParticipant.Create().SetLoopID(id).SetTeamID(teamID).
 			SetUserID(c.UserID).SetRole(loopparticipant.RoleOwner).SetCreatedAt(now).SetUpdatedAt(now)}
-		for _, u := range to {
+		for _, u := range o.to {
 			parts = append(parts, tx.LoopParticipant.Create().SetLoopID(id).SetTeamID(teamID).SetUserID(u).
 				SetRole(loopparticipant.RoleResponder).SetCreatedAt(now).SetUpdatedAt(now))
 		}
 		if err := tx.LoopParticipant.CreateBulk(parts...).Exec(ctx); err != nil {
 			return err
 		}
-		return event(ctx, tx, id, teamID, c, loopevent.TypeOpened, text, "", links, now)
+		return event(ctx, tx, id, teamID, c, loopevent.TypeOpened, o.text, "", o.links, now)
 	})
 	if err != nil {
 		return Detail{}, err
 	}
+	s.later(c.UserID, func(ctx context.Context) error { return s.writeBrief(ctx, id) })
 	return s.detail(ctx, c, teamID, id, true)
 }
 
-// spend counts one opening against key, or answers that the hour's are used.
-func (s *Service) spend(ctx context.Context, db *ent.Client, key string) (bool, error) {
+// spend counts one use against key, or answers that the window's limit is
+// used: openings by the hour, the model's calls by the day.
+func (s *Service) spend(ctx context.Context, db *ent.Client, key string, limit int, window time.Duration) (bool, error) {
 	now := s.now()
 	if err := db.RateWindow.Create().SetKey(key).SetWindowStart(now).SetCount(0).
 		OnConflictColumns(ratewindow.FieldKey).Ignore().Exec(ctx); err != nil {
 		return false, err
 	}
-	fresh, err := db.RateWindow.Update().Where(ratewindow.Key(key), ratewindow.WindowStartLTE(now.Add(-time.Hour))).
+	fresh, err := db.RateWindow.Update().Where(ratewindow.Key(key), ratewindow.WindowStartLTE(now.Add(-window))).
 		SetCount(1).SetWindowStart(now).Save(ctx)
 	if err != nil || fresh > 0 {
 		return fresh > 0, err
 	}
-	counted, err := db.RateWindow.Update().Where(ratewindow.Key(key), ratewindow.CountLT(OpensPerHour)).AddCount(1).Save(ctx)
+	counted, err := db.RateWindow.Update().Where(ratewindow.Key(key), ratewindow.CountLT(limit)).AddCount(1).Save(ctx)
 	return counted > 0, err
 }
 
@@ -349,9 +446,15 @@ func (s *Service) tx(ctx context.Context, run func(*ent.Tx) error) error {
 	return tx.Commit()
 }
 
+// event writes one step, and brings the loop back to everyone else who put
+// it off: something happened in it.
 func event(ctx context.Context, tx *ent.Tx, loopID, teamID string, c Caller, t loopevent.Type, text, to string, links []string, at time.Time) error {
 	if links == nil {
 		links = []string{}
+	}
+	if err := tx.LoopParticipant.Update().Where(loopparticipant.LoopID(loopID), loopparticipant.UserIDNEQ(c.UserID),
+		loopparticipant.SnoozedUntilNotNil()).ClearSnoozedUntil().Exec(ctx); err != nil {
+		return err
 	}
 	return tx.LoopEvent.Create().SetLoopID(loopID).SetTeamID(teamID).SetUserID(c.UserID).SetType(t).
 		SetBody(text).SetToUserID(to).SetRefs(links).
@@ -398,14 +501,20 @@ func (s *Service) see(ctx context.Context, c Caller, teamID, loopID string) (sta
 	return standing{m: m, loop: l, part: p}, nil
 }
 
-// Act takes one step on a loop. An agent may only reply; every other step is
-// its member's (ADR 0093). Each step moves the state it requires to the next
+// Act takes one step on a loop. Every step is its member's: an agent drafts a
+// reply instead (ADR 0094). Each step moves the state it requires to the next
 // in one conditional update, so of two steps at once only one wins and the
 // other is loop_state_changed.
 func (s *Service) Act(ctx context.Context, c Caller, teamID, loopID, action string, in Step) (Detail, error) {
-	if c.Origin.IsAgent() && action != Reply {
+	if c.Origin.IsAgent() {
 		return Detail{}, needsPerson()
 	}
+	return s.act(ctx, c, teamID, loopID, action, in, "")
+}
+
+// act is Act for a person or for the reply draft they send, which it deletes
+// in the step's transaction.
+func (s *Service) act(ctx context.Context, c Caller, teamID, loopID, action string, in Step, draft string) (Detail, error) {
 	st, err := s.see(ctx, c, teamID, loopID)
 	if err != nil {
 		return Detail{}, err
@@ -559,11 +668,51 @@ func (s *Service) Act(ctx context.Context, c Caller, teamID, loopID, action stri
 			}
 			return event(ctx, tx, l.ID, teamID, c, loopevent.TypeCompleted, text, "", nil, now)
 		}
+	case Snooze:
+		// Only the caller's own list changes: no event, and the loop is not
+		// marked changed for anyone else.
+		if !owner && !st.responder() && st.part == nil {
+			return Detail{}, notYours()
+		}
+		until, err := s.ahead(in.Until, MaxSnooze, "until")
+		if err != nil {
+			return Detail{}, err
+		}
+		run = func(tx *ent.Tx) error {
+			if st.part == nil {
+				err := tx.LoopParticipant.Create().SetLoopID(l.ID).SetTeamID(teamID).SetUserID(c.UserID).
+					SetRole(loopparticipant.RoleResponder).SetState(loopparticipant.StatePending).
+					SetNillableSnoozedUntil(until).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
+				if ent.IsConstraintError(err) {
+					return changed()
+				}
+				return err
+			}
+			u := tx.LoopParticipant.UpdateOneID(st.part.ID).SetUpdatedAt(now)
+			if until == nil {
+				u.ClearSnoozedUntil()
+			} else {
+				u.SetSnoozedUntil(*until)
+			}
+			return u.Exec(ctx)
+		}
 	default:
 		return Detail{}, notFound()
 	}
+	if draft != "" {
+		step := run
+		run = func(tx *ent.Tx) error {
+			if err := spendDraft(ctx, tx, c, teamID, draft); err != nil {
+				return err
+			}
+			return step(tx)
+		}
+	}
 	if err := s.tx(ctx, run); err != nil {
 		return Detail{}, err
+	}
+	if action == Reply || action == Decline {
+		s.later(c.UserID, func(ctx context.Context) error { return s.writeDigest(ctx, l.ID) })
 	}
 	// A step that adds links says who may not read them; any other leaves
 	// unreadable to the next GET, since it costs a check per person and link.
@@ -690,7 +839,7 @@ func (s *Service) detail(ctx context.Context, c Caller, teamID, loopID string, l
 	if err != nil {
 		return Detail{}, err
 	}
-	out := Detail{Summary: sums[0], Participants: []Participant{}, Events: []Event{}}
+	out := Detail{Summary: sums[0], Participants: []Participant{}, Events: []Event{}, Digest: st.loop.Digest}
 	for _, p := range parts {
 		out.Participants = append(out.Participants, Participant{Person: people[p.UserID], Role: string(p.Role), State: string(p.State)})
 	}
@@ -714,7 +863,11 @@ func (s *Service) detail(ctx context.Context, c Caller, teamID, loopID string, l
 		}
 	}
 	if links {
-		un, err := s.unreadable(ctx, st.loop, parts, refs)
+		who, err := s.audience(ctx, st.loop, parts)
+		if err != nil {
+			return Detail{}, err
+		}
+		un, err := s.unreadable(ctx, st.loop.TeamID, who, refs)
 		if err != nil {
 			return Detail{}, err
 		}
@@ -723,29 +876,26 @@ func (s *Service) detail(ctx context.Context, c Caller, teamID, loopID string, l
 	return out, nil
 }
 
-// unreadable is, per link, who among the loop's people may not read it: its
-// responders and owner, or for a loop to everyone the team's members now.
-func (s *Service) unreadable(ctx context.Context, l *ent.Loop, parts []*ent.LoopParticipant, links []string) ([]Unreadable, error) {
-	out := []Unreadable{}
-	if len(links) == 0 {
-		return out, nil
-	}
-	var who []string
+// audience is a loop's people: its participants, or for a loop to everyone
+// the team's members now.
+func (s *Service) audience(ctx context.Context, l *ent.Loop, parts []*ent.LoopParticipant) ([]string, error) {
 	if l.Audience == loop.AudienceEveryone {
-		ids, err := s.DB.Membership.Query().Where(membership.TeamID(l.TeamID)).Select(membership.FieldUserID).Strings(ctx)
-		if err != nil {
-			return nil, err
-		}
-		who = ids
-	} else {
-		for _, p := range parts {
-			who = append(who, p.UserID)
-		}
+		return s.DB.Membership.Query().Where(membership.TeamID(l.TeamID)).Select(membership.FieldUserID).Strings(ctx)
 	}
+	who := []string{}
+	for _, p := range parts {
+		who = append(who, p.UserID)
+	}
+	return who, nil
+}
+
+// unreadable is, per link, who of who may not read it.
+func (s *Service) unreadable(ctx context.Context, teamID string, who, links []string) ([]Unreadable, error) {
+	out := []Unreadable{}
 	for _, ref := range links {
 		missing := map[string]bool{}
 		for _, u := range who {
-			ok, err := s.readable(ctx, u, l.TeamID, ref)
+			ok, err := s.readable(ctx, u, teamID, ref)
 			if err != nil {
 				return nil, err
 			}
@@ -846,7 +996,32 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 	if err != nil {
 		return List{}, err
 	}
-	return List{Loops: sums}, nil
+	if box == BoxWaiting || box == "" {
+		urgent(sums)
+	}
+	return List{Loops: sums, Assist: s.Assist != nil}, nil
+}
+
+// urgent orders what waits for a member: what they put off last, and before
+// it what is due, soonest first, then the rest as they were, most recently
+// changed first.
+func urgent(sums []Summary) {
+	at := func(v string) time.Time { t, _ := time.Parse(time.RFC3339Nano, v); return t }
+	rank := func(v Summary) int {
+		switch {
+		case v.SnoozedUntil != nil:
+			return 2
+		case v.DueAt != nil:
+			return 0
+		}
+		return 1
+	}
+	slices.SortStableFunc(sums, func(a, b Summary) int {
+		if r := cmp.Compare(rank(a), rank(b)); r != 0 || rank(a) != 0 {
+			return r
+		}
+		return at(*a.DueAt).Compare(at(*b.DueAt))
+	})
 }
 
 // summaries are rows as a list shows them, with the caller's own role and
@@ -865,6 +1040,7 @@ func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]
 	if err != nil {
 		return nil, err
 	}
+	now := s.now()
 	people, err := s.people(ctx, owners)
 	if err != nil {
 		return nil, err
@@ -887,10 +1063,7 @@ func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]
 		if l.SubjectType != loop.SubjectTypeNone {
 			v.Subject = &Subject{Type: string(l.SubjectType), ID: l.SubjectID}
 		}
-		if l.ClosedAt != nil {
-			at := l.ClosedAt.UTC().Format(time.RFC3339Nano)
-			v.ClosedAt = &at
-		}
+		v.ClosedAt, v.DueAt, v.Brief = stamp(l.ClosedAt), stamp(l.DueAt), l.Brief
 		responders := 0
 		for _, p := range parts {
 			if p.LoopID != l.ID {
@@ -899,6 +1072,9 @@ func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]
 			if p.UserID == c.UserID {
 				role, state := string(p.Role), string(p.State)
 				v.Role, v.MyState = &role, &state
+				if p.SnoozedUntil != nil && p.SnoozedUntil.After(now) {
+					v.SnoozedUntil = stamp(p.SnoozedUntil)
+				}
 			}
 			if p.Role == loopparticipant.RoleResponder {
 				if l.Audience == loop.AudienceEveryone && !slices.Contains(members[l.TeamID], p.UserID) {
@@ -920,6 +1096,15 @@ func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]
 		out = append(out, v)
 	}
 	return out, nil
+}
+
+// stamp is a time as the API writes it, or null.
+func stamp(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	v := t.UTC().Format(time.RFC3339Nano)
+	return &v
 }
 
 func (s *Service) people(ctx context.Context, ids map[string]bool) (map[string]Person, error) {

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Loops: agents draft, due times, snoozes and the platform's model
+
+- **What:** An agent no longer opens or replies in a loop: it keeps a draft (`loop_drafts`, routes under `/api/teams/{teamId}/loop-drafts`) that its member edits and sends, and whose events keep the agent's origin; every step from an agent's credential is `loop_needs_person`. Loops take a `dueAt`, a member may snooze one in their own list (`snooze`, `until`), and `box=waiting` lists what is due first and what is snoozed last. An optional platform model (`PLATFORM_MODEL_URL`, `PLATFORM_MODEL_KEY`, `PLATFORM_MODEL`) writes a loop's `brief` and its owner's `digest`, and `POST .../loops/read` reads one sentence into a loop's fields; it is charged to the member, 200 calls a day, never to a team's usage. The plugin's `teamwork_loop` keeps drafts instead of sending after an approval.
+- **Why:** An approval dialog could only accept or refuse an agent's text; a draft can be fixed before it is sent. Briefs, digests and due times let a member see what a loop needs without reading all of it (ADR 0094).
+- **Breaking:** A client that opened or replied with an agent's credential gets `loop_needs_person`: the DSH plugin from before this change. `GET .../loops` answers `assist`, a loop `snoozedUntil`, `dueAt`, `brief` and `digest`.
+- **Upgrade:** The binary applies the `loop_drafts_due_ai` migration on start. Optionally set the three `PLATFORM_MODEL*` variables; update the DSH plugin.
+- **Refs:** `docs/adr/0094-agents-draft-loops-and-the-platform-briefs-them.md`, `docs/tech/loops.md`, `server/internal/assist`, `server/internal/loops`, `../dsh-teamwork/src/loop-tool.ts`.
+
 ## 2026-12-08 — Loops in DSH
 
 - **What:** The DSH plugin's panel shows Waiting for you on its home (Handle in DSH, decline, bring into a session, close, and the knowledge proposals the member may decide), and its `teamwork_loop` tool lists, reads, opens and replies in loops, each open and reply held for the member's approval of the full text. The plugin's end-to-end test runs a loop each way.

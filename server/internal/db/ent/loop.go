@@ -39,6 +39,12 @@ type Loop struct {
 	SubjectID string `json:"subject_id,omitempty"`
 	// ClosedAt holds the value of the "closed_at" field.
 	ClosedAt *time.Time `json:"closed_at,omitempty"`
+	// DueAt holds the value of the "due_at" field.
+	DueAt *time.Time `json:"due_at,omitempty"`
+	// Brief holds the value of the "brief" field.
+	Brief *string `json:"brief,omitempty"`
+	// Digest holds the value of the "digest" field.
+	Digest *string `json:"digest,omitempty"`
 	// Actor holds the value of the "actor" field.
 	Actor loop.Actor `json:"actor,omitempty"`
 	// Client holds the value of the "client" field.
@@ -55,9 +61,9 @@ func (*Loop) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case loop.FieldID, loop.FieldTeamID, loop.FieldOwnerID, loop.FieldKind, loop.FieldTitle, loop.FieldAudience, loop.FieldState, loop.FieldSubjectType, loop.FieldSubjectID, loop.FieldActor, loop.FieldClient, loop.FieldComputer, loop.FieldSessionID:
+		case loop.FieldID, loop.FieldTeamID, loop.FieldOwnerID, loop.FieldKind, loop.FieldTitle, loop.FieldAudience, loop.FieldState, loop.FieldSubjectType, loop.FieldSubjectID, loop.FieldBrief, loop.FieldDigest, loop.FieldActor, loop.FieldClient, loop.FieldComputer, loop.FieldSessionID:
 			values[i] = new(sql.NullString)
-		case loop.FieldCreatedAt, loop.FieldUpdatedAt, loop.FieldClosedAt:
+		case loop.FieldCreatedAt, loop.FieldUpdatedAt, loop.FieldClosedAt, loop.FieldDueAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -146,6 +152,27 @@ func (_m *Loop) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ClosedAt = new(time.Time)
 				*_m.ClosedAt = value.Time
+			}
+		case loop.FieldDueAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field due_at", values[i])
+			} else if value.Valid {
+				_m.DueAt = new(time.Time)
+				*_m.DueAt = value.Time
+			}
+		case loop.FieldBrief:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field brief", values[i])
+			} else if value.Valid {
+				_m.Brief = new(string)
+				*_m.Brief = value.String
+			}
+		case loop.FieldDigest:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field digest", values[i])
+			} else if value.Valid {
+				_m.Digest = new(string)
+				*_m.Digest = value.String
 			}
 		case loop.FieldActor:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -240,6 +267,21 @@ func (_m *Loop) String() string {
 	if v := _m.ClosedAt; v != nil {
 		builder.WriteString("closed_at=")
 		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.DueAt; v != nil {
+		builder.WriteString("due_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.Brief; v != nil {
+		builder.WriteString("brief=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Digest; v != nil {
+		builder.WriteString("digest=")
+		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
 	builder.WriteString("actor=")

@@ -2348,7 +2348,7 @@
       "complete": "确认完成",
       "completed": "已完成",
       "prompt": {
-        "handle": "Teamwork 协作事项 {id}——{owner} 发来的{kind}：{title}\n\n{body}\n\n请和我一起处理这件事。等我要求时，用 teamwork_loop（reply，loopId {id}）起草回复；发送前我会先确认。",
+        "handle": "Teamwork 协作事项 {id}——{owner} 发来的{kind}：{title}\n\n{body}\n\n请和我一起处理这件事：先读它链接的文档和页面，告诉我你发现了什么。等我要求时，用 teamwork_loop（reply，loopId {id}）起草回复；草稿会等我修改后再发送。",
         "reply": "{who} 的回复：\n{body}",
         "bring": "我发起的事项「{title}」收到了回复。\n\n我当时的问题：\n{body}"
       },

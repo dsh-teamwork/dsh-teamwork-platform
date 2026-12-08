@@ -9,7 +9,7 @@ import (
 // loopRoutes registers the loops' routes (docs/tech/loops.md). Each answers
 // a member through any credential, and records where the request came from
 // on what it writes (ADR 0090); what an agent may do is internal/loops'.
-func (s *Server) loopRoutes(get, post func(string, handler)) {
+func (s *Server) loopRoutes(get, post func(string, handler), write func(string, string, handler)) {
 	l := s.Loops
 	route := func(status int, run func(*http.Request, loops.Caller) (any, error)) handler {
 		return func(w http.ResponseWriter, r *http.Request) error {
@@ -26,6 +26,10 @@ func (s *Server) loopRoutes(get, post func(string, handler)) {
 				return err
 			}
 			noStore(w)
+			if status == http.StatusNoContent {
+				w.WriteHeader(status)
+				return nil
+			}
 			writeJSON(w, status, out)
 			return nil
 		}
@@ -42,6 +46,13 @@ func (s *Server) loopRoutes(get, post func(string, handler)) {
 		}
 		return l.Open(r.Context(), c, team(r), in)
 	}))
+	post("/api/teams/{teamId}/loops/read", route(200, func(r *http.Request, c loops.Caller) (any, error) {
+		var in loops.Sentence
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return l.Read(r.Context(), c, team(r), in)
+	}))
 	get("/api/teams/{teamId}/loops/{id}", route(200, func(r *http.Request, c loops.Caller) (any, error) {
 		return l.Get(r.Context(), c, team(r), r.PathValue("id"))
 	}))
@@ -53,5 +64,29 @@ func (s *Server) loopRoutes(get, post func(string, handler)) {
 			}
 		}
 		return l.Act(r.Context(), c, team(r), r.PathValue("id"), r.PathValue("action"), in)
+	}))
+
+	get("/api/teams/{teamId}/loop-drafts", route(200, func(r *http.Request, c loops.Caller) (any, error) {
+		return l.ListDrafts(r.Context(), c, team(r))
+	}))
+	post("/api/teams/{teamId}/loop-drafts", route(201, func(r *http.Request, c loops.Caller) (any, error) {
+		var in loops.DraftInput
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return l.CreateDraft(r.Context(), c, team(r), in)
+	}))
+	write("PUT", "/api/teams/{teamId}/loop-drafts/{id}", route(200, func(r *http.Request, c loops.Caller) (any, error) {
+		var in loops.Input
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return l.UpdateDraft(r.Context(), c, team(r), r.PathValue("id"), in)
+	}))
+	write("DELETE", "/api/teams/{teamId}/loop-drafts/{id}", route(204, func(r *http.Request, c loops.Caller) (any, error) {
+		return nil, l.DeleteDraft(r.Context(), c, team(r), r.PathValue("id"))
+	}))
+	post("/api/teams/{teamId}/loop-drafts/{id}/send", route(200, func(r *http.Request, c loops.Caller) (any, error) {
+		return l.SendDraft(r.Context(), c, team(r), r.PathValue("id"))
 	}))
 }

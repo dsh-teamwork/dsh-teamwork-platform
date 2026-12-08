@@ -99,6 +99,21 @@ func ClosedAt(v time.Time) predicate.Loop {
 	return predicate.Loop(sql.FieldEQ(FieldClosedAt, v))
 }
 
+// DueAt applies equality check predicate on the "due_at" field. It's identical to DueAtEQ.
+func DueAt(v time.Time) predicate.Loop {
+	return predicate.Loop(sql.FieldEQ(FieldDueAt, v))
+}
+
+// Brief applies equality check predicate on the "brief" field. It's identical to BriefEQ.
+func Brief(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldEQ(FieldBrief, v))
+}
+
+// Digest applies equality check predicate on the "digest" field. It's identical to DigestEQ.
+func Digest(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldEQ(FieldDigest, v))
+}
+
 // Computer applies equality check predicate on the "computer" field. It's identical to ComputerEQ.
 func Computer(v string) predicate.Loop {
 	return predicate.Loop(sql.FieldEQ(FieldComputer, v))
@@ -577,6 +592,206 @@ func ClosedAtIsNil() predicate.Loop {
 // ClosedAtNotNil applies the NotNil predicate on the "closed_at" field.
 func ClosedAtNotNil() predicate.Loop {
 	return predicate.Loop(sql.FieldNotNull(FieldClosedAt))
+}
+
+// DueAtEQ applies the EQ predicate on the "due_at" field.
+func DueAtEQ(v time.Time) predicate.Loop {
+	return predicate.Loop(sql.FieldEQ(FieldDueAt, v))
+}
+
+// DueAtNEQ applies the NEQ predicate on the "due_at" field.
+func DueAtNEQ(v time.Time) predicate.Loop {
+	return predicate.Loop(sql.FieldNEQ(FieldDueAt, v))
+}
+
+// DueAtIn applies the In predicate on the "due_at" field.
+func DueAtIn(vs ...time.Time) predicate.Loop {
+	return predicate.Loop(sql.FieldIn(FieldDueAt, vs...))
+}
+
+// DueAtNotIn applies the NotIn predicate on the "due_at" field.
+func DueAtNotIn(vs ...time.Time) predicate.Loop {
+	return predicate.Loop(sql.FieldNotIn(FieldDueAt, vs...))
+}
+
+// DueAtGT applies the GT predicate on the "due_at" field.
+func DueAtGT(v time.Time) predicate.Loop {
+	return predicate.Loop(sql.FieldGT(FieldDueAt, v))
+}
+
+// DueAtGTE applies the GTE predicate on the "due_at" field.
+func DueAtGTE(v time.Time) predicate.Loop {
+	return predicate.Loop(sql.FieldGTE(FieldDueAt, v))
+}
+
+// DueAtLT applies the LT predicate on the "due_at" field.
+func DueAtLT(v time.Time) predicate.Loop {
+	return predicate.Loop(sql.FieldLT(FieldDueAt, v))
+}
+
+// DueAtLTE applies the LTE predicate on the "due_at" field.
+func DueAtLTE(v time.Time) predicate.Loop {
+	return predicate.Loop(sql.FieldLTE(FieldDueAt, v))
+}
+
+// DueAtIsNil applies the IsNil predicate on the "due_at" field.
+func DueAtIsNil() predicate.Loop {
+	return predicate.Loop(sql.FieldIsNull(FieldDueAt))
+}
+
+// DueAtNotNil applies the NotNil predicate on the "due_at" field.
+func DueAtNotNil() predicate.Loop {
+	return predicate.Loop(sql.FieldNotNull(FieldDueAt))
+}
+
+// BriefEQ applies the EQ predicate on the "brief" field.
+func BriefEQ(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldEQ(FieldBrief, v))
+}
+
+// BriefNEQ applies the NEQ predicate on the "brief" field.
+func BriefNEQ(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldNEQ(FieldBrief, v))
+}
+
+// BriefIn applies the In predicate on the "brief" field.
+func BriefIn(vs ...string) predicate.Loop {
+	return predicate.Loop(sql.FieldIn(FieldBrief, vs...))
+}
+
+// BriefNotIn applies the NotIn predicate on the "brief" field.
+func BriefNotIn(vs ...string) predicate.Loop {
+	return predicate.Loop(sql.FieldNotIn(FieldBrief, vs...))
+}
+
+// BriefGT applies the GT predicate on the "brief" field.
+func BriefGT(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldGT(FieldBrief, v))
+}
+
+// BriefGTE applies the GTE predicate on the "brief" field.
+func BriefGTE(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldGTE(FieldBrief, v))
+}
+
+// BriefLT applies the LT predicate on the "brief" field.
+func BriefLT(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldLT(FieldBrief, v))
+}
+
+// BriefLTE applies the LTE predicate on the "brief" field.
+func BriefLTE(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldLTE(FieldBrief, v))
+}
+
+// BriefContains applies the Contains predicate on the "brief" field.
+func BriefContains(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldContains(FieldBrief, v))
+}
+
+// BriefHasPrefix applies the HasPrefix predicate on the "brief" field.
+func BriefHasPrefix(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldHasPrefix(FieldBrief, v))
+}
+
+// BriefHasSuffix applies the HasSuffix predicate on the "brief" field.
+func BriefHasSuffix(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldHasSuffix(FieldBrief, v))
+}
+
+// BriefIsNil applies the IsNil predicate on the "brief" field.
+func BriefIsNil() predicate.Loop {
+	return predicate.Loop(sql.FieldIsNull(FieldBrief))
+}
+
+// BriefNotNil applies the NotNil predicate on the "brief" field.
+func BriefNotNil() predicate.Loop {
+	return predicate.Loop(sql.FieldNotNull(FieldBrief))
+}
+
+// BriefEqualFold applies the EqualFold predicate on the "brief" field.
+func BriefEqualFold(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldEqualFold(FieldBrief, v))
+}
+
+// BriefContainsFold applies the ContainsFold predicate on the "brief" field.
+func BriefContainsFold(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldContainsFold(FieldBrief, v))
+}
+
+// DigestEQ applies the EQ predicate on the "digest" field.
+func DigestEQ(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldEQ(FieldDigest, v))
+}
+
+// DigestNEQ applies the NEQ predicate on the "digest" field.
+func DigestNEQ(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldNEQ(FieldDigest, v))
+}
+
+// DigestIn applies the In predicate on the "digest" field.
+func DigestIn(vs ...string) predicate.Loop {
+	return predicate.Loop(sql.FieldIn(FieldDigest, vs...))
+}
+
+// DigestNotIn applies the NotIn predicate on the "digest" field.
+func DigestNotIn(vs ...string) predicate.Loop {
+	return predicate.Loop(sql.FieldNotIn(FieldDigest, vs...))
+}
+
+// DigestGT applies the GT predicate on the "digest" field.
+func DigestGT(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldGT(FieldDigest, v))
+}
+
+// DigestGTE applies the GTE predicate on the "digest" field.
+func DigestGTE(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldGTE(FieldDigest, v))
+}
+
+// DigestLT applies the LT predicate on the "digest" field.
+func DigestLT(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldLT(FieldDigest, v))
+}
+
+// DigestLTE applies the LTE predicate on the "digest" field.
+func DigestLTE(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldLTE(FieldDigest, v))
+}
+
+// DigestContains applies the Contains predicate on the "digest" field.
+func DigestContains(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldContains(FieldDigest, v))
+}
+
+// DigestHasPrefix applies the HasPrefix predicate on the "digest" field.
+func DigestHasPrefix(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldHasPrefix(FieldDigest, v))
+}
+
+// DigestHasSuffix applies the HasSuffix predicate on the "digest" field.
+func DigestHasSuffix(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldHasSuffix(FieldDigest, v))
+}
+
+// DigestIsNil applies the IsNil predicate on the "digest" field.
+func DigestIsNil() predicate.Loop {
+	return predicate.Loop(sql.FieldIsNull(FieldDigest))
+}
+
+// DigestNotNil applies the NotNil predicate on the "digest" field.
+func DigestNotNil() predicate.Loop {
+	return predicate.Loop(sql.FieldNotNull(FieldDigest))
+}
+
+// DigestEqualFold applies the EqualFold predicate on the "digest" field.
+func DigestEqualFold(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldEqualFold(FieldDigest, v))
+}
+
+// DigestContainsFold applies the ContainsFold predicate on the "digest" field.
+func DigestContainsFold(v string) predicate.Loop {
+	return predicate.Loop(sql.FieldContainsFold(FieldDigest, v))
 }
 
 // ActorEQ applies the EQ predicate on the "actor" field.

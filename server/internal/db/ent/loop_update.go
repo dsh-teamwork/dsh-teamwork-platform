@@ -69,6 +69,66 @@ func (_u *LoopUpdate) ClearClosedAt() *LoopUpdate {
 	return _u
 }
 
+// SetDueAt sets the "due_at" field.
+func (_u *LoopUpdate) SetDueAt(v time.Time) *LoopUpdate {
+	_u.mutation.SetDueAt(v)
+	return _u
+}
+
+// SetNillableDueAt sets the "due_at" field if the given value is not nil.
+func (_u *LoopUpdate) SetNillableDueAt(v *time.Time) *LoopUpdate {
+	if v != nil {
+		_u.SetDueAt(*v)
+	}
+	return _u
+}
+
+// ClearDueAt clears the value of the "due_at" field.
+func (_u *LoopUpdate) ClearDueAt() *LoopUpdate {
+	_u.mutation.ClearDueAt()
+	return _u
+}
+
+// SetBrief sets the "brief" field.
+func (_u *LoopUpdate) SetBrief(v string) *LoopUpdate {
+	_u.mutation.SetBrief(v)
+	return _u
+}
+
+// SetNillableBrief sets the "brief" field if the given value is not nil.
+func (_u *LoopUpdate) SetNillableBrief(v *string) *LoopUpdate {
+	if v != nil {
+		_u.SetBrief(*v)
+	}
+	return _u
+}
+
+// ClearBrief clears the value of the "brief" field.
+func (_u *LoopUpdate) ClearBrief() *LoopUpdate {
+	_u.mutation.ClearBrief()
+	return _u
+}
+
+// SetDigest sets the "digest" field.
+func (_u *LoopUpdate) SetDigest(v string) *LoopUpdate {
+	_u.mutation.SetDigest(v)
+	return _u
+}
+
+// SetNillableDigest sets the "digest" field if the given value is not nil.
+func (_u *LoopUpdate) SetNillableDigest(v *string) *LoopUpdate {
+	if v != nil {
+		_u.SetDigest(*v)
+	}
+	return _u
+}
+
+// ClearDigest clears the value of the "digest" field.
+func (_u *LoopUpdate) ClearDigest() *LoopUpdate {
+	_u.mutation.ClearDigest()
+	return _u
+}
+
 // Mutation returns the LoopMutation object of the builder.
 func (_u *LoopUpdate) Mutation() *LoopMutation {
 	return _u.mutation
@@ -117,6 +177,11 @@ func (_u *LoopUpdate) check() error {
 			return &ValidationError{Name: "state", err: fmt.Errorf(`ent: validator failed for field "Loop.state": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Brief(); ok {
+		if err := loop.BriefValidator(v); err != nil {
+			return &ValidationError{Name: "brief", err: fmt.Errorf(`ent: validator failed for field "Loop.brief": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -149,6 +214,24 @@ func (_u *LoopUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ClosedAtCleared() {
 		_spec.ClearField(loop.FieldClosedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DueAt(); ok {
+		_spec.SetField(loop.FieldDueAt, field.TypeTime, value)
+	}
+	if _u.mutation.DueAtCleared() {
+		_spec.ClearField(loop.FieldDueAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Brief(); ok {
+		_spec.SetField(loop.FieldBrief, field.TypeString, value)
+	}
+	if _u.mutation.BriefCleared() {
+		_spec.ClearField(loop.FieldBrief, field.TypeString)
+	}
+	if value, ok := _u.mutation.Digest(); ok {
+		_spec.SetField(loop.FieldDigest, field.TypeString, value)
+	}
+	if _u.mutation.DigestCleared() {
+		_spec.ClearField(loop.FieldDigest, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -209,6 +292,66 @@ func (_u *LoopUpdateOne) SetNillableClosedAt(v *time.Time) *LoopUpdateOne {
 // ClearClosedAt clears the value of the "closed_at" field.
 func (_u *LoopUpdateOne) ClearClosedAt() *LoopUpdateOne {
 	_u.mutation.ClearClosedAt()
+	return _u
+}
+
+// SetDueAt sets the "due_at" field.
+func (_u *LoopUpdateOne) SetDueAt(v time.Time) *LoopUpdateOne {
+	_u.mutation.SetDueAt(v)
+	return _u
+}
+
+// SetNillableDueAt sets the "due_at" field if the given value is not nil.
+func (_u *LoopUpdateOne) SetNillableDueAt(v *time.Time) *LoopUpdateOne {
+	if v != nil {
+		_u.SetDueAt(*v)
+	}
+	return _u
+}
+
+// ClearDueAt clears the value of the "due_at" field.
+func (_u *LoopUpdateOne) ClearDueAt() *LoopUpdateOne {
+	_u.mutation.ClearDueAt()
+	return _u
+}
+
+// SetBrief sets the "brief" field.
+func (_u *LoopUpdateOne) SetBrief(v string) *LoopUpdateOne {
+	_u.mutation.SetBrief(v)
+	return _u
+}
+
+// SetNillableBrief sets the "brief" field if the given value is not nil.
+func (_u *LoopUpdateOne) SetNillableBrief(v *string) *LoopUpdateOne {
+	if v != nil {
+		_u.SetBrief(*v)
+	}
+	return _u
+}
+
+// ClearBrief clears the value of the "brief" field.
+func (_u *LoopUpdateOne) ClearBrief() *LoopUpdateOne {
+	_u.mutation.ClearBrief()
+	return _u
+}
+
+// SetDigest sets the "digest" field.
+func (_u *LoopUpdateOne) SetDigest(v string) *LoopUpdateOne {
+	_u.mutation.SetDigest(v)
+	return _u
+}
+
+// SetNillableDigest sets the "digest" field if the given value is not nil.
+func (_u *LoopUpdateOne) SetNillableDigest(v *string) *LoopUpdateOne {
+	if v != nil {
+		_u.SetDigest(*v)
+	}
+	return _u
+}
+
+// ClearDigest clears the value of the "digest" field.
+func (_u *LoopUpdateOne) ClearDigest() *LoopUpdateOne {
+	_u.mutation.ClearDigest()
 	return _u
 }
 
@@ -273,6 +416,11 @@ func (_u *LoopUpdateOne) check() error {
 			return &ValidationError{Name: "state", err: fmt.Errorf(`ent: validator failed for field "Loop.state": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Brief(); ok {
+		if err := loop.BriefValidator(v); err != nil {
+			return &ValidationError{Name: "brief", err: fmt.Errorf(`ent: validator failed for field "Loop.brief": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -322,6 +470,24 @@ func (_u *LoopUpdateOne) sqlSave(ctx context.Context) (_node *Loop, err error) {
 	}
 	if _u.mutation.ClosedAtCleared() {
 		_spec.ClearField(loop.FieldClosedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DueAt(); ok {
+		_spec.SetField(loop.FieldDueAt, field.TypeTime, value)
+	}
+	if _u.mutation.DueAtCleared() {
+		_spec.ClearField(loop.FieldDueAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Brief(); ok {
+		_spec.SetField(loop.FieldBrief, field.TypeString, value)
+	}
+	if _u.mutation.BriefCleared() {
+		_spec.ClearField(loop.FieldBrief, field.TypeString)
+	}
+	if value, ok := _u.mutation.Digest(); ok {
+		_spec.SetField(loop.FieldDigest, field.TypeString, value)
+	}
+	if _u.mutation.DigestCleared() {
+		_spec.ClearField(loop.FieldDigest, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Loop{config: _u.config}

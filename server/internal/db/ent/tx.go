@@ -62,6 +62,8 @@ type Tx struct {
 	KnowledgeVersion *KnowledgeVersionClient
 	// Loop is the client for interacting with the Loop builders.
 	Loop *LoopClient
+	// LoopDraft is the client for interacting with the LoopDraft builders.
+	LoopDraft *LoopDraftClient
 	// LoopEvent is the client for interacting with the LoopEvent builders.
 	LoopEvent *LoopEventClient
 	// LoopParticipant is the client for interacting with the LoopParticipant builders.
@@ -259,6 +261,7 @@ func (tx *Tx) init() {
 	tx.KnowledgeSpaceMember = NewKnowledgeSpaceMemberClient(tx.config)
 	tx.KnowledgeVersion = NewKnowledgeVersionClient(tx.config)
 	tx.Loop = NewLoopClient(tx.config)
+	tx.LoopDraft = NewLoopDraftClient(tx.config)
 	tx.LoopEvent = NewLoopEventClient(tx.config)
 	tx.LoopParticipant = NewLoopParticipantClient(tx.config)
 	tx.Membership = NewMembershipClient(tx.config)

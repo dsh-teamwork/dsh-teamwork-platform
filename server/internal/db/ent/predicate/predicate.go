@@ -78,6 +78,9 @@ type KnowledgeVersion func(*sql.Selector)
 // Loop is the predicate function for loop builders.
 type Loop func(*sql.Selector)
 
+// LoopDraft is the predicate function for loopdraft builders.
+type LoopDraft func(*sql.Selector)
+
 // LoopEvent is the predicate function for loopevent builders.
 type LoopEvent func(*sql.Selector)
 

@@ -30,7 +30,9 @@ type LoopParticipant struct {
 	// Role holds the value of the "role" field.
 	Role loopparticipant.Role `json:"role,omitempty"`
 	// State holds the value of the "state" field.
-	State        loopparticipant.State `json:"state,omitempty"`
+	State loopparticipant.State `json:"state,omitempty"`
+	// SnoozedUntil holds the value of the "snoozed_until" field.
+	SnoozedUntil *time.Time `json:"snoozed_until,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -41,7 +43,7 @@ func (*LoopParticipant) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case loopparticipant.FieldID, loopparticipant.FieldLoopID, loopparticipant.FieldTeamID, loopparticipant.FieldUserID, loopparticipant.FieldRole, loopparticipant.FieldState:
 			values[i] = new(sql.NullString)
-		case loopparticipant.FieldCreatedAt, loopparticipant.FieldUpdatedAt:
+		case loopparticipant.FieldCreatedAt, loopparticipant.FieldUpdatedAt, loopparticipant.FieldSnoozedUntil:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -106,6 +108,13 @@ func (_m *LoopParticipant) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.State = loopparticipant.State(value.String)
 			}
+		case loopparticipant.FieldSnoozedUntil:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field snoozed_until", values[i])
+			} else if value.Valid {
+				_m.SnoozedUntil = new(time.Time)
+				*_m.SnoozedUntil = value.Time
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -162,6 +171,11 @@ func (_m *LoopParticipant) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("state=")
 	builder.WriteString(fmt.Sprintf("%v", _m.State))
+	builder.WriteString(", ")
+	if v := _m.SnoozedUntil; v != nil {
+		builder.WriteString("snoozed_until=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

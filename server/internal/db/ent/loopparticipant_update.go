@@ -63,6 +63,26 @@ func (_u *LoopParticipantUpdate) SetNillableState(v *loopparticipant.State) *Loo
 	return _u
 }
 
+// SetSnoozedUntil sets the "snoozed_until" field.
+func (_u *LoopParticipantUpdate) SetSnoozedUntil(v time.Time) *LoopParticipantUpdate {
+	_u.mutation.SetSnoozedUntil(v)
+	return _u
+}
+
+// SetNillableSnoozedUntil sets the "snoozed_until" field if the given value is not nil.
+func (_u *LoopParticipantUpdate) SetNillableSnoozedUntil(v *time.Time) *LoopParticipantUpdate {
+	if v != nil {
+		_u.SetSnoozedUntil(*v)
+	}
+	return _u
+}
+
+// ClearSnoozedUntil clears the value of the "snoozed_until" field.
+func (_u *LoopParticipantUpdate) ClearSnoozedUntil() *LoopParticipantUpdate {
+	_u.mutation.ClearSnoozedUntil()
+	return _u
+}
+
 // Mutation returns the LoopParticipantMutation object of the builder.
 func (_u *LoopParticipantUpdate) Mutation() *LoopParticipantMutation {
 	return _u.mutation
@@ -146,6 +166,12 @@ func (_u *LoopParticipantUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(loopparticipant.FieldState, field.TypeEnum, value)
 	}
+	if value, ok := _u.mutation.SnoozedUntil(); ok {
+		_spec.SetField(loopparticipant.FieldSnoozedUntil, field.TypeTime, value)
+	}
+	if _u.mutation.SnoozedUntilCleared() {
+		_spec.ClearField(loopparticipant.FieldSnoozedUntil, field.TypeTime)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -199,6 +225,26 @@ func (_u *LoopParticipantUpdateOne) SetNillableState(v *loopparticipant.State) *
 	if v != nil {
 		_u.SetState(*v)
 	}
+	return _u
+}
+
+// SetSnoozedUntil sets the "snoozed_until" field.
+func (_u *LoopParticipantUpdateOne) SetSnoozedUntil(v time.Time) *LoopParticipantUpdateOne {
+	_u.mutation.SetSnoozedUntil(v)
+	return _u
+}
+
+// SetNillableSnoozedUntil sets the "snoozed_until" field if the given value is not nil.
+func (_u *LoopParticipantUpdateOne) SetNillableSnoozedUntil(v *time.Time) *LoopParticipantUpdateOne {
+	if v != nil {
+		_u.SetSnoozedUntil(*v)
+	}
+	return _u
+}
+
+// ClearSnoozedUntil clears the value of the "snoozed_until" field.
+func (_u *LoopParticipantUpdateOne) ClearSnoozedUntil() *LoopParticipantUpdateOne {
+	_u.mutation.ClearSnoozedUntil()
 	return _u
 }
 
@@ -314,6 +360,12 @@ func (_u *LoopParticipantUpdateOne) sqlSave(ctx context.Context) (_node *LoopPar
 	}
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(loopparticipant.FieldState, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.SnoozedUntil(); ok {
+		_spec.SetField(loopparticipant.FieldSnoozedUntil, field.TypeTime, value)
+	}
+	if _u.mutation.SnoozedUntilCleared() {
+		_spec.ClearField(loopparticipant.FieldSnoozedUntil, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &LoopParticipant{config: _u.config}

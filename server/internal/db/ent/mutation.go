@@ -36,6 +36,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
@@ -93,6 +94,7 @@ const (
 	TypeKnowledgeSpaceMember = "KnowledgeSpaceMember"
 	TypeKnowledgeVersion     = "KnowledgeVersion"
 	TypeLoop                 = "Loop"
+	TypeLoopDraft            = "LoopDraft"
 	TypeLoopEvent            = "LoopEvent"
 	TypeLoopParticipant      = "LoopParticipant"
 	TypeMembership           = "Membership"
@@ -19754,6 +19756,9 @@ type LoopMutation struct {
 	subject_type  *loop.SubjectType
 	subject_id    *string
 	closed_at     *time.Time
+	due_at        *time.Time
+	brief         *string
+	digest        *string
 	actor         *loop.Actor
 	client        *loop.Client
 	computer      *string
@@ -20277,6 +20282,153 @@ func (m *LoopMutation) ResetClosedAt() {
 	delete(m.clearedFields, loop.FieldClosedAt)
 }
 
+// SetDueAt sets the "due_at" field.
+func (m *LoopMutation) SetDueAt(t time.Time) {
+	m.due_at = &t
+}
+
+// DueAt returns the value of the "due_at" field in the mutation.
+func (m *LoopMutation) DueAt() (r time.Time, exists bool) {
+	v := m.due_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDueAt returns the old "due_at" field's value of the Loop entity.
+// If the Loop object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopMutation) OldDueAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDueAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDueAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDueAt: %w", err)
+	}
+	return oldValue.DueAt, nil
+}
+
+// ClearDueAt clears the value of the "due_at" field.
+func (m *LoopMutation) ClearDueAt() {
+	m.due_at = nil
+	m.clearedFields[loop.FieldDueAt] = struct{}{}
+}
+
+// DueAtCleared returns if the "due_at" field was cleared in this mutation.
+func (m *LoopMutation) DueAtCleared() bool {
+	_, ok := m.clearedFields[loop.FieldDueAt]
+	return ok
+}
+
+// ResetDueAt resets all changes to the "due_at" field.
+func (m *LoopMutation) ResetDueAt() {
+	m.due_at = nil
+	delete(m.clearedFields, loop.FieldDueAt)
+}
+
+// SetBrief sets the "brief" field.
+func (m *LoopMutation) SetBrief(s string) {
+	m.brief = &s
+}
+
+// Brief returns the value of the "brief" field in the mutation.
+func (m *LoopMutation) Brief() (r string, exists bool) {
+	v := m.brief
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBrief returns the old "brief" field's value of the Loop entity.
+// If the Loop object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopMutation) OldBrief(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBrief is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBrief requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBrief: %w", err)
+	}
+	return oldValue.Brief, nil
+}
+
+// ClearBrief clears the value of the "brief" field.
+func (m *LoopMutation) ClearBrief() {
+	m.brief = nil
+	m.clearedFields[loop.FieldBrief] = struct{}{}
+}
+
+// BriefCleared returns if the "brief" field was cleared in this mutation.
+func (m *LoopMutation) BriefCleared() bool {
+	_, ok := m.clearedFields[loop.FieldBrief]
+	return ok
+}
+
+// ResetBrief resets all changes to the "brief" field.
+func (m *LoopMutation) ResetBrief() {
+	m.brief = nil
+	delete(m.clearedFields, loop.FieldBrief)
+}
+
+// SetDigest sets the "digest" field.
+func (m *LoopMutation) SetDigest(s string) {
+	m.digest = &s
+}
+
+// Digest returns the value of the "digest" field in the mutation.
+func (m *LoopMutation) Digest() (r string, exists bool) {
+	v := m.digest
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDigest returns the old "digest" field's value of the Loop entity.
+// If the Loop object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopMutation) OldDigest(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDigest is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDigest requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDigest: %w", err)
+	}
+	return oldValue.Digest, nil
+}
+
+// ClearDigest clears the value of the "digest" field.
+func (m *LoopMutation) ClearDigest() {
+	m.digest = nil
+	m.clearedFields[loop.FieldDigest] = struct{}{}
+}
+
+// DigestCleared returns if the "digest" field was cleared in this mutation.
+func (m *LoopMutation) DigestCleared() bool {
+	_, ok := m.clearedFields[loop.FieldDigest]
+	return ok
+}
+
+// ResetDigest resets all changes to the "digest" field.
+func (m *LoopMutation) ResetDigest() {
+	m.digest = nil
+	delete(m.clearedFields, loop.FieldDigest)
+}
+
 // SetActor sets the "actor" field.
 func (m *LoopMutation) SetActor(l loop.Actor) {
 	m.actor = &l
@@ -20455,7 +20607,7 @@ func (m *LoopMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LoopMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 18)
 	if m.created_at != nil {
 		fields = append(fields, loop.FieldCreatedAt)
 	}
@@ -20488,6 +20640,15 @@ func (m *LoopMutation) Fields() []string {
 	}
 	if m.closed_at != nil {
 		fields = append(fields, loop.FieldClosedAt)
+	}
+	if m.due_at != nil {
+		fields = append(fields, loop.FieldDueAt)
+	}
+	if m.brief != nil {
+		fields = append(fields, loop.FieldBrief)
+	}
+	if m.digest != nil {
+		fields = append(fields, loop.FieldDigest)
 	}
 	if m.actor != nil {
 		fields = append(fields, loop.FieldActor)
@@ -20531,6 +20692,12 @@ func (m *LoopMutation) Field(name string) (ent.Value, bool) {
 		return m.SubjectID()
 	case loop.FieldClosedAt:
 		return m.ClosedAt()
+	case loop.FieldDueAt:
+		return m.DueAt()
+	case loop.FieldBrief:
+		return m.Brief()
+	case loop.FieldDigest:
+		return m.Digest()
 	case loop.FieldActor:
 		return m.Actor()
 	case loop.FieldClient:
@@ -20570,6 +20737,12 @@ func (m *LoopMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldSubjectID(ctx)
 	case loop.FieldClosedAt:
 		return m.OldClosedAt(ctx)
+	case loop.FieldDueAt:
+		return m.OldDueAt(ctx)
+	case loop.FieldBrief:
+		return m.OldBrief(ctx)
+	case loop.FieldDigest:
+		return m.OldDigest(ctx)
 	case loop.FieldActor:
 		return m.OldActor(ctx)
 	case loop.FieldClient:
@@ -20664,6 +20837,27 @@ func (m *LoopMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetClosedAt(v)
 		return nil
+	case loop.FieldDueAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDueAt(v)
+		return nil
+	case loop.FieldBrief:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBrief(v)
+		return nil
+	case loop.FieldDigest:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDigest(v)
+		return nil
 	case loop.FieldActor:
 		v, ok := value.(loop.Actor)
 		if !ok {
@@ -20725,6 +20919,15 @@ func (m *LoopMutation) ClearedFields() []string {
 	if m.FieldCleared(loop.FieldClosedAt) {
 		fields = append(fields, loop.FieldClosedAt)
 	}
+	if m.FieldCleared(loop.FieldDueAt) {
+		fields = append(fields, loop.FieldDueAt)
+	}
+	if m.FieldCleared(loop.FieldBrief) {
+		fields = append(fields, loop.FieldBrief)
+	}
+	if m.FieldCleared(loop.FieldDigest) {
+		fields = append(fields, loop.FieldDigest)
+	}
 	return fields
 }
 
@@ -20741,6 +20944,15 @@ func (m *LoopMutation) ClearField(name string) error {
 	switch name {
 	case loop.FieldClosedAt:
 		m.ClearClosedAt()
+		return nil
+	case loop.FieldDueAt:
+		m.ClearDueAt()
+		return nil
+	case loop.FieldBrief:
+		m.ClearBrief()
+		return nil
+	case loop.FieldDigest:
+		m.ClearDigest()
 		return nil
 	}
 	return fmt.Errorf("unknown Loop nullable field %s", name)
@@ -20782,6 +20994,15 @@ func (m *LoopMutation) ResetField(name string) error {
 		return nil
 	case loop.FieldClosedAt:
 		m.ResetClosedAt()
+		return nil
+	case loop.FieldDueAt:
+		m.ResetDueAt()
+		return nil
+	case loop.FieldBrief:
+		m.ResetBrief()
+		return nil
+	case loop.FieldDigest:
+		m.ResetDigest()
 		return nil
 	case loop.FieldActor:
 		m.ResetActor()
@@ -20845,6 +21066,1350 @@ func (m *LoopMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *LoopMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Loop edge %s", name)
+}
+
+// LoopDraftMutation represents an operation that mutates the LoopDraft nodes in the graph.
+type LoopDraftMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	updated_at    *time.Time
+	team_id       *string
+	user_id       *string
+	loop_id       *string
+	kind          *loopdraft.Kind
+	title         *string
+	body          *string
+	to            *[]string
+	appendto      []string
+	everyone      *bool
+	subject_type  *loopdraft.SubjectType
+	subject_id    *string
+	refs          *[]string
+	appendrefs    []string
+	due_at        *time.Time
+	actor         *loopdraft.Actor
+	client        *loopdraft.Client
+	computer      *string
+	session_id    *string
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*LoopDraft, error)
+	predicates    []predicate.LoopDraft
+}
+
+var _ ent.Mutation = (*LoopDraftMutation)(nil)
+
+// loopdraftOption allows management of the mutation configuration using functional options.
+type loopdraftOption func(*LoopDraftMutation)
+
+// newLoopDraftMutation creates new mutation for the LoopDraft entity.
+func newLoopDraftMutation(c config, op Op, opts ...loopdraftOption) *LoopDraftMutation {
+	m := &LoopDraftMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeLoopDraft,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withLoopDraftID sets the ID field of the mutation.
+func withLoopDraftID(id string) loopdraftOption {
+	return func(m *LoopDraftMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *LoopDraft
+		)
+		m.oldValue = func(ctx context.Context) (*LoopDraft, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().LoopDraft.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withLoopDraft sets the old LoopDraft of the mutation.
+func withLoopDraft(node *LoopDraft) loopdraftOption {
+	return func(m *LoopDraftMutation) {
+		m.oldValue = func(context.Context) (*LoopDraft, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m LoopDraftMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m LoopDraftMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of LoopDraft entities.
+func (m *LoopDraftMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *LoopDraftMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *LoopDraftMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().LoopDraft.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *LoopDraftMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *LoopDraftMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *LoopDraftMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *LoopDraftMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *LoopDraftMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *LoopDraftMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetTeamID sets the "team_id" field.
+func (m *LoopDraftMutation) SetTeamID(s string) {
+	m.team_id = &s
+}
+
+// TeamID returns the value of the "team_id" field in the mutation.
+func (m *LoopDraftMutation) TeamID() (r string, exists bool) {
+	v := m.team_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamID returns the old "team_id" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldTeamID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
+	}
+	return oldValue.TeamID, nil
+}
+
+// ResetTeamID resets all changes to the "team_id" field.
+func (m *LoopDraftMutation) ResetTeamID() {
+	m.team_id = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *LoopDraftMutation) SetUserID(s string) {
+	m.user_id = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *LoopDraftMutation) UserID() (r string, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *LoopDraftMutation) ResetUserID() {
+	m.user_id = nil
+}
+
+// SetLoopID sets the "loop_id" field.
+func (m *LoopDraftMutation) SetLoopID(s string) {
+	m.loop_id = &s
+}
+
+// LoopID returns the value of the "loop_id" field in the mutation.
+func (m *LoopDraftMutation) LoopID() (r string, exists bool) {
+	v := m.loop_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLoopID returns the old "loop_id" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldLoopID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLoopID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLoopID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLoopID: %w", err)
+	}
+	return oldValue.LoopID, nil
+}
+
+// ResetLoopID resets all changes to the "loop_id" field.
+func (m *LoopDraftMutation) ResetLoopID() {
+	m.loop_id = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *LoopDraftMutation) SetKind(l loopdraft.Kind) {
+	m.kind = &l
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *LoopDraftMutation) Kind() (r loopdraft.Kind, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldKind(ctx context.Context) (v loopdraft.Kind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *LoopDraftMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetTitle sets the "title" field.
+func (m *LoopDraftMutation) SetTitle(s string) {
+	m.title = &s
+}
+
+// Title returns the value of the "title" field in the mutation.
+func (m *LoopDraftMutation) Title() (r string, exists bool) {
+	v := m.title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitle returns the old "title" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldTitle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitle: %w", err)
+	}
+	return oldValue.Title, nil
+}
+
+// ResetTitle resets all changes to the "title" field.
+func (m *LoopDraftMutation) ResetTitle() {
+	m.title = nil
+}
+
+// SetBody sets the "body" field.
+func (m *LoopDraftMutation) SetBody(s string) {
+	m.body = &s
+}
+
+// Body returns the value of the "body" field in the mutation.
+func (m *LoopDraftMutation) Body() (r string, exists bool) {
+	v := m.body
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBody returns the old "body" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldBody(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBody is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBody requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBody: %w", err)
+	}
+	return oldValue.Body, nil
+}
+
+// ResetBody resets all changes to the "body" field.
+func (m *LoopDraftMutation) ResetBody() {
+	m.body = nil
+}
+
+// SetTo sets the "to" field.
+func (m *LoopDraftMutation) SetTo(s []string) {
+	m.to = &s
+	m.appendto = nil
+}
+
+// To returns the value of the "to" field in the mutation.
+func (m *LoopDraftMutation) To() (r []string, exists bool) {
+	v := m.to
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTo returns the old "to" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldTo(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTo: %w", err)
+	}
+	return oldValue.To, nil
+}
+
+// AppendTo adds s to the "to" field.
+func (m *LoopDraftMutation) AppendTo(s []string) {
+	m.appendto = append(m.appendto, s...)
+}
+
+// AppendedTo returns the list of values that were appended to the "to" field in this mutation.
+func (m *LoopDraftMutation) AppendedTo() ([]string, bool) {
+	if len(m.appendto) == 0 {
+		return nil, false
+	}
+	return m.appendto, true
+}
+
+// ClearTo clears the value of the "to" field.
+func (m *LoopDraftMutation) ClearTo() {
+	m.to = nil
+	m.appendto = nil
+	m.clearedFields[loopdraft.FieldTo] = struct{}{}
+}
+
+// ToCleared returns if the "to" field was cleared in this mutation.
+func (m *LoopDraftMutation) ToCleared() bool {
+	_, ok := m.clearedFields[loopdraft.FieldTo]
+	return ok
+}
+
+// ResetTo resets all changes to the "to" field.
+func (m *LoopDraftMutation) ResetTo() {
+	m.to = nil
+	m.appendto = nil
+	delete(m.clearedFields, loopdraft.FieldTo)
+}
+
+// SetEveryone sets the "everyone" field.
+func (m *LoopDraftMutation) SetEveryone(b bool) {
+	m.everyone = &b
+}
+
+// Everyone returns the value of the "everyone" field in the mutation.
+func (m *LoopDraftMutation) Everyone() (r bool, exists bool) {
+	v := m.everyone
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEveryone returns the old "everyone" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldEveryone(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEveryone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEveryone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEveryone: %w", err)
+	}
+	return oldValue.Everyone, nil
+}
+
+// ResetEveryone resets all changes to the "everyone" field.
+func (m *LoopDraftMutation) ResetEveryone() {
+	m.everyone = nil
+}
+
+// SetSubjectType sets the "subject_type" field.
+func (m *LoopDraftMutation) SetSubjectType(lt loopdraft.SubjectType) {
+	m.subject_type = &lt
+}
+
+// SubjectType returns the value of the "subject_type" field in the mutation.
+func (m *LoopDraftMutation) SubjectType() (r loopdraft.SubjectType, exists bool) {
+	v := m.subject_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubjectType returns the old "subject_type" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldSubjectType(ctx context.Context) (v loopdraft.SubjectType, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubjectType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubjectType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubjectType: %w", err)
+	}
+	return oldValue.SubjectType, nil
+}
+
+// ResetSubjectType resets all changes to the "subject_type" field.
+func (m *LoopDraftMutation) ResetSubjectType() {
+	m.subject_type = nil
+}
+
+// SetSubjectID sets the "subject_id" field.
+func (m *LoopDraftMutation) SetSubjectID(s string) {
+	m.subject_id = &s
+}
+
+// SubjectID returns the value of the "subject_id" field in the mutation.
+func (m *LoopDraftMutation) SubjectID() (r string, exists bool) {
+	v := m.subject_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubjectID returns the old "subject_id" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldSubjectID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubjectID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubjectID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubjectID: %w", err)
+	}
+	return oldValue.SubjectID, nil
+}
+
+// ResetSubjectID resets all changes to the "subject_id" field.
+func (m *LoopDraftMutation) ResetSubjectID() {
+	m.subject_id = nil
+}
+
+// SetRefs sets the "refs" field.
+func (m *LoopDraftMutation) SetRefs(s []string) {
+	m.refs = &s
+	m.appendrefs = nil
+}
+
+// Refs returns the value of the "refs" field in the mutation.
+func (m *LoopDraftMutation) Refs() (r []string, exists bool) {
+	v := m.refs
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRefs returns the old "refs" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldRefs(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRefs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRefs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRefs: %w", err)
+	}
+	return oldValue.Refs, nil
+}
+
+// AppendRefs adds s to the "refs" field.
+func (m *LoopDraftMutation) AppendRefs(s []string) {
+	m.appendrefs = append(m.appendrefs, s...)
+}
+
+// AppendedRefs returns the list of values that were appended to the "refs" field in this mutation.
+func (m *LoopDraftMutation) AppendedRefs() ([]string, bool) {
+	if len(m.appendrefs) == 0 {
+		return nil, false
+	}
+	return m.appendrefs, true
+}
+
+// ClearRefs clears the value of the "refs" field.
+func (m *LoopDraftMutation) ClearRefs() {
+	m.refs = nil
+	m.appendrefs = nil
+	m.clearedFields[loopdraft.FieldRefs] = struct{}{}
+}
+
+// RefsCleared returns if the "refs" field was cleared in this mutation.
+func (m *LoopDraftMutation) RefsCleared() bool {
+	_, ok := m.clearedFields[loopdraft.FieldRefs]
+	return ok
+}
+
+// ResetRefs resets all changes to the "refs" field.
+func (m *LoopDraftMutation) ResetRefs() {
+	m.refs = nil
+	m.appendrefs = nil
+	delete(m.clearedFields, loopdraft.FieldRefs)
+}
+
+// SetDueAt sets the "due_at" field.
+func (m *LoopDraftMutation) SetDueAt(t time.Time) {
+	m.due_at = &t
+}
+
+// DueAt returns the value of the "due_at" field in the mutation.
+func (m *LoopDraftMutation) DueAt() (r time.Time, exists bool) {
+	v := m.due_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDueAt returns the old "due_at" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldDueAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDueAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDueAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDueAt: %w", err)
+	}
+	return oldValue.DueAt, nil
+}
+
+// ClearDueAt clears the value of the "due_at" field.
+func (m *LoopDraftMutation) ClearDueAt() {
+	m.due_at = nil
+	m.clearedFields[loopdraft.FieldDueAt] = struct{}{}
+}
+
+// DueAtCleared returns if the "due_at" field was cleared in this mutation.
+func (m *LoopDraftMutation) DueAtCleared() bool {
+	_, ok := m.clearedFields[loopdraft.FieldDueAt]
+	return ok
+}
+
+// ResetDueAt resets all changes to the "due_at" field.
+func (m *LoopDraftMutation) ResetDueAt() {
+	m.due_at = nil
+	delete(m.clearedFields, loopdraft.FieldDueAt)
+}
+
+// SetActor sets the "actor" field.
+func (m *LoopDraftMutation) SetActor(l loopdraft.Actor) {
+	m.actor = &l
+}
+
+// Actor returns the value of the "actor" field in the mutation.
+func (m *LoopDraftMutation) Actor() (r loopdraft.Actor, exists bool) {
+	v := m.actor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActor returns the old "actor" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldActor(ctx context.Context) (v loopdraft.Actor, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActor: %w", err)
+	}
+	return oldValue.Actor, nil
+}
+
+// ResetActor resets all changes to the "actor" field.
+func (m *LoopDraftMutation) ResetActor() {
+	m.actor = nil
+}
+
+// SetClient sets the "client" field.
+func (m *LoopDraftMutation) SetClient(l loopdraft.Client) {
+	m.client = &l
+}
+
+// GetClient returns the value of the "client" field in the mutation.
+func (m *LoopDraftMutation) GetClient() (r loopdraft.Client, exists bool) {
+	v := m.client
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClient returns the old "client" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldClient(ctx context.Context) (v loopdraft.Client, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClient is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClient requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClient: %w", err)
+	}
+	return oldValue.Client, nil
+}
+
+// ResetClient resets all changes to the "client" field.
+func (m *LoopDraftMutation) ResetClient() {
+	m.client = nil
+}
+
+// SetComputer sets the "computer" field.
+func (m *LoopDraftMutation) SetComputer(s string) {
+	m.computer = &s
+}
+
+// Computer returns the value of the "computer" field in the mutation.
+func (m *LoopDraftMutation) Computer() (r string, exists bool) {
+	v := m.computer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldComputer returns the old "computer" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldComputer(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldComputer is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldComputer requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldComputer: %w", err)
+	}
+	return oldValue.Computer, nil
+}
+
+// ResetComputer resets all changes to the "computer" field.
+func (m *LoopDraftMutation) ResetComputer() {
+	m.computer = nil
+}
+
+// SetSessionID sets the "session_id" field.
+func (m *LoopDraftMutation) SetSessionID(s string) {
+	m.session_id = &s
+}
+
+// SessionID returns the value of the "session_id" field in the mutation.
+func (m *LoopDraftMutation) SessionID() (r string, exists bool) {
+	v := m.session_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSessionID returns the old "session_id" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldSessionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSessionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSessionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSessionID: %w", err)
+	}
+	return oldValue.SessionID, nil
+}
+
+// ResetSessionID resets all changes to the "session_id" field.
+func (m *LoopDraftMutation) ResetSessionID() {
+	m.session_id = nil
+}
+
+// Where appends a list predicates to the LoopDraftMutation builder.
+func (m *LoopDraftMutation) Where(ps ...predicate.LoopDraft) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the LoopDraftMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *LoopDraftMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.LoopDraft, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *LoopDraftMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *LoopDraftMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (LoopDraft).
+func (m *LoopDraftMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *LoopDraftMutation) Fields() []string {
+	fields := make([]string, 0, 18)
+	if m.created_at != nil {
+		fields = append(fields, loopdraft.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, loopdraft.FieldUpdatedAt)
+	}
+	if m.team_id != nil {
+		fields = append(fields, loopdraft.FieldTeamID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, loopdraft.FieldUserID)
+	}
+	if m.loop_id != nil {
+		fields = append(fields, loopdraft.FieldLoopID)
+	}
+	if m.kind != nil {
+		fields = append(fields, loopdraft.FieldKind)
+	}
+	if m.title != nil {
+		fields = append(fields, loopdraft.FieldTitle)
+	}
+	if m.body != nil {
+		fields = append(fields, loopdraft.FieldBody)
+	}
+	if m.to != nil {
+		fields = append(fields, loopdraft.FieldTo)
+	}
+	if m.everyone != nil {
+		fields = append(fields, loopdraft.FieldEveryone)
+	}
+	if m.subject_type != nil {
+		fields = append(fields, loopdraft.FieldSubjectType)
+	}
+	if m.subject_id != nil {
+		fields = append(fields, loopdraft.FieldSubjectID)
+	}
+	if m.refs != nil {
+		fields = append(fields, loopdraft.FieldRefs)
+	}
+	if m.due_at != nil {
+		fields = append(fields, loopdraft.FieldDueAt)
+	}
+	if m.actor != nil {
+		fields = append(fields, loopdraft.FieldActor)
+	}
+	if m.client != nil {
+		fields = append(fields, loopdraft.FieldClient)
+	}
+	if m.computer != nil {
+		fields = append(fields, loopdraft.FieldComputer)
+	}
+	if m.session_id != nil {
+		fields = append(fields, loopdraft.FieldSessionID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *LoopDraftMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case loopdraft.FieldCreatedAt:
+		return m.CreatedAt()
+	case loopdraft.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case loopdraft.FieldTeamID:
+		return m.TeamID()
+	case loopdraft.FieldUserID:
+		return m.UserID()
+	case loopdraft.FieldLoopID:
+		return m.LoopID()
+	case loopdraft.FieldKind:
+		return m.Kind()
+	case loopdraft.FieldTitle:
+		return m.Title()
+	case loopdraft.FieldBody:
+		return m.Body()
+	case loopdraft.FieldTo:
+		return m.To()
+	case loopdraft.FieldEveryone:
+		return m.Everyone()
+	case loopdraft.FieldSubjectType:
+		return m.SubjectType()
+	case loopdraft.FieldSubjectID:
+		return m.SubjectID()
+	case loopdraft.FieldRefs:
+		return m.Refs()
+	case loopdraft.FieldDueAt:
+		return m.DueAt()
+	case loopdraft.FieldActor:
+		return m.Actor()
+	case loopdraft.FieldClient:
+		return m.GetClient()
+	case loopdraft.FieldComputer:
+		return m.Computer()
+	case loopdraft.FieldSessionID:
+		return m.SessionID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *LoopDraftMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case loopdraft.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case loopdraft.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case loopdraft.FieldTeamID:
+		return m.OldTeamID(ctx)
+	case loopdraft.FieldUserID:
+		return m.OldUserID(ctx)
+	case loopdraft.FieldLoopID:
+		return m.OldLoopID(ctx)
+	case loopdraft.FieldKind:
+		return m.OldKind(ctx)
+	case loopdraft.FieldTitle:
+		return m.OldTitle(ctx)
+	case loopdraft.FieldBody:
+		return m.OldBody(ctx)
+	case loopdraft.FieldTo:
+		return m.OldTo(ctx)
+	case loopdraft.FieldEveryone:
+		return m.OldEveryone(ctx)
+	case loopdraft.FieldSubjectType:
+		return m.OldSubjectType(ctx)
+	case loopdraft.FieldSubjectID:
+		return m.OldSubjectID(ctx)
+	case loopdraft.FieldRefs:
+		return m.OldRefs(ctx)
+	case loopdraft.FieldDueAt:
+		return m.OldDueAt(ctx)
+	case loopdraft.FieldActor:
+		return m.OldActor(ctx)
+	case loopdraft.FieldClient:
+		return m.OldClient(ctx)
+	case loopdraft.FieldComputer:
+		return m.OldComputer(ctx)
+	case loopdraft.FieldSessionID:
+		return m.OldSessionID(ctx)
+	}
+	return nil, fmt.Errorf("unknown LoopDraft field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LoopDraftMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case loopdraft.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case loopdraft.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case loopdraft.FieldTeamID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamID(v)
+		return nil
+	case loopdraft.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case loopdraft.FieldLoopID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLoopID(v)
+		return nil
+	case loopdraft.FieldKind:
+		v, ok := value.(loopdraft.Kind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case loopdraft.FieldTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitle(v)
+		return nil
+	case loopdraft.FieldBody:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBody(v)
+		return nil
+	case loopdraft.FieldTo:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTo(v)
+		return nil
+	case loopdraft.FieldEveryone:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEveryone(v)
+		return nil
+	case loopdraft.FieldSubjectType:
+		v, ok := value.(loopdraft.SubjectType)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubjectType(v)
+		return nil
+	case loopdraft.FieldSubjectID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubjectID(v)
+		return nil
+	case loopdraft.FieldRefs:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRefs(v)
+		return nil
+	case loopdraft.FieldDueAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDueAt(v)
+		return nil
+	case loopdraft.FieldActor:
+		v, ok := value.(loopdraft.Actor)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActor(v)
+		return nil
+	case loopdraft.FieldClient:
+		v, ok := value.(loopdraft.Client)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClient(v)
+		return nil
+	case loopdraft.FieldComputer:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetComputer(v)
+		return nil
+	case loopdraft.FieldSessionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSessionID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown LoopDraft field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *LoopDraftMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *LoopDraftMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LoopDraftMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown LoopDraft numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *LoopDraftMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(loopdraft.FieldTo) {
+		fields = append(fields, loopdraft.FieldTo)
+	}
+	if m.FieldCleared(loopdraft.FieldRefs) {
+		fields = append(fields, loopdraft.FieldRefs)
+	}
+	if m.FieldCleared(loopdraft.FieldDueAt) {
+		fields = append(fields, loopdraft.FieldDueAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *LoopDraftMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *LoopDraftMutation) ClearField(name string) error {
+	switch name {
+	case loopdraft.FieldTo:
+		m.ClearTo()
+		return nil
+	case loopdraft.FieldRefs:
+		m.ClearRefs()
+		return nil
+	case loopdraft.FieldDueAt:
+		m.ClearDueAt()
+		return nil
+	}
+	return fmt.Errorf("unknown LoopDraft nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *LoopDraftMutation) ResetField(name string) error {
+	switch name {
+	case loopdraft.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case loopdraft.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case loopdraft.FieldTeamID:
+		m.ResetTeamID()
+		return nil
+	case loopdraft.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case loopdraft.FieldLoopID:
+		m.ResetLoopID()
+		return nil
+	case loopdraft.FieldKind:
+		m.ResetKind()
+		return nil
+	case loopdraft.FieldTitle:
+		m.ResetTitle()
+		return nil
+	case loopdraft.FieldBody:
+		m.ResetBody()
+		return nil
+	case loopdraft.FieldTo:
+		m.ResetTo()
+		return nil
+	case loopdraft.FieldEveryone:
+		m.ResetEveryone()
+		return nil
+	case loopdraft.FieldSubjectType:
+		m.ResetSubjectType()
+		return nil
+	case loopdraft.FieldSubjectID:
+		m.ResetSubjectID()
+		return nil
+	case loopdraft.FieldRefs:
+		m.ResetRefs()
+		return nil
+	case loopdraft.FieldDueAt:
+		m.ResetDueAt()
+		return nil
+	case loopdraft.FieldActor:
+		m.ResetActor()
+		return nil
+	case loopdraft.FieldClient:
+		m.ResetClient()
+		return nil
+	case loopdraft.FieldComputer:
+		m.ResetComputer()
+		return nil
+	case loopdraft.FieldSessionID:
+		m.ResetSessionID()
+		return nil
+	}
+	return fmt.Errorf("unknown LoopDraft field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *LoopDraftMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *LoopDraftMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *LoopDraftMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *LoopDraftMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *LoopDraftMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *LoopDraftMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *LoopDraftMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown LoopDraft unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *LoopDraftMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown LoopDraft edge %s", name)
 }
 
 // LoopEventMutation represents an operation that mutates the LoopEvent nodes in the graph.
@@ -21825,6 +23390,7 @@ type LoopParticipantMutation struct {
 	user_id       *string
 	role          *loopparticipant.Role
 	state         *loopparticipant.State
+	snoozed_until *time.Time
 	clearedFields map[string]struct{}
 	done          bool
 	oldValue      func(context.Context) (*LoopParticipant, error)
@@ -22187,6 +23753,55 @@ func (m *LoopParticipantMutation) ResetState() {
 	m.state = nil
 }
 
+// SetSnoozedUntil sets the "snoozed_until" field.
+func (m *LoopParticipantMutation) SetSnoozedUntil(t time.Time) {
+	m.snoozed_until = &t
+}
+
+// SnoozedUntil returns the value of the "snoozed_until" field in the mutation.
+func (m *LoopParticipantMutation) SnoozedUntil() (r time.Time, exists bool) {
+	v := m.snoozed_until
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnoozedUntil returns the old "snoozed_until" field's value of the LoopParticipant entity.
+// If the LoopParticipant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopParticipantMutation) OldSnoozedUntil(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnoozedUntil is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnoozedUntil requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnoozedUntil: %w", err)
+	}
+	return oldValue.SnoozedUntil, nil
+}
+
+// ClearSnoozedUntil clears the value of the "snoozed_until" field.
+func (m *LoopParticipantMutation) ClearSnoozedUntil() {
+	m.snoozed_until = nil
+	m.clearedFields[loopparticipant.FieldSnoozedUntil] = struct{}{}
+}
+
+// SnoozedUntilCleared returns if the "snoozed_until" field was cleared in this mutation.
+func (m *LoopParticipantMutation) SnoozedUntilCleared() bool {
+	_, ok := m.clearedFields[loopparticipant.FieldSnoozedUntil]
+	return ok
+}
+
+// ResetSnoozedUntil resets all changes to the "snoozed_until" field.
+func (m *LoopParticipantMutation) ResetSnoozedUntil() {
+	m.snoozed_until = nil
+	delete(m.clearedFields, loopparticipant.FieldSnoozedUntil)
+}
+
 // Where appends a list predicates to the LoopParticipantMutation builder.
 func (m *LoopParticipantMutation) Where(ps ...predicate.LoopParticipant) {
 	m.predicates = append(m.predicates, ps...)
@@ -22221,7 +23836,7 @@ func (m *LoopParticipantMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LoopParticipantMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, loopparticipant.FieldCreatedAt)
 	}
@@ -22242,6 +23857,9 @@ func (m *LoopParticipantMutation) Fields() []string {
 	}
 	if m.state != nil {
 		fields = append(fields, loopparticipant.FieldState)
+	}
+	if m.snoozed_until != nil {
+		fields = append(fields, loopparticipant.FieldSnoozedUntil)
 	}
 	return fields
 }
@@ -22265,6 +23883,8 @@ func (m *LoopParticipantMutation) Field(name string) (ent.Value, bool) {
 		return m.Role()
 	case loopparticipant.FieldState:
 		return m.State()
+	case loopparticipant.FieldSnoozedUntil:
+		return m.SnoozedUntil()
 	}
 	return nil, false
 }
@@ -22288,6 +23908,8 @@ func (m *LoopParticipantMutation) OldField(ctx context.Context, name string) (en
 		return m.OldRole(ctx)
 	case loopparticipant.FieldState:
 		return m.OldState(ctx)
+	case loopparticipant.FieldSnoozedUntil:
+		return m.OldSnoozedUntil(ctx)
 	}
 	return nil, fmt.Errorf("unknown LoopParticipant field %s", name)
 }
@@ -22346,6 +23968,13 @@ func (m *LoopParticipantMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetState(v)
 		return nil
+	case loopparticipant.FieldSnoozedUntil:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnoozedUntil(v)
+		return nil
 	}
 	return fmt.Errorf("unknown LoopParticipant field %s", name)
 }
@@ -22375,7 +24004,11 @@ func (m *LoopParticipantMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *LoopParticipantMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(loopparticipant.FieldSnoozedUntil) {
+		fields = append(fields, loopparticipant.FieldSnoozedUntil)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -22388,6 +24021,11 @@ func (m *LoopParticipantMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *LoopParticipantMutation) ClearField(name string) error {
+	switch name {
+	case loopparticipant.FieldSnoozedUntil:
+		m.ClearSnoozedUntil()
+		return nil
+	}
 	return fmt.Errorf("unknown LoopParticipant nullable field %s", name)
 }
 
@@ -22415,6 +24053,9 @@ func (m *LoopParticipantMutation) ResetField(name string) error {
 		return nil
 	case loopparticipant.FieldState:
 		m.ResetState()
+		return nil
+	case loopparticipant.FieldSnoozedUntil:
+		m.ResetSnoozedUntil()
 		return nil
 	}
 	return fmt.Errorf("unknown LoopParticipant field %s", name)

@@ -5,7 +5,8 @@
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
 record on the server, worked on by each person in their own DSH with their own
-agent, and never a chat ([ADR 0093](../adr/0093-loops-are-driven-by-people.md)).
+agent, and never a chat ([ADR 0093](../adr/0093-loops-are-driven-by-people.md),
+[ADR 0094](../adr/0094-agents-draft-loops-and-the-platform-briefs-them.md)).
 The product calls it Loops; its Chinese name is in the console's messages.
 
 ## The route in one paragraph
@@ -14,10 +15,13 @@ A loop is a row with an owner, one or more responders and an append-only list
 of events. Every event is sent by a person: the owner opens it, a responder
 claims it, works on it with their own agent in a DSH session the console or the
 plugin opens with the loop prefilled and not sent, and replies; the owner
-completes it or follows up. An agent may draft an opening or a reply, and the
-member approves the full text in DSH every time; forwarding, declining and
-completing are buttons, never tools. The server stores and checks; it calls no
-model, so a loop costs no tokens on the server. Each member's waiting list
+completes it or follows up. An agent may only keep a draft of an opening or a
+reply, which its member reads, edits and sends where they work; forwarding,
+declining and completing are buttons, never tools. The server stores and
+checks; where the operator configured the platform's model, it also writes a
+one-line brief for each loop and a digest of the replies for its owner, never
+on a team's usage. A loop may say when it is due, and each member may put one
+off. Each member's waiting list
 also shows the knowledge proposals they can decide, which each client reads
 from knowledge beside its loops rather than from copies in loops.
 
@@ -46,15 +50,17 @@ The smallest useful version, on a self-hosted server as on the hosted one:
 - **No agent talks to another agent.** No automatic clarification, reply,
   forward or routing; an agent acts only in its own member's session, and
   only the member sends.
-- **No model call on the server**: no summary, classification or routing of
-  a loop.
+- **No model deciding anything**: the platform's model writes a brief, a
+  digest and a reading of one sentence for a person to check, and never
+  routes, answers or closes a loop.
 - **No timeout reminders** in the first version.
 - **No loop across teams**, and no guest.
 - **No notification inbox.** A plain mention, an undo of a direct edit
   ([ADR 0081](../adr/0081-an-editors-agent-may-write-directly.md)), a recent change
   and a shared artifact stay notices where they are; a knowledge comment
   stays an annotation anchored to its words.
-- **No task board.** No assignee fields, due dates, priorities or columns.
+- **No task board.** No assignee fields, priorities or columns; a due time
+  only orders a member's own list.
 - **No file attachments in the first version**: a loop links documents and
   artifacts that already exist.
 
@@ -68,6 +74,9 @@ The smallest useful version, on a self-hosted server as on the hosted one:
 | watcher | a member who follows without being asked: a responder who forwarded it |
 | kind | `ask` (a question), `do` (a piece of work), `review` (check something), `handoff` (take over); it changes the wording and the prefilled prompt, not the rules |
 | waiting list | what waits for the caller: loops they must answer or close, and knowledge proposals they can decide |
+| draft | a loop or a reply its member has yet to send, seen by them alone: what their agent wrote, or what they started |
+| brief, digest | the platform model's line on what a loop asks, and its account of the replies so far for the owner |
+| snooze | a member putting a loop off in their own list until a time, or until someone else takes a step |
 
 States, for the loop and, on a loop to everyone, for each responder:
 
@@ -89,19 +98,20 @@ responder's state there, never the loop's.
 
 ### Data
 
-Three tables, through the usual migration path (`go generate ./internal/db`,
-then `migrations new loops`), with every rule of the data layer
+Four tables, through the usual migration path (`go generate ./internal/db`,
+then `migrations new <name>`), with every rule of the data layer
 ([go-server.md](go-server.md), "Rules for the data layer"):
 
 - **`loops`**: `id`, `team_id`, `owner_id`, `kind`, `title` (120 characters),
   `audience` (`members` or `everyone`), `state`, `subject_type` (`""`,
   `document`, `artifact`) and `subject_id` for a loop opened beside one,
-  `closed_at`, the time columns, and the opening's origin
+  `due_at`, `closed_at`, `brief` and `digest` (null until the platform's
+  model writes them), the time columns, and the opening's origin
   (`actor`, `client`, `computer`, `session_id`, as in `team_activity`).
   Indexed by `(team_id, state, updated_at)` and `(owner_id, state)`.
 - **`loop_participants`**: `(loop_id, user_id)` unique, `role` (`owner`,
   `responder`, `watcher`), `state` (a responder's own, used by a loop to
-  everyone and by each named responder alike), `updated_at`. A loop to
+  everyone and by each named responder alike), `snoozed_until`, `updated_at`. A loop to
   everyone writes a responder's row the first time they act on it, so a
   member who joins later is asked too and a large team costs no fan-out of
   rows; its denominator is the team's members now.
@@ -112,6 +122,11 @@ then `migrations new loops`), with every rule of the data layer
   artifacts the body links, as ids), the origin columns and `created_at`.
   Events are never edited or deleted; they are the loop's history and its
   audit, so a loop writes nothing to `team_activity`.
+- **`loop_drafts`**: `team_id`, `user_id`, `loop_id` (a reply's loop, empty
+  for a loop to open), the opening's fields, `due_at`, and the origin it was
+  drafted with, which the events it sends keep. Deleted when sent, when its
+  member throws it away, leaves the team or deletes their account, and with
+  the team.
 
 A loop is deleted only with its team. A member who leaves keeps their events;
 a loop whose only responder has left shows it, and its owner completes it
@@ -120,15 +135,19 @@ and opens another.
 ### Server
 
 `server/internal/loops`, beside `knowledge`, holds every rule; the routes in
-`internal/httpapi/loops.go` call it, and the requests and responses go into
+`internal/httpapi/loop_routes.go` call it, and the requests and responses go into
 `api/openapi.yaml`:
 
 | Route | Does |
 | --- | --- |
 | `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|all` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in; `all`, every loop of the team, for an admin |
-| `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids) or `everyone: true`, `subject`, `refs` |
-| `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events, and the links some of its people may not read |
-| `POST /api/teams/{teamId}/loops/{id}/{action}` | `claim`, `reply`, `follow-up`, `forward`, `decline`, `complete` |
+| `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids) or `everyone: true`, `subject`, `refs`, `dueAt` |
+| `POST /api/teams/{teamId}/loops/read` | one sentence read into those fields by the platform's model, to check before sending; `assist_off` without one |
+| `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events, its digest, and the links some of its people may not read |
+| `POST /api/teams/{teamId}/loops/{id}/{action}` | `claim`, `reply`, `follow-up`, `forward`, `decline`, `complete`, and `snooze` with `until` |
+| `GET`, `POST /api/teams/{teamId}/loop-drafts` | the caller's drafts; keep one, of a loop to open or a reply (`loopId`) |
+| `PUT`, `DELETE /api/teams/{teamId}/loop-drafts/{id}` | change one, or throw it away |
+| `POST /api/teams/{teamId}/loop-drafts/{id}/send` | send it as the person, and only a person may |
 
 Every route takes the console's session, the app's token and the plugin's,
 like knowledge's.
@@ -148,12 +167,27 @@ The rules each route keeps:
   from the state it requires, so two follow-ups at once, or a step on a loop
   its owner has just closed, cannot both win; the loser gets `wire.Error` `loop_state_changed`
   and the client reloads.
-- **What an agent may do** ([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md)):
-  a request recorded as an agent's opens or replies and nothing else;
-  `claim`, `forward`, `decline`, `follow-up` and `complete` from an agent are
-  refused (`loop_needs_person`). The plugin's approval is what keeps an agent
-  from sending text its member has not read; the server's refusal keeps an
-  agent from moving a loop at all.
+- **What an agent may do** ([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md),
+  [ADR 0094](../adr/0094-agents-draft-loops-and-the-platform-briefs-them.md)):
+  keep, change, list and throw away its member's drafts, checked as sending
+  them would be (a reply only by a responder of an open loop), and read
+  loops; every step and every send from an agent is refused
+  (`loop_needs_person`). A draft is sent by its person, deleted in the step's
+  transaction (sent twice, the second is `loop_draft_not_found`), and its
+  events keep the origin it was drafted with. A member keeps at most 50
+  drafts in a team (`loop_drafts_full`).
+- **Due and snoozed**: `dueAt` is at most a year ahead. A snooze is the
+  caller's own, at most 30 days, writes no event and does not mark the loop
+  changed; any step someone else takes ends it. `box=waiting` lists what is
+  due first, soonest first, then the rest most recently changed first, and
+  what the caller put off last.
+- **The platform's model** (`internal/assist`, off unless
+  `PLATFORM_MODEL_URL`, `PLATFORM_MODEL_KEY` and `PLATFORM_MODEL` are all
+  set): after an opening answers, it writes the loop's `brief`; after a reply
+  or a decline, the `digest`; neither marks the loop changed. Each call is
+  charged to the member whose step asked for it, 200 a day on `rate_windows`,
+  never to the team's usage, and a call that fails is logged and leaves the
+  field as it was. `GET .../loops` says whether it is on (`assist`).
 - **A loop grants nothing.** A responder reads a linked document or artifact
   only if they already may. A loop's `unreadable` lists, for each link of any
   event, who among its people may not read it, worked out when the loop is
@@ -231,9 +265,10 @@ event is written, added in the phase that first uses it.
 
 ## Rules
 
-- Every event is sent by a person. An agent's draft is sent only after its
-  member approved the exact text.
-- The server calls no model for a loop.
+- Every event is sent by a person. An agent only drafts, and its member
+  sends the draft, edited or not.
+- The platform's model writes what a person reads and checks; it never takes
+  a step, and never counts against a team's usage.
 - A loop is visible in full to everyone who can see it, and to the team's
   admins; it grants no access to what it links.
 - A loop's events are never edited or deleted.

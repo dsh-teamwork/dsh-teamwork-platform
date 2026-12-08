@@ -172,7 +172,7 @@ func (s *Server) Handler() http.Handler {
 			s.knowledgeRoutes(get, post, write)
 		}
 		if s.Loops != nil {
-			s.loopRoutes(get, post)
+			s.loopRoutes(get, post, write)
 		}
 		if s.Artifacts != nil {
 			post("/api/teams/{teamId}/artifacts", s.createArtifact)

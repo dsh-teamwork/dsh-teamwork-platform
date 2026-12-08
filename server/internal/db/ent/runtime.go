@@ -29,6 +29,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
@@ -1395,14 +1396,18 @@ func init() {
 	loop.DefaultSubjectID = loopDescSubjectID.Default.(string)
 	// loop.SubjectIDValidator is a validator for the "subject_id" field. It is called by the builders before save.
 	loop.SubjectIDValidator = loopDescSubjectID.Validators[0].(func(string) error)
+	// loopDescBrief is the schema descriptor for brief field.
+	loopDescBrief := loopFields[10].Descriptor()
+	// loop.BriefValidator is a validator for the "brief" field. It is called by the builders before save.
+	loop.BriefValidator = loopDescBrief.Validators[0].(func(string) error)
 	// loopDescComputer is the schema descriptor for computer field.
-	loopDescComputer := loopFields[11].Descriptor()
+	loopDescComputer := loopFields[14].Descriptor()
 	// loop.DefaultComputer holds the default value on creation for the computer field.
 	loop.DefaultComputer = loopDescComputer.Default.(string)
 	// loop.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
 	loop.ComputerValidator = loopDescComputer.Validators[0].(func(string) error)
 	// loopDescSessionID is the schema descriptor for session_id field.
-	loopDescSessionID := loopFields[12].Descriptor()
+	loopDescSessionID := loopFields[15].Descriptor()
 	// loop.DefaultSessionID holds the default value on creation for the session_id field.
 	loop.DefaultSessionID = loopDescSessionID.Default.(string)
 	// loop.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
@@ -1414,6 +1419,85 @@ func init() {
 	// loop.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	loop.IDValidator = func() func(string) error {
 		validators := loopDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	loopdraftMixin := schema.LoopDraft{}.Mixin()
+	loopdraftMixinFields0 := loopdraftMixin[0].Fields()
+	_ = loopdraftMixinFields0
+	loopdraftMixinFields1 := loopdraftMixin[1].Fields()
+	_ = loopdraftMixinFields1
+	loopdraftFields := schema.LoopDraft{}.Fields()
+	_ = loopdraftFields
+	// loopdraftDescCreatedAt is the schema descriptor for created_at field.
+	loopdraftDescCreatedAt := loopdraftMixinFields0[1].Descriptor()
+	// loopdraft.DefaultCreatedAt holds the default value on creation for the created_at field.
+	loopdraft.DefaultCreatedAt = loopdraftDescCreatedAt.Default.(func() time.Time)
+	// loopdraftDescUpdatedAt is the schema descriptor for updated_at field.
+	loopdraftDescUpdatedAt := loopdraftMixinFields1[0].Descriptor()
+	// loopdraft.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	loopdraft.DefaultUpdatedAt = loopdraftDescUpdatedAt.Default.(func() time.Time)
+	// loopdraft.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	loopdraft.UpdateDefaultUpdatedAt = loopdraftDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// loopdraftDescTeamID is the schema descriptor for team_id field.
+	loopdraftDescTeamID := loopdraftFields[0].Descriptor()
+	// loopdraft.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	loopdraft.TeamIDValidator = loopdraftDescTeamID.Validators[0].(func(string) error)
+	// loopdraftDescUserID is the schema descriptor for user_id field.
+	loopdraftDescUserID := loopdraftFields[1].Descriptor()
+	// loopdraft.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	loopdraft.UserIDValidator = loopdraftDescUserID.Validators[0].(func(string) error)
+	// loopdraftDescLoopID is the schema descriptor for loop_id field.
+	loopdraftDescLoopID := loopdraftFields[2].Descriptor()
+	// loopdraft.DefaultLoopID holds the default value on creation for the loop_id field.
+	loopdraft.DefaultLoopID = loopdraftDescLoopID.Default.(string)
+	// loopdraft.LoopIDValidator is a validator for the "loop_id" field. It is called by the builders before save.
+	loopdraft.LoopIDValidator = loopdraftDescLoopID.Validators[0].(func(string) error)
+	// loopdraftDescTitle is the schema descriptor for title field.
+	loopdraftDescTitle := loopdraftFields[4].Descriptor()
+	// loopdraft.DefaultTitle holds the default value on creation for the title field.
+	loopdraft.DefaultTitle = loopdraftDescTitle.Default.(string)
+	// loopdraft.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	loopdraft.TitleValidator = loopdraftDescTitle.Validators[0].(func(string) error)
+	// loopdraftDescEveryone is the schema descriptor for everyone field.
+	loopdraftDescEveryone := loopdraftFields[7].Descriptor()
+	// loopdraft.DefaultEveryone holds the default value on creation for the everyone field.
+	loopdraft.DefaultEveryone = loopdraftDescEveryone.Default.(bool)
+	// loopdraftDescSubjectID is the schema descriptor for subject_id field.
+	loopdraftDescSubjectID := loopdraftFields[9].Descriptor()
+	// loopdraft.DefaultSubjectID holds the default value on creation for the subject_id field.
+	loopdraft.DefaultSubjectID = loopdraftDescSubjectID.Default.(string)
+	// loopdraft.SubjectIDValidator is a validator for the "subject_id" field. It is called by the builders before save.
+	loopdraft.SubjectIDValidator = loopdraftDescSubjectID.Validators[0].(func(string) error)
+	// loopdraftDescComputer is the schema descriptor for computer field.
+	loopdraftDescComputer := loopdraftFields[14].Descriptor()
+	// loopdraft.DefaultComputer holds the default value on creation for the computer field.
+	loopdraft.DefaultComputer = loopdraftDescComputer.Default.(string)
+	// loopdraft.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
+	loopdraft.ComputerValidator = loopdraftDescComputer.Validators[0].(func(string) error)
+	// loopdraftDescSessionID is the schema descriptor for session_id field.
+	loopdraftDescSessionID := loopdraftFields[15].Descriptor()
+	// loopdraft.DefaultSessionID holds the default value on creation for the session_id field.
+	loopdraft.DefaultSessionID = loopdraftDescSessionID.Default.(string)
+	// loopdraft.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	loopdraft.SessionIDValidator = loopdraftDescSessionID.Validators[0].(func(string) error)
+	// loopdraftDescID is the schema descriptor for id field.
+	loopdraftDescID := loopdraftMixinFields0[0].Descriptor()
+	// loopdraft.DefaultID holds the default value on creation for the id field.
+	loopdraft.DefaultID = loopdraftDescID.Default.(func() string)
+	// loopdraft.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	loopdraft.IDValidator = func() func(string) error {
+		validators := loopdraftDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

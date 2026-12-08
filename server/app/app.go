@@ -27,6 +27,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/assist"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/config"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/contentfence"
@@ -174,7 +175,18 @@ func run(version string) error {
 	case <-ctx.Done():
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		return server.Shutdown(shutdown)
+		err := server.Shutdown(shutdown)
+		if srv.Loops != nil {
+			// A brief or a digest a step started writes before the database closes,
+			// unless the model keeps it past the shutdown's time.
+			done := make(chan struct{})
+			go func() { srv.Loops.Wait(); close(done) }()
+			select {
+			case <-done:
+			case <-shutdown.Done():
+			}
+		}
+		return err
 	}
 	return nil
 }
@@ -223,6 +235,13 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		srv.Artifacts = &artifacts.Service{DB: client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: cfg.ContentURL}
 		srv.Knowledge = &knowledge.Service{DB: client, Team: teams, Store: teams.Objects}
 		srv.Loops = &loops.Service{DB: client, Team: teams, Knowledge: srv.Knowledge, Artifacts: srv.Artifacts}
+		model, err := assist.FromEnv(env)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if model != nil {
+			srv.Loops.Assist = model
+		}
 	}
 	if !cfg.Passwords() {
 		mail := auth.SMTP{URL: cfg.SMTPURL, From: cfg.EmailFrom}

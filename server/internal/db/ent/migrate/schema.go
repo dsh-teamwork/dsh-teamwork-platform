@@ -724,6 +724,9 @@ var (
 		{Name: "subject_type", Type: field.TypeEnum, Enums: []string{"none", "document", "artifact"}, Default: "none"},
 		{Name: "subject_id", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "closed_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "due_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "brief", Type: field.TypeString, Nullable: true, Size: 800},
+		{Name: "digest", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "actor", Type: field.TypeEnum, Enums: []string{"person", "agent"}, Default: "person"},
 		{Name: "client", Type: field.TypeEnum, Enums: []string{"console", "app", "plugin", "computer"}, Default: "console"},
 		{Name: "computer", Type: field.TypeString, Size: 256, Default: ""},
@@ -744,6 +747,41 @@ var (
 				Name:    "loop_owner_id_state",
 				Unique:  false,
 				Columns: []*schema.Column{LoopsColumns[4], LoopsColumns[8]},
+			},
+		},
+	}
+	// LoopDraftsColumns holds the columns for the "loop_drafts" table.
+	LoopDraftsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+		{Name: "user_id", Type: field.TypeString, Size: 32},
+		{Name: "loop_id", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"ask", "do", "review", "handoff"}, Default: "ask"},
+		{Name: "title", Type: field.TypeString, Size: 480, Default: ""},
+		{Name: "body", Type: field.TypeString, Size: 2147483647},
+		{Name: "to", Type: field.TypeJSON, Nullable: true},
+		{Name: "everyone", Type: field.TypeBool, Default: false},
+		{Name: "subject_type", Type: field.TypeEnum, Enums: []string{"none", "document", "artifact"}, Default: "none"},
+		{Name: "subject_id", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "refs", Type: field.TypeJSON, Nullable: true},
+		{Name: "due_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "actor", Type: field.TypeEnum, Enums: []string{"person", "agent"}, Default: "person"},
+		{Name: "client", Type: field.TypeEnum, Enums: []string{"console", "app", "plugin", "computer"}, Default: "console"},
+		{Name: "computer", Type: field.TypeString, Size: 256, Default: ""},
+		{Name: "session_id", Type: field.TypeString, Size: 128, Default: ""},
+	}
+	// LoopDraftsTable holds the schema information for the "loop_drafts" table.
+	LoopDraftsTable = &schema.Table{
+		Name:       "loop_drafts",
+		Columns:    LoopDraftsColumns,
+		PrimaryKey: []*schema.Column{LoopDraftsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "loopdraft_user_id_team_id",
+				Unique:  false,
+				Columns: []*schema.Column{LoopDraftsColumns[4], LoopDraftsColumns[3]},
 			},
 		},
 	}
@@ -791,6 +829,7 @@ var (
 		{Name: "user_id", Type: field.TypeString, Size: 32},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"owner", "responder", "watcher"}},
 		{Name: "state", Type: field.TypeEnum, Enums: []string{"pending", "in_progress", "awaiting", "done", "declined"}, Default: "pending"},
+		{Name: "snoozed_until", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 	}
 	// LoopParticipantsTable holds the schema information for the "loop_participants" table.
 	LoopParticipantsTable = &schema.Table{
@@ -1400,6 +1439,7 @@ var (
 		KnowledgeSpaceMembersTable,
 		KnowledgeVersionsTable,
 		LoopsTable,
+		LoopDraftsTable,
 		LoopEventsTable,
 		LoopParticipantsTable,
 		MembershipsTable,
@@ -1520,6 +1560,10 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	LoopsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	LoopDraftsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

@@ -28,6 +28,8 @@ const (
 	FieldRole = "role"
 	// FieldState holds the string denoting the state field in the database.
 	FieldState = "state"
+	// FieldSnoozedUntil holds the string denoting the snoozed_until field in the database.
+	FieldSnoozedUntil = "snoozed_until"
 	// Table holds the table name of the loopparticipant in the database.
 	Table = "loop_participants"
 )
@@ -42,6 +44,7 @@ var Columns = []string{
 	FieldUserID,
 	FieldRole,
 	FieldState,
+	FieldSnoozedUntil,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -167,4 +170,9 @@ func ByRole(opts ...sql.OrderTermOption) OrderOption {
 // ByState orders the results by the state field.
 func ByState(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldState, opts...).ToFunc()
+}
+
+// BySnoozedUntil orders the results by the snoozed_until field.
+func BySnoozedUntil(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSnoozedUntil, opts...).ToFunc()
 }

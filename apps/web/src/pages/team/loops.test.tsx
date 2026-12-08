@@ -29,8 +29,8 @@ const person = (id: string) => ({ id, name: id.toUpperCase(), handle: id, image:
 function loop(over: Partial<Schemas['LoopDetail']>): Schemas['LoopDetail'] {
   return {
     id: 'L1', kind: 'ask', title: 'Refund window', audience: 'members', state: 'pending', owner: person('a'), subject: null,
-    role: 'responder', myState: 'pending', progress: { replied: 0, total: 1 }, createdAt: '2026-12-07T00:00:00Z',
-    updatedAt: '2026-12-07T00:00:00Z', closedAt: null, participants: [], unreadable: [],
+    role: 'responder', myState: 'pending', snoozedUntil: null, dueAt: null, brief: null, progress: { replied: 0, total: 1 }, createdAt: '2026-12-07T00:00:00Z',
+    updatedAt: '2026-12-07T00:00:00Z', closedAt: null, participants: [], digest: null, unreadable: [],
     events: [{ id: 'e1', type: 'opened', by: person('a'), body: 'Is it 30 days?', to: null, refs: [], actor: 'person', client: 'console', computer: '', sessionId: '', createdAt: '2026-12-07T00:00:00Z' }],
     ...over,
   };

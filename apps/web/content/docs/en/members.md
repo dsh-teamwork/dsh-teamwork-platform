@@ -403,8 +403,9 @@ In DSH, **Waiting for you** on the Teamwork panel's home lists the same loops,
 with the knowledge changes you may decide (**Review changes**):
 **Handle in DSH**, **Decline**, and on your own loop **Bring into a session**
 and **Close**. Ask your agent what is waiting and it lists your loops with its
-`teamwork_loop` tool; it opens a loop or replies in one only after you approve
-the full text in DSH.
+`teamwork_loop` tool. When you ask, it drafts a loop or a reply, and sends
+nothing: the draft waits for you to edit and send, or throw away, and once
+sent it still shows that your agent wrote it.
 
 ## More than one team
 

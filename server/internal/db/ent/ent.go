@@ -36,6 +36,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
@@ -141,6 +142,7 @@ func checkColumn(t, c string) error {
 			knowledgespacemember.Table: knowledgespacemember.ValidColumn,
 			knowledgeversion.Table:     knowledgeversion.ValidColumn,
 			loop.Table:                 loop.ValidColumn,
+			loopdraft.Table:            loopdraft.ValidColumn,
 			loopevent.Table:            loopevent.ValidColumn,
 			loopparticipant.Table:      loopparticipant.ValidColumn,
 			membership.Table:           membership.ValidColumn,

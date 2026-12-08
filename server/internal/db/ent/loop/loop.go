@@ -36,6 +36,12 @@ const (
 	FieldSubjectID = "subject_id"
 	// FieldClosedAt holds the string denoting the closed_at field in the database.
 	FieldClosedAt = "closed_at"
+	// FieldDueAt holds the string denoting the due_at field in the database.
+	FieldDueAt = "due_at"
+	// FieldBrief holds the string denoting the brief field in the database.
+	FieldBrief = "brief"
+	// FieldDigest holds the string denoting the digest field in the database.
+	FieldDigest = "digest"
 	// FieldActor holds the string denoting the actor field in the database.
 	FieldActor = "actor"
 	// FieldClient holds the string denoting the client field in the database.
@@ -62,6 +68,9 @@ var Columns = []string{
 	FieldSubjectType,
 	FieldSubjectID,
 	FieldClosedAt,
+	FieldDueAt,
+	FieldBrief,
+	FieldDigest,
 	FieldActor,
 	FieldClient,
 	FieldComputer,
@@ -95,6 +104,8 @@ var (
 	DefaultSubjectID string
 	// SubjectIDValidator is a validator for the "subject_id" field. It is called by the builders before save.
 	SubjectIDValidator func(string) error
+	// BriefValidator is a validator for the "brief" field. It is called by the builders before save.
+	BriefValidator func(string) error
 	// DefaultComputer holds the default value on creation for the "computer" field.
 	DefaultComputer string
 	// ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
@@ -328,6 +339,21 @@ func BySubjectID(opts ...sql.OrderTermOption) OrderOption {
 // ByClosedAt orders the results by the closed_at field.
 func ByClosedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClosedAt, opts...).ToFunc()
+}
+
+// ByDueAt orders the results by the due_at field.
+func ByDueAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDueAt, opts...).ToFunc()
+}
+
+// ByBrief orders the results by the brief field.
+func ByBrief(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBrief, opts...).ToFunc()
+}
+
+// ByDigest orders the results by the digest field.
+func ByDigest(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDigest, opts...).ToFunc()
 }
 
 // ByActor orders the results by the actor field.

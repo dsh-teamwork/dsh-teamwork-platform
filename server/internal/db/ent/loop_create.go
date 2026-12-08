@@ -137,6 +137,48 @@ func (_c *LoopCreate) SetNillableClosedAt(v *time.Time) *LoopCreate {
 	return _c
 }
 
+// SetDueAt sets the "due_at" field.
+func (_c *LoopCreate) SetDueAt(v time.Time) *LoopCreate {
+	_c.mutation.SetDueAt(v)
+	return _c
+}
+
+// SetNillableDueAt sets the "due_at" field if the given value is not nil.
+func (_c *LoopCreate) SetNillableDueAt(v *time.Time) *LoopCreate {
+	if v != nil {
+		_c.SetDueAt(*v)
+	}
+	return _c
+}
+
+// SetBrief sets the "brief" field.
+func (_c *LoopCreate) SetBrief(v string) *LoopCreate {
+	_c.mutation.SetBrief(v)
+	return _c
+}
+
+// SetNillableBrief sets the "brief" field if the given value is not nil.
+func (_c *LoopCreate) SetNillableBrief(v *string) *LoopCreate {
+	if v != nil {
+		_c.SetBrief(*v)
+	}
+	return _c
+}
+
+// SetDigest sets the "digest" field.
+func (_c *LoopCreate) SetDigest(v string) *LoopCreate {
+	_c.mutation.SetDigest(v)
+	return _c
+}
+
+// SetNillableDigest sets the "digest" field if the given value is not nil.
+func (_c *LoopCreate) SetNillableDigest(v *string) *LoopCreate {
+	if v != nil {
+		_c.SetDigest(*v)
+	}
+	return _c
+}
+
 // SetActor sets the "actor" field.
 func (_c *LoopCreate) SetActor(v loop.Actor) *LoopCreate {
 	_c.mutation.SetActor(v)
@@ -356,6 +398,11 @@ func (_c *LoopCreate) check() error {
 			return &ValidationError{Name: "subject_id", err: fmt.Errorf(`ent: validator failed for field "Loop.subject_id": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.Brief(); ok {
+		if err := loop.BriefValidator(v); err != nil {
+			return &ValidationError{Name: "brief", err: fmt.Errorf(`ent: validator failed for field "Loop.brief": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Actor(); !ok {
 		return &ValidationError{Name: "actor", err: errors.New(`ent: missing required field "Loop.actor"`)}
 	}
@@ -473,6 +520,18 @@ func (_c *LoopCreate) createSpec() (*Loop, *sqlgraph.CreateSpec) {
 		_spec.SetField(loop.FieldClosedAt, field.TypeTime, value)
 		_node.ClosedAt = &value
 	}
+	if value, ok := _c.mutation.DueAt(); ok {
+		_spec.SetField(loop.FieldDueAt, field.TypeTime, value)
+		_node.DueAt = &value
+	}
+	if value, ok := _c.mutation.Brief(); ok {
+		_spec.SetField(loop.FieldBrief, field.TypeString, value)
+		_node.Brief = &value
+	}
+	if value, ok := _c.mutation.Digest(); ok {
+		_spec.SetField(loop.FieldDigest, field.TypeString, value)
+		_node.Digest = &value
+	}
 	if value, ok := _c.mutation.Actor(); ok {
 		_spec.SetField(loop.FieldActor, field.TypeEnum, value)
 		_node.Actor = value
@@ -580,6 +639,60 @@ func (u *LoopUpsert) UpdateClosedAt() *LoopUpsert {
 // ClearClosedAt clears the value of the "closed_at" field.
 func (u *LoopUpsert) ClearClosedAt() *LoopUpsert {
 	u.SetNull(loop.FieldClosedAt)
+	return u
+}
+
+// SetDueAt sets the "due_at" field.
+func (u *LoopUpsert) SetDueAt(v time.Time) *LoopUpsert {
+	u.Set(loop.FieldDueAt, v)
+	return u
+}
+
+// UpdateDueAt sets the "due_at" field to the value that was provided on create.
+func (u *LoopUpsert) UpdateDueAt() *LoopUpsert {
+	u.SetExcluded(loop.FieldDueAt)
+	return u
+}
+
+// ClearDueAt clears the value of the "due_at" field.
+func (u *LoopUpsert) ClearDueAt() *LoopUpsert {
+	u.SetNull(loop.FieldDueAt)
+	return u
+}
+
+// SetBrief sets the "brief" field.
+func (u *LoopUpsert) SetBrief(v string) *LoopUpsert {
+	u.Set(loop.FieldBrief, v)
+	return u
+}
+
+// UpdateBrief sets the "brief" field to the value that was provided on create.
+func (u *LoopUpsert) UpdateBrief() *LoopUpsert {
+	u.SetExcluded(loop.FieldBrief)
+	return u
+}
+
+// ClearBrief clears the value of the "brief" field.
+func (u *LoopUpsert) ClearBrief() *LoopUpsert {
+	u.SetNull(loop.FieldBrief)
+	return u
+}
+
+// SetDigest sets the "digest" field.
+func (u *LoopUpsert) SetDigest(v string) *LoopUpsert {
+	u.Set(loop.FieldDigest, v)
+	return u
+}
+
+// UpdateDigest sets the "digest" field to the value that was provided on create.
+func (u *LoopUpsert) UpdateDigest() *LoopUpsert {
+	u.SetExcluded(loop.FieldDigest)
+	return u
+}
+
+// ClearDigest clears the value of the "digest" field.
+func (u *LoopUpsert) ClearDigest() *LoopUpsert {
+	u.SetNull(loop.FieldDigest)
 	return u
 }
 
@@ -713,6 +826,69 @@ func (u *LoopUpsertOne) UpdateClosedAt() *LoopUpsertOne {
 func (u *LoopUpsertOne) ClearClosedAt() *LoopUpsertOne {
 	return u.Update(func(s *LoopUpsert) {
 		s.ClearClosedAt()
+	})
+}
+
+// SetDueAt sets the "due_at" field.
+func (u *LoopUpsertOne) SetDueAt(v time.Time) *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.SetDueAt(v)
+	})
+}
+
+// UpdateDueAt sets the "due_at" field to the value that was provided on create.
+func (u *LoopUpsertOne) UpdateDueAt() *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.UpdateDueAt()
+	})
+}
+
+// ClearDueAt clears the value of the "due_at" field.
+func (u *LoopUpsertOne) ClearDueAt() *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.ClearDueAt()
+	})
+}
+
+// SetBrief sets the "brief" field.
+func (u *LoopUpsertOne) SetBrief(v string) *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.SetBrief(v)
+	})
+}
+
+// UpdateBrief sets the "brief" field to the value that was provided on create.
+func (u *LoopUpsertOne) UpdateBrief() *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.UpdateBrief()
+	})
+}
+
+// ClearBrief clears the value of the "brief" field.
+func (u *LoopUpsertOne) ClearBrief() *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.ClearBrief()
+	})
+}
+
+// SetDigest sets the "digest" field.
+func (u *LoopUpsertOne) SetDigest(v string) *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.SetDigest(v)
+	})
+}
+
+// UpdateDigest sets the "digest" field to the value that was provided on create.
+func (u *LoopUpsertOne) UpdateDigest() *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.UpdateDigest()
+	})
+}
+
+// ClearDigest clears the value of the "digest" field.
+func (u *LoopUpsertOne) ClearDigest() *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.ClearDigest()
 	})
 }
 
@@ -1013,6 +1189,69 @@ func (u *LoopUpsertBulk) UpdateClosedAt() *LoopUpsertBulk {
 func (u *LoopUpsertBulk) ClearClosedAt() *LoopUpsertBulk {
 	return u.Update(func(s *LoopUpsert) {
 		s.ClearClosedAt()
+	})
+}
+
+// SetDueAt sets the "due_at" field.
+func (u *LoopUpsertBulk) SetDueAt(v time.Time) *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.SetDueAt(v)
+	})
+}
+
+// UpdateDueAt sets the "due_at" field to the value that was provided on create.
+func (u *LoopUpsertBulk) UpdateDueAt() *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.UpdateDueAt()
+	})
+}
+
+// ClearDueAt clears the value of the "due_at" field.
+func (u *LoopUpsertBulk) ClearDueAt() *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.ClearDueAt()
+	})
+}
+
+// SetBrief sets the "brief" field.
+func (u *LoopUpsertBulk) SetBrief(v string) *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.SetBrief(v)
+	})
+}
+
+// UpdateBrief sets the "brief" field to the value that was provided on create.
+func (u *LoopUpsertBulk) UpdateBrief() *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.UpdateBrief()
+	})
+}
+
+// ClearBrief clears the value of the "brief" field.
+func (u *LoopUpsertBulk) ClearBrief() *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.ClearBrief()
+	})
+}
+
+// SetDigest sets the "digest" field.
+func (u *LoopUpsertBulk) SetDigest(v string) *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.SetDigest(v)
+	})
+}
+
+// UpdateDigest sets the "digest" field to the value that was provided on create.
+func (u *LoopUpsertBulk) UpdateDigest() *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.UpdateDigest()
+	})
+}
+
+// ClearDigest clears the value of the "digest" field.
+func (u *LoopUpsertBulk) ClearDigest() *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.ClearDigest()
 	})
 }
 

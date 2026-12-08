@@ -28,6 +28,13 @@ func (Loop) Fields() []ent.Field {
 		field.Enum("subject_type").Values("none", "document", "artifact").Default("none").Immutable(),
 		field.String("subject_id").MaxLen(32).Default("").Immutable(),
 		field.Time("closed_at").SchemaType(mysqlTime).Optional().Nillable(),
+		// due_at is when its owner needs it by, if they said.
+		field.Time("due_at").SchemaType(mysqlTime).Optional().Nillable(),
+		// brief and digest are written by the platform's model (internal/assist),
+		// null while it is off or has not answered: one line saying what is
+		// asked, and for its owner what the replies came to so far.
+		field.String("brief").MaxLen(runes(200)).Optional().Nillable(),
+		field.Text("digest").Optional().Nillable(),
 	}
 	return append(fields, origin("", true)...)
 }
@@ -47,6 +54,8 @@ func (LoopParticipant) Fields() []ent.Field {
 		field.String("user_id").MaxLen(32).Immutable(),
 		field.Enum("role").Values("owner", "responder", "watcher"),
 		field.Enum("state").Values(loopStates...).Default("pending"),
+		// snoozed_until keeps the loop out of this member's way until then.
+		field.Time("snoozed_until").SchemaType(mysqlTime).Optional().Nillable(),
 	}
 }
 func (LoopParticipant) Indexes() []ent.Index {
@@ -75,4 +84,32 @@ func (LoopEvent) Fields() []ent.Field {
 }
 func (LoopEvent) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("loop_id", "created_at"), index.Fields("team_id")}
+}
+
+// LoopDraft is a loop or a reply a member has yet to send, seen only by them:
+// what their agent drafts, or what they started themselves (ADR 0094). It is
+// sent as its member, keeping where it was drafted as the event's origin.
+type LoopDraft struct{ ent.Schema }
+
+func (LoopDraft) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} }
+func (LoopDraft) Fields() []ent.Field {
+	fields := []ent.Field{
+		field.String("team_id").MaxLen(32).Immutable(),
+		field.String("user_id").MaxLen(32).Immutable(),
+		// loop_id is the loop a reply answers, empty for a loop to open.
+		field.String("loop_id").MaxLen(32).Default("").Immutable(),
+		field.Enum("kind").Values("ask", "do", "review", "handoff").Default("ask"),
+		field.String("title").MaxLen(runes(120)).Default(""),
+		field.Text("body"),
+		field.Strings("to").Optional(),
+		field.Bool("everyone").Default(false),
+		field.Enum("subject_type").Values("none", "document", "artifact").Default("none"),
+		field.String("subject_id").MaxLen(32).Default(""),
+		field.Strings("refs").Optional(),
+		field.Time("due_at").SchemaType(mysqlTime).Optional().Nillable(),
+	}
+	return append(fields, origin("", true)...)
+}
+func (LoopDraft) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("user_id", "team_id")}
 }

@@ -236,9 +236,9 @@ try {
  console.log('knowledge e2e ok: synced read-only with attachments, proposed through the tool with a new attachment, unchanged until accepted, stale answered, versions 2 and 3 synced, version 4 saved directly');
 } finally {await rm(knowledgeSpace,{recursive:true,force:true});}
 
-// Loops (docs/tech/loops.md, ADR 0093): the admin's agent opens one only after the admin approves its full text, a
-// teammate's own loop reaches the admin's waiting list in the panel, and the agent's reply waits for approval too;
-// every other step is a person's, so the agent's token is refused one.
+// Loops (docs/tech/loops.md, ADR 0094): the admin's agent keeps a draft that reaches nobody until the admin's panel,
+// acting as the person, sends it; a teammate's loop reaches the panel's waiting list, the agent drafts the reply the
+// same way, and every step from the agent's token is refused.
 {
  const {registerLoopTool}=await import(pathToFileURL(join(PLUGIN,'lib/loop-tool.js')).href);
  const added=await browser(`teams/${team.id}/members`,{email:'bo@example.com'});
@@ -249,41 +249,42 @@ try {
  const boHandle=members.find(m=>m.userId===added.userId).handle;
  const adminId=members.find(m=>m.userId!==added.userId).userId;
 
- let tool,gate;
- registerLoopTool({effect:f=>f(),on:(_,f)=>{gate=f;return()=>{};},tools:{register:t=>{tool=t;return()=>{};}}},{client,preset:()=>undefined});
+ let tool;
+ registerLoopTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,preset:()=>undefined});
  const exec={agent:{session:{header:{id:'session-loop',cwd:tmpdir()}}},signal:new AbortController().signal};
- const allowAll=async()=>({kind:'allow'});
- const ask={action:'open',kind:'review',title:'Check the runbook',body:'Is the restart step right?',to:[`@${boHandle}`]};
- const held=await gate({name:'teamwork_loop',arguments:ask,...exec},allowAll);
- assert.equal(held.kind,'ask','opening a loop waits for the member even where everything is allowed');
- assert.match(held.displayReason.en,/Is the restart step right\?/);
- const opened=await tool.execute(ask,exec);
+ const panel=(method,path,body)=>client.teamApi(method,path,'',body,{actor:'person'});
+ const kept=await tool.execute({action:'open',kind:'review',title:'Check the runbook',body:'Is the restart step right?',to:[`@${boHandle}`]},exec);
+ assert.match(kept.text,/Nothing was sent/);
+ assert.deepEqual((await bo(`teams/${team.id}/loops?box=waiting`)).loops,[],'a draft reaches nobody');
+ const drafts=(await panel('GET',`teams/${team.id}/loop-drafts`)).body.drafts;
+ assert.deepEqual(drafts.map(d=>[d.id,d.actor,d.sessionId]),[[kept.draftId,'agent','session-loop']]);
+ const agentSend=await client.teamApi('POST',`teams/${team.id}/loop-drafts/${kept.draftId}/send`,'',{},{actor:'agent',sessionId:'session-loop'});
+ assert.equal(agentSend.body.error,'loop_needs_person');
+ const sent=await panel('POST',`teams/${team.id}/loop-drafts/${kept.draftId}/send`,{});
+ assert.equal(sent.status,200);
+ const opened=sent.body;
  const waiting=await bo(`teams/${team.id}/loops?box=waiting`);
- assert.deepEqual(waiting.loops.map(l=>[l.id,l.role,l.myState]),[[opened.loopId,'responder','pending']]);
- const seen=await bo(`teams/${team.id}/loops/${opened.loopId}`);
+ assert.deepEqual(waiting.loops.map(l=>[l.id,l.role,l.myState]),[[opened.id,'responder','pending']]);
+ const seen=await bo(`teams/${team.id}/loops/${opened.id}`);
  assert.equal(seen.events[0].actor,'agent');
  assert.equal(seen.events[0].sessionId,'session-loop');
 
- // Bo asks the admin; the admin's panel, acting as the person through the plugin's token, lists it and claims it.
+ // Bo asks the admin; the admin's panel lists it and claims it, and the agent drafts the reply the panel sends.
  const asked=await bo(`teams/${team.id}/loops`,{kind:'ask',title:'Which provider for staging?',body:'Stub or the real one?',to:[adminId],everyone:false,refs:[]});
- const panel=(method,path,body)=>client.teamApi(method,path,'',body,{actor:'person'});
  const listed=await client.teamApi('GET',`teams/${team.id}/loops`,'box=waiting',undefined,{actor:'person'});
  assert.deepEqual(listed.body.loops.map(l=>l.id),[asked.id]);
  assert.equal((await panel('POST',`teams/${team.id}/loops/${asked.id}/claim`,{})).status,200);
-
- // The admin's agent drafts the reply: it waits for approval, then reaches Bo; closing it is the admin's alone.
- const reply={action:'reply',loopId:asked.id,body:'The stub, for now.'};
- const replyHeld=await gate({name:'teamwork_loop',arguments:reply,...exec},allowAll);
- assert.equal(replyHeld.kind,'ask');
- assert.match(replyHeld.displayReason.en,/Which provider for staging\?/);
- await tool.execute(reply,exec);
+ const replied=await tool.execute({action:'reply',loopId:asked.id,body:'The stub, for now.'},exec);
+ assert.equal((await bo(`teams/${team.id}/loops/${asked.id}`)).state,'in_progress','a drafted reply reaches nobody');
+ assert.equal((await panel('PUT',`teams/${team.id}/loop-drafts/${replied.draftId}`,{body:'The stub, until Friday.'})).status,200);
+ assert.equal((await panel('POST',`teams/${team.id}/loop-drafts/${replied.draftId}/send`,{})).status,200);
  const answered=await bo(`teams/${team.id}/loops/${asked.id}`);
  assert.equal(answered.state,'awaiting');
- assert.deepEqual(answered.events.map(e=>[e.type,e.actor]),[['opened','person'],['claimed','person'],['replied','agent']]);
- const refused=await client.teamApi('POST',`teams/${team.id}/loops/${opened.loopId}/complete`,'',{body:''},{actor:'agent',sessionId:'session-loop'});
+ assert.deepEqual(answered.events.map(e=>[e.type,e.actor,e.body]),[['opened','person','Stub or the real one?'],['claimed','person',''],['replied','agent','The stub, until Friday.']]);
+ const refused=await client.teamApi('POST',`teams/${team.id}/loops/${opened.id}/complete`,'',{body:''},{actor:'agent',sessionId:'session-loop'});
  assert.equal(refused.body.error,'loop_needs_person');
- assert.equal((await panel('POST',`teams/${team.id}/loops/${opened.loopId}/complete`,{body:''})).status,200);
- console.log('loops e2e ok: opened and replied through the tool only after approval, listed and claimed as the person, a step refused to the agent');
+ assert.equal((await panel('POST',`teams/${team.id}/loops/${opened.id}/complete`,{body:''})).status,200);
+ console.log('loops e2e ok: drafted through the tool, sent only by the person in the panel, listed and claimed as the person, a step refused to the agent');
 }
 
 callback.close();

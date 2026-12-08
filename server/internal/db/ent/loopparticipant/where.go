@@ -89,6 +89,11 @@ func UserID(v string) predicate.LoopParticipant {
 	return predicate.LoopParticipant(sql.FieldEQ(FieldUserID, v))
 }
 
+// SnoozedUntil applies equality check predicate on the "snoozed_until" field. It's identical to SnoozedUntilEQ.
+func SnoozedUntil(v time.Time) predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldEQ(FieldSnoozedUntil, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.LoopParticipant {
 	return predicate.LoopParticipant(sql.FieldEQ(FieldCreatedAt, v))
@@ -402,6 +407,56 @@ func StateIn(vs ...State) predicate.LoopParticipant {
 // StateNotIn applies the NotIn predicate on the "state" field.
 func StateNotIn(vs ...State) predicate.LoopParticipant {
 	return predicate.LoopParticipant(sql.FieldNotIn(FieldState, vs...))
+}
+
+// SnoozedUntilEQ applies the EQ predicate on the "snoozed_until" field.
+func SnoozedUntilEQ(v time.Time) predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldEQ(FieldSnoozedUntil, v))
+}
+
+// SnoozedUntilNEQ applies the NEQ predicate on the "snoozed_until" field.
+func SnoozedUntilNEQ(v time.Time) predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldNEQ(FieldSnoozedUntil, v))
+}
+
+// SnoozedUntilIn applies the In predicate on the "snoozed_until" field.
+func SnoozedUntilIn(vs ...time.Time) predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldIn(FieldSnoozedUntil, vs...))
+}
+
+// SnoozedUntilNotIn applies the NotIn predicate on the "snoozed_until" field.
+func SnoozedUntilNotIn(vs ...time.Time) predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldNotIn(FieldSnoozedUntil, vs...))
+}
+
+// SnoozedUntilGT applies the GT predicate on the "snoozed_until" field.
+func SnoozedUntilGT(v time.Time) predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldGT(FieldSnoozedUntil, v))
+}
+
+// SnoozedUntilGTE applies the GTE predicate on the "snoozed_until" field.
+func SnoozedUntilGTE(v time.Time) predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldGTE(FieldSnoozedUntil, v))
+}
+
+// SnoozedUntilLT applies the LT predicate on the "snoozed_until" field.
+func SnoozedUntilLT(v time.Time) predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldLT(FieldSnoozedUntil, v))
+}
+
+// SnoozedUntilLTE applies the LTE predicate on the "snoozed_until" field.
+func SnoozedUntilLTE(v time.Time) predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldLTE(FieldSnoozedUntil, v))
+}
+
+// SnoozedUntilIsNil applies the IsNil predicate on the "snoozed_until" field.
+func SnoozedUntilIsNil() predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldIsNull(FieldSnoozedUntil))
+}
+
+// SnoozedUntilNotNil applies the NotNil predicate on the "snoozed_until" field.
+func SnoozedUntilNotNil() predicate.LoopParticipant {
+	return predicate.LoopParticipant(sql.FieldNotNull(FieldSnoozedUntil))
 }
 
 // And groups predicates with the AND operator between them.
