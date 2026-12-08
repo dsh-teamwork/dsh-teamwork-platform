@@ -30,9 +30,12 @@ confirms the invitation. **Every applicant needs final admin approval**, even
 when the admin made the link. The link itself does not verify identity.
 
 Until approved, the colleague is not a member and cannot access team content.
-Their teams page shows **Your team applications** and **Waiting for admin
-approval**; **Refresh status** reads the real result. After approval the team
-appears in their teams. A rejected applicant may ask for a fresh invitation.
+Their teams page lists all teams together, with role badges, and shows **Your
+team applications** below the team cards. Pending applications say **Waiting for
+admin approval**; **Refresh status** reads the real result. **Cancel application**
+withdraws a pending request; applying again needs a fresh invitation because the
+original single-use link stays spent. After approval the team appears in their
+teams. A rejected applicant may ask for a fresh invitation.
 Their name, handle and account email when present are shared only with the
 reviewing admin, not with other members. Password instances still require an
 existing account; only admins create new password accounts.

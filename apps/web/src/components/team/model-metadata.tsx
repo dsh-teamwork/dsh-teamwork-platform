@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api } from '@/lib/api';
-import { agreedValues, changedValues, exactMatches, referenceSource, suggestedRates, type ModelMetadata } from '@/lib/model-metadata';
+import { agreedValues, changedValues, exactMatches, pricingProvider, referenceSource, suggestedRates, type ModelMetadata } from '@/lib/model-metadata';
 
 type Values = Record<string, string | number | boolean | readonly string[] | undefined>;
 type Lookup = { models: ModelMetadata[]; usdToCny?: string; exchangeDate?: string };
@@ -49,7 +49,7 @@ export function ModelMetadataLookup<T extends Values>({ teamId, provider, model,
     const request = ++generation.current;
     setBusy(true);
     try {
-      const value = await api<Lookup>(`teams/${teamId}/model-metadata/lookup`, { body: { source, provider, query: text.trim(), pricing } });
+      const value = await api<Lookup>(`teams/${teamId}/model-metadata/lookup`, { body: { source, provider: pricing ? pricingProvider(provider) : provider, query: text.trim(), pricing } });
       return request === generation.current ? value : null;
     } catch {
       if (request === generation.current) setOutcome({ kind: 'failed' });

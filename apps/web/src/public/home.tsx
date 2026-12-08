@@ -1,5 +1,5 @@
 import { createTranslator } from 'use-intl';
-import { BatteryFull, Check, ExternalLink, Github, MessagesSquare, Signal, Wifi } from 'lucide-react';
+import { BatteryFull, Check, ExternalLink, Github, MessagesSquare, Signal, UserRound, Wifi } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { CommunityCard } from '@/components/community';
@@ -257,6 +257,9 @@ export function HomePage({ locale, signedIn, legal, workspace }: HomeProps) {
           <Button asChild className="hidden sm:inline-flex">
             <a href={start.href}>{start.label}</a>
           </Button>
+          {signedIn && <a href="/account" data-account-avatar="" aria-label={messages.account.title} title={messages.account.title} className="ml-1 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-1 ring-border hover:ring-ring focus-visible:outline-2 focus-visible:outline-ring">
+            <UserRound className="size-4 text-muted-foreground" aria-hidden />
+          </a>}
           {/* Narrow screens: the sections behind a native disclosure, since this page runs no React. */}
           <details data-menu="" className="group relative lg:hidden">
             <summary className="flex size-9 list-none items-center justify-center rounded-md border border-input [&::-webkit-details-marker]:hidden" aria-label={t('nav.menu')}>

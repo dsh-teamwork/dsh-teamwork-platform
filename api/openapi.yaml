@@ -767,6 +767,14 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/TeamJoinRequest' } }
         default: { $ref: '#/components/responses/Error' }
+  /team-join-requests/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: Cancel the caller's pending application; the single-use invitation stays spent
+      responses:
+        '204': { description: Cancelled; no membership is granted }
+        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/join-requests:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }

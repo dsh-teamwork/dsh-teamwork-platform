@@ -128,6 +128,7 @@ func (s *Server) Handler() http.Handler {
 		write("DELETE", "/api/teams/{teamId}/gateway-keys/{keyId}", s.deleteGatewayKey)
 		post("/api/invites/redeem", s.redeemInvite)
 		get("/api/team-join-requests", s.listJoinRequests)
+		write("DELETE", "/api/team-join-requests/{id}", s.cancelJoinRequest)
 		get("/api/teams/{teamId}/join-requests", s.listJoinRequests)
 		post("/api/teams/{teamId}/join-requests/{id}/{decision}", s.decideJoinRequest)
 		get("/api/teams/{teamId}/configs", s.listConfigs)

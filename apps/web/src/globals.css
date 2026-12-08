@@ -494,11 +494,16 @@ body:has(.tide-story) {
       margin-right: 0 !important;
       --removed-body-scroll-bar-size: 0px !important;
     }
-    /* An explicit root overflow prevents the locked body's overflow:hidden from hiding the viewport scrollbar.
-       react-remove-scroll still intercepts background wheel/touch input; do not unlock the body. */
+    /* Explicit root overflow prevents the locked body's overflow:hidden from hiding an existing viewport scrollbar.
+       Use auto so short pages do not gain a scrollbar. react-remove-scroll still blocks background wheel/touch input. */
     html:has(.page-column):has(body[data-scroll-locked]) {
-      overflow-y: scroll;
+      overflow-y: auto;
     }
+  }
+  /* Fixed overlays stop at the root's stable gutter. Paint that gutter with the same dimmed page colour,
+     without changing viewport geometry or hiding an existing scrollbar. The opaque body keeps its own background. */
+  html:has([data-slot='dialog-overlay']) {
+    background-color: color-mix(in srgb, var(--foreground) 30%, var(--background));
   }
   body {
     @apply bg-background text-foreground antialiased;

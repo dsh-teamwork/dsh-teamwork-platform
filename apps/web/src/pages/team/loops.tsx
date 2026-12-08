@@ -147,7 +147,7 @@ function FirstLoop() {
       <ol className="grid gap-5 sm:grid-cols-3">{(['ask', 'work', 'close'] as const).map((step, i) => <li key={step} className="flex flex-col gap-2 border-t pt-4">
         <span className="text-xs tabular-nums text-muted-foreground">0{i+1}</span><h3 className="font-medium">{t(`guide.steps.${step}.title`)}</h3><p className="text-sm leading-relaxed text-muted-foreground">{t(`guide.steps.${step}.body`)}</p>
       </li>)}</ol>
-      <div className="flex flex-col items-start gap-3 rounded-xl bg-muted/40 p-5">
+      <div className="flex flex-col items-start gap-3 rounded-xl border bg-muted/40 p-5">
         <h3 className="font-medium">{t('solo.start')}</h3><p className="max-w-xl text-sm leading-relaxed text-muted-foreground">{t('solo.invite')}</p><InviteColleagues />
       </div>
     </section>

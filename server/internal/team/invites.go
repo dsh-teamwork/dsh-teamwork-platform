@@ -286,6 +286,27 @@ func (s *Service) ListJoinRequests(ctx context.Context, userID, teamID string) (
 	return out, nil
 }
 
+// CancelJoinRequest removes only the applicant's still-pending request. Its
+// single-use invitation stays spent; applying again requires a fresh link.
+// The conditional delete races approval on the same row, so only one can win.
+func (s *Service) CancelJoinRequest(ctx context.Context, userID, id string) error {
+	r, err := s.DB.TeamJoinRequest.Query().Where(teamjoinrequest.ID(id), teamjoinrequest.UserID(userID)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return wire.E(http.StatusNotFound, "join_request_not_found")
+	}
+	if err != nil {
+		return err
+	}
+	n, err := s.DB.TeamJoinRequest.Delete().Where(teamjoinrequest.ID(r.ID), teamjoinrequest.UserID(userID), teamjoinrequest.StatusEQ(teamjoinrequest.StatusPending)).Exec(ctx)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return wire.E(http.StatusConflict, "join_request_decided")
+	}
+	return nil
+}
+
 // DecideJoinRequest conditionally spends the pending state and admits a member
 // in that same transaction. No joining hook or access runs before approval.
 func (s *Service) DecideJoinRequest(ctx context.Context, userID, teamID, id, decision string) error {

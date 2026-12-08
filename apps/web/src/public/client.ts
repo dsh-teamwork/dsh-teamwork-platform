@@ -4,7 +4,10 @@
  * language menu, the theme button, the copy buttons, and the home page's tide print.
  */
 
+import { PERSON_AVATAR_STYLE as STYLE, personAvatar, personFaceArt, personInitial, pickPersonFace } from '@dsh-teamwork/shared';
+
 import { startAnalytics } from '@/lib/analytics';
+import type { Schemas } from '@/lib/api';
 import { otherTheme, readTheme, setTheme, watchSystemTheme } from '@/lib/theme';
 
 import { followTide } from './tide';
@@ -68,6 +71,45 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-c
       const code = button.parentElement?.querySelector('pre, code');
       if (code) window.getSelection()?.selectAllChildren(code);
     }
+  });
+}
+
+// Public HTML is shared by sign-in state, never by person. Read the current avatar privately in the browser.
+const accountAvatar = document.querySelector<HTMLAnchorElement>('[data-account-avatar]');
+if (accountAvatar) {
+  void fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' }).then(async (response) => {
+    if (!response.ok) return; // Keep the account-link fallback when the session cannot be read.
+    const { user } = await response.json() as Schemas['Session'];
+    if (!user) { accountAvatar.remove(); return; }
+    const avatar = personAvatar(user.image, user.id);
+    const art = avatar.kind === 'art' ? avatar.art : personFaceArt(pickPersonFace(user.id));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${STYLE.size} ${STYLE.size}`);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('size-full');
+    const shape = (tag: string, attrs: Record<string, string | number>) => {
+      const node = document.createElementNS(svg.namespaceURI, tag);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+      return node;
+    };
+    svg.append(shape('rect', { width: STYLE.size, height: STYLE.size, fill: art.plate }));
+    const head = shape('g', { transform: art.transform });
+    head.append(shape('path', { d: art.hair, fill: art.accent, opacity: STYLE.hairOpacity }), shape('path', { d: art.face, fill: STYLE.paper, opacity: STYLE.faceOpacity }));
+    const initial = shape('text', { x: 16, y: 16.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: STYLE.paper, 'font-size': 14, 'font-weight': 600 });
+    initial.textContent = personInitial(user.name, user.email);
+    svg.append(head, initial);
+    accountAvatar.replaceChildren(svg);
+    if (avatar.kind === 'image') {
+      const image = new Image();
+      image.alt = '';
+      image.referrerPolicy = 'no-referrer';
+      image.className = 'size-full object-cover';
+      image.onload = () => accountAvatar.replaceChildren(image);
+      // A refused or deleted image leaves the same deterministic face as the console.
+      image.src = avatar.src;
+    }
+  }).catch(() => {
+    // Offline: retain the neutral account icon and working account link.
   });
 }
 

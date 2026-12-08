@@ -5,6 +5,38 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Unified team list and application cancellation
+
+- **What:** The teams page shows one card list with role badges and moves applications below it. Applicants can cancel their own pending requests through `DELETE /api/team-join-requests/{id}`; the conditional deletion cannot also win against approval. Original invitation links remain spent.
+- **Why:** Keep all teams together and let applicants withdraw requests they no longer want reviewed.
+- **Breaking:** None.
+- **Upgrade:** Rebuild server and web; no migration. Applying after cancellation requires a fresh invitation.
+- **Refs:** `server/internal/team/invites.go`, `api/openapi.yaml`, `apps/web/src/pages/teams.tsx`.
+
+## 2026-12-08 — Home-page account avatar
+
+- **What:** The signed-in home header shows the current person's avatar beside Open team console, linking directly to account settings. Public HTML contains no personal data; the browser reads the current session to draw the avatar, with the console's face fallback.
+- **Why:** Let signed-in visitors reach their account without entering a team first.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and its prerendered public pages.
+- **Refs:** `apps/web/src/public/home.tsx`, `apps/web/src/public/client.ts`.
+
+## 2026-12-08 — Model prices and a unified BYOK manager
+
+- **What:** Team model rows display all four token prices in two compact lines (input/cache read, output/cache write), with the points-per-million-token unit in the table header and an inline price-edit icon. The separate provider/upstream-ID column is removed; the plugin-visible model ID appears below each model name with a copy button. The provider mark spans both lines beside left-aligned names and IDs, which stay unwrapped to keep rows at two lines. The BYOK window places new connections on the left and existing provider management on the right, stacking on narrow screens. With no connected providers, the right column is omitted and the window uses a compact single-column layout; provider cards no longer occupy the model page. Provider actions sit at each card's top right as labelled icon buttons, without a redundant saved-key badge.
+- **Why:** Make prices visible without opening every rate dialog and keep provider management in one place.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/models.tsx`, `apps/web/src/pages/team/model-rate.tsx`.
+
+## 2026-12-08 — Metered reference rates for BYOK plans
+
+- **What:** BYOK subscription models import and refresh token rates from the same vendor's metered offering in the same region. Automatic imports retain plan capabilities and identify the metered pricing reference; missing references never fall back to a plan's zero costs.
+- **Why:** A subscription's zero marginal supplier cost is not the team's reference token price.
+- **Breaking:** Existing saved rates are unchanged; refresh them explicitly to apply the new reference.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/lib/model-metadata.ts`, `apps/web/content/docs/en/admins.md`.
+
 ## 2026-12-08 — Loops in the plugin navigation
 
 - **What:** The Teamwork plugin has a dedicated Loops workspace, with the web console's counted tabs, due-first tiers, searchable people rail, solo introduction and invitations, full threads, draft editing and reviewed request/action composers. Home's all-loops entry stays in the panel.
@@ -13,6 +45,21 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Rebuild and reload the Teamwork plugin; no migration or environment change.
 - **Refs:** `docs/tech/loops.md`, plugin `src/web/LoopWorkspace.tsx`, `src/team-api.ts` and `ui/tests/loops.test.tsx`.
 
+## 2026-12-08 — Bordered collaboration invitation panel
+
+- **What:** The solo collaboration page's invitation panel has a subtle border using the shared theme colour.
+- **Why:** Make the invitation section's edges easier to distinguish from the page background.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-08 — Modals preserve conditional viewport scrollbars
+
+- **What:** Opening a modal or menu keeps the viewport scrollbar on overflowing content pages without forcing one onto short pages. Dialogs also dim the reserved root gutter so it does not appear as a white strip beside the overlay.
+- **Why:** The modal scroll-lock override used unconditional scrolling, making a scrollbar appear when opening New space on a short page.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/globals.css`, `apps/web/src/__tests__/scroll-lock.test.ts`.
 
 ## 2026-12-08 — /docs gives a prompt that has an agent install the Teamwork CLI
 
