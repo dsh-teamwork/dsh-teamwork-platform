@@ -343,8 +343,8 @@ function Row(props: { item: Item; users: number; installs: Schemas['Install'][];
   const format = useFormatter();
   const now = useNow();
   const description = item.data.description;
-  // Installs on a computer the reader has since removed are not counted.
-  const on = installs.filter((i) => props.hosts.some((h) => h.id === i.hostId));
+  // Removing a computer deletes its installs, so every install is on one of the reader's computers.
+  const on = installs;
   return (
     <li className="flex flex-col gap-2 border-t px-4 py-3 first:border-t-0 sm:flex-row sm:items-center sm:gap-4">
       <button type="button" onClick={props.onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
@@ -370,7 +370,7 @@ function Row(props: { item: Item; users: number; installs: Schemas['Install'][];
         ) : on.length > 0 ? (
           <span className="flex items-center gap-1 text-xs text-success">
             <Check className="size-3.5" aria-hidden />
-            {t('state.onSome', { on: on.length, all: props.hosts.length })}
+            {t('state.onSome', { on: on.length, all: Math.max(props.hosts.length, on.length) })}
           </span>
         ) : item.assetArchived ? null : (
           <Button size="sm" variant="outline" onClick={props.onOpen}>

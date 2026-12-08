@@ -234,9 +234,9 @@ type Snapshot struct {
 	Teams []TeamSnapshot `json:"teams"`
 }
 
-// ConfigSnapshot is what the plugin syncs.
 // ConfigSnapshot is what a member's computer syncs; host is that computer's
-// relay host, or "" when it is not known, which gets everything.
+// relay host, or "" when it is not known, which gets the team's models and the
+// assistant alone.
 func (s *Service) ConfigSnapshot(ctx context.Context, userID, host string) (Snapshot, error) {
 	ms, err := s.DB.Membership.Query().Where(membership.UserID(userID)).
 		WithTeam(func(q *ent.TeamQuery) { q.WithConfigs() }).

@@ -437,7 +437,10 @@ use, so DSH sees each phone as a separate client.
     `goals/get`, `goals/edit`, `goals/pause`, `goals/resume` and `goals/clear`;
     and a computer's automation tasks, `schedule/catalog`, `schedule/history`,
     `schedule/create`, `schedule/edit` and `schedule/run`
-    ([automation-tasks.md](automation-tasks.md), ADR 0066);
+    ([automation-tasks.md](automation-tasks.md), ADR 0066); and a team's
+    presets and plugins on the computer, `teamwork/catalogue`, `teamwork/install`
+    and `teamwork/uninstall`, which the plugin answers itself through its own
+    sign-in ([ADR 0096](../adr/0096-installs-are-per-computer.md));
   - streams: `session/follow`, `workspace/follow`, `$events`.
 - **Tests:** `tests/bridge.test.ts` in the plugin holds the list, and drives
   the bridge with a method off it, a stream off it, and frames for a stream

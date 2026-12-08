@@ -274,6 +274,10 @@ func (s *Service) effectiveConfigs(ctx context.Context, team *ent.Team, userID, 
 			continue
 		}
 		row, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(config.TeamID), configrevision.ConfigID(config.ID), configrevision.Version(install.Version)).Only(ctx)
+		if ent.IsNotFound(err) {
+			// A pin whose version is gone delivers nothing rather than failing every team's sync.
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
