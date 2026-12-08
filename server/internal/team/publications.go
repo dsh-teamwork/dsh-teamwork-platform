@@ -10,6 +10,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
@@ -24,7 +25,7 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 	if err := in.Validate(); err != nil {
 		return nil, err
 	}
-	if err := s.checkReferences(ctx, teamID, &in); err != nil {
+	if err := s.checkReferences(ctx, teamID, author, &in); err != nil {
 		return nil, err
 	}
 	var current *ent.TeamConfig
@@ -120,6 +121,11 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 		current, err = create.Save(ctx)
 		if err != nil {
 			return nil, conflict(err, wire.ConfigExists)
+		}
+	}
+	if in.Skill != nil {
+		if _, err := s.DB.SkillArchive.Update().Where(skillarchive.ID(in.Skill.ArchiveID), skillarchive.TeamID(teamID)).SetPublished(true).Save(ctx); err != nil {
+			return nil, err
 		}
 	}
 	if in.Plugin != nil && in.Plugin.PackageID != "" {

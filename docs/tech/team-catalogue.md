@@ -1,6 +1,6 @@
 # Team catalogue
 
-> **Status:** Plan — per-computer installs of presets and plugins and the starter set shipped (M3 and M4 in [harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-08
+> **Status:** Plan — per-computer installs, the starter set and team skills shipped (M3 to M5 in [harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-08
 
 How a team's presets, plugins, skills and remote MCP servers are published,
 imported, recommended and installed: one rule for all four kinds, the two
@@ -97,7 +97,7 @@ servers with them; and the same catalogue in another harness through the CLI.
     presets below and a few widely used remote MCP servers and skills;
   - **a plugin** by npm package and exact version, as team plugins are pinned
     today;
-  - **a skill** as an uploaded folder or archive;
+  - **a skill** as an uploaded archive (`teamwork skill publish` packs a folder);
   - **MCP servers** as pasted standard `mcpServers` JSON, of which only
     remote servers are taken and any literal secret is refused;
   - **a preset** as its portable JSON, which today's import already reads.
@@ -185,13 +185,14 @@ server.
 
 | Change | Migration |
 | --- | --- |
-| `team_configs.kind` and `config_revisions.kind` gain `skill` and `mcp` | `asset_kinds_skill_mcp` |
+| `team_configs.kind` and `config_revisions.kind` gain `skill` (shipped), then `mcp` | `skill_archives`, then M6's |
 | `asset_installs` (team, member, item, host, mode `latest`/`pinned`, version) replaces `asset_selections` and `asset_exclusions`; unique on team, member, item and host | `asset_installs`: one row for each item each member's known computer receives today, recommendations and team-owned items included; then the two old tables are dropped |
 | A recommendation, today an `asset_selections` row with an empty member, becomes `team_configs.recommended_version` (0 for none) | the same migration |
-| `skill_archives` (team, author, archive id, digest, files, size, published): an uploaded skill's bytes are not an npm package, so they get their own table beside `plugin_packages`, and their objects live under `teams/{teamId}/skills/{archiveId}.tgz` in `internal/artifactstore` | `skill_archives` |
+| `skill_archives` (team, author, archive id, digest, files, size, published): an uploaded skill's bytes are not an npm package, so they get their own table beside `plugin_packages`, and their objects live under `teams/{teamId}/skills/{archiveId}` in `internal/artifactstore`, deleted with the team | `skill_archives` |
 
-`SkillData`: `name` and `description` from the front matter, `archiveId`,
-`digest`, `files`. `McpData`: `serverName`, `transport`
+`SkillData`: `name` (lowercase, hyphenated, at most 64) and `description`
+(at most 1,024) from the front matter, `archiveId`, `sha256`, and `files`,
+which the server writes from the archive. `McpData`: `serverName`, `transport`
 (`streamable-http`), `url` (`https://`, or `http://` to loopback), `headers`,
 and `credentials` (`{ref, label, help}` for every reference the headers use).
 `PresetData` gains `skills` and `mcpServers`.
@@ -200,8 +201,12 @@ and `credentials` (`{ref, label, help}` for every reference the headers use).
 
 - **Skill archive**: at most 5 MiB packed, 200 files and 20 MiB unpacked; no
   links, device files or paths outside the root; a `SKILL.md` at the root
-  whose front matter has a name and a description. Inspected without
-  extraction, as plugin archives are (ADR 0030).
+  whose front matter has a name and a description; no private file (the
+  plugin archive's list). Read without extraction as it is uploaded
+  (`InspectSkill` in `internal/team/skills.go`); a publication names an
+  archive of the team that is published or the author's own, and repeats its
+  digest, name and description. An unpublished archive downloads for its
+  author and the team's admins alone.
 - **MCP template**: a header value is either made only of literal text with
   `${credential:REF}` references in it and names a listed reference, or is on
   an allow-list of non-secret headers (`Accept`, `Content-Type`,
@@ -220,7 +225,7 @@ and `credentials` (`{ref, label, help}` for every reference the headers use).
 | `DELETE /api/teams/{teamId}/installs/{configId}` | The plugin, for its own computer | the `removed` mode |
 | `PUT /api/teams/{teamId}/recommendations/{configId}` | Admin | `PUT …/asset-defaults/{id}` |
 | `POST /api/teams/{teamId}/imports` | Admin | new |
-| `POST /api/teams/{teamId}/skill-archives`, `GET …/{id}/download` | Member | new, beside `…/packages` |
+| `POST /api/teams/{teamId}/skill-archives`, `GET …/{id}/download` | Member, CLI (ADR 0097) | new, beside `…/packages` |
 | `GET /api/configs` | Plugin, CLI | returns, for the calling computer, the team's models, the assistant and what is installed there |
 
 The install routes take the computer from the caller: the relay host whose
@@ -229,10 +234,12 @@ them; it sends the plugin a relay frame, and the plugin calls them.
 
 ### DSH plugin (`../dsh-teamwork`)
 
-- **Skills**: download, verify the digest, unpack read-only into
-  `<DSH home>/dsh-teamwork/skills/<team>/<id>@<version>/`, register with
-  `ctx.skills.register()` as `src/bundled-skills.ts` does; a preset's skills
-  in the preset's scope.
+- **Skills** (shipped, `src/team-skills.ts`): for each skill installed on the
+  computer, download, verify the digest, unpack read-only into
+  `teamwork-skills/<team>/<configId>@<version>/` beside the plugin's cache,
+  and register it with the `skills` service as `src/bundled-skills.ts` does;
+  every other folder there is removed at the next sync. A preset's skills in
+  the preset's scope wait for presets to reference them.
 - **MCP servers**: `ctx.mcpManager.register(name, {transport:
   'streamable-http', url, headers, expandTemplates: true})`, the call the
   plugin already makes for a cloud computer's servers. References resolve

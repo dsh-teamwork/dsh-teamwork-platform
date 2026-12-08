@@ -3,7 +3,7 @@
 // loopback, connects OpenCode in a home of its own, OpenCode calls a team
 // model with a member's gateway key (docs/adr/0094-gateway-keys.md) and sees
 // the Teamwork skill, and the CLI does what the skill tells an agent to: read
-// a document, propose a lesson, publish an artifact. Run by opencode_test.go,
+// a document, propose a lesson, publish an artifact, and share and install a team skill. Run by opencode_test.go,
 // which starts the server; $OPENCODE is the pinned binary and $TEAMWORK_CLI
 // the CLI's build in the plugin's checkout.
 import assert from 'node:assert/strict';
@@ -146,10 +146,26 @@ const artifact = await teamwork('artifact', 'create', '--team', team.id, '--titl
 const published = await browser(`teams/${team.id}/artifacts/${artifact.id}`);
 assert.equal(published.sharing, 'private');
 
+// A team skill from a folder: the CLI packs and publishes it (ADR 0097), installs it into OpenCode, and OpenCode
+// offers it to the model in its next session.
+mkdirSync(join(work, 'release-notes'));
+writeFileSync(join(work, 'release-notes', 'SKILL.md'), '---\nname: release-notes\ndescription: Write release notes from merged pull requests.\n---\nRead the merges, then write.\n');
+const shared = await teamwork('skill', 'publish', join(work, 'release-notes'), '--team', team.id, '--name', 'Release notes');
+assert.equal(shared.version, 1);
+const listed = await teamwork('skill', 'list', '--team', team.id);
+assert.deepEqual(listed.skills.map((s) => [s.id, s.installed]), [[shared.id, null]]);
+await teamwork('skill', 'install', 'release-notes', '--team', team.id, '--target', 'opencode');
+const installedSkill = join(env.XDG_CONFIG_HOME, 'opencode', 'skills', 'release-notes', 'SKILL.md');
+assert.match(readFileSync(installedSkill, 'utf8'), /Read the merges/);
+const before = seen.length;
+await exec(OPENCODE, ['run', '-m', `teamwork-${team.id}/${model.modelId}`, 'Say pong.'], { cwd: work, extraEnv: { [variable]: key.secret } });
+assert.ok(seen.slice(before).some((s) => JSON.stringify(s.request).includes('Write release notes from merged pull requests')), 'OpenCode offered the team skill');
+
 // Undo: OpenCode's settings file, which the CLI created, and the skill go.
 await teamwork('disconnect', '--target', 'opencode', '--yes');
 assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'opencode.json')));
 assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'skills', 'teamwork')));
+assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'skills', 'release-notes')));
 await teamwork('logout');
 assert.equal((await fetch(`${BASE}/api/configs`, { headers: { Authorization: `Bearer ${account.token}` } })).status, 401);
 
@@ -173,4 +189,4 @@ await new Promise((resolve, reject) => {
 });
 assert.equal((await teamwork('status')).signedIn, true);
 provider.close();
-console.log(`opencode e2e ok: the CLI signed in on loopback and by paste, connected OpenCode, ${seen.length} calls on one key, a proposal and an artifact`);
+console.log(`opencode e2e ok: the CLI signed in on loopback and by paste, connected OpenCode, ${seen.length} calls on one key, a proposal, an artifact and a team skill`);

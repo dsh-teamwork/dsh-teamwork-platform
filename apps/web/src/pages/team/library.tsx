@@ -1,5 +1,5 @@
 /**
- * Presets and plugins (`/teams/{teamId}/presets`, `?tab=plugins` for plugins): everything the team shares for DSH,
+ * Presets, plugins and skills (`/teams/{teamId}/presets`, `?tab=plugins` or `?tab=skills`): everything the team shares for DSH,
  * in one list for every member (docs/tech/team-assistant.md, "Member-owned assets"). A row says on how many of the
  * reader's computers the item is, and opens its details beside the list. Nothing is installed from here: a computer
  * has only what was installed on it (ADR 0096), from that computer's settings in My DSH (./my-dsh.tsx) or its Teamwork
@@ -11,7 +11,7 @@
  */
 
 import { installedVersion, installsOf, isOutdated, isRecommended } from '@dsh-teamwork/shared';
-import { ArrowRight, Check, Download, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
+import { ArrowRight, Check, Download, FileText, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
@@ -29,14 +29,23 @@ import { diffResource } from '@/lib/config-diff';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
-import { downloadPreset, PluginDialog, PresetDialog } from './library-upload';
+import { downloadPreset, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { useOwnDsh } from './connect-dsh';
 import { useTeam } from './layout';
 import { blankDraft, presetDraft, PresetEditor, Tools, type Draft } from './presets';
 
 export type Preset = ConfigOf<'preset'>;
 export type Plugin = ConfigOf<'plugin'>;
-export type Item = Preset | Plugin;
+export type Skill = ConfigOf<'skill'>;
+export type Item = Preset | Plugin | Skill;
+/** Each kind's tab and the `?tab=` that names it; presets are the page without one. */
+export const TABS: { kind: Item['kind']; tab: string | null; label: 'presets' | 'plugins' | 'skills' }[] = [
+  { kind: 'preset', tab: null, label: 'presets' },
+  { kind: 'plugin', tab: 'plugins', label: 'plugins' },
+  { kind: 'skill', tab: 'skills', label: 'skills' },
+];
+export const kindOf = (tab: string | null): Item['kind'] => TABS.find((k) => k.tab === tab)?.kind ?? 'preset';
+export const tabOf = (kind: Item['kind']) => TABS.find((k) => k.kind === kind)?.tab ?? null;
 export type Catalogue = Omit<Schemas['Catalogue'], 'archived'> & { archived: TeamConfig[] };
 type Filter = 'all' | 'onDsh' | 'mine';
 type Host = Schemas['RelayHost'];
@@ -69,7 +78,7 @@ export function TeamLibraryPage() {
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
   if (!catalogue.data) return catalogue.error ? <Failure message={word(catalogue.error)} /> : null;
   const c = catalogue.data;
-  const kind: Item['kind'] = params.get('tab') === 'plugins' ? 'plugin' : 'preset';
+  const kind = kindOf(params.get('tab'));
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
@@ -137,9 +146,9 @@ export function TeamLibraryPage() {
                 </Button>
               </>
             ) : (
-              <Button onClick={() => setUploading({ kind: 'plugin' })}>
+              <Button onClick={() => setUploading({ kind })}>
                 <Upload />
-                {t('uploadPlugin')}
+                {t(kind === 'plugin' ? 'uploadPlugin' : 'publishSkill')}
               </Button>
             )}
           </div>
@@ -149,7 +158,7 @@ export function TeamLibraryPage() {
       {team.role === 'admin' && (
         <p className="text-sm text-muted-foreground">
           {t('manageHint')}{' '}
-          <Link to={`${base}/assets${kind === 'plugin' ? '?tab=plugins' : ''}`} className="text-foreground underline underline-offset-4">
+          <Link to={`${base}/assets${tabOf(kind) ? `?tab=${tabOf(kind)}` : ''}`} className="text-foreground underline underline-offset-4">
             {t('manageLink')}
           </Link>
         </p>
@@ -164,19 +173,19 @@ export function TeamLibraryPage() {
       )}
 
       <div role="tablist" aria-label={t('title')} className="flex gap-5 border-b">
-        {(['preset', 'plugin'] as const).map((k) => (
+        {TABS.map((k) => (
           <button
-            key={k}
+            key={k.kind}
             type="button"
             role="tab"
-            aria-selected={kind === k}
+            aria-selected={kind === k.kind}
             onClick={() => {
               setFilter('all');
-              setParam('tab', k === 'plugin' ? 'plugins' : null);
+              setParam('tab', k.tab);
             }}
-            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k.kind ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
           >
-            {t(k === 'preset' ? 'presets' : 'plugins')}
+            {t(k.label)}
           </button>
         ))}
       </div>
@@ -245,7 +254,7 @@ export function TeamLibraryPage() {
           // Only the author edits here, and what they share is a published preset or an uploaded plugin.
           edit={() => {
             if (open.kind === 'preset') setEditing({ draft: presetDraft(open), preset: open });
-            else setUploading({ kind: 'plugin', target: open });
+            else setUploading({ kind: open.kind, target: open });
           }}
           upload={() => setUploading({ kind: open.kind, target: open })}
         />
@@ -268,6 +277,16 @@ export function TeamLibraryPage() {
           teamId={team.id}
           configs={live.filter((i) => i.assetOwnerId === me)}
           initialTarget={uploading.target?.id}
+          reload={reload}
+          onClose={() => setUploading(null)}
+        />
+      )}
+      {uploading?.kind === 'skill' && (
+        <SkillDialog
+          teamId={team.id}
+          configs={live.filter((i) => i.assetOwnerId === me)}
+          initialTarget={uploading.target?.id}
+          memberAsset
           reload={reload}
           onClose={() => setUploading(null)}
         />
@@ -297,7 +316,7 @@ export function authorOf(item: Item, team: Team, me: string, t: ReturnType<typeo
 
 /** Whether an item answers a search, by its name, its description and its author. */
 export function matches(item: Item, q: string, author: string): boolean {
-  const description = item.kind === 'preset' ? item.data.description : item.data.description ?? '';
+  const description = item.kind === 'plugin' ? item.data.description ?? '' : item.data.description;
   return !q || `${item.name} ${description} ${author}`.toLocaleLowerCase().includes(q);
 }
 
@@ -314,11 +333,12 @@ export function Group({ title, hint, children }: { title: string; hint: string; 
 }
 
 export function ItemIcon({ item, className }: { item: Item; className?: string }) {
+  const Icon = item.kind === 'skill' ? FileText : Puzzle;
   return item.kind === 'preset' ? (
     <PresetAvatar avatar={item.data.avatar} name={item.name} className={className ?? 'size-9'} />
   ) : (
     <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground', className)}>
-      <Puzzle className="size-4" aria-hidden />
+      <Icon className="size-4" aria-hidden />
     </span>
   );
 }
@@ -335,7 +355,13 @@ export function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommen
   );
 }
 
-/** One preset or plugin: what it is, who shares it and how many use it, and on the right, on how many of the reader's computers it is. */
+/** What a plugin or skill is under its team name: the npm package, or the folder DSH and OpenCode know the skill by. */
+export function Identity({ item }: { item: Item }) {
+  if (item.kind === 'preset') return null;
+  return <span className="truncate font-mono text-xs text-muted-foreground">{item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : item.data.name}</span>;
+}
+
+/** One preset, plugin or skill: what it is, who shares it and how many use it, and on the right, on how many of the reader's computers it is. */
 function Row(props: { item: Item; users: number; installs: Schemas['Install'][]; mine: boolean; hosts: Host[]; onOpen: () => void }) {
   const { item, installs } = props;
   const { team, me } = useTeam();
@@ -360,7 +386,7 @@ function Row(props: { item: Item; users: number; installs: Schemas['Install'][];
             <span aria-hidden>·</span><span className="tabular-nums">v{item.version}</span>
             <span aria-hidden>·</span><span>{t('users', { count: props.users })}</span>
           </span>
-          {item.kind === 'plugin' && <span className="truncate font-mono text-xs text-muted-foreground">{item.data.package}@{item.data.version}</span>}
+          <Identity item={item} />
           {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
         </span>
       </button>
@@ -532,6 +558,15 @@ export function Needs({ item, items, installs }: { item: Item; items: Item[]; in
           })
         : t('none'),
     ]);
+  } else if (item.kind === 'skill') {
+    rows.push([t('skillName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.name}</span>]);
+    rows.push([
+      t('files'),
+      <details>
+        <summary className="cursor-pointer">{t('fileCount', { count: item.data.files.length })}</summary>
+        <pre className="mt-1 max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-xs">{item.data.files.join('\n')}</pre>
+      </details>,
+    ]);
   } else {
     const usedBy = items.filter((i): i is Preset => i.kind === 'preset' && i.data.pluginDependencies.some((d) => d.pluginConfigId === item.id));
     rows.push([t('package'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{`${item.data.package}@${item.data.version}`}</span>]);
@@ -632,10 +667,10 @@ function Versions({ item, names, teamId }: { item: Item; names: ReadonlyMap<stri
   );
 }
 
-/** What a member has no use for: the mark drawn beside the name, and where the package's archive is kept. */
-const HIDDEN = new Set(['name', 'avatar', 'packageId', 'sha256']);
+/** What a member has no use for: the mark drawn beside the name, and where the package's or skill's archive is kept. */
+const HIDDEN = new Set(['name', 'avatar', 'packageId', 'archiveId', 'sha256']);
 
-/** A preset or plugin version in full, each field as the history shows it (lib/config-diff.ts reads the values). */
+/** A preset, plugin or skill version in full, each field as the history shows it (lib/config-diff.ts reads the values). */
 function VersionPreview({ config, names }: { config: Item; names: ReadonlyMap<string, string> }) {
   const td = useTranslations('team.diff');
   const fields = diffResource(null, { name: config.name, data: config.data }, names).filter((f) => !HIDDEN.has(f.key));

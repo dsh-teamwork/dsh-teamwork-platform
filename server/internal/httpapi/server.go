@@ -155,6 +155,8 @@ func (s *Server) Handler() http.Handler {
 		post("/api/teams/{teamId}/packages", s.uploadPackage)
 		get("/api/teams/{teamId}/packages/{id}", s.packageInfo)
 		get("/api/teams/{teamId}/packages/{id}/download", s.downloadPackage)
+		post("/api/teams/{teamId}/skill-archives", s.uploadSkill)
+		get("/api/teams/{teamId}/skill-archives/{id}/download", s.downloadSkill)
 		get("/api/teams/{teamId}/submissions/{id}", s.getSubmission)
 		get("/api/teams/{teamId}/submissions", s.listSubmissions)
 		get("/api/profile", s.getProfile)

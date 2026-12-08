@@ -33,7 +33,7 @@ func (ConfigRevision) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32).Immutable(), field.String("config_id").MaxLen(32).Immutable(),
 		field.Int("version").Immutable(),
-		field.String("builtin").MaxLen(40).Default("").Immutable(), field.Enum("kind").Values("model", "preset", "plugin").Immutable(),
+		field.String("builtin").MaxLen(40).Default("").Immutable(), field.Enum("kind").Values("model", "preset", "plugin", "skill").Immutable(),
 		field.String("name").MaxLen(runes(120)).Immutable(), field.JSON("data", json.RawMessage{}).Immutable(),
 		field.String("author_id").MaxLen(32).Default("").Immutable(), field.String("reviewer_id").MaxLen(32).Default("").Immutable(),
 		field.String("note").MaxLen(runes(2000)).Default("").Immutable(),
@@ -58,6 +58,26 @@ func (PluginPackage) Fields() []ent.Field {
 }
 func (PluginPackage) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("team_id", "package", "version").Unique(), index.Fields("team_id", "author_id")}
+}
+
+// SkillArchive is a skill's folder as its author uploaded it, a gzipped tar
+// inspected but never extracted by the server (docs/tech/team-catalogue.md,
+// "Validation"). Its bytes live under teams/{team}/skills/{id}; a skill's
+// configuration names it, and each version of the skill is a new archive.
+type SkillArchive struct{ ent.Schema }
+
+func (SkillArchive) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+func (SkillArchive) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("team_id").MaxLen(32).Immutable(), field.String("author_id").MaxLen(32).Immutable(),
+		// The SKILL.md front matter's name and description.
+		field.String("name").MaxLen(64).Immutable(), field.String("description").MaxLen(runes(1024)).Immutable(),
+		field.String("sha256").MaxLen(64).Immutable(), field.Int64("size").Immutable(),
+		field.JSON("files", []string{}).Immutable(), field.Bool("published").Default(false),
+	}
+}
+func (SkillArchive) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("team_id", "author_id")}
 }
 
 // AssetInstall is one preset or plugin on one of a member's computers (a

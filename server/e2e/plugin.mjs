@@ -124,6 +124,33 @@ try {
  console.log('private plugin e2e ok: prepared, published, recommended without installing, and downloaded exact bytes');
 } finally {if(prepared)await rm(prepared.directory,{recursive:true,force:true});await rm(workspace,{recursive:true,force:true});}
 
+// A team skill (docs/tech/team-catalogue.md): packed by the plugin's own code, published from the browser, then
+// installed as a computer that has it does, downloading and unpacking the server's bytes and registering them with DSH.
+// This DSH never reached the relay, so it is handed the snapshot a computer with the skill installed receives.
+const skillSpace=mkdtempSync(join(tmpdir(),'teamwork-skill-e2e-'));
+try {
+ const {packSkill}=await import(pathToFileURL(join(PLUGIN,'lib/skill-archive.js')).href);
+ const {TeamSkills}=await import(pathToFileURL(join(PLUGIN,'lib/team-skills.js')).href);
+ await mkdir(join(skillSpace,'source','scripts'),{recursive:true});
+ await writeFile(join(skillSpace,'source','SKILL.md'),'---\nname: release-notes\ndescription: Write release notes from merged pull requests.\n---\nRead the merges, then write.\n');
+ await writeFile(join(skillSpace,'source','scripts','collect.sh'),'git log --merges\n');
+ const response=await fetch(`${BASE}/api/teams/${team.id}/skill-archives`,{method:'POST',headers:{Origin:BASE,'Content-Type':'application/octet-stream',Cookie:[...cookies.values()].join('; ')},body:await packSkill(join(skillSpace,'source'))});
+ assert.equal(response.status,201);
+ const archive=await response.json();
+ const skill=await browser(`teams/${team.id}/configs`,{kind:'skill',name:'Release notes',memberAsset:true,data:{archiveId:archive.id,sha256:archive.sha256,name:archive.name,description:archive.description}});
+ assert.deepEqual(skill.data.files.sort(),['SKILL.md','scripts/collect.sh']);
+ const registered=[];
+ const skills=new TeamSkills(join(skillSpace,'installed'),(teamId,id,digest)=>client.downloadSkill(teamId,id,digest),message=>assert.fail(message));
+ skills.attach({register:s=>{registered.push(s);return()=>registered.splice(registered.indexOf(s),1);}});
+ await skills.apply({teams:[{teamId:team.id,configs:[skill]}]});
+ assert.deepEqual(registered.map(s=>[s.name,s.source]),[['release-notes','teamwork']]);
+ assert.match(await readFile(join(registered[0].resourceBase.path,'scripts','collect.sh'),'utf8'),/git log/);
+ await skills.apply({teams:[{teamId:team.id,configs:[]}]});
+ assert.equal(registered.length,0);
+ await assert.rejects(stat(join(skillSpace,'installed',team.id)));
+ console.log('team skill e2e ok: packed, published, downloaded, unpacked and registered, then removed');
+} finally {await rm(skillSpace,{recursive:true,force:true});}
+
 // An artifact, as the plugin's teamwork_artifact tool publishes one (docs/tech/artifacts.md): its own file collection and upload,
 // then the browser opens both versions through view addresses, and finds the first unchanged.
 const artifactSpace=mkdtempSync(join(tmpdir(),'teamwork-artifact-e2e-'));

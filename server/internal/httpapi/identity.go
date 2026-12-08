@@ -121,6 +121,14 @@ var cliRoutes = map[string]bool{
 	"GET /api/teams/{teamId}/artifacts/{id}":                              true,
 	"POST /api/teams/{teamId}/artifacts":                                  true,
 	"POST /api/teams/{teamId}/artifacts/{id}/versions":                    true,
+	// Skills, the one kind another harness takes (ADR 0097): reading the team's
+	// configurations, downloading and uploading an archive, and publishing a
+	// skill, which createConfig and updateConfig hold to that kind.
+	"GET /api/teams/{teamId}/configs":                      true,
+	"POST /api/teams/{teamId}/configs":                     true,
+	"PATCH /api/teams/{teamId}/configs/{id}":               true,
+	"POST /api/teams/{teamId}/skill-archives":              true,
+	"GET /api/teams/{teamId}/skill-archives/{id}/download": true,
 }
 
 // requireUser is the caller, or 401. A browser session whose admin-set

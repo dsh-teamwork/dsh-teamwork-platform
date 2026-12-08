@@ -429,6 +429,18 @@ func (f ResourceSubmissionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ResourceSubmissionMutation", m)
 }
 
+// The SkillArchiveFunc type is an adapter to allow the use of ordinary
+// function as SkillArchive mutator.
+type SkillArchiveFunc func(context.Context, *ent.SkillArchiveMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SkillArchiveFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SkillArchiveMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SkillArchiveMutation", m)
+}
+
 // The TeamFunc type is an adapter to allow the use of ordinary
 // function as Team mutator.
 type TeamFunc func(context.Context, *ent.TeamMutation) (ent.Value, error)

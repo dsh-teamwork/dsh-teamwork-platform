@@ -1324,6 +1324,40 @@ paths:
             application/octet-stream:
               schema: { type: string, format: binary }
         default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/skill-archives:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Upload a skill's folder as a gzipped tar, up to 5 MiB, for its author to publish
+      description: >-
+        The archive's root holds SKILL.md, whose front matter names the skill and describes it; at most 200 files and
+        20 MiB unpacked, regular files and folders only, nothing that looks like a credential. It is inspected, never
+        extracted. A skill configuration (SkillData) then publishes it. The Teamwork CLI's token may call it (ADR 0097).
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: The archive as stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SkillArchive' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/skill-archives/{id}/download:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Download a skill archive a publication names, or one's own, after a live membership check
+      responses:
+        '200':
+          description: The archive's exact bytes
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/artifacts:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -2073,7 +2107,7 @@ paths:
       summary: Immutable publication history for team members, newest first
       parameters:
         - { name: configId, in: query, schema: { type: string } }
-        - { name: kind, in: query, schema: { type: string, enum: [model, preset, plugin] } }
+        - { name: kind, in: query, schema: { type: string, enum: [model, preset, plugin, skill] } }
         - { name: authorId, in: query, schema: { type: string } }
         - { name: from, in: query, schema: { type: string, format: date-time } }
         - { name: to, in: query, schema: { type: string, format: date-time } }
@@ -3211,6 +3245,27 @@ components:
         version: { type: string }
         providesTools: { type: array, items: { type: string } }
         description: { type: string }
+    SkillData:
+      type: object
+      description: A skill published from an uploaded archive; its name, description and digest must be the archive's.
+      required: [archiveId, sha256, name, description]
+      additionalProperties: false
+      properties:
+        archiveId: { type: string }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        name: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 64 }
+        description: { type: string, minLength: 1, maxLength: 1024 }
+        files: { type: array, items: { type: string }, description: "The archive's files; the server writes the archive's own" }
+    SkillArchive:
+      type: object
+      required: [id, name, description, sha256, size, files]
+      properties:
+        id: { type: string }
+        name: { type: string, description: "SKILL.md's front matter name" }
+        description: { type: string, description: "SKILL.md's front matter description" }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        size: { type: integer, minimum: 0 }
+        files: { type: array, items: { type: string } }
     InstallInput:
       type: object
       additionalProperties: false
@@ -3249,7 +3304,7 @@ components:
       required: [kind, name, data]
       properties:
         memberAsset: { type: boolean, description: Create a member-owned asset in the team directory. }
-        kind: { type: string, enum: [model, preset, plugin] }
+        kind: { type: string, enum: [model, preset, plugin, skill] }
         name: { type: string, minLength: 1, maxLength: 120 }
         modelId:
           type: string
@@ -3260,6 +3315,7 @@ components:
             - { $ref: '#/components/schemas/ModelData' }
             - { $ref: '#/components/schemas/PresetData' }
             - { $ref: '#/components/schemas/PluginData' }
+            - { $ref: '#/components/schemas/SkillData' }
     Config:
       type: object
       required: [id, kind, name, data, version, updatedAt]
@@ -3269,13 +3325,13 @@ components:
         builtin: { type: string, enum: [team-assistant] }
         owner: { type: string, description: Protected route owner; absent for ordinary BYOK configurations. }
         id: { type: string }
-        kind: { type: string, enum: [model, preset, plugin] }
+        kind: { type: string, enum: [model, preset, plugin, skill] }
         name: { type: string }
         modelId: { type: string, description: "A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model." }
         data:
           type: object
           additionalProperties: true
-          description: The kind's data (ModelData, PresetData or PluginData) as stored.
+          description: The kind's data (ModelData, PresetData, PluginData or SkillData) as stored.
         version: { type: integer, minimum: 1 }
         updatedAt: { type: string, format: date-time }
         recommendedVersion: { type: integer, minimum: 1, description: The version an administrator recommends; absent for none. }
@@ -3398,7 +3454,7 @@ components:
       properties:
         id: { type: string }
         configId: { type: string }
-        kind: { type: string, enum: [model, preset, plugin] }
+        kind: { type: string, enum: [model, preset, plugin, skill] }
         name: { type: string }
         data: { type: object, additionalProperties: true }
         version: { type: integer, minimum: 1 }

@@ -256,6 +256,38 @@ func (p *PresetData) validate(is *Issues) {
 	}
 }
 
+// SkillData is one uploaded skill archive (docs/tech/team-catalogue.md): the
+// archive's id and digest, and what its SKILL.md and listing say, which the
+// server holds equal to the archive when it is published.
+type SkillData struct {
+	ArchiveID   string   `json:"archiveId"`
+	SHA256      string   `json:"sha256"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Files       []string `json:"files"`
+}
+
+// SkillName is a skill's name as the Agent Skills format and DSH take it:
+// lowercase letters, digits and single hyphens, at most 64.
+var SkillName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+
+func (d *SkillData) validate(is *Issues) {
+	if len(d.ArchiveID) < 1 || len(d.ArchiveID) > 32 || !sha256Hex.MatchString(d.SHA256) {
+		is.Add("An uploaded skill archive and its SHA-256 digest", "data", "archiveId")
+	}
+	if len(d.Name) > 64 || !SkillName.MatchString(d.Name) {
+		is.Add("A skill name: lowercase letters, digits and single hyphens, at most 64", "data", "name")
+	}
+	if length(d.Description) < 1 || length(d.Description) > 1024 {
+		is.Add("Between 1 and 1024 characters", "data", "description")
+	}
+	if d.Files == nil {
+		d.Files = []string{}
+	}
+}
+
+var sha256Hex = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
 // PluginData pins an npm package at one exact version.
 type PluginData struct {
 	PackageID     string   `json:"packageId,omitempty"`
@@ -325,6 +357,7 @@ type ConfigInput struct {
 	Model  *ModelData  `json:"-"`
 	Preset *PresetData `json:"-"`
 	Plugin *PluginData `json:"-"`
+	Skill  *SkillData  `json:"-"`
 }
 
 // Validate parses Data for the kind and holds it to the kind's rules.
@@ -362,8 +395,13 @@ func (c *ConfigInput) Validate() error {
 		if strict(c.Plugin) {
 			c.Plugin.validate(&is)
 		}
+	case "skill":
+		c.Skill = &SkillData{}
+		if strict(c.Skill) {
+			c.Skill.validate(&is)
+		}
 	default:
-		is.Add("One of model, preset, plugin", "kind")
+		is.Add("One of model, preset, plugin, skill", "kind")
 	}
 	return is.Err()
 }
@@ -379,6 +417,8 @@ func (c *ConfigInput) Canonical() json.RawMessage {
 		v = c.Preset
 	case c.Plugin != nil:
 		v = c.Plugin
+	case c.Skill != nil:
+		v = c.Skill
 	}
 	b, _ := json.Marshal(v)
 	return b

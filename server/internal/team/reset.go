@@ -130,6 +130,11 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 	for _, digest := range knowledgeDigests {
 		objects = append(objects, artifactObject{team: teamID, digest: digest, kind: knowledgeObjects})
 	}
+	skills, err := deleteSkillArchives(ctx, tx.Client(), teamID)
+	if err != nil {
+		return 0, err
+	}
+	objects = append(objects, skills...)
 
 	local := *s
 	local.DB = tx.Client()
@@ -152,7 +157,7 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 		}
 	}
 	for _, c := range configs {
-		if err := local.checkReferences(ctx, teamID, &c.input); err != nil {
+		if err := local.checkReferences(ctx, teamID, "", &c.input); err != nil {
 			return 0, err
 		}
 	}

@@ -479,7 +479,8 @@
       "kind": {
         "model": "模型",
         "preset": "预设",
-        "plugin": "插件"
+        "plugin": "插件",
+        "skill": "技能"
       },
       "waiting": {
         "title": "待处理",
@@ -551,7 +552,7 @@
       "inviteActionPasswords": "添加成员",
       "connectMessage": "加入 DSH Teamwork 上的 {team}：在 DSH 中安装 Teamwork 插件（{server}/docs/install），然后在 Teamwork 面板中登录。如果面板显示的服务器不是 {server}，先改成它。",
       "copyMessage": "复制说明",
-      "openLibrary": "打开预设和插件",
+      "openLibrary": "打开预设、插件和技能",
       "start": {
         "title": "开始工作",
         "note": "用团队预设在你的 DSH 上新建会话",
@@ -697,13 +698,13 @@
       "myDsh": "我的 DSH",
       "artifacts": "共享页面",
       "knowledge": "知识库",
-      "library": "预设和插件",
-      "assets": "预设和插件",
+      "library": "预设、插件和技能",
+      "assets": "预设、插件和技能",
       "settings": "团队设置"
     },
     "library": {
-      "title": "预设和插件",
-      "description": "团队共享的预设和插件。每台电脑只有你在上面安装的内容；团队推荐的会有标记。",
+      "title": "预设、插件和技能",
+      "description": "团队共享的预设、插件和技能。每台电脑只有你在上面安装的内容；团队推荐的会有标记。",
       "presets": "预设",
       "plugins": "插件",
       "newPreset": "新建预设",
@@ -757,7 +758,10 @@
         "unused": "没有预设依赖它",
         "separator": "、",
         "added": "已装在某台电脑上",
-        "notAdded": "没有电脑安装"
+        "notAdded": "没有电脑安装",
+        "skillName": "文件夹",
+        "files": "文件",
+        "fileCount": "{count} 个文件"
       },
       "author": {
         "title": "我分享的",
@@ -780,7 +784,7 @@
         "importPreset": "导入预设",
         "uploadPlugin": "上传插件",
         "uploadVersion": "上传新版本",
-        "publicationHint": "检查通过后会出现在「预设和插件」中。从 DSH 发布会安装到那台电脑；要装到其他电脑，请在「我的 DSH」中打开该电脑的设置。",
+        "publicationHint": "检查通过后会出现在「预设、插件和技能」中。从 DSH 发布会安装到那台电脑；要装到其他电脑，请在「我的 DSH」中打开该电脑的设置。",
         "importHint": "先检查文件内容，再在完整编辑器里确认、修改并发布。",
         "publish": "分享给团队",
         "published": "已发布。可在「我的 DSH」中电脑的设置或它的 Teamwork 面板中安装；不会自动安装。",
@@ -812,7 +816,12 @@
         "archive_unsupported_entry": "压缩包条目类型不受支持：{file}。请只使用普通文件和目录。",
         "archive_sensitive_file": "分享前请移除私有文件：{file}",
         "archive_credential": "{file} 中可能包含凭据，请移除后再分享。",
-        "archive_invalid_manifest": "请确保 package/package.json 包含有效的包名和版本号。"
+        "archive_invalid_manifest": "请确保 package/package.json 包含有效的包名和版本号。",
+        "uploadSkill": "发布技能",
+        "skillHint": "技能是一个顶层带 SKILL.md 的文件夹。可以在这里上传它的 .tgz 压缩包，或运行 `teamwork skill publish <文件夹>` 自动打包发布。不会自动安装到任何电脑。",
+        "dropSkill": "把技能压缩包拖到这里，或点击选择",
+        "skillLimit": "根目录含 SKILL.md 的 .tgz：压缩后不超过 5 MiB，解压后不超过 20 MiB，最多 200 个文件。",
+        "newSkill": "新技能"
       },
       "computers": {
         "title": "你的电脑",
@@ -830,11 +839,13 @@
       "manageHint": "推荐、下架、团队自有项和它们的版本历史都在团队管理里。",
       "manageLink": "去那里处理",
       "install": "安装",
-      "recommendedNotice": "团队推荐 v{version}。推荐本身不会安装任何东西。"
+      "recommendedNotice": "团队推荐 v{version}。推荐本身不会安装任何东西。",
+      "skills": "技能",
+      "publishSkill": "发布技能"
     },
     "assets": {
-      "title": "预设和插件",
-      "description": "团队为成员的 DSH 提供的内容：团队自己的预设和插件、成员共享的，以及团队推荐哪些。推荐只是标记，不会安装任何东西。",
+      "title": "预设、插件和技能",
+      "description": "团队为成员的 DSH 提供的内容：团队自己的预设、插件和技能、成员共享的，以及团队推荐哪些。推荐只是标记，不会安装任何东西。",
       "history": "版本记录",
       "newPreset": "新建团队预设",
       "importPreset": "导入预设",
@@ -1622,7 +1633,7 @@
       "webHelp": "通过 Teamwork 在新标签页中打开这台电脑自己的 DSH Web。",
       "webOff": "电脑在线时，在它的 Teamwork 面板中打开「原生 DSH Web」开关。",
       "devicesTitle": "已配对设备",
-      "catalogueTitle": "来自 {team} 的预设和插件",
+      "catalogueTitle": "来自 {team} 的预设、插件和技能",
       "catalogueHelp": "这台电脑从团队安装的内容。在这里安装只影响这台电脑；插件运行前仍会在 DSH 中请你确认。",
       "catalogueClosed": "将此浏览器与这台电脑配对并解锁后，即可在这里从团队安装；也可以使用 DSH 中的 Teamwork 面板。",
       "catalogueEmpty": "团队还没有预设或插件。",
@@ -2503,7 +2514,11 @@
     "face_invalid": "这不是可选的默认头像。",
     "gateway_key_not_found": "该网关密钥不存在，或你无权撤销。",
     "gateway_key_limit": "你在本团队持有的密钥已达上限，请先撤销一个。",
-    "gateway_key_browser_only": "网关密钥只能在控制台中管理，智能体不能操作。"
+    "gateway_key_browser_only": "网关密钥只能在控制台中管理，智能体不能操作。",
+    "unsafe_skill": "技能压缩包不安全：包含链接、越出文件夹的路径或私密文件。移除后重试。",
+    "invalid_skill": "不是有效的技能压缩包：根目录需要 SKILL.md，含小写连字符名称和描述，且不超出大小限制。",
+    "skill_not_found": "该技能压缩包不可用。",
+    "skill_mismatch": "技能与其压缩包不一致，请重新上传。"
   },
   "docs": {
     "title": "文档",

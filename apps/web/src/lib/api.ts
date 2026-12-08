@@ -86,14 +86,22 @@ type ConfigData = {
   preset: Schemas['PresetData'] &
     Required<Pick<Schemas['PresetData'], 'description' | 'instructions' | 'outputDescription' | 'pluginDependencies' | 'requiredTools' | 'optionalTools' | 'systemPrompt'>>;
   plugin: Schemas['PluginData'] & Required<Pick<Schemas['PluginData'], 'providesTools' | 'description'>>;
+  skill: Schemas['SkillData'] & Required<Pick<Schemas['SkillData'], 'files'>>;
 };
 export type ConfigOf<K extends keyof ConfigData> = Omit<Schemas['Config'], 'kind' | 'data'> & { kind: K; data: ConfigData[K] };
-export type TeamConfig = ConfigOf<'model'> | ConfigOf<'preset'> | ConfigOf<'plugin'>;
+export type TeamConfig = ConfigOf<'model'> | ConfigOf<'preset'> | ConfigOf<'plugin'> | ConfigOf<'skill'>;
 
 /** Raw private plugin package upload; the server derives the package identity and digest. */
 export async function uploadPackage<T>(teamId:string,file:File):Promise<T>{
  const response=await fetch(`/api/teams/${encodeURIComponent(teamId)}/packages`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:file});
  await checkResponse(response);return response.json() as Promise<T>;
+}
+
+/** Uploads a skill's archive, a gzipped tar with SKILL.md at its root, which the server reads (`POST …/skill-archives`). */
+export async function uploadSkillArchive(teamId: string, file: File): Promise<Schemas['SkillArchive']> {
+  const response = await fetch(`/api/teams/${encodeURIComponent(teamId)}/skill-archives`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+  await checkResponse(response);
+  return (await response.json()) as Schemas['SkillArchive'];
 }
 
 /** Uploads the account's avatar, the picture itself (`PUT /api/profile/avatar`, ADR 0085). */

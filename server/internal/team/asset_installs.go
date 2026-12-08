@@ -38,7 +38,7 @@ type Install struct {
 // installable is a preset or plugin of the team that a member installs; the
 // team assistant is already on every DSH.
 func (s *Service) installable(ctx context.Context, teamID, configID string) (*ent.TeamConfig, error) {
-	config, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ID(configID), teamconfig.KindIn(teamconfig.KindPreset, teamconfig.KindPlugin)).Only(ctx)
+	config, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ID(configID), teamconfig.KindIn(teamconfig.KindPreset, teamconfig.KindPlugin, teamconfig.KindSkill)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, wire.E(http.StatusNotFound, "config_not_found")
 	}
@@ -189,7 +189,7 @@ func (s *Service) checkRevision(ctx context.Context, teamID, configID string, ve
 	if err := in.Validate(); err != nil {
 		return err
 	}
-	return s.checkReferences(ctx, teamID, &in)
+	return s.checkReferences(ctx, teamID, "", &in)
 }
 
 // Catalogue is what the catalogue pages need beside the configurations: how

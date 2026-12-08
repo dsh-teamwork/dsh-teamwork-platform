@@ -50,6 +50,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
@@ -136,6 +137,8 @@ type Client struct {
 	RelayPairingOffer *RelayPairingOfferClient
 	// ResourceSubmission is the client for interacting with the ResourceSubmission builders.
 	ResourceSubmission *ResourceSubmissionClient
+	// SkillArchive is the client for interacting with the SkillArchive builders.
+	SkillArchive *SkillArchiveClient
 	// Team is the client for interacting with the Team builders.
 	Team *TeamClient
 	// TeamActivity is the client for interacting with the TeamActivity builders.
@@ -196,6 +199,7 @@ func (c *Client) init() {
 	c.RelayPairing = NewRelayPairingClient(c.config)
 	c.RelayPairingOffer = NewRelayPairingOfferClient(c.config)
 	c.ResourceSubmission = NewResourceSubmissionClient(c.config)
+	c.SkillArchive = NewSkillArchiveClient(c.config)
 	c.Team = NewTeamClient(c.config)
 	c.TeamActivity = NewTeamActivityClient(c.config)
 	c.TeamConfig = NewTeamConfigClient(c.config)
@@ -330,6 +334,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		RelayPairing:         NewRelayPairingClient(cfg),
 		RelayPairingOffer:    NewRelayPairingOfferClient(cfg),
 		ResourceSubmission:   NewResourceSubmissionClient(cfg),
+		SkillArchive:         NewSkillArchiveClient(cfg),
 		Team:                 NewTeamClient(cfg),
 		TeamActivity:         NewTeamActivityClient(cfg),
 		TeamConfig:           NewTeamConfigClient(cfg),
@@ -391,6 +396,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		RelayPairing:         NewRelayPairingClient(cfg),
 		RelayPairingOffer:    NewRelayPairingOfferClient(cfg),
 		ResourceSubmission:   NewResourceSubmissionClient(cfg),
+		SkillArchive:         NewSkillArchiveClient(cfg),
 		Team:                 NewTeamClient(cfg),
 		TeamActivity:         NewTeamActivityClient(cfg),
 		TeamConfig:           NewTeamConfigClient(cfg),
@@ -435,8 +441,8 @@ func (c *Client) Use(hooks ...Hook) {
 		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Membership, c.ModelRate,
 		c.Password, c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
 		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
-		c.ResourceSubmission, c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider,
-		c.UsageRequest, c.User, c.VerificationCode,
+		c.ResourceSubmission, c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig,
+		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Use(hooks...)
 	}
@@ -454,8 +460,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Membership, c.ModelRate,
 		c.Password, c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
 		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
-		c.ResourceSubmission, c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider,
-		c.UsageRequest, c.User, c.VerificationCode,
+		c.ResourceSubmission, c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig,
+		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -534,6 +540,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.RelayPairingOffer.mutate(ctx, m)
 	case *ResourceSubmissionMutation:
 		return c.ResourceSubmission.mutate(ctx, m)
+	case *SkillArchiveMutation:
+		return c.SkillArchive.mutate(ctx, m)
 	case *TeamMutation:
 		return c.Team.mutate(ctx, m)
 	case *TeamActivityMutation:
@@ -5336,6 +5344,139 @@ func (c *ResourceSubmissionClient) mutate(ctx context.Context, m *ResourceSubmis
 	}
 }
 
+// SkillArchiveClient is a client for the SkillArchive schema.
+type SkillArchiveClient struct {
+	config
+}
+
+// NewSkillArchiveClient returns a client for the SkillArchive from the given config.
+func NewSkillArchiveClient(c config) *SkillArchiveClient {
+	return &SkillArchiveClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `skillarchive.Hooks(f(g(h())))`.
+func (c *SkillArchiveClient) Use(hooks ...Hook) {
+	c.hooks.SkillArchive = append(c.hooks.SkillArchive, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `skillarchive.Intercept(f(g(h())))`.
+func (c *SkillArchiveClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SkillArchive = append(c.inters.SkillArchive, interceptors...)
+}
+
+// Create returns a builder for creating a SkillArchive entity.
+func (c *SkillArchiveClient) Create() *SkillArchiveCreate {
+	mutation := newSkillArchiveMutation(c.config, OpCreate)
+	return &SkillArchiveCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SkillArchive entities.
+func (c *SkillArchiveClient) CreateBulk(builders ...*SkillArchiveCreate) *SkillArchiveCreateBulk {
+	return &SkillArchiveCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SkillArchiveClient) MapCreateBulk(slice any, setFunc func(*SkillArchiveCreate, int)) *SkillArchiveCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SkillArchiveCreateBulk{err: fmt.Errorf("calling to SkillArchiveClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SkillArchiveCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SkillArchiveCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SkillArchive.
+func (c *SkillArchiveClient) Update() *SkillArchiveUpdate {
+	mutation := newSkillArchiveMutation(c.config, OpUpdate)
+	return &SkillArchiveUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SkillArchiveClient) UpdateOne(_m *SkillArchive) *SkillArchiveUpdateOne {
+	mutation := newSkillArchiveMutation(c.config, OpUpdateOne, withSkillArchive(_m))
+	return &SkillArchiveUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SkillArchiveClient) UpdateOneID(id string) *SkillArchiveUpdateOne {
+	mutation := newSkillArchiveMutation(c.config, OpUpdateOne, withSkillArchiveID(id))
+	return &SkillArchiveUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SkillArchive.
+func (c *SkillArchiveClient) Delete() *SkillArchiveDelete {
+	mutation := newSkillArchiveMutation(c.config, OpDelete)
+	return &SkillArchiveDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SkillArchiveClient) DeleteOne(_m *SkillArchive) *SkillArchiveDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SkillArchiveClient) DeleteOneID(id string) *SkillArchiveDeleteOne {
+	builder := c.Delete().Where(skillarchive.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SkillArchiveDeleteOne{builder}
+}
+
+// Query returns a query builder for SkillArchive.
+func (c *SkillArchiveClient) Query() *SkillArchiveQuery {
+	return &SkillArchiveQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSkillArchive},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SkillArchive entity by its id.
+func (c *SkillArchiveClient) Get(ctx context.Context, id string) (*SkillArchive, error) {
+	return c.Query().Where(skillarchive.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SkillArchiveClient) GetX(ctx context.Context, id string) *SkillArchive {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SkillArchiveClient) Hooks() []Hook {
+	return c.hooks.SkillArchive
+}
+
+// Interceptors returns the client interceptors.
+func (c *SkillArchiveClient) Interceptors() []Interceptor {
+	return c.inters.SkillArchive
+}
+
+func (c *SkillArchiveClient) mutate(ctx context.Context, m *SkillArchiveMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SkillArchiveCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SkillArchiveUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SkillArchiveUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SkillArchiveDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SkillArchive mutation op: %q", m.Op())
+	}
+}
+
 // TeamClient is a client for the Team schema.
 type TeamClient struct {
 	config
@@ -6469,8 +6610,8 @@ type (
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
 		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
-		ResourceSubmission, Team, TeamActivity, TeamConfig, TeamProvider, UsageRequest,
-		User, VerificationCode []ent.Hook
+		ResourceSubmission, SkillArchive, Team, TeamActivity, TeamConfig, TeamProvider,
+		UsageRequest, User, VerificationCode []ent.Hook
 	}
 	inters struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetInstall,
@@ -6480,8 +6621,8 @@ type (
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
 		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
-		ResourceSubmission, Team, TeamActivity, TeamConfig, TeamProvider, UsageRequest,
-		User, VerificationCode []ent.Interceptor
+		ResourceSubmission, SkillArchive, Team, TeamActivity, TeamConfig, TeamProvider,
+		UsageRequest, User, VerificationCode []ent.Interceptor
 	}
 )
 

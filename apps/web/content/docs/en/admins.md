@@ -94,9 +94,9 @@ To manage picture input, edit a BYOK model and set **Image understanding**.
 **Fill from public catalogue** looks up the current model.
 
 
-## 3. Add presets and plugins
+## 3. Add presets, plugins and skills
 
-Both live in **Presets and plugins** under Team management. What you add there
+Presets, plugins and skills live in **Presets, plugins and skills** under Team management. What you add there
 is the team's own; each member installs it on the computers they want it on. (The
 Workspace page of the same name is your own, as it is for every member: what
 you share from there is yours, not the team's.)
@@ -118,6 +118,10 @@ you share from there is yours, not the team's.)
 - **Plugins** pin npm packages at exact versions, so everyone runs the same
   build: on the Plugins tab, choose **Add from npm**. Members still confirm each
   installation in their own DSH.
+- **Skills** are folders with a `SKILL.md` at the top: on the Skills tab,
+  choose **Publish a skill** and upload the folder packed as a `.tgz`; the
+  server checks it first (see "Team skills" in the member guide). Skills
+  members share are here too, to recommend or withdraw.
 
 Every change is published to members at their next sync and kept as a version
 under **Version history**, linked from the top of Team management's Presets
@@ -177,7 +181,7 @@ cannot make a key for someone else or see a secret.
 
 ## 6. Recommend what members share
 
-Open a preset or plugin in Team management's **Presets and plugins** and choose
+Open a preset or plugin in Team management's **Presets, plugins and skills** and choose
 **Recommend to the team**: members see it marked at that version, first in
 their list. A recommendation installs nothing; each member installs it where
 they want it. When a newer version is published, the row says the

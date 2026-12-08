@@ -1,22 +1,26 @@
-/** Sharing a preset or plugin from a file: a preset exported as JSON, or a plugin's npm archive, inspected first. */
+/**
+ * Sharing a preset, plugin or skill from a file: a preset exported as JSON, a plugin's npm archive inspected first, or
+ * a skill's archive, which the server reads (docs/tech/team-catalogue.md, "Skills").
+ */
 
 import { Package } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
-import { useMutation } from '@/components/team/use-mutation';
+import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { api, uploadPackage, type Schemas, type TeamConfig } from '@/lib/api';
+import { api, uploadPackage, uploadSkillArchive, type Schemas, type TeamConfig } from '@/lib/api';
 import { inspectPluginArchive, PluginArchiveError, type PluginPreview } from '@/lib/plugin-archive';
 import { cn } from '@/lib/utils';
 import { importedDraft, PresetImportError, type Draft } from './presets';
 
 type PluginConfig = Extract<TeamConfig, { kind: 'plugin' }>;
+type SkillConfig = Extract<TeamConfig, { kind: 'skill' }>;
 type Reload = () => Promise<unknown>;
 
 /** The portable shape shared by the console and the plugin's publication tool. */
@@ -236,6 +240,119 @@ export function PluginDialog({ teamId, configs, initialTarget, reload, onClose }
             }}
           >
             {stage === 'uploading' ? t('uploading') : stage === 'publishing' ? t('publishing') : t('publish')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * A skill from its archive: a gzipped tar with SKILL.md at its root, as `teamwork skill publish` packs a folder. The
+ * server reads the archive as it is uploaded and refuses an unsafe one; its name and description are SKILL.md's, so
+ * only what the team calls it is chosen here. `configs` are the skills the reader may publish a new version of.
+ */
+export function SkillDialog({ teamId, configs, initialTarget, memberAsset, reload, onClose }: {
+  teamId: string;
+  configs: TeamConfig[];
+  initialTarget?: string;
+  memberAsset: boolean;
+  reload: Reload;
+  onClose: () => void;
+}) {
+  const t = useTranslations('team.library.upload');
+  const word = useTeamError();
+  const { pending, run } = useMutation(reload);
+  const skills = configs.filter((c): c is SkillConfig => c.kind === 'skill');
+  const initial = skills.find((c) => c.id === initialTarget);
+  const [archive, setArchive] = useState<Schemas['SkillArchive'] | null>(null);
+  const [target, setTarget] = useState(initial?.id ?? '');
+  const [name, setName] = useState(initial?.name ?? '');
+  const [failure, setFailure] = useState<unknown>(null);
+  const [stage, setStage] = useState<'uploading' | 'publishing' | null>(null);
+  const existing = skills.find((c) => c.id === target);
+  const targetMissing = !!initialTarget && !initial;
+  const busy = pending || stage !== null;
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{initialTarget ? t('uploadVersion') : t('uploadSkill')}</DialogTitle>
+          <DialogDescription>{t('skillHint')}</DialogDescription>
+        </DialogHeader>
+        {!archive ? (
+          <DropZone
+            accept=".tgz,.gz"
+            label={t(stage === 'uploading' ? 'uploading' : 'dropSkill')}
+            hint={t('skillLimit')}
+            pick={async (file) => {
+              setStage('uploading');
+              setFailure(null);
+              try {
+                const uploaded = await uploadSkillArchive(teamId, file);
+                setArchive(uploaded);
+                if (!existing) setName(uploaded.name);
+              } catch (error) {
+                setFailure(error);
+              } finally {
+                setStage(null);
+              }
+            }}
+          />
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="rounded-lg border p-3 text-sm">
+              <p className="font-mono font-medium">{archive.name}</p>
+              <p className="mt-1 text-muted-foreground">{archive.description}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t('archiveSize', { size: (archive.size / 1048576).toFixed(2) })}</p>
+              <details className="mt-2">
+                <summary className="text-xs text-muted-foreground hover:text-foreground">{t('includedFiles', { count: archive.files.length })}</summary>
+                <pre className="mt-2 max-h-48 overflow-auto rounded-md bg-muted p-2.5 font-mono text-xs">{archive.files.join('\n')}</pre>
+              </details>
+            </div>
+            <Label htmlFor="skill-target">{t('target')}</Label>
+            <Select
+              id="skill-target"
+              label={t('target')}
+              value={target}
+              options={[{ value: '', label: t('newSkill') }, ...skills.map((c) => ({ value: c.id, label: `${c.name} · v${c.version}` }))]}
+              change={(id) => {
+                setTarget(id);
+                setName(skills.find((c) => c.id === id)?.name ?? archive.name);
+              }}
+              className="w-full"
+            />
+            <Label htmlFor="skill-name">{t('resourceName')}</Label>
+            <Input id="skill-name" value={name} maxLength={120} disabled={!!existing} onChange={(e) => setName(e.target.value)} />
+          </div>
+        )}
+        {failure !== null && <p role="alert" className="text-sm text-destructive">{word(failure)}</p>}
+        {targetMissing && <p role="alert" className="text-sm text-destructive">{t('targetUnavailable')}</p>}
+        <DialogFooter>
+          {archive && <Button variant="outline" disabled={busy} onClick={() => setArchive(null)}>{t('replaceFile')}</Button>}
+          <Button variant="outline" disabled={busy} onClick={onClose}>
+            {t('cancel')}
+          </Button>
+          <Button
+            disabled={busy || !archive || !name.trim() || targetMissing}
+            onClick={async () => {
+              if (!archive) return;
+              setStage('publishing');
+              const data = { archiveId: archive.id, sha256: archive.sha256, name: archive.name, description: archive.description };
+              const ok = await run(
+                () =>
+                  api(existing ? `teams/${teamId}/configs/${existing.id}` : `teams/${teamId}/configs`, {
+                    method: existing ? 'PATCH' : 'POST',
+                    body: { kind: 'skill', name: existing?.name ?? name.trim(), data, memberAsset, ...(existing ? { version: existing.version } : {}) },
+                  }),
+                t('published'),
+              );
+              setStage(null);
+              if (ok) onClose();
+            }}
+          >
+            {stage === 'publishing' ? t('publishing') : t('publish')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -246,6 +246,10 @@ func (s *Server) updateConfig(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
+	// The CLI publishes skills alone (docs/adr/0097-the-cli-publishes-and-installs-skills.md); a configuration keeps its kind.
+	if c.cli && in.Kind != "skill" {
+		return wire.E(http.StatusForbidden, "cli_forbidden")
+	}
 	v, err := s.Team.UpdateConfig(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("id"), in)
 	if err != nil {
 		return err

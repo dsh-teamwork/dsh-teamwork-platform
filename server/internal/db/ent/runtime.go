@@ -40,6 +40,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
@@ -1992,6 +1993,59 @@ func init() {
 	// resourcesubmission.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	resourcesubmission.IDValidator = func() func(string) error {
 		validators := resourcesubmissionDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	skillarchiveMixin := schema.SkillArchive{}.Mixin()
+	skillarchiveMixinFields0 := skillarchiveMixin[0].Fields()
+	_ = skillarchiveMixinFields0
+	skillarchiveFields := schema.SkillArchive{}.Fields()
+	_ = skillarchiveFields
+	// skillarchiveDescCreatedAt is the schema descriptor for created_at field.
+	skillarchiveDescCreatedAt := skillarchiveMixinFields0[1].Descriptor()
+	// skillarchive.DefaultCreatedAt holds the default value on creation for the created_at field.
+	skillarchive.DefaultCreatedAt = skillarchiveDescCreatedAt.Default.(func() time.Time)
+	// skillarchiveDescTeamID is the schema descriptor for team_id field.
+	skillarchiveDescTeamID := skillarchiveFields[0].Descriptor()
+	// skillarchive.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	skillarchive.TeamIDValidator = skillarchiveDescTeamID.Validators[0].(func(string) error)
+	// skillarchiveDescAuthorID is the schema descriptor for author_id field.
+	skillarchiveDescAuthorID := skillarchiveFields[1].Descriptor()
+	// skillarchive.AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
+	skillarchive.AuthorIDValidator = skillarchiveDescAuthorID.Validators[0].(func(string) error)
+	// skillarchiveDescName is the schema descriptor for name field.
+	skillarchiveDescName := skillarchiveFields[2].Descriptor()
+	// skillarchive.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	skillarchive.NameValidator = skillarchiveDescName.Validators[0].(func(string) error)
+	// skillarchiveDescDescription is the schema descriptor for description field.
+	skillarchiveDescDescription := skillarchiveFields[3].Descriptor()
+	// skillarchive.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	skillarchive.DescriptionValidator = skillarchiveDescDescription.Validators[0].(func(string) error)
+	// skillarchiveDescSha256 is the schema descriptor for sha256 field.
+	skillarchiveDescSha256 := skillarchiveFields[4].Descriptor()
+	// skillarchive.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	skillarchive.Sha256Validator = skillarchiveDescSha256.Validators[0].(func(string) error)
+	// skillarchiveDescPublished is the schema descriptor for published field.
+	skillarchiveDescPublished := skillarchiveFields[7].Descriptor()
+	// skillarchive.DefaultPublished holds the default value on creation for the published field.
+	skillarchive.DefaultPublished = skillarchiveDescPublished.Default.(bool)
+	// skillarchiveDescID is the schema descriptor for id field.
+	skillarchiveDescID := skillarchiveMixinFields0[0].Descriptor()
+	// skillarchive.DefaultID holds the default value on creation for the id field.
+	skillarchive.DefaultID = skillarchiveDescID.Default.(func() string)
+	// skillarchive.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	skillarchive.IDValidator = func() func(string) error {
+		validators := skillarchiveDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

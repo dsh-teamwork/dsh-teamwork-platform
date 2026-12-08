@@ -3207,6 +3207,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/skill-archives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a skill's folder as a gzipped tar, up to 5 MiB, for its author to publish
+         * @description The archive's root holds SKILL.md, whose front matter names the skill and describes it; at most 200 files and 20 MiB unpacked, regular files and folders only, nothing that looks like a credential. It is inspected, never extracted. A skill configuration (SkillData) then publishes it. The Teamwork CLI's token may call it (ADR 0097).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description The archive as stored */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SkillArchive"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/skill-archives/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Download a skill archive a publication names, or one's own, after a live membership check */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The archive's exact bytes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{teamId}/artifacts": {
         parameters: {
             query?: never;
@@ -5191,7 +5282,7 @@ export interface paths {
             parameters: {
                 query?: {
                     configId?: string;
-                    kind?: "model" | "preset" | "plugin";
+                    kind?: "model" | "preset" | "plugin" | "skill";
                     authorId?: string;
                     from?: string;
                     to?: string;
@@ -6646,6 +6737,25 @@ export interface components {
             providesTools?: string[];
             description?: string;
         };
+        /** @description A skill published from an uploaded archive; its name, description and digest must be the archive's. */
+        SkillData: {
+            archiveId: string;
+            sha256: string;
+            name: string;
+            description: string;
+            /** @description The archive's files; the server writes the archive's own */
+            files?: string[];
+        };
+        SkillArchive: {
+            id: string;
+            /** @description SKILL.md's front matter name */
+            name: string;
+            /** @description SKILL.md's front matter description */
+            description: string;
+            sha256: string;
+            size: number;
+            files: string[];
+        };
         InstallInput: {
             /** @enum {string} */
             mode: "latest" | "pinned";
@@ -6687,11 +6797,11 @@ export interface components {
             /** @description Create a member-owned asset in the team directory. */
             memberAsset?: boolean;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin";
+            kind: "model" | "preset" | "plugin" | "skill";
             name: string;
             /** @description A model's id in DSH and on the gateway, unique in the team (ADR 0080); only for a model. Left out, a new model's is derived from data.model and an edited one keeps its own; another model holding it is 409 model_id_taken. */
             modelId?: string;
-            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"];
+            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"];
         };
         Config: {
             assetArchived?: boolean;
@@ -6703,11 +6813,11 @@ export interface components {
             owner?: string;
             id: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin";
+            kind: "model" | "preset" | "plugin" | "skill";
             name: string;
             /** @description A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model. */
             modelId?: string;
-            /** @description The kind's data (ModelData, PresetData or PluginData) as stored. */
+            /** @description The kind's data (ModelData, PresetData, PluginData or SkillData) as stored. */
             data: {
                 [key: string]: unknown;
             };
@@ -6834,7 +6944,7 @@ export interface components {
             id: string;
             configId: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin";
+            kind: "model" | "preset" | "plugin" | "skill";
             name: string;
             data: {
                 [key: string]: unknown;

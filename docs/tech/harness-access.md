@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Plan — M1 (gateway keys), M2 (the CLI), M3 (per-computer installs) and M4 (the starter set) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
+> **Status:** Plan — M1 (gateway keys), M2 (the CLI), M3 (per-computer installs), M4 (the starter set) and M5 (team skills) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -96,14 +96,19 @@ teamwork connect --target opencode [--team <id>] [--yes]   the Teamwork skill an
 teamwork disconnect --target opencode [--team <id>] [--yes]
 ```
 
-Planned with M5 and M6:
+Team skills (M5, ADR 0097):
 
 ```
-teamwork catalogue [--team <id>]                      what the team offers, and what is installed here
-teamwork install <item> --target opencode [--pin <n>]
-teamwork uninstall <item> --target opencode
-teamwork publish skill <dir> --team <id>
-teamwork publish mcp <name> --team <id> --target opencode
+teamwork skill list [--team <id>]                       the team's skills, and which are installed into OpenCode
+teamwork skill install <skill> --team <id> --target opencode
+teamwork skill uninstall <skill> --target opencode
+teamwork skill publish <folder> --team <id> [--name <n>] [--update <id>]
+```
+
+Planned with M6:
+
+```
+teamwork mcp list | install | uninstall | publish …
 ```
 
 - **Sign-in** is the plugin's loopback PKCE flow through `/plugin` with
@@ -157,7 +162,7 @@ then replaying its request through the gateway:
 | --- | --- | --- |
 | Teamwork skill | `~/.config/opencode/skills/teamwork/SKILL.md` | The CLI's skill |
 | Team models | `~/.config/opencode/opencode.json`, provider `teamwork-<team>` | `npm: @ai-sdk/openai-compatible`, base URL `https://<server>/api/llm/teams/{teamId}`, key `{env:TEAMWORK_<TEAM>_KEY}`, each team model by its id with `limit.context` and `limit.output` |
-| A team skill | `~/.config/opencode/skills/teamwork-<team>-<name>/` | The archive, unpacked read-only |
+| A team skill | `~/.config/opencode/skills/<name>/`, the front matter's name, which OpenCode requires of the folder | The archive, unpacked read-only |
 | A team MCP server | `opencode.json`, `mcp.teamwork-<team>-<name>` | `type: remote`, `url`, each `${credential:REF}` as `{env:TEAMWORK_<TEAM>_<REF>}`, `oauth: false` |
 
 - `opencode.json` is merged, never overwritten: the CLI keeps a manifest of
@@ -211,8 +216,9 @@ then replaying its request through the gateway:
   (`internal/httpapi/identity.go`) with `cli_forbidden`: `GET /api/configs`,
   a team's knowledge tree, search, documents and attachments, proposing to a
   document and adding one, and listing, reading, creating and versioning the
-  caller's own artifacts. The catalogue read and the skill and publishing
-  routes join the list with M5 and M6. The gateway refuses it, and
+  caller's own artifacts; since M5, a team's configurations, publishing a
+  skill (a CLI's write of any other kind is refused) and a skill's archive
+  (ADR 0097). MCP routes join the list with M6. The gateway refuses it, and
   `BearerIdentity` reads it as nobody, so no edition route or relay opens.
   `TestCLIToken` walks every OpenAPI route.
 - It is an agent's token under the knowledge rules (ADR 0084), and its
@@ -360,12 +366,25 @@ console, the panel and the CLI; install in the plugin and through
 publishes, another installs on one computer, a session uses it; the same
 skill installed into OpenCode is listed by it.
 
+Shipped with these differences: a skill is published from the console (an
+archive, on the Skills tab of Workspace's and Team management's catalogue
+pages) and from the CLI (`teamwork skill publish` packs a folder), not yet
+from the panel, which installs and removes it; the CLI's commands are
+`teamwork skill …`, and its token writes skills alone (ADR 0097); the plugin
+keeps skills beside its cache rather than in DSH's home. Preset references
+for skills move to M6, where `PresetData` gains them beside `mcpServers` in
+one change to the preset editor. End to end, the plugin's own code packs a
+skill, and downloads, unpacks and registers it as a computer with it
+installed does (`plugin.mjs`); the CLI publishes a folder and installs it into
+OpenCode, which offers it to the model (`opencode.mjs`). No DSH session runs
+in these tests.
+
 ### M6: team MCP servers
 
 Kind and migration, template validation, publish from the console, the panel
 (rebuilt from DSH's configuration) and the CLI (from OpenCode's); install with
 credentials in the panel and through `credential.set` on the settings page;
-the origin hold; preset references for servers; `teamwork install` for
+the origin hold; preset references for skills and servers; `teamwork install` for
 OpenCode. End-to-end against a stub MCP server that checks the bearer.
 
 ### M7: built-in presets

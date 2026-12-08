@@ -1,10 +1,11 @@
 /**
- * Team management's presets and plugins (`/teams/{teamId}/assets`, `?tab=plugins` for plugins), the admin's alone
+ * Team management's presets, plugins and skills (`/teams/{teamId}/assets`, `?tab=plugins` or `?tab=skills`), the admin's alone
  * (ADR 0077): what the team offers its members' DSH. Each row says whether the team recommends an item (and whether
  * the recommendation is behind its latest version) or it is withdrawn; opened, it is recommended, moved to a newer
  * version, stopped, withdrawn, or, for the team's own, edited and deleted. A recommendation is a label naming a
  * version: it installs nothing, since a computer has only what was installed on it (ADR 0096). The team's own presets
- * are made here, imported from a file or the starter set the server ships, and its plugins pinned from npm; every publication is in the version history. What the reader has on
+ * are made here, imported from a file or the starter set the server ships, its plugins pinned from npm and its skills
+ * published from an archive; every publication is in the version history. What the reader has on
  * their own computers is the Workspace page (./library.tsx).
  */
 
@@ -27,8 +28,8 @@ import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
 import { useTeam } from './layout';
-import { authorOf, Confirm, Group, ItemIcon, matches, Needs, Panel, Tags, type Catalogue, type Item, type Plugin, type Preset } from './library';
-import { PluginDialog, PresetDialog } from './library-upload';
+import { authorOf, Confirm, Group, Identity, ItemIcon, kindOf, matches, Needs, Panel, TABS, Tags, type Catalogue, type Item, type Plugin, type Preset } from './library';
+import { PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
 
@@ -62,7 +63,7 @@ export function TeamAssetsPage() {
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
   if (!catalogue.data) return catalogue.error ? <Failure message={word(catalogue.error)} /> : null;
   const c = catalogue.data;
-  const kind: Item['kind'] = params.get('tab') === 'plugins' ? 'plugin' : 'preset';
+  const kind = kindOf(params.get('tab'));
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
@@ -113,10 +114,15 @@ export function TeamAssetsPage() {
                   {t('newPreset')}
                 </Button>
               </>
-            ) : (
+            ) : kind === 'plugin' ? (
               <Button onClick={() => setNpm(true)}>
                 <Plus />
                 {t('addNpm')}
+              </Button>
+            ) : (
+              <Button onClick={() => setUploading({ kind: 'skill' })}>
+                <Upload />
+                {tl('publishSkill')}
               </Button>
             )}
           </div>
@@ -124,19 +130,19 @@ export function TeamAssetsPage() {
       />
 
       <div role="tablist" aria-label={t('title')} className="flex gap-5 border-b">
-        {(['preset', 'plugin'] as const).map((k) => (
+        {TABS.map((k) => (
           <button
-            key={k}
+            key={k.kind}
             type="button"
             role="tab"
-            aria-selected={kind === k}
+            aria-selected={kind === k.kind}
             onClick={() => {
               setFilter('all');
-              setParam('tab', k === 'plugin' ? 'plugins' : null);
+              setParam('tab', k.tab);
             }}
-            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k.kind ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
           >
-            {tl(k === 'preset' ? 'presets' : 'plugins')}
+            {tl(k.label)}
           </button>
         ))}
       </div>
@@ -177,6 +183,7 @@ export function TeamAssetsPage() {
           close={() => setParam('item', null)}
           edit={() => {
             if (open.kind === 'preset') setEditing({ draft: presetDraft(open), preset: open });
+            else if (open.kind === 'skill') setUploading({ kind: 'skill', target: open });
             else if (open.data.packageId) setUploading({ kind: 'plugin', target: open });
             else setNpm(open);
           }}
@@ -196,6 +203,16 @@ export function TeamAssetsPage() {
       )}
       {uploading?.kind === 'plugin' && (
         <PluginDialog teamId={team.id} configs={live.filter((i) => !i.assetOwnerId)} initialTarget={uploading.target?.id} reload={reload} onClose={() => setUploading(null)} />
+      )}
+      {uploading?.kind === 'skill' && (
+        <SkillDialog
+          teamId={team.id}
+          configs={live.filter((i) => !i.assetOwnerId)}
+          initialTarget={uploading.target?.id}
+          memberAsset={false}
+          reload={reload}
+          onClose={() => setUploading(null)}
+        />
       )}
       {uploading?.kind === 'preset' && (
         <PresetDialog
@@ -296,7 +313,7 @@ function Row({ item, users, onOpen }: { item: Item; users: number; onOpen: () =>
               <span aria-hidden>·</span><span className="tabular-nums">v{item.version}</span>
               <span aria-hidden>·</span><span>{tl('users', { count: users })}</span>
             </span>
-            {item.kind === 'plugin' && <span className="truncate font-mono text-xs text-muted-foreground">{item.data.package}@{item.data.version}</span>}
+            <Identity item={item} />
             {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
           </span>
         </span>

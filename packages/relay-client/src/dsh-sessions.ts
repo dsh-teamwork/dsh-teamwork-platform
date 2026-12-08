@@ -116,7 +116,7 @@ const KeepSchema = z.union([
 
 const CatalogueItemSchema = z.object({
   id: z.string(),
-  kind: z.enum(['preset', 'plugin']),
+  kind: z.enum(['preset', 'plugin', 'skill']),
   name: z.string(),
   description: z.string(),
   version: z.number(),

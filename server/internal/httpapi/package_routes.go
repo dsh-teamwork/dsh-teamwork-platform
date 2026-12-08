@@ -18,6 +18,44 @@ func (s *Server) uploadPackage(w http.ResponseWriter, r *http.Request) error {
 	writeJSON(w, 200, row)
 	return nil
 }
+
+// uploadSkill stores a skill's archive for its author to publish (team.UploadSkill).
+func (s *Server) uploadSkill(w http.ResponseWriter, r *http.Request) error {
+	c, e := s.requireUser(r)
+	if e != nil {
+		return e
+	}
+	row, e := s.Team.UploadSkill(r.Context(), c.user.ID, r.PathValue("teamId"), r.Body)
+	if e != nil {
+		return e
+	}
+	noStore(w)
+	writeJSON(w, http.StatusCreated, row)
+	return nil
+}
+
+// downloadSkill is a skill archive's bytes, for a member's DSH or the CLI to install.
+func (s *Server) downloadSkill(w http.ResponseWriter, r *http.Request) error {
+	c, e := s.requireUser(r)
+	if e != nil {
+		return e
+	}
+	row, e := s.Team.SkillArchive(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("id"))
+	if e != nil {
+		return e
+	}
+	file, e := s.Team.SkillArchiveFile(r.Context(), row)
+	if e != nil {
+		return e
+	}
+	defer file.Close()
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", `attachment; filename="skill.tgz"`)
+	w.Header().Set("Cache-Control", "private, no-store")
+	http.ServeContent(w, r, "skill.tgz", row.CreatedAt, file)
+	return nil
+}
+
 func (s *Server) packageInfo(w http.ResponseWriter, r *http.Request) error {
 	c, e := s.requireUser(r)
 	if e != nil {

@@ -351,7 +351,7 @@ var (
 		{Name: "config_id", Type: field.TypeString, Size: 32},
 		{Name: "version", Type: field.TypeInt},
 		{Name: "builtin", Type: field.TypeString, Size: 40, Default: ""},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill"}},
 		{Name: "name", Type: field.TypeString, Size: 480},
 		{Name: "data", Type: field.TypeJSON},
 		{Name: "author_id", Type: field.TypeString, Size: 32, Default: ""},
@@ -1063,6 +1063,32 @@ var (
 			},
 		},
 	}
+	// SkillArchivesColumns holds the columns for the "skill_archives" table.
+	SkillArchivesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+		{Name: "author_id", Type: field.TypeString, Size: 32},
+		{Name: "name", Type: field.TypeString, Size: 64},
+		{Name: "description", Type: field.TypeString, Size: 4096},
+		{Name: "sha256", Type: field.TypeString, Size: 64},
+		{Name: "size", Type: field.TypeInt64},
+		{Name: "files", Type: field.TypeJSON},
+		{Name: "published", Type: field.TypeBool, Default: false},
+	}
+	// SkillArchivesTable holds the schema information for the "skill_archives" table.
+	SkillArchivesTable = &schema.Table{
+		Name:       "skill_archives",
+		Columns:    SkillArchivesColumns,
+		PrimaryKey: []*schema.Column{SkillArchivesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "skillarchive_team_id_author_id",
+				Unique:  false,
+				Columns: []*schema.Column{SkillArchivesColumns[2], SkillArchivesColumns[3]},
+			},
+		},
+	}
 	// TeamsColumns holds the columns for the "teams" table.
 	TeamsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
@@ -1118,7 +1144,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill"}},
 		{Name: "name", Type: field.TypeString, Size: 480},
 		{Name: "model_id", Type: field.TypeString, Nullable: true, Size: 256},
 		{Name: "builtin", Type: field.TypeString, Nullable: true, Size: 40},
@@ -1331,6 +1357,7 @@ var (
 		RelayPairingsTable,
 		RelayPairingOffersTable,
 		ResourceSubmissionsTable,
+		SkillArchivesTable,
 		TeamsTable,
 		TeamActivitiesTable,
 		TeamConfigsTable,
@@ -1487,6 +1514,10 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	ResourceSubmissionsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SkillArchivesTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

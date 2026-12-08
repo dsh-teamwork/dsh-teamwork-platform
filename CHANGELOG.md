@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Teams share skills
+
+- **What:** A new configuration kind, `skill` (`SkillData`: `archiveId`, `sha256`, `name`, `description`, `files`), published from an uploaded archive: `POST /api/teams/{teamId}/skill-archives` (a gzipped tar with `SKILL.md` at its root, at most 5 MiB packed, 20 MiB and 200 files unpacked, no link, path outside the root or private file; `400 unsafe_skill` or `invalid_skill`) answers a `SkillArchive`, and `GET …/skill-archives/{id}/download` serves it to the team once published (`404 skill_not_found` before, but to its author and the admins). A publication must name an archive of the team and repeat its digest, name and description (`skill_mismatch`). The console's catalogue pages, renamed *Presets, plugins and skills*, gain a Skills tab that publishes an archive; the DSH plugin installs a skill per computer like a preset, unpacks it read-only beside its cache and registers it with DSH's skills; the Teamwork CLI gains `teamwork skill list | install | uninstall | publish`, installing into OpenCode's `skills/<name>/`. The CLI's token also opens a team's `configs` (`GET`, `POST`, `PATCH`, writing skills alone) and the two skill archive routes.
+- **Why:** Skills are the first catalogue kind another coding agent takes as DSH does, so the team's reach OpenCode too (`docs/tech/team-catalogue.md`, ADR 0097).
+- **Breaking:** None. `team_configs.kind` and `config_revisions.kind` gain `skill`; a client that reads every kind sees skills in `GET /api/teams/{teamId}/configs` and, where installed, in `GET /api/configs`.
+- **Upgrade:** Migration `skill_archives` (applied at start). Update the Teamwork plugin for DSH's skills and the CLI.
+- **Refs:** `docs/adr/0097-the-cli-publishes-and-installs-skills.md`, `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M5), `server/internal/team/skills.go`, `server/internal/httpapi/skills_test.go`, `server/e2e/plugin.mjs`, `server/e2e/opencode.mjs`.
+
 ## 2026-12-08 — The preset templates are the server's starter set
 
 - **What:** New route `GET /api/teams/{teamId}/starter` (any member) returns the starter set, `server/internal/team/starter.json`, in the reader's language (profile, cookie, then `Accept-Language`): the writer, data analyst, research analyst and presentation master presets, each ready to publish (`StarterItem`). Team management's Presets and plugins gains *Starter set*, which imports one as the team's own preset at version 1 and may recommend it in the same step; Workspace's templates read the same set. The console's `lib/preset-templates.ts` and the `team.templates` messages are gone (`DSH_TOOLS` moved to `lib/preset-tools.ts`).

@@ -200,9 +200,9 @@ func configView(c *ent.TeamConfig) ConfigView {
 	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin), RecommendedVersion: c.RecommendedVersion}
 }
 
-var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2}
+var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2, teamconfig.KindSkill: 3}
 
-// sortConfigs orders by kind (model, preset, plugin) then name, the same on
+// sortConfigs orders by kind (model, preset, plugin, skill) then name, the same on
 // every dialect: a database's own collation and enum order differ.
 func sortConfigs(cs []*ent.TeamConfig) {
 	sort.SliceStable(cs, func(i, j int) bool {
@@ -302,9 +302,12 @@ func (s *Service) teamSnapshot(ctx context.Context, t *ent.Team, userID, host, r
 }
 
 // checkReferences holds what a configuration names to the team: the
-// provider a model calls, the plugins a preset pins at their versions.
-func (s *Service) checkReferences(ctx context.Context, teamID string, in *wire.ConfigInput) error {
+// provider a model calls, the plugins a preset pins at their versions, the
+// archive a skill publishes (author's own until published, "" for none).
+func (s *Service) checkReferences(ctx context.Context, teamID, author string, in *wire.ConfigInput) error {
 	switch {
+	case in.Skill != nil:
+		return s.checkSkill(ctx, teamID, author, in.Skill)
 	case in.Plugin != nil:
 		return s.checkPackage(ctx, teamID, in.Plugin)
 	case in.Model != nil:

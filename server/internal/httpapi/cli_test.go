@@ -103,6 +103,8 @@ func TestCLIToken(t *testing.T) {
 			"POST /teams/{teamId}/knowledge/documents/{id}/proposals": true, "POST /teams/{teamId}/knowledge/documents": true,
 			"GET /teams/{teamId}/artifacts": true, "GET /teams/{teamId}/artifacts/{id}": true,
 			"POST /teams/{teamId}/artifacts": true, "POST /teams/{teamId}/artifacts/{id}/versions": true,
+			"GET /teams/{teamId}/configs": true, "POST /teams/{teamId}/configs": true, "PATCH /teams/{teamId}/configs/{id}": true,
+			"POST /teams/{teamId}/skill-archives": true, "GET /teams/{teamId}/skill-archives/{id}/download": true,
 			// Signing out revokes the token itself, as it does the plugin's.
 			"DELETE /auth/plugin/token": true,
 		}

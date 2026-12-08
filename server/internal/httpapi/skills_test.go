@@ -1,0 +1,125 @@
+package httpapi_test
+
+import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"testing"
+
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
+)
+
+// skillArchive is a skill's folder as a client packs it: files at the root.
+func skillArchive(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	gz := gzip.NewWriter(&b)
+	tw := tar.NewWriter(gz)
+	for name, content := range files {
+		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: int64(len(content)), Typeflag: tar.TypeReg}); err != nil {
+			t.Fatal(err)
+		}
+		tw.Write([]byte(content))
+	}
+	tw.Close()
+	gz.Close()
+	return b.Bytes()
+}
+
+const skillManifest = "---\nname: release-notes\ndescription: Write release notes from the merged pull requests.\n---\nRead the merged pull requests, then write the notes.\n"
+
+// A member publishes a skill from an archive they upload; the team reads it
+// once published, a computer installs it as any item, and the CLI publishes
+// skills alone (docs/tech/team-catalogue.md, ADR 0097).
+func TestSkillsArePublishedFromArchives(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{objects: objectstore.Local{Dir: t.TempDir()}})
+		admin := e.admin("skills-admin@x.io")
+		author, _ := e.person("skills-author@x.io")
+		member, _ := e.person("skills-member@x.io")
+		teamID := newTeam(t, admin, "Team skills")
+		for _, b := range []*browser{author, member} {
+			_, token := invite(t, admin, teamID)
+			must(t, b.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		}
+		base := "/api/teams/" + teamID
+
+		archive := skillArchive(t, map[string]string{"SKILL.md": skillManifest, "scripts/collect.sh": "git log --merges\n"})
+		uploaded := must(t, author.post(base+"/skill-archives", string(archive)), 201)
+		if uploaded["name"] != "release-notes" || len(uploaded["files"].([]any)) != 2 {
+			t.Fatalf("upload: %v", uploaded)
+		}
+		id := uploaded["id"].(string)
+		refused(t, "an unpublished archive", member.get(base+"/skill-archives/"+id+"/download"), 404, "skill_not_found")
+		data := map[string]any{"archiveId": id, "sha256": uploaded["sha256"], "name": uploaded["name"], "description": uploaded["description"]}
+		refused(t, "another's unpublished archive", member.post(base+"/configs", map[string]any{"kind": "skill", "name": "Release notes", "data": data}), 400, "skill_not_found")
+		lied := map[string]any{"archiveId": id, "sha256": uploaded["sha256"], "name": "other-name", "description": uploaded["description"]}
+		refused(t, "data unlike its archive", author.post(base+"/configs", map[string]any{"kind": "skill", "name": "Release notes", "data": lied}), 400, "skill_mismatch")
+
+		skill := must(t, author.post(base+"/configs", map[string]any{"kind": "skill", "name": "Release notes", "data": data}), 201)
+		if files := skill["data"].(map[string]any)["files"].([]any); skill["assetOwnerId"] == nil || len(files) != 2 {
+			t.Fatalf("a member's skill is theirs, with its archive's files: %v", skill)
+		}
+		got := member.get(base + "/skill-archives/" + id + "/download")
+		if got.status != 200 || !bytes.Equal(got.body, archive) {
+			t.Fatalf("a published archive downloads as uploaded: %d", got.status)
+		}
+		otherTeam := newTeam(t, admin, "Other skills")
+		refused(t, "another team's archive", admin.get("/api/teams/"+otherTeam+"/skill-archives/"+id+"/download"), 404, "skill_not_found")
+
+		// A computer installs a skill as it does any item, and syncs it.
+		laptop, _ := e.computerFor(member, "skills-laptop")
+		must(t, laptop.send("PUT", base+"/installs/"+skill["id"].(string), map[string]string{"mode": "latest"}), 204)
+		found := false
+		for _, row := range must(t, laptop.get("/api/configs"), 200)["teams"].([]any)[0].(map[string]any)["configs"].([]any) {
+			found = found || row.(map[string]any)["kind"] == "skill"
+		}
+		if !found {
+			t.Fatal("an installed skill is not in the computer's snapshot")
+		}
+
+		// The CLI publishes a skill and nothing else.
+		cli := e.cliFor(member)
+		second := must(t, cli.post(base+"/skill-archives", string(skillArchive(t, map[string]string{"SKILL.md": skillManifest}))), 201)
+		mine := map[string]any{"archiveId": second["id"], "sha256": second["sha256"], "name": second["name"], "description": second["description"]}
+		must(t, cli.post(base+"/configs", map[string]any{"kind": "skill", "name": "My release notes", "data": mine}), 201)
+		refused(t, "a preset from the CLI", cli.post(base+"/configs", map[string]any{"kind": "preset", "name": "Planted", "data": map[string]any{}}), 403, "cli_forbidden")
+		if r := cli.get(base + "/skill-archives/" + id + "/download"); r.status != 200 {
+			t.Fatalf("the CLI downloads a published skill: %d", r.status)
+		}
+	})
+}
+
+func TestUnsafeSkillArchives(t *testing.T) {
+	cases := map[string]map[string]string{
+		"no SKILL.md":       {"README.md": "hello"},
+		"no front matter":   {"SKILL.md": "Just text"},
+		"a bad name":        {"SKILL.md": "---\nname: Release Notes\ndescription: x\n---\n"},
+		"no description":    {"SKILL.md": "---\nname: notes\n---\n"},
+		"a path outside":    {"SKILL.md": skillManifest, "../outside": "x"},
+		"an absolute path":  {"SKILL.md": skillManifest, "/etc/x": "x"},
+		"a credential file": {"SKILL.md": skillManifest, ".env": "TOKEN=x"},
+		"a private key":     {"SKILL.md": skillManifest, "notes.txt": "-----BEGIN PRIVATE KEY-----"},
+	}
+	for name, files := range cases {
+		if _, _, _, err := team.InspectSkill(bytes.NewReader(skillArchive(t, files))); err == nil {
+			t.Errorf("accepted an archive with %s", name)
+		}
+	}
+	var b bytes.Buffer
+	gz := gzip.NewWriter(&b)
+	tw := tar.NewWriter(gz)
+	tw.WriteHeader(&tar.Header{Name: "SKILL.md", Mode: 0o644, Size: int64(len(skillManifest)), Typeflag: tar.TypeReg})
+	tw.Write([]byte(skillManifest))
+	tw.WriteHeader(&tar.Header{Name: "link", Linkname: "/etc/passwd", Typeflag: tar.TypeSymlink})
+	tw.Close()
+	gz.Close()
+	if _, _, _, err := team.InspectSkill(&b); err == nil {
+		t.Error("accepted a link")
+	}
+	if name, _, _, err := team.InspectSkill(bytes.NewReader(skillArchive(t, map[string]string{"SKILL.md": skillManifest}))); err != nil || name != "release-notes" {
+		t.Fatalf("refused a plain skill: %v", err)
+	}
+}

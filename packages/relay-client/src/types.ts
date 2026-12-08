@@ -554,7 +554,7 @@ export type CatalogueKeep = { mode: 'latest' } | { mode: 'pinned'; version: numb
 /** A team preset or plugin as a computer's catalogue lists it (the plugin's `teamwork/catalogue`). */
 export interface CatalogueItem {
   id: string;
-  kind: 'preset' | 'plugin';
+  kind: 'preset' | 'plugin' | 'skill';
   name: string;
   description: string;
   /** Its latest version. */

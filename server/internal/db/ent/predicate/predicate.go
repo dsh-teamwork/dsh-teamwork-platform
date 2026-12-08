@@ -111,6 +111,9 @@ type RelayPairingOffer func(*sql.Selector)
 // ResourceSubmission is the predicate function for resourcesubmission builders.
 type ResourceSubmission func(*sql.Selector)
 
+// SkillArchive is the predicate function for skillarchive builders.
+type SkillArchive func(*sql.Selector)
+
 // Team is the predicate function for team builders.
 type Team func(*sql.Selector)
 
