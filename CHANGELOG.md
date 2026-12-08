@@ -36,6 +36,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Rebuild the web app and Teamwork plugin.
 
+## 2026-12-08 — Session list previews respect the saved view
+
+- **What:** Cached session lists open without a cache notice and use the saved ordering and archive filter.
+- **Why:** Reopening a computer should not briefly show a different list while it connects.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`
+
 ## 2026-12-08 — Assistant-led quick starts for an empty workbench
 
 - **What:** Web and plugin Start work sections replace an empty table with team-progress, next-step and daily-planning shortcuts. Find team assistant replaces the all-loops action. Shortcuts prefill an unsent question, retain existing drafts and use the actual team assistant; missing assistants and unpaired browsers are explained. The web reads current-browser pairing information before choosing a computer.
@@ -43,30 +51,6 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Rebuild web and the Teamwork plugin.
 - **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/connect-dsh.tsx`, plugin `src/web/LoopWorkspace.tsx`.
-
-## 2026-12-08 — Personal loops lead the web workspace home
-
-- **What:** Start work now combines My loops and Loops to finish in one table instead of preset cards: one row per request, merging overlapping categories and reply drafts. Up to ten rows prioritize waiting work, with row-level category labels, direct detail links, loading, empty and retry states; separate category counters are omitted.
-- **Why:** Put the member's work and next steps at the start of the web workspace, as in the plugin, rather than configuration choices.
-- **Breaking:** None.
-- **Upgrade:** Rebuild the web app.
-- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/overview.test.tsx`.
-
-## 2026-12-08 — Opaque loop recipient picker
-
-- **What:** The new-loop recipient picker uses the existing card background and foreground colours in both themes.
-- **Why:** Undefined popover colour tokens left the popup transparent, letting composer text show through.
-- **Breaking:** None.
-- **Upgrade:** Rebuild the web app.
-- **Refs:** `apps/web/src/pages/team/loops.tsx`, `apps/web/src/pages/team/loops.test.tsx`.
-
-## 2026-12-08 — Native pending input in remote sessions
-
-- **What:** Remote sessions display DSH's durable pending inbox above the composer, synchronized from snapshots and live splices. Pending text can be edited and messages withdrawn through native `session/updateQueue`; consumed input is rejected without replacing a running instruction. The dock follows native DSH: a direct single row, a collapsed count for several, icon actions, inline editing and running-only steering of the same occurrence. Attachment messages cannot be edited as plain text, preventing file loss.
-- **Why:** Continue giving instructions while DSH runs without losing visibility or control of queued work.
-- **Breaking:** None.
-- **Upgrade:** Rebuild web and update the computer's Teamwork plugin for the queue mutation allow-list.
-- **Refs:** `packages/relay-client/src/dsh.ts`, `apps/web/src/pages/team/dsh-session.tsx`.
 
 ## 2026-12-08 — Account sign-out and deletion placement
 
@@ -76,13 +60,13 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Rebuild the web app.
 - **Refs:** `apps/web/src/pages/account/layout.tsx`, `apps/web/src/pages/account/security.tsx`.
 
-## 2026-12-08 — PIN rings show verification in place
+## 2026-12-08 — Native pending input in remote sessions
 
-- **What:** The four PIN rings breathe in sequence while verification or saving is pending, replacing the separate spinner. The hint announces the operation, and reduced motion keeps the rings still.
-- **Why:** Keep progress feedback at the input without shifting the prompt layout.
+- **What:** Remote sessions display DSH's durable pending inbox above the composer, synchronized from snapshots and live splices. Pending text can be edited and messages withdrawn through native `session/updateQueue`; consumed input is rejected without replacing a running instruction. The dock follows native DSH: a direct single row, a collapsed count for several, icon actions, inline editing and running-only steering of the same occurrence. Attachment messages cannot be edited as plain text, preventing file loss.
+- **Why:** Continue giving instructions while DSH runs without losing visibility or control of queued work.
 - **Breaking:** None.
-- **Upgrade:** Rebuild the web app.
-- **Refs:** `apps/web/src/components/ui/code-entry.tsx`, `apps/web/src/pages/team/dsh-session.tsx`.
+- **Upgrade:** Rebuild web and update the computer's Teamwork plugin for the queue mutation allow-list.
+- **Refs:** `packages/relay-client/src/dsh.ts`, `apps/web/src/pages/team/dsh-session.tsx`.
 
 ## 2026-12-08 — Unified team list and application cancellation
 
@@ -92,6 +76,22 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Rebuild server and web; no migration. Applying after cancellation requires a fresh invitation.
 - **Refs:** `server/internal/team/invites.go`, `api/openapi.yaml`, `apps/web/src/pages/teams.tsx`.
 
+## 2026-12-08 — Personal loops lead the web workspace home
+
+- **What:** Start work now combines My loops and Loops to finish in one table instead of preset cards: one row per request, merging overlapping categories and reply drafts. Up to ten rows prioritize waiting work, with row-level category labels, direct detail links, loading, empty and retry states; separate category counters are omitted.
+- **Why:** Put the member's work and next steps at the start of the web workspace, as in the plugin, rather than configuration choices.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/overview.test.tsx`.
+
+## 2026-12-08 — PIN rings show verification in place
+
+- **What:** The four PIN rings breathe in sequence while verification or saving is pending, replacing the separate spinner. The hint announces the operation, and reduced motion keeps the rings still.
+- **Why:** Keep progress feedback at the input without shifting the prompt layout.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/ui/code-entry.tsx`, `apps/web/src/pages/team/dsh-session.tsx`.
+
 ## 2026-12-08 — Home-page account avatar
 
 - **What:** The signed-in home header shows the current person's avatar beside an outlined Enter console button, linking directly to account settings without an avatar hover-ring effect. Public HTML contains no personal data; the browser reads the current session to draw the avatar, with the console's face fallback.
@@ -99,6 +99,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Rebuild the web app and its prerendered public pages.
 - **Refs:** `apps/web/src/public/home.tsx`, `apps/web/src/public/client.ts`.
+
+## 2026-12-08 — Opaque loop recipient picker
+
+- **What:** The new-loop recipient picker uses the existing card background and foreground colours in both themes.
+- **Why:** Undefined popover colour tokens left the popup transparent, letting composer text show through.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `apps/web/src/pages/team/loops.test.tsx`.
 
 ## 2026-12-08 — Model prices and a unified BYOK manager
 

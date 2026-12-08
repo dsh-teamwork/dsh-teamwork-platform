@@ -414,8 +414,11 @@ function ComputerSessionList({ preview, startedAt, computerId, base, unavailable
   const [revealSessionId, setRevealSessionId] = useState('');
   const [watermarks, setWatermarks] = useState<Record<string, number>>({});
   const visible = useMemo(
-    () => visibleSessionGroups(orderedSessionGroups(sessions ?? [], view, workspaceProjection), view.filter, sessionId),
-    [sessions, view, sessionId, workspaceProjection],
+    () => visibleSessionGroups(orderedSessionGroups(
+      sessions ?? preview?.map(row => ({ ...row, status: 'idle' as const, pending: null, step: null })) ?? [],
+      view, workspaceProjection,
+    ), view.filter, sessionId),
+    [sessions, preview, view, sessionId, workspaceProjection],
   );
   const listed = visible.flatMap((group) => group.sessions);
   const currentGroup = visible.find((group) => group.sessions.some((session) => session.id === sessionId));
@@ -597,8 +600,7 @@ function ComputerSessionList({ preview, startedAt, computerId, base, unavailable
         </div>
         <nav aria-label={t('sessions')} className="scrollbar-quiet -mx-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-4">
           {!unavailable && preview && !sessions ? <>
-            <p role="status" className="px-3 py-2 text-xs text-muted-foreground">{t('cachedPreview')}</p>
-            {preview.filter(row => (view.filter === 'all' || !!row.marks?.archived === (view.filter === 'only')) && (!normalizedQuery || row.title.toLowerCase().includes(normalizedQuery.toLowerCase()))).map(row =>
+            {listed.filter(row => !normalizedQuery || row.title.toLowerCase().includes(normalizedQuery.toLowerCase())).map(row =>
               <Link key={row.id} className="truncate rounded px-3 py-1.5 text-sm hover:bg-accent" to={base + '/' + encodeURIComponent(row.id)} onClick={onPick}>{row.title || t('untitled')}</Link>)}
           </> : unavailable ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p> : found ? (
             <>
