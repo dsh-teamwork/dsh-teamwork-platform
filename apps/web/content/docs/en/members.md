@@ -20,6 +20,23 @@ your DSH and **Shared by me** what you share.
 with their rates, then shows the limits that apply to you, the points you spent
 by model and by day, and your latest calls, with a CSV of the period.
 
+## Invite a colleague or apply to a team
+
+Choose **Invite a colleague** in the workspace to create a private, single-use
+link, valid for 24 hours. You do not need to be an admin or open management.
+Copy the link before closing its dialog; unused invitations can be revoked
+there. Your colleague signs in through this server's existing sign-in flow and
+confirms the invitation. **Every applicant needs final admin approval**, even
+when the admin made the link. The link itself does not verify identity.
+
+Until approved, the colleague is not a member and cannot access team content.
+Their teams page shows **Your team applications** and **Waiting for admin
+approval**; **Refresh status** reads the real result. After approval the team
+appears in their teams. A rejected applicant may ask for a fresh invitation.
+Their name, handle and account email when present are shared only with the
+reviewing admin, not with other members. Password instances still require an
+existing account; only admins create new password accounts.
+
 ## Try the official demo team
 
 On the hosted service, the teams page can show **Whale Studio**, an official
@@ -379,12 +396,38 @@ version.
 
 ## Loops
 
+When you are the team's only member, Loops first introduces what the module
+helps with and its three steps, then offers **Invite a colleague** right here.
+Once a colleague joins you can start working together. Previous work remains
+available if other members have left.
+
+The page starts with what needs you: drafts to check, requests to answer and
+replies to wrap up. Every tab shows its full count, including zero; Waiting for
+me includes drafts and loops put off until later. Counts stay visible when you
+switch tabs. **Who do you need?** lists your teammates; search by name
+or handle and choose one to open a new loop with them selected, or **Ask the
+whole team**. On a phone, **Find a teammate** jumps to the list. An empty list
+shows how loops work and four examples you can edit before sending; examples
+create nothing until you send. New loops use one writing area: pick recipients
+from the chip above it, describe the request, then **Shape with AI**. The result
+replaces the description in place; edit its title or text, check who receives it
+and **Confirm and send**. **Adjust type or deadline** opens secondary settings.
+**Preview without AI** works if AI fails; without AI configured, **Preview
+request** does the same. **Keep writing** retains edits. No AI call or keyboard
+shortcut sends a request for you.
+Inside a loop, the request, your action and its history stay in one left-aligned
+column. Choose what you want to do and use one editor: switching between
+**Conclusion** and **Follow up** keeps each text separate. Review first, then
+confirm; review itself sends nothing. New events loaded on the page require a
+fresh review without losing your words. **Hand over or decline** and the
+participant list open only when needed. Completed loops show the outcome first.
+
 A loop asks a teammate, several of them or everyone in the team for something
 that needs an answer: a question, a task, a review or a handover. Open one from
 **Loops** with **New loop**, or from a knowledge document's **⋯** menu with
 **Open a loop about it**. Where your server has its AI assistant on, say it in
-one sentence ("Ask Bo to check the refund page copy by Friday") and **Fill in
-the form**: check what it read, then **Send**. A loop may have a due time. It
+one sentence ("Ask Bo to check the refund page copy by Friday") and **Shape
+with AI**: check the preview, then **Confirm and send**. A loop may have a due time. It
 stays open until you close it.
 
 When a loop waits on you, it shows under **Waiting for me** and on Home:
@@ -392,16 +435,29 @@ what is due within a day comes first, then the rest, each with a one-line
 summary. **I'll handle it** opens a new session on your computer with the loop
 already in its input, not sent: your agent reads what it links, tells you what
 it found and drafts a reply. The draft waits under **Drafts to send** and on
-the loop itself: edit it and **Reply**, or **Discard** it. You can also
-**Hand over** a loop to a teammate, or **Decline** it with a reason. **More**
+the loop itself: edit it and **Confirm reply**, or **Discard** it after a
+confirmation. A saved draft opens in the same simple composer; its origin and
+links are kept when you **Confirm and send**. You can also select **Hand over**
+or **Decline**, write a separate handover note or reason, review it and confirm. **More**
 puts a loop off until later (in an hour, tomorrow morning, next Monday
 morning); it comes back then, or as soon as someone else moves it.
 
 Once someone replies, the loop waits on you, with a summary of where the
-replies stand. Write the **Conclusion** (or start from the summary) and close
-it, **Follow up** to ask again, or **Bring into a session** to continue with
+replies stand. Select **Conclusion** (or start from the AI summary), **Review
+conclusion**, then **Confirm and close**; or select **Follow up**, review and
+confirm your question, or **Bring into a session** to continue with
 the replies on your own computer. A loop to everyone shows how many have
 replied; you decide when it is done.
+
+Where platform AI is configured, the console offers **Clarify my action (AI)**
+for a responder and **Check before closing (AI)** for the owner. Advice links to
+exact words in the original events. A closing check may flag unanswered
+questions or disagreements and offer **Draft a follow-up** or **Draft a
+conclusion**: these only fill editable boxes, never send or close. A follow-up
+keeps text already typed; a conclusion fills only an empty box. New events
+loaded on the page discard the old advice. The model reads the loop's record,
+not linked documents or unsent drafts. Advice may be wrong, and no gaps found
+is not proof that everything is answered. You can always continue without AI.
 
 Everyone in a loop sees all of it, and the team's admins can read every loop.
 A loop gives no one access to what it links: when someone cannot read a linked

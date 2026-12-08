@@ -215,11 +215,11 @@ func (s *Server) redeemInvite(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	teamID, err := s.Team.RedeemInvite(r.Context(), c.user.ID, in)
+	joined, err := s.Team.RedeemInvite(r.Context(), c.user.ID, in)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"teamId": teamID})
+	writeJSON(w, http.StatusOK, joined)
 	return nil
 }
 
@@ -527,5 +527,30 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.endSession(w)
+	return noContent(w)
+}
+
+// Join applications remain outside membership until their team's admin approves.
+func (s *Server) listJoinRequests(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	rows, err := s.Team.ListJoinRequests(r.Context(), c.user.ID, r.PathValue("teamId"))
+	if err != nil {
+		return err
+	}
+	noStore(w)
+	writeJSON(w, http.StatusOK, rows)
+	return nil
+}
+func (s *Server) decideJoinRequest(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	if err := s.Team.DecideJoinRequest(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("id"), r.PathValue("decision")); err != nil {
+		return err
+	}
 	return noContent(w)
 }

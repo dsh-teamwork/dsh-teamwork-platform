@@ -31,6 +31,7 @@ func (Team) Edges() []ent.Edge {
 		edge.To("configs", TeamConfig.Type).Annotations(cascade),
 		edge.To("providers", TeamProvider.Type).Annotations(cascade),
 		edge.To("invites", Invite.Type).Annotations(cascade),
+		edge.To("join_requests", TeamJoinRequest.Type).Annotations(cascade),
 	}
 }
 
@@ -112,6 +113,8 @@ func (Invite) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32),
 		field.String("token_hash").MaxLen(64).Unique(),
+		// Empty for pre-migration invitations, issued by an admin.
+		field.String("inviter_id").MaxLen(32).Default("").Immutable(),
 		field.Time("expires_at").SchemaType(mysqlTime),
 		field.Time("used_at").SchemaType(mysqlTime).Optional().Nillable(),
 	}
@@ -120,3 +123,31 @@ func (Invite) Edges() []ent.Edge {
 	return []ent.Edge{edge.From("team", Team.Type).Ref("invites").Field("team_id").Unique().Required()}
 }
 func (Invite) Indexes() []ent.Index { return []ent.Index{index.Fields("team_id")} }
+
+// TeamJoinRequest is not a membership: only approval grants access to a team.
+// A person has one latest application per team, which may be submitted again
+// after rejection with a fresh invitation.
+type TeamJoinRequest struct{ ent.Schema }
+
+func (TeamJoinRequest) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} }
+func (TeamJoinRequest) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("team_id").MaxLen(32),
+		field.String("user_id").MaxLen(32),
+		field.Time("submitted_at").SchemaType(mysqlTime).Default(now),
+		field.String("invite_id").MaxLen(32),
+		field.String("inviter_id").MaxLen(32),
+		field.Enum("status").Values("pending", "approved", "rejected").Default("pending"),
+		field.String("decided_by").MaxLen(32).Default(""),
+		field.Time("decided_at").SchemaType(mysqlTime).Optional().Nillable(),
+	}
+}
+func (TeamJoinRequest) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("team", Team.Type).Ref("join_requests").Field("team_id").Unique().Required(),
+		edge.From("user", User.Type).Ref("join_requests").Field("user_id").Unique().Required(),
+	}
+}
+func (TeamJoinRequest) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("team_id", "user_id").Unique(), index.Fields("team_id", "status"), index.Fields("user_id", "status")}
+}

@@ -50,6 +50,20 @@ func (_c *InviteCreate) SetTokenHash(v string) *InviteCreate {
 	return _c
 }
 
+// SetInviterID sets the "inviter_id" field.
+func (_c *InviteCreate) SetInviterID(v string) *InviteCreate {
+	_c.mutation.SetInviterID(v)
+	return _c
+}
+
+// SetNillableInviterID sets the "inviter_id" field if the given value is not nil.
+func (_c *InviteCreate) SetNillableInviterID(v *string) *InviteCreate {
+	if v != nil {
+		_c.SetInviterID(*v)
+	}
+	return _c
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (_c *InviteCreate) SetExpiresAt(v time.Time) *InviteCreate {
 	_c.mutation.SetExpiresAt(v)
@@ -128,6 +142,10 @@ func (_c *InviteCreate) defaults() {
 		v := invite.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.InviterID(); !ok {
+		v := invite.DefaultInviterID
+		_c.mutation.SetInviterID(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := invite.DefaultID()
 		_c.mutation.SetID(v)
@@ -153,6 +171,14 @@ func (_c *InviteCreate) check() error {
 	if v, ok := _c.mutation.TokenHash(); ok {
 		if err := invite.TokenHashValidator(v); err != nil {
 			return &ValidationError{Name: "token_hash", err: fmt.Errorf(`ent: validator failed for field "Invite.token_hash": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.InviterID(); !ok {
+		return &ValidationError{Name: "inviter_id", err: errors.New(`ent: missing required field "Invite.inviter_id"`)}
+	}
+	if v, ok := _c.mutation.InviterID(); ok {
+		if err := invite.InviterIDValidator(v); err != nil {
+			return &ValidationError{Name: "inviter_id", err: fmt.Errorf(`ent: validator failed for field "Invite.inviter_id": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.ExpiresAt(); !ok {
@@ -209,6 +235,10 @@ func (_c *InviteCreate) createSpec() (*Invite, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.TokenHash(); ok {
 		_spec.SetField(invite.FieldTokenHash, field.TypeString, value)
 		_node.TokenHash = value
+	}
+	if value, ok := _c.mutation.InviterID(); ok {
+		_spec.SetField(invite.FieldInviterID, field.TypeString, value)
+		_node.InviterID = value
 	}
 	if value, ok := _c.mutation.ExpiresAt(); ok {
 		_spec.SetField(invite.FieldExpiresAt, field.TypeTime, value)
@@ -360,6 +390,9 @@ func (u *InviteUpsertOne) UpdateNewValues() *InviteUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(invite.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.InviterID(); exists {
+			s.SetIgnore(invite.FieldInviterID)
 		}
 	}))
 	return u
@@ -640,6 +673,9 @@ func (u *InviteUpsertBulk) UpdateNewValues() *InviteUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(invite.FieldCreatedAt)
+			}
+			if _, exists := b.mutation.InviterID(); exists {
+				s.SetIgnore(invite.FieldInviterID)
 			}
 		}
 	}))

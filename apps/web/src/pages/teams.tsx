@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { api, type TeamSummary } from '@/lib/api';
+import { api, type TeamSummary, type Schemas } from '@/lib/api';
 import { editionTeamsFilter, editionTeamsNotice } from '@/lib/edition';
 import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
@@ -40,14 +40,16 @@ export function TeamsPage() {
   const word = useTeamError();
   const [params] = useSearchParams();
   const teams = useApi<TeamSummary[]>('teams');
+  const requests = useApi<Schemas['TeamJoinRequest'][]>('team-join-requests');
   const Notice = editionTeamsNotice();
   const filter = editionTeamsFilter();
   const visible = teams.data && filter ? filter(teams.data) : teams.data;
   useTitle(useTranslations('team.list')('title'));
   return (
     <SiteFrame>
+      {!!requests.error && <Failure message={word(requests.error)} />}
       {visible ? (
-        <TeamsHome teams={visible} invite={params.get('invite') ?? ''} passwords={session.doors.password} reload={teams.reload} />
+        <TeamsHome teams={visible} invite={params.get('invite') ?? ''} passwords={session.doors.password} requests={requests.data ?? []} reload={() => Promise.all([teams.reload(), requests.reload()])} />
       ) : (
         teams.error ? <Failure message={word(teams.error)} /> : null
       )}
@@ -56,18 +58,13 @@ export function TeamsPage() {
   );
 }
 
-function TeamsHome({ teams, invite, passwords, reload }: { teams: TeamSummary[]; invite: string; passwords: boolean; reload: () => Promise<unknown> }) {
+function TeamsHome({ teams, invite, passwords, requests, reload }: { teams: TeamSummary[]; invite: string; passwords: boolean; requests: Schemas['TeamJoinRequest'][]; reload: () => Promise<unknown> }) {
   const t = useTranslations('team.list');
-  // Where the instance holds passwords, an admin adds people: there is no invitation to join by.
-  const [dialog, setDialog] = useState<'create' | 'join' | null>(invite && !passwords ? 'join' : null);
+  // Every signed-in person can redeem a link; password account registration stays admin-only.
+  const [dialog, setDialog] = useState<'create' | 'join' | null>(invite ? 'join' : null);
   const actions = (
     <div className="flex flex-wrap gap-2">
-      {!passwords && (
-        <Button variant="outline" onClick={() => setDialog('join')}>
-          <LogIn />
-          {t('joinAction')}
-        </Button>
-      )}
+      <Button variant="outline" onClick={() => setDialog('join')}><LogIn />{t('joinAction')}</Button>
       <Button onClick={() => setDialog('create')}>
         <Plus />
         {t('createAction')}
@@ -85,6 +82,7 @@ function TeamsHome({ teams, invite, passwords, reload }: { teams: TeamSummary[];
         {teams.length > 0 && actions}
       </header>
 
+      {requests.length > 0 && <ApplicationStatuses requests={requests} refresh={reload} />}
       {teams.length === 0 ? (
         <Welcome actions={actions} passwords={passwords} />
       ) : (
@@ -113,7 +111,16 @@ function TeamsHome({ teams, invite, passwords, reload }: { teams: TeamSummary[];
   );
 }
 
-/** One team: its name and the person's role in it, opening its home, with its main pages a click away. */
+/** Applicants see a status, never an unauthorized team link. */
+function ApplicationStatuses({requests,refresh}:{requests:Schemas['TeamJoinRequest'][];refresh:()=>Promise<unknown>}) {
+  const t=useTranslations('team.invitation');
+  return <section className="flex flex-col gap-3 rounded-xl border p-5" aria-label={t('applications')}>
+    <div className="flex items-center justify-between gap-3"><h2 className="font-medium">{t('applications')}</h2><Button type="button" variant="ghost" size="sm" onClick={()=>void refresh()}>{t('refresh')}</Button></div>
+    {requests.map((r)=><div key={r.id} className="flex flex-wrap items-center justify-between gap-3 text-sm"><span>{r.teamName}</span><span className="text-muted-foreground">{t(r.status==='pending'?'waiting':'declined')}</span></div>)}
+  </section>;
+}
+
+/** One team: its name and role, opening its home, with its main pages a click away. */
 function TeamCard({ team }: { team: TeamSummary }) {
   const t = useTranslations('team');
   const base = `/teams/${team.id}`;
@@ -238,8 +245,9 @@ function JoinDialog({ invite, reload, onClose }: { invite: string; reload: () =>
   const t = useTranslations('team.join');
   const tl = useTranslations('team.list');
   const { pending, run } = useMutation(reload);
-  const navigate = useNavigate();
   const [token, setToken] = useState(invite);
+  const [applied,setApplied] = useState(false);
+  const ti=useTranslations('team.invitation');
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -253,21 +261,22 @@ function JoinDialog({ invite, reload, onClose }: { invite: string; reload: () =>
           onSubmit={(e) => {
             e.preventDefault();
             run(async () => {
-              const joined = await api<{ teamId: string }>('invites/redeem', { body: { token: tokenFrom(token) } });
-              navigate(`/teams/${joined.teamId}`);
-            }, t('done'));
+              await api<Schemas['RedeemedInvite']>('invites/redeem', { body: { token: tokenFrom(token) } });
+              setApplied(true);
+            },ti('accepted'));
           }}
         >
+          {applied && <p role="status" className="rounded-lg bg-muted p-3 text-sm">{ti('applied')}</p>}
           <Label htmlFor="invite-token">{t('token')}</Label>
-          <Input id="invite-token" value={token} onChange={(e) => setToken(e.target.value)} required autoFocus />
+          <Input id="invite-token" disabled={applied || pending} value={token} onChange={(e) => setToken(e.target.value)} required autoFocus />
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            {tl('cancel')}
+            {applied?ti('acknowledge'):tl('cancel')}
           </Button>
-          <Button type="submit" form="join-team" disabled={pending || !token.trim()}>
+          {!applied && <Button type="submit" form="join-team" disabled={applied || pending || !token.trim()}>
             {t('submit')}
-          </Button>
+          </Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

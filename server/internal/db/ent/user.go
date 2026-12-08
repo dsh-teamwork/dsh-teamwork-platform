@@ -48,11 +48,13 @@ type UserEdges struct {
 	Password *Password `json:"password,omitempty"`
 	// Memberships holds the value of the memberships edge.
 	Memberships []*Membership `json:"memberships,omitempty"`
+	// JoinRequests holds the value of the join_requests edge.
+	JoinRequests []*TeamJoinRequest `json:"join_requests,omitempty"`
 	// PluginGrants holds the value of the plugin_grants edge.
 	PluginGrants []*PluginGrant `json:"plugin_grants,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // IdentitiesOrErr returns the Identities value or an error if the edge
@@ -84,10 +86,19 @@ func (e UserEdges) MembershipsOrErr() ([]*Membership, error) {
 	return nil, &NotLoadedError{edge: "memberships"}
 }
 
+// JoinRequestsOrErr returns the JoinRequests value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) JoinRequestsOrErr() ([]*TeamJoinRequest, error) {
+	if e.loadedTypes[3] {
+		return e.JoinRequests, nil
+	}
+	return nil, &NotLoadedError{edge: "join_requests"}
+}
+
 // PluginGrantsOrErr returns the PluginGrants value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) PluginGrantsOrErr() ([]*PluginGrant, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[4] {
 		return e.PluginGrants, nil
 	}
 	return nil, &NotLoadedError{edge: "plugin_grants"}
@@ -203,6 +214,11 @@ func (_m *User) QueryPassword() *PasswordQuery {
 // QueryMemberships queries the "memberships" edge of the User entity.
 func (_m *User) QueryMemberships() *MembershipQuery {
 	return NewUserClient(_m.config).QueryMemberships(_m)
+}
+
+// QueryJoinRequests queries the "join_requests" edge of the User entity.
+func (_m *User) QueryJoinRequests() *TeamJoinRequestQuery {
+	return NewUserClient(_m.config).QueryJoinRequests(_m)
 }
 
 // QueryPluginGrants queries the "plugin_grants" edge of the User entity.

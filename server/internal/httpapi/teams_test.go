@@ -109,7 +109,7 @@ func TestInvitedMemberReadsButCannotWriteUntilRemoved(t *testing.T) {
 		addProvider(t, admin, teamID)
 
 		_, token := invite(t, admin, teamID)
-		if v := must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200); v["teamId"] != teamID {
+		if v := admitByInvite(t, admin, member, token); v["teamId"] != teamID {
 			t.Fatalf("redeemed into %v", v)
 		}
 		refused(t, "a spent invitation", outsider.post("/api/invites/redeem", map[string]string{"token": token}), 409, "invite_used")
@@ -226,8 +226,17 @@ func TestInvitationRaceAdmitsOneAndRevokedAdmitsNone(t *testing.T) {
 		if joined != 1 || used != 1 {
 			t.Fatalf("%d joined, %d refused invite_used", joined, used)
 		}
+		if n := len(must(t, admin.get("/api/teams/"+teamID), 200)["members"].([]any)); n != 1 {
+			t.Fatalf("%d members before review", n)
+		}
+		for _, r := range results {
+			if r.status == 200 {
+				applied := must(t, r, 200)
+				must(t, admin.post("/api/teams/"+teamID+"/join-requests/"+applied["requestId"].(string)+"/approve", nil), 204)
+			}
+		}
 		if n := len(must(t, admin.get("/api/teams/"+teamID), 200)["members"].([]any)); n != 2 {
-			t.Fatalf("%d members after the race", n)
+			t.Fatalf("%d members after review", n)
 		}
 
 		revokedID, revoked := invite(t, admin, teamID)
@@ -283,7 +292,7 @@ func TestOnePersonInSeveralTeams(t *testing.T) {
 		own := newTeam(t, person, "Own team")
 		joined := newTeam(t, colleague, "Joined team")
 		_, token := invite(t, colleague, joined)
-		must(t, person.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, colleague, person, token)
 		addProvider(t, person, own)
 		addProvider(t, colleague, joined)
 
@@ -536,7 +545,7 @@ func TestTeamProviders(t *testing.T) {
 		providers := "/api/teams/" + teamID + "/providers"
 		member, _ := e.person("member@x.io")
 		_, token := invite(t, admin, teamID)
-		must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, member, token)
 		other, _ := e.person("other@x.io")
 		elsewhere := newTeam(t, other, "Providers elsewhere")
 
@@ -617,4 +626,16 @@ func TestTeamProviders(t *testing.T) {
 			}
 		})
 	})
+}
+
+// admitByInvite is fixture setup through both real steps, never an implicit
+// bypass: the applicant redeems the link, then the current admin approves.
+func admitByInvite(t *testing.T, admin, applicant *browser, token string) map[string]any {
+	t.Helper()
+	applied := must(t, applicant.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+	if applied["status"] != "pending" {
+		t.Fatalf("invitation bypassed review: %v", applied)
+	}
+	must(t, admin.post("/api/teams/"+applied["teamId"].(string)+"/join-requests/"+applied["requestId"].(string)+"/approve", nil), 204)
+	return applied
 }

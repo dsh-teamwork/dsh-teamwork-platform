@@ -80,6 +80,11 @@ func TokenHash(v string) predicate.Invite {
 	return predicate.Invite(sql.FieldEQ(FieldTokenHash, v))
 }
 
+// InviterID applies equality check predicate on the "inviter_id" field. It's identical to InviterIDEQ.
+func InviterID(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldEQ(FieldInviterID, v))
+}
+
 // ExpiresAt applies equality check predicate on the "expires_at" field. It's identical to ExpiresAtEQ.
 func ExpiresAt(v time.Time) predicate.Invite {
 	return predicate.Invite(sql.FieldEQ(FieldExpiresAt, v))
@@ -258,6 +263,71 @@ func TokenHashEqualFold(v string) predicate.Invite {
 // TokenHashContainsFold applies the ContainsFold predicate on the "token_hash" field.
 func TokenHashContainsFold(v string) predicate.Invite {
 	return predicate.Invite(sql.FieldContainsFold(FieldTokenHash, v))
+}
+
+// InviterIDEQ applies the EQ predicate on the "inviter_id" field.
+func InviterIDEQ(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldEQ(FieldInviterID, v))
+}
+
+// InviterIDNEQ applies the NEQ predicate on the "inviter_id" field.
+func InviterIDNEQ(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldNEQ(FieldInviterID, v))
+}
+
+// InviterIDIn applies the In predicate on the "inviter_id" field.
+func InviterIDIn(vs ...string) predicate.Invite {
+	return predicate.Invite(sql.FieldIn(FieldInviterID, vs...))
+}
+
+// InviterIDNotIn applies the NotIn predicate on the "inviter_id" field.
+func InviterIDNotIn(vs ...string) predicate.Invite {
+	return predicate.Invite(sql.FieldNotIn(FieldInviterID, vs...))
+}
+
+// InviterIDGT applies the GT predicate on the "inviter_id" field.
+func InviterIDGT(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldGT(FieldInviterID, v))
+}
+
+// InviterIDGTE applies the GTE predicate on the "inviter_id" field.
+func InviterIDGTE(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldGTE(FieldInviterID, v))
+}
+
+// InviterIDLT applies the LT predicate on the "inviter_id" field.
+func InviterIDLT(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldLT(FieldInviterID, v))
+}
+
+// InviterIDLTE applies the LTE predicate on the "inviter_id" field.
+func InviterIDLTE(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldLTE(FieldInviterID, v))
+}
+
+// InviterIDContains applies the Contains predicate on the "inviter_id" field.
+func InviterIDContains(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldContains(FieldInviterID, v))
+}
+
+// InviterIDHasPrefix applies the HasPrefix predicate on the "inviter_id" field.
+func InviterIDHasPrefix(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldHasPrefix(FieldInviterID, v))
+}
+
+// InviterIDHasSuffix applies the HasSuffix predicate on the "inviter_id" field.
+func InviterIDHasSuffix(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldHasSuffix(FieldInviterID, v))
+}
+
+// InviterIDEqualFold applies the EqualFold predicate on the "inviter_id" field.
+func InviterIDEqualFold(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldEqualFold(FieldInviterID, v))
+}
+
+// InviterIDContainsFold applies the ContainsFold predicate on the "inviter_id" field.
+func InviterIDContainsFold(v string) predicate.Invite {
+	return predicate.Invite(sql.FieldContainsFold(FieldInviterID, v))
 }
 
 // ExpiresAtEQ applies the EQ predicate on the "expires_at" field.

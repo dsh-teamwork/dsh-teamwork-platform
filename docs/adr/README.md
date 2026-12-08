@@ -85,6 +85,10 @@ or the hosted service, kept with the closed edition rather than here.
 - [0093 — Loops are driven by people](0093-loops-are-driven-by-people.md) — every step of a loop is a person's; agents draft, never exchange.
 - [0094 — Agents draft loops, and the platform briefs them](0094-agents-draft-loops-and-the-platform-briefs-them.md) — an agent keeps drafts its person sends; an operator-configured model writes briefs and digests.
 
+- [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
+
+- [0096 — Invitations apply before admission](0096-invitations-apply-before-admission.md) — every invited applicant needs final admin identity review, including admin-issued links.
+
 The template:
 
 ```markdown

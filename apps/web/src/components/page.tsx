@@ -7,9 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
  * The console's one width for a page of content: a centred column of 64rem with the same gutters, in the area beside
  * the sidebar or beside a page's own column (Knowledge's tree). Every Workspace and Team management page reads within
  * it, so moving between them does not shift the text; only a workspace that is the page itself (a session, an open
- * artifact) fills the area instead.
+ * artifact) fills the area instead. Sections keep their intrinsic height even when the column is a bounded scroller;
+ * overflow-hidden panels would otherwise shrink below their contents instead of making the page scroll.
  */
-export const PAGE_COLUMN = 'page-column mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6 px-4 py-6 md:px-8 md:py-8';
+export const PAGE_COLUMN = 'page-column mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6 px-4 py-6 md:px-8 md:py-8 [&>*]:shrink-0';
 
 /** A sign-in screen: one card in the middle of the page. */
 export function CardPage({ title, description, children, wide = false }: { title: string; description?: ReactNode; children?: ReactNode; wide?: boolean }) {

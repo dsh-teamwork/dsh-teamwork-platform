@@ -55,6 +55,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
@@ -112,6 +113,7 @@ const (
 	TypeTeam                 = "Team"
 	TypeTeamActivity         = "TeamActivity"
 	TypeTeamConfig           = "TeamConfig"
+	TypeTeamJoinRequest      = "TeamJoinRequest"
 	TypeTeamProvider         = "TeamProvider"
 	TypeUsageRequest         = "UsageRequest"
 	TypeUser                 = "User"
@@ -12084,6 +12086,7 @@ type InviteMutation struct {
 	id            *string
 	created_at    *time.Time
 	token_hash    *string
+	inviter_id    *string
 	expires_at    *time.Time
 	used_at       *time.Time
 	clearedFields map[string]struct{}
@@ -12306,6 +12309,42 @@ func (m *InviteMutation) ResetTokenHash() {
 	m.token_hash = nil
 }
 
+// SetInviterID sets the "inviter_id" field.
+func (m *InviteMutation) SetInviterID(s string) {
+	m.inviter_id = &s
+}
+
+// InviterID returns the value of the "inviter_id" field in the mutation.
+func (m *InviteMutation) InviterID() (r string, exists bool) {
+	v := m.inviter_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInviterID returns the old "inviter_id" field's value of the Invite entity.
+// If the Invite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InviteMutation) OldInviterID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInviterID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInviterID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInviterID: %w", err)
+	}
+	return oldValue.InviterID, nil
+}
+
+// ResetInviterID resets all changes to the "inviter_id" field.
+func (m *InviteMutation) ResetInviterID() {
+	m.inviter_id = nil
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (m *InviteMutation) SetExpiresAt(t time.Time) {
 	m.expires_at = &t
@@ -12452,7 +12491,7 @@ func (m *InviteMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InviteMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 6)
 	if m.created_at != nil {
 		fields = append(fields, invite.FieldCreatedAt)
 	}
@@ -12461,6 +12500,9 @@ func (m *InviteMutation) Fields() []string {
 	}
 	if m.token_hash != nil {
 		fields = append(fields, invite.FieldTokenHash)
+	}
+	if m.inviter_id != nil {
+		fields = append(fields, invite.FieldInviterID)
 	}
 	if m.expires_at != nil {
 		fields = append(fields, invite.FieldExpiresAt)
@@ -12482,6 +12524,8 @@ func (m *InviteMutation) Field(name string) (ent.Value, bool) {
 		return m.TeamID()
 	case invite.FieldTokenHash:
 		return m.TokenHash()
+	case invite.FieldInviterID:
+		return m.InviterID()
 	case invite.FieldExpiresAt:
 		return m.ExpiresAt()
 	case invite.FieldUsedAt:
@@ -12501,6 +12545,8 @@ func (m *InviteMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldTeamID(ctx)
 	case invite.FieldTokenHash:
 		return m.OldTokenHash(ctx)
+	case invite.FieldInviterID:
+		return m.OldInviterID(ctx)
 	case invite.FieldExpiresAt:
 		return m.OldExpiresAt(ctx)
 	case invite.FieldUsedAt:
@@ -12534,6 +12580,13 @@ func (m *InviteMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTokenHash(v)
+		return nil
+	case invite.FieldInviterID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInviterID(v)
 		return nil
 	case invite.FieldExpiresAt:
 		v, ok := value.(time.Time)
@@ -12615,6 +12668,9 @@ func (m *InviteMutation) ResetField(name string) error {
 		return nil
 	case invite.FieldTokenHash:
 		m.ResetTokenHash()
+		return nil
+	case invite.FieldInviterID:
+		m.ResetInviterID()
 		return nil
 	case invite.FieldExpiresAt:
 		m.ResetExpiresAt()
@@ -32965,6 +33021,9 @@ type TeamMutation struct {
 	invites               map[string]struct{}
 	removedinvites        map[string]struct{}
 	clearedinvites        bool
+	join_requests         map[string]struct{}
+	removedjoin_requests  map[string]struct{}
+	clearedjoin_requests  bool
 	done                  bool
 	oldValue              func(context.Context) (*Team, error)
 	predicates            []predicate.Team
@@ -33467,6 +33526,60 @@ func (m *TeamMutation) ResetInvites() {
 	m.removedinvites = nil
 }
 
+// AddJoinRequestIDs adds the "join_requests" edge to the TeamJoinRequest entity by ids.
+func (m *TeamMutation) AddJoinRequestIDs(ids ...string) {
+	if m.join_requests == nil {
+		m.join_requests = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.join_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearJoinRequests clears the "join_requests" edge to the TeamJoinRequest entity.
+func (m *TeamMutation) ClearJoinRequests() {
+	m.clearedjoin_requests = true
+}
+
+// JoinRequestsCleared reports if the "join_requests" edge to the TeamJoinRequest entity was cleared.
+func (m *TeamMutation) JoinRequestsCleared() bool {
+	return m.clearedjoin_requests
+}
+
+// RemoveJoinRequestIDs removes the "join_requests" edge to the TeamJoinRequest entity by IDs.
+func (m *TeamMutation) RemoveJoinRequestIDs(ids ...string) {
+	if m.removedjoin_requests == nil {
+		m.removedjoin_requests = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.join_requests, ids[i])
+		m.removedjoin_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedJoinRequests returns the removed IDs of the "join_requests" edge to the TeamJoinRequest entity.
+func (m *TeamMutation) RemovedJoinRequestsIDs() (ids []string) {
+	for id := range m.removedjoin_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// JoinRequestsIDs returns the "join_requests" edge IDs in the mutation.
+func (m *TeamMutation) JoinRequestsIDs() (ids []string) {
+	for id := range m.join_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetJoinRequests resets all changes to the "join_requests" edge.
+func (m *TeamMutation) ResetJoinRequests() {
+	m.join_requests = nil
+	m.clearedjoin_requests = false
+	m.removedjoin_requests = nil
+}
+
 // Where appends a list predicates to the TeamMutation builder.
 func (m *TeamMutation) Where(ps ...predicate.Team) {
 	m.predicates = append(m.predicates, ps...)
@@ -33675,7 +33788,7 @@ func (m *TeamMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *TeamMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.memberships != nil {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -33687,6 +33800,9 @@ func (m *TeamMutation) AddedEdges() []string {
 	}
 	if m.invites != nil {
 		edges = append(edges, team.EdgeInvites)
+	}
+	if m.join_requests != nil {
+		edges = append(edges, team.EdgeJoinRequests)
 	}
 	return edges
 }
@@ -33719,13 +33835,19 @@ func (m *TeamMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case team.EdgeJoinRequests:
+		ids := make([]ent.Value, 0, len(m.join_requests))
+		for id := range m.join_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *TeamMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedmemberships != nil {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -33737,6 +33859,9 @@ func (m *TeamMutation) RemovedEdges() []string {
 	}
 	if m.removedinvites != nil {
 		edges = append(edges, team.EdgeInvites)
+	}
+	if m.removedjoin_requests != nil {
+		edges = append(edges, team.EdgeJoinRequests)
 	}
 	return edges
 }
@@ -33769,13 +33894,19 @@ func (m *TeamMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case team.EdgeJoinRequests:
+		ids := make([]ent.Value, 0, len(m.removedjoin_requests))
+		for id := range m.removedjoin_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *TeamMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedmemberships {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -33787,6 +33918,9 @@ func (m *TeamMutation) ClearedEdges() []string {
 	}
 	if m.clearedinvites {
 		edges = append(edges, team.EdgeInvites)
+	}
+	if m.clearedjoin_requests {
+		edges = append(edges, team.EdgeJoinRequests)
 	}
 	return edges
 }
@@ -33803,6 +33937,8 @@ func (m *TeamMutation) EdgeCleared(name string) bool {
 		return m.clearedproviders
 	case team.EdgeInvites:
 		return m.clearedinvites
+	case team.EdgeJoinRequests:
+		return m.clearedjoin_requests
 	}
 	return false
 }
@@ -33830,6 +33966,9 @@ func (m *TeamMutation) ResetEdge(name string) error {
 		return nil
 	case team.EdgeInvites:
 		m.ResetInvites()
+		return nil
+	case team.EdgeJoinRequests:
+		m.ResetJoinRequests()
 		return nil
 	}
 	return fmt.Errorf("unknown Team edge %s", name)
@@ -36048,6 +36187,946 @@ func (m *TeamConfigMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown TeamConfig edge %s", name)
+}
+
+// TeamJoinRequestMutation represents an operation that mutates the TeamJoinRequest nodes in the graph.
+type TeamJoinRequestMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	updated_at    *time.Time
+	submitted_at  *time.Time
+	invite_id     *string
+	inviter_id    *string
+	status        *teamjoinrequest.Status
+	decided_by    *string
+	decided_at    *time.Time
+	clearedFields map[string]struct{}
+	team          *string
+	clearedteam   bool
+	user          *string
+	cleareduser   bool
+	done          bool
+	oldValue      func(context.Context) (*TeamJoinRequest, error)
+	predicates    []predicate.TeamJoinRequest
+}
+
+var _ ent.Mutation = (*TeamJoinRequestMutation)(nil)
+
+// teamjoinrequestOption allows management of the mutation configuration using functional options.
+type teamjoinrequestOption func(*TeamJoinRequestMutation)
+
+// newTeamJoinRequestMutation creates new mutation for the TeamJoinRequest entity.
+func newTeamJoinRequestMutation(c config, op Op, opts ...teamjoinrequestOption) *TeamJoinRequestMutation {
+	m := &TeamJoinRequestMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTeamJoinRequest,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTeamJoinRequestID sets the ID field of the mutation.
+func withTeamJoinRequestID(id string) teamjoinrequestOption {
+	return func(m *TeamJoinRequestMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TeamJoinRequest
+		)
+		m.oldValue = func(ctx context.Context) (*TeamJoinRequest, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TeamJoinRequest.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTeamJoinRequest sets the old TeamJoinRequest of the mutation.
+func withTeamJoinRequest(node *TeamJoinRequest) teamjoinrequestOption {
+	return func(m *TeamJoinRequestMutation) {
+		m.oldValue = func(context.Context) (*TeamJoinRequest, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TeamJoinRequestMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TeamJoinRequestMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TeamJoinRequest entities.
+func (m *TeamJoinRequestMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TeamJoinRequestMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TeamJoinRequestMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TeamJoinRequest.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *TeamJoinRequestMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *TeamJoinRequestMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *TeamJoinRequestMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *TeamJoinRequestMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *TeamJoinRequestMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *TeamJoinRequestMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetTeamID sets the "team_id" field.
+func (m *TeamJoinRequestMutation) SetTeamID(s string) {
+	m.team = &s
+}
+
+// TeamID returns the value of the "team_id" field in the mutation.
+func (m *TeamJoinRequestMutation) TeamID() (r string, exists bool) {
+	v := m.team
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamID returns the old "team_id" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldTeamID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
+	}
+	return oldValue.TeamID, nil
+}
+
+// ResetTeamID resets all changes to the "team_id" field.
+func (m *TeamJoinRequestMutation) ResetTeamID() {
+	m.team = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *TeamJoinRequestMutation) SetUserID(s string) {
+	m.user = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *TeamJoinRequestMutation) UserID() (r string, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *TeamJoinRequestMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetSubmittedAt sets the "submitted_at" field.
+func (m *TeamJoinRequestMutation) SetSubmittedAt(t time.Time) {
+	m.submitted_at = &t
+}
+
+// SubmittedAt returns the value of the "submitted_at" field in the mutation.
+func (m *TeamJoinRequestMutation) SubmittedAt() (r time.Time, exists bool) {
+	v := m.submitted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubmittedAt returns the old "submitted_at" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldSubmittedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubmittedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubmittedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubmittedAt: %w", err)
+	}
+	return oldValue.SubmittedAt, nil
+}
+
+// ResetSubmittedAt resets all changes to the "submitted_at" field.
+func (m *TeamJoinRequestMutation) ResetSubmittedAt() {
+	m.submitted_at = nil
+}
+
+// SetInviteID sets the "invite_id" field.
+func (m *TeamJoinRequestMutation) SetInviteID(s string) {
+	m.invite_id = &s
+}
+
+// InviteID returns the value of the "invite_id" field in the mutation.
+func (m *TeamJoinRequestMutation) InviteID() (r string, exists bool) {
+	v := m.invite_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInviteID returns the old "invite_id" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldInviteID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInviteID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInviteID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInviteID: %w", err)
+	}
+	return oldValue.InviteID, nil
+}
+
+// ResetInviteID resets all changes to the "invite_id" field.
+func (m *TeamJoinRequestMutation) ResetInviteID() {
+	m.invite_id = nil
+}
+
+// SetInviterID sets the "inviter_id" field.
+func (m *TeamJoinRequestMutation) SetInviterID(s string) {
+	m.inviter_id = &s
+}
+
+// InviterID returns the value of the "inviter_id" field in the mutation.
+func (m *TeamJoinRequestMutation) InviterID() (r string, exists bool) {
+	v := m.inviter_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInviterID returns the old "inviter_id" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldInviterID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInviterID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInviterID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInviterID: %w", err)
+	}
+	return oldValue.InviterID, nil
+}
+
+// ResetInviterID resets all changes to the "inviter_id" field.
+func (m *TeamJoinRequestMutation) ResetInviterID() {
+	m.inviter_id = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *TeamJoinRequestMutation) SetStatus(t teamjoinrequest.Status) {
+	m.status = &t
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *TeamJoinRequestMutation) Status() (r teamjoinrequest.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldStatus(ctx context.Context) (v teamjoinrequest.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *TeamJoinRequestMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetDecidedBy sets the "decided_by" field.
+func (m *TeamJoinRequestMutation) SetDecidedBy(s string) {
+	m.decided_by = &s
+}
+
+// DecidedBy returns the value of the "decided_by" field in the mutation.
+func (m *TeamJoinRequestMutation) DecidedBy() (r string, exists bool) {
+	v := m.decided_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecidedBy returns the old "decided_by" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldDecidedBy(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecidedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecidedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecidedBy: %w", err)
+	}
+	return oldValue.DecidedBy, nil
+}
+
+// ResetDecidedBy resets all changes to the "decided_by" field.
+func (m *TeamJoinRequestMutation) ResetDecidedBy() {
+	m.decided_by = nil
+}
+
+// SetDecidedAt sets the "decided_at" field.
+func (m *TeamJoinRequestMutation) SetDecidedAt(t time.Time) {
+	m.decided_at = &t
+}
+
+// DecidedAt returns the value of the "decided_at" field in the mutation.
+func (m *TeamJoinRequestMutation) DecidedAt() (r time.Time, exists bool) {
+	v := m.decided_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecidedAt returns the old "decided_at" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldDecidedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecidedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecidedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecidedAt: %w", err)
+	}
+	return oldValue.DecidedAt, nil
+}
+
+// ClearDecidedAt clears the value of the "decided_at" field.
+func (m *TeamJoinRequestMutation) ClearDecidedAt() {
+	m.decided_at = nil
+	m.clearedFields[teamjoinrequest.FieldDecidedAt] = struct{}{}
+}
+
+// DecidedAtCleared returns if the "decided_at" field was cleared in this mutation.
+func (m *TeamJoinRequestMutation) DecidedAtCleared() bool {
+	_, ok := m.clearedFields[teamjoinrequest.FieldDecidedAt]
+	return ok
+}
+
+// ResetDecidedAt resets all changes to the "decided_at" field.
+func (m *TeamJoinRequestMutation) ResetDecidedAt() {
+	m.decided_at = nil
+	delete(m.clearedFields, teamjoinrequest.FieldDecidedAt)
+}
+
+// ClearTeam clears the "team" edge to the Team entity.
+func (m *TeamJoinRequestMutation) ClearTeam() {
+	m.clearedteam = true
+	m.clearedFields[teamjoinrequest.FieldTeamID] = struct{}{}
+}
+
+// TeamCleared reports if the "team" edge to the Team entity was cleared.
+func (m *TeamJoinRequestMutation) TeamCleared() bool {
+	return m.clearedteam
+}
+
+// TeamIDs returns the "team" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TeamID instead. It exists only for internal usage by the builders.
+func (m *TeamJoinRequestMutation) TeamIDs() (ids []string) {
+	if id := m.team; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTeam resets all changes to the "team" edge.
+func (m *TeamJoinRequestMutation) ResetTeam() {
+	m.team = nil
+	m.clearedteam = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *TeamJoinRequestMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[teamjoinrequest.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *TeamJoinRequestMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *TeamJoinRequestMutation) UserIDs() (ids []string) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *TeamJoinRequestMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the TeamJoinRequestMutation builder.
+func (m *TeamJoinRequestMutation) Where(ps ...predicate.TeamJoinRequest) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TeamJoinRequestMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TeamJoinRequestMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TeamJoinRequest, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TeamJoinRequestMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TeamJoinRequestMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TeamJoinRequest).
+func (m *TeamJoinRequestMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TeamJoinRequestMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, teamjoinrequest.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, teamjoinrequest.FieldUpdatedAt)
+	}
+	if m.team != nil {
+		fields = append(fields, teamjoinrequest.FieldTeamID)
+	}
+	if m.user != nil {
+		fields = append(fields, teamjoinrequest.FieldUserID)
+	}
+	if m.submitted_at != nil {
+		fields = append(fields, teamjoinrequest.FieldSubmittedAt)
+	}
+	if m.invite_id != nil {
+		fields = append(fields, teamjoinrequest.FieldInviteID)
+	}
+	if m.inviter_id != nil {
+		fields = append(fields, teamjoinrequest.FieldInviterID)
+	}
+	if m.status != nil {
+		fields = append(fields, teamjoinrequest.FieldStatus)
+	}
+	if m.decided_by != nil {
+		fields = append(fields, teamjoinrequest.FieldDecidedBy)
+	}
+	if m.decided_at != nil {
+		fields = append(fields, teamjoinrequest.FieldDecidedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TeamJoinRequestMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case teamjoinrequest.FieldCreatedAt:
+		return m.CreatedAt()
+	case teamjoinrequest.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case teamjoinrequest.FieldTeamID:
+		return m.TeamID()
+	case teamjoinrequest.FieldUserID:
+		return m.UserID()
+	case teamjoinrequest.FieldSubmittedAt:
+		return m.SubmittedAt()
+	case teamjoinrequest.FieldInviteID:
+		return m.InviteID()
+	case teamjoinrequest.FieldInviterID:
+		return m.InviterID()
+	case teamjoinrequest.FieldStatus:
+		return m.Status()
+	case teamjoinrequest.FieldDecidedBy:
+		return m.DecidedBy()
+	case teamjoinrequest.FieldDecidedAt:
+		return m.DecidedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TeamJoinRequestMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case teamjoinrequest.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case teamjoinrequest.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case teamjoinrequest.FieldTeamID:
+		return m.OldTeamID(ctx)
+	case teamjoinrequest.FieldUserID:
+		return m.OldUserID(ctx)
+	case teamjoinrequest.FieldSubmittedAt:
+		return m.OldSubmittedAt(ctx)
+	case teamjoinrequest.FieldInviteID:
+		return m.OldInviteID(ctx)
+	case teamjoinrequest.FieldInviterID:
+		return m.OldInviterID(ctx)
+	case teamjoinrequest.FieldStatus:
+		return m.OldStatus(ctx)
+	case teamjoinrequest.FieldDecidedBy:
+		return m.OldDecidedBy(ctx)
+	case teamjoinrequest.FieldDecidedAt:
+		return m.OldDecidedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown TeamJoinRequest field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TeamJoinRequestMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case teamjoinrequest.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case teamjoinrequest.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case teamjoinrequest.FieldTeamID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamID(v)
+		return nil
+	case teamjoinrequest.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case teamjoinrequest.FieldSubmittedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubmittedAt(v)
+		return nil
+	case teamjoinrequest.FieldInviteID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInviteID(v)
+		return nil
+	case teamjoinrequest.FieldInviterID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInviterID(v)
+		return nil
+	case teamjoinrequest.FieldStatus:
+		v, ok := value.(teamjoinrequest.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case teamjoinrequest.FieldDecidedBy:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecidedBy(v)
+		return nil
+	case teamjoinrequest.FieldDecidedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecidedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TeamJoinRequestMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TeamJoinRequestMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TeamJoinRequestMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown TeamJoinRequest numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TeamJoinRequestMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(teamjoinrequest.FieldDecidedAt) {
+		fields = append(fields, teamjoinrequest.FieldDecidedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TeamJoinRequestMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TeamJoinRequestMutation) ClearField(name string) error {
+	switch name {
+	case teamjoinrequest.FieldDecidedAt:
+		m.ClearDecidedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TeamJoinRequestMutation) ResetField(name string) error {
+	switch name {
+	case teamjoinrequest.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case teamjoinrequest.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case teamjoinrequest.FieldTeamID:
+		m.ResetTeamID()
+		return nil
+	case teamjoinrequest.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case teamjoinrequest.FieldSubmittedAt:
+		m.ResetSubmittedAt()
+		return nil
+	case teamjoinrequest.FieldInviteID:
+		m.ResetInviteID()
+		return nil
+	case teamjoinrequest.FieldInviterID:
+		m.ResetInviterID()
+		return nil
+	case teamjoinrequest.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case teamjoinrequest.FieldDecidedBy:
+		m.ResetDecidedBy()
+		return nil
+	case teamjoinrequest.FieldDecidedAt:
+		m.ResetDecidedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TeamJoinRequestMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.team != nil {
+		edges = append(edges, teamjoinrequest.EdgeTeam)
+	}
+	if m.user != nil {
+		edges = append(edges, teamjoinrequest.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TeamJoinRequestMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case teamjoinrequest.EdgeTeam:
+		if id := m.team; id != nil {
+			return []ent.Value{*id}
+		}
+	case teamjoinrequest.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TeamJoinRequestMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TeamJoinRequestMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TeamJoinRequestMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedteam {
+		edges = append(edges, teamjoinrequest.EdgeTeam)
+	}
+	if m.cleareduser {
+		edges = append(edges, teamjoinrequest.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TeamJoinRequestMutation) EdgeCleared(name string) bool {
+	switch name {
+	case teamjoinrequest.EdgeTeam:
+		return m.clearedteam
+	case teamjoinrequest.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TeamJoinRequestMutation) ClearEdge(name string) error {
+	switch name {
+	case teamjoinrequest.EdgeTeam:
+		m.ClearTeam()
+		return nil
+	case teamjoinrequest.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TeamJoinRequestMutation) ResetEdge(name string) error {
+	switch name {
+	case teamjoinrequest.EdgeTeam:
+		m.ResetTeam()
+		return nil
+	case teamjoinrequest.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest edge %s", name)
 }
 
 // TeamProviderMutation represents an operation that mutates the TeamProvider nodes in the graph.
@@ -39183,6 +40262,9 @@ type UserMutation struct {
 	memberships          map[string]struct{}
 	removedmemberships   map[string]struct{}
 	clearedmemberships   bool
+	join_requests        map[string]struct{}
+	removedjoin_requests map[string]struct{}
+	clearedjoin_requests bool
 	plugin_grants        map[string]struct{}
 	removedplugin_grants map[string]struct{}
 	clearedplugin_grants bool
@@ -39808,6 +40890,60 @@ func (m *UserMutation) ResetMemberships() {
 	m.removedmemberships = nil
 }
 
+// AddJoinRequestIDs adds the "join_requests" edge to the TeamJoinRequest entity by ids.
+func (m *UserMutation) AddJoinRequestIDs(ids ...string) {
+	if m.join_requests == nil {
+		m.join_requests = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.join_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearJoinRequests clears the "join_requests" edge to the TeamJoinRequest entity.
+func (m *UserMutation) ClearJoinRequests() {
+	m.clearedjoin_requests = true
+}
+
+// JoinRequestsCleared reports if the "join_requests" edge to the TeamJoinRequest entity was cleared.
+func (m *UserMutation) JoinRequestsCleared() bool {
+	return m.clearedjoin_requests
+}
+
+// RemoveJoinRequestIDs removes the "join_requests" edge to the TeamJoinRequest entity by IDs.
+func (m *UserMutation) RemoveJoinRequestIDs(ids ...string) {
+	if m.removedjoin_requests == nil {
+		m.removedjoin_requests = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.join_requests, ids[i])
+		m.removedjoin_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedJoinRequests returns the removed IDs of the "join_requests" edge to the TeamJoinRequest entity.
+func (m *UserMutation) RemovedJoinRequestsIDs() (ids []string) {
+	for id := range m.removedjoin_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// JoinRequestsIDs returns the "join_requests" edge IDs in the mutation.
+func (m *UserMutation) JoinRequestsIDs() (ids []string) {
+	for id := range m.join_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetJoinRequests resets all changes to the "join_requests" edge.
+func (m *UserMutation) ResetJoinRequests() {
+	m.join_requests = nil
+	m.clearedjoin_requests = false
+	m.removedjoin_requests = nil
+}
+
 // AddPluginGrantIDs adds the "plugin_grants" edge to the PluginGrant entity by ids.
 func (m *UserMutation) AddPluginGrantIDs(ids ...string) {
 	if m.plugin_grants == nil {
@@ -40153,7 +41289,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.identities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -40162,6 +41298,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.memberships != nil {
 		edges = append(edges, user.EdgeMemberships)
+	}
+	if m.join_requests != nil {
+		edges = append(edges, user.EdgeJoinRequests)
 	}
 	if m.plugin_grants != nil {
 		edges = append(edges, user.EdgePluginGrants)
@@ -40189,6 +41328,12 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeJoinRequests:
+		ids := make([]ent.Value, 0, len(m.join_requests))
+		for id := range m.join_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	case user.EdgePluginGrants:
 		ids := make([]ent.Value, 0, len(m.plugin_grants))
 		for id := range m.plugin_grants {
@@ -40201,12 +41346,15 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedidentities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
 	if m.removedmemberships != nil {
 		edges = append(edges, user.EdgeMemberships)
+	}
+	if m.removedjoin_requests != nil {
+		edges = append(edges, user.EdgeJoinRequests)
 	}
 	if m.removedplugin_grants != nil {
 		edges = append(edges, user.EdgePluginGrants)
@@ -40230,6 +41378,12 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeJoinRequests:
+		ids := make([]ent.Value, 0, len(m.removedjoin_requests))
+		for id := range m.removedjoin_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	case user.EdgePluginGrants:
 		ids := make([]ent.Value, 0, len(m.removedplugin_grants))
 		for id := range m.removedplugin_grants {
@@ -40242,7 +41396,7 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedidentities {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -40251,6 +41405,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	}
 	if m.clearedmemberships {
 		edges = append(edges, user.EdgeMemberships)
+	}
+	if m.clearedjoin_requests {
+		edges = append(edges, user.EdgeJoinRequests)
 	}
 	if m.clearedplugin_grants {
 		edges = append(edges, user.EdgePluginGrants)
@@ -40268,6 +41425,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedpassword
 	case user.EdgeMemberships:
 		return m.clearedmemberships
+	case user.EdgeJoinRequests:
+		return m.clearedjoin_requests
 	case user.EdgePluginGrants:
 		return m.clearedplugin_grants
 	}
@@ -40297,6 +41456,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeMemberships:
 		m.ResetMemberships()
+		return nil
+	case user.EdgeJoinRequests:
+		m.ResetJoinRequests()
 		return nil
 	case user.EdgePluginGrants:
 		m.ResetPluginGrants()

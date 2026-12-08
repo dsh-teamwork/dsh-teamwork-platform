@@ -35,7 +35,7 @@ func TestMetadataLookupIsAdminOnlyTransientAndIndependent(t *testing.T) {
 		outsider, _ := e.person("outside@metadata.test")
 		teamID := newTeam(t, admin, "Metadata")
 		_, token := invite(t, admin, teamID)
-		must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, member, token)
 		path := "/api/teams/" + teamID + "/model-metadata/lookup"
 		body := map[string]any{"source": "openrouter", "provider": "", "query": "reference"}
 		refused(t, "member lookup", member.post(path, body), 403, "admin_required")

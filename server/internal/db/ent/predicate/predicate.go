@@ -132,6 +132,9 @@ type TeamActivity func(*sql.Selector)
 // TeamConfig is the predicate function for teamconfig builders.
 type TeamConfig func(*sql.Selector)
 
+// TeamJoinRequest is the predicate function for teamjoinrequest builders.
+type TeamJoinRequest func(*sql.Selector)
+
 // TeamProvider is the predicate function for teamprovider builders.
 type TeamProvider func(*sql.Selector)
 

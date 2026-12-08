@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-03
+> **Status:** Current · **Updated:** 2026-12-08
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -159,9 +159,14 @@ borrows it. Each token is exposed to Tailwind as `--color-*` in the file's
   16px gutters (32px from `md`) and 24px above (32px from `md`), in the area
   beside the sidebar or beside a page's own column, such as Knowledge's tree.
   Such a page keeps the window's scrollbar room, so its column does not move
-  between a long page and a short one. Only a page that is a workspace (a
+  between a long page and a short one. Modal dialogs and menus keep that same
+  visible viewport scrollbar and gutter while intercepting background wheel/touch
+  scrolling; their scroll-lock library must not
+  add a second body margin for the already reserved gap. Only a page that is a workspace (a
   session, an open artifact) fills the area instead. A form or a line of
   explanation inside a page may be narrower for reading; a page is not.
+  Content sections do not flex-shrink inside a bounded page scroller: excess
+  height scrolls instead of clipping cards or statistics with hidden overflow.
 
 ## Icons
 
@@ -356,6 +361,27 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   both themes rather than the operating system's grey.
 - **Lists are rows, not cards.** Rows are divided by `--border` hairlines; a
   card's border and fill are kept for the one block that has to stand apart.
+- **Loops lead with the reader's next move, not management fields.** A solo
+  team first gets a module introduction, three steps and an in-place colleague
+  invitation, while previous work stays available below. Every workspace
+  role uses the same invitation dialog; the admin reviews all actual applicants
+  in Members, never grants admission just by making a link. The main column shows drafts to check, requests to answer and replies to wrap up, with
+  one action per row; status and time stay quiet. A searchable people rail
+  starts a request to a chosen teammate, with a direct jump on narrow screens.
+  Empty lists explain the three human steps and offer editable examples, never
+  fake work. A loop's request, current action and history form one bounded,
+  left-aligned column on every screen. One intent and one editor are shown at
+  a time: reply, follow-up, conclusion, handover or decline. Each intent keeps
+  its own text when switched, and explicit review precedes confirmation.
+  Participants and rare actions stay behind disclosures. Saved drafts use the
+  same composer; discarding asks for confirmation. Completed loops lead with
+  their recorded outcome, not an empty action panel. New loops keep the workspace page's width and left
+  edge, with a bounded composer on the left and empty space on the right, not
+  a centered narrow page. They have one composer, not an AI box above a form: a recipient chip opens a searchable picker, natural language becomes
+  an editable preview in the same text surface, and only explicit confirmation
+  sends. Title appears only in review; type and deadline stay behind a disclosure.
+  Without AI, the same composer previews directly; failure never loses the text. `apps/web/src/pages/team/loops.tsx`
+  owns these layouts.
 - **The logo keeps its plate.** Use `public/logo.svg` at its square size. The
   landing illustration in `apps/web/src/public/sea.tsx` uses woodcut whales
   with hatching on their bodies and engraved lines in the water.
@@ -437,22 +463,30 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   (home, presets and plugins, my usage, an edition's work pages); for the
   admin, *Team management* at the foot: the team overview, then *Team
   resources* (models, presets and plugins), members, *Spend* (team usage,
-  budgets) and team settings. A group of one page shows no title over it.
+  budgets) and team settings. Groups have quiet labels in the management column.
   Team management's Presets and plugins marks the team's recommendations
   with a navy tag and a recommendation behind its latest version with an
   amber dot on its filter.
-  On a Workspace page Team management is folded: one row like the
-  workspace's, below a rule, with an amber dot while something waits on the
-  team. On one of its own pages (the version history included) it is open,
-  with that page marked, as a `--brand` sheet laid over the workspace, with
-  rounded top corners and a shadow cast upward; the rows inside it are
-  drawn in the navy's foreground, the selected bar included. The navy is
-  only ever on that open sheet, so it says the reader is in Team
-  management. Its pages slide open above the toggle and fold away again
-  (none of it moves under reduced motion). Alt+M (Option+M on a Mac),
-  always shown on the toggle as a muted key cap, opens and folds it, and choosing a
-  Workspace page folds it away. The account is one menu at its foot; below `md` the sidebar is a sheet
-  behind a menu button (`apps/web/src/components/team/console-shell.tsx`).
+  Team management is a route, not a folding panel: its full-width entry shares
+  the second column's `--secondary` ground while a management page is open.
+  The primary sidebar uses `--muted`; the neutral 14rem management column uses
+  `--secondary`, with a `--background` selection and a fine navy bar;
+  the content keeps the shared page width and scrolls independently.
+  Entering returns to this team's last management section in this browser tab,
+  or overview on first use. Alt+M (Option+M on a Mac) enters management or
+  focuses its navigation. Escape only dismisses overlays, never the workspace.
+  Below `lg` the primary sidebar becomes a drawer; below `md` management
+  navigation also becomes its own drawer, with a Workspace return link.
+  Choosing a workspace page replaces the management column rather than
+  stacking it beside that page's own column. The account stays at the primary
+  sidebar's foot (`apps/web/src/components/team/console-shell.tsx`).
+  Its team header shows no role badge. A close-panel control collapses the
+  primary sidebar from 15rem to a 60px icon rail, remembering the choice in
+  localStorage. Collapsed, the team mark becomes an open-panel control on
+  hover or keyboard focus, labels remain accessible with title hints, and
+  section headings and nested lists disappear. The account becomes an avatar
+  link with the theme control beneath it; secondary columns stay unchanged.
+  Width changes take 200ms and respect reduced motion. Mobile drawers remain expanded.
 - **A code is typed into slots, the same on the web and the phone.** A
   computer's PIN and a pairing code open with an icon on a `--secondary`
   tile, a title and one line of what to type. A PIN is four rings that fill

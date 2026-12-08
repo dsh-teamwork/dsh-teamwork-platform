@@ -19,6 +19,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
@@ -189,6 +190,7 @@ type Unreadable struct {
 
 // Detail is a loop with everything in it, visible to everyone who sees it.
 type Detail struct {
+	Assist bool `json:"assist"`
 	Summary
 	Participants []Participant `json:"participants"`
 	Events       []Event       `json:"events"`
@@ -201,7 +203,8 @@ type Detail struct {
 
 // List is GET .../loops's answer.
 type List struct {
-	Loops []Summary `json:"loops"`
+	Counts map[string]int `json:"counts"`
+	Loops  []Summary      `json:"loops"`
 	// Assist says whether the platform's model is on: a sentence may be read
 	// into a loop, and loops get briefs.
 	Assist bool `json:"assist"`
@@ -840,7 +843,7 @@ func (s *Service) detail(ctx context.Context, c Caller, teamID, loopID string, l
 	if err != nil {
 		return Detail{}, err
 	}
-	out := Detail{Summary: sums[0], Participants: []Participant{}, Events: []Event{}, Digest: st.loop.Digest}
+	out := Detail{Assist: s.Assist != nil, Summary: sums[0], Participants: []Participant{}, Events: []Event{}, Digest: st.loop.Digest}
 	for _, p := range parts {
 		out.Participants = append(out.Participants, Participant{Person: people[p.UserID], Role: string(p.Role), State: string(p.State)})
 	}
@@ -955,40 +958,72 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 		return s.DB.LoopParticipant.Query().Where(append(where, loopparticipant.UserID(c.UserID), loopparticipant.TeamID(teamID))...).
 			Select(loopparticipant.FieldLoopID).Strings(ctx)
 	}
-	q := s.DB.Loop.Query().Where(loop.TeamID(teamID))
-	switch box {
-	case BoxWaiting, "":
-		asked, err := mineIDs(loopparticipant.RoleEQ(loopparticipant.RoleResponder),
-			loopparticipant.StateIn(loopparticipant.StatePending, loopparticipant.StateInProgress))
-		if err != nil {
-			return List{}, err
+	// The list and its tab total use the same predicate; totals are never
+	// limited to the first page or computed from another member's visibility.
+	query := func(box string) (*ent.LoopQuery, error) {
+		q := s.DB.Loop.Query().Where(loop.TeamID(teamID))
+		switch box {
+		case BoxWaiting, "":
+			asked, err := mineIDs(loopparticipant.RoleEQ(loopparticipant.RoleResponder),
+				loopparticipant.StateIn(loopparticipant.StatePending, loopparticipant.StateInProgress))
+			if err != nil {
+				return nil, err
+			}
+			// A loop to everyone waits for each member until they reply or
+			// decline: those they answered are the ones left out.
+			answered, err := mineIDs(loopparticipant.StateIn(loopparticipant.StateAwaiting, loopparticipant.StateDeclined))
+			if err != nil {
+				return nil, err
+			}
+			q = q.Where(loop.StateIn(open...), loop.Or(
+				loop.IDIn(asked...),
+				loop.And(loop.AudienceEQ(loop.AudienceEveryone), loop.OwnerIDNEQ(c.UserID), loop.IDNotIn(answered...)),
+				loop.And(loop.OwnerID(c.UserID), loop.StateEQ(loop.StateAwaiting)),
+			))
+		case BoxMine:
+			q = q.Where(loop.OwnerID(c.UserID), loop.StateIn(open...))
+		case BoxDone:
+			ids, err := mineIDs()
+			if err != nil {
+				return nil, err
+			}
+			q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), loop.IDIn(ids...))
+		case BoxAll:
+			if m.Role != membership.RoleAdmin {
+				return nil, wire.E(http.StatusForbidden, wire.AdminRequired)
+			}
+		default:
+			return nil, invalid("waiting, mine, done or all", "box")
 		}
-		// A loop to everyone waits for each member until they reply or
-		// decline: those they answered are the ones left out.
-		answered, err := mineIDs(loopparticipant.StateIn(loopparticipant.StateAwaiting, loopparticipant.StateDeclined))
-		if err != nil {
-			return List{}, err
-		}
-		q = q.Where(loop.StateIn(open...), loop.Or(
-			loop.IDIn(asked...),
-			loop.And(loop.AudienceEQ(loop.AudienceEveryone), loop.OwnerIDNEQ(c.UserID), loop.IDNotIn(answered...)),
-			loop.And(loop.OwnerID(c.UserID), loop.StateEQ(loop.StateAwaiting)),
-		))
-	case BoxMine:
-		q = q.Where(loop.OwnerID(c.UserID), loop.StateIn(open...))
-	case BoxDone:
-		ids, err := mineIDs()
-		if err != nil {
-			return List{}, err
-		}
-		q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), loop.IDIn(ids...))
-	case BoxAll:
-		if m.Role != membership.RoleAdmin {
-			return List{}, wire.E(http.StatusForbidden, wire.AdminRequired)
-		}
-	default:
-		return List{}, invalid("waiting, mine, done or all", "box")
+		return q, nil
 	}
+	q, err := query(box)
+	if err != nil {
+		return List{}, err
+	}
+	counts := map[string]int{}
+	boxes := []string{BoxWaiting, BoxMine, BoxDone}
+	if m.Role == membership.RoleAdmin {
+		boxes = append(boxes, BoxAll)
+	}
+	for _, key := range boxes {
+		countQuery, err := query(key)
+		if err != nil {
+			return List{}, err
+		}
+		n, err := countQuery.Count(ctx)
+		if err != nil {
+			return List{}, err
+		}
+		counts[key] = n
+	}
+	// Drafts are visible items in Waiting, and private to their author.
+	drafts, err := s.DB.LoopDraft.Query().Where(loopdraft.TeamID(teamID), loopdraft.UserID(c.UserID)).Count(ctx)
+	if err != nil {
+		return List{}, err
+	}
+	counts[BoxWaiting] += drafts
+
 	rows, err := q.Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).Limit(listSize).All(ctx)
 	if err != nil {
 		return List{}, err
@@ -1000,7 +1035,7 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 	if box == BoxWaiting || box == "" {
 		urgent(sums)
 	}
-	return List{Loops: sums, Assist: s.Assist != nil}, nil
+	return List{Counts: counts, Loops: sums, Assist: s.Assist != nil}, nil
 }
 
 // urgent orders what waits for a member: what they put off last, and before

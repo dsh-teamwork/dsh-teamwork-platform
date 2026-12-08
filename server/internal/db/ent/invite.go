@@ -24,6 +24,8 @@ type Invite struct {
 	TeamID string `json:"team_id,omitempty"`
 	// TokenHash holds the value of the "token_hash" field.
 	TokenHash string `json:"token_hash,omitempty"`
+	// InviterID holds the value of the "inviter_id" field.
+	InviterID string `json:"inviter_id,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
 	// UsedAt holds the value of the "used_at" field.
@@ -59,7 +61,7 @@ func (*Invite) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case invite.FieldID, invite.FieldTeamID, invite.FieldTokenHash:
+		case invite.FieldID, invite.FieldTeamID, invite.FieldTokenHash, invite.FieldInviterID:
 			values[i] = new(sql.NullString)
 		case invite.FieldCreatedAt, invite.FieldExpiresAt, invite.FieldUsedAt:
 			values[i] = new(sql.NullTime)
@@ -101,6 +103,12 @@ func (_m *Invite) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field token_hash", values[i])
 			} else if value.Valid {
 				_m.TokenHash = value.String
+			}
+		case invite.FieldInviterID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field inviter_id", values[i])
+			} else if value.Valid {
+				_m.InviterID = value.String
 			}
 		case invite.FieldExpiresAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -164,6 +172,9 @@ func (_m *Invite) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("token_hash=")
 	builder.WriteString(_m.TokenHash)
+	builder.WriteString(", ")
+	builder.WriteString("inviter_id=")
+	builder.WriteString(_m.InviterID)
 	builder.WriteString(", ")
 	builder.WriteString("expires_at=")
 	builder.WriteString(_m.ExpiresAt.Format(time.ANSIC))
