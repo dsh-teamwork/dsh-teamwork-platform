@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-08 — Loops in DSH
 
-- **What:** The DSH plugin's panel shows Waiting for you on its home (Handle in DSH, decline, bring into a session, close), and its `teamwork_loop` tool lists, reads, opens and replies in loops, each open and reply held for the member's approval of the full text. The plugin's end-to-end test runs a loop each way.
+- **What:** The DSH plugin's panel shows Waiting for you on its home (Handle in DSH, decline, bring into a session, close, and the knowledge proposals the member may decide), and its `teamwork_loop` tool lists, reads, opens and replies in loops, each open and reply held for the member's approval of the full text. The plugin's end-to-end test runs a loop each way.
 - **Why:** Loops are worked on in DSH; the panel and the agent reach them where the work is (ADR 0093).
 - **Breaking:** None.
 - **Upgrade:** Update the DSH plugin.

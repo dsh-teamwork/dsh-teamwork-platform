@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — the server, the console and the plugin are built; proposals in the plugin's waiting list are next · **Updated:** 2026-12-08
+> **Status:** Plan — the server, the console and the plugin are built; the experiment is next · **Updated:** 2026-12-08
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -210,8 +210,9 @@ In `../dsh-teamwork`:
   a reply to a loop its member is not asked in is the server's
   `loop_not_participant`. The team assistant's guide names the tool.
 - **The panel** (`src/web/Loops.tsx`) shows **Waiting for you** at the top of
-  the home, read when the home is shown: loops asked of the member and their
-  own loops with replies. A responder's row offers Handle in DSH (claim, then
+  the home, read when the home is shown: loops asked of the member, their
+  own loops with replies, and the knowledge proposals they may decide and did
+  not write, each opening the panel's own review of it. A responder's row offers Handle in DSH (claim, then
   `uiWorkspace.startSession` with the team's assistant and the prompt, which
   fills a new session's input without sending it) and decline with a reason;
   the owner's offers bring into a session and close. Forwarding, following up
