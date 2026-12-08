@@ -33,7 +33,8 @@ const browserWith = (cookies) => async function browser(path, body, method = bod
   if (!response.ok) throw new Error(`${path}: ${response.status} ${text}`);
   return text ? JSON.parse(text) : null;
 };
-const browser = browserWith(new Map());
+const adminCookies = new Map();
+const browser = browserWith(adminCookies);
 
 // The admin claims the instance and sets a team up.
 await browser('auth/setup', { email: 'admin@example.com', password: 'correct horse battery' });
@@ -134,7 +135,7 @@ try {
  await mkdir(join(skillSpace,'source','scripts'),{recursive:true});
  await writeFile(join(skillSpace,'source','SKILL.md'),'---\nname: release-notes\ndescription: Write release notes from merged pull requests.\n---\nRead the merges, then write.\n');
  await writeFile(join(skillSpace,'source','scripts','collect.sh'),'git log --merges\n');
- const response=await fetch(`${BASE}/api/teams/${team.id}/skill-archives`,{method:'POST',headers:{Origin:BASE,'Content-Type':'application/octet-stream',Cookie:[...cookies.values()].join('; ')},body:await packSkill(join(skillSpace,'source'))});
+ const response=await fetch(`${BASE}/api/teams/${team.id}/skill-archives`,{method:'POST',headers:{Origin:BASE,'Content-Type':'application/octet-stream',Cookie:[...adminCookies.values()].join('; ')},body:await packSkill(join(skillSpace,'source'))});
  assert.equal(response.status,201);
  const archive=await response.json();
  const skill=await browser(`teams/${team.id}/configs`,{kind:'skill',name:'Release notes',memberAsset:true,data:{archiveId:archive.id,sha256:archive.sha256,name:archive.name,description:archive.description}});
