@@ -69,7 +69,7 @@ func (g *Google) Proof(ctx context.Context, query url.Values) (Proof, error) {
 	if !verified || !ok || u.UserID == "" {
 		return Proof{}, errUnverified
 	}
-	p := Proof{Provider: "google", Subject: u.UserID, Email: &email}
+	p := Proof{Provider: "google", Subject: u.UserID, Email: &email, MailboxVerified: true}
 	if u.Name != "" {
 		p.Name = &u.Name
 	}

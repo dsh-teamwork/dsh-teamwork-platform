@@ -1380,6 +1380,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "email", Type: field.TypeString, Unique: true, Nullable: true},
+		{Name: "verified_email", Type: field.TypeString, Nullable: true},
 		{Name: "name", Type: field.TypeString, Nullable: true, Size: 320},
 		{Name: "image", Type: field.TypeString, Nullable: true, Size: 2048},
 		{Name: "locale", Type: field.TypeString, Nullable: true, Size: 16},

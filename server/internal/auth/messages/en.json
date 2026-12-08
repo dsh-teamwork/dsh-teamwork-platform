@@ -6,5 +6,10 @@
   "CodeLine": "Enter this code on the sign-in page to sign in to DSH Teamwork.",
   "CodeNote": "It works once, for the next 10 minutes.",
   "CodeCaution": "Didn't ask for it? Ignore this email and nothing changes. Never share this code: we will never ask you for it.",
-  "CodeReason": "Sent to %s because someone asked to sign in with this address."
+  "CodeReason": "Sent to %s because someone asked to sign in with this address.",
+  "SecurityLabel": "DSH Teamwork account security",
+  "SecurityTime": "Time of change",
+  "SecurityAction": "Review account security",
+  "SecurityCaution": "If you did not make this change, open Account → Security in DSH Teamwork and review your sign-in methods.",
+  "SecurityReason": "You received this notice at the verified email address for your account."
 }
