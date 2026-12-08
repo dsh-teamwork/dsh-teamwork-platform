@@ -12,7 +12,8 @@ import { ConsoleShell } from './console-shell';
 
 vi.mock('@/components/account', () => ({ AccountRow: () => null, AccountAvatarLink: () => <a href="/account" aria-label="Account" /> }));
 vi.mock('@/components/theme-toggle', () => ({ ThemeToggle: () => null }));
-vi.mock('@/lib/relay', () => ({ useComputersChanged: () => {} }));
+vi.mock('@/lib/relay', () => ({ useComputersChanged: () => {}, myComputers: async () => [] }));
+vi.mock('@/lib/session', () => ({ useSession: () => ({ session: { user: { id: 'reader' } } }) }));
 vi.mock('@/lib/edition', () => ({ editionTeamPages: () => [], editionTeamNotice: () => null, navPath: (p: { path: string }) => p.path }));
 vi.mock('@/lib/api', () => ({ api: vi.fn(() => Promise.resolve({ spaces: [], canCreateSpace: false })) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
