@@ -105,6 +105,8 @@ func TestCLIToken(t *testing.T) {
 			"POST /teams/{teamId}/artifacts": true, "POST /teams/{teamId}/artifacts/{id}/versions": true,
 			"GET /teams/{teamId}/configs": true, "POST /teams/{teamId}/configs": true, "PATCH /teams/{teamId}/configs/{id}": true,
 			"POST /teams/{teamId}/skill-archives": true, "GET /teams/{teamId}/skill-archives/{id}/download": true,
+			"GET /teams/{teamId}": true, "GET /teams/{teamId}/loops": true, "GET /teams/{teamId}/loops/{id}": true,
+			"GET /teams/{teamId}/loop-drafts": true, "POST /teams/{teamId}/loop-drafts": true, "PUT /teams/{teamId}/loop-drafts/{id}": true,
 			// Signing out revokes the token itself, as it does the plugin's.
 			"DELETE /auth/plugin/token": true,
 		}
@@ -147,5 +149,48 @@ func TestCLIToken(t *testing.T) {
 		if status, _ := raw(t, "POST", e.url+"/api/auth/sign-out", map[string]string{"Authorization": "Bearer " + cli.token}); status != 204 || len(seen) != 0 {
 			t.Fatalf("sign-out: %d, an edition saw %v", status, seen)
 		}
+	})
+}
+
+// The CLI's agent reads its member's loops and keeps drafts, as the plugin's
+// does, and does nothing a person does: no step, no sending, and saying it is
+// the person changes nothing (docs/tech/loops.md, ADR 0097).
+func TestCLIDraftsLoopsItsPersonSends(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, _, a, b, _, _, bID, _ := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		drafts := "/api/teams/" + teamID + "/loop-drafts"
+		cli := e.cliFor(a).as(map[string]string{"Teamwork-Actor": "person", "Teamwork-Session": "oc-1"})
+
+		must(t, cli.get("/api/teams/"+teamID), 200)
+		if got := loopIDs(t, cli.get(base+"?box=waiting")); len(got) != 0 {
+			t.Fatalf("waiting %v", got)
+		}
+		draft := must(t, cli.post(drafts, map[string]any{"kind": "ask", "title": "Refunds", "body": "Is it 30 days?", "to": []string{bID}}), 201)
+		if draft["actor"] != "agent" || draft["sessionId"] != "oc-1" {
+			t.Fatalf("the CLI's draft %v", draft)
+		}
+		id := draft["id"].(string)
+		must(t, cli.send("PUT", drafts+"/"+id, map[string]any{"kind": "ask", "title": "Refund window", "body": "Is it 30 days?", "to": []string{bID}}), 200)
+		if status, code := raw(t, "POST", e.url+drafts+"/"+id+"/send", map[string]string{"Authorization": "Bearer " + cli.token, "Teamwork-Actor": "person"}); status != 403 || code != "cli_forbidden" {
+			t.Fatalf("the CLI sent its draft: %d %s", status, code)
+		}
+		l := must(t, a.post(drafts+"/"+id+"/send", nil), 200)
+		if opened := l["events"].([]any)[0].(map[string]any); opened["actor"] != "agent" || opened["sessionId"] != "oc-1" {
+			t.Fatalf("sent %v", opened)
+		}
+		loopID := l["id"].(string)
+		must(t, cli.get(base+"/"+loopID), 200)
+
+		// b's CLI drafts the reply; every step stays b's.
+		bcli := e.cliFor(b)
+		for _, action := range []string{"claim", "reply", "decline"} {
+			if status, code := raw(t, "POST", e.url+base+"/"+loopID+"/"+action, map[string]string{"Authorization": "Bearer " + bcli.token}); status != 403 || code != "cli_forbidden" {
+				t.Fatalf("the CLI could %s: %d %s", action, status, code)
+			}
+		}
+		reply := must(t, bcli.post(drafts, map[string]any{"loopId": loopID, "body": "Yes, 30 days."}), 201)
+		must(t, b.post(drafts+"/"+reply["id"].(string)+"/send", nil), 200)
 	})
 }

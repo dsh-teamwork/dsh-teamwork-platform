@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped; OpenCode is the first harness · **Updated:** 2026-12-08
+> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness · **Updated:** 2026-12-08
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -107,6 +107,18 @@ teamwork mcp list [--team <id>]                         the team's MCP servers, 
 teamwork mcp install <server> --team <id> --target opencode
 teamwork mcp uninstall <server> --target opencode
 teamwork mcp publish <name> --team <id> [--description <text>] [--update <id>]
+```
+
+Loops (`docs/tech/loops.md`, ADR 0094): the agent reads them and drafts; its
+member sends in the console or DSH's Teamwork panel.
+
+```
+teamwork loop list [--team <id>] [--box waiting|mine|done|all]
+teamwork loop read <loop> --team <id>
+teamwork loop drafts --team <id>
+teamwork loop open --team <id> --kind ask|do|review|handoff --title <t> --file <path> (--to <@handle,…> | --everyone)
+                   [--subject <ref>] [--refs <ref,…>] [--due <time>] [--draft <id>]
+teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft <id>]
 ```
 
 - **Sign-in** is the plugin's loopback PKCE flow through `/plugin` with
@@ -217,11 +229,15 @@ then replaying its request through the gateway:
   caller's own artifacts; since M5, a team's configurations, publishing a
   skill (a CLI's write of any other kind is refused) and a skill's archive
   (ADR 0099); since M6, publishing an MCP server, the one other kind a CLI
-  writes (ADR 0100). The gateway refuses it, and
+  writes (ADR 0100); since loops, the team (for the handles a draft names),
+  the member's loops and one loop, and listing, keeping and changing their
+  loop drafts, never a step or sending one. The gateway refuses it, and
   `BearerIdentity` reads it as nobody, so no edition route or relay opens.
   `TestCLIToken` walks every OpenAPI route.
-- It is an agent's token under the knowledge rules (ADR 0084), and its
-  writes record the plugin as their client.
+- It is an agent's token under the knowledge and loop rules (ADR 0084):
+  `Teamwork-Actor: person`, which the plugin's panel sends for its person,
+  does not make it one, so a space that reviews its agents' changes and a
+  loop's person-only steps hold. Its writes record the plugin as their client.
 - Installs from the CLI are not recorded on the server: another harness is not
   a relay host, and the files the CLI wrote are its record.
 

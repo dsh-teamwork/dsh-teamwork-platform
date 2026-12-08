@@ -107,7 +107,8 @@ func (s *Server) openToken(ctx context.Context, purpose auth.Purpose, token stri
 // cliRoutes are the only routes the Teamwork CLI's token opens (ADR 0097),
 // by their mux pattern: the configuration, reading the team's knowledge,
 // proposing a change to a document and adding one (which a space that reviews
-// its agents' changes refuses, ADR 0090), and the member's own artifacts.
+// its agents' changes refuses, ADR 0090), the member's own artifacts, the
+// team's skills and the member's loop drafts.
 // Never the gateway, an admin route, the account, or an edition's.
 var cliRoutes = map[string]bool{
 	"GET /api/configs":                                                    true,
@@ -129,6 +130,15 @@ var cliRoutes = map[string]bool{
 	"PATCH /api/teams/{teamId}/configs/{id}":               true,
 	"POST /api/teams/{teamId}/skill-archives":              true,
 	"GET /api/teams/{teamId}/skill-archives/{id}/download": true,
+	// Loops (docs/tech/loops.md, ADR 0094): the member's lists, one loop, and
+	// their drafts, kept and changed; the team, for the handles a draft names.
+	// Never a step or sending a draft, which are the person's alone.
+	"GET /api/teams/{teamId}":                  true,
+	"GET /api/teams/{teamId}/loops":            true,
+	"GET /api/teams/{teamId}/loops/{id}":       true,
+	"GET /api/teams/{teamId}/loop-drafts":      true,
+	"POST /api/teams/{teamId}/loop-drafts":     true,
+	"PUT /api/teams/{teamId}/loop-drafts/{id}": true,
 }
 
 // requireUser is the caller, or 401. A browser session whose admin-set

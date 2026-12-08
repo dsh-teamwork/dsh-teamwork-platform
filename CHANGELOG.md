@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — The Teamwork CLI reads loops and drafts them
+
+- **What:** The CLI's token opens `GET …/loops`, `GET …/loops/{id}`, `GET`/`POST …/loop-drafts`, `PUT …/loop-drafts/{id}` and `GET /api/teams/{teamId}` (for the handles a draft names), never a step or sending a draft. A CLI caller is an agent whatever `Teamwork-Actor` says, which before let it be recorded as its person, and so skip a space's review of its agents' changes. The CLI gains `teamwork loop list | read | drafts | open | reply`, and the Teamwork skill says when to use them.
+- **Why:** Loops reached production; an agent in another harness takes the part DSH's agent does (ADR 0094), drafting for its person to send.
+- **Breaking:** None.
+- **Upgrade:** Nothing; reconnect OpenCode (`teamwork connect --target opencode --yes`) to write the new skill.
+- **Refs:** `server/internal/httpapi/identity.go`, `server/internal/httpapi/origin.go`, `server/internal/httpapi/cli_test.go`, `docs/tech/harness-access.md`, `docs/tech/loops.md`.
+
 ## 2026-12-08 — Built-in presets, and presets that start read-only
 
 - **What:** The starter set gains three presets in English and Chinese: progress report (reads a repository's recent history with git and publishes a private report artifact), experience capture (turns a session or notes into proposals to the team's knowledge) and team knowledge Q&A (answers only from the team's knowledge with citations, read-only). `PresetData` gains `sandbox`, `read-only` or absent (`400 invalid_config` for anything else); the DSH plugin starts a session that first takes such a preset in DSH's read-only sandbox through the session's `sandbox/mode` event, which the member may relax with `/permission`. The console's preset editor sets it on the tools tab, and the catalogue's needs list shows it.
