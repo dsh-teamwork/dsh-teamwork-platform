@@ -5,7 +5,7 @@
  * The question tool is not a step: its card asks the member directly.
  */
 
-import type { ConversationItem, TodoItem, ToolStatus } from './types';
+import type { ConversationItem, QueuedPrompt, TodoItem, ToolStatus } from './types';
 
 export type Tool = Extract<ConversationItem, { kind: 'tool' }>;
 type Deliverable = Extract<ConversationItem, { kind: 'deliverable' }>;
@@ -23,6 +23,14 @@ export type Row =
 
 /** Tools whose work the member answers on a card instead of reading about. */
 const ASKING = new Set(['ask_user_question']);
+
+/** Native queue docks show only next-turn input: one row directly, several under a collapsed count header. */
+export function queueDockState(queue: readonly QueuedPrompt[], collapsed: boolean, interacting: boolean) {
+  const items = queue.filter(item => item.target === 'next-turn');
+  const count = items.length;
+  const expanded = !collapsed || interacting;
+  return { items, count, expanded, showHeader: count > 1, visible: count === 1 || expanded };
+}
 
 /** Counts for the native task Dock's done, active and pending summary segments. */
 export function todoCounts(todos: readonly TodoItem[]): { done: number; active: number; pending: number } {

@@ -6,8 +6,8 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, Users, X, type LucideIcon } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, Trash2, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, Users, X, type LucideIcon } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -39,6 +39,7 @@ import {
   RelayError,
   sessionReads,
   rowsOf,
+  queueDockState,
   archiveFilters, sessionGroupings, workspaceRows, sessionSorts, visibleSessionGroups, orderedSessionGroups, readSessionView,
   mergedSessionSearch, requiredSessionWatermark, sessionTimeBucket,
   SESSION_WATERMARK_BASE,
@@ -1214,10 +1215,10 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           }} />
         )}
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
-        {id && <QueuedMessages queue={state.queue ?? []} disabled={busy || !!preview || !!state.closed}
-          update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <TodoPanel todos={state.todos} />
         {id && <GoalDock computerId={computerId} sessionId={id} goal={state.goal} activation={state.goalActivation} client={relay} />}
+        {id && <QueuedMessages queue={state.queue ?? []} running={running} disabled={busy || !!preview || !!state.closed}
+          update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
           key={sessionKey}
           busy={busy || !!preview || (!id && sent !== '')}
@@ -1888,47 +1889,84 @@ export function prefillNewSession(computerId: string, text: string) {
   localStorage.setItem(key, draft && draft !== text ? `${draft}\n\n${text}` : text);
 }
 
-/** Pending messages belong to DSH, not to this tab; only acknowledged native mutations change the list. */
-export function QueuedMessages({ queue, disabled, update }: {
+/** Native-shaped queue dock: compact next-turn rows, inline editing, and a count header only for multiple rows. */
+export function QueuedMessages({ queue, running, disabled, update }: {
   queue: QueuedPrompt[];
+  running: boolean;
   disabled: boolean;
-  update: (itemId: string, action: { kind: 'remove' } | { kind: 'edit'; content: { type: 'text'; text: string }[] }) => Promise<boolean>;
+  update: (itemId: string, action: Parameters<RelayClient['updateQueue']>[3]) => Promise<boolean>;
 }) {
   const t = useTranslations('team.dsh.queue');
   const [editing, setEditing] = useState<QueuedPrompt | null>(null);
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const inFlight = useRef(false);
-  const pending = editing && queue.some(item => item.id === editing.id);
-  async function change(itemId: string, action: Parameters<typeof update>[1]) {
+  const area = useRef<HTMLTextAreaElement>(null);
+  const listId = useId();
+  const dock = queueDockState(queue, collapsed, !!editing || saving);
+  const pending = editing && dock.items.some(item => item.id === editing.id);
+  useEffect(() => { if (!dock.count) setCollapsed(true); }, [dock.count]);
+  useLayoutEffect(() => {
+    const element = area.current;
+    if (!element) return;
+    element.style.height = 'auto';
+    element.style.height = `${Math.min(element.scrollHeight, 120)}px`;
+  }, [editing?.id, text]);
+  async function change(itemId: string, action: Parameters<RelayClient['updateQueue']>[3]) {
     if (inFlight.current || disabled) return false;
     inFlight.current = true;
     setSaving(true);
-    try { return await update(itemId, action); }
-    finally { inFlight.current = false; setSaving(false); }
+    setFailure(false);
+    try {
+      const ok = await update(itemId, action);
+      setFailure(!ok);
+      return ok;
+    } finally { inFlight.current = false; setSaving(false); }
   }
-  return <>
-    {queue.length > 0 && <section aria-label={t('title')} className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-lg border p-3">
-      <h3 className="text-xs font-medium text-muted-foreground">{t('title')}</h3>
-      {queue.map(item => <div key={item.id} className="flex items-start gap-2">
-        <div className="min-w-0 flex-1"><span className="text-xs text-muted-foreground">{t(item.target === 'next-step' ? 'steering' : 'pending')}</span><p className="line-clamp-3 whitespace-pre-wrap break-words text-sm">{item.text}</p></div>
-        {item.editable && <Button type="button" size="sm" variant="ghost" disabled={disabled || saving} onClick={() => { setEditing(item); setText(item.text); }}>{t('edit')}</Button>}
-        <Button type="button" size="sm" variant="ghost" disabled={disabled || saving} onClick={() => void change(item.id, { kind: 'remove' })}>{t('withdraw')}</Button>
-      </div>)}
-    </section>}
-    <DialogRoot open={!!editing} onOpenChange={open => { if (!open && !saving) setEditing(null); }}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>{t('edit')}</DialogTitle><DialogDescription>{t(pending ? 'editHint' : 'consumed')}</DialogDescription></DialogHeader>
-        <Textarea aria-label={t('edit')} value={text} readOnly={saving} onChange={event => setText(event.target.value)} />
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={saving} onClick={() => setEditing(null)}>{t('cancel')}</Button>
-          <Button type="button" disabled={disabled || saving || !pending || !text.trim()} onClick={async () => {
-            if (editing && await change(editing.id, { kind: 'edit', content: [{ type: 'text', text }] })) setEditing(null);
-          }}>{t('save')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </DialogRoot>
+  async function save() {
+    if (editing && pending && text.trim() && await change(editing.id, { kind: 'edit', content: [{ type: 'text', text }] })) setEditing(null);
+  }
+  const actionClass = 'grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45 disabled:hover:bg-transparent';
+  const editRow = <>
+    <Textarea ref={area} autoFocus aria-label={t('edit')} value={text} readOnly={saving} rows={1}
+      className="max-h-30 min-h-7 min-w-0 flex-1 resize-none rounded-sm border-0 bg-transparent px-0 py-1 text-[13px] leading-5 shadow-none focus-visible:ring-0"
+      onChange={event => setText(event.target.value)} onKeyDown={event => {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape' && !saving) { event.preventDefault(); setEditing(null); }
+        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void save(); }
+      }} />
+    <div className="flex shrink-0 items-center gap-2">
+      <button type="button" className={actionClass} aria-label={t('save')} title={t('save')} disabled={disabled || saving || !pending || !text.trim()} onClick={() => void save()}><Check className="size-3.5" aria-hidden /></button>
+      <button type="button" className={actionClass} aria-label={t('cancel')} title={t('cancel')} disabled={saving} onClick={() => setEditing(null)}><X className="size-3.5" aria-hidden /></button>
+    </div>
   </>;
+  if (!dock.count && !editing) return null;
+  return <section aria-label={t('title')} data-queue-dock="" className="relative -mb-[7px] w-full shrink-0 overflow-hidden rounded-t-xl border-[0.5px] border-b-0 bg-card pt-0.5 pb-1">
+    {dock.showHeader && <button type="button" aria-controls={listId} aria-expanded={dock.expanded} disabled={!!editing || saving}
+      className="flex h-9 w-full items-center gap-2.5 rounded-md px-3 text-left text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      onClick={() => setCollapsed(value => !value)}>
+      <MessageCircleMore className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1">{t('count', { count: dock.count })}</span>
+      {dock.expanded ? <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden /> : <ChevronUp className="size-3.5 text-muted-foreground" aria-hidden />}
+    </button>}
+    <ul id={listId} hidden={!dock.visible} className="max-h-45 overflow-y-auto">
+      {dock.items.map(item => <li key={item.id} className="flex min-h-9 items-center gap-2.5 rounded-md py-1 pr-[5px] pl-3 [&+li]:border-t-[0.5px]">
+        {dock.count === 1 && <MessageCircleMore className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+        {editing?.id === item.id ? editRow : <>
+          <span className="min-w-0 flex-1 truncate text-[13px] leading-5" title={item.text}>{item.text.replace(/\s+/g, ' ').trim()}</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" className={actionClass} aria-label={t('edit')} title={t(item.editable ? 'edit' : 'editUnsupported')} disabled={disabled || saving || !item.editable} onClick={() => { setEditing(item); setText(item.text); setFailure(false); }}><SquarePen className="size-3.5" aria-hidden /></button>
+            <button type="button" className={actionClass} aria-label={t('withdraw')} title={t('withdraw')} disabled={disabled || saving} onClick={() => void change(item.id, { kind: 'remove' })}><Trash2 className="size-3.5" aria-hidden /></button>
+            <button type="button" className={actionClass} aria-label={t('steer')} title={t(running ? 'steer' : 'steerUnavailable')} disabled={disabled || saving || !running} onClick={() => void change(item.id, { kind: 'steer' })}><ArrowUp className="size-3.5" aria-hidden /></button>
+          </div>
+        </>}
+      </li>)}
+    </ul>
+    {editing && !pending && <div className="px-3 pb-2"><p role="status" className="pb-1 text-xs text-muted-foreground">{t('consumed')}</p><div className="flex items-center gap-2.5">{editRow}</div></div>}
+    {failure && <p role="alert" className="px-3 pb-2 text-xs text-destructive">{t('operationFailed')}</p>}
+  </section>;
 }
 
 export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children }: {

@@ -7,12 +7,11 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-08 — Native pending input in remote sessions
 
-- **What:** Remote sessions display DSH's durable pending inbox above the composer, synchronized from snapshots and live splices. Pending text can be edited and messages withdrawn through native `session/updateQueue`; consumed input is rejected without replacing a running instruction. Attachment messages are withdrawal-only to prevent text edits from discarding files.
+- **What:** Remote sessions display DSH's durable pending inbox above the composer, synchronized from snapshots and live splices. Pending text can be edited and messages withdrawn through native `session/updateQueue`; consumed input is rejected without replacing a running instruction. The dock follows native DSH: a direct single row, a collapsed count for several, icon actions, inline editing and running-only steering of the same occurrence. Attachment messages cannot be edited as plain text, preventing file loss.
 - **Why:** Continue giving instructions while DSH runs without losing visibility or control of queued work.
 - **Breaking:** None.
 - **Upgrade:** Rebuild web and update the computer's Teamwork plugin for the queue mutation allow-list.
 - **Refs:** `packages/relay-client/src/dsh.ts`, `apps/web/src/pages/team/dsh-session.tsx`.
-
 
 ## 2026-12-08 — Account sign-out and deletion placement
 

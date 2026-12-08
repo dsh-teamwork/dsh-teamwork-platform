@@ -539,7 +539,7 @@ export interface RelayClient {
     mode?: PromptMode,
   ): Promise<void>;
   /** Mutates only an occurrence still in the native inbox; consumed items are rejected as stale. */
-  updateQueue(computerId: string, sessionId: string, itemId: string, action: { kind: 'remove' } | { kind: 'edit'; content: { type: 'text'; text: string }[] }): Promise<void>;
+  updateQueue(computerId: string, sessionId: string, itemId: string, action: { kind: 'remove' | 'steer' } | { kind: 'edit'; content: { type: 'text'; text: string }[] }): Promise<void>;
   /** Answers the pending question or approval `pendingId`. Rejects `stale` if it is no longer pending. */
   answer(computerId: string, sessionId: string, pendingId: string, answer: Answer): Promise<void>;
   /** The computer's automation tasks, active first (the server's docs/tech/automation-tasks.md). */
