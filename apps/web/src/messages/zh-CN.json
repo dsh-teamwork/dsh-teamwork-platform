@@ -878,7 +878,8 @@
         "importRecommend": "导入并推荐",
         "imported": "已导入",
         "importedToast": "已导入 {name}",
-        "recommendedToast": "已导入并推荐 {name}"
+        "recommendedToast": "已导入并推荐 {name}",
+        "taken": "已有成员的预设使用这个名称"
       }
     },
     "catalog": {

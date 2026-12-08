@@ -206,7 +206,7 @@ export function TeamAssetsPage() {
           }}
         />
       )}
-      {starter && <StarterDialog teamId={team.id} presets={live.filter((i): i is Preset => i.kind === 'preset' && !i.assetOwnerId)} reload={reload} onClose={() => setStarter(false)} />}
+      {starter && <StarterDialog teamId={team.id} presets={live.filter((i): i is Preset => i.kind === 'preset')} reload={reload} onClose={() => setStarter(false)} />}
       {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} onClose={() => setNpm(null)} />}
     </>
   );
@@ -215,8 +215,8 @@ export function TeamAssetsPage() {
 /**
  * The starter set (`GET /teams/{teamId}/starter`): presets the server ships, in the admin's language. Importing one
  * publishes it as the team's own at version 1, as a new preset would be, and may recommend that version at once;
- * an import is the same POST as any preset, so the history records it. One the team already has by that name shows
- * as imported, since the name is unique in a team.
+ * an import is the same POST as any preset, so the history records it. A name is unique in a team, so one whose name
+ * a team preset already has shows as imported, and one a member's preset holds as taken.
  */
 function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; presets: Preset[]; reload: () => Promise<unknown>; onClose: () => void }) {
   const t = useTranslations('team.assets.starter');
@@ -226,6 +226,7 @@ function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; p
   const importItem = (item: Schemas['StarterItem'], recommend: boolean) =>
     run(async () => {
       const created = await api<TeamConfig>(`teams/${teamId}/configs`, { method: 'POST', body: { memberAsset: false, kind: item.kind, name: item.name, data: item.data } });
+      // A failed recommendation leaves the import in place; the reload shows it, and its row can recommend it.
       if (recommend) await api(`teams/${teamId}/recommendations/${created.id}`, { method: 'PUT', body: { version: created.version } });
     }, t(recommend ? 'recommendedToast' : 'importedToast', { name: item.name }));
 
@@ -241,7 +242,7 @@ function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; p
         ) : (
           <ul className="flex flex-col">
             {starter.data.map((item) => {
-              const imported = presets.some((p) => p.name === item.name);
+              const held = presets.find((p) => p.name === item.name);
               return (
                 <li key={item.id} className="flex flex-col gap-3 border-t py-3 first:border-t-0 sm:flex-row sm:items-start">
                   <PresetAvatar avatar={item.data.avatar} name={item.name} className="size-10 shrink-0" />
@@ -250,8 +251,8 @@ function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; p
                     <span className="text-sm font-medium">{item.name}</span>
                     <span className="text-sm text-muted-foreground">{item.persona}</span>
                   </span>
-                  {imported ? (
-                    <span className="shrink-0 text-xs text-muted-foreground">{t('imported')}</span>
+                  {held ? (
+                    <span className="shrink-0 text-xs text-muted-foreground">{t(held.assetOwnerId ? 'taken' : 'imported')}</span>
                   ) : (
                     <span className="flex shrink-0 flex-wrap gap-2">
                       <Button size="sm" variant="outline" disabled={pending} onClick={() => void importItem(item, false)}>

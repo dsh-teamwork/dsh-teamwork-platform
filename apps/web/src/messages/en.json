@@ -878,7 +878,8 @@
         "importRecommend": "Import and recommend",
         "imported": "Imported",
         "importedToast": "Imported {name}",
-        "recommendedToast": "Imported and recommended {name}"
+        "recommendedToast": "Imported and recommended {name}",
+        "taken": "A member's preset has this name"
       }
     },
     "catalog": {
