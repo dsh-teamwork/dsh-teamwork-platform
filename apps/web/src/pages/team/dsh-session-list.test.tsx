@@ -559,9 +559,15 @@ describe('the native-shaped Web session list', () => {
     const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
     expect(input.value).toBe('Saved draft');
     expect(sessionStorage.getItem('dsh-teamwork:composer:computer.s1')).toBe('Saved draft');
+    expect(container.querySelector('button[aria-label="Stop"]')).toBeNull();
     await click(container.querySelector<HTMLButtonElement>('button[aria-label="Queue message"]')!);
     await act(async () => {});
     expect(send).toHaveBeenCalledWith('Saved draft', 'queue');
+    expect(container.querySelector('button[type="submit"]')).toBeNull();
+    expect(stop.run).not.toHaveBeenCalled();
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Stop"]')!);
+    expect(stop.run).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('dsh-teamwork:composer:computer.s1')).toBeNull();
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     await act(async () => { setter.call(input, 'Steer this step'); input.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -574,6 +580,6 @@ describe('the native-shaped Web session list', () => {
     for (let index = 0; index < 2; index++) {
       await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
     }
-    expect(stop.run).toHaveBeenCalledTimes(1);
+    expect(stop.run).toHaveBeenCalledTimes(2);
   });
 });

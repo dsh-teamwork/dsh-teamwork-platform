@@ -2006,6 +2006,8 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
     if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) area.current?.focus();
   }, [draftName]);
   const hasContent = text.trim() !== '' || files.files.length > 0;
+  const stopAction = !hasContent ? stop : undefined;
+  const actionLabel = stopAction ? t('stop') : stop ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
   const can = !busy && files.progress === null && hasContent;
   const submit = async () => {
     if (can && (await send(text.trim(), stop ? delivery : 'queue'))) setText('');
@@ -2073,16 +2075,11 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
                 options={[{ value: 'queue', label: t('queueMessage') }, { value: 'steer', label: t('steerMessage') }]}
                 className="h-7 w-auto max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />
             )}
-            {(hasContent || !stop) && (
-              <Button type="submit" size="icon" className="size-7 rounded-full" aria-label={stop ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send')} title={stop ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send')} disabled={!can}>
-                <ArrowUp aria-hidden />
-              </Button>
-            )}
-            {stop && (
-              <Button type="button" size="icon" className="size-7 rounded-full" aria-label={t('stop')} title={t('stopEsc')} disabled={stop.disabled} onClick={stop.run}>
-                <Square className="fill-current" aria-hidden />
-              </Button>
-            )}
+            <Button type={stopAction ? 'button' : 'submit'} size="icon" className="size-7 rounded-full"
+              aria-label={actionLabel} title={stopAction ? t('stopEsc') : actionLabel}
+              disabled={stopAction ? stopAction.disabled : !can} onClick={stopAction?.run}>
+              {stopAction ? <Square className="fill-current" aria-hidden /> : <ArrowUp aria-hidden />}
+            </Button>
           </div>
         </div>
       </div>

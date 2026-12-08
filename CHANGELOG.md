@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-08 — Use paired sessions from several browser tabs
 
-- **What:** Same-account tabs share an authenticated relay connection and session updates, retain independent drafts and can act concurrently. The queue occupies its own strip above the input; a successful submission no longer opens a toast.
+- **What:** Same-account tabs share an authenticated relay connection and session updates, retain independent drafts and can act concurrently. The queue occupies its own strip above the input; a successful submission no longer opens a toast. The composer uses one primary button: Stop for an empty running draft, Send for text or attachments.
 - **Why:** Opening another view should neither displace the first one nor cover the composer.
 - **Breaking:** None.
 - **Upgrade:** Rebuild the web app and refresh existing tabs. SharedWorker is required for multi-tab paired sessions.
