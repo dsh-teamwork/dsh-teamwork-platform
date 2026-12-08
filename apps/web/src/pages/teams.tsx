@@ -1,7 +1,7 @@
 /**
  * `/teams`: every team the person is in, and where they create one or join
  * one by invitation. In the site's frame (components/site-frame.tsx), the teams
- * as cards in two groups (the ones they manage, the ones they joined), each
+ * as one list of cards with role badges and applications below, each
  * with its main pages one click away; a first visit gets a welcome instead.
  * Creating and joining open dialogs, and an `?invite=` link opens the join
  * dialog filled in.
@@ -12,6 +12,7 @@ import { createElement, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { Failure, useTitle } from '@/components/page';
 import { SiteFrame } from '@/components/site-frame';
 import { TeamIcon } from '@/components/team-icon';
@@ -82,28 +83,14 @@ function TeamsHome({ teams, invite, passwords, requests, reload }: { teams: Team
         {teams.length > 0 && actions}
       </header>
 
-      {requests.length > 0 && <ApplicationStatuses requests={requests} refresh={reload} />}
       {teams.length === 0 ? (
         <Welcome actions={actions} passwords={passwords} />
       ) : (
-        (['admin', 'member'] as const).map((role) => {
-          const group = teams.filter((team) => team.role === role);
-          if (!group.length) return null;
-          return (
-            <section key={role} className="flex flex-col gap-4">
-              <h2 className="flex items-center gap-2 text-sm font-semibold">
-                {t(role)}
-                <span className="font-normal text-muted-foreground tabular-nums">{group.length}</span>
-              </h2>
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {group.map((team) => (
-                  <TeamCard key={team.id} team={team} />
-                ))}
-              </ul>
-            </section>
-          );
-        })
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {teams.map((team) => <TeamCard key={team.id} team={team} />)}
+        </ul>
       )}
+      {requests.length > 0 && <ApplicationStatuses requests={requests} refresh={reload} />}
 
       {dialog === 'create' && <CreateDialog reload={reload} onClose={() => setDialog(null)} />}
       {dialog === 'join' && <JoinDialog invite={invite} reload={reload} onClose={() => setDialog(null)} />}
@@ -114,9 +101,18 @@ function TeamsHome({ teams, invite, passwords, requests, reload }: { teams: Team
 /** Applicants see a status, never an unauthorized team link. */
 function ApplicationStatuses({requests,refresh}:{requests:Schemas['TeamJoinRequest'][];refresh:()=>Promise<unknown>}) {
   const t=useTranslations('team.invitation');
+  const { pending, run } = useMutation(refresh);
   return <section className="flex flex-col gap-3 rounded-xl border p-5" aria-label={t('applications')}>
     <div className="flex items-center justify-between gap-3"><h2 className="font-medium">{t('applications')}</h2><Button type="button" variant="ghost" size="sm" onClick={()=>void refresh()}>{t('refresh')}</Button></div>
-    {requests.map((r)=><div key={r.id} className="flex flex-wrap items-center justify-between gap-3 text-sm"><span>{r.teamName}</span><span className="text-muted-foreground">{t(r.status==='pending'?'waiting':'declined')}</span></div>)}
+    {requests.map((r) => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <span>{r.teamName}</span>
+      <div className="flex items-center gap-3">
+        <span className="text-muted-foreground">{t(r.status === 'pending' ? 'waiting' : 'declined')}</span>
+        {r.status === 'pending' && <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={async () => {
+          if (await confirmAction(t('cancelApplicationConfirm', { team: r.teamName }))) void run(() => api(`team-join-requests/${r.id}`, { method: 'DELETE' }), t('applicationCancelled'));
+        }}>{t('cancelApplication')}</Button>}
+      </div>
+    </div>)}
   </section>;
 }
 

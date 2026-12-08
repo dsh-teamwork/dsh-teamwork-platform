@@ -32,6 +32,7 @@
   },
   "signIn": {
     "title": "登录",
+    "brandTitle": "DSH Teamwork 团队协作空间",
     "subtitle": "无需密码。使用 Google，或通过邮箱获取一次性验证码。",
     "subtitleEmailOnly": "无需密码。通过邮箱获取一次性验证码。",
     "google": "使用 Google 继续",
@@ -117,7 +118,7 @@
     "brandTagline": "团队协作空间",
     "lede": "依托 DSH 生态，探索属于个人与团队的 AI-Native 工作新范式。",
     "createTeam": "创建团队",
-    "openConsole": "打开团队控制台",
+    "openConsole": "进入控制台",
     "install": {
       "copy": "复制 DSH 插件名",
       "hint": "已适配最新版 DSH {version}。在桌面版 <menu>插件 → 添加插件</menu> 中粘贴插件名即可。",
@@ -435,8 +436,6 @@
     "list": {
       "title": "我的团队",
       "members": "{count} 人",
-      "admin": "我管理的团队",
-      "member": "我加入的团队",
       "subtitle": "进入团队管理它的模型、预设和成员，或者再创建一个团队。",
       "subtitleEmpty": "团队是共享 DSH 配置的地方：模型、预设、插件和预算都在这里。",
       "createAction": "创建团队",
@@ -545,8 +544,8 @@
           "later": "稍后再说"
         },
         "connected": "DSH 已接入",
-        "connectedHint": "{name}，已配对浏览器或手机",
-        "open": "打开我的 DSH"
+        "online": "在线",
+        "offline": "离线"
       },
       "inviteTitle": "邀请成员",
       "inviteBody": "在成员页给每位新成员生成邀请链接，再把下面的说明发给对方，用来接入自己的 DSH。",
@@ -558,10 +557,37 @@
       "openLibrary": "打开预设、插件、技能和 MCP 服务器",
       "start": {
         "title": "开始工作",
-        "note": "用团队预设在你的 DSH 上新建会话",
-        "all": "全部预设",
-        "empty": "团队还没有预设。",
-        "builtin": "内置",
+        "note": "继续推进事项，或和团队助理开始新工作",
+        "mine": "我的事项",
+        "waiting": "待完成事项",
+        "columns": { "title": "事项", "category": "分类", "status": "状态", "updated": "更新时间" },
+        "askAssistant": "找团队助理",
+        "quick": {
+          "title": "暂无进行中的事项，从这里开始工作",
+          "hint": "和团队助理一起了解情况、梳理重点，找到下一步。",
+          "unsent": "会打开团队助理会话并填好问题；由你检查后发送，不会自动执行。",
+          "noAssistant": "团队尚未配置团队助理，请联系管理员启用。",
+          "connect": "连接并配对你的 DSH 后，即可使用这些快捷入口。",
+          "connectAction": "打开我的 DSH",
+          "failed": "暂时无法准备助理会话，请重试。",
+          "progress": {
+            "title": "了解团队近况",
+            "description": "看看最近的进展、决定和阻塞。",
+            "prompt": "请读取团队近期的协作事项、我有权阅读的知识文档和共享页面，概括最近的进展、决定和阻塞，并附上来源链接。无法核实的内容请明确说明，不要猜测。不要发送消息或修改记录。"
+          },
+          "pending": {
+            "title": "梳理我的待办",
+            "description": "检查请求、草稿和需要跟进的工作。",
+            "prompt": "请查看我发起的进行中事项、待我处理的请求和私有草稿，附上来源链接，建议最值得先做的三步，并说明哪些可以稍后处理。不要发送回复或修改记录。"
+          },
+          "today": {
+            "title": "规划今天工作",
+            "description": "挑出今天最值得推进的三件事。",
+            "prompt": "请结合我的进行中事项和我有权阅读的团队资料，帮我规划今天的工作，建议切实可行的三个重点，说明依赖关系，不清楚的地方先问我。未经我确认，不要修改任何记录。"
+          }
+        },
+        "loading": "正在加载事项…",
+        "retry": "重试",
         "open": "开启会话"
       },
       "models": {
@@ -951,6 +977,18 @@
       "teamModels": "团队模型",
       "platformModel": "平台模型",
       "byokTitle": "BYOK 模型服务",
+      "byokManageHint": "左侧接入新的提供商，右侧管理当前已接入的提供商。",
+      "newProvider": "新增提供商",
+      "currentProviders": "当前提供商（{count}）",
+      "pointsPrice": "积分价格",
+      "pointsUnit": "积分 / 百万 Token",
+      "loadingRates": "正在读取价格…",
+      "pointBuckets": {
+        "input": "输入",
+        "output": "输出",
+        "cacheRead": "缓存读取",
+        "cacheWrite": "缓存写入"
+      },
       "count": "{count} 个模型",
       "empty": "还没有团队模型。接入一个 BYOK 模型服务来添加。",
       "name": "名称",
@@ -961,7 +999,6 @@
       "offline": "已下线：托管方已停止提供此模型，成员的 DSH 不再提供它。",
       "edit": "编辑",
       "remove": "删除",
-      "keySaved": "密钥已保存",
       "addModels": "发布更多模型",
       "rekey": "更换密钥",
       "removeProviderConfirm": "删除提供商「{name}」？还有团队模型在用它时会被拒绝。",
@@ -992,7 +1029,7 @@
       },
       "billingLabel": "计费",
       "metered": "按量付费",
-      "planPricing": "{plan} 按订阅计费：模型的参考价格按 0 导入，成员调用不占用预算。",
+      "planPricing": "{plan} 按订阅计费；模型参考价格使用同厂商、同区域按量模式下相同模型的价格，不使用订阅目录中的零价格。",
       "planKeyHint": "请使用 {plan} 订阅生成的密钥，不要使用按量付费的密钥。",
       "providerAdded": "提供商已接入。",
       "reading": "正在读取模型列表…",
@@ -1380,7 +1417,19 @@
       "deliveryMode": "运行中的发送方式",
       "queueMessage": "排队发送",
       "steerMessage": "插话引导",
-      "queueAccepted": "消息已排队，将在下一轮发送。",
+      "queue": {
+        "title": "排队消息",
+        "count": "{count} 条排队消息",
+        "edit": "编辑消息",
+        "withdraw": "删除消息",
+        "save": "保存修改",
+        "cancel": "取消修改",
+        "steer": "立即引导",
+        "steerUnavailable": "仅在 Agent 运行时可用。",
+        "editUnsupported": "仅支持编辑纯文字消息。",
+        "consumed": "这条消息已不在队列中。修改的文字仍保留在这里，可以复制。",
+        "operationFailed": "无法更新排队消息，请重试。"
+      },
       "stopEsc": "停止（Esc Esc）",
       "allow": "允许",
       "deny": "拒绝",
@@ -1513,6 +1562,8 @@
           "title": "已锁定"
         },
         "wrong": "PIN 错误，还剩 {count} 次。",
+        "verifying": "正在验证 PIN…",
+        "saving": "正在保存 PIN…",
         "mismatch": "两次输入的 PIN 不一致，请重新开始。",
         "unavailable": "机器没有响应，请重试。"
       },
@@ -2650,6 +2701,9 @@
       "mine": "我尚未使用的邀请（{count}）",
       "private": "请私下分享，并在关闭前复制链接，完整链接仅展示一次。未使用的邀请可在这里撤销。",
       "applications": "我的入队申请",
+      "cancelApplication": "取消申请",
+      "cancelApplicationConfirm": "取消加入「{team}」的申请？再次申请需要新的邀请链接。",
+      "applicationCancelled": "入队申请已取消。",
       "waiting": "等待管理员审核",
       "declined": "未获通过，可请同事重新邀请后再次申请。",
       "applied": "申请已提交，你暂时还不是团队成员。管理员审核通过后，团队会出现在我的团队中；可刷新页面查看结果。",

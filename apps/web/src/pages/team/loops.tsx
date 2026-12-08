@@ -97,10 +97,7 @@ function LoopList() {
   return (
     <>
       <PageHeader title={t('title')} description={t(solo ? 'solo.description' : 'workspace.lead')}
-        action={solo ? undefined : <div className="flex items-center gap-2">
-          <Button variant="ghost" asChild><a href="#loop-members"><Users className="size-4" aria-hidden />{t('members.find')}</a></Button>
-          <Button asChild><Link to={`${base}/new`}><Plus className="size-4" aria-hidden />{t('new')}</Link></Button>
-        </div>} />
+        action={solo ? undefined : <Button asChild><Link to={`${base}/new`}><Plus className="size-4" aria-hidden />{t('new')}</Link></Button>} />
       {solo && <FirstLoop />}
       {solo && !!error && <Failure message={word(error)} />}
       {(!solo || loops.length > 0 || mine.length > 0) && <div className={cn('grid min-w-0 items-start gap-10', !solo && 'xl:grid-cols-[minmax(0,1fr)_16rem]')}>
@@ -150,7 +147,7 @@ function FirstLoop() {
       <ol className="grid gap-5 sm:grid-cols-3">{(['ask', 'work', 'close'] as const).map((step, i) => <li key={step} className="flex flex-col gap-2 border-t pt-4">
         <span className="text-xs tabular-nums text-muted-foreground">0{i+1}</span><h3 className="font-medium">{t(`guide.steps.${step}.title`)}</h3><p className="text-sm leading-relaxed text-muted-foreground">{t(`guide.steps.${step}.body`)}</p>
       </li>)}</ol>
-      <div className="flex flex-col items-start gap-3 rounded-xl bg-muted/40 p-5">
+      <div className="flex flex-col items-start gap-3 rounded-xl border bg-muted/40 p-5">
         <h3 className="font-medium">{t('solo.start')}</h3><p className="max-w-xl text-sm leading-relaxed text-muted-foreground">{t('solo.invite')}</p><InviteColleagues />
       </div>
     </section>
@@ -523,7 +520,7 @@ function LoopRecipients({ value: f, change }: { value: Fields; change: (f: Field
         {selected.length === 1 && !f.everyone ? <Avatar id={selected[0].userId} name={personName(selected[0])} image={selected[0].image} size="xs" /> : <Users className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
         <span className="max-w-64 truncate">{label}</span><Plus className="size-3 shrink-0 text-muted-foreground" aria-hidden />
       </button></Popover.Trigger>
-      <Popover.Portal><Popover.Content align="start" sideOffset={8} collisionPadding={16} aria-label={t('toLabel')} className="z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+      <Popover.Portal><Popover.Content align="start" sideOffset={8} collisionPadding={16} aria-label={t('toLabel')} className="z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border bg-card p-3 text-card-foreground shadow-lg">
         <Input type="search" aria-label={t('members.search')} placeholder={t('members.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
         <label className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent"><input type="checkbox" checked={f.everyone} onChange={(e) => change({ ...f, everyone: e.target.checked })} /><Users className="size-4" aria-hidden />{t('members.everyone')}</label>
         <ul className="max-h-52 overflow-y-auto">

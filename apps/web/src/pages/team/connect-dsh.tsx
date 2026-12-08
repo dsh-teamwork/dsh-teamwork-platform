@@ -5,20 +5,19 @@
  * not from calls, so a page moves on as soon as DSH signs in.
  */
 
-import { Check, CircleCheck, Laptop, Smartphone } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, Laptop, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslations } from 'use-intl';
 
 import { CopyButton } from '@/components/copy-button';
-import { ownComputers } from '@/components/team/console-shell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Schemas } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 import { useTeam } from './layout';
-import { useComputersChanged } from '@/lib/relay';
+import { myComputers, useComputersChanged } from '@/lib/relay';
 import { useSession } from '@/lib/session';
 
 const LOGIN = '/teamwork login';
@@ -43,14 +42,16 @@ export interface OwnDsh {
 /** Reads the reader's computers, and again while connecting is not done, so the card moves on when DSH signs in. */
 export function useOwnDsh(): OwnDsh {
   const [hosts, setHosts] = useState<RelayHost[] | null>(null);
+  const account = useSession().session?.user?.id;
+  // Include this browser's device key so shortcuts can distinguish its pairing from someone else's phone.
   // A relay that cannot be read leaves the steps showing, as for someone with no computer yet.
-  const load = useCallback(() => ownComputers().then(setHosts, () => setHosts((known) => known ?? [])), []);
+  const load = useCallback(() => account ? myComputers(account).then(setHosts, () => setHosts((known) => known ?? [])) : Promise.resolve(), [account]);
   const computer = hosts?.[0];
   const paired = (hosts ?? []).some((h) => h.pairings.some((p) => p.status === 'confirmed'));
   const done = !!computer && paired;
   useEffect(() => void load(), [load]);
   // Until DSH signs in and pairs, the card moves on when a computer comes.
-  useComputersChanged(useSession().session?.user?.id, load, !done);
+  useComputersChanged(account, load);
   return { hosts, computer, paired, done };
 }
 
@@ -164,18 +165,24 @@ export function DshConnected({ dsh, base }: { dsh: OwnDsh; base: string }) {
   const t = useTranslations('team.overview.dsh');
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-col gap-1">
-          <CardTitle className="flex items-center gap-2">
-            <CircleCheck className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            {t('connected')}
-          </CardTitle>
-          <span className="truncate text-xs text-muted-foreground">{t('connectedHint', { name: dsh.computer?.name ?? '' })}</span>
-        </span>
-        <Button asChild size="sm" variant="outline">
-          <Link to={`${base}/my-dsh`}>{t('open')}</Link>
-        </Button>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <CircleCheck className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          {t('connected')}
+        </CardTitle>
       </CardHeader>
+      <table className="w-full table-fixed border-t text-left text-sm" aria-label={t('connected')}>
+        <tbody className="divide-y">
+          {dsh.hosts?.map(host => <tr key={host.id}><td className="p-0">
+            <Link to={`${base}/my-dsh/${encodeURIComponent(host.id)}`} className="flex items-center gap-2 px-6 py-3 hover:bg-muted/50 focus-visible:outline-offset-[-2px]">
+              <Laptop className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 flex-1 truncate" title={host.name}>{host.name}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{t(host.online ? 'online' : 'offline')}</span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
+          </td></tr>)}
+        </tbody>
+      </table>
       <CardContent className="flex flex-col gap-3 border-t pt-4">
         <h3 className="flex items-center gap-2 text-sm font-medium">
           <Smartphone className="size-4 text-muted-foreground" aria-hidden />

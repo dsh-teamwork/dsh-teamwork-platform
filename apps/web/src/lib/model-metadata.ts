@@ -1,3 +1,5 @@
+import { PROVIDER_CATALOG } from '@dsh-teamwork/shared';
+
 import { api, type Schemas } from './api';
 
 export type ModelMetadata = Schemas['ModelMetadata'];
@@ -57,6 +59,13 @@ export function changedValues<T extends Record<string, MetadataValue>>(current: 
   return changed;
 }
 
+/** Subscription models use their maker's regional metered offering as the token-price reference. */
+export function pricingProvider(provider: string): string {
+  const entry = PROVIDER_CATALOG.find((p) => p.id === provider);
+  if (entry?.billing !== 'plan') return provider;
+  return PROVIDER_CATALOG.find((p) => p.vendor === entry.vendor && p.region === entry.region && p.billing === 'metered')!.id;
+}
+
 /** Where a model's public reference comes from: OpenRouter for OpenRouter, Models.dev for every other provider. */
 export const referenceSource = (provider: string) => (provider === 'openrouter' ? 'openrouter' : 'models_dev');
 
@@ -102,7 +111,15 @@ export async function lookupReference(teamId: string, provider: string, model: s
     const found = await api<{ models: ModelMetadata[]; usdToCny?: string }>(`teams/${teamId}/model-metadata/lookup`, {
       body: { source: referenceSource(provider), provider, query: model.trim(), pricing: true },
     });
-    return referenceFrom(found.models, model, found.usdToCny, provider);
+    const reference = referenceFrom(found.models, model, found.usdToCny, provider);
+    const metered = pricingProvider(provider);
+    if (metered === provider) return reference;
+    const prices = await api<{ models: ModelMetadata[]; usdToCny?: string }>(`teams/${teamId}/model-metadata/lookup`, {
+      body: { source: referenceSource(metered), provider: metered, query: model.trim(), pricing: true },
+    });
+    const priced = referenceFrom(prices.models, model, prices.usdToCny, metered);
+    // Keep the plan's capabilities, but never mistake its zero subscription costs for token rates.
+    return reference || priced ? { from: priced?.from ?? `${metered} / ${model}`, details: reference?.details ?? {}, rates: priced?.rates ?? null } : null;
   } catch {
     return null;
   }

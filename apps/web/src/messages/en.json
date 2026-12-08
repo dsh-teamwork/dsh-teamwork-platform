@@ -32,6 +32,7 @@
   },
   "signIn": {
     "title": "Sign in",
+    "brandTitle": "DSH Teamwork",
     "subtitle": "Continue with Google, or get a one-time code by email. No password needed.",
     "subtitleEmailOnly": "No password. Get a one-time code by email.",
     "google": "Continue with Google",
@@ -117,7 +118,7 @@
     "brandTagline": "",
     "lede": "With the DSH ecosystem, explore a new paradigm for AI-native work for individuals and teams alike.",
     "createTeam": "Create a team",
-    "openConsole": "Open team console",
+    "openConsole": "Enter console",
     "install": {
       "copy": "Copy plugin name",
       "hint": "Works with the latest DSH, {version}. Paste it into <menu>Plugins → Add plugin</menu>.",
@@ -435,8 +436,6 @@
     "list": {
       "title": "Your teams",
       "members": "{count, plural, one {# member} other {# members}}",
-      "admin": "Teams you manage",
-      "member": "Teams you joined",
       "subtitle": "Open a team to manage its models, presets and members, or start another one.",
       "subtitleEmpty": "A team is where your DSH setup is shared: its models, presets, plugins and budget.",
       "createAction": "Create team",
@@ -545,8 +544,8 @@
           "later": "Not now"
         },
         "connected": "Your DSH is connected",
-        "connectedHint": "{name}, with a browser or phone paired",
-        "open": "Open My DSH"
+        "online": "Online",
+        "offline": "Offline"
       },
       "inviteTitle": "Bring members in",
       "inviteBody": "Send each new member an invitation link from the members page, and these instructions to connect their DSH.",
@@ -558,10 +557,37 @@
       "openLibrary": "Open presets, plugins, skills and MCP servers",
       "start": {
         "title": "Start work",
-        "note": "A session on your DSH with one of the team’s presets",
-        "all": "All presets",
-        "empty": "The team has no presets yet.",
-        "builtin": "Built in",
+        "note": "Pick up your work or start with the team assistant",
+        "mine": "My loops",
+        "waiting": "Loops to finish",
+        "columns": { "title": "Request", "category": "Category", "status": "Status", "updated": "Updated" },
+        "askAssistant": "Find team assistant",
+        "quick": {
+          "title": "No open loops? Pick a starting point.",
+          "hint": "Work with your team assistant to understand the context and decide what to do next.",
+          "unsent": "A new assistant session opens with your question filled in. Nothing is sent until you confirm.",
+          "noAssistant": "This team has no team assistant configured. Ask an admin to make one available.",
+          "connect": "Connect and pair your DSH to use these shortcuts.",
+          "connectAction": "Open My DSH",
+          "failed": "Could not prepare the assistant session. Please try again.",
+          "progress": {
+            "title": "Catch up on the team",
+            "description": "Recent progress, decisions and blockers.",
+            "prompt": "Read the team's recent loops, accessible knowledge and shared artifacts. Summarize recent progress, decisions and blockers with links to the sources. Say explicitly what you cannot verify. Do not send messages or change records."
+          },
+          "pending": {
+            "title": "Review my next steps",
+            "description": "Check requests, drafts and follow-ups.",
+            "prompt": "Review my open loops, requests waiting for me and private drafts. Suggest the three most useful next steps with links to their sources and explain what can wait. Do not send replies or change records."
+          },
+          "today": {
+            "title": "Plan today’s work",
+            "description": "Choose a realistic top three to move forward.",
+            "prompt": "Based on my open loops and readable team materials, help me plan today's work. Suggest a realistic top three, explain dependencies and ask about anything unclear. Do not make changes without my confirmation."
+          }
+        },
+        "loading": "Getting your loops…",
+        "retry": "Try again",
         "open": "Start a session"
       },
       "models": {
@@ -951,6 +977,18 @@
       "teamModels": "Team models",
       "platformModel": "Platform model",
       "byokTitle": "BYOK model services",
+      "byokManageHint": "Connect a new provider on the left, or manage connected providers on the right.",
+      "newProvider": "New provider",
+      "currentProviders": "Connected providers ({count})",
+      "pointsPrice": "Points price",
+      "pointsUnit": "Points / million tokens",
+      "loadingRates": "Loading prices…",
+      "pointBuckets": {
+        "input": "Input",
+        "output": "Output",
+        "cacheRead": "Cache read",
+        "cacheWrite": "Cache write"
+      },
       "count": "{count, plural, one {# model} other {# models}}",
       "empty": "No team models yet. Connect a BYOK model service to add some.",
       "name": "Name",
@@ -961,7 +999,6 @@
       "offline": "Offline: taken out of service by the service that hosts it. Members' DSH no longer offers it.",
       "edit": "Edit",
       "remove": "Remove",
-      "keySaved": "Key saved",
       "addModels": "Publish more models",
       "rekey": "Replace key",
       "removeProviderConfirm": "Remove provider “{name}”? This is refused while a team model still calls it.",
@@ -992,7 +1029,7 @@
       },
       "billingLabel": "Billing",
       "metered": "Pay as you go",
-      "planPricing": "{plan} is paid by subscription: its models are imported at a price of 0, so calls to them use no member’s budget.",
+      "planPricing": "{plan} is paid by subscription; model reference prices use the same model in the vendor’s regional pay-as-you-go offering, not the subscription catalog’s zero prices.",
       "planKeyHint": "Use the key issued for your {plan} subscription, not a pay-as-you-go key.",
       "providerAdded": "Provider connected.",
       "reading": "Reading the model list…",
@@ -1380,7 +1417,19 @@
       "deliveryMode": "Delivery while running",
       "queueMessage": "Queue message",
       "steerMessage": "Steer message",
-      "queueAccepted": "Message queued for the next turn.",
+      "queue": {
+        "title": "Queued messages",
+        "count": "{count, plural, one {# queued message} other {# queued messages}}",
+        "edit": "Edit message",
+        "withdraw": "Delete message",
+        "save": "Save edit",
+        "cancel": "Cancel edit",
+        "steer": "Steer now",
+        "steerUnavailable": "Available while the agent is running.",
+        "editUnsupported": "Only text-only messages can be edited.",
+        "consumed": "This message is no longer pending. Your edited text is kept here so you can copy it.",
+        "operationFailed": "Could not update the queued message. Try again."
+      },
       "stopEsc": "Stop (Esc Esc)",
       "allow": "Allow",
       "deny": "Deny",
@@ -1513,6 +1562,8 @@
           "title": "Locked"
         },
         "wrong": "Wrong PIN. {count, plural, one {# try} other {# tries}} left.",
+        "verifying": "Verifying PIN…",
+        "saving": "Saving PIN…",
         "mismatch": "The two PINs differ. Start again.",
         "unavailable": "The machine did not answer. Try again."
       },
@@ -2650,6 +2701,9 @@
       "mine": "My unused invitations ({count})",
       "private": "Keep the link private and copy it before closing; it is shown only once. An unused invitation can be revoked here.",
       "applications": "Your team applications",
+      "cancelApplication": "Cancel application",
+      "cancelApplicationConfirm": "Cancel your application to join {team}? To apply again, ask for a new invitation link.",
+      "applicationCancelled": "Application cancelled.",
       "waiting": "Waiting for admin approval",
       "declined": "Not approved; ask a teammate for a new invitation to apply again.",
       "applied": "Application sent. You are not a member yet. The team will appear in your teams after the admin approves; refresh this page to check.",

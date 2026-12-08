@@ -9,8 +9,16 @@ DSH is connected, it opens with the steps: sign in to Teamwork from DSH on your
 computer, then pair a browser (**My DSH**) or the phone app with it, each ticked
 off by itself as it happens. Below that, Home lists what waits on you, when
 anything does (a budget near its limit, knowledge proposals to review,
-documents that mentioned you this week), then the team's presets, each starting a session on your DSH
-with it chosen; the knowledge changed lately, with a search; and the artifacts
+documents that mentioned you this week), then **Start work** with **My loops**
+(the open requests you started) and **Loops to finish** (requests waiting on
+you and private drafts to review) in one table, one row per request. The preview
+shows up to ten rows, prioritizes waiting work and merges a request appearing in
+both categories, including its reply draft. Each row opens its request or draft
+directly. **Find team assistant** opens a new session with the team assistant.
+When there is no open work, the table gives way to **Catch up on the team**,
+**Review my next steps** and **Plan today’s work**. A shortcut fills a question
+without sending it and preserves any existing draft. Connect and pair My DSH
+first if prompted; a missing team assistant is shown explicitly. Next are the knowledge changed lately, with a search, and the artifacts
 you made or were shared. Beside these are your calls, points and budget for the
 last 30 days, your DSH and what the team published lately. **Presets, plugins, skills and MCP servers**
 lists what the team shares: the team's recommendations first, then the rest,
@@ -30,9 +38,12 @@ confirms the invitation. **Every applicant needs final admin approval**, even
 when the admin made the link. The link itself does not verify identity.
 
 Until approved, the colleague is not a member and cannot access team content.
-Their teams page shows **Your team applications** and **Waiting for admin
-approval**; **Refresh status** reads the real result. After approval the team
-appears in their teams. A rejected applicant may ask for a fresh invitation.
+Their teams page lists all teams together, with role badges, and shows **Your
+team applications** below the team cards. Pending applications say **Waiting for
+admin approval**; **Refresh status** reads the real result. **Cancel application**
+withdraws a pending request; applying again needs a fresh invitation because the
+original single-use link stays spent. After approval the team appears in their
+teams. A rejected applicant may ask for a fresh invitation.
 Their name, handle and account email when present are shared only with the
 reviewing admin, not with other members. Password instances still require an
 existing account; only admins create new password accounts.
@@ -260,7 +271,7 @@ reply's steps fold under one line saying how many ran; open, each is one line
 with its icon, what it did and the agent's note on why, and opens to its
 command, file and output.
 The folder starts as this team's default workspace on that computer, which
-you set in DSH's Teamwork panel under **My teams**.
+you set in DSH's Teamwork panel under **My teams**. The workspace menu lists team workspaces first, then other folders. Choose one; for a team workspace the composer shows the team's icon and name.
 A session's sidebar, laid out and used as DSH's own, opens at the right from
 the button beside its title (Ctrl+Shift+B): a column you widen from its edge,
 fold away or fill the window with, holding tabs in one or two panes and kept
@@ -289,6 +300,10 @@ has started, the folder and preset stay as they are, and you can change its
 model and effort while it is not working, for that session alone. The
 paperclip at the left of the box adds files (text, code, logs, CSV, JSON or PDF; up to
 five, 20 MB each), sent with the message, or on their own.
+
+In a browser with SharedWorker support, you can open the same paired session in multiple tabs. Each tab can send and manage queued messages, each keeps its own draft, and closing one does not interrupt the others.
+
+You can keep typing and send another message while the agent runs, on the web and in the phone app. It appears in a separate queue strip above the composer without a success notification. While the agent runs, the same button stops the current turn when the draft is empty and sends when it contains text or attachments. A single message shows directly; several default to a collapsed count header. Expand it for compact rows with Edit, Delete and Steer now icons. Edit stays inline, with Save and Cancel; Enter saves and Shift+Enter adds a line on the web. Steer now moves that same message into the current turn while the agent is running, without submitting a duplicate. Pending text messages can be edited in place or withdrawn until DSH starts processing them. Files can be withdrawn with their message, but a text-only edit is not offered for messages with attachments. The queue belongs to DSH and stays in sync across devices and reconnects. If a message starts processing while you edit it, your edited text stays available to copy rather than overwriting the running instruction.
 
 When the agent keeps a todo list, a **Tasks** dock above the message box shows
 its completed, in-progress and pending counts. It starts collapsed; select its
@@ -514,7 +529,7 @@ replies to wrap up. Every tab shows its full count, including zero; Waiting for
 me includes drafts and loops put off until later. Counts stay visible when you
 switch tabs. **Who do you need?** lists your teammates; search by name
 or handle and choose one to open a new loop with them selected, or **Ask the
-whole team**. On a phone, **Find a teammate** jumps to the list. An empty list
+whole team**. On a phone, the teammate list follows the loops. An empty list
 shows how loops work and four examples you can edit before sending; examples
 create nothing until you send. New loops use one writing area: pick recipients
 from the chip above it, describe the request, then **Shape with AI**. The result
@@ -571,7 +586,10 @@ Everyone in a loop sees all of it, and the team's admins can read every loop.
 A loop gives no one access to what it links: when someone cannot read a linked
 document, the loop says so. Your agent never answers a loop by itself.
 
-In DSH, **Waiting for you** on the Teamwork panel's home lists the same loops,
+In DSH, the sidebar’s **Loops** page follows the same layout: counted tabs,
+due-first work, a searchable teammate rail, full threads and reviewed editors.
+Create a request, reply, hand over, follow up or close in the panel.
+**Waiting for you** on the Teamwork panel's home lists the same loops,
 with your agent's drafts to **Check and send** on top and the knowledge
 changes you may decide (**Review changes**): **I'll handle it**, a later
 reminder, **Decline**, and on your own loop **Bring into a session** and
@@ -587,6 +605,6 @@ the Teamwork panel only changes which one you browse.
 
 ## Deleting your account
 
-Under **Account settings**, choose **Delete account**. Teams you are alone in
+Under **Account settings → Sign-in & security**, choose **Delete account** at the bottom. To sign out instead, use **Sign out** at the foot of the account navigation. Teams you are alone in
 are deleted with it. If you are the admin of a team with other people in it,
 make one of them the admin first.

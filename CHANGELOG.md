@@ -5,6 +5,149 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Match the web workspace picker to mobile
+
+- **What:** The new-session composer lists team workspaces first and other folders below without repeating team paths. A selected team workspace shows its team icon and name; directory paths stay in the menu.
+- **Why:** Make the single active workspace easy to recognize on either device.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`.
+
+## 2026-12-08 — Bring the app's launch scene to web sign-in
+
+- **What:** The desktop sign-in panel replaces the corner logo and static bands with a bobbing fluke above a leftward-drifting sea. The artwork stays still under reduced motion. The English headline is the product name; the Chinese headline adds the team workspace descriptor. When an edition credential is shown, the Google button sits closer to it.
+- **Why:** Identify the workspace and carry the app's launch artwork through to web sign-in.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/sign-in.tsx`.
+
+## 2026-12-08 — Use paired sessions from several browser tabs
+
+- **What:** Same-account tabs share an authenticated relay connection and session updates, retain independent drafts and can act concurrently. The queue occupies its own strip above the input; a successful submission no longer opens a toast. The composer uses one primary button: Stop for an empty running draft, Send for text or attachments.
+- **Why:** Opening another view should neither displace the first one nor cover the composer.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and refresh existing tabs. SharedWorker is required for multi-tab paired sessions.
+- **Refs:** `apps/web/src/lib/relay-worker.ts`, `docs/tech/relay.md`.
+
+## 2026-12-08 — Assistant avatar and direct DSH links on home
+
+- **What:** Find team assistant shows its preset avatar on web and in the plugin. Quick starts omit the footer hint, and the connected DSH card lists each computer with a direct link and online status.
+- **Why:** Make the assistant recognizable and let members open the intended computer in one click.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and Teamwork plugin.
+
+## 2026-12-08 — Session list previews respect the saved view
+
+- **What:** Cached session lists open without a cache notice and use the saved ordering and archive filter.
+- **Why:** Reopening a computer should not briefly show a different list while it connects.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`
+
+## 2026-12-08 — Assistant-led quick starts for an empty workbench
+
+- **What:** Web and plugin Start work sections replace an empty table with team-progress, next-step and daily-planning shortcuts. Find team assistant replaces the all-loops action. Shortcuts prefill an unsent question, retain existing drafts and use the actual team assistant; missing assistants and unpaired browsers are explained. The web reads current-browser pairing information before choosing a computer.
+- **Why:** Offer a concrete next step when there are no active requests, without automatically sending anything or choosing an unrelated preset.
+- **Breaking:** None.
+- **Upgrade:** Rebuild web and the Teamwork plugin.
+- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/connect-dsh.tsx`, plugin `src/web/LoopWorkspace.tsx`.
+
+## 2026-12-08 — Account sign-out and deletion placement
+
+- **What:** Account navigation ends with Sign out. Delete account moves to the bottom of Sign-in and security, still opening the existing deletion checks and confirmation flow.
+- **Why:** Keep the everyday exit easy to find and the destructive action with security settings.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/account/layout.tsx`, `apps/web/src/pages/account/security.tsx`.
+
+## 2026-12-08 — Native pending input in remote sessions
+
+- **What:** Remote sessions display DSH's durable pending inbox above the composer, synchronized from snapshots and live splices. Pending text can be edited and messages withdrawn through native `session/updateQueue`; consumed input is rejected without replacing a running instruction. The dock follows native DSH: a direct single row, a collapsed count for several, icon actions, inline editing and running-only steering of the same occurrence. Attachment messages cannot be edited as plain text, preventing file loss.
+- **Why:** Continue giving instructions while DSH runs without losing visibility or control of queued work.
+- **Breaking:** None.
+- **Upgrade:** Rebuild web and update the computer's Teamwork plugin for the queue mutation allow-list.
+- **Refs:** `packages/relay-client/src/dsh.ts`, `apps/web/src/pages/team/dsh-session.tsx`.
+
+## 2026-12-08 — Unified team list and application cancellation
+
+- **What:** The teams page shows one card list with role badges and moves applications below it. Applicants can cancel their own pending requests through `DELETE /api/team-join-requests/{id}`; the conditional deletion cannot also win against approval. Original invitation links remain spent.
+- **Why:** Keep all teams together and let applicants withdraw requests they no longer want reviewed.
+- **Breaking:** None.
+- **Upgrade:** Rebuild server and web; no migration. Applying after cancellation requires a fresh invitation.
+- **Refs:** `server/internal/team/invites.go`, `api/openapi.yaml`, `apps/web/src/pages/teams.tsx`.
+
+## 2026-12-08 — Personal loops lead the web workspace home
+
+- **What:** Start work now combines My loops and Loops to finish in one table instead of preset cards: one row per request, merging overlapping categories and reply drafts. Up to ten rows prioritize waiting work, with row-level category labels, direct detail links, loading, empty and retry states; separate category counters are omitted.
+- **Why:** Put the member's work and next steps at the start of the web workspace, as in the plugin, rather than configuration choices.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/overview.test.tsx`.
+
+## 2026-12-08 — PIN rings show verification in place
+
+- **What:** The four PIN rings breathe in sequence while verification or saving is pending, replacing the separate spinner. The hint announces the operation, and reduced motion keeps the rings still.
+- **Why:** Keep progress feedback at the input without shifting the prompt layout.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/ui/code-entry.tsx`, `apps/web/src/pages/team/dsh-session.tsx`.
+
+## 2026-12-08 — Home-page account avatar
+
+- **What:** The signed-in home header shows the current person's avatar beside an outlined Enter console button, linking directly to account settings without an avatar hover-ring effect. Public HTML contains no personal data; the browser reads the current session to draw the avatar, with the console's face fallback.
+- **Why:** Let signed-in visitors reach their account without entering a team first.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and its prerendered public pages.
+- **Refs:** `apps/web/src/public/home.tsx`, `apps/web/src/public/client.ts`.
+
+## 2026-12-08 — Opaque loop recipient picker
+
+- **What:** The new-loop recipient picker uses the existing card background and foreground colours in both themes.
+- **Why:** Undefined popover colour tokens left the popup transparent, letting composer text show through.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `apps/web/src/pages/team/loops.test.tsx`.
+
+## 2026-12-08 — Model prices and a unified BYOK manager
+
+- **What:** Team model rows display all four token prices in two compact lines (input/cache read, output/cache write), with the points-per-million-token unit in the table header and an inline price-edit icon. The separate provider/upstream-ID column is removed; the plugin-visible model ID appears below each model name with a copy button. The provider mark spans both lines beside left-aligned names and IDs, which stay unwrapped to keep rows at two lines. The BYOK window places new connections on the left and existing provider management on the right, stacking on narrow screens. With no connected providers, the right column is omitted and the window uses a compact single-column layout; provider cards no longer occupy the model page. Provider actions sit at each card's top right as labelled icon buttons, without a redundant saved-key badge.
+- **Why:** Make prices visible without opening every rate dialog and keep provider management in one place.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/models.tsx`, `apps/web/src/pages/team/model-rate.tsx`.
+
+## 2026-12-08 — Metered reference rates for BYOK plans
+
+- **What:** BYOK subscription models import and refresh token rates from the same vendor's metered offering in the same region. Automatic imports retain plan capabilities and identify the metered pricing reference; missing references never fall back to a plan's zero costs.
+- **Why:** A subscription's zero marginal supplier cost is not the team's reference token price.
+- **Breaking:** Existing saved rates are unchanged; refresh them explicitly to apply the new reference.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/lib/model-metadata.ts`, `apps/web/content/docs/en/admins.md`.
+
+## 2026-12-08 — Loops in the plugin navigation
+
+- **What:** The Teamwork plugin has a dedicated Loops workspace, with the web console's counted tabs, due-first tiers, searchable people rail, solo introduction and invitations, full threads, draft editing and reviewed request/action composers. Home's all-loops entry stays in the panel.
+- **Why:** Members can work through the same workflow in DSH without switching to the web console.
+- **Breaking:** None.
+- **Upgrade:** Rebuild and reload the Teamwork plugin; no migration or environment change.
+- **Refs:** `docs/tech/loops.md`, plugin `src/web/LoopWorkspace.tsx`, `src/team-api.ts` and `ui/tests/loops.test.tsx`.
+
+## 2026-12-08 — Bordered collaboration invitation panel
+
+- **What:** The solo collaboration page's invitation panel has a subtle border using the shared theme colour.
+- **Why:** Make the invitation section's edges easier to distinguish from the page background.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-08 — Modals preserve conditional viewport scrollbars
+
+- **What:** Opening a modal or menu keeps the viewport scrollbar on overflowing content pages without forcing one onto short pages. Dialogs also dim the reserved root gutter so it does not appear as a white strip beside the overlay.
+- **Why:** The modal scroll-lock override used unconditional scrolling, making a scrollbar appear when opening New space on a short page.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/globals.css`, `apps/web/src/__tests__/scroll-lock.test.ts`.
+
 ## 2026-12-08 — /docs gives a prompt that has an agent install the Teamwork CLI
 
 - **What:** The members' page gains "Let your coding agent use the team" (en, zh-CN): what the Teamwork CLI does and a prompt to paste into OpenCode, Claude Code or Codex that checks what is installed, installs `@dsh-teamwork/cli`, signs in and connects. The gateway-key paragraph before it now says a key's calls spend the team's points and only an admin revokes it, as ADR 0101 has it.

@@ -10,7 +10,7 @@ import { listPreviewRows, savePreview } from '@/lib/session-preview';
 import messages from '@/messages/en.json';
 import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, useComputer, type SessionClient } from './dsh-session';
 
-vi.mock('./layout', () => ({ useTeam: () => ({ me: 'member', team: { id: 'team' }, teams: [{ id: 'team', name: 'Team One' }, { id: 'other', name: 'Other Team' }] }) }));
+vi.mock('./layout', () => ({ useTeam: () => ({ me: 'member', team: { id: 'team' }, teams: [{ id: 'team', name: 'Team One' }, { id: 'other', name: 'Other Team', icon: '/api/team-icons/other' }] }) }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -470,7 +470,7 @@ describe('the native-shaped Web session list', () => {
     const config = configurationOf(
       { items: [] },
       { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
-      { presets: [], directories: ['/work/team', '/work/other'], teamDirectories: { team: '/work/team', other: '/work/other' }, permissions: null, files: false, current: null },
+      { presets: [], directories: ['/work/personal', '/work/team', '/work/other'], teamDirectories: { team: '/work/team', other: '/work/other' }, permissions: null, files: false, current: null },
     );
     relay.configuration = vi.fn(async () => config);
     relay.uploadCapabilities = vi.fn(async () => null);
@@ -487,10 +487,17 @@ describe('the native-shaped Web session list', () => {
       </IntlProvider>,
     ));
     await act(async () => {});
-    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Workspace"]')!);
-    const other = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent === 'Other Team · other')!;
-    await click(other);
-    expect(container.querySelector('button[aria-label="Workspace"]')?.textContent).toContain('Other Team · other');
+    const picker = container.querySelector<HTMLButtonElement>('button[aria-label="Workspace"]')!;
+    const rows = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    await click(picker);
+    expect(rows().map((row) => row.querySelector('[title]')?.getAttribute('title'))).toEqual(['/work/team', '/work/other', undefined, '/work/personal']);
+    await click(rows()[3]);
+    expect(picker.textContent).toBe('personal');
+    await click(picker);
+    expect(rows().filter((row) => row.dataset.state === 'checked')).toEqual([rows()[3]]);
+    await click(rows()[1]);
+    expect(picker.textContent).toBe('Other Team');
+    expect(picker.querySelector('img')?.getAttribute('src')).toBe('/api/team-icons/other');
     const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     await act(async () => { setter.call(input, 'Hello'); input.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -558,9 +565,16 @@ describe('the native-shaped Web session list', () => {
     ));
     const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
     expect(input.value).toBe('Saved draft');
+    expect(sessionStorage.getItem('dsh-teamwork:composer:computer.s1')).toBe('Saved draft');
+    expect(container.querySelector('button[aria-label="Stop"]')).toBeNull();
     await click(container.querySelector<HTMLButtonElement>('button[aria-label="Queue message"]')!);
     await act(async () => {});
     expect(send).toHaveBeenCalledWith('Saved draft', 'queue');
+    expect(container.querySelector('button[type="submit"]')).toBeNull();
+    expect(stop.run).not.toHaveBeenCalled();
+    await click(container.querySelector<HTMLButtonElement>('button[aria-label="Stop"]')!);
+    expect(stop.run).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('dsh-teamwork:composer:computer.s1')).toBeNull();
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
     await act(async () => { setter.call(input, 'Steer this step'); input.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -573,6 +587,6 @@ describe('the native-shaped Web session list', () => {
     for (let index = 0; index < 2; index++) {
       await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
     }
-    expect(stop.run).toHaveBeenCalledTimes(1);
+    expect(stop.run).toHaveBeenCalledTimes(2);
   });
 });

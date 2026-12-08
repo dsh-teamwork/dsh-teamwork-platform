@@ -796,6 +796,12 @@ module registration is shimmed; its AES implementation is not mocked.
 
 ## My DSH in the web console
 
+In browsers with SharedWorker, tabs of this origin and account share one relay socket and encrypted channel.
+Each tab uses a separate MessagePort. Followers of the same session and history window receive one native
+stream; a late subscriber gets its current snapshot and closing one tab removes only its listeners. Drafts
+are per tab. No relay takeover rule, pairing credential, PIN or server-side admission check changes.
+Browsers without SharedWorker use the single-tab client. Cloud sessions keep their per-page connections.
+
 The console shares concurrent inventory reads. An open conversation requests at least eight messages and two turns,
 then pages earlier history. Recent list metadata and message text are kept in tab memory and encrypted IndexedDB,
 scoped to origin, member, team, route and computer. The cache keeps up to 64 entries of 256 KiB each. A current

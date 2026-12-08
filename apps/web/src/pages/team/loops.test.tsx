@@ -96,7 +96,7 @@ describe("a loop's actions", () => {
     const handle = [...container.querySelectorAll('button')].find((b) => b.textContent === "I'll handle it")!;
     await act(async () => handle.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(calls.map((c) => c.path)).toEqual(['teams/t1/loops/L1/claim']);
-    const draft = localStorage.getItem('dsh-teamwork:composer:mac.new:') ?? '';
+    const draft = sessionStorage.getItem('dsh-teamwork:composer:mac.new:') ?? '';
     expect(draft).toContain('Teamwork loop L1');
     expect(draft).toContain('Is it 30 days?');
     expect(container.textContent).toBe('session');
@@ -417,6 +417,8 @@ describe('an action-first loops workspace', () => {
     await click(container.querySelector('button[aria-label="To: Who is this for?"]')!);
     const dialog = document.querySelector('[role="dialog"]')!;
     expect(dialog).not.toBeNull();
+    expect(dialog.classList.contains('bg-card')).toBe(true);
+    expect(dialog.classList.contains('text-card-foreground')).toBe(true);
     await input(dialog.querySelector('input[type="search"]')!, '@alice');
     const alice = [...dialog.querySelectorAll('label')].find((l) => l.textContent?.includes('Alice'))!;
     expect(dialog.textContent).not.toContain('Casey');

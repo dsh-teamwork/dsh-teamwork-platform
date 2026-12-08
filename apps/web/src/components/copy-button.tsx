@@ -9,12 +9,15 @@ import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/ui/button';
 
-export function CopyButton({ text, label }: { text: string; label?: string }) {
+export function CopyButton({ text, label, iconOnly = false }: { text: string; label?: string; iconOnly?: boolean }) {
   const t = useTranslations('common');
   return (
     <Button
       type="button"
-      size="sm"
+      size={iconOnly ? 'icon' : 'sm'}
+      className={iconOnly ? 'size-6 [&_svg]:size-3' : undefined}
+      aria-label={iconOnly ? label ?? t('copy') : undefined}
+      title={iconOnly ? label ?? t('copy') : undefined}
       variant="ghost"
       onClick={async () => {
         try {
@@ -26,7 +29,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
       }}
     >
       <Copy />
-      {label ?? t('copy')}
+      {!iconOnly && (label ?? t('copy'))}
     </Button>
   );
 }

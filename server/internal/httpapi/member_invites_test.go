@@ -17,6 +17,73 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
+func TestApplicantsCancelOnlyTheirOwnPendingRequests(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, member, _, _, _, _, _ := loopTeam(t, e)
+		applicant, applicantID := e.person("cancel@x.io")
+		stranger, _ := e.person("stranger@x.io")
+		base := "/api/teams/" + teamID
+		link := must(t, member.post(base+"/invites", nil), 201)
+		applied := must(t, applicant.post("/api/invites/redeem", map[string]string{"token": link["token"].(string)}), 200)
+		id := applied["requestId"].(string)
+		path := "/api/team-join-requests/" + id
+		for _, person := range []*browser{stranger, admin, member} {
+			refused(t, "cannot cancel another person's request", person.send("DELETE", path, nil), 404, "join_request_not_found")
+		}
+		must(t, applicant.send("DELETE", path, nil), 204)
+		if len(jsonArray(t, applicant.get("/api/team-join-requests"))) != 0 || len(jsonArray(t, admin.get(base+"/join-requests"))) != 0 {
+			t.Fatal("cancelled request remains visible")
+		}
+		refused(t, "cancelled request cannot be approved", admin.post(base+"/join-requests/"+id+"/approve", nil), 404, "join_request_not_found")
+		refused(t, "cancellation does not restore a single-use invitation", applicant.post("/api/invites/redeem", map[string]string{"token": link["token"].(string)}), 409, "invite_used")
+		if d.Client.Membership.Query().Where(membership.TeamID(teamID), membership.UserID(applicantID)).ExistX(t.Context()) {
+			t.Fatal("cancellation granted membership")
+		}
+		fresh := must(t, member.post(base+"/invites", nil), 201)
+		again := must(t, applicant.post("/api/invites/redeem", map[string]string{"token": fresh["token"].(string)}), 200)
+		newID := again["requestId"].(string)
+		must(t, admin.post(base+"/join-requests/"+newID+"/approve", nil), 204)
+		refused(t, "approved requests cannot be cancelled", applicant.send("DELETE", "/api/team-join-requests/"+newID, nil), 409, "join_request_decided")
+		must(t, applicant.get(base), 200)
+		rejectedLink := must(t, member.post(base+"/invites", nil), 201)
+		rejected := must(t, stranger.post("/api/invites/redeem", map[string]string{"token": rejectedLink["token"].(string)}), 200)
+		rejectedID := rejected["requestId"].(string)
+		must(t, admin.post(base+"/join-requests/"+rejectedID+"/reject", nil), 204)
+		refused(t, "rejected requests cannot be cancelled", stranger.send("DELETE", "/api/team-join-requests/"+rejectedID, nil), 409, "join_request_decided")
+	})
+}
+
+func TestApplicantCancellationRacesApproval(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, member, _, _, _, _, _ := loopTeam(t, e)
+		applicant, userID := e.person("race-cancel@x.io")
+		base := "/api/teams/" + teamID
+		link := must(t, member.post(base+"/invites", nil), 201)
+		applied := must(t, applicant.post("/api/invites/redeem", map[string]string{"token": link["token"].(string)}), 200)
+		id := applied["requestId"].(string)
+		var cancel, approve response
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() { defer wg.Done(); cancel = applicant.send("DELETE", "/api/team-join-requests/"+id, nil) }()
+		go func() { defer wg.Done(); approve = admin.post(base+"/join-requests/"+id+"/approve", nil) }()
+		wg.Wait()
+		if (cancel.status == 204) == (approve.status == 204) {
+			t.Fatalf("expected exactly one winner: cancel=%d approve=%d", cancel.status, approve.status)
+		}
+		for _, res := range []response{cancel, approve} {
+			if res.status != 204 && res.status != 404 && res.status != 409 {
+				t.Fatalf("unexpected race response: %d %s", res.status, res.body)
+			}
+		}
+		joined := d.Client.Membership.Query().Where(membership.TeamID(teamID), membership.UserID(userID)).ExistX(t.Context())
+		if joined != (approve.status == 204) {
+			t.Fatal("membership does not match approval winner")
+		}
+	})
+}
+
 func TestInvitationsAlwaysWaitForTheTeamsAdmin(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})

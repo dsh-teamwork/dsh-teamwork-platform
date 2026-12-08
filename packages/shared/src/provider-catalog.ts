@@ -17,7 +17,8 @@
  * `vendor`: mainland and international accounts, and a subscription plan
  * beside metered billing. They are separate Models.dev providers with their
  * own model ids and prices (a plan's are zero: its calls are paid for by the
- * subscription), so the console offers them as one tile with a choice, and
+ * subscription; the console uses the regional metered offering for reference
+ * token rates), so the console offers them as one tile with a choice, and
  * a team's provider keeps the entry's id as its name. A maker with one
  * offering lists its mainland account; the other is a custom address away.
  *

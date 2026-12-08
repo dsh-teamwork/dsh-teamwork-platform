@@ -6,80 +6,23 @@
  * and the browser then pairs again.
  */
 import {
-  base64,
   createLiveRelay,
   sharedRead,
   newWebCryptoKeyPair,
-  webCryptoIdentity,
-  type DeviceKeys,
-  type Identity,
   type RelayClient,
 } from '@dsh-teamwork/relay-client';
 
 import { useEffect } from 'react';
 
 import type { Schemas } from './api';
-import { clearPreviews, keepPreviewComputers } from './session-preview';
+import { keepPreviewComputers } from './session-preview';
 import { dshTiming, measurePayload } from './dsh-timing';
 import { currentLocale } from './locale';
+import { BrowserKeys } from './browser-keys';
+import { tabRelay } from './relay-port';
+import RelayWorker from './relay-worker?sharedworker';
 
-const DB = 'dsh-teamwork-relay';
-const STORE = 'keys';
-
-function request<T>(run: (store: IDBObjectStore) => IDBRequest<T>, mode: IDBTransactionMode): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const open = indexedDB.open(DB, 1);
-    open.onupgradeneeded = () => open.result.createObjectStore(STORE);
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const db = open.result;
-      const req = run(db.transaction(STORE, mode).objectStore(STORE));
-      req.onsuccess = () => { resolve(req.result); db.close(); };
-      req.onerror = () => { reject(req.error); db.close(); };
-    };
-  });
-}
-const read = <T>(key: string) => request<T | undefined>((s) => s.get(key) as IDBRequest<T | undefined>, 'readonly');
-const write = (key: string, value: unknown) => request((s) => s.put(value, key), 'readwrite').then(() => undefined);
-const remove = (key: string) => request((s) => s.delete(key), 'readwrite').then(() => undefined);
-
-/** One account's keys in this browser. */
-export class BrowserKeys implements DeviceKeys {
-  private identityValue?: Promise<Identity>;
-  private relayKeyValue?: Promise<string>;
-  constructor(private readonly account: string) {}
-
-  identity() {
-    return (this.identityValue ??= (async () => {
-      const key = `${this.account}:identity`;
-      let pair = await read<CryptoKeyPair>(key);
-      if (!pair) {
-        pair = await newWebCryptoKeyPair();
-        await write(key, pair);
-      }
-      return webCryptoIdentity(pair);
-    })());
-  }
-
-  relayKey() {
-    return (this.relayKeyValue ??= (async () => {
-      const key = `${this.account}:relay`;
-      let value = await read<string>(key);
-      if (!value) {
-        value = base64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-        await write(key, value);
-      }
-      return value;
-    })());
-  }
-
-  peer(id: string) { return read<string>(`${this.account}:peer:${id}`); }
-  trust(id: string, key: string) { return write(`${this.account}:peer:${id}`, key); }
-  forget(id: string) {
-    void clearPreviews(([account, , route, computer]) => account === this.account && route === 'paired' && computer === id);
-    return remove(`${this.account}:peer:${id}`);
-  }
-}
+export { BrowserKeys } from './browser-keys';
 
 let browserKeys: { account: string; keys: BrowserKeys } | undefined;
 function keysFor(account: string) {
@@ -101,7 +44,7 @@ if (typeof document !== 'undefined') {
 export function relayFor(account: string): RelayClient {
   if (current?.account === account) return current.relay;
   current?.relay.reset();
-  const relay = createLiveRelay({
+  const relay = typeof SharedWorker !== 'undefined' ? sharedRelay(account) : createLiveRelay({
     keys: keysFor(account),
     random: (n) => crypto.getRandomValues(new Uint8Array(n)),
     session: async () => ({ server: window.location.origin }),
@@ -112,6 +55,17 @@ export function relayFor(account: string): RelayClient {
   });
   current = { account, relay };
   return relay;
+}
+
+/** A worker lives across tab closes, but never across accounts. Only that worker attaches this pairing. */
+function sharedRelay(account: string): RelayClient {
+  const worker = new RelayWorker({ name: `dsh-relay:${account}` });
+  const leave = (event: PageTransitionEvent) => { if (!event.persisted) client.reset(); };
+  const client = tabRelay(worker.port, () => { window.removeEventListener('pagehide', leave); worker.onerror = null; });
+  worker.port.postMessage({ type: 'locale', locale: currentLocale() });
+  window.addEventListener('pagehide', leave);
+  worker.onerror = client.reset;
+  return client;
 }
 
 /** Whether this browser can hold the key the channel needs: WebCrypto Ed25519 and IndexedDB. Asked once. */

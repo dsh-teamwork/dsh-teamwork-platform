@@ -34,7 +34,13 @@ become its admin. Every new team gets a **team assistant** preset.
 
 ## 2. Connect a provider and publish models
 
-Open **Models → BYOK model service**. Pick a provider from the list and paste its API
+The team model table shows input, output, cache-read and cache-write prices in
+**points per million tokens**. Open **Models → BYOK model service** to manage
+connections: add a provider on the left, and publish more models, replace a key
+or remove a connected provider from the list on the right. On narrow screens,
+the two sections stack vertically.
+
+Pick a provider from the list and paste its API
 key (each listed provider is named as [Models.dev](https://models.dev) names it,
 such as `alibaba-cn` or `moonshotai-cn`, which is where its models' limits and
 prices are read), or enter any OpenAI-compatible address under **Custom**. Kimi and
@@ -42,8 +48,10 @@ MiniMax offer several accounts: choose the **Region** (mainland China or
 international) and the **Billing** (pay as you go, or the Kimi Coding Plan or
 MiniMax Token Plan subscription) your key belongs to, and the address and name
 follow. Each is its own catalog entry with its own model IDs and prices; a
-subscription's models are imported at a price of 0, so calls to them use no
-member's budget, and its key is the one issued for the subscription. The key is checked
+subscription's models use the same vendor and region's pay-as-you-go reference
+prices for matching model IDs, not the subscription catalog's zero token costs.
+If no exact reference exists, enter the rate manually. The connection still uses
+the key issued for the subscription. The key is checked
 with the provider before it is saved: a key the provider refuses, or an address
 this server may not call, is shown on the form with what to change. The key is
 stored encrypted and can never be read back. Then tick the models the team

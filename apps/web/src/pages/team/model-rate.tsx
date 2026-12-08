@@ -1,5 +1,6 @@
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 
 import { ModelMetadataLookup } from '@/components/team/model-metadata';
 import { Field } from '@/components/team/field';
@@ -33,6 +34,26 @@ export async function saveReferenceRates(teamId: string, configId: string, rates
   }
 }
 
+/** Display saved token rates as reference points; the API stores CNY-equivalent rates (1 CNY = 1,000 points). */
+export function ModelRateSummary(props: Parameters<typeof ModelRateButton>[0]) {
+  const t = useTranslations('team.models');
+  const tu = useTranslations('usage');
+  const locale = useLocale();
+  const word = useTeamError();
+  const rate = useApi<Rate>(`teams/${props.teamId}/model-rates/${props.configId}`);
+  const [open, setOpen] = useState(false);
+  const format = (value: string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(Number(value) * 1000);
+  return <div className="flex items-center gap-2 whitespace-nowrap text-xs">
+    {rate.error ? <p role="alert" className="text-destructive">{word(rate.error)}</p> : rate.data ? rate.data.configured ? <dl className="grid grid-cols-[auto_auto_auto_auto] gap-x-2 gap-y-1">
+      {(['input', 'cacheRead', 'output', 'cacheWrite'] as const).map((key) => <div key={key} className="contents">
+        <dt className="text-muted-foreground">{t(`pointBuckets.${key}`)}</dt><dd className="text-right tabular-nums">{format(rate.data![key])}</dd>
+      </div>)}
+    </dl> : <span className="text-muted-foreground">{t('unpriced')}</span> : <span className="text-muted-foreground">{t('loadingRates')}</span>}
+    <Button size="icon" variant="ghost" className="size-7 shrink-0" aria-label={tu(props.missing ? 'setRate' : 'rate')} title={tu(props.missing ? 'setRate' : 'rate')} onClick={() => setOpen(true)}><Pencil className="size-3.5" aria-hidden /></Button>
+    {open && <RateDialog {...props} close={() => setOpen(false)} onSaved={rate.reload} />}
+  </div>;
+}
+
 /** A model's rate. `missing` says no call reaches the model until one is set (ADR 0050), and makes setting it the row's lead action. */
 export function ModelRateButton({ teamId, configId, name, admin, provider, model, missing = false }: { teamId: string; configId: string; name: string; admin: boolean; provider: string; model: string; missing?: boolean }) {
   const t = useTranslations('usage');
@@ -43,7 +64,7 @@ export function ModelRateButton({ teamId, configId, name, admin, provider, model
   </>;
 }
 
-function RateDialog({ teamId, configId, name, admin, provider, model, close }: { teamId: string; configId: string; name: string; admin: boolean; provider: string; model: string; close: () => void }) {
+function RateDialog({ teamId, configId, name, admin, provider, model, close, onSaved }: { teamId: string; configId: string; name: string; admin: boolean; provider: string; model: string; close: () => void; onSaved?: () => Promise<unknown> }) {
   const t = useTranslations('usage');
   const word = useTeamError();
   const path = `teams/${teamId}/model-rates/${configId}`;
@@ -54,7 +75,7 @@ function RateDialog({ teamId, configId, name, admin, provider, model, close }: {
     <DialogContent>
       <DialogHeader><DialogTitle>{t('rateTitle', { name })}</DialogTitle><DialogDescription>{t(rate.data?.readOnly ? 'hostedRateHint' : 'rateHint')}</DialogDescription></DialogHeader>
       {!!rate.error && <p role="alert" className="text-sm text-destructive">{word(rate.error)}</p>}
-      {rate.data && <RateForm key={rate.data.revision} value={rate.data} path={path} teamId={teamId} provider={provider} model={model} admin={admin && !rate.data.readOnly} reload={() => Promise.all([rate.reload(), reloadTeamSummary()])} close={close} />}
+      {rate.data && <RateForm key={rate.data.revision} value={rate.data} path={path} teamId={teamId} provider={provider} model={model} admin={admin && !rate.data.readOnly} reload={() => Promise.all([rate.reload(), reloadTeamSummary(), onSaved?.()])} close={close} />}
     </DialogContent>
   </Dialog>;
 }

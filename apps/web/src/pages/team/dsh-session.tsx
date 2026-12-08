@@ -6,8 +6,8 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessagesSquare, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, Users, X, type LucideIcon } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, Trash2, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X, type LucideIcon } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -33,12 +33,12 @@ import {
   presetDisplayName,
   sessionTeam,
   workspaceDisplayTitle,
-  workspaceSource,
   modelDetail,
   pinPrompt,
   RelayError,
   sessionReads,
   rowsOf,
+  queueDockState,
   archiveFilters, sessionGroupings, workspaceRows, sessionSorts, visibleSessionGroups, orderedSessionGroups, readSessionView,
   mergedSessionSearch, requiredSessionWatermark, sessionTimeBucket,
   SESSION_WATERMARK_BASE,
@@ -48,6 +48,7 @@ import {
   type WorkspaceProjection,
   visibleConversationRows,
   type ModelSelection,
+  type QueuedPrompt,
   type PromptMode,
   type PinState,
   type RelayClient,
@@ -62,6 +63,7 @@ import type { PublishedArtifact } from '@dsh-teamwork/relay-client';
 import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { ARTIFACT_ICON, ArtifactViewer } from '@/components/artifact-viewer';
+import { TeamIcon } from '@/components/team-icon';
 import { PresetAvatar } from '@/components/preset-avatar';
 import { ProviderMark } from '@/components/provider-mark';
 import { Button } from '@/components/ui/button';
@@ -98,7 +100,7 @@ export type SessionClient = Pick<
   RelayClient,
   | 'listSessions' | 'watchSessions' | 'searchSessions' | 'watchWorkspaces' | 'follow' | 'older' | 'createSession' | 'configuration' | 'selectModel'
   | 'getGoal' | 'editGoal' | 'pauseGoal' | 'resumeGoal' | 'clearGoal'
-  | 'uploadCapabilities' | 'startUpload' | 'uploadChunk' | 'finishUpload' | 'cancelUpload' | 'cancel' | 'prompt' | 'answer'
+  | 'uploadCapabilities' | 'startUpload' | 'uploadChunk' | 'finishUpload' | 'cancelUpload' | 'cancel' | 'prompt' | 'updateQueue' | 'answer'
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
   | 'watchPin' | 'unlock' | 'setPin'
   | 'listTasks' | 'watchTasks' | 'createTask' | 'updateTask' | 'deleteTask' | 'runTask' | 'taskHistory'
@@ -412,8 +414,11 @@ function ComputerSessionList({ preview, startedAt, computerId, base, unavailable
   const [revealSessionId, setRevealSessionId] = useState('');
   const [watermarks, setWatermarks] = useState<Record<string, number>>({});
   const visible = useMemo(
-    () => visibleSessionGroups(orderedSessionGroups(sessions ?? [], view, workspaceProjection), view.filter, sessionId),
-    [sessions, view, sessionId, workspaceProjection],
+    () => visibleSessionGroups(orderedSessionGroups(
+      sessions ?? preview?.map(row => ({ ...row, status: 'idle' as const, pending: null, step: null })) ?? [],
+      view, workspaceProjection,
+    ), view.filter, sessionId),
+    [sessions, preview, view, sessionId, workspaceProjection],
   );
   const listed = visible.flatMap((group) => group.sessions);
   const currentGroup = visible.find((group) => group.sessions.some((session) => session.id === sessionId));
@@ -595,8 +600,7 @@ function ComputerSessionList({ preview, startedAt, computerId, base, unavailable
         </div>
         <nav aria-label={t('sessions')} className="scrollbar-quiet -mx-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-4">
           {!unavailable && preview && !sessions ? <>
-            <p role="status" className="px-3 py-2 text-xs text-muted-foreground">{t('cachedPreview')}</p>
-            {preview.filter(row => (view.filter === 'all' || !!row.marks?.archived === (view.filter === 'only')) && (!normalizedQuery || row.title.toLowerCase().includes(normalizedQuery.toLowerCase()))).map(row =>
+            {listed.filter(row => !normalizedQuery || row.title.toLowerCase().includes(normalizedQuery.toLowerCase())).map(row =>
               <Link key={row.id} className="truncate rounded px-3 py-1.5 text-sm hover:bg-accent" to={base + '/' + encodeURIComponent(row.id)} onClick={onPick}>{row.title || t('untitled')}</Link>)}
           </> : unavailable ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p> : found ? (
             <>
@@ -1215,9 +1219,11 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
         <TodoPanel todos={state.todos} />
         {id && <GoalDock computerId={computerId} sessionId={id} goal={state.goal} activation={state.goalActivation} client={relay} />}
+        {id && <QueuedMessages queue={state.queue ?? []} running={running} disabled={busy || !!preview || !!state.closed}
+          update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
           key={sessionKey}
-          busy={busy || !!preview || !!state.pending || (!id && sent !== '')}
+          busy={busy || !!preview || (!id && sent !== '')}
           rows={hero ? 3 : 2}
           draftKey={sessionKey}
           placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
@@ -1240,7 +1246,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             return act(async () => {
               if (files.files.length) await files.send(id, message, mode);
               else await relay.prompt(computerId, id, message, undefined, mode);
-              if (running && mode === 'queue') toast.success(t('queueAccepted'));
             });
           }}
         >
@@ -1450,9 +1455,15 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
   }, [selectedTeam, value.teamId, onChange, value]);
   const requested = value.cwd ? undefined : workspace;
   const cwd = value.cwd ?? defaultDirectory(config.directories, config.teamDirectories, selectedTeam) ?? '';
-  const source = workspaceSource(selectedTeam, config.teamDirectories, cwd);
-  const memberships = teams ?? [];
-  const teamChoices = memberships.filter((item) => item.id in config.teamDirectories);
+  const teamChoices = (teams ?? []).filter((item) => config.teamDirectories[item.id]);
+  const matchingTeams = teamChoices.filter((item) => config.teamDirectories[item.id] === cwd);
+  const workspaceTeam = !requested && (matchingTeams.find((item) => item.id === selectedTeam) ?? matchingTeams[0]);
+  const listedPaths = new Set(teamChoices.map((item) => config.teamDirectories[item.id]));
+  const otherDirectories = config.directories.filter(({ path }) => {
+    if (listedPaths.has(path)) return false;
+    listedPaths.add(path);
+    return true;
+  });
   const fallback = config.presets.find((item) => item.isDefault);
   const fallbackName = fallback ? presetDisplayName(fallback, (id) => t(`agentPresets.${id}`)) : undefined;
   const presets = [
@@ -1472,16 +1483,16 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
     // The preset wraps under the folder when both do not fit, and a name longer than the row is cut short.
     <div className="flex flex-wrap items-center gap-0.5">
       {(config.directories.length > 0 || requested || teamChoices.length > 0) && (
-        <Select label={t('workspace')} value={requested?.id ?? (source?.kind === 'team' ? `team:${selectedTeam}` : cwd)} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
+        <Select label={t('workspace')} value={requested ? 'requested' : workspaceTeam ? `team:${workspaceTeam.id}` : `folder:${cwd}`} disabled={disabled} className={cn(chip, 'max-w-full font-medium', workspaceTeam && '[&_.lucide-chevron-down]:hidden')}
           options={[
             ...teamChoices.map((item) => ({
               value: `team:${item.id}`,
-              // The folder's name, as the phone shows it; the whole path is only noise in a chip.
-              label: `${item.name} · ${directoryDisplayTitle({ path: config.teamDirectories[item.id], name: directoryName(config.teamDirectories[item.id]) }, sessions, t('defaultWorkspace'))}`,
-              icon: <Users className="size-4 text-muted-foreground" aria-hidden />,
+              label: item.name,
+              detail: config.teamDirectories[item.id],
+              icon: <TeamIcon team={item} className="size-4" />,
             })),
-            ...(requested ? [{ value: requested.id, label: workspaceDisplayTitle(requested.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
-            ...config.directories.map((item) => ({ value: item.path, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
+            ...(workspace ? [{ value: 'requested', label: workspaceDisplayTitle(workspace.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
+            ...otherDirectories.map((item) => ({ value: `folder:${item.path}`, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), detail: item.path, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
           ]}
           change={(path) => {
             if (path.startsWith('team:')) {
@@ -1492,7 +1503,7 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
               query.delete('workspaceName');
               const search = query.toString();
               navigate({ pathname: location.pathname.replace(/^(\/teams\/)[^/]+/, `$1${encodeURIComponent(teamId)}`), search: search ? `?${search}` : '' });
-            } else onChange({ ...value, cwd: path === requested?.id ? undefined : path });
+            } else onChange({ ...value, cwd: path === 'requested' ? undefined : path.slice('folder:'.length) });
           }} />
       )}
       <Select label={t('preset')} value={value.agentPreset ?? ''} options={presets} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
@@ -1881,8 +1892,89 @@ function FileCards({ files, disabled }: { files: Files; disabled: boolean }) {
  */
 export function prefillNewSession(computerId: string, text: string) {
   const key = `dsh-teamwork:composer:${computerId}.new:`;
-  const draft = localStorage.getItem(key);
-  localStorage.setItem(key, draft && draft !== text ? `${draft}\n\n${text}` : text);
+  const draft = sessionStorage.getItem(key) ?? localStorage.getItem(key);
+  sessionStorage.setItem(key, draft && draft !== text ? `${draft}\n\n${text}` : text);
+  localStorage.removeItem(key);
+}
+
+/** Native-shaped queue dock: compact next-turn rows, inline editing, and a count header only for multiple rows. */
+export function QueuedMessages({ queue, running, disabled, update }: {
+  queue: QueuedPrompt[];
+  running: boolean;
+  disabled: boolean;
+  update: (itemId: string, action: Parameters<RelayClient['updateQueue']>[3]) => Promise<boolean>;
+}) {
+  const t = useTranslations('team.dsh.queue');
+  const [editing, setEditing] = useState<QueuedPrompt | null>(null);
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
+  const inFlight = useRef(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const listId = useId();
+  const dock = queueDockState(queue, collapsed, !!editing || saving);
+  const pending = editing && dock.items.some(item => item.id === editing.id);
+  useEffect(() => { if (!dock.count) setCollapsed(true); }, [dock.count]);
+  useLayoutEffect(() => {
+    const element = area.current;
+    if (!element) return;
+    element.style.height = 'auto';
+    element.style.height = `${Math.min(element.scrollHeight, 120)}px`;
+  }, [editing?.id, text]);
+  async function change(itemId: string, action: Parameters<RelayClient['updateQueue']>[3]) {
+    if (inFlight.current || disabled) return false;
+    inFlight.current = true;
+    setSaving(true);
+    setFailure(false);
+    try {
+      const ok = await update(itemId, action);
+      setFailure(!ok);
+      return ok;
+    } finally { inFlight.current = false; setSaving(false); }
+  }
+  async function save() {
+    if (editing && pending && text.trim() && await change(editing.id, { kind: 'edit', content: [{ type: 'text', text }] })) setEditing(null);
+  }
+  const actionClass = 'grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45 disabled:hover:bg-transparent';
+  const editRow = <>
+    <Textarea ref={area} autoFocus aria-label={t('edit')} value={text} readOnly={saving} rows={1}
+      className="max-h-30 min-h-7 min-w-0 flex-1 resize-none rounded-sm border-0 bg-transparent px-0 py-1 text-[13px] leading-5 shadow-none focus-visible:ring-0"
+      onChange={event => setText(event.target.value)} onKeyDown={event => {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape' && !saving) { event.preventDefault(); setEditing(null); }
+        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void save(); }
+      }} />
+    <div className="flex shrink-0 items-center gap-2">
+      <button type="button" className={actionClass} aria-label={t('save')} title={t('save')} disabled={disabled || saving || !pending || !text.trim()} onClick={() => void save()}><Check className="size-3.5" aria-hidden /></button>
+      <button type="button" className={actionClass} aria-label={t('cancel')} title={t('cancel')} disabled={saving} onClick={() => setEditing(null)}><X className="size-3.5" aria-hidden /></button>
+    </div>
+  </>;
+  if (!dock.count && !editing) return null;
+  return <section aria-label={t('title')} data-queue-dock="" className="w-full shrink-0 overflow-hidden rounded-lg border bg-card text-card-foreground shadow-sm">
+    {dock.showHeader && <button type="button" aria-controls={listId} aria-expanded={dock.expanded} disabled={!!editing || saving}
+      className="flex min-h-9 w-full items-center gap-2.5 rounded-md px-3 text-left text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      onClick={() => setCollapsed(value => !value)}>
+      <MessageCircleMore className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1">{t('count', { count: dock.count })}</span>
+      {dock.expanded ? <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden /> : <ChevronUp className="size-3.5 text-muted-foreground" aria-hidden />}
+    </button>}
+    <ul id={listId} hidden={!dock.visible} className="max-h-45 overflow-y-auto">
+      {dock.items.map(item => <li key={item.id} className="flex min-h-9 items-center gap-2.5 rounded-md py-1 pr-[5px] pl-3 [&+li]:border-t-[0.5px]">
+        {dock.count === 1 && <MessageCircleMore className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+        {editing?.id === item.id ? editRow : <>
+          <span className="min-w-0 flex-1 truncate text-[13px] leading-5" title={item.text}>{item.text.replace(/\s+/g, ' ').trim()}</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" className={actionClass} aria-label={t('edit')} title={t(item.editable ? 'edit' : 'editUnsupported')} disabled={disabled || saving || !item.editable} onClick={() => { setEditing(item); setText(item.text); setFailure(false); }}><SquarePen className="size-3.5" aria-hidden /></button>
+            <button type="button" className={actionClass} aria-label={t('withdraw')} title={t('withdraw')} disabled={disabled || saving} onClick={() => void change(item.id, { kind: 'remove' })}><Trash2 className="size-3.5" aria-hidden /></button>
+            <button type="button" className={actionClass} aria-label={t('steer')} title={t(running ? 'steer' : 'steerUnavailable')} disabled={disabled || saving || !running} onClick={() => void change(item.id, { kind: 'steer' })}><ArrowUp className="size-3.5" aria-hidden /></button>
+          </div>
+        </>}
+      </li>)}
+    </ul>
+    {editing && !pending && <div className="px-3 pb-2"><p role="status" className="pb-1 text-xs text-muted-foreground">{t('consumed')}</p><div className="flex items-center gap-2.5">{editRow}</div></div>}
+    {failure && <p role="alert" className="px-3 pb-2 text-xs text-destructive">{t('operationFailed')}</p>}
+  </section>;
 }
 
 export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children }: {
@@ -1900,13 +1992,15 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
 }) {
   const t = useTranslations('team.dsh');
   const draftName = draftKey ? `dsh-teamwork:composer:${draftKey}` : null;
-  const [text, setText] = useState(() => draftName ? localStorage.getItem(draftName) ?? '' : '');
+  const [text, setText] = useState(() => draftName ? sessionStorage.getItem(draftName) ?? localStorage.getItem(draftName) ?? '' : '');
   const [delivery, setDelivery] = useState<PromptMode>('queue');
   const area = useRef<HTMLTextAreaElement>(null);
   const lastEscape = useRef(0);
   useEffect(() => {
     if (!draftName) return;
-    if (text) localStorage.setItem(draftName, text); else localStorage.removeItem(draftName);
+    // Keep an unsent edit in this tab across reloads without clearing a sibling tab's draft.
+    if (text) sessionStorage.setItem(draftName, text); else sessionStorage.removeItem(draftName);
+    localStorage.removeItem(draftName);
   }, [draftName, text]);
   useLayoutEffect(() => {
     const element = area.current;
@@ -1920,6 +2014,8 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
     if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) area.current?.focus();
   }, [draftName]);
   const hasContent = text.trim() !== '' || files.files.length > 0;
+  const stopAction = !hasContent ? stop : undefined;
+  const actionLabel = stopAction ? t('stop') : stop ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
   const can = !busy && files.progress === null && hasContent;
   const submit = async () => {
     if (can && (await send(text.trim(), stop ? delivery : 'queue'))) setText('');
@@ -1987,16 +2083,11 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
                 options={[{ value: 'queue', label: t('queueMessage') }, { value: 'steer', label: t('steerMessage') }]}
                 className="h-7 w-auto max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />
             )}
-            {(hasContent || !stop) && (
-              <Button type="submit" size="icon" className="size-7 rounded-full" aria-label={stop ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send')} title={stop ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send')} disabled={!can}>
-                <ArrowUp aria-hidden />
-              </Button>
-            )}
-            {stop && (
-              <Button type="button" size="icon" className="size-7 rounded-full" aria-label={t('stop')} title={t('stopEsc')} disabled={stop.disabled} onClick={stop.run}>
-                <Square className="fill-current" aria-hidden />
-              </Button>
-            )}
+            <Button type={stopAction ? 'button' : 'submit'} size="icon" className="size-7 rounded-full"
+              aria-label={actionLabel} title={stopAction ? t('stopEsc') : actionLabel}
+              disabled={stopAction ? stopAction.disabled : !can} onClick={stopAction?.run}>
+              {stopAction ? <Square className="fill-current" aria-hidden /> : <ArrowUp aria-hidden />}
+            </Button>
           </div>
         </div>
       </div>
@@ -2039,7 +2130,7 @@ export function PinGate({ computerId, state, lockedHint, enterHint }: { computer
 
   const hint = state?.kind === 'wrong' ? t('wrong', { count: state.left }) : prompt === 'locked' ? lockedHint : prompt === 'enter' && enterHint ? enterHint : t(`${prompt}.hint`);
   return (
-    <CodePrompt icon={Lock} title={t(`${prompt}.title`)} hint={hint}>
+    <CodePrompt icon={Lock} title={t(`${prompt}.title`)} hint={<span role="status">{busy ? t(prompt === 'confirm' ? 'saving' : 'verifying') : hint}</span>}>
       {prompt !== 'locked' && (
         <>
           <CodeSlots
@@ -2056,7 +2147,6 @@ export function PinGate({ computerId, state, lockedHint, enterHint }: { computer
               if (pin.length === 4) void submit(pin);
             }}
           />
-          {busy && <Loader className="size-5 animate-spin text-muted-foreground" aria-hidden />}
           {failed && <p role="alert" className="text-sm text-destructive">{t(failed)}</p>}
         </>
       )}

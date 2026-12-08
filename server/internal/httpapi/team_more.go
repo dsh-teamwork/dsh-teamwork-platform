@@ -612,6 +612,17 @@ func (s *Server) listJoinRequests(w http.ResponseWriter, r *http.Request) error 
 	writeJSON(w, http.StatusOK, rows)
 	return nil
 }
+func (s *Server) cancelJoinRequest(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	if err := s.Team.CancelJoinRequest(r.Context(), c.user.ID, r.PathValue("id")); err != nil {
+		return err
+	}
+	return noContent(w)
+}
+
 func (s *Server) decideJoinRequest(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requireUser(r)
 	if err != nil {

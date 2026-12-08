@@ -254,7 +254,7 @@ advice merely because they can read the loop.
   or handle. A person links to `loops/new?to={userId}`, and the whole-team
   shortcut uses `everyone=1`. Only current teammates can be preselected; the
   reader and unknown ids are ignored. Every reader can open an in-place
-  invitation dialog, without entering management. On narrow screens the rail follows the list, reached by Find a teammate.
+  invitation dialog, without entering management. On narrow screens the rail follows the list.
 - **Empty lists guide rather than stop**: three human steps and four examples
   (question, helping out, review and handover), inspired by artifacts' guide.
   Examples prefill editable title, body and kind only, create no server draft
@@ -352,10 +352,15 @@ In `../dsh-teamwork`:
   `uiWorkspace.startSession` with the team's assistant and the prompt, which
   fills a new session's input without sending it) and decline with a reason;
   the owner's offers bring into a session and close; either may snooze it for
-  an hour or until nine tomorrow. Forwarding, following up and the whole
-  thread open in the console. The panel's calls are the person's, through
-  `team-api`, which admits only the lists, one loop, claim, decline, complete
-  and snooze, and the drafts' own routes (`src/team-api.ts`).
+  an hour or until nine tomorrow. The sidebar’s **Loops** workspace
+  (`src/web/LoopWorkspace.tsx`) keeps the counted tabs, due-first tiers,
+  people rail, full thread and bounded, reviewed editors in the panel. It
+  opens requests, replies, forwards, follows up and closes through explicit
+  confirmation; AI readings and evidence-backed guidance stay unsent. A
+  solo team starts with the introduction and an invitation dialog. The
+  panel’s calls are the person’s through `team-api`, with each allowed
+  method and action named in `src/team-api.ts`; invitations create
+  applications, never membership decisions.
 
 ### The Teamwork CLI
 

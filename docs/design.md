@@ -359,6 +359,15 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   only a 4px rounded thumb in `--muted-foreground` at 25%, darker while the area
   is hovered or the thumb dragged, so the bar reads as part of the surface in
   both themes rather than the operating system's grey.
+- **Queue docks follow native DSH.** Place a self-contained queue strip above the
+  composer, aligned with the task and goal strips. Leave a gap for the input
+  focus ring; never use a negative margin or a success toast. One item is a direct
+  row with a queue glyph; multiple items start collapsed under a counted header.
+  Use single-line whitespace-collapsed previews, 36px web rows and 13px text;
+  editing grows that row in place. Edit, Delete and Steer now are muted icon
+  actions, replaced by Save and Cancel while editing. Steering requires a running
+  session. Phone rows keep 44px touch targets and the same disclosure and action
+  order. `apps/web/src/pages/team/dsh-session.tsx` owns the web dock.
 - **Lists are rows, not cards.** Rows are divided by `--border` hairlines; a
   card's border and fill are kept for the one block that has to stand apart.
 - **Loops lead with the reader's next move, not management fields.** A solo
@@ -526,9 +535,10 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   console's rail ends the same way: the operator's initial (the address only
   on hover), the theme and signing out (`apps/manage/src/components/layout/sidebar.tsx`).
 - **Sign-in is split in two** (`apps/web/src/pages/sign-in.tsx`). From
-  `lg` up, the left side is the navy plate: the logo, the home page's title in
-  its serif and lede, and three flat bands of the plate's foreground for the
-  sea. The right side is the form on the page ground, with the way home at
+  `lg` up, the left side pairs the sign-in headline and home page lede with
+  the app's launch scene on navy, without a separate logo lockup. The fluke
+  bobs above the sea; the surface drifts left and the swell follows more
+  slowly. Both stay still under reduced motion. The right side is the form on the page ground, with the way home at
   its top left and, at its top right, the language and the theme drawn as
   the home page's header draws them (`HeaderLocaleMenu`). The form lists every OAuth door the
   session's `doors` reports as an outline button with its provider's

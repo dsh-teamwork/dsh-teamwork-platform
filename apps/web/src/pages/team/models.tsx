@@ -10,12 +10,13 @@
  */
 
 import { catalogEntry, catalogVendors, PROVIDER_CATALOG, type CatalogProvider } from '@dsh-teamwork/shared';
-import { Cloud, Info, KeyRound, Plus, Tag } from 'lucide-react';
+import { Info, KeyRound, Plus, Tag, Trash2 } from 'lucide-react';
 import { createElement, useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
 
 import { confirmAction } from '@/components/confirm';
+import { CopyButton } from '@/components/copy-button';
 import { ProviderMark } from '@/components/provider-mark';
 import { ModelMetadataLookup } from '@/components/team/model-metadata';
 import { Select } from '@/components/ui/select';
@@ -34,7 +35,7 @@ import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
 import { useTeam } from './layout';
-import { ModelRateButton, saveReferenceRates } from './model-rate';
+import { ModelRateSummary, saveReferenceRates } from './model-rate';
 
 type ModelConfig = ConfigOf<'model'>;
 /** One model a provider lists at `/models`, with only the limits it states. */
@@ -144,9 +145,9 @@ function Models({ team, configs, providers, reload }: Props) {
               <thead>
                 <tr className="border-b bg-muted text-left text-xs text-muted-foreground">
                   <th className="px-4 py-2.5 font-medium">{t('name')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('route')}</th>
                   <th className="px-4 py-2.5 font-medium whitespace-nowrap">{t('context')}</th>
                   <th className="px-4 py-2.5 font-medium whitespace-nowrap">{t('maxOutput')}</th>
+                  <th className="px-4 py-2.5 font-medium whitespace-nowrap">{t('pointsPrice')}<span className="ml-2 font-normal">({t('pointsUnit')})</span></th>
                   <th className="px-4 py-2.5" />
                 </tr>
               </thead>
@@ -160,29 +161,34 @@ function Models({ team, configs, providers, reload }: Props) {
         )}
       </Card>
 
-      {providers.length > 0 && (
-        <section className="flex flex-col gap-3" aria-labelledby="byok-services">
-          <h2 id="byok-services" className="text-sm font-semibold">
-            {t('byokTitle')}
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {providers.map((p) => (
-              <ProviderCard key={p.id} teamId={team.id} reload={reload} provider={p} count={models.filter((m) => m.data.provider === p.name).length} onAddModels={() => setAdding(p)} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {adding && (
-        <ConnectDialog
-          teamId={team.id}
-          reload={reload}
-          existing={adding === true ? null : adding}
-          providers={providers}
-          published={models}
-          onClose={() => setAdding(null)}
-        />
-      )}
+      {adding && <Dialog open onOpenChange={(open) => { if (!open) setAdding(null); }}>
+        <DialogContent className={providers.length > 0 ? 'max-w-6xl' : 'max-w-2xl'}>
+          <DialogHeader>
+            <DialogTitle>{t('byokTitle')}</DialogTitle>
+            <DialogDescription>{t(providers.length > 0 ? 'byokManageHint' : 'pickHint')}</DialogDescription>
+          </DialogHeader>
+          <div className={cn('grid min-h-0 gap-6', providers.length > 0 && 'lg:grid-cols-2')}>
+            <section className="flex min-w-0 flex-col gap-4" aria-label={t('newProvider')}>
+              {adding !== true && <Button variant="outline" className="self-start" onClick={() => setAdding(true)}><Plus />{t('newProvider')}</Button>}
+              <ConnectPanel
+                key={adding === true ? 'new' : adding.id}
+                teamId={team.id}
+                reload={reload}
+                existing={adding === true ? null : adding}
+                providers={providers}
+                published={models}
+                onClose={() => setAdding(null)}
+              />
+            </section>
+            {providers.length > 0 && <section className="flex min-w-0 flex-col gap-3 border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6" aria-labelledby="byok-services">
+              <h2 id="byok-services" className="text-sm font-semibold">{t('currentProviders', { count: providers.length })}</h2>
+              <ul className="flex flex-col gap-3">
+                {providers.map((p) => <ProviderCard key={p.id} teamId={team.id} reload={reload} provider={p} count={models.filter((m) => m.data.provider === p.name).length} onAddModels={() => setAdding(p)} />)}
+              </ul>
+            </section>}
+          </div>
+        </DialogContent>
+      </Dialog>}
     </>
   );
 }
@@ -194,8 +200,8 @@ function ProviderCard({ teamId, reload, provider, count, onAddModels }: { teamId
   const [rekey, setRekey] = useState(false);
   const entry = catalogEntry(provider);
   return (
-    <li className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-      <div className="flex items-center gap-3">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 rounded-lg border bg-card p-4">
+      <div className="flex min-w-0 items-center gap-3">
         <ProviderMark hints={[entry?.id, provider.name, provider.baseUrl]} name={provider.name} size="md" />
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{entry && entry.id === provider.name ? tc(entry.vendor) : provider.name}</span>
@@ -204,30 +210,28 @@ function ProviderCard({ teamId, reload, provider, count, onAddModels }: { teamId
           </span>
         </div>
       </div>
-      <div className="flex flex-wrap gap-1.5 text-xs">
-        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
-          <KeyRound className="size-3" aria-hidden />
-          {t('keySaved')}
-        </span>
+      <div className="order-3 col-span-2 flex flex-wrap gap-1.5 text-xs">
         <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">{t('count', { count })}</span>
         {entry && <OfferingChips entry={entry} />}
       </div>
-      <div className="flex flex-wrap gap-1">
-        <Button size="sm" variant="outline" onClick={onAddModels}>
-          {t('addModels')}
+      <div className="flex shrink-0 items-center gap-1">
+        <Button size="icon" variant="ghost" aria-label={t('addModels')} title={t('addModels')} onClick={onAddModels}>
+          <Plus className="size-4" aria-hidden />
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => setRekey(true)}>
-          {t('rekey')}
+        <Button size="icon" variant="ghost" aria-label={t('rekey')} title={t('rekey')} onClick={() => setRekey(true)}>
+          <KeyRound className="size-4" aria-hidden />
         </Button>
         <Button
-          size="sm"
+          size="icon"
           variant="ghost"
+          aria-label={t('remove')}
+          title={t('remove')}
           disabled={pending}
           onClick={async () => {
             if (await confirmAction(t('removeProviderConfirm', { name: provider.name }), { destructive: true })) void run(() => api(`teams/${teamId}/providers/${provider.id}`, { method: 'DELETE' }), t('providerRemoved'));
           }}
         >
-          {t('remove')}
+          <Trash2 className="size-4" aria-hidden />
         </Button>
       </div>
       {rekey && <RekeyDialog teamId={teamId} reload={reload} provider={provider} onClose={() => setRekey(false)} />}
@@ -276,42 +280,27 @@ function ModelRow({ teamId, reload, model, referenceProvider, baseUrl }: { teamI
   const unpriced = teamSummary?.unpricedModels.includes(model.id) ?? false;
   return (
     <tr className="border-b last:border-b-0">
-      <td className="px-4 py-3">
-        <span className="flex items-center gap-2 font-medium">
-          <ProviderMark hints={[model.data.model, model.name, model.data.provider, baseUrl]} name={model.name} />
-          {model.name}
-        </span>
-        {/* What DSH and a usage tool call it (ADR 0080). */}
-        <span className="mt-0.5 block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{model.modelId}</span>
-        {model.data.offline && <span className="mt-0.5 block text-xs text-muted-foreground">{t('offline')}</span>}
-        {unpriced && (
-          <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-            {/* Amber, as a dot: no member's call reaches this model until its admin sets a rate (docs/design.md). */}
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-signal" />
-            {t('unpriced')}
+      <td className="px-4 py-3 whitespace-nowrap">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3">
+          <span className="row-span-2 flex items-center">
+            <ProviderMark hints={[model.data.model, model.name, model.data.provider, baseUrl]} name={model.name} size="md" />
           </span>
-        )}
-      </td>
-      <td className="px-4 py-3 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
-        {/* An edition's model: its provider is the service itself, not one of the team's (wire.HostedProvider). */}
-        {model.owner ? (
-          <span className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-sans">
-              <Cloud className="size-3" aria-hidden />
-              {t('platformModel')}
-            </span>
-            {model.data.model}
+          <span className="font-medium">{model.name}</span>
+          {/* What DSH and a usage tool call it (ADR 0080). */}
+          <span className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+            {model.modelId}
+            {model.modelId && <CopyButton text={model.modelId} iconOnly />}
+            {model.data.offline && <Info className="size-3 shrink-0" aria-label={t('offline')}><title>{t('offline')}</title></Info>}
+            {unpriced && <span role="img" aria-label={t('unpriced')} title={t('unpriced')} className="size-1.5 shrink-0 rounded-full bg-signal" />}
           </span>
-        ) : (
-          <>
-            {model.data.provider} / {model.data.model}
-          </>
-        )}
+        </div>
       </td>
       <td className="px-4 py-3 tabular-nums">{tokens(model.data.contextWindow)}</td>
       <td className="px-4 py-3 tabular-nums">{tokens(model.data.maxTokens)}</td>
+      <td className="px-4 py-3">
+        <ModelRateSummary key={`${model.data.provider}/${model.data.model}/${unpriced}`} teamId={teamId} configId={model.id} name={model.name} admin provider={referenceProvider} model={model.data.model} missing={unpriced} />
+      </td>
       <td className="px-4 py-3 text-right whitespace-nowrap">
-        <ModelRateButton teamId={teamId} configId={model.id} name={model.name} admin provider={referenceProvider} model={model.data.model} missing={unpriced} />
         <>
           {!model.owner && <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
             {t('edit')}
@@ -343,7 +332,7 @@ function ModelRow({ teamId, reload, model, referenceProvider, baseUrl }: { teamI
  * the model list. A provider that does not list its models takes a model id
  * typed by hand.
  */
-function ConnectDialog({
+function ConnectPanel({
   teamId,
   reload,
   existing,
@@ -498,12 +487,11 @@ function ConnectDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{connected ? t('chooseModels') : pick ? t('connect', { name: custom || !offering ? t('custom') : tc(offering.vendor) }) : t('addProvider')}</DialogTitle>
-          <DialogDescription>{connected ? t('chooseModelsHint') : pick ? (custom ? t('customHint') : t('keyHint')) : t('pickHint')}</DialogDescription>
-        </DialogHeader>
+    <>
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-base font-semibold">{connected ? t('chooseModels') : pick ? t('connect', { name: custom || !offering ? t('custom') : tc(offering.vendor) }) : t('newProvider')}</h2>
+          <p className="text-sm text-muted-foreground">{connected ? t('chooseModelsHint') : pick ? (custom ? t('customHint') : t('keyHint')) : t('pickHint')}</p>
+        </div>
 
         {!pick && (
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -644,8 +632,7 @@ function ConnectDialog({
           )}
           {connected && listed !== null && !manual && listed.length === 0 && <Button onClick={onClose}>{t('done')}</Button>}
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }
 

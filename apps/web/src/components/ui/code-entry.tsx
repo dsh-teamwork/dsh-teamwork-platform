@@ -35,14 +35,18 @@ export function CodeSlots({ label, length, value, secret = false, group, disable
   const [focused, setFocused] = useState(false);
   const next = Math.min(value.length, length - 1);
   return (
-    <div className={cn('relative flex items-center justify-center', secret ? 'gap-4' : 'gap-2', disabled && 'opacity-60')}>
+    <div className={cn('relative flex items-center justify-center', secret ? 'gap-4' : 'gap-2', disabled && !secret && 'opacity-60')}>
       {Array.from({ length }, (_, i) => {
         const active = focused && !disabled && i === next;
         return (
           <span key={i} className="contents">
             {group !== undefined && i === group && <span className="h-0.5 w-3 shrink-0 rounded-full bg-border" aria-hidden />}
             {secret ? (
-              <span className={cn('grid size-14 place-items-center rounded-full border-2 transition-colors', active ? 'border-foreground' : 'border-input')} aria-hidden>
+              <span
+                className={cn('grid size-14 place-items-center rounded-full border-2 transition-colors', active || disabled ? 'border-foreground' : 'border-input', disabled && 'motion-safe:animate-pulse motion-safe:[animation-duration:1200ms]')}
+                style={disabled ? { animationDelay: `${i * 150}ms` } : undefined}
+                aria-hidden
+              >
                 {i < value.length && <span className="size-3.5 rounded-full bg-foreground" />}
               </span>
             ) : (
