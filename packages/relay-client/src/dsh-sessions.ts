@@ -36,7 +36,7 @@ import { goalActivationEventOf, goalViewOf, type GoalActivationSnapshot, type Go
 import { sharedRead } from './shared-read';
 import { deletedResult, historyResult, taskResult, tasksOf } from './schedule';
 import { applySessionEvent, EMPTY_SESSION } from './session';
-import { RelayError, type Answer, type Measure, type Pending, type PromptMode, type RelayClient, type RelayErrorCode, type SessionContentSearch, type SessionEvent, type SessionState, type TurnWindow, type WorkspaceProjection } from './types';
+import { RelayError, type Answer, type CatalogueItem, type Measure, type Pending, type PromptMode, type RelayClient, type RelayErrorCode, type SessionContentSearch, type SessionEvent, type SessionState, type TurnWindow, type WorkspaceProjection } from './types';
 
 /** How a computer's DSH is reached: the relay's channel, or an edition's server. */
 export interface DshLink {
@@ -92,6 +92,11 @@ export type DshSessions = Pick<
   | 'deleteTask'
   | 'runTask'
   | 'taskHistory'
+  | 'listCatalogue'
+  | 'install'
+  | 'uninstall'
+  | 'setCredential'
+  | 'confirmMcp'
 > & {
   /** One computer's streams ended (its channel closed, or it went offline): its follows close, and retry when `reason` passes. */
   ended(computerId: string, reason: RelayErrorCode): void;
@@ -106,6 +111,41 @@ export const RETRY_MS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000];
 
 /** Why a follow may end and come back: the socket, the channel or the computer went away for now. */
 const RETRIED: ReadonlySet<RelayErrorCode> = new Set(['unavailable', 'offline']);
+
+const KeepSchema = z.union([
+  z.object({ mode: z.literal('latest') }),
+  z.object({ mode: z.literal('pinned'), version: z.number().int().positive() }),
+]);
+
+const CatalogueItemSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['preset', 'plugin', 'skill', 'mcp']),
+  name: z.string(),
+  description: z.string(),
+  version: z.number(),
+  avatar: z.string().optional(),
+  author: z.string(),
+  users: z.number(),
+  recommended: z.number(),
+  installed: KeepSchema.optional(),
+  withdrawn: z.boolean(),
+  mcp: z.object({
+    credentials: z.object({ ref: z.string(), label: z.string(), help: z.string(), configured: z.boolean() }).array(),
+    held: z.object({ from: z.string(), to: z.string() }).optional(),
+    registered: z.boolean(),
+  }).optional(),
+});
+
+/** A computer's catalogue; an item the plugin writes in a shape this client does not know is left out. */
+function catalogueOf(value: unknown): CatalogueItem[] {
+  if (!Array.isArray(value)) throw new RelayError('unavailable');
+  return value.flatMap((item) => {
+    const read = CatalogueItemSchema.safeParse(item);
+    if (!read.success) return [];
+    const { avatar, installed, mcp, ...rest } = read.data;
+    return [{ ...rest, ...(avatar ? { avatar } : {}), ...(installed ? { installed } : {}), ...(mcp ? { mcp: { ...mcp, ...(mcp.held ? { held: mcp.held } : {}) } } : {}) }];
+  });
+}
 
 const FolderSchema = z.object({
   path: z.string(),
@@ -198,6 +238,7 @@ const DSH_ERRORS: Record<string, RelayErrorCode> = {
   'GOAL_ALREADY_EXISTS': 'invalid_request', 'GOAL_INVALID_OBJECTIVE': 'invalid_request', 'GOAL_INVALID_MAX_ROUNDS': 'invalid_request',
   'GOAL_INVALID_BLOCK_REASON': 'invalid_request', 'GOAL_INVALID_EDIT': 'invalid_request', 'GOAL_INVALID_TRANSITION': 'invalid_request',
   'schedule/input-invalid': 'schedule_invalid', 'schedule/target-archived': 'target_archived',
+  'teamwork/install_refused': 'install_refused',
 };
 
 /**
@@ -902,6 +943,24 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
 
     async taskHistory(computerId, taskId, before) {
       return historyResult(await call(computerId, 'schedule/history', { request: { id: taskId, limit: TASK_HISTORY_PAGE, ...(before ? { before } : {}) } }));
+    },
+
+    async listCatalogue(computerId, teamId) {
+      return catalogueOf(await call(computerId, 'teamwork/catalogue', { request: { teamId } }));
+    },
+
+    async install(computerId, teamId, configId, keep) {
+      await call(computerId, 'teamwork/install', { request: { teamId, configId, keep } });
+    },
+
+    async setCredential(computerId, teamId, configId, ref, value) {
+      await call(computerId, 'teamwork/credential', { request: { teamId, configId, ref, value } });
+    },
+    async confirmMcp(computerId, teamId, configId) {
+      await call(computerId, 'teamwork/confirmMcp', { request: { teamId, configId } });
+    },
+    async uninstall(computerId, teamId, configId) {
+      await call(computerId, 'teamwork/uninstall', { request: { teamId, configId } });
     },
 
     async prompt(computerId, sessionId, text, attachments, mode: PromptMode = 'queue') {

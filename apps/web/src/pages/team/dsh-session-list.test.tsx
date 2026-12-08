@@ -149,7 +149,7 @@ describe('the native-shaped Web session list', () => {
   async function click(element: Element) {
     await act(async () => { element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
   }
-  const group = (name: string) => [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === name)!;
+  const group = (name: string) => [...container.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')].find((button) => button.querySelector('.truncate')?.textContent === name)!;
   const sessionLinks = () => [...container.querySelectorAll<HTMLAnchorElement>('a')].filter((link) => /^\/base\/s/.test(link.getAttribute('href') ?? ''));
 
   it('renders native ongoing, waiting and unread-completion StateDots in real Session rows', async () => {
@@ -214,14 +214,32 @@ describe('the native-shaped Web session list', () => {
 
   it('shows five rows, then five more or all, and resets with Show less', async () => {
     await renderList(Array.from({ length: 12 }, (_, index) => summary(`s${index}`, 'w', index)));
+    expect(group('w').querySelector('.workspace-session-count')?.textContent).toBe('12');
     await click(group('w'));
     expect(sessionLinks()).toHaveLength(5);
+    expect(group('w').querySelector('.workspace-session-count')?.textContent).toBe('12');
     await click([...container.querySelectorAll('button')].find((button) => button.textContent === 'Show 7 more sessions')!);
     expect(sessionLinks()).toHaveLength(10);
     await click([...container.querySelectorAll('button')].find((button) => button.textContent === 'Show 2 more sessions')!);
     expect(sessionLinks()).toHaveLength(12);
     await click([...container.querySelectorAll('button')].find((button) => button.textContent === 'Show less')!);
     expect(sessionLinks()).toHaveLength(5);
+  });
+
+  it('counts sessions per Workspace, including empty Workspaces', async () => {
+    const projection: WorkspaceProjection = {
+      items: [
+        { id: 'w', title: 'w', path: '/w', sessionIds: ['s1', 's2'], createdAt: '', updatedAt: '' },
+        { id: 'v', title: 'v', path: '/v', sessionIds: ['s3'], createdAt: '', updatedAt: '' },
+        { id: 'empty', title: 'Empty', path: '/empty', sessionIds: [], createdAt: '', updatedAt: '' },
+      ],
+      pinned: [], archived: [],
+    };
+    relay.watchWorkspaces = vi.fn((_computerId, onChange: (value: WorkspaceProjection) => void) => { onChange(projection); return () => {}; });
+    await renderList([summary('s1'), summary('s2'), summary('s3', 'v')]);
+    expect(group('w').querySelector('.workspace-session-count')?.textContent).toBe('2');
+    expect(group('v').querySelector('.workspace-session-count')?.textContent).toBe('1');
+    expect(group('Empty').querySelector('.workspace-session-count')?.textContent).toBe('0');
   });
 
   it('merges a native content hit, then exits search and reveals the target in its group', async () => {

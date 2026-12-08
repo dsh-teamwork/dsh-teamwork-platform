@@ -72,6 +72,8 @@ const (
 	FieldMeter = "meter"
 	// FieldQuantity holds the string denoting the quantity field in the database.
 	FieldQuantity = "quantity"
+	// FieldGatewayKeyID holds the string denoting the gateway_key_id field in the database.
+	FieldGatewayKeyID = "gateway_key_id"
 	// Table holds the table name of the usagerequest in the database.
 	Table = "usage_requests"
 )
@@ -108,6 +110,7 @@ var Columns = []string{
 	FieldFinishedAt,
 	FieldMeter,
 	FieldQuantity,
+	FieldGatewayKeyID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -165,6 +168,10 @@ var (
 	DefaultMeter string
 	// MeterValidator is a validator for the "meter" field. It is called by the builders before save.
 	MeterValidator func(string) error
+	// DefaultGatewayKeyID holds the default value on creation for the "gateway_key_id" field.
+	DefaultGatewayKeyID string
+	// GatewayKeyIDValidator is a validator for the "gateway_key_id" field. It is called by the builders before save.
+	GatewayKeyIDValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -347,4 +354,9 @@ func ByMeter(opts ...sql.OrderTermOption) OrderOption {
 // ByQuantity orders the results by the quantity field.
 func ByQuantity(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldQuantity, opts...).ToFunc()
+}
+
+// ByGatewayKeyID orders the results by the gateway_key_id field.
+func ByGatewayKeyID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGatewayKeyID, opts...).ToFunc()
 }

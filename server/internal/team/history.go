@@ -21,7 +21,7 @@ func (s *Service) History(ctx context.Context, userID, teamID, configID, kind, a
 		q.Where(configrevision.ConfigID(configID))
 	}
 	if kind != "" {
-		if kind != "preset" && kind != "plugin" && kind != "model" {
+		if kind != "preset" && kind != "plugin" && kind != "skill" && kind != "mcp" && kind != "model" {
 			return nil, wire.E(400, "invalid_request")
 		}
 		q.Where(configrevision.KindEQ(configrevision.Kind(kind)))
@@ -108,6 +108,8 @@ type BackupManifest struct {
 	Resource     RevisionView        `json:"resource"`
 	Dependencies []PluginVersionView `json:"dependencies"`
 	Packages     []PackageView       `json:"packages"`
+	// Skill is a skill revision's archive, written beside the manifest as skills/{id}.tgz.
+	Skill *SkillArchiveView `json:"skill,omitempty"`
 }
 
 func (s *Service) ExportRevision(ctx context.Context, userID, teamID, id string) (BackupManifest, []string, error) {
@@ -143,6 +145,19 @@ func (s *Service) ExportRevision(ctx context.Context, userID, teamID, id string)
 			}
 		}
 	}
+	var skill *SkillArchiveView
+	if row.Kind == configrevision.KindSkill {
+		var data wire.SkillData
+		if err := json.Unmarshal(row.Data, &data); err != nil {
+			return BackupManifest{}, nil, err
+		}
+		archive, err := s.SkillArchive(ctx, userID, teamID, data.ArchiveID)
+		if err != nil {
+			return BackupManifest{}, nil, err
+		}
+		view := skillArchiveView(archive)
+		skill = &view
+	}
 	seen := map[string]bool{}
 	unique := []string{}
 	for _, packageID := range packageIDs {
@@ -160,5 +175,5 @@ func (s *Service) ExportRevision(ctx context.Context, userID, teamID, id string)
 		metadata = append(metadata, packageView(pkg))
 		unique = append(unique, packageID)
 	}
-	return BackupManifest{Format: 1, Resource: revisionView(row), Dependencies: dependencies, Packages: metadata}, unique, nil
+	return BackupManifest{Format: 1, Resource: revisionView(row), Dependencies: dependencies, Packages: metadata, Skill: skill}, unique, nil
 }

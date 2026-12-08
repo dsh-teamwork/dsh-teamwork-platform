@@ -2,14 +2,15 @@ package team
 
 import (
 	"context"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"net/http"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
@@ -151,10 +152,15 @@ func (s *Service) removeMembershipInTx(ctx context.Context, db *ent.Client, user
 	if err != nil || deleted == 0 {
 		return err
 	}
-	if _, err := db.AssetSelection.Delete().Where(assetselection.TeamID(teamID), assetselection.UserID(userID)).Exec(ctx); err != nil {
+	// Leaving removes delegation: outstanding links and applications sponsored
+	// by this member can no longer admit anybody.
+	if _, err := db.Invite.Delete().Where(invite.TeamID(teamID), invite.InviterID(userID)).Exec(ctx); err != nil {
 		return err
 	}
-	if _, err := db.AssetExclusion.Delete().Where(assetexclusion.TeamID(teamID), assetexclusion.UserID(userID)).Exec(ctx); err != nil {
+	if err := db.TeamJoinRequest.Update().Where(teamjoinrequest.TeamID(teamID), teamjoinrequest.InviterID(userID), teamjoinrequest.StatusEQ(teamjoinrequest.StatusPending)).SetStatus(teamjoinrequest.StatusRejected).SetDecidedAt(s.now()).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := db.AssetInstall.Delete().Where(assetinstall.TeamID(teamID), assetinstall.UserID(userID)).Exec(ctx); err != nil {
 		return err
 	}
 	if _, err := db.LoopDraft.Delete().Where(loopdraft.TeamID(teamID), loopdraft.UserID(userID)).Exec(ctx); err != nil {

@@ -16,8 +16,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactfile"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetgate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetnotice"
@@ -25,6 +24,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetreservation"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -52,9 +52,11 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
@@ -74,8 +76,7 @@ const (
 	TypeArtifactFile         = "ArtifactFile"
 	TypeArtifactMember       = "ArtifactMember"
 	TypeArtifactVersion      = "ArtifactVersion"
-	TypeAssetExclusion       = "AssetExclusion"
-	TypeAssetSelection       = "AssetSelection"
+	TypeAssetInstall         = "AssetInstall"
 	TypeBudgetEvent          = "BudgetEvent"
 	TypeBudgetGate           = "BudgetGate"
 	TypeBudgetNotice         = "BudgetNotice"
@@ -83,6 +84,7 @@ const (
 	TypeBudgetReservation    = "BudgetReservation"
 	TypeBudgetWindow         = "BudgetWindow"
 	TypeConfigRevision       = "ConfigRevision"
+	TypeGatewayKey           = "GatewayKey"
 	TypeIdentity             = "Identity"
 	TypeInvite               = "Invite"
 	TypeKnowledgeAttachment  = "KnowledgeAttachment"
@@ -109,9 +111,11 @@ const (
 	TypeRelayPairing         = "RelayPairing"
 	TypeRelayPairingOffer    = "RelayPairingOffer"
 	TypeResourceSubmission   = "ResourceSubmission"
+	TypeSkillArchive         = "SkillArchive"
 	TypeTeam                 = "Team"
 	TypeTeamActivity         = "TeamActivity"
 	TypeTeamConfig           = "TeamConfig"
+	TypeTeamJoinRequest      = "TeamJoinRequest"
 	TypeTeamProvider         = "TeamProvider"
 	TypeUsageRequest         = "UsageRequest"
 	TypeUser                 = "User"
@@ -3067,556 +3071,8 @@ func (m *ArtifactVersionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ArtifactVersion edge %s", name)
 }
 
-// AssetExclusionMutation represents an operation that mutates the AssetExclusion nodes in the graph.
-type AssetExclusionMutation struct {
-	config
-	op            Op
-	typ           string
-	id            *string
-	created_at    *time.Time
-	team_id       *string
-	user_id       *string
-	config_id     *string
-	host_id       *string
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*AssetExclusion, error)
-	predicates    []predicate.AssetExclusion
-}
-
-var _ ent.Mutation = (*AssetExclusionMutation)(nil)
-
-// assetexclusionOption allows management of the mutation configuration using functional options.
-type assetexclusionOption func(*AssetExclusionMutation)
-
-// newAssetExclusionMutation creates new mutation for the AssetExclusion entity.
-func newAssetExclusionMutation(c config, op Op, opts ...assetexclusionOption) *AssetExclusionMutation {
-	m := &AssetExclusionMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeAssetExclusion,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withAssetExclusionID sets the ID field of the mutation.
-func withAssetExclusionID(id string) assetexclusionOption {
-	return func(m *AssetExclusionMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *AssetExclusion
-		)
-		m.oldValue = func(ctx context.Context) (*AssetExclusion, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().AssetExclusion.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withAssetExclusion sets the old AssetExclusion of the mutation.
-func withAssetExclusion(node *AssetExclusion) assetexclusionOption {
-	return func(m *AssetExclusionMutation) {
-		m.oldValue = func(context.Context) (*AssetExclusion, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m AssetExclusionMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m AssetExclusionMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of AssetExclusion entities.
-func (m *AssetExclusionMutation) SetID(id string) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *AssetExclusionMutation) ID() (id string, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *AssetExclusionMutation) IDs(ctx context.Context) ([]string, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []string{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().AssetExclusion.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *AssetExclusionMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *AssetExclusionMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the AssetExclusion entity.
-// If the AssetExclusion object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetExclusionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *AssetExclusionMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetTeamID sets the "team_id" field.
-func (m *AssetExclusionMutation) SetTeamID(s string) {
-	m.team_id = &s
-}
-
-// TeamID returns the value of the "team_id" field in the mutation.
-func (m *AssetExclusionMutation) TeamID() (r string, exists bool) {
-	v := m.team_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTeamID returns the old "team_id" field's value of the AssetExclusion entity.
-// If the AssetExclusion object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetExclusionMutation) OldTeamID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTeamID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
-	}
-	return oldValue.TeamID, nil
-}
-
-// ResetTeamID resets all changes to the "team_id" field.
-func (m *AssetExclusionMutation) ResetTeamID() {
-	m.team_id = nil
-}
-
-// SetUserID sets the "user_id" field.
-func (m *AssetExclusionMutation) SetUserID(s string) {
-	m.user_id = &s
-}
-
-// UserID returns the value of the "user_id" field in the mutation.
-func (m *AssetExclusionMutation) UserID() (r string, exists bool) {
-	v := m.user_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUserID returns the old "user_id" field's value of the AssetExclusion entity.
-// If the AssetExclusion object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetExclusionMutation) OldUserID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUserID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
-	}
-	return oldValue.UserID, nil
-}
-
-// ResetUserID resets all changes to the "user_id" field.
-func (m *AssetExclusionMutation) ResetUserID() {
-	m.user_id = nil
-}
-
-// SetConfigID sets the "config_id" field.
-func (m *AssetExclusionMutation) SetConfigID(s string) {
-	m.config_id = &s
-}
-
-// ConfigID returns the value of the "config_id" field in the mutation.
-func (m *AssetExclusionMutation) ConfigID() (r string, exists bool) {
-	v := m.config_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldConfigID returns the old "config_id" field's value of the AssetExclusion entity.
-// If the AssetExclusion object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetExclusionMutation) OldConfigID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldConfigID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldConfigID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldConfigID: %w", err)
-	}
-	return oldValue.ConfigID, nil
-}
-
-// ResetConfigID resets all changes to the "config_id" field.
-func (m *AssetExclusionMutation) ResetConfigID() {
-	m.config_id = nil
-}
-
-// SetHostID sets the "host_id" field.
-func (m *AssetExclusionMutation) SetHostID(s string) {
-	m.host_id = &s
-}
-
-// HostID returns the value of the "host_id" field in the mutation.
-func (m *AssetExclusionMutation) HostID() (r string, exists bool) {
-	v := m.host_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldHostID returns the old "host_id" field's value of the AssetExclusion entity.
-// If the AssetExclusion object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetExclusionMutation) OldHostID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldHostID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldHostID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldHostID: %w", err)
-	}
-	return oldValue.HostID, nil
-}
-
-// ResetHostID resets all changes to the "host_id" field.
-func (m *AssetExclusionMutation) ResetHostID() {
-	m.host_id = nil
-}
-
-// Where appends a list predicates to the AssetExclusionMutation builder.
-func (m *AssetExclusionMutation) Where(ps ...predicate.AssetExclusion) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the AssetExclusionMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *AssetExclusionMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.AssetExclusion, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *AssetExclusionMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *AssetExclusionMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (AssetExclusion).
-func (m *AssetExclusionMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *AssetExclusionMutation) Fields() []string {
-	fields := make([]string, 0, 5)
-	if m.created_at != nil {
-		fields = append(fields, assetexclusion.FieldCreatedAt)
-	}
-	if m.team_id != nil {
-		fields = append(fields, assetexclusion.FieldTeamID)
-	}
-	if m.user_id != nil {
-		fields = append(fields, assetexclusion.FieldUserID)
-	}
-	if m.config_id != nil {
-		fields = append(fields, assetexclusion.FieldConfigID)
-	}
-	if m.host_id != nil {
-		fields = append(fields, assetexclusion.FieldHostID)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *AssetExclusionMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case assetexclusion.FieldCreatedAt:
-		return m.CreatedAt()
-	case assetexclusion.FieldTeamID:
-		return m.TeamID()
-	case assetexclusion.FieldUserID:
-		return m.UserID()
-	case assetexclusion.FieldConfigID:
-		return m.ConfigID()
-	case assetexclusion.FieldHostID:
-		return m.HostID()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *AssetExclusionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case assetexclusion.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case assetexclusion.FieldTeamID:
-		return m.OldTeamID(ctx)
-	case assetexclusion.FieldUserID:
-		return m.OldUserID(ctx)
-	case assetexclusion.FieldConfigID:
-		return m.OldConfigID(ctx)
-	case assetexclusion.FieldHostID:
-		return m.OldHostID(ctx)
-	}
-	return nil, fmt.Errorf("unknown AssetExclusion field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *AssetExclusionMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case assetexclusion.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case assetexclusion.FieldTeamID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTeamID(v)
-		return nil
-	case assetexclusion.FieldUserID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUserID(v)
-		return nil
-	case assetexclusion.FieldConfigID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetConfigID(v)
-		return nil
-	case assetexclusion.FieldHostID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetHostID(v)
-		return nil
-	}
-	return fmt.Errorf("unknown AssetExclusion field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *AssetExclusionMutation) AddedFields() []string {
-	return nil
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *AssetExclusionMutation) AddedField(name string) (ent.Value, bool) {
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *AssetExclusionMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown AssetExclusion numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *AssetExclusionMutation) ClearedFields() []string {
-	return nil
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *AssetExclusionMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *AssetExclusionMutation) ClearField(name string) error {
-	return fmt.Errorf("unknown AssetExclusion nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *AssetExclusionMutation) ResetField(name string) error {
-	switch name {
-	case assetexclusion.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case assetexclusion.FieldTeamID:
-		m.ResetTeamID()
-		return nil
-	case assetexclusion.FieldUserID:
-		m.ResetUserID()
-		return nil
-	case assetexclusion.FieldConfigID:
-		m.ResetConfigID()
-		return nil
-	case assetexclusion.FieldHostID:
-		m.ResetHostID()
-		return nil
-	}
-	return fmt.Errorf("unknown AssetExclusion field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *AssetExclusionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *AssetExclusionMutation) AddedIDs(name string) []ent.Value {
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *AssetExclusionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *AssetExclusionMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *AssetExclusionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *AssetExclusionMutation) EdgeCleared(name string) bool {
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *AssetExclusionMutation) ClearEdge(name string) error {
-	return fmt.Errorf("unknown AssetExclusion unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *AssetExclusionMutation) ResetEdge(name string) error {
-	return fmt.Errorf("unknown AssetExclusion edge %s", name)
-}
-
-// AssetSelectionMutation represents an operation that mutates the AssetSelection nodes in the graph.
-type AssetSelectionMutation struct {
+// AssetInstallMutation represents an operation that mutates the AssetInstall nodes in the graph.
+type AssetInstallMutation struct {
 	config
 	op            Op
 	typ           string
@@ -3624,33 +3080,29 @@ type AssetSelectionMutation struct {
 	created_at    *time.Time
 	updated_at    *time.Time
 	team_id       *string
-	config_id     *string
 	user_id       *string
+	config_id     *string
+	host_id       *string
+	mode          *assetinstall.Mode
 	version       *int
 	addversion    *int
-	mode          *assetselection.Mode
-	name          *string
-	history       *[]json.RawMessage
-	appendhistory []json.RawMessage
-	revision      *int
-	addrevision   *int
 	clearedFields map[string]struct{}
 	done          bool
-	oldValue      func(context.Context) (*AssetSelection, error)
-	predicates    []predicate.AssetSelection
+	oldValue      func(context.Context) (*AssetInstall, error)
+	predicates    []predicate.AssetInstall
 }
 
-var _ ent.Mutation = (*AssetSelectionMutation)(nil)
+var _ ent.Mutation = (*AssetInstallMutation)(nil)
 
-// assetselectionOption allows management of the mutation configuration using functional options.
-type assetselectionOption func(*AssetSelectionMutation)
+// assetinstallOption allows management of the mutation configuration using functional options.
+type assetinstallOption func(*AssetInstallMutation)
 
-// newAssetSelectionMutation creates new mutation for the AssetSelection entity.
-func newAssetSelectionMutation(c config, op Op, opts ...assetselectionOption) *AssetSelectionMutation {
-	m := &AssetSelectionMutation{
+// newAssetInstallMutation creates new mutation for the AssetInstall entity.
+func newAssetInstallMutation(c config, op Op, opts ...assetinstallOption) *AssetInstallMutation {
+	m := &AssetInstallMutation{
 		config:        c,
 		op:            op,
-		typ:           TypeAssetSelection,
+		typ:           TypeAssetInstall,
 		clearedFields: make(map[string]struct{}),
 	}
 	for _, opt := range opts {
@@ -3659,20 +3111,20 @@ func newAssetSelectionMutation(c config, op Op, opts ...assetselectionOption) *A
 	return m
 }
 
-// withAssetSelectionID sets the ID field of the mutation.
-func withAssetSelectionID(id string) assetselectionOption {
-	return func(m *AssetSelectionMutation) {
+// withAssetInstallID sets the ID field of the mutation.
+func withAssetInstallID(id string) assetinstallOption {
+	return func(m *AssetInstallMutation) {
 		var (
 			err   error
 			once  sync.Once
-			value *AssetSelection
+			value *AssetInstall
 		)
-		m.oldValue = func(ctx context.Context) (*AssetSelection, error) {
+		m.oldValue = func(ctx context.Context) (*AssetInstall, error) {
 			once.Do(func() {
 				if m.done {
 					err = errors.New("querying old values post mutation is not allowed")
 				} else {
-					value, err = m.Client().AssetSelection.Get(ctx, id)
+					value, err = m.Client().AssetInstall.Get(ctx, id)
 				}
 			})
 			return value, err
@@ -3681,10 +3133,10 @@ func withAssetSelectionID(id string) assetselectionOption {
 	}
 }
 
-// withAssetSelection sets the old AssetSelection of the mutation.
-func withAssetSelection(node *AssetSelection) assetselectionOption {
-	return func(m *AssetSelectionMutation) {
-		m.oldValue = func(context.Context) (*AssetSelection, error) {
+// withAssetInstall sets the old AssetInstall of the mutation.
+func withAssetInstall(node *AssetInstall) assetinstallOption {
+	return func(m *AssetInstallMutation) {
+		m.oldValue = func(context.Context) (*AssetInstall, error) {
 			return node, nil
 		}
 		m.id = &node.ID
@@ -3693,7 +3145,7 @@ func withAssetSelection(node *AssetSelection) assetselectionOption {
 
 // Client returns a new `ent.Client` from the mutation. If the mutation was
 // executed in a transaction (ent.Tx), a transactional client is returned.
-func (m AssetSelectionMutation) Client() *Client {
+func (m AssetInstallMutation) Client() *Client {
 	client := &Client{config: m.config}
 	client.init()
 	return client
@@ -3701,7 +3153,7 @@ func (m AssetSelectionMutation) Client() *Client {
 
 // Tx returns an `ent.Tx` for mutations that were executed in transactions;
 // it returns an error otherwise.
-func (m AssetSelectionMutation) Tx() (*Tx, error) {
+func (m AssetInstallMutation) Tx() (*Tx, error) {
 	if _, ok := m.driver.(*txDriver); !ok {
 		return nil, errors.New("ent: mutation is not running in a transaction")
 	}
@@ -3711,14 +3163,14 @@ func (m AssetSelectionMutation) Tx() (*Tx, error) {
 }
 
 // SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of AssetSelection entities.
-func (m *AssetSelectionMutation) SetID(id string) {
+// operation is only accepted on creation of AssetInstall entities.
+func (m *AssetInstallMutation) SetID(id string) {
 	m.id = &id
 }
 
 // ID returns the ID value in the mutation. Note that the ID is only available
 // if it was provided to the builder or after it was returned from the database.
-func (m *AssetSelectionMutation) ID() (id string, exists bool) {
+func (m *AssetInstallMutation) ID() (id string, exists bool) {
 	if m.id == nil {
 		return
 	}
@@ -3729,7 +3181,7 @@ func (m *AssetSelectionMutation) ID() (id string, exists bool) {
 // That means, if the mutation is applied within a transaction with an isolation level such
 // as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
 // or updated by the mutation.
-func (m *AssetSelectionMutation) IDs(ctx context.Context) ([]string, error) {
+func (m *AssetInstallMutation) IDs(ctx context.Context) ([]string, error) {
 	switch {
 	case m.op.Is(OpUpdateOne | OpDeleteOne):
 		id, exists := m.ID()
@@ -3738,19 +3190,19 @@ func (m *AssetSelectionMutation) IDs(ctx context.Context) ([]string, error) {
 		}
 		fallthrough
 	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().AssetSelection.Query().Where(m.predicates...).IDs(ctx)
+		return m.Client().AssetInstall.Query().Where(m.predicates...).IDs(ctx)
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
 }
 
 // SetCreatedAt sets the "created_at" field.
-func (m *AssetSelectionMutation) SetCreatedAt(t time.Time) {
+func (m *AssetInstallMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
 }
 
 // CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *AssetSelectionMutation) CreatedAt() (r time.Time, exists bool) {
+func (m *AssetInstallMutation) CreatedAt() (r time.Time, exists bool) {
 	v := m.created_at
 	if v == nil {
 		return
@@ -3758,10 +3210,10 @@ func (m *AssetSelectionMutation) CreatedAt() (r time.Time, exists bool) {
 	return *v, true
 }
 
-// OldCreatedAt returns the old "created_at" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
+// OldCreatedAt returns the old "created_at" field's value of the AssetInstall entity.
+// If the AssetInstall object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+func (m *AssetInstallMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
 	}
@@ -3776,17 +3228,17 @@ func (m *AssetSelectionMutation) OldCreatedAt(ctx context.Context) (v time.Time,
 }
 
 // ResetCreatedAt resets all changes to the "created_at" field.
-func (m *AssetSelectionMutation) ResetCreatedAt() {
+func (m *AssetInstallMutation) ResetCreatedAt() {
 	m.created_at = nil
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (m *AssetSelectionMutation) SetUpdatedAt(t time.Time) {
+func (m *AssetInstallMutation) SetUpdatedAt(t time.Time) {
 	m.updated_at = &t
 }
 
 // UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *AssetSelectionMutation) UpdatedAt() (r time.Time, exists bool) {
+func (m *AssetInstallMutation) UpdatedAt() (r time.Time, exists bool) {
 	v := m.updated_at
 	if v == nil {
 		return
@@ -3794,10 +3246,10 @@ func (m *AssetSelectionMutation) UpdatedAt() (r time.Time, exists bool) {
 	return *v, true
 }
 
-// OldUpdatedAt returns the old "updated_at" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
+// OldUpdatedAt returns the old "updated_at" field's value of the AssetInstall entity.
+// If the AssetInstall object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+func (m *AssetInstallMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
 	}
@@ -3812,17 +3264,17 @@ func (m *AssetSelectionMutation) OldUpdatedAt(ctx context.Context) (v time.Time,
 }
 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *AssetSelectionMutation) ResetUpdatedAt() {
+func (m *AssetInstallMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
 // SetTeamID sets the "team_id" field.
-func (m *AssetSelectionMutation) SetTeamID(s string) {
+func (m *AssetInstallMutation) SetTeamID(s string) {
 	m.team_id = &s
 }
 
 // TeamID returns the value of the "team_id" field in the mutation.
-func (m *AssetSelectionMutation) TeamID() (r string, exists bool) {
+func (m *AssetInstallMutation) TeamID() (r string, exists bool) {
 	v := m.team_id
 	if v == nil {
 		return
@@ -3830,10 +3282,10 @@ func (m *AssetSelectionMutation) TeamID() (r string, exists bool) {
 	return *v, true
 }
 
-// OldTeamID returns the old "team_id" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
+// OldTeamID returns the old "team_id" field's value of the AssetInstall entity.
+// If the AssetInstall object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldTeamID(ctx context.Context) (v string, err error) {
+func (m *AssetInstallMutation) OldTeamID(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
 	}
@@ -3848,53 +3300,17 @@ func (m *AssetSelectionMutation) OldTeamID(ctx context.Context) (v string, err e
 }
 
 // ResetTeamID resets all changes to the "team_id" field.
-func (m *AssetSelectionMutation) ResetTeamID() {
+func (m *AssetInstallMutation) ResetTeamID() {
 	m.team_id = nil
 }
 
-// SetConfigID sets the "config_id" field.
-func (m *AssetSelectionMutation) SetConfigID(s string) {
-	m.config_id = &s
-}
-
-// ConfigID returns the value of the "config_id" field in the mutation.
-func (m *AssetSelectionMutation) ConfigID() (r string, exists bool) {
-	v := m.config_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldConfigID returns the old "config_id" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldConfigID(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldConfigID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldConfigID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldConfigID: %w", err)
-	}
-	return oldValue.ConfigID, nil
-}
-
-// ResetConfigID resets all changes to the "config_id" field.
-func (m *AssetSelectionMutation) ResetConfigID() {
-	m.config_id = nil
-}
-
 // SetUserID sets the "user_id" field.
-func (m *AssetSelectionMutation) SetUserID(s string) {
+func (m *AssetInstallMutation) SetUserID(s string) {
 	m.user_id = &s
 }
 
 // UserID returns the value of the "user_id" field in the mutation.
-func (m *AssetSelectionMutation) UserID() (r string, exists bool) {
+func (m *AssetInstallMutation) UserID() (r string, exists bool) {
 	v := m.user_id
 	if v == nil {
 		return
@@ -3902,10 +3318,10 @@ func (m *AssetSelectionMutation) UserID() (r string, exists bool) {
 	return *v, true
 }
 
-// OldUserID returns the old "user_id" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
+// OldUserID returns the old "user_id" field's value of the AssetInstall entity.
+// If the AssetInstall object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldUserID(ctx context.Context) (v string, err error) {
+func (m *AssetInstallMutation) OldUserID(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
 	}
@@ -3920,73 +3336,89 @@ func (m *AssetSelectionMutation) OldUserID(ctx context.Context) (v string, err e
 }
 
 // ResetUserID resets all changes to the "user_id" field.
-func (m *AssetSelectionMutation) ResetUserID() {
+func (m *AssetInstallMutation) ResetUserID() {
 	m.user_id = nil
 }
 
-// SetVersion sets the "version" field.
-func (m *AssetSelectionMutation) SetVersion(i int) {
-	m.version = &i
-	m.addversion = nil
+// SetConfigID sets the "config_id" field.
+func (m *AssetInstallMutation) SetConfigID(s string) {
+	m.config_id = &s
 }
 
-// Version returns the value of the "version" field in the mutation.
-func (m *AssetSelectionMutation) Version() (r int, exists bool) {
-	v := m.version
+// ConfigID returns the value of the "config_id" field in the mutation.
+func (m *AssetInstallMutation) ConfigID() (r string, exists bool) {
+	v := m.config_id
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldVersion returns the old "version" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
+// OldConfigID returns the old "config_id" field's value of the AssetInstall entity.
+// If the AssetInstall object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldVersion(ctx context.Context) (v int, err error) {
+func (m *AssetInstallMutation) OldConfigID(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+		return v, errors.New("OldConfigID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldVersion requires an ID field in the mutation")
+		return v, errors.New("OldConfigID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+		return v, fmt.Errorf("querying old value for OldConfigID: %w", err)
 	}
-	return oldValue.Version, nil
+	return oldValue.ConfigID, nil
 }
 
-// AddVersion adds i to the "version" field.
-func (m *AssetSelectionMutation) AddVersion(i int) {
-	if m.addversion != nil {
-		*m.addversion += i
-	} else {
-		m.addversion = &i
-	}
+// ResetConfigID resets all changes to the "config_id" field.
+func (m *AssetInstallMutation) ResetConfigID() {
+	m.config_id = nil
 }
 
-// AddedVersion returns the value that was added to the "version" field in this mutation.
-func (m *AssetSelectionMutation) AddedVersion() (r int, exists bool) {
-	v := m.addversion
+// SetHostID sets the "host_id" field.
+func (m *AssetInstallMutation) SetHostID(s string) {
+	m.host_id = &s
+}
+
+// HostID returns the value of the "host_id" field in the mutation.
+func (m *AssetInstallMutation) HostID() (r string, exists bool) {
+	v := m.host_id
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetVersion resets all changes to the "version" field.
-func (m *AssetSelectionMutation) ResetVersion() {
-	m.version = nil
-	m.addversion = nil
+// OldHostID returns the old "host_id" field's value of the AssetInstall entity.
+// If the AssetInstall object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AssetInstallMutation) OldHostID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHostID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHostID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHostID: %w", err)
+	}
+	return oldValue.HostID, nil
+}
+
+// ResetHostID resets all changes to the "host_id" field.
+func (m *AssetInstallMutation) ResetHostID() {
+	m.host_id = nil
 }
 
 // SetMode sets the "mode" field.
-func (m *AssetSelectionMutation) SetMode(a assetselection.Mode) {
+func (m *AssetInstallMutation) SetMode(a assetinstall.Mode) {
 	m.mode = &a
 }
 
 // Mode returns the value of the "mode" field in the mutation.
-func (m *AssetSelectionMutation) Mode() (r assetselection.Mode, exists bool) {
+func (m *AssetInstallMutation) Mode() (r assetinstall.Mode, exists bool) {
 	v := m.mode
 	if v == nil {
 		return
@@ -3994,10 +3426,10 @@ func (m *AssetSelectionMutation) Mode() (r assetselection.Mode, exists bool) {
 	return *v, true
 }
 
-// OldMode returns the old "mode" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
+// OldMode returns the old "mode" field's value of the AssetInstall entity.
+// If the AssetInstall object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldMode(ctx context.Context) (v assetselection.Mode, err error) {
+func (m *AssetInstallMutation) OldMode(ctx context.Context) (v assetinstall.Mode, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldMode is only allowed on UpdateOne operations")
 	}
@@ -4012,176 +3444,75 @@ func (m *AssetSelectionMutation) OldMode(ctx context.Context) (v assetselection.
 }
 
 // ResetMode resets all changes to the "mode" field.
-func (m *AssetSelectionMutation) ResetMode() {
+func (m *AssetInstallMutation) ResetMode() {
 	m.mode = nil
 }
 
-// SetName sets the "name" field.
-func (m *AssetSelectionMutation) SetName(s string) {
-	m.name = &s
+// SetVersion sets the "version" field.
+func (m *AssetInstallMutation) SetVersion(i int) {
+	m.version = &i
+	m.addversion = nil
 }
 
-// Name returns the value of the "name" field in the mutation.
-func (m *AssetSelectionMutation) Name() (r string, exists bool) {
-	v := m.name
+// Version returns the value of the "version" field in the mutation.
+func (m *AssetInstallMutation) Version() (r int, exists bool) {
+	v := m.version
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldName returns the old "name" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
+// OldVersion returns the old "version" field's value of the AssetInstall entity.
+// If the AssetInstall object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldName(ctx context.Context) (v string, err error) {
+func (m *AssetInstallMutation) OldVersion(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldName is only allowed on UpdateOne operations")
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldName requires an ID field in the mutation")
+		return v, errors.New("OldVersion requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldName: %w", err)
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
 	}
-	return oldValue.Name, nil
+	return oldValue.Version, nil
 }
 
-// ResetName resets all changes to the "name" field.
-func (m *AssetSelectionMutation) ResetName() {
-	m.name = nil
-}
-
-// SetHistory sets the "history" field.
-func (m *AssetSelectionMutation) SetHistory(jm []json.RawMessage) {
-	m.history = &jm
-	m.appendhistory = nil
-}
-
-// History returns the value of the "history" field in the mutation.
-func (m *AssetSelectionMutation) History() (r []json.RawMessage, exists bool) {
-	v := m.history
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldHistory returns the old "history" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldHistory(ctx context.Context) (v []json.RawMessage, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldHistory is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldHistory requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldHistory: %w", err)
-	}
-	return oldValue.History, nil
-}
-
-// AppendHistory adds jm to the "history" field.
-func (m *AssetSelectionMutation) AppendHistory(jm []json.RawMessage) {
-	m.appendhistory = append(m.appendhistory, jm...)
-}
-
-// AppendedHistory returns the list of values that were appended to the "history" field in this mutation.
-func (m *AssetSelectionMutation) AppendedHistory() ([]json.RawMessage, bool) {
-	if len(m.appendhistory) == 0 {
-		return nil, false
-	}
-	return m.appendhistory, true
-}
-
-// ClearHistory clears the value of the "history" field.
-func (m *AssetSelectionMutation) ClearHistory() {
-	m.history = nil
-	m.appendhistory = nil
-	m.clearedFields[assetselection.FieldHistory] = struct{}{}
-}
-
-// HistoryCleared returns if the "history" field was cleared in this mutation.
-func (m *AssetSelectionMutation) HistoryCleared() bool {
-	_, ok := m.clearedFields[assetselection.FieldHistory]
-	return ok
-}
-
-// ResetHistory resets all changes to the "history" field.
-func (m *AssetSelectionMutation) ResetHistory() {
-	m.history = nil
-	m.appendhistory = nil
-	delete(m.clearedFields, assetselection.FieldHistory)
-}
-
-// SetRevision sets the "revision" field.
-func (m *AssetSelectionMutation) SetRevision(i int) {
-	m.revision = &i
-	m.addrevision = nil
-}
-
-// Revision returns the value of the "revision" field in the mutation.
-func (m *AssetSelectionMutation) Revision() (r int, exists bool) {
-	v := m.revision
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldRevision returns the old "revision" field's value of the AssetSelection entity.
-// If the AssetSelection object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AssetSelectionMutation) OldRevision(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldRevision requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
-	}
-	return oldValue.Revision, nil
-}
-
-// AddRevision adds i to the "revision" field.
-func (m *AssetSelectionMutation) AddRevision(i int) {
-	if m.addrevision != nil {
-		*m.addrevision += i
+// AddVersion adds i to the "version" field.
+func (m *AssetInstallMutation) AddVersion(i int) {
+	if m.addversion != nil {
+		*m.addversion += i
 	} else {
-		m.addrevision = &i
+		m.addversion = &i
 	}
 }
 
-// AddedRevision returns the value that was added to the "revision" field in this mutation.
-func (m *AssetSelectionMutation) AddedRevision() (r int, exists bool) {
-	v := m.addrevision
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *AssetInstallMutation) AddedVersion() (r int, exists bool) {
+	v := m.addversion
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetRevision resets all changes to the "revision" field.
-func (m *AssetSelectionMutation) ResetRevision() {
-	m.revision = nil
-	m.addrevision = nil
+// ResetVersion resets all changes to the "version" field.
+func (m *AssetInstallMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
 }
 
-// Where appends a list predicates to the AssetSelectionMutation builder.
-func (m *AssetSelectionMutation) Where(ps ...predicate.AssetSelection) {
+// Where appends a list predicates to the AssetInstallMutation builder.
+func (m *AssetInstallMutation) Where(ps ...predicate.AssetInstall) {
 	m.predicates = append(m.predicates, ps...)
 }
 
-// WhereP appends storage-level predicates to the AssetSelectionMutation builder. Using this method,
+// WhereP appends storage-level predicates to the AssetInstallMutation builder. Using this method,
 // users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *AssetSelectionMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.AssetSelection, len(ps))
+func (m *AssetInstallMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AssetInstall, len(ps))
 	for i := range ps {
 		p[i] = ps[i]
 	}
@@ -4189,54 +3520,48 @@ func (m *AssetSelectionMutation) WhereP(ps ...func(*sql.Selector)) {
 }
 
 // Op returns the operation name.
-func (m *AssetSelectionMutation) Op() Op {
+func (m *AssetInstallMutation) Op() Op {
 	return m.op
 }
 
 // SetOp allows setting the mutation operation.
-func (m *AssetSelectionMutation) SetOp(op Op) {
+func (m *AssetInstallMutation) SetOp(op Op) {
 	m.op = op
 }
 
-// Type returns the node type of this mutation (AssetSelection).
-func (m *AssetSelectionMutation) Type() string {
+// Type returns the node type of this mutation (AssetInstall).
+func (m *AssetInstallMutation) Type() string {
 	return m.typ
 }
 
 // Fields returns all fields that were changed during this mutation. Note that in
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
-func (m *AssetSelectionMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+func (m *AssetInstallMutation) Fields() []string {
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
-		fields = append(fields, assetselection.FieldCreatedAt)
+		fields = append(fields, assetinstall.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
-		fields = append(fields, assetselection.FieldUpdatedAt)
+		fields = append(fields, assetinstall.FieldUpdatedAt)
 	}
 	if m.team_id != nil {
-		fields = append(fields, assetselection.FieldTeamID)
-	}
-	if m.config_id != nil {
-		fields = append(fields, assetselection.FieldConfigID)
+		fields = append(fields, assetinstall.FieldTeamID)
 	}
 	if m.user_id != nil {
-		fields = append(fields, assetselection.FieldUserID)
+		fields = append(fields, assetinstall.FieldUserID)
 	}
-	if m.version != nil {
-		fields = append(fields, assetselection.FieldVersion)
+	if m.config_id != nil {
+		fields = append(fields, assetinstall.FieldConfigID)
+	}
+	if m.host_id != nil {
+		fields = append(fields, assetinstall.FieldHostID)
 	}
 	if m.mode != nil {
-		fields = append(fields, assetselection.FieldMode)
+		fields = append(fields, assetinstall.FieldMode)
 	}
-	if m.name != nil {
-		fields = append(fields, assetselection.FieldName)
-	}
-	if m.history != nil {
-		fields = append(fields, assetselection.FieldHistory)
-	}
-	if m.revision != nil {
-		fields = append(fields, assetselection.FieldRevision)
+	if m.version != nil {
+		fields = append(fields, assetinstall.FieldVersion)
 	}
 	return fields
 }
@@ -4244,28 +3569,24 @@ func (m *AssetSelectionMutation) Fields() []string {
 // Field returns the value of a field with the given name. The second boolean
 // return value indicates that this field was not set, or was not defined in the
 // schema.
-func (m *AssetSelectionMutation) Field(name string) (ent.Value, bool) {
+func (m *AssetInstallMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case assetselection.FieldCreatedAt:
+	case assetinstall.FieldCreatedAt:
 		return m.CreatedAt()
-	case assetselection.FieldUpdatedAt:
+	case assetinstall.FieldUpdatedAt:
 		return m.UpdatedAt()
-	case assetselection.FieldTeamID:
+	case assetinstall.FieldTeamID:
 		return m.TeamID()
-	case assetselection.FieldConfigID:
-		return m.ConfigID()
-	case assetselection.FieldUserID:
+	case assetinstall.FieldUserID:
 		return m.UserID()
-	case assetselection.FieldVersion:
-		return m.Version()
-	case assetselection.FieldMode:
+	case assetinstall.FieldConfigID:
+		return m.ConfigID()
+	case assetinstall.FieldHostID:
+		return m.HostID()
+	case assetinstall.FieldMode:
 		return m.Mode()
-	case assetselection.FieldName:
-		return m.Name()
-	case assetselection.FieldHistory:
-		return m.History()
-	case assetselection.FieldRevision:
-		return m.Revision()
+	case assetinstall.FieldVersion:
+		return m.Version()
 	}
 	return nil, false
 }
@@ -4273,120 +3594,99 @@ func (m *AssetSelectionMutation) Field(name string) (ent.Value, bool) {
 // OldField returns the old value of the field from the database. An error is
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
-func (m *AssetSelectionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+func (m *AssetInstallMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case assetselection.FieldCreatedAt:
+	case assetinstall.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
-	case assetselection.FieldUpdatedAt:
+	case assetinstall.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
-	case assetselection.FieldTeamID:
+	case assetinstall.FieldTeamID:
 		return m.OldTeamID(ctx)
-	case assetselection.FieldConfigID:
-		return m.OldConfigID(ctx)
-	case assetselection.FieldUserID:
+	case assetinstall.FieldUserID:
 		return m.OldUserID(ctx)
-	case assetselection.FieldVersion:
-		return m.OldVersion(ctx)
-	case assetselection.FieldMode:
+	case assetinstall.FieldConfigID:
+		return m.OldConfigID(ctx)
+	case assetinstall.FieldHostID:
+		return m.OldHostID(ctx)
+	case assetinstall.FieldMode:
 		return m.OldMode(ctx)
-	case assetselection.FieldName:
-		return m.OldName(ctx)
-	case assetselection.FieldHistory:
-		return m.OldHistory(ctx)
-	case assetselection.FieldRevision:
-		return m.OldRevision(ctx)
+	case assetinstall.FieldVersion:
+		return m.OldVersion(ctx)
 	}
-	return nil, fmt.Errorf("unknown AssetSelection field %s", name)
+	return nil, fmt.Errorf("unknown AssetInstall field %s", name)
 }
 
 // SetField sets the value of a field with the given name. It returns an error if
 // the field is not defined in the schema, or if the type mismatched the field
 // type.
-func (m *AssetSelectionMutation) SetField(name string, value ent.Value) error {
+func (m *AssetInstallMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case assetselection.FieldCreatedAt:
+	case assetinstall.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCreatedAt(v)
 		return nil
-	case assetselection.FieldUpdatedAt:
+	case assetinstall.FieldUpdatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
 		return nil
-	case assetselection.FieldTeamID:
+	case assetinstall.FieldTeamID:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTeamID(v)
 		return nil
-	case assetselection.FieldConfigID:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetConfigID(v)
-		return nil
-	case assetselection.FieldUserID:
+	case assetinstall.FieldUserID:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUserID(v)
 		return nil
-	case assetselection.FieldVersion:
+	case assetinstall.FieldConfigID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfigID(v)
+		return nil
+	case assetinstall.FieldHostID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHostID(v)
+		return nil
+	case assetinstall.FieldMode:
+		v, ok := value.(assetinstall.Mode)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMode(v)
+		return nil
+	case assetinstall.FieldVersion:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetVersion(v)
 		return nil
-	case assetselection.FieldMode:
-		v, ok := value.(assetselection.Mode)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetMode(v)
-		return nil
-	case assetselection.FieldName:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetName(v)
-		return nil
-	case assetselection.FieldHistory:
-		v, ok := value.([]json.RawMessage)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetHistory(v)
-		return nil
-	case assetselection.FieldRevision:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetRevision(v)
-		return nil
 	}
-	return fmt.Errorf("unknown AssetSelection field %s", name)
+	return fmt.Errorf("unknown AssetInstall field %s", name)
 }
 
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
-func (m *AssetSelectionMutation) AddedFields() []string {
+func (m *AssetInstallMutation) AddedFields() []string {
 	var fields []string
 	if m.addversion != nil {
-		fields = append(fields, assetselection.FieldVersion)
-	}
-	if m.addrevision != nil {
-		fields = append(fields, assetselection.FieldRevision)
+		fields = append(fields, assetinstall.FieldVersion)
 	}
 	return fields
 }
@@ -4394,12 +3694,10 @@ func (m *AssetSelectionMutation) AddedFields() []string {
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
-func (m *AssetSelectionMutation) AddedField(name string) (ent.Value, bool) {
+func (m *AssetInstallMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
-	case assetselection.FieldVersion:
+	case assetinstall.FieldVersion:
 		return m.AddedVersion()
-	case assetselection.FieldRevision:
-		return m.AddedRevision()
 	}
 	return nil, false
 }
@@ -4407,138 +3705,116 @@ func (m *AssetSelectionMutation) AddedField(name string) (ent.Value, bool) {
 // AddField adds the value to the field with the given name. It returns an error if
 // the field is not defined in the schema, or if the type mismatched the field
 // type.
-func (m *AssetSelectionMutation) AddField(name string, value ent.Value) error {
+func (m *AssetInstallMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case assetselection.FieldVersion:
+	case assetinstall.FieldVersion:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddVersion(v)
 		return nil
-	case assetselection.FieldRevision:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddRevision(v)
-		return nil
 	}
-	return fmt.Errorf("unknown AssetSelection numeric field %s", name)
+	return fmt.Errorf("unknown AssetInstall numeric field %s", name)
 }
 
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
-func (m *AssetSelectionMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(assetselection.FieldHistory) {
-		fields = append(fields, assetselection.FieldHistory)
-	}
-	return fields
+func (m *AssetInstallMutation) ClearedFields() []string {
+	return nil
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
 // cleared in this mutation.
-func (m *AssetSelectionMutation) FieldCleared(name string) bool {
+func (m *AssetInstallMutation) FieldCleared(name string) bool {
 	_, ok := m.clearedFields[name]
 	return ok
 }
 
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
-func (m *AssetSelectionMutation) ClearField(name string) error {
-	switch name {
-	case assetselection.FieldHistory:
-		m.ClearHistory()
-		return nil
-	}
-	return fmt.Errorf("unknown AssetSelection nullable field %s", name)
+func (m *AssetInstallMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown AssetInstall nullable field %s", name)
 }
 
 // ResetField resets all changes in the mutation for the field with the given name.
 // It returns an error if the field is not defined in the schema.
-func (m *AssetSelectionMutation) ResetField(name string) error {
+func (m *AssetInstallMutation) ResetField(name string) error {
 	switch name {
-	case assetselection.FieldCreatedAt:
+	case assetinstall.FieldCreatedAt:
 		m.ResetCreatedAt()
 		return nil
-	case assetselection.FieldUpdatedAt:
+	case assetinstall.FieldUpdatedAt:
 		m.ResetUpdatedAt()
 		return nil
-	case assetselection.FieldTeamID:
+	case assetinstall.FieldTeamID:
 		m.ResetTeamID()
 		return nil
-	case assetselection.FieldConfigID:
-		m.ResetConfigID()
-		return nil
-	case assetselection.FieldUserID:
+	case assetinstall.FieldUserID:
 		m.ResetUserID()
 		return nil
-	case assetselection.FieldVersion:
-		m.ResetVersion()
+	case assetinstall.FieldConfigID:
+		m.ResetConfigID()
 		return nil
-	case assetselection.FieldMode:
+	case assetinstall.FieldHostID:
+		m.ResetHostID()
+		return nil
+	case assetinstall.FieldMode:
 		m.ResetMode()
 		return nil
-	case assetselection.FieldName:
-		m.ResetName()
-		return nil
-	case assetselection.FieldHistory:
-		m.ResetHistory()
-		return nil
-	case assetselection.FieldRevision:
-		m.ResetRevision()
+	case assetinstall.FieldVersion:
+		m.ResetVersion()
 		return nil
 	}
-	return fmt.Errorf("unknown AssetSelection field %s", name)
+	return fmt.Errorf("unknown AssetInstall field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
-func (m *AssetSelectionMutation) AddedEdges() []string {
+func (m *AssetInstallMutation) AddedEdges() []string {
 	edges := make([]string, 0, 0)
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
-func (m *AssetSelectionMutation) AddedIDs(name string) []ent.Value {
+func (m *AssetInstallMutation) AddedIDs(name string) []ent.Value {
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
-func (m *AssetSelectionMutation) RemovedEdges() []string {
+func (m *AssetInstallMutation) RemovedEdges() []string {
 	edges := make([]string, 0, 0)
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
-func (m *AssetSelectionMutation) RemovedIDs(name string) []ent.Value {
+func (m *AssetInstallMutation) RemovedIDs(name string) []ent.Value {
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *AssetSelectionMutation) ClearedEdges() []string {
+func (m *AssetInstallMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 0)
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
-func (m *AssetSelectionMutation) EdgeCleared(name string) bool {
+func (m *AssetInstallMutation) EdgeCleared(name string) bool {
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
-func (m *AssetSelectionMutation) ClearEdge(name string) error {
-	return fmt.Errorf("unknown AssetSelection unique edge %s", name)
+func (m *AssetInstallMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown AssetInstall unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
-func (m *AssetSelectionMutation) ResetEdge(name string) error {
-	return fmt.Errorf("unknown AssetSelection edge %s", name)
+func (m *AssetInstallMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown AssetInstall edge %s", name)
 }
 
 // BudgetEventMutation represents an operation that mutates the BudgetEvent nodes in the graph.
@@ -11528,6 +10804,757 @@ func (m *ConfigRevisionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ConfigRevision edge %s", name)
 }
 
+// GatewayKeyMutation represents an operation that mutates the GatewayKey nodes in the graph.
+type GatewayKeyMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	created_by    *string
+	name          *string
+	secret_hash   *string
+	expires_at    *time.Time
+	used_at       *time.Time
+	clearedFields map[string]struct{}
+	team          *string
+	clearedteam   bool
+	done          bool
+	oldValue      func(context.Context) (*GatewayKey, error)
+	predicates    []predicate.GatewayKey
+}
+
+var _ ent.Mutation = (*GatewayKeyMutation)(nil)
+
+// gatewaykeyOption allows management of the mutation configuration using functional options.
+type gatewaykeyOption func(*GatewayKeyMutation)
+
+// newGatewayKeyMutation creates new mutation for the GatewayKey entity.
+func newGatewayKeyMutation(c config, op Op, opts ...gatewaykeyOption) *GatewayKeyMutation {
+	m := &GatewayKeyMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeGatewayKey,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withGatewayKeyID sets the ID field of the mutation.
+func withGatewayKeyID(id string) gatewaykeyOption {
+	return func(m *GatewayKeyMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *GatewayKey
+		)
+		m.oldValue = func(ctx context.Context) (*GatewayKey, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().GatewayKey.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withGatewayKey sets the old GatewayKey of the mutation.
+func withGatewayKey(node *GatewayKey) gatewaykeyOption {
+	return func(m *GatewayKeyMutation) {
+		m.oldValue = func(context.Context) (*GatewayKey, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m GatewayKeyMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m GatewayKeyMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of GatewayKey entities.
+func (m *GatewayKeyMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *GatewayKeyMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *GatewayKeyMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().GatewayKey.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *GatewayKeyMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *GatewayKeyMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *GatewayKeyMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetTeamID sets the "team_id" field.
+func (m *GatewayKeyMutation) SetTeamID(s string) {
+	m.team = &s
+}
+
+// TeamID returns the value of the "team_id" field in the mutation.
+func (m *GatewayKeyMutation) TeamID() (r string, exists bool) {
+	v := m.team
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamID returns the old "team_id" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldTeamID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
+	}
+	return oldValue.TeamID, nil
+}
+
+// ResetTeamID resets all changes to the "team_id" field.
+func (m *GatewayKeyMutation) ResetTeamID() {
+	m.team = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *GatewayKeyMutation) SetCreatedBy(s string) {
+	m.created_by = &s
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *GatewayKeyMutation) CreatedBy() (r string, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldCreatedBy(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *GatewayKeyMutation) ResetCreatedBy() {
+	m.created_by = nil
+}
+
+// SetName sets the "name" field.
+func (m *GatewayKeyMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *GatewayKeyMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *GatewayKeyMutation) ResetName() {
+	m.name = nil
+}
+
+// SetSecretHash sets the "secret_hash" field.
+func (m *GatewayKeyMutation) SetSecretHash(s string) {
+	m.secret_hash = &s
+}
+
+// SecretHash returns the value of the "secret_hash" field in the mutation.
+func (m *GatewayKeyMutation) SecretHash() (r string, exists bool) {
+	v := m.secret_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSecretHash returns the old "secret_hash" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldSecretHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSecretHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSecretHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSecretHash: %w", err)
+	}
+	return oldValue.SecretHash, nil
+}
+
+// ResetSecretHash resets all changes to the "secret_hash" field.
+func (m *GatewayKeyMutation) ResetSecretHash() {
+	m.secret_hash = nil
+}
+
+// SetExpiresAt sets the "expires_at" field.
+func (m *GatewayKeyMutation) SetExpiresAt(t time.Time) {
+	m.expires_at = &t
+}
+
+// ExpiresAt returns the value of the "expires_at" field in the mutation.
+func (m *GatewayKeyMutation) ExpiresAt() (r time.Time, exists bool) {
+	v := m.expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExpiresAt returns the old "expires_at" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldExpiresAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExpiresAt: %w", err)
+	}
+	return oldValue.ExpiresAt, nil
+}
+
+// ClearExpiresAt clears the value of the "expires_at" field.
+func (m *GatewayKeyMutation) ClearExpiresAt() {
+	m.expires_at = nil
+	m.clearedFields[gatewaykey.FieldExpiresAt] = struct{}{}
+}
+
+// ExpiresAtCleared returns if the "expires_at" field was cleared in this mutation.
+func (m *GatewayKeyMutation) ExpiresAtCleared() bool {
+	_, ok := m.clearedFields[gatewaykey.FieldExpiresAt]
+	return ok
+}
+
+// ResetExpiresAt resets all changes to the "expires_at" field.
+func (m *GatewayKeyMutation) ResetExpiresAt() {
+	m.expires_at = nil
+	delete(m.clearedFields, gatewaykey.FieldExpiresAt)
+}
+
+// SetUsedAt sets the "used_at" field.
+func (m *GatewayKeyMutation) SetUsedAt(t time.Time) {
+	m.used_at = &t
+}
+
+// UsedAt returns the value of the "used_at" field in the mutation.
+func (m *GatewayKeyMutation) UsedAt() (r time.Time, exists bool) {
+	v := m.used_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUsedAt returns the old "used_at" field's value of the GatewayKey entity.
+// If the GatewayKey object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GatewayKeyMutation) OldUsedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUsedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUsedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUsedAt: %w", err)
+	}
+	return oldValue.UsedAt, nil
+}
+
+// ClearUsedAt clears the value of the "used_at" field.
+func (m *GatewayKeyMutation) ClearUsedAt() {
+	m.used_at = nil
+	m.clearedFields[gatewaykey.FieldUsedAt] = struct{}{}
+}
+
+// UsedAtCleared returns if the "used_at" field was cleared in this mutation.
+func (m *GatewayKeyMutation) UsedAtCleared() bool {
+	_, ok := m.clearedFields[gatewaykey.FieldUsedAt]
+	return ok
+}
+
+// ResetUsedAt resets all changes to the "used_at" field.
+func (m *GatewayKeyMutation) ResetUsedAt() {
+	m.used_at = nil
+	delete(m.clearedFields, gatewaykey.FieldUsedAt)
+}
+
+// ClearTeam clears the "team" edge to the Team entity.
+func (m *GatewayKeyMutation) ClearTeam() {
+	m.clearedteam = true
+	m.clearedFields[gatewaykey.FieldTeamID] = struct{}{}
+}
+
+// TeamCleared reports if the "team" edge to the Team entity was cleared.
+func (m *GatewayKeyMutation) TeamCleared() bool {
+	return m.clearedteam
+}
+
+// TeamIDs returns the "team" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TeamID instead. It exists only for internal usage by the builders.
+func (m *GatewayKeyMutation) TeamIDs() (ids []string) {
+	if id := m.team; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTeam resets all changes to the "team" edge.
+func (m *GatewayKeyMutation) ResetTeam() {
+	m.team = nil
+	m.clearedteam = false
+}
+
+// Where appends a list predicates to the GatewayKeyMutation builder.
+func (m *GatewayKeyMutation) Where(ps ...predicate.GatewayKey) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the GatewayKeyMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *GatewayKeyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.GatewayKey, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *GatewayKeyMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *GatewayKeyMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (GatewayKey).
+func (m *GatewayKeyMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *GatewayKeyMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, gatewaykey.FieldCreatedAt)
+	}
+	if m.team != nil {
+		fields = append(fields, gatewaykey.FieldTeamID)
+	}
+	if m.created_by != nil {
+		fields = append(fields, gatewaykey.FieldCreatedBy)
+	}
+	if m.name != nil {
+		fields = append(fields, gatewaykey.FieldName)
+	}
+	if m.secret_hash != nil {
+		fields = append(fields, gatewaykey.FieldSecretHash)
+	}
+	if m.expires_at != nil {
+		fields = append(fields, gatewaykey.FieldExpiresAt)
+	}
+	if m.used_at != nil {
+		fields = append(fields, gatewaykey.FieldUsedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *GatewayKeyMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case gatewaykey.FieldCreatedAt:
+		return m.CreatedAt()
+	case gatewaykey.FieldTeamID:
+		return m.TeamID()
+	case gatewaykey.FieldCreatedBy:
+		return m.CreatedBy()
+	case gatewaykey.FieldName:
+		return m.Name()
+	case gatewaykey.FieldSecretHash:
+		return m.SecretHash()
+	case gatewaykey.FieldExpiresAt:
+		return m.ExpiresAt()
+	case gatewaykey.FieldUsedAt:
+		return m.UsedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *GatewayKeyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case gatewaykey.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case gatewaykey.FieldTeamID:
+		return m.OldTeamID(ctx)
+	case gatewaykey.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case gatewaykey.FieldName:
+		return m.OldName(ctx)
+	case gatewaykey.FieldSecretHash:
+		return m.OldSecretHash(ctx)
+	case gatewaykey.FieldExpiresAt:
+		return m.OldExpiresAt(ctx)
+	case gatewaykey.FieldUsedAt:
+		return m.OldUsedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown GatewayKey field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GatewayKeyMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case gatewaykey.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case gatewaykey.FieldTeamID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamID(v)
+		return nil
+	case gatewaykey.FieldCreatedBy:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case gatewaykey.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case gatewaykey.FieldSecretHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSecretHash(v)
+		return nil
+	case gatewaykey.FieldExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExpiresAt(v)
+		return nil
+	case gatewaykey.FieldUsedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUsedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *GatewayKeyMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *GatewayKeyMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GatewayKeyMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown GatewayKey numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *GatewayKeyMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(gatewaykey.FieldExpiresAt) {
+		fields = append(fields, gatewaykey.FieldExpiresAt)
+	}
+	if m.FieldCleared(gatewaykey.FieldUsedAt) {
+		fields = append(fields, gatewaykey.FieldUsedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *GatewayKeyMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *GatewayKeyMutation) ClearField(name string) error {
+	switch name {
+	case gatewaykey.FieldExpiresAt:
+		m.ClearExpiresAt()
+		return nil
+	case gatewaykey.FieldUsedAt:
+		m.ClearUsedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *GatewayKeyMutation) ResetField(name string) error {
+	switch name {
+	case gatewaykey.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case gatewaykey.FieldTeamID:
+		m.ResetTeamID()
+		return nil
+	case gatewaykey.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case gatewaykey.FieldName:
+		m.ResetName()
+		return nil
+	case gatewaykey.FieldSecretHash:
+		m.ResetSecretHash()
+		return nil
+	case gatewaykey.FieldExpiresAt:
+		m.ResetExpiresAt()
+		return nil
+	case gatewaykey.FieldUsedAt:
+		m.ResetUsedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *GatewayKeyMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.team != nil {
+		edges = append(edges, gatewaykey.EdgeTeam)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *GatewayKeyMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case gatewaykey.EdgeTeam:
+		if id := m.team; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *GatewayKeyMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *GatewayKeyMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *GatewayKeyMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedteam {
+		edges = append(edges, gatewaykey.EdgeTeam)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *GatewayKeyMutation) EdgeCleared(name string) bool {
+	switch name {
+	case gatewaykey.EdgeTeam:
+		return m.clearedteam
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *GatewayKeyMutation) ClearEdge(name string) error {
+	switch name {
+	case gatewaykey.EdgeTeam:
+		m.ClearTeam()
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *GatewayKeyMutation) ResetEdge(name string) error {
+	switch name {
+	case gatewaykey.EdgeTeam:
+		m.ResetTeam()
+		return nil
+	}
+	return fmt.Errorf("unknown GatewayKey edge %s", name)
+}
+
 // IdentityMutation represents an operation that mutates the Identity nodes in the graph.
 type IdentityMutation struct {
 	config
@@ -12084,6 +12111,7 @@ type InviteMutation struct {
 	id            *string
 	created_at    *time.Time
 	token_hash    *string
+	inviter_id    *string
 	expires_at    *time.Time
 	used_at       *time.Time
 	clearedFields map[string]struct{}
@@ -12306,6 +12334,42 @@ func (m *InviteMutation) ResetTokenHash() {
 	m.token_hash = nil
 }
 
+// SetInviterID sets the "inviter_id" field.
+func (m *InviteMutation) SetInviterID(s string) {
+	m.inviter_id = &s
+}
+
+// InviterID returns the value of the "inviter_id" field in the mutation.
+func (m *InviteMutation) InviterID() (r string, exists bool) {
+	v := m.inviter_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInviterID returns the old "inviter_id" field's value of the Invite entity.
+// If the Invite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InviteMutation) OldInviterID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInviterID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInviterID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInviterID: %w", err)
+	}
+	return oldValue.InviterID, nil
+}
+
+// ResetInviterID resets all changes to the "inviter_id" field.
+func (m *InviteMutation) ResetInviterID() {
+	m.inviter_id = nil
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (m *InviteMutation) SetExpiresAt(t time.Time) {
 	m.expires_at = &t
@@ -12452,7 +12516,7 @@ func (m *InviteMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InviteMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 6)
 	if m.created_at != nil {
 		fields = append(fields, invite.FieldCreatedAt)
 	}
@@ -12461,6 +12525,9 @@ func (m *InviteMutation) Fields() []string {
 	}
 	if m.token_hash != nil {
 		fields = append(fields, invite.FieldTokenHash)
+	}
+	if m.inviter_id != nil {
+		fields = append(fields, invite.FieldInviterID)
 	}
 	if m.expires_at != nil {
 		fields = append(fields, invite.FieldExpiresAt)
@@ -12482,6 +12549,8 @@ func (m *InviteMutation) Field(name string) (ent.Value, bool) {
 		return m.TeamID()
 	case invite.FieldTokenHash:
 		return m.TokenHash()
+	case invite.FieldInviterID:
+		return m.InviterID()
 	case invite.FieldExpiresAt:
 		return m.ExpiresAt()
 	case invite.FieldUsedAt:
@@ -12501,6 +12570,8 @@ func (m *InviteMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldTeamID(ctx)
 	case invite.FieldTokenHash:
 		return m.OldTokenHash(ctx)
+	case invite.FieldInviterID:
+		return m.OldInviterID(ctx)
 	case invite.FieldExpiresAt:
 		return m.OldExpiresAt(ctx)
 	case invite.FieldUsedAt:
@@ -12534,6 +12605,13 @@ func (m *InviteMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTokenHash(v)
+		return nil
+	case invite.FieldInviterID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInviterID(v)
 		return nil
 	case invite.FieldExpiresAt:
 		v, ok := value.(time.Time)
@@ -12615,6 +12693,9 @@ func (m *InviteMutation) ResetField(name string) error {
 		return nil
 	case invite.FieldTokenHash:
 		m.ResetTokenHash()
+		return nil
+	case invite.FieldInviterID:
+		m.ResetInviterID()
 		return nil
 	case invite.FieldExpiresAt:
 		m.ResetExpiresAt()
@@ -33103,6 +33184,822 @@ func (m *ResourceSubmissionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ResourceSubmission edge %s", name)
 }
 
+// SkillArchiveMutation represents an operation that mutates the SkillArchive nodes in the graph.
+type SkillArchiveMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	team_id       *string
+	author_id     *string
+	name          *string
+	description   *string
+	sha256        *string
+	size          *int64
+	addsize       *int64
+	files         *[]string
+	appendfiles   []string
+	published     *bool
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*SkillArchive, error)
+	predicates    []predicate.SkillArchive
+}
+
+var _ ent.Mutation = (*SkillArchiveMutation)(nil)
+
+// skillarchiveOption allows management of the mutation configuration using functional options.
+type skillarchiveOption func(*SkillArchiveMutation)
+
+// newSkillArchiveMutation creates new mutation for the SkillArchive entity.
+func newSkillArchiveMutation(c config, op Op, opts ...skillarchiveOption) *SkillArchiveMutation {
+	m := &SkillArchiveMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSkillArchive,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSkillArchiveID sets the ID field of the mutation.
+func withSkillArchiveID(id string) skillarchiveOption {
+	return func(m *SkillArchiveMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SkillArchive
+		)
+		m.oldValue = func(ctx context.Context) (*SkillArchive, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SkillArchive.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSkillArchive sets the old SkillArchive of the mutation.
+func withSkillArchive(node *SkillArchive) skillarchiveOption {
+	return func(m *SkillArchiveMutation) {
+		m.oldValue = func(context.Context) (*SkillArchive, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SkillArchiveMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SkillArchiveMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SkillArchive entities.
+func (m *SkillArchiveMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SkillArchiveMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SkillArchiveMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SkillArchive.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SkillArchiveMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SkillArchiveMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SkillArchive entity.
+// If the SkillArchive object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillArchiveMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SkillArchiveMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetTeamID sets the "team_id" field.
+func (m *SkillArchiveMutation) SetTeamID(s string) {
+	m.team_id = &s
+}
+
+// TeamID returns the value of the "team_id" field in the mutation.
+func (m *SkillArchiveMutation) TeamID() (r string, exists bool) {
+	v := m.team_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamID returns the old "team_id" field's value of the SkillArchive entity.
+// If the SkillArchive object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillArchiveMutation) OldTeamID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
+	}
+	return oldValue.TeamID, nil
+}
+
+// ResetTeamID resets all changes to the "team_id" field.
+func (m *SkillArchiveMutation) ResetTeamID() {
+	m.team_id = nil
+}
+
+// SetAuthorID sets the "author_id" field.
+func (m *SkillArchiveMutation) SetAuthorID(s string) {
+	m.author_id = &s
+}
+
+// AuthorID returns the value of the "author_id" field in the mutation.
+func (m *SkillArchiveMutation) AuthorID() (r string, exists bool) {
+	v := m.author_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAuthorID returns the old "author_id" field's value of the SkillArchive entity.
+// If the SkillArchive object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillArchiveMutation) OldAuthorID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAuthorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAuthorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAuthorID: %w", err)
+	}
+	return oldValue.AuthorID, nil
+}
+
+// ResetAuthorID resets all changes to the "author_id" field.
+func (m *SkillArchiveMutation) ResetAuthorID() {
+	m.author_id = nil
+}
+
+// SetName sets the "name" field.
+func (m *SkillArchiveMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *SkillArchiveMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the SkillArchive entity.
+// If the SkillArchive object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillArchiveMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *SkillArchiveMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *SkillArchiveMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *SkillArchiveMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the SkillArchive entity.
+// If the SkillArchive object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillArchiveMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *SkillArchiveMutation) ResetDescription() {
+	m.description = nil
+}
+
+// SetSha256 sets the "sha256" field.
+func (m *SkillArchiveMutation) SetSha256(s string) {
+	m.sha256 = &s
+}
+
+// Sha256 returns the value of the "sha256" field in the mutation.
+func (m *SkillArchiveMutation) Sha256() (r string, exists bool) {
+	v := m.sha256
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSha256 returns the old "sha256" field's value of the SkillArchive entity.
+// If the SkillArchive object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillArchiveMutation) OldSha256(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSha256 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSha256 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSha256: %w", err)
+	}
+	return oldValue.Sha256, nil
+}
+
+// ResetSha256 resets all changes to the "sha256" field.
+func (m *SkillArchiveMutation) ResetSha256() {
+	m.sha256 = nil
+}
+
+// SetSize sets the "size" field.
+func (m *SkillArchiveMutation) SetSize(i int64) {
+	m.size = &i
+	m.addsize = nil
+}
+
+// Size returns the value of the "size" field in the mutation.
+func (m *SkillArchiveMutation) Size() (r int64, exists bool) {
+	v := m.size
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSize returns the old "size" field's value of the SkillArchive entity.
+// If the SkillArchive object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillArchiveMutation) OldSize(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSize is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSize requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSize: %w", err)
+	}
+	return oldValue.Size, nil
+}
+
+// AddSize adds i to the "size" field.
+func (m *SkillArchiveMutation) AddSize(i int64) {
+	if m.addsize != nil {
+		*m.addsize += i
+	} else {
+		m.addsize = &i
+	}
+}
+
+// AddedSize returns the value that was added to the "size" field in this mutation.
+func (m *SkillArchiveMutation) AddedSize() (r int64, exists bool) {
+	v := m.addsize
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSize resets all changes to the "size" field.
+func (m *SkillArchiveMutation) ResetSize() {
+	m.size = nil
+	m.addsize = nil
+}
+
+// SetFiles sets the "files" field.
+func (m *SkillArchiveMutation) SetFiles(s []string) {
+	m.files = &s
+	m.appendfiles = nil
+}
+
+// Files returns the value of the "files" field in the mutation.
+func (m *SkillArchiveMutation) Files() (r []string, exists bool) {
+	v := m.files
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFiles returns the old "files" field's value of the SkillArchive entity.
+// If the SkillArchive object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillArchiveMutation) OldFiles(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFiles is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFiles requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFiles: %w", err)
+	}
+	return oldValue.Files, nil
+}
+
+// AppendFiles adds s to the "files" field.
+func (m *SkillArchiveMutation) AppendFiles(s []string) {
+	m.appendfiles = append(m.appendfiles, s...)
+}
+
+// AppendedFiles returns the list of values that were appended to the "files" field in this mutation.
+func (m *SkillArchiveMutation) AppendedFiles() ([]string, bool) {
+	if len(m.appendfiles) == 0 {
+		return nil, false
+	}
+	return m.appendfiles, true
+}
+
+// ResetFiles resets all changes to the "files" field.
+func (m *SkillArchiveMutation) ResetFiles() {
+	m.files = nil
+	m.appendfiles = nil
+}
+
+// SetPublished sets the "published" field.
+func (m *SkillArchiveMutation) SetPublished(b bool) {
+	m.published = &b
+}
+
+// Published returns the value of the "published" field in the mutation.
+func (m *SkillArchiveMutation) Published() (r bool, exists bool) {
+	v := m.published
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPublished returns the old "published" field's value of the SkillArchive entity.
+// If the SkillArchive object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SkillArchiveMutation) OldPublished(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPublished is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPublished requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPublished: %w", err)
+	}
+	return oldValue.Published, nil
+}
+
+// ResetPublished resets all changes to the "published" field.
+func (m *SkillArchiveMutation) ResetPublished() {
+	m.published = nil
+}
+
+// Where appends a list predicates to the SkillArchiveMutation builder.
+func (m *SkillArchiveMutation) Where(ps ...predicate.SkillArchive) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SkillArchiveMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SkillArchiveMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SkillArchive, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SkillArchiveMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SkillArchiveMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SkillArchive).
+func (m *SkillArchiveMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SkillArchiveMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, skillarchive.FieldCreatedAt)
+	}
+	if m.team_id != nil {
+		fields = append(fields, skillarchive.FieldTeamID)
+	}
+	if m.author_id != nil {
+		fields = append(fields, skillarchive.FieldAuthorID)
+	}
+	if m.name != nil {
+		fields = append(fields, skillarchive.FieldName)
+	}
+	if m.description != nil {
+		fields = append(fields, skillarchive.FieldDescription)
+	}
+	if m.sha256 != nil {
+		fields = append(fields, skillarchive.FieldSha256)
+	}
+	if m.size != nil {
+		fields = append(fields, skillarchive.FieldSize)
+	}
+	if m.files != nil {
+		fields = append(fields, skillarchive.FieldFiles)
+	}
+	if m.published != nil {
+		fields = append(fields, skillarchive.FieldPublished)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SkillArchiveMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case skillarchive.FieldCreatedAt:
+		return m.CreatedAt()
+	case skillarchive.FieldTeamID:
+		return m.TeamID()
+	case skillarchive.FieldAuthorID:
+		return m.AuthorID()
+	case skillarchive.FieldName:
+		return m.Name()
+	case skillarchive.FieldDescription:
+		return m.Description()
+	case skillarchive.FieldSha256:
+		return m.Sha256()
+	case skillarchive.FieldSize:
+		return m.Size()
+	case skillarchive.FieldFiles:
+		return m.Files()
+	case skillarchive.FieldPublished:
+		return m.Published()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SkillArchiveMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case skillarchive.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case skillarchive.FieldTeamID:
+		return m.OldTeamID(ctx)
+	case skillarchive.FieldAuthorID:
+		return m.OldAuthorID(ctx)
+	case skillarchive.FieldName:
+		return m.OldName(ctx)
+	case skillarchive.FieldDescription:
+		return m.OldDescription(ctx)
+	case skillarchive.FieldSha256:
+		return m.OldSha256(ctx)
+	case skillarchive.FieldSize:
+		return m.OldSize(ctx)
+	case skillarchive.FieldFiles:
+		return m.OldFiles(ctx)
+	case skillarchive.FieldPublished:
+		return m.OldPublished(ctx)
+	}
+	return nil, fmt.Errorf("unknown SkillArchive field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SkillArchiveMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case skillarchive.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case skillarchive.FieldTeamID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamID(v)
+		return nil
+	case skillarchive.FieldAuthorID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAuthorID(v)
+		return nil
+	case skillarchive.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case skillarchive.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case skillarchive.FieldSha256:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSha256(v)
+		return nil
+	case skillarchive.FieldSize:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSize(v)
+		return nil
+	case skillarchive.FieldFiles:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFiles(v)
+		return nil
+	case skillarchive.FieldPublished:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPublished(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SkillArchive field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SkillArchiveMutation) AddedFields() []string {
+	var fields []string
+	if m.addsize != nil {
+		fields = append(fields, skillarchive.FieldSize)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SkillArchiveMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case skillarchive.FieldSize:
+		return m.AddedSize()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SkillArchiveMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case skillarchive.FieldSize:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSize(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SkillArchive numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SkillArchiveMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SkillArchiveMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SkillArchiveMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown SkillArchive nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SkillArchiveMutation) ResetField(name string) error {
+	switch name {
+	case skillarchive.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case skillarchive.FieldTeamID:
+		m.ResetTeamID()
+		return nil
+	case skillarchive.FieldAuthorID:
+		m.ResetAuthorID()
+		return nil
+	case skillarchive.FieldName:
+		m.ResetName()
+		return nil
+	case skillarchive.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case skillarchive.FieldSha256:
+		m.ResetSha256()
+		return nil
+	case skillarchive.FieldSize:
+		m.ResetSize()
+		return nil
+	case skillarchive.FieldFiles:
+		m.ResetFiles()
+		return nil
+	case skillarchive.FieldPublished:
+		m.ResetPublished()
+		return nil
+	}
+	return fmt.Errorf("unknown SkillArchive field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SkillArchiveMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SkillArchiveMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SkillArchiveMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SkillArchiveMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SkillArchiveMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SkillArchiveMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SkillArchiveMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown SkillArchive unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SkillArchiveMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown SkillArchive edge %s", name)
+}
+
 // TeamMutation represents an operation that mutates the Team nodes in the graph.
 type TeamMutation struct {
 	config
@@ -33127,6 +34024,12 @@ type TeamMutation struct {
 	invites               map[string]struct{}
 	removedinvites        map[string]struct{}
 	clearedinvites        bool
+	gateway_keys          map[string]struct{}
+	removedgateway_keys   map[string]struct{}
+	clearedgateway_keys   bool
+	join_requests         map[string]struct{}
+	removedjoin_requests  map[string]struct{}
+	clearedjoin_requests  bool
 	done                  bool
 	oldValue              func(context.Context) (*Team, error)
 	predicates            []predicate.Team
@@ -33629,6 +34532,114 @@ func (m *TeamMutation) ResetInvites() {
 	m.removedinvites = nil
 }
 
+// AddGatewayKeyIDs adds the "gateway_keys" edge to the GatewayKey entity by ids.
+func (m *TeamMutation) AddGatewayKeyIDs(ids ...string) {
+	if m.gateway_keys == nil {
+		m.gateway_keys = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.gateway_keys[ids[i]] = struct{}{}
+	}
+}
+
+// ClearGatewayKeys clears the "gateway_keys" edge to the GatewayKey entity.
+func (m *TeamMutation) ClearGatewayKeys() {
+	m.clearedgateway_keys = true
+}
+
+// GatewayKeysCleared reports if the "gateway_keys" edge to the GatewayKey entity was cleared.
+func (m *TeamMutation) GatewayKeysCleared() bool {
+	return m.clearedgateway_keys
+}
+
+// RemoveGatewayKeyIDs removes the "gateway_keys" edge to the GatewayKey entity by IDs.
+func (m *TeamMutation) RemoveGatewayKeyIDs(ids ...string) {
+	if m.removedgateway_keys == nil {
+		m.removedgateway_keys = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.gateway_keys, ids[i])
+		m.removedgateway_keys[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedGatewayKeys returns the removed IDs of the "gateway_keys" edge to the GatewayKey entity.
+func (m *TeamMutation) RemovedGatewayKeysIDs() (ids []string) {
+	for id := range m.removedgateway_keys {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// GatewayKeysIDs returns the "gateway_keys" edge IDs in the mutation.
+func (m *TeamMutation) GatewayKeysIDs() (ids []string) {
+	for id := range m.gateway_keys {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetGatewayKeys resets all changes to the "gateway_keys" edge.
+func (m *TeamMutation) ResetGatewayKeys() {
+	m.gateway_keys = nil
+	m.clearedgateway_keys = false
+	m.removedgateway_keys = nil
+}
+
+// AddJoinRequestIDs adds the "join_requests" edge to the TeamJoinRequest entity by ids.
+func (m *TeamMutation) AddJoinRequestIDs(ids ...string) {
+	if m.join_requests == nil {
+		m.join_requests = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.join_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearJoinRequests clears the "join_requests" edge to the TeamJoinRequest entity.
+func (m *TeamMutation) ClearJoinRequests() {
+	m.clearedjoin_requests = true
+}
+
+// JoinRequestsCleared reports if the "join_requests" edge to the TeamJoinRequest entity was cleared.
+func (m *TeamMutation) JoinRequestsCleared() bool {
+	return m.clearedjoin_requests
+}
+
+// RemoveJoinRequestIDs removes the "join_requests" edge to the TeamJoinRequest entity by IDs.
+func (m *TeamMutation) RemoveJoinRequestIDs(ids ...string) {
+	if m.removedjoin_requests == nil {
+		m.removedjoin_requests = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.join_requests, ids[i])
+		m.removedjoin_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedJoinRequests returns the removed IDs of the "join_requests" edge to the TeamJoinRequest entity.
+func (m *TeamMutation) RemovedJoinRequestsIDs() (ids []string) {
+	for id := range m.removedjoin_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// JoinRequestsIDs returns the "join_requests" edge IDs in the mutation.
+func (m *TeamMutation) JoinRequestsIDs() (ids []string) {
+	for id := range m.join_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetJoinRequests resets all changes to the "join_requests" edge.
+func (m *TeamMutation) ResetJoinRequests() {
+	m.join_requests = nil
+	m.clearedjoin_requests = false
+	m.removedjoin_requests = nil
+}
+
 // Where appends a list predicates to the TeamMutation builder.
 func (m *TeamMutation) Where(ps ...predicate.Team) {
 	m.predicates = append(m.predicates, ps...)
@@ -33837,7 +34848,7 @@ func (m *TeamMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *TeamMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 6)
 	if m.memberships != nil {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -33849,6 +34860,12 @@ func (m *TeamMutation) AddedEdges() []string {
 	}
 	if m.invites != nil {
 		edges = append(edges, team.EdgeInvites)
+	}
+	if m.gateway_keys != nil {
+		edges = append(edges, team.EdgeGatewayKeys)
+	}
+	if m.join_requests != nil {
+		edges = append(edges, team.EdgeJoinRequests)
 	}
 	return edges
 }
@@ -33881,13 +34898,25 @@ func (m *TeamMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case team.EdgeGatewayKeys:
+		ids := make([]ent.Value, 0, len(m.gateway_keys))
+		for id := range m.gateway_keys {
+			ids = append(ids, id)
+		}
+		return ids
+	case team.EdgeJoinRequests:
+		ids := make([]ent.Value, 0, len(m.join_requests))
+		for id := range m.join_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *TeamMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 6)
 	if m.removedmemberships != nil {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -33899,6 +34928,12 @@ func (m *TeamMutation) RemovedEdges() []string {
 	}
 	if m.removedinvites != nil {
 		edges = append(edges, team.EdgeInvites)
+	}
+	if m.removedgateway_keys != nil {
+		edges = append(edges, team.EdgeGatewayKeys)
+	}
+	if m.removedjoin_requests != nil {
+		edges = append(edges, team.EdgeJoinRequests)
 	}
 	return edges
 }
@@ -33931,13 +34966,25 @@ func (m *TeamMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case team.EdgeGatewayKeys:
+		ids := make([]ent.Value, 0, len(m.removedgateway_keys))
+		for id := range m.removedgateway_keys {
+			ids = append(ids, id)
+		}
+		return ids
+	case team.EdgeJoinRequests:
+		ids := make([]ent.Value, 0, len(m.removedjoin_requests))
+		for id := range m.removedjoin_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *TeamMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 6)
 	if m.clearedmemberships {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -33949,6 +34996,12 @@ func (m *TeamMutation) ClearedEdges() []string {
 	}
 	if m.clearedinvites {
 		edges = append(edges, team.EdgeInvites)
+	}
+	if m.clearedgateway_keys {
+		edges = append(edges, team.EdgeGatewayKeys)
+	}
+	if m.clearedjoin_requests {
+		edges = append(edges, team.EdgeJoinRequests)
 	}
 	return edges
 }
@@ -33965,6 +35018,10 @@ func (m *TeamMutation) EdgeCleared(name string) bool {
 		return m.clearedproviders
 	case team.EdgeInvites:
 		return m.clearedinvites
+	case team.EdgeGatewayKeys:
+		return m.clearedgateway_keys
+	case team.EdgeJoinRequests:
+		return m.clearedjoin_requests
 	}
 	return false
 }
@@ -33992,6 +35049,12 @@ func (m *TeamMutation) ResetEdge(name string) error {
 		return nil
 	case team.EdgeInvites:
 		m.ResetInvites()
+		return nil
+	case team.EdgeGatewayKeys:
+		m.ResetGatewayKeys()
+		return nil
+	case team.EdgeJoinRequests:
+		m.ResetJoinRequests()
 		return nil
 	}
 	return fmt.Errorf("unknown Team edge %s", name)
@@ -35034,30 +36097,32 @@ func (m *TeamActivityMutation) ResetEdge(name string) error {
 // TeamConfigMutation represents an operation that mutates the TeamConfig nodes in the graph.
 type TeamConfigMutation struct {
 	config
-	op                    Op
-	typ                   string
-	id                    *string
-	created_at            *time.Time
-	updated_at            *time.Time
-	kind                  *teamconfig.Kind
-	name                  *string
-	model_id              *string
-	builtin               *string
-	data                  *json.RawMessage
-	appenddata            json.RawMessage
-	route_owner           *string
-	route_reference       *string
-	version               *int
-	addversion            *int
-	asset_owner_id        *string
-	asset_archived        *bool
-	asset_owner_withdrawn *bool
-	clearedFields         map[string]struct{}
-	team                  *string
-	clearedteam           bool
-	done                  bool
-	oldValue              func(context.Context) (*TeamConfig, error)
-	predicates            []predicate.TeamConfig
+	op                     Op
+	typ                    string
+	id                     *string
+	created_at             *time.Time
+	updated_at             *time.Time
+	kind                   *teamconfig.Kind
+	name                   *string
+	model_id               *string
+	builtin                *string
+	data                   *json.RawMessage
+	appenddata             json.RawMessage
+	route_owner            *string
+	route_reference        *string
+	version                *int
+	addversion             *int
+	asset_owner_id         *string
+	asset_archived         *bool
+	asset_owner_withdrawn  *bool
+	recommended_version    *int
+	addrecommended_version *int
+	clearedFields          map[string]struct{}
+	team                   *string
+	clearedteam            bool
+	done                   bool
+	oldValue               func(context.Context) (*TeamConfig, error)
+	predicates             []predicate.TeamConfig
 }
 
 var _ ent.Mutation = (*TeamConfigMutation)(nil)
@@ -35729,6 +36794,62 @@ func (m *TeamConfigMutation) ResetAssetOwnerWithdrawn() {
 	m.asset_owner_withdrawn = nil
 }
 
+// SetRecommendedVersion sets the "recommended_version" field.
+func (m *TeamConfigMutation) SetRecommendedVersion(i int) {
+	m.recommended_version = &i
+	m.addrecommended_version = nil
+}
+
+// RecommendedVersion returns the value of the "recommended_version" field in the mutation.
+func (m *TeamConfigMutation) RecommendedVersion() (r int, exists bool) {
+	v := m.recommended_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecommendedVersion returns the old "recommended_version" field's value of the TeamConfig entity.
+// If the TeamConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamConfigMutation) OldRecommendedVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecommendedVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecommendedVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecommendedVersion: %w", err)
+	}
+	return oldValue.RecommendedVersion, nil
+}
+
+// AddRecommendedVersion adds i to the "recommended_version" field.
+func (m *TeamConfigMutation) AddRecommendedVersion(i int) {
+	if m.addrecommended_version != nil {
+		*m.addrecommended_version += i
+	} else {
+		m.addrecommended_version = &i
+	}
+}
+
+// AddedRecommendedVersion returns the value that was added to the "recommended_version" field in this mutation.
+func (m *TeamConfigMutation) AddedRecommendedVersion() (r int, exists bool) {
+	v := m.addrecommended_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRecommendedVersion resets all changes to the "recommended_version" field.
+func (m *TeamConfigMutation) ResetRecommendedVersion() {
+	m.recommended_version = nil
+	m.addrecommended_version = nil
+}
+
 // ClearTeam clears the "team" edge to the Team entity.
 func (m *TeamConfigMutation) ClearTeam() {
 	m.clearedteam = true
@@ -35790,7 +36911,7 @@ func (m *TeamConfigMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TeamConfigMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, teamconfig.FieldCreatedAt)
 	}
@@ -35833,6 +36954,9 @@ func (m *TeamConfigMutation) Fields() []string {
 	if m.asset_owner_withdrawn != nil {
 		fields = append(fields, teamconfig.FieldAssetOwnerWithdrawn)
 	}
+	if m.recommended_version != nil {
+		fields = append(fields, teamconfig.FieldRecommendedVersion)
+	}
 	return fields
 }
 
@@ -35869,6 +36993,8 @@ func (m *TeamConfigMutation) Field(name string) (ent.Value, bool) {
 		return m.AssetArchived()
 	case teamconfig.FieldAssetOwnerWithdrawn:
 		return m.AssetOwnerWithdrawn()
+	case teamconfig.FieldRecommendedVersion:
+		return m.RecommendedVersion()
 	}
 	return nil, false
 }
@@ -35906,6 +37032,8 @@ func (m *TeamConfigMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldAssetArchived(ctx)
 	case teamconfig.FieldAssetOwnerWithdrawn:
 		return m.OldAssetOwnerWithdrawn(ctx)
+	case teamconfig.FieldRecommendedVersion:
+		return m.OldRecommendedVersion(ctx)
 	}
 	return nil, fmt.Errorf("unknown TeamConfig field %s", name)
 }
@@ -36013,6 +37141,13 @@ func (m *TeamConfigMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetAssetOwnerWithdrawn(v)
 		return nil
+	case teamconfig.FieldRecommendedVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecommendedVersion(v)
+		return nil
 	}
 	return fmt.Errorf("unknown TeamConfig field %s", name)
 }
@@ -36024,6 +37159,9 @@ func (m *TeamConfigMutation) AddedFields() []string {
 	if m.addversion != nil {
 		fields = append(fields, teamconfig.FieldVersion)
 	}
+	if m.addrecommended_version != nil {
+		fields = append(fields, teamconfig.FieldRecommendedVersion)
+	}
 	return fields
 }
 
@@ -36034,6 +37172,8 @@ func (m *TeamConfigMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case teamconfig.FieldVersion:
 		return m.AddedVersion()
+	case teamconfig.FieldRecommendedVersion:
+		return m.AddedRecommendedVersion()
 	}
 	return nil, false
 }
@@ -36049,6 +37189,13 @@ func (m *TeamConfigMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddVersion(v)
+		return nil
+	case teamconfig.FieldRecommendedVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRecommendedVersion(v)
 		return nil
 	}
 	return fmt.Errorf("unknown TeamConfig numeric field %s", name)
@@ -36134,6 +37281,9 @@ func (m *TeamConfigMutation) ResetField(name string) error {
 	case teamconfig.FieldAssetOwnerWithdrawn:
 		m.ResetAssetOwnerWithdrawn()
 		return nil
+	case teamconfig.FieldRecommendedVersion:
+		m.ResetRecommendedVersion()
+		return nil
 	}
 	return fmt.Errorf("unknown TeamConfig field %s", name)
 }
@@ -36210,6 +37360,946 @@ func (m *TeamConfigMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown TeamConfig edge %s", name)
+}
+
+// TeamJoinRequestMutation represents an operation that mutates the TeamJoinRequest nodes in the graph.
+type TeamJoinRequestMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	updated_at    *time.Time
+	submitted_at  *time.Time
+	invite_id     *string
+	inviter_id    *string
+	status        *teamjoinrequest.Status
+	decided_by    *string
+	decided_at    *time.Time
+	clearedFields map[string]struct{}
+	team          *string
+	clearedteam   bool
+	user          *string
+	cleareduser   bool
+	done          bool
+	oldValue      func(context.Context) (*TeamJoinRequest, error)
+	predicates    []predicate.TeamJoinRequest
+}
+
+var _ ent.Mutation = (*TeamJoinRequestMutation)(nil)
+
+// teamjoinrequestOption allows management of the mutation configuration using functional options.
+type teamjoinrequestOption func(*TeamJoinRequestMutation)
+
+// newTeamJoinRequestMutation creates new mutation for the TeamJoinRequest entity.
+func newTeamJoinRequestMutation(c config, op Op, opts ...teamjoinrequestOption) *TeamJoinRequestMutation {
+	m := &TeamJoinRequestMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTeamJoinRequest,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTeamJoinRequestID sets the ID field of the mutation.
+func withTeamJoinRequestID(id string) teamjoinrequestOption {
+	return func(m *TeamJoinRequestMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TeamJoinRequest
+		)
+		m.oldValue = func(ctx context.Context) (*TeamJoinRequest, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TeamJoinRequest.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTeamJoinRequest sets the old TeamJoinRequest of the mutation.
+func withTeamJoinRequest(node *TeamJoinRequest) teamjoinrequestOption {
+	return func(m *TeamJoinRequestMutation) {
+		m.oldValue = func(context.Context) (*TeamJoinRequest, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TeamJoinRequestMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TeamJoinRequestMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TeamJoinRequest entities.
+func (m *TeamJoinRequestMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TeamJoinRequestMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TeamJoinRequestMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TeamJoinRequest.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *TeamJoinRequestMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *TeamJoinRequestMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *TeamJoinRequestMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *TeamJoinRequestMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *TeamJoinRequestMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *TeamJoinRequestMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetTeamID sets the "team_id" field.
+func (m *TeamJoinRequestMutation) SetTeamID(s string) {
+	m.team = &s
+}
+
+// TeamID returns the value of the "team_id" field in the mutation.
+func (m *TeamJoinRequestMutation) TeamID() (r string, exists bool) {
+	v := m.team
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamID returns the old "team_id" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldTeamID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
+	}
+	return oldValue.TeamID, nil
+}
+
+// ResetTeamID resets all changes to the "team_id" field.
+func (m *TeamJoinRequestMutation) ResetTeamID() {
+	m.team = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *TeamJoinRequestMutation) SetUserID(s string) {
+	m.user = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *TeamJoinRequestMutation) UserID() (r string, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *TeamJoinRequestMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetSubmittedAt sets the "submitted_at" field.
+func (m *TeamJoinRequestMutation) SetSubmittedAt(t time.Time) {
+	m.submitted_at = &t
+}
+
+// SubmittedAt returns the value of the "submitted_at" field in the mutation.
+func (m *TeamJoinRequestMutation) SubmittedAt() (r time.Time, exists bool) {
+	v := m.submitted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubmittedAt returns the old "submitted_at" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldSubmittedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubmittedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubmittedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubmittedAt: %w", err)
+	}
+	return oldValue.SubmittedAt, nil
+}
+
+// ResetSubmittedAt resets all changes to the "submitted_at" field.
+func (m *TeamJoinRequestMutation) ResetSubmittedAt() {
+	m.submitted_at = nil
+}
+
+// SetInviteID sets the "invite_id" field.
+func (m *TeamJoinRequestMutation) SetInviteID(s string) {
+	m.invite_id = &s
+}
+
+// InviteID returns the value of the "invite_id" field in the mutation.
+func (m *TeamJoinRequestMutation) InviteID() (r string, exists bool) {
+	v := m.invite_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInviteID returns the old "invite_id" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldInviteID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInviteID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInviteID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInviteID: %w", err)
+	}
+	return oldValue.InviteID, nil
+}
+
+// ResetInviteID resets all changes to the "invite_id" field.
+func (m *TeamJoinRequestMutation) ResetInviteID() {
+	m.invite_id = nil
+}
+
+// SetInviterID sets the "inviter_id" field.
+func (m *TeamJoinRequestMutation) SetInviterID(s string) {
+	m.inviter_id = &s
+}
+
+// InviterID returns the value of the "inviter_id" field in the mutation.
+func (m *TeamJoinRequestMutation) InviterID() (r string, exists bool) {
+	v := m.inviter_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInviterID returns the old "inviter_id" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldInviterID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInviterID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInviterID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInviterID: %w", err)
+	}
+	return oldValue.InviterID, nil
+}
+
+// ResetInviterID resets all changes to the "inviter_id" field.
+func (m *TeamJoinRequestMutation) ResetInviterID() {
+	m.inviter_id = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *TeamJoinRequestMutation) SetStatus(t teamjoinrequest.Status) {
+	m.status = &t
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *TeamJoinRequestMutation) Status() (r teamjoinrequest.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldStatus(ctx context.Context) (v teamjoinrequest.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *TeamJoinRequestMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetDecidedBy sets the "decided_by" field.
+func (m *TeamJoinRequestMutation) SetDecidedBy(s string) {
+	m.decided_by = &s
+}
+
+// DecidedBy returns the value of the "decided_by" field in the mutation.
+func (m *TeamJoinRequestMutation) DecidedBy() (r string, exists bool) {
+	v := m.decided_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecidedBy returns the old "decided_by" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldDecidedBy(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecidedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecidedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecidedBy: %w", err)
+	}
+	return oldValue.DecidedBy, nil
+}
+
+// ResetDecidedBy resets all changes to the "decided_by" field.
+func (m *TeamJoinRequestMutation) ResetDecidedBy() {
+	m.decided_by = nil
+}
+
+// SetDecidedAt sets the "decided_at" field.
+func (m *TeamJoinRequestMutation) SetDecidedAt(t time.Time) {
+	m.decided_at = &t
+}
+
+// DecidedAt returns the value of the "decided_at" field in the mutation.
+func (m *TeamJoinRequestMutation) DecidedAt() (r time.Time, exists bool) {
+	v := m.decided_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecidedAt returns the old "decided_at" field's value of the TeamJoinRequest entity.
+// If the TeamJoinRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeamJoinRequestMutation) OldDecidedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecidedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecidedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecidedAt: %w", err)
+	}
+	return oldValue.DecidedAt, nil
+}
+
+// ClearDecidedAt clears the value of the "decided_at" field.
+func (m *TeamJoinRequestMutation) ClearDecidedAt() {
+	m.decided_at = nil
+	m.clearedFields[teamjoinrequest.FieldDecidedAt] = struct{}{}
+}
+
+// DecidedAtCleared returns if the "decided_at" field was cleared in this mutation.
+func (m *TeamJoinRequestMutation) DecidedAtCleared() bool {
+	_, ok := m.clearedFields[teamjoinrequest.FieldDecidedAt]
+	return ok
+}
+
+// ResetDecidedAt resets all changes to the "decided_at" field.
+func (m *TeamJoinRequestMutation) ResetDecidedAt() {
+	m.decided_at = nil
+	delete(m.clearedFields, teamjoinrequest.FieldDecidedAt)
+}
+
+// ClearTeam clears the "team" edge to the Team entity.
+func (m *TeamJoinRequestMutation) ClearTeam() {
+	m.clearedteam = true
+	m.clearedFields[teamjoinrequest.FieldTeamID] = struct{}{}
+}
+
+// TeamCleared reports if the "team" edge to the Team entity was cleared.
+func (m *TeamJoinRequestMutation) TeamCleared() bool {
+	return m.clearedteam
+}
+
+// TeamIDs returns the "team" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TeamID instead. It exists only for internal usage by the builders.
+func (m *TeamJoinRequestMutation) TeamIDs() (ids []string) {
+	if id := m.team; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTeam resets all changes to the "team" edge.
+func (m *TeamJoinRequestMutation) ResetTeam() {
+	m.team = nil
+	m.clearedteam = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *TeamJoinRequestMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[teamjoinrequest.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *TeamJoinRequestMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *TeamJoinRequestMutation) UserIDs() (ids []string) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *TeamJoinRequestMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the TeamJoinRequestMutation builder.
+func (m *TeamJoinRequestMutation) Where(ps ...predicate.TeamJoinRequest) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TeamJoinRequestMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TeamJoinRequestMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TeamJoinRequest, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TeamJoinRequestMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TeamJoinRequestMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TeamJoinRequest).
+func (m *TeamJoinRequestMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TeamJoinRequestMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, teamjoinrequest.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, teamjoinrequest.FieldUpdatedAt)
+	}
+	if m.team != nil {
+		fields = append(fields, teamjoinrequest.FieldTeamID)
+	}
+	if m.user != nil {
+		fields = append(fields, teamjoinrequest.FieldUserID)
+	}
+	if m.submitted_at != nil {
+		fields = append(fields, teamjoinrequest.FieldSubmittedAt)
+	}
+	if m.invite_id != nil {
+		fields = append(fields, teamjoinrequest.FieldInviteID)
+	}
+	if m.inviter_id != nil {
+		fields = append(fields, teamjoinrequest.FieldInviterID)
+	}
+	if m.status != nil {
+		fields = append(fields, teamjoinrequest.FieldStatus)
+	}
+	if m.decided_by != nil {
+		fields = append(fields, teamjoinrequest.FieldDecidedBy)
+	}
+	if m.decided_at != nil {
+		fields = append(fields, teamjoinrequest.FieldDecidedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TeamJoinRequestMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case teamjoinrequest.FieldCreatedAt:
+		return m.CreatedAt()
+	case teamjoinrequest.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case teamjoinrequest.FieldTeamID:
+		return m.TeamID()
+	case teamjoinrequest.FieldUserID:
+		return m.UserID()
+	case teamjoinrequest.FieldSubmittedAt:
+		return m.SubmittedAt()
+	case teamjoinrequest.FieldInviteID:
+		return m.InviteID()
+	case teamjoinrequest.FieldInviterID:
+		return m.InviterID()
+	case teamjoinrequest.FieldStatus:
+		return m.Status()
+	case teamjoinrequest.FieldDecidedBy:
+		return m.DecidedBy()
+	case teamjoinrequest.FieldDecidedAt:
+		return m.DecidedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TeamJoinRequestMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case teamjoinrequest.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case teamjoinrequest.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case teamjoinrequest.FieldTeamID:
+		return m.OldTeamID(ctx)
+	case teamjoinrequest.FieldUserID:
+		return m.OldUserID(ctx)
+	case teamjoinrequest.FieldSubmittedAt:
+		return m.OldSubmittedAt(ctx)
+	case teamjoinrequest.FieldInviteID:
+		return m.OldInviteID(ctx)
+	case teamjoinrequest.FieldInviterID:
+		return m.OldInviterID(ctx)
+	case teamjoinrequest.FieldStatus:
+		return m.OldStatus(ctx)
+	case teamjoinrequest.FieldDecidedBy:
+		return m.OldDecidedBy(ctx)
+	case teamjoinrequest.FieldDecidedAt:
+		return m.OldDecidedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown TeamJoinRequest field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TeamJoinRequestMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case teamjoinrequest.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case teamjoinrequest.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case teamjoinrequest.FieldTeamID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamID(v)
+		return nil
+	case teamjoinrequest.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case teamjoinrequest.FieldSubmittedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubmittedAt(v)
+		return nil
+	case teamjoinrequest.FieldInviteID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInviteID(v)
+		return nil
+	case teamjoinrequest.FieldInviterID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInviterID(v)
+		return nil
+	case teamjoinrequest.FieldStatus:
+		v, ok := value.(teamjoinrequest.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case teamjoinrequest.FieldDecidedBy:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecidedBy(v)
+		return nil
+	case teamjoinrequest.FieldDecidedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecidedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TeamJoinRequestMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TeamJoinRequestMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TeamJoinRequestMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown TeamJoinRequest numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TeamJoinRequestMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(teamjoinrequest.FieldDecidedAt) {
+		fields = append(fields, teamjoinrequest.FieldDecidedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TeamJoinRequestMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TeamJoinRequestMutation) ClearField(name string) error {
+	switch name {
+	case teamjoinrequest.FieldDecidedAt:
+		m.ClearDecidedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TeamJoinRequestMutation) ResetField(name string) error {
+	switch name {
+	case teamjoinrequest.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case teamjoinrequest.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case teamjoinrequest.FieldTeamID:
+		m.ResetTeamID()
+		return nil
+	case teamjoinrequest.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case teamjoinrequest.FieldSubmittedAt:
+		m.ResetSubmittedAt()
+		return nil
+	case teamjoinrequest.FieldInviteID:
+		m.ResetInviteID()
+		return nil
+	case teamjoinrequest.FieldInviterID:
+		m.ResetInviterID()
+		return nil
+	case teamjoinrequest.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case teamjoinrequest.FieldDecidedBy:
+		m.ResetDecidedBy()
+		return nil
+	case teamjoinrequest.FieldDecidedAt:
+		m.ResetDecidedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TeamJoinRequestMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.team != nil {
+		edges = append(edges, teamjoinrequest.EdgeTeam)
+	}
+	if m.user != nil {
+		edges = append(edges, teamjoinrequest.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TeamJoinRequestMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case teamjoinrequest.EdgeTeam:
+		if id := m.team; id != nil {
+			return []ent.Value{*id}
+		}
+	case teamjoinrequest.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TeamJoinRequestMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TeamJoinRequestMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TeamJoinRequestMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedteam {
+		edges = append(edges, teamjoinrequest.EdgeTeam)
+	}
+	if m.cleareduser {
+		edges = append(edges, teamjoinrequest.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TeamJoinRequestMutation) EdgeCleared(name string) bool {
+	switch name {
+	case teamjoinrequest.EdgeTeam:
+		return m.clearedteam
+	case teamjoinrequest.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TeamJoinRequestMutation) ClearEdge(name string) error {
+	switch name {
+	case teamjoinrequest.EdgeTeam:
+		m.ClearTeam()
+		return nil
+	case teamjoinrequest.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TeamJoinRequestMutation) ResetEdge(name string) error {
+	switch name {
+	case teamjoinrequest.EdgeTeam:
+		m.ResetTeam()
+		return nil
+	case teamjoinrequest.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown TeamJoinRequest edge %s", name)
 }
 
 // TeamProviderMutation represents an operation that mutates the TeamProvider nodes in the graph.
@@ -36914,6 +39004,7 @@ type UsageRequestMutation struct {
 	meter                 *string
 	quantity              *int64
 	addquantity           *int64
+	gateway_key_id        *string
 	clearedFields         map[string]struct{}
 	done                  bool
 	oldValue              func(context.Context) (*UsageRequest, error)
@@ -38463,6 +40554,42 @@ func (m *UsageRequestMutation) ResetQuantity() {
 	delete(m.clearedFields, usagerequest.FieldQuantity)
 }
 
+// SetGatewayKeyID sets the "gateway_key_id" field.
+func (m *UsageRequestMutation) SetGatewayKeyID(s string) {
+	m.gateway_key_id = &s
+}
+
+// GatewayKeyID returns the value of the "gateway_key_id" field in the mutation.
+func (m *UsageRequestMutation) GatewayKeyID() (r string, exists bool) {
+	v := m.gateway_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGatewayKeyID returns the old "gateway_key_id" field's value of the UsageRequest entity.
+// If the UsageRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageRequestMutation) OldGatewayKeyID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGatewayKeyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGatewayKeyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGatewayKeyID: %w", err)
+	}
+	return oldValue.GatewayKeyID, nil
+}
+
+// ResetGatewayKeyID resets all changes to the "gateway_key_id" field.
+func (m *UsageRequestMutation) ResetGatewayKeyID() {
+	m.gateway_key_id = nil
+}
+
 // Where appends a list predicates to the UsageRequestMutation builder.
 func (m *UsageRequestMutation) Where(ps ...predicate.UsageRequest) {
 	m.predicates = append(m.predicates, ps...)
@@ -38497,7 +40624,7 @@ func (m *UsageRequestMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UsageRequestMutation) Fields() []string {
-	fields := make([]string, 0, 29)
+	fields := make([]string, 0, 30)
 	if m.created_at != nil {
 		fields = append(fields, usagerequest.FieldCreatedAt)
 	}
@@ -38585,6 +40712,9 @@ func (m *UsageRequestMutation) Fields() []string {
 	if m.quantity != nil {
 		fields = append(fields, usagerequest.FieldQuantity)
 	}
+	if m.gateway_key_id != nil {
+		fields = append(fields, usagerequest.FieldGatewayKeyID)
+	}
 	return fields
 }
 
@@ -38651,6 +40781,8 @@ func (m *UsageRequestMutation) Field(name string) (ent.Value, bool) {
 		return m.Meter()
 	case usagerequest.FieldQuantity:
 		return m.Quantity()
+	case usagerequest.FieldGatewayKeyID:
+		return m.GatewayKeyID()
 	}
 	return nil, false
 }
@@ -38718,6 +40850,8 @@ func (m *UsageRequestMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldMeter(ctx)
 	case usagerequest.FieldQuantity:
 		return m.OldQuantity(ctx)
+	case usagerequest.FieldGatewayKeyID:
+		return m.OldGatewayKeyID(ctx)
 	}
 	return nil, fmt.Errorf("unknown UsageRequest field %s", name)
 }
@@ -38929,6 +41063,13 @@ func (m *UsageRequestMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetQuantity(v)
+		return nil
+	case usagerequest.FieldGatewayKeyID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGatewayKeyID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown UsageRequest field %s", name)
@@ -39270,6 +41411,9 @@ func (m *UsageRequestMutation) ResetField(name string) error {
 	case usagerequest.FieldQuantity:
 		m.ResetQuantity()
 		return nil
+	case usagerequest.FieldGatewayKeyID:
+		m.ResetGatewayKeyID()
+		return nil
 	}
 	return fmt.Errorf("unknown UsageRequest field %s", name)
 }
@@ -39345,6 +41489,9 @@ type UserMutation struct {
 	memberships          map[string]struct{}
 	removedmemberships   map[string]struct{}
 	clearedmemberships   bool
+	join_requests        map[string]struct{}
+	removedjoin_requests map[string]struct{}
+	clearedjoin_requests bool
 	plugin_grants        map[string]struct{}
 	removedplugin_grants map[string]struct{}
 	clearedplugin_grants bool
@@ -39970,6 +42117,60 @@ func (m *UserMutation) ResetMemberships() {
 	m.removedmemberships = nil
 }
 
+// AddJoinRequestIDs adds the "join_requests" edge to the TeamJoinRequest entity by ids.
+func (m *UserMutation) AddJoinRequestIDs(ids ...string) {
+	if m.join_requests == nil {
+		m.join_requests = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.join_requests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearJoinRequests clears the "join_requests" edge to the TeamJoinRequest entity.
+func (m *UserMutation) ClearJoinRequests() {
+	m.clearedjoin_requests = true
+}
+
+// JoinRequestsCleared reports if the "join_requests" edge to the TeamJoinRequest entity was cleared.
+func (m *UserMutation) JoinRequestsCleared() bool {
+	return m.clearedjoin_requests
+}
+
+// RemoveJoinRequestIDs removes the "join_requests" edge to the TeamJoinRequest entity by IDs.
+func (m *UserMutation) RemoveJoinRequestIDs(ids ...string) {
+	if m.removedjoin_requests == nil {
+		m.removedjoin_requests = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.join_requests, ids[i])
+		m.removedjoin_requests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedJoinRequests returns the removed IDs of the "join_requests" edge to the TeamJoinRequest entity.
+func (m *UserMutation) RemovedJoinRequestsIDs() (ids []string) {
+	for id := range m.removedjoin_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// JoinRequestsIDs returns the "join_requests" edge IDs in the mutation.
+func (m *UserMutation) JoinRequestsIDs() (ids []string) {
+	for id := range m.join_requests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetJoinRequests resets all changes to the "join_requests" edge.
+func (m *UserMutation) ResetJoinRequests() {
+	m.join_requests = nil
+	m.clearedjoin_requests = false
+	m.removedjoin_requests = nil
+}
+
 // AddPluginGrantIDs adds the "plugin_grants" edge to the PluginGrant entity by ids.
 func (m *UserMutation) AddPluginGrantIDs(ids ...string) {
 	if m.plugin_grants == nil {
@@ -40315,7 +42516,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.identities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -40324,6 +42525,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.memberships != nil {
 		edges = append(edges, user.EdgeMemberships)
+	}
+	if m.join_requests != nil {
+		edges = append(edges, user.EdgeJoinRequests)
 	}
 	if m.plugin_grants != nil {
 		edges = append(edges, user.EdgePluginGrants)
@@ -40351,6 +42555,12 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeJoinRequests:
+		ids := make([]ent.Value, 0, len(m.join_requests))
+		for id := range m.join_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	case user.EdgePluginGrants:
 		ids := make([]ent.Value, 0, len(m.plugin_grants))
 		for id := range m.plugin_grants {
@@ -40363,12 +42573,15 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedidentities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
 	if m.removedmemberships != nil {
 		edges = append(edges, user.EdgeMemberships)
+	}
+	if m.removedjoin_requests != nil {
+		edges = append(edges, user.EdgeJoinRequests)
 	}
 	if m.removedplugin_grants != nil {
 		edges = append(edges, user.EdgePluginGrants)
@@ -40392,6 +42605,12 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeJoinRequests:
+		ids := make([]ent.Value, 0, len(m.removedjoin_requests))
+		for id := range m.removedjoin_requests {
+			ids = append(ids, id)
+		}
+		return ids
 	case user.EdgePluginGrants:
 		ids := make([]ent.Value, 0, len(m.removedplugin_grants))
 		for id := range m.removedplugin_grants {
@@ -40404,7 +42623,7 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedidentities {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -40413,6 +42632,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	}
 	if m.clearedmemberships {
 		edges = append(edges, user.EdgeMemberships)
+	}
+	if m.clearedjoin_requests {
+		edges = append(edges, user.EdgeJoinRequests)
 	}
 	if m.clearedplugin_grants {
 		edges = append(edges, user.EdgePluginGrants)
@@ -40430,6 +42652,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedpassword
 	case user.EdgeMemberships:
 		return m.clearedmemberships
+	case user.EdgeJoinRequests:
+		return m.clearedjoin_requests
 	case user.EdgePluginGrants:
 		return m.clearedplugin_grants
 	}
@@ -40459,6 +42683,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeMemberships:
 		m.ResetMemberships()
+		return nil
+	case user.EdgeJoinRequests:
+		m.ResetJoinRequests()
 		return nil
 	case user.EdgePluginGrants:
 		m.ResetPluginGrants()

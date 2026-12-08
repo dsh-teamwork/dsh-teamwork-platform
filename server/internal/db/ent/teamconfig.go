@@ -47,6 +47,8 @@ type TeamConfig struct {
 	AssetArchived bool `json:"asset_archived,omitempty"`
 	// AssetOwnerWithdrawn holds the value of the "asset_owner_withdrawn" field.
 	AssetOwnerWithdrawn bool `json:"asset_owner_withdrawn,omitempty"`
+	// RecommendedVersion holds the value of the "recommended_version" field.
+	RecommendedVersion int `json:"recommended_version,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TeamConfigQuery when eager-loading is set.
 	Edges        TeamConfigEdges `json:"edges"`
@@ -82,7 +84,7 @@ func (*TeamConfig) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case teamconfig.FieldAssetArchived, teamconfig.FieldAssetOwnerWithdrawn:
 			values[i] = new(sql.NullBool)
-		case teamconfig.FieldVersion:
+		case teamconfig.FieldVersion, teamconfig.FieldRecommendedVersion:
 			values[i] = new(sql.NullInt64)
 		case teamconfig.FieldID, teamconfig.FieldTeamID, teamconfig.FieldKind, teamconfig.FieldName, teamconfig.FieldModelID, teamconfig.FieldBuiltin, teamconfig.FieldRouteOwner, teamconfig.FieldRouteReference, teamconfig.FieldAssetOwnerID:
 			values[i] = new(sql.NullString)
@@ -197,6 +199,12 @@ func (_m *TeamConfig) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AssetOwnerWithdrawn = value.Bool
 			}
+		case teamconfig.FieldRecommendedVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field recommended_version", values[i])
+			} else if value.Valid {
+				_m.RecommendedVersion = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -283,6 +291,9 @@ func (_m *TeamConfig) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("asset_owner_withdrawn=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AssetOwnerWithdrawn))
+	builder.WriteString(", ")
+	builder.WriteString("recommended_version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RecommendedVersion))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -7,7 +7,7 @@
  * and signing it out is on the security page.
  */
 
-import { Laptop, Smartphone } from 'lucide-react';
+import { Laptop, Smartphone, SquareTerminal } from 'lucide-react';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { confirmAction } from '@/components/confirm';
@@ -58,7 +58,7 @@ export function DevicesPage() {
         {grants.data && grants.data.length > 0 && (
           <ul className="overflow-hidden rounded-lg border">
             {grants.data.map((g) => {
-              const Icon = g.client === 'app' ? Smartphone : Laptop;
+              const Icon = g.client === 'app' ? Smartphone : g.client === 'cli' ? SquareTerminal : Laptop;
               return (
                 <li key={g.id} className="flex items-center gap-4 border-t px-4 py-3.5 first:border-t-0">
                   <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary">

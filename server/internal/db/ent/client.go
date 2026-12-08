@@ -19,8 +19,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactfile"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetgate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetnotice"
@@ -28,6 +27,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetreservation"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -54,9 +54,11 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
@@ -78,10 +80,8 @@ type Client struct {
 	ArtifactMember *ArtifactMemberClient
 	// ArtifactVersion is the client for interacting with the ArtifactVersion builders.
 	ArtifactVersion *ArtifactVersionClient
-	// AssetExclusion is the client for interacting with the AssetExclusion builders.
-	AssetExclusion *AssetExclusionClient
-	// AssetSelection is the client for interacting with the AssetSelection builders.
-	AssetSelection *AssetSelectionClient
+	// AssetInstall is the client for interacting with the AssetInstall builders.
+	AssetInstall *AssetInstallClient
 	// BudgetEvent is the client for interacting with the BudgetEvent builders.
 	BudgetEvent *BudgetEventClient
 	// BudgetGate is the client for interacting with the BudgetGate builders.
@@ -96,6 +96,8 @@ type Client struct {
 	BudgetWindow *BudgetWindowClient
 	// ConfigRevision is the client for interacting with the ConfigRevision builders.
 	ConfigRevision *ConfigRevisionClient
+	// GatewayKey is the client for interacting with the GatewayKey builders.
+	GatewayKey *GatewayKeyClient
 	// Identity is the client for interacting with the Identity builders.
 	Identity *IdentityClient
 	// Invite is the client for interacting with the Invite builders.
@@ -148,12 +150,16 @@ type Client struct {
 	RelayPairingOffer *RelayPairingOfferClient
 	// ResourceSubmission is the client for interacting with the ResourceSubmission builders.
 	ResourceSubmission *ResourceSubmissionClient
+	// SkillArchive is the client for interacting with the SkillArchive builders.
+	SkillArchive *SkillArchiveClient
 	// Team is the client for interacting with the Team builders.
 	Team *TeamClient
 	// TeamActivity is the client for interacting with the TeamActivity builders.
 	TeamActivity *TeamActivityClient
 	// TeamConfig is the client for interacting with the TeamConfig builders.
 	TeamConfig *TeamConfigClient
+	// TeamJoinRequest is the client for interacting with the TeamJoinRequest builders.
+	TeamJoinRequest *TeamJoinRequestClient
 	// TeamProvider is the client for interacting with the TeamProvider builders.
 	TeamProvider *TeamProviderClient
 	// UsageRequest is the client for interacting with the UsageRequest builders.
@@ -177,8 +183,7 @@ func (c *Client) init() {
 	c.ArtifactFile = NewArtifactFileClient(c.config)
 	c.ArtifactMember = NewArtifactMemberClient(c.config)
 	c.ArtifactVersion = NewArtifactVersionClient(c.config)
-	c.AssetExclusion = NewAssetExclusionClient(c.config)
-	c.AssetSelection = NewAssetSelectionClient(c.config)
+	c.AssetInstall = NewAssetInstallClient(c.config)
 	c.BudgetEvent = NewBudgetEventClient(c.config)
 	c.BudgetGate = NewBudgetGateClient(c.config)
 	c.BudgetNotice = NewBudgetNoticeClient(c.config)
@@ -186,6 +191,7 @@ func (c *Client) init() {
 	c.BudgetReservation = NewBudgetReservationClient(c.config)
 	c.BudgetWindow = NewBudgetWindowClient(c.config)
 	c.ConfigRevision = NewConfigRevisionClient(c.config)
+	c.GatewayKey = NewGatewayKeyClient(c.config)
 	c.Identity = NewIdentityClient(c.config)
 	c.Invite = NewInviteClient(c.config)
 	c.KnowledgeAttachment = NewKnowledgeAttachmentClient(c.config)
@@ -212,9 +218,11 @@ func (c *Client) init() {
 	c.RelayPairing = NewRelayPairingClient(c.config)
 	c.RelayPairingOffer = NewRelayPairingOfferClient(c.config)
 	c.ResourceSubmission = NewResourceSubmissionClient(c.config)
+	c.SkillArchive = NewSkillArchiveClient(c.config)
 	c.Team = NewTeamClient(c.config)
 	c.TeamActivity = NewTeamActivityClient(c.config)
 	c.TeamConfig = NewTeamConfigClient(c.config)
+	c.TeamJoinRequest = NewTeamJoinRequestClient(c.config)
 	c.TeamProvider = NewTeamProviderClient(c.config)
 	c.UsageRequest = NewUsageRequestClient(c.config)
 	c.User = NewUserClient(c.config)
@@ -315,8 +323,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ArtifactFile:         NewArtifactFileClient(cfg),
 		ArtifactMember:       NewArtifactMemberClient(cfg),
 		ArtifactVersion:      NewArtifactVersionClient(cfg),
-		AssetExclusion:       NewAssetExclusionClient(cfg),
-		AssetSelection:       NewAssetSelectionClient(cfg),
+		AssetInstall:         NewAssetInstallClient(cfg),
 		BudgetEvent:          NewBudgetEventClient(cfg),
 		BudgetGate:           NewBudgetGateClient(cfg),
 		BudgetNotice:         NewBudgetNoticeClient(cfg),
@@ -324,6 +331,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		BudgetReservation:    NewBudgetReservationClient(cfg),
 		BudgetWindow:         NewBudgetWindowClient(cfg),
 		ConfigRevision:       NewConfigRevisionClient(cfg),
+		GatewayKey:           NewGatewayKeyClient(cfg),
 		Identity:             NewIdentityClient(cfg),
 		Invite:               NewInviteClient(cfg),
 		KnowledgeAttachment:  NewKnowledgeAttachmentClient(cfg),
@@ -350,9 +358,11 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		RelayPairing:         NewRelayPairingClient(cfg),
 		RelayPairingOffer:    NewRelayPairingOfferClient(cfg),
 		ResourceSubmission:   NewResourceSubmissionClient(cfg),
+		SkillArchive:         NewSkillArchiveClient(cfg),
 		Team:                 NewTeamClient(cfg),
 		TeamActivity:         NewTeamActivityClient(cfg),
 		TeamConfig:           NewTeamConfigClient(cfg),
+		TeamJoinRequest:      NewTeamJoinRequestClient(cfg),
 		TeamProvider:         NewTeamProviderClient(cfg),
 		UsageRequest:         NewUsageRequestClient(cfg),
 		User:                 NewUserClient(cfg),
@@ -380,8 +390,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ArtifactFile:         NewArtifactFileClient(cfg),
 		ArtifactMember:       NewArtifactMemberClient(cfg),
 		ArtifactVersion:      NewArtifactVersionClient(cfg),
-		AssetExclusion:       NewAssetExclusionClient(cfg),
-		AssetSelection:       NewAssetSelectionClient(cfg),
+		AssetInstall:         NewAssetInstallClient(cfg),
 		BudgetEvent:          NewBudgetEventClient(cfg),
 		BudgetGate:           NewBudgetGateClient(cfg),
 		BudgetNotice:         NewBudgetNoticeClient(cfg),
@@ -389,6 +398,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		BudgetReservation:    NewBudgetReservationClient(cfg),
 		BudgetWindow:         NewBudgetWindowClient(cfg),
 		ConfigRevision:       NewConfigRevisionClient(cfg),
+		GatewayKey:           NewGatewayKeyClient(cfg),
 		Identity:             NewIdentityClient(cfg),
 		Invite:               NewInviteClient(cfg),
 		KnowledgeAttachment:  NewKnowledgeAttachmentClient(cfg),
@@ -415,9 +425,11 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		RelayPairing:         NewRelayPairingClient(cfg),
 		RelayPairingOffer:    NewRelayPairingOfferClient(cfg),
 		ResourceSubmission:   NewResourceSubmissionClient(cfg),
+		SkillArchive:         NewSkillArchiveClient(cfg),
 		Team:                 NewTeamClient(cfg),
 		TeamActivity:         NewTeamActivityClient(cfg),
 		TeamConfig:           NewTeamConfigClient(cfg),
+		TeamJoinRequest:      NewTeamJoinRequestClient(cfg),
 		TeamProvider:         NewTeamProviderClient(cfg),
 		UsageRequest:         NewUsageRequestClient(cfg),
 		User:                 NewUserClient(cfg),
@@ -451,18 +463,17 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion,
-		c.AssetExclusion, c.AssetSelection, c.BudgetEvent, c.BudgetGate,
-		c.BudgetNotice, c.BudgetPolicy, c.BudgetReservation, c.BudgetWindow,
-		c.ConfigRevision, c.Identity, c.Invite, c.KnowledgeAttachment,
-		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
-		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
-		c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent, c.LoopParticipant,
-		c.Membership, c.ModelRate, c.Password, c.PluginGrant, c.PluginPackage,
-		c.RateWindow, c.RelayHost, c.RelayHostCollection, c.RelayHostDay,
-		c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission, c.Team,
-		c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
-		c.VerificationCode,
+		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion, c.AssetInstall,
+		c.BudgetEvent, c.BudgetGate, c.BudgetNotice, c.BudgetPolicy,
+		c.BudgetReservation, c.BudgetWindow, c.ConfigRevision, c.GatewayKey,
+		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
+		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
+		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent,
+		c.LoopParticipant, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
+		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
+		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
+		c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig, c.TeamJoinRequest,
+		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Use(hooks...)
 	}
@@ -472,18 +483,17 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion,
-		c.AssetExclusion, c.AssetSelection, c.BudgetEvent, c.BudgetGate,
-		c.BudgetNotice, c.BudgetPolicy, c.BudgetReservation, c.BudgetWindow,
-		c.ConfigRevision, c.Identity, c.Invite, c.KnowledgeAttachment,
-		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
-		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
-		c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent, c.LoopParticipant,
-		c.Membership, c.ModelRate, c.Password, c.PluginGrant, c.PluginPackage,
-		c.RateWindow, c.RelayHost, c.RelayHostCollection, c.RelayHostDay,
-		c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission, c.Team,
-		c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
-		c.VerificationCode,
+		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion, c.AssetInstall,
+		c.BudgetEvent, c.BudgetGate, c.BudgetNotice, c.BudgetPolicy,
+		c.BudgetReservation, c.BudgetWindow, c.ConfigRevision, c.GatewayKey,
+		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
+		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
+		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent,
+		c.LoopParticipant, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
+		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
+		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
+		c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig, c.TeamJoinRequest,
+		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -500,10 +510,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ArtifactMember.mutate(ctx, m)
 	case *ArtifactVersionMutation:
 		return c.ArtifactVersion.mutate(ctx, m)
-	case *AssetExclusionMutation:
-		return c.AssetExclusion.mutate(ctx, m)
-	case *AssetSelectionMutation:
-		return c.AssetSelection.mutate(ctx, m)
+	case *AssetInstallMutation:
+		return c.AssetInstall.mutate(ctx, m)
 	case *BudgetEventMutation:
 		return c.BudgetEvent.mutate(ctx, m)
 	case *BudgetGateMutation:
@@ -518,6 +526,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.BudgetWindow.mutate(ctx, m)
 	case *ConfigRevisionMutation:
 		return c.ConfigRevision.mutate(ctx, m)
+	case *GatewayKeyMutation:
+		return c.GatewayKey.mutate(ctx, m)
 	case *IdentityMutation:
 		return c.Identity.mutate(ctx, m)
 	case *InviteMutation:
@@ -570,12 +580,16 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.RelayPairingOffer.mutate(ctx, m)
 	case *ResourceSubmissionMutation:
 		return c.ResourceSubmission.mutate(ctx, m)
+	case *SkillArchiveMutation:
+		return c.SkillArchive.mutate(ctx, m)
 	case *TeamMutation:
 		return c.Team.mutate(ctx, m)
 	case *TeamActivityMutation:
 		return c.TeamActivity.mutate(ctx, m)
 	case *TeamConfigMutation:
 		return c.TeamConfig.mutate(ctx, m)
+	case *TeamJoinRequestMutation:
+		return c.TeamJoinRequest.mutate(ctx, m)
 	case *TeamProviderMutation:
 		return c.TeamProvider.mutate(ctx, m)
 	case *UsageRequestMutation:
@@ -1121,107 +1135,107 @@ func (c *ArtifactVersionClient) mutate(ctx context.Context, m *ArtifactVersionMu
 	}
 }
 
-// AssetExclusionClient is a client for the AssetExclusion schema.
-type AssetExclusionClient struct {
+// AssetInstallClient is a client for the AssetInstall schema.
+type AssetInstallClient struct {
 	config
 }
 
-// NewAssetExclusionClient returns a client for the AssetExclusion from the given config.
-func NewAssetExclusionClient(c config) *AssetExclusionClient {
-	return &AssetExclusionClient{config: c}
+// NewAssetInstallClient returns a client for the AssetInstall from the given config.
+func NewAssetInstallClient(c config) *AssetInstallClient {
+	return &AssetInstallClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `assetexclusion.Hooks(f(g(h())))`.
-func (c *AssetExclusionClient) Use(hooks ...Hook) {
-	c.hooks.AssetExclusion = append(c.hooks.AssetExclusion, hooks...)
+// A call to `Use(f, g, h)` equals to `assetinstall.Hooks(f(g(h())))`.
+func (c *AssetInstallClient) Use(hooks ...Hook) {
+	c.hooks.AssetInstall = append(c.hooks.AssetInstall, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `assetexclusion.Intercept(f(g(h())))`.
-func (c *AssetExclusionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.AssetExclusion = append(c.inters.AssetExclusion, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `assetinstall.Intercept(f(g(h())))`.
+func (c *AssetInstallClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AssetInstall = append(c.inters.AssetInstall, interceptors...)
 }
 
-// Create returns a builder for creating a AssetExclusion entity.
-func (c *AssetExclusionClient) Create() *AssetExclusionCreate {
-	mutation := newAssetExclusionMutation(c.config, OpCreate)
-	return &AssetExclusionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a AssetInstall entity.
+func (c *AssetInstallClient) Create() *AssetInstallCreate {
+	mutation := newAssetInstallMutation(c.config, OpCreate)
+	return &AssetInstallCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of AssetExclusion entities.
-func (c *AssetExclusionClient) CreateBulk(builders ...*AssetExclusionCreate) *AssetExclusionCreateBulk {
-	return &AssetExclusionCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of AssetInstall entities.
+func (c *AssetInstallClient) CreateBulk(builders ...*AssetInstallCreate) *AssetInstallCreateBulk {
+	return &AssetInstallCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *AssetExclusionClient) MapCreateBulk(slice any, setFunc func(*AssetExclusionCreate, int)) *AssetExclusionCreateBulk {
+func (c *AssetInstallClient) MapCreateBulk(slice any, setFunc func(*AssetInstallCreate, int)) *AssetInstallCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &AssetExclusionCreateBulk{err: fmt.Errorf("calling to AssetExclusionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &AssetInstallCreateBulk{err: fmt.Errorf("calling to AssetInstallClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*AssetExclusionCreate, rv.Len())
+	builders := make([]*AssetInstallCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &AssetExclusionCreateBulk{config: c.config, builders: builders}
+	return &AssetInstallCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for AssetExclusion.
-func (c *AssetExclusionClient) Update() *AssetExclusionUpdate {
-	mutation := newAssetExclusionMutation(c.config, OpUpdate)
-	return &AssetExclusionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for AssetInstall.
+func (c *AssetInstallClient) Update() *AssetInstallUpdate {
+	mutation := newAssetInstallMutation(c.config, OpUpdate)
+	return &AssetInstallUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *AssetExclusionClient) UpdateOne(_m *AssetExclusion) *AssetExclusionUpdateOne {
-	mutation := newAssetExclusionMutation(c.config, OpUpdateOne, withAssetExclusion(_m))
-	return &AssetExclusionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *AssetInstallClient) UpdateOne(_m *AssetInstall) *AssetInstallUpdateOne {
+	mutation := newAssetInstallMutation(c.config, OpUpdateOne, withAssetInstall(_m))
+	return &AssetInstallUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *AssetExclusionClient) UpdateOneID(id string) *AssetExclusionUpdateOne {
-	mutation := newAssetExclusionMutation(c.config, OpUpdateOne, withAssetExclusionID(id))
-	return &AssetExclusionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *AssetInstallClient) UpdateOneID(id string) *AssetInstallUpdateOne {
+	mutation := newAssetInstallMutation(c.config, OpUpdateOne, withAssetInstallID(id))
+	return &AssetInstallUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for AssetExclusion.
-func (c *AssetExclusionClient) Delete() *AssetExclusionDelete {
-	mutation := newAssetExclusionMutation(c.config, OpDelete)
-	return &AssetExclusionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for AssetInstall.
+func (c *AssetInstallClient) Delete() *AssetInstallDelete {
+	mutation := newAssetInstallMutation(c.config, OpDelete)
+	return &AssetInstallDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *AssetExclusionClient) DeleteOne(_m *AssetExclusion) *AssetExclusionDeleteOne {
+func (c *AssetInstallClient) DeleteOne(_m *AssetInstall) *AssetInstallDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *AssetExclusionClient) DeleteOneID(id string) *AssetExclusionDeleteOne {
-	builder := c.Delete().Where(assetexclusion.ID(id))
+func (c *AssetInstallClient) DeleteOneID(id string) *AssetInstallDeleteOne {
+	builder := c.Delete().Where(assetinstall.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &AssetExclusionDeleteOne{builder}
+	return &AssetInstallDeleteOne{builder}
 }
 
-// Query returns a query builder for AssetExclusion.
-func (c *AssetExclusionClient) Query() *AssetExclusionQuery {
-	return &AssetExclusionQuery{
+// Query returns a query builder for AssetInstall.
+func (c *AssetInstallClient) Query() *AssetInstallQuery {
+	return &AssetInstallQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeAssetExclusion},
+		ctx:    &QueryContext{Type: TypeAssetInstall},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a AssetExclusion entity by its id.
-func (c *AssetExclusionClient) Get(ctx context.Context, id string) (*AssetExclusion, error) {
-	return c.Query().Where(assetexclusion.ID(id)).Only(ctx)
+// Get returns a AssetInstall entity by its id.
+func (c *AssetInstallClient) Get(ctx context.Context, id string) (*AssetInstall, error) {
+	return c.Query().Where(assetinstall.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *AssetExclusionClient) GetX(ctx context.Context, id string) *AssetExclusion {
+func (c *AssetInstallClient) GetX(ctx context.Context, id string) *AssetInstall {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -1230,160 +1244,27 @@ func (c *AssetExclusionClient) GetX(ctx context.Context, id string) *AssetExclus
 }
 
 // Hooks returns the client hooks.
-func (c *AssetExclusionClient) Hooks() []Hook {
-	return c.hooks.AssetExclusion
+func (c *AssetInstallClient) Hooks() []Hook {
+	return c.hooks.AssetInstall
 }
 
 // Interceptors returns the client interceptors.
-func (c *AssetExclusionClient) Interceptors() []Interceptor {
-	return c.inters.AssetExclusion
+func (c *AssetInstallClient) Interceptors() []Interceptor {
+	return c.inters.AssetInstall
 }
 
-func (c *AssetExclusionClient) mutate(ctx context.Context, m *AssetExclusionMutation) (Value, error) {
+func (c *AssetInstallClient) mutate(ctx context.Context, m *AssetInstallMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&AssetExclusionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AssetInstallCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&AssetExclusionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AssetInstallUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&AssetExclusionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AssetInstallUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&AssetExclusionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&AssetInstallDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("ent: unknown AssetExclusion mutation op: %q", m.Op())
-	}
-}
-
-// AssetSelectionClient is a client for the AssetSelection schema.
-type AssetSelectionClient struct {
-	config
-}
-
-// NewAssetSelectionClient returns a client for the AssetSelection from the given config.
-func NewAssetSelectionClient(c config) *AssetSelectionClient {
-	return &AssetSelectionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `assetselection.Hooks(f(g(h())))`.
-func (c *AssetSelectionClient) Use(hooks ...Hook) {
-	c.hooks.AssetSelection = append(c.hooks.AssetSelection, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `assetselection.Intercept(f(g(h())))`.
-func (c *AssetSelectionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.AssetSelection = append(c.inters.AssetSelection, interceptors...)
-}
-
-// Create returns a builder for creating a AssetSelection entity.
-func (c *AssetSelectionClient) Create() *AssetSelectionCreate {
-	mutation := newAssetSelectionMutation(c.config, OpCreate)
-	return &AssetSelectionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of AssetSelection entities.
-func (c *AssetSelectionClient) CreateBulk(builders ...*AssetSelectionCreate) *AssetSelectionCreateBulk {
-	return &AssetSelectionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *AssetSelectionClient) MapCreateBulk(slice any, setFunc func(*AssetSelectionCreate, int)) *AssetSelectionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &AssetSelectionCreateBulk{err: fmt.Errorf("calling to AssetSelectionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*AssetSelectionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &AssetSelectionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for AssetSelection.
-func (c *AssetSelectionClient) Update() *AssetSelectionUpdate {
-	mutation := newAssetSelectionMutation(c.config, OpUpdate)
-	return &AssetSelectionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *AssetSelectionClient) UpdateOne(_m *AssetSelection) *AssetSelectionUpdateOne {
-	mutation := newAssetSelectionMutation(c.config, OpUpdateOne, withAssetSelection(_m))
-	return &AssetSelectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *AssetSelectionClient) UpdateOneID(id string) *AssetSelectionUpdateOne {
-	mutation := newAssetSelectionMutation(c.config, OpUpdateOne, withAssetSelectionID(id))
-	return &AssetSelectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for AssetSelection.
-func (c *AssetSelectionClient) Delete() *AssetSelectionDelete {
-	mutation := newAssetSelectionMutation(c.config, OpDelete)
-	return &AssetSelectionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *AssetSelectionClient) DeleteOne(_m *AssetSelection) *AssetSelectionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *AssetSelectionClient) DeleteOneID(id string) *AssetSelectionDeleteOne {
-	builder := c.Delete().Where(assetselection.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &AssetSelectionDeleteOne{builder}
-}
-
-// Query returns a query builder for AssetSelection.
-func (c *AssetSelectionClient) Query() *AssetSelectionQuery {
-	return &AssetSelectionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeAssetSelection},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a AssetSelection entity by its id.
-func (c *AssetSelectionClient) Get(ctx context.Context, id string) (*AssetSelection, error) {
-	return c.Query().Where(assetselection.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *AssetSelectionClient) GetX(ctx context.Context, id string) *AssetSelection {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *AssetSelectionClient) Hooks() []Hook {
-	return c.hooks.AssetSelection
-}
-
-// Interceptors returns the client interceptors.
-func (c *AssetSelectionClient) Interceptors() []Interceptor {
-	return c.inters.AssetSelection
-}
-
-func (c *AssetSelectionClient) mutate(ctx context.Context, m *AssetSelectionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&AssetSelectionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&AssetSelectionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&AssetSelectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&AssetSelectionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown AssetSelection mutation op: %q", m.Op())
+		return nil, fmt.Errorf("ent: unknown AssetInstall mutation op: %q", m.Op())
 	}
 }
 
@@ -2315,6 +2196,155 @@ func (c *ConfigRevisionClient) mutate(ctx context.Context, m *ConfigRevisionMuta
 		return (&ConfigRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ConfigRevision mutation op: %q", m.Op())
+	}
+}
+
+// GatewayKeyClient is a client for the GatewayKey schema.
+type GatewayKeyClient struct {
+	config
+}
+
+// NewGatewayKeyClient returns a client for the GatewayKey from the given config.
+func NewGatewayKeyClient(c config) *GatewayKeyClient {
+	return &GatewayKeyClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `gatewaykey.Hooks(f(g(h())))`.
+func (c *GatewayKeyClient) Use(hooks ...Hook) {
+	c.hooks.GatewayKey = append(c.hooks.GatewayKey, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `gatewaykey.Intercept(f(g(h())))`.
+func (c *GatewayKeyClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GatewayKey = append(c.inters.GatewayKey, interceptors...)
+}
+
+// Create returns a builder for creating a GatewayKey entity.
+func (c *GatewayKeyClient) Create() *GatewayKeyCreate {
+	mutation := newGatewayKeyMutation(c.config, OpCreate)
+	return &GatewayKeyCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GatewayKey entities.
+func (c *GatewayKeyClient) CreateBulk(builders ...*GatewayKeyCreate) *GatewayKeyCreateBulk {
+	return &GatewayKeyCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GatewayKeyClient) MapCreateBulk(slice any, setFunc func(*GatewayKeyCreate, int)) *GatewayKeyCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GatewayKeyCreateBulk{err: fmt.Errorf("calling to GatewayKeyClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GatewayKeyCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GatewayKeyCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GatewayKey.
+func (c *GatewayKeyClient) Update() *GatewayKeyUpdate {
+	mutation := newGatewayKeyMutation(c.config, OpUpdate)
+	return &GatewayKeyUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GatewayKeyClient) UpdateOne(_m *GatewayKey) *GatewayKeyUpdateOne {
+	mutation := newGatewayKeyMutation(c.config, OpUpdateOne, withGatewayKey(_m))
+	return &GatewayKeyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GatewayKeyClient) UpdateOneID(id string) *GatewayKeyUpdateOne {
+	mutation := newGatewayKeyMutation(c.config, OpUpdateOne, withGatewayKeyID(id))
+	return &GatewayKeyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GatewayKey.
+func (c *GatewayKeyClient) Delete() *GatewayKeyDelete {
+	mutation := newGatewayKeyMutation(c.config, OpDelete)
+	return &GatewayKeyDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GatewayKeyClient) DeleteOne(_m *GatewayKey) *GatewayKeyDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GatewayKeyClient) DeleteOneID(id string) *GatewayKeyDeleteOne {
+	builder := c.Delete().Where(gatewaykey.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GatewayKeyDeleteOne{builder}
+}
+
+// Query returns a query builder for GatewayKey.
+func (c *GatewayKeyClient) Query() *GatewayKeyQuery {
+	return &GatewayKeyQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGatewayKey},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GatewayKey entity by its id.
+func (c *GatewayKeyClient) Get(ctx context.Context, id string) (*GatewayKey, error) {
+	return c.Query().Where(gatewaykey.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GatewayKeyClient) GetX(ctx context.Context, id string) *GatewayKey {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryTeam queries the team edge of a GatewayKey.
+func (c *GatewayKeyClient) QueryTeam(_m *GatewayKey) *TeamQuery {
+	query := (&TeamClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(gatewaykey.Table, gatewaykey.FieldID, id),
+			sqlgraph.To(team.Table, team.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, gatewaykey.TeamTable, gatewaykey.TeamColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GatewayKeyClient) Hooks() []Hook {
+	return c.hooks.GatewayKey
+}
+
+// Interceptors returns the client interceptors.
+func (c *GatewayKeyClient) Interceptors() []Interceptor {
+	return c.inters.GatewayKey
+}
+
+func (c *GatewayKeyClient) mutate(ctx context.Context, m *GatewayKeyMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GatewayKeyCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GatewayKeyUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GatewayKeyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GatewayKeyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GatewayKey mutation op: %q", m.Op())
 	}
 }
 
@@ -5872,6 +5902,139 @@ func (c *ResourceSubmissionClient) mutate(ctx context.Context, m *ResourceSubmis
 	}
 }
 
+// SkillArchiveClient is a client for the SkillArchive schema.
+type SkillArchiveClient struct {
+	config
+}
+
+// NewSkillArchiveClient returns a client for the SkillArchive from the given config.
+func NewSkillArchiveClient(c config) *SkillArchiveClient {
+	return &SkillArchiveClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `skillarchive.Hooks(f(g(h())))`.
+func (c *SkillArchiveClient) Use(hooks ...Hook) {
+	c.hooks.SkillArchive = append(c.hooks.SkillArchive, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `skillarchive.Intercept(f(g(h())))`.
+func (c *SkillArchiveClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SkillArchive = append(c.inters.SkillArchive, interceptors...)
+}
+
+// Create returns a builder for creating a SkillArchive entity.
+func (c *SkillArchiveClient) Create() *SkillArchiveCreate {
+	mutation := newSkillArchiveMutation(c.config, OpCreate)
+	return &SkillArchiveCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SkillArchive entities.
+func (c *SkillArchiveClient) CreateBulk(builders ...*SkillArchiveCreate) *SkillArchiveCreateBulk {
+	return &SkillArchiveCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SkillArchiveClient) MapCreateBulk(slice any, setFunc func(*SkillArchiveCreate, int)) *SkillArchiveCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SkillArchiveCreateBulk{err: fmt.Errorf("calling to SkillArchiveClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SkillArchiveCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SkillArchiveCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SkillArchive.
+func (c *SkillArchiveClient) Update() *SkillArchiveUpdate {
+	mutation := newSkillArchiveMutation(c.config, OpUpdate)
+	return &SkillArchiveUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SkillArchiveClient) UpdateOne(_m *SkillArchive) *SkillArchiveUpdateOne {
+	mutation := newSkillArchiveMutation(c.config, OpUpdateOne, withSkillArchive(_m))
+	return &SkillArchiveUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SkillArchiveClient) UpdateOneID(id string) *SkillArchiveUpdateOne {
+	mutation := newSkillArchiveMutation(c.config, OpUpdateOne, withSkillArchiveID(id))
+	return &SkillArchiveUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SkillArchive.
+func (c *SkillArchiveClient) Delete() *SkillArchiveDelete {
+	mutation := newSkillArchiveMutation(c.config, OpDelete)
+	return &SkillArchiveDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SkillArchiveClient) DeleteOne(_m *SkillArchive) *SkillArchiveDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SkillArchiveClient) DeleteOneID(id string) *SkillArchiveDeleteOne {
+	builder := c.Delete().Where(skillarchive.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SkillArchiveDeleteOne{builder}
+}
+
+// Query returns a query builder for SkillArchive.
+func (c *SkillArchiveClient) Query() *SkillArchiveQuery {
+	return &SkillArchiveQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSkillArchive},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SkillArchive entity by its id.
+func (c *SkillArchiveClient) Get(ctx context.Context, id string) (*SkillArchive, error) {
+	return c.Query().Where(skillarchive.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SkillArchiveClient) GetX(ctx context.Context, id string) *SkillArchive {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SkillArchiveClient) Hooks() []Hook {
+	return c.hooks.SkillArchive
+}
+
+// Interceptors returns the client interceptors.
+func (c *SkillArchiveClient) Interceptors() []Interceptor {
+	return c.inters.SkillArchive
+}
+
+func (c *SkillArchiveClient) mutate(ctx context.Context, m *SkillArchiveMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SkillArchiveCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SkillArchiveUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SkillArchiveUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SkillArchiveDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SkillArchive mutation op: %q", m.Op())
+	}
+}
+
 // TeamClient is a client for the Team schema.
 type TeamClient struct {
 	config
@@ -6037,6 +6200,38 @@ func (c *TeamClient) QueryInvites(_m *Team) *InviteQuery {
 			sqlgraph.From(team.Table, team.FieldID, id),
 			sqlgraph.To(invite.Table, invite.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, team.InvitesTable, team.InvitesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryGatewayKeys queries the gateway_keys edge of a Team.
+func (c *TeamClient) QueryGatewayKeys(_m *Team) *GatewayKeyQuery {
+	query := (&GatewayKeyClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(team.Table, team.FieldID, id),
+			sqlgraph.To(gatewaykey.Table, gatewaykey.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, team.GatewayKeysTable, team.GatewayKeysColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryJoinRequests queries the join_requests edge of a Team.
+func (c *TeamClient) QueryJoinRequests(_m *Team) *TeamJoinRequestQuery {
+	query := (&TeamJoinRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(team.Table, team.FieldID, id),
+			sqlgraph.To(teamjoinrequest.Table, teamjoinrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, team.JoinRequestsTable, team.JoinRequestsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -6348,6 +6543,171 @@ func (c *TeamConfigClient) mutate(ctx context.Context, m *TeamConfigMutation) (V
 		return (&TeamConfigDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown TeamConfig mutation op: %q", m.Op())
+	}
+}
+
+// TeamJoinRequestClient is a client for the TeamJoinRequest schema.
+type TeamJoinRequestClient struct {
+	config
+}
+
+// NewTeamJoinRequestClient returns a client for the TeamJoinRequest from the given config.
+func NewTeamJoinRequestClient(c config) *TeamJoinRequestClient {
+	return &TeamJoinRequestClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `teamjoinrequest.Hooks(f(g(h())))`.
+func (c *TeamJoinRequestClient) Use(hooks ...Hook) {
+	c.hooks.TeamJoinRequest = append(c.hooks.TeamJoinRequest, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `teamjoinrequest.Intercept(f(g(h())))`.
+func (c *TeamJoinRequestClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TeamJoinRequest = append(c.inters.TeamJoinRequest, interceptors...)
+}
+
+// Create returns a builder for creating a TeamJoinRequest entity.
+func (c *TeamJoinRequestClient) Create() *TeamJoinRequestCreate {
+	mutation := newTeamJoinRequestMutation(c.config, OpCreate)
+	return &TeamJoinRequestCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TeamJoinRequest entities.
+func (c *TeamJoinRequestClient) CreateBulk(builders ...*TeamJoinRequestCreate) *TeamJoinRequestCreateBulk {
+	return &TeamJoinRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TeamJoinRequestClient) MapCreateBulk(slice any, setFunc func(*TeamJoinRequestCreate, int)) *TeamJoinRequestCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TeamJoinRequestCreateBulk{err: fmt.Errorf("calling to TeamJoinRequestClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TeamJoinRequestCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TeamJoinRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TeamJoinRequest.
+func (c *TeamJoinRequestClient) Update() *TeamJoinRequestUpdate {
+	mutation := newTeamJoinRequestMutation(c.config, OpUpdate)
+	return &TeamJoinRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TeamJoinRequestClient) UpdateOne(_m *TeamJoinRequest) *TeamJoinRequestUpdateOne {
+	mutation := newTeamJoinRequestMutation(c.config, OpUpdateOne, withTeamJoinRequest(_m))
+	return &TeamJoinRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TeamJoinRequestClient) UpdateOneID(id string) *TeamJoinRequestUpdateOne {
+	mutation := newTeamJoinRequestMutation(c.config, OpUpdateOne, withTeamJoinRequestID(id))
+	return &TeamJoinRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TeamJoinRequest.
+func (c *TeamJoinRequestClient) Delete() *TeamJoinRequestDelete {
+	mutation := newTeamJoinRequestMutation(c.config, OpDelete)
+	return &TeamJoinRequestDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TeamJoinRequestClient) DeleteOne(_m *TeamJoinRequest) *TeamJoinRequestDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TeamJoinRequestClient) DeleteOneID(id string) *TeamJoinRequestDeleteOne {
+	builder := c.Delete().Where(teamjoinrequest.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TeamJoinRequestDeleteOne{builder}
+}
+
+// Query returns a query builder for TeamJoinRequest.
+func (c *TeamJoinRequestClient) Query() *TeamJoinRequestQuery {
+	return &TeamJoinRequestQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTeamJoinRequest},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TeamJoinRequest entity by its id.
+func (c *TeamJoinRequestClient) Get(ctx context.Context, id string) (*TeamJoinRequest, error) {
+	return c.Query().Where(teamjoinrequest.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TeamJoinRequestClient) GetX(ctx context.Context, id string) *TeamJoinRequest {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryTeam queries the team edge of a TeamJoinRequest.
+func (c *TeamJoinRequestClient) QueryTeam(_m *TeamJoinRequest) *TeamQuery {
+	query := (&TeamClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(teamjoinrequest.Table, teamjoinrequest.FieldID, id),
+			sqlgraph.To(team.Table, team.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, teamjoinrequest.TeamTable, teamjoinrequest.TeamColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a TeamJoinRequest.
+func (c *TeamJoinRequestClient) QueryUser(_m *TeamJoinRequest) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(teamjoinrequest.Table, teamjoinrequest.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, teamjoinrequest.UserTable, teamjoinrequest.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TeamJoinRequestClient) Hooks() []Hook {
+	return c.hooks.TeamJoinRequest
+}
+
+// Interceptors returns the client interceptors.
+func (c *TeamJoinRequestClient) Interceptors() []Interceptor {
+	return c.inters.TeamJoinRequest
+}
+
+func (c *TeamJoinRequestClient) mutate(ctx context.Context, m *TeamJoinRequestMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TeamJoinRequestCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TeamJoinRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TeamJoinRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TeamJoinRequestDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TeamJoinRequest mutation op: %q", m.Op())
 	}
 }
 
@@ -6789,6 +7149,22 @@ func (c *UserClient) QueryMemberships(_m *User) *MembershipQuery {
 	return query
 }
 
+// QueryJoinRequests queries the join_requests edge of a User.
+func (c *UserClient) QueryJoinRequests(_m *User) *TeamJoinRequestQuery {
+	query := (&TeamJoinRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(teamjoinrequest.Table, teamjoinrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.JoinRequestsTable, user.JoinRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryPluginGrants queries the plugin_grants edge of a User.
 func (c *UserClient) QueryPluginGrants(_m *User) *PluginGrantQuery {
 	query := (&PluginGrantClient{config: c.config}).Query()
@@ -6966,28 +7342,28 @@ func (c *VerificationCodeClient) mutate(ctx context.Context, m *VerificationCode
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetExclusion,
-		AssetSelection, BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy,
-		BudgetReservation, BudgetWindow, ConfigRevision, Identity, Invite,
+		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetInstall,
+		BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy, BudgetReservation,
+		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate, Password,
 		PluginGrant, PluginPackage, RateWindow, RelayHost, RelayHostCollection,
-		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission, Team,
-		TeamActivity, TeamConfig, TeamProvider, UsageRequest, User,
-		VerificationCode []ent.Hook
+		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission,
+		SkillArchive, Team, TeamActivity, TeamConfig, TeamJoinRequest, TeamProvider,
+		UsageRequest, User, VerificationCode []ent.Hook
 	}
 	inters struct {
-		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetExclusion,
-		AssetSelection, BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy,
-		BudgetReservation, BudgetWindow, ConfigRevision, Identity, Invite,
+		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetInstall,
+		BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy, BudgetReservation,
+		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate, Password,
 		PluginGrant, PluginPackage, RateWindow, RelayHost, RelayHostCollection,
-		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission, Team,
-		TeamActivity, TeamConfig, TeamProvider, UsageRequest, User,
-		VerificationCode []ent.Interceptor
+		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission,
+		SkillArchive, Team, TeamActivity, TeamConfig, TeamJoinRequest, TeamProvider,
+		UsageRequest, User, VerificationCode []ent.Interceptor
 	}
 )
 

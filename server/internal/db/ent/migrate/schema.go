@@ -128,57 +128,38 @@ var (
 			},
 		},
 	}
-	// AssetExclusionsColumns holds the columns for the "asset_exclusions" table.
-	AssetExclusionsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeString, Size: 32},
-		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "team_id", Type: field.TypeString, Size: 32},
-		{Name: "user_id", Type: field.TypeString, Size: 32},
-		{Name: "config_id", Type: field.TypeString, Size: 32},
-		{Name: "host_id", Type: field.TypeString, Size: 32},
-	}
-	// AssetExclusionsTable holds the schema information for the "asset_exclusions" table.
-	AssetExclusionsTable = &schema.Table{
-		Name:       "asset_exclusions",
-		Columns:    AssetExclusionsColumns,
-		PrimaryKey: []*schema.Column{AssetExclusionsColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "assetexclusion_team_id_user_id_config_id_host_id",
-				Unique:  true,
-				Columns: []*schema.Column{AssetExclusionsColumns[2], AssetExclusionsColumns[3], AssetExclusionsColumns[4], AssetExclusionsColumns[5]},
-			},
-			{
-				Name:    "assetexclusion_host_id",
-				Unique:  false,
-				Columns: []*schema.Column{AssetExclusionsColumns[5]},
-			},
-		},
-	}
-	// AssetSelectionsColumns holds the columns for the "asset_selections" table.
-	AssetSelectionsColumns = []*schema.Column{
+	// AssetInstallsColumns holds the columns for the "asset_installs" table.
+	AssetInstallsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
-		{Name: "config_id", Type: field.TypeString, Size: 32},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
+		{Name: "config_id", Type: field.TypeString, Size: 32},
+		{Name: "host_id", Type: field.TypeString, Size: 32},
+		{Name: "mode", Type: field.TypeEnum, Enums: []string{"latest", "pinned"}},
 		{Name: "version", Type: field.TypeInt, Default: 0},
-		{Name: "mode", Type: field.TypeEnum, Enums: []string{"latest", "pinned", "removed"}, Default: "pinned"},
-		{Name: "name", Type: field.TypeString, Size: 480, Default: ""},
-		{Name: "history", Type: field.TypeJSON, Nullable: true},
-		{Name: "revision", Type: field.TypeInt, Default: 0},
 	}
-	// AssetSelectionsTable holds the schema information for the "asset_selections" table.
-	AssetSelectionsTable = &schema.Table{
-		Name:       "asset_selections",
-		Columns:    AssetSelectionsColumns,
-		PrimaryKey: []*schema.Column{AssetSelectionsColumns[0]},
+	// AssetInstallsTable holds the schema information for the "asset_installs" table.
+	AssetInstallsTable = &schema.Table{
+		Name:       "asset_installs",
+		Columns:    AssetInstallsColumns,
+		PrimaryKey: []*schema.Column{AssetInstallsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "assetselection_team_id_user_id_config_id",
+				Name:    "assetinstall_team_id_user_id_config_id_host_id",
 				Unique:  true,
-				Columns: []*schema.Column{AssetSelectionsColumns[3], AssetSelectionsColumns[5], AssetSelectionsColumns[4]},
+				Columns: []*schema.Column{AssetInstallsColumns[3], AssetInstallsColumns[4], AssetInstallsColumns[5], AssetInstallsColumns[6]},
+			},
+			{
+				Name:    "assetinstall_host_id",
+				Unique:  false,
+				Columns: []*schema.Column{AssetInstallsColumns[6]},
+			},
+			{
+				Name:    "assetinstall_team_id_config_id",
+				Unique:  false,
+				Columns: []*schema.Column{AssetInstallsColumns[3], AssetInstallsColumns[5]},
 			},
 		},
 	}
@@ -265,7 +246,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
-		{Name: "scope", Type: field.TypeEnum, Enums: []string{"team", "member", "default_member", "provider"}},
+		{Name: "scope", Type: field.TypeEnum, Enums: []string{"team", "member", "default_member", "provider", "key"}},
 		{Name: "subject_id", Type: field.TypeString, Size: 400, Default: ""},
 		{Name: "period", Type: field.TypeEnum, Enums: []string{"day", "month"}},
 		{Name: "timezone", Type: field.TypeString, Size: 100},
@@ -330,7 +311,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
-		{Name: "scope", Type: field.TypeEnum, Enums: []string{"team", "member", "provider"}},
+		{Name: "scope", Type: field.TypeEnum, Enums: []string{"team", "member", "provider", "key"}},
 		{Name: "subject_id", Type: field.TypeString, Size: 400, Default: ""},
 		{Name: "period", Type: field.TypeEnum, Enums: []string{"day", "month"}},
 		{Name: "starts_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
@@ -370,7 +351,7 @@ var (
 		{Name: "config_id", Type: field.TypeString, Size: 32},
 		{Name: "version", Type: field.TypeInt},
 		{Name: "builtin", Type: field.TypeString, Size: 40, Default: ""},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill", "mcp"}},
 		{Name: "name", Type: field.TypeString, Size: 480},
 		{Name: "data", Type: field.TypeJSON},
 		{Name: "author_id", Type: field.TypeString, Size: 32, Default: ""},
@@ -393,6 +374,38 @@ var (
 				Name:    "configrevision_team_id_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{ConfigRevisionsColumns[2], ConfigRevisionsColumns[1]},
+			},
+		},
+	}
+	// GatewayKeysColumns holds the columns for the "gateway_keys" table.
+	GatewayKeysColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "created_by", Type: field.TypeString, Size: 32},
+		{Name: "name", Type: field.TypeString, Size: 256},
+		{Name: "secret_hash", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "used_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+	}
+	// GatewayKeysTable holds the schema information for the "gateway_keys" table.
+	GatewayKeysTable = &schema.Table{
+		Name:       "gateway_keys",
+		Columns:    GatewayKeysColumns,
+		PrimaryKey: []*schema.Column{GatewayKeysColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "gateway_keys_teams_gateway_keys",
+				Columns:    []*schema.Column{GatewayKeysColumns[7]},
+				RefColumns: []*schema.Column{TeamsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "gatewaykey_team_id",
+				Unique:  false,
+				Columns: []*schema.Column{GatewayKeysColumns[7]},
 			},
 		},
 	}
@@ -435,6 +448,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "token_hash", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "inviter_id", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "expires_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "used_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
@@ -447,7 +461,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "invites_teams_invites",
-				Columns:    []*schema.Column{InvitesColumns[5]},
+				Columns:    []*schema.Column{InvitesColumns[6]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -456,7 +470,7 @@ var (
 			{
 				Name:    "invite_team_id",
 				Unique:  false,
-				Columns: []*schema.Column{InvitesColumns[5]},
+				Columns: []*schema.Column{InvitesColumns[6]},
 			},
 		},
 	}
@@ -1186,6 +1200,32 @@ var (
 			},
 		},
 	}
+	// SkillArchivesColumns holds the columns for the "skill_archives" table.
+	SkillArchivesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+		{Name: "author_id", Type: field.TypeString, Size: 32},
+		{Name: "name", Type: field.TypeString, Size: 64},
+		{Name: "description", Type: field.TypeString, Size: 4096},
+		{Name: "sha256", Type: field.TypeString, Size: 64},
+		{Name: "size", Type: field.TypeInt64},
+		{Name: "files", Type: field.TypeJSON},
+		{Name: "published", Type: field.TypeBool, Default: false},
+	}
+	// SkillArchivesTable holds the schema information for the "skill_archives" table.
+	SkillArchivesTable = &schema.Table{
+		Name:       "skill_archives",
+		Columns:    SkillArchivesColumns,
+		PrimaryKey: []*schema.Column{SkillArchivesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "skillarchive_team_id_author_id",
+				Unique:  false,
+				Columns: []*schema.Column{SkillArchivesColumns[2], SkillArchivesColumns[3]},
+			},
+		},
+	}
 	// TeamsColumns holds the columns for the "teams" table.
 	TeamsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
@@ -1241,7 +1281,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill", "mcp"}},
 		{Name: "name", Type: field.TypeString, Size: 480},
 		{Name: "model_id", Type: field.TypeString, Nullable: true, Size: 256},
 		{Name: "builtin", Type: field.TypeString, Nullable: true, Size: 40},
@@ -1252,6 +1292,7 @@ var (
 		{Name: "asset_owner_id", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "asset_archived", Type: field.TypeBool, Default: false},
 		{Name: "asset_owner_withdrawn", Type: field.TypeBool, Default: false},
+		{Name: "recommended_version", Type: field.TypeInt, Default: 0},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 	}
 	// TeamConfigsTable holds the schema information for the "team_configs" table.
@@ -1262,7 +1303,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "team_configs_teams_configs",
-				Columns:    []*schema.Column{TeamConfigsColumns[14]},
+				Columns:    []*schema.Column{TeamConfigsColumns[15]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1271,17 +1312,68 @@ var (
 			{
 				Name:    "teamconfig_team_id_kind_asset_owner_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[3], TeamConfigsColumns[11], TeamConfigsColumns[4]},
+				Columns: []*schema.Column{TeamConfigsColumns[15], TeamConfigsColumns[3], TeamConfigsColumns[11], TeamConfigsColumns[4]},
 			},
 			{
 				Name:    "teamconfig_team_id_builtin",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[6]},
+				Columns: []*schema.Column{TeamConfigsColumns[15], TeamConfigsColumns[6]},
 			},
 			{
 				Name:    "teamconfig_team_id_model_id",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[5]},
+				Columns: []*schema.Column{TeamConfigsColumns[15], TeamConfigsColumns[5]},
+			},
+		},
+	}
+	// TeamJoinRequestsColumns holds the columns for the "team_join_requests" table.
+	TeamJoinRequestsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "submitted_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "invite_id", Type: field.TypeString, Size: 32},
+		{Name: "inviter_id", Type: field.TypeString, Size: 32},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "rejected"}, Default: "pending"},
+		{Name: "decided_by", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "decided_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+		{Name: "user_id", Type: field.TypeString, Size: 32},
+	}
+	// TeamJoinRequestsTable holds the schema information for the "team_join_requests" table.
+	TeamJoinRequestsTable = &schema.Table{
+		Name:       "team_join_requests",
+		Columns:    TeamJoinRequestsColumns,
+		PrimaryKey: []*schema.Column{TeamJoinRequestsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "team_join_requests_teams_join_requests",
+				Columns:    []*schema.Column{TeamJoinRequestsColumns[9]},
+				RefColumns: []*schema.Column{TeamsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "team_join_requests_users_join_requests",
+				Columns:    []*schema.Column{TeamJoinRequestsColumns[10]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "teamjoinrequest_team_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{TeamJoinRequestsColumns[9], TeamJoinRequestsColumns[10]},
+			},
+			{
+				Name:    "teamjoinrequest_team_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{TeamJoinRequestsColumns[9], TeamJoinRequestsColumns[6]},
+			},
+			{
+				Name:    "teamjoinrequest_user_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{TeamJoinRequestsColumns[10], TeamJoinRequestsColumns[6]},
 			},
 		},
 	}
@@ -1348,6 +1440,7 @@ var (
 		{Name: "finished_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "meter", Type: field.TypeString, Size: 256, Default: ""},
 		{Name: "quantity", Type: field.TypeInt64, Nullable: true},
+		{Name: "gateway_key_id", Type: field.TypeString, Size: 32, Default: ""},
 	}
 	// UsageRequestsTable holds the schema information for the "usage_requests" table.
 	UsageRequestsTable = &schema.Table{
@@ -1423,8 +1516,7 @@ var (
 		ArtifactFilesTable,
 		ArtifactMembersTable,
 		ArtifactVersionsTable,
-		AssetExclusionsTable,
-		AssetSelectionsTable,
+		AssetInstallsTable,
 		BudgetEventsTable,
 		BudgetGatesTable,
 		BudgetNoticesTable,
@@ -1432,6 +1524,7 @@ var (
 		BudgetReservationsTable,
 		BudgetWindowsTable,
 		ConfigRevisionsTable,
+		GatewayKeysTable,
 		IdentitiesTable,
 		InvitesTable,
 		KnowledgeAttachmentsTable,
@@ -1458,9 +1551,11 @@ var (
 		RelayPairingsTable,
 		RelayPairingOffersTable,
 		ResourceSubmissionsTable,
+		SkillArchivesTable,
 		TeamsTable,
 		TeamActivitiesTable,
 		TeamConfigsTable,
+		TeamJoinRequestsTable,
 		TeamProvidersTable,
 		UsageRequestsTable,
 		UsersTable,
@@ -1485,11 +1580,7 @@ func init() {
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}
-	AssetExclusionsTable.Annotation = &entsql.Annotation{
-		Charset:   "utf8mb4",
-		Collation: "utf8mb4_bin",
-	}
-	AssetSelectionsTable.Annotation = &entsql.Annotation{
+	AssetInstallsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}
@@ -1518,6 +1609,11 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	ConfigRevisionsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	GatewayKeysTable.ForeignKeys[0].RefTable = TeamsTable
+	GatewayKeysTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}
@@ -1631,6 +1727,10 @@ func init() {
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}
+	SkillArchivesTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
 	TeamsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
@@ -1641,6 +1741,12 @@ func init() {
 	}
 	TeamConfigsTable.ForeignKeys[0].RefTable = TeamsTable
 	TeamConfigsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	TeamJoinRequestsTable.ForeignKeys[0].RefTable = TeamsTable
+	TeamJoinRequestsTable.ForeignKeys[1].RefTable = UsersTable
+	TeamJoinRequestsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

@@ -37,18 +37,18 @@ func (in *PolicyInput) Validate() error {
 			in.Notify = "both"
 		}
 	}
-	if in.Notify == "both" && (in.Scope == "team" || in.Scope == "provider") {
+	if in.Notify == "both" && (in.Scope == "team" || in.Scope == "provider" || in.Scope == "key") {
 		in.Notify = "admins"
 	}
 	if in.Notify != "admins" && in.Notify != "owner" && in.Notify != "both" && in.Notify != "none" ||
 		in.Notify == "owner" && in.Scope != "member" && in.Scope != "default_member" {
 		is.Add("A supported notification audience", "notify")
 	}
-	if in.Scope != "team" && in.Scope != "member" && in.Scope != "default_member" && in.Scope != "provider" {
+	if in.Scope != "team" && in.Scope != "member" && in.Scope != "default_member" && in.Scope != "provider" && in.Scope != "key" {
 		is.Add("A valid budget scope", "scope")
 	}
 	if (in.Scope == "team" || in.Scope == "default_member") && in.SubjectID != "" ||
-		(in.Scope == "member" || in.Scope == "provider") && (in.SubjectID == "" || utf8.RuneCountInString(in.SubjectID) > 100) {
+		(in.Scope == "member" || in.Scope == "provider" || in.Scope == "key") && (in.SubjectID == "" || utf8.RuneCountInString(in.SubjectID) > 100) {
 		is.Add("A subject belonging to this budget scope", "subjectId")
 	}
 	if in.Period != "day" && in.Period != "month" {

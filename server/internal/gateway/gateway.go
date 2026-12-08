@@ -46,29 +46,74 @@ type target struct {
 	efforts                           []string // the reasoning efforts the configuration publishes
 }
 
-// Caller is who a call is billed to: a member (UserID). A non-empty Team is
-// a computer token's: any other team's model is refused.
+// Caller is who a call is billed to: a member (UserID), or one of the team's
+// gateway keys (KeyID, ADR 0101), which is the team's and no member's. A
+// non-empty Team is a computer token's or a key's: any other team's model is
+// refused.
 type Caller struct {
-	UserID, Team             string
+	UserID, KeyID, Team      string
 	ComputerID, ComputerName string
 }
 
 func forbidden() error { return wire.E(http.StatusForbidden, wire.ModelForbidden) }
+
+// admit lets a caller reach teamID's gateway: a credential pinned to a team
+// reaches that team alone, a gateway key must be pinned (ADR 0101), and every
+// other caller must be a member of the team, re-read on each request.
+func (g *Gateway) admit(ctx context.Context, who Caller, teamID string) error {
+	if who.Team != "" && teamID != who.Team {
+		return forbidden()
+	}
+	if who.KeyID != "" {
+		if who.Team == "" {
+			return forbidden()
+		}
+		return nil
+	}
+	in, err := g.Team.DB.Membership.Query().Where(membership.UserID(who.UserID), membership.TeamID(teamID)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !in {
+		return forbidden()
+	}
+	return nil
+}
+
+// Model is one entry of the OpenAI model list: a team model's readable id.
+type Model struct {
+	ID      string `json:"id"`
+	Object  string `json:"object"`
+	Created int64  `json:"created"`
+	OwnedBy string `json:"owned_by"`
+}
+
+// Models lists the ids a caller admitted to teamID may send as `model`
+// (OpenAI's GET /models), oldest first, and nothing about where they route.
+func (g *Gateway) Models(ctx context.Context, who Caller, teamID string) ([]Model, error) {
+	if err := g.admit(ctx, who, teamID); err != nil {
+		return nil, err
+	}
+	rows, err := g.Team.DB.TeamConfig.Query().
+		Where(teamconfig.TeamID(teamID), teamconfig.KindEQ(teamconfig.KindModel), teamconfig.ModelIDNotNil()).
+		Order(ent.Asc(teamconfig.FieldCreatedAt), ent.Asc(teamconfig.FieldID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	models := make([]Model, 0, len(rows))
+	for _, c := range rows {
+		models = append(models, Model{ID: *c.ModelID, Object: "model", Created: c.CreatedAt.Unix(), OwnedBy: "teamwork"})
+	}
+	return models, nil
+}
 
 // resolve is the model a team's model id names and what it calls (ADR 0080).
 // The caller must be a member of that team, checked first: a team the caller
 // is not in, a model id it does not have, and a preset's or plugin's id all
 // get the same answer (ADR 0013, ADR 0079).
 func (g *Gateway) resolve(ctx context.Context, who Caller, teamID, modelID string) (target, error) {
-	if who.Team != "" && teamID != who.Team {
-		return target{}, forbidden()
-	}
-	in, err := g.Team.DB.Membership.Query().Where(membership.UserID(who.UserID), membership.TeamID(teamID)).Exist(ctx)
-	if err != nil {
+	if err := g.admit(ctx, who, teamID); err != nil {
 		return target{}, err
-	}
-	if !in {
-		return target{}, forbidden()
 	}
 	c, err := g.Team.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ModelID(modelID), teamconfig.KindEQ(teamconfig.KindModel)).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -191,7 +236,7 @@ func (g *Gateway) Completions(w http.ResponseWriter, r *http.Request, who Caller
 	}
 	payload["model"], _ = json.Marshal(t.model)
 	// Record before dispatch. A caller cannot supply attribution or price facts.
-	tracked, err := meter.Begin(ctx, usage.Call{TeamID: t.teamID, UserID: who.UserID,
+	tracked, err := meter.Begin(ctx, usage.Call{TeamID: t.teamID, UserID: who.UserID, KeyID: who.KeyID,
 		ConfigID: t.configID, Provider: t.provider, Model: t.model, Stream: stream,
 		ComputerID: who.ComputerID, ComputerName: who.ComputerName,
 		Owner: t.owner, Reference: t.reference, Quote: quote,

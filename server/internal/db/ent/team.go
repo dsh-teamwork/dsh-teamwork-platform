@@ -41,9 +41,13 @@ type TeamEdges struct {
 	Providers []*TeamProvider `json:"providers,omitempty"`
 	// Invites holds the value of the invites edge.
 	Invites []*Invite `json:"invites,omitempty"`
+	// GatewayKeys holds the value of the gateway_keys edge.
+	GatewayKeys []*GatewayKey `json:"gateway_keys,omitempty"`
+	// JoinRequests holds the value of the join_requests edge.
+	JoinRequests []*TeamJoinRequest `json:"join_requests,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [6]bool
 }
 
 // MembershipsOrErr returns the Memberships value or an error if the edge
@@ -80,6 +84,24 @@ func (e TeamEdges) InvitesOrErr() ([]*Invite, error) {
 		return e.Invites, nil
 	}
 	return nil, &NotLoadedError{edge: "invites"}
+}
+
+// GatewayKeysOrErr returns the GatewayKeys value or an error if the edge
+// was not loaded in eager-loading.
+func (e TeamEdges) GatewayKeysOrErr() ([]*GatewayKey, error) {
+	if e.loadedTypes[4] {
+		return e.GatewayKeys, nil
+	}
+	return nil, &NotLoadedError{edge: "gateway_keys"}
+}
+
+// JoinRequestsOrErr returns the JoinRequests value or an error if the edge
+// was not loaded in eager-loading.
+func (e TeamEdges) JoinRequestsOrErr() ([]*TeamJoinRequest, error) {
+	if e.loadedTypes[5] {
+		return e.JoinRequests, nil
+	}
+	return nil, &NotLoadedError{edge: "join_requests"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -170,6 +192,16 @@ func (_m *Team) QueryProviders() *TeamProviderQuery {
 // QueryInvites queries the "invites" edge of the Team entity.
 func (_m *Team) QueryInvites() *InviteQuery {
 	return NewTeamClient(_m.config).QueryInvites(_m)
+}
+
+// QueryGatewayKeys queries the "gateway_keys" edge of the Team entity.
+func (_m *Team) QueryGatewayKeys() *GatewayKeyQuery {
+	return NewTeamClient(_m.config).QueryGatewayKeys(_m)
+}
+
+// QueryJoinRequests queries the "join_requests" edge of the Team entity.
+func (_m *Team) QueryJoinRequests() *TeamJoinRequestQuery {
+	return NewTeamClient(_m.config).QueryJoinRequests(_m)
 }
 
 // Update returns a builder for updating this Team.

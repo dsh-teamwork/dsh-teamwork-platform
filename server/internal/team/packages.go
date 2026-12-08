@@ -92,8 +92,7 @@ func InspectPackage(input io.Reader) (string, string, []string, error) {
 			}
 			continue
 		}
-		base := strings.ToLower(path.Base(name))
-		if base == ".env" || strings.HasPrefix(base, ".env.") || base == ".npmrc" || base == ".netrc" || strings.HasPrefix(base, "id_rsa") || strings.HasSuffix(base, ".pem") || strings.HasSuffix(base, ".key") || strings.Contains(name, "/.git/") || strings.Contains(name, "/.aws/") || strings.Contains(name, "/.ssh/") {
+		if secretFile(name) {
 			return bad()
 		}
 		data, err := io.ReadAll(io.LimitReader(tr, MaxExpandedSize+1))

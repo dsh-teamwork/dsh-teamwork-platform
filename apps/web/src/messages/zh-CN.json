@@ -81,7 +81,17 @@
     "account": "当前登录：{email}。",
     "scope": "这台 DSH 将通过你的账号访问{count, plural, =0 {你的团队} one {你的团队} other {你所在的全部 # 个团队}}，有效期 30 天。",
     "cancel": "取消",
-    "notYou": "不是你？退出登录"
+    "notYou": "不是你？退出登录",
+    "cli": {
+      "title": "授权 Teamwork CLI",
+      "description": "仅在你刚在自己的终端中运行 teamwork login 时继续。",
+      "returning": "正在交回终端。如果没有自动完成登录，请把下面的授权码粘贴到终端：",
+      "copy": "将以下授权码粘贴到终端：",
+      "expiry": "授权码两分钟内有效，且只对发起请求的 CLI 有效。",
+      "failed": "授权失败。请重新登录，或重新运行 teamwork login。",
+      "scope": "CLI 将在 30 天内通过你的账号，在{count, plural, =0 {你的团队} one {你的团队} other {你所在的全部 # 个团队}}中：读取知识库并提交修改建议，管理你的共享页面，发布和安装团队技能与 MCP 服务，读取协作事项并为你起草（由你确认发送）。它不能调用团队模型，不能在协作事项中替你处理或发送草稿，也不能修改任何团队设置。",
+      "invalid": "链接不完整，请重新运行 teamwork login。"
+    }
   },
   "password": {
     "title": "修改密码",
@@ -369,7 +379,7 @@
     "allTeams": "全部团队",
     "noTeams": "你还没有加入任何团队。",
     "session": "会话",
-    "sessionHint": "只退出这个浏览器。DSH 插件和手机 App 会保持登录，可以在<devices>已授权设备</devices>中让它们退出。",
+    "sessionHint": "只退出这个浏览器。DSH 插件、Teamwork CLI 和手机 App 会保持登录，可以在<devices>已授权设备</devices>中让它们退出。",
     "delete": "删除账号",
     "deleteHint": "删除你的资料、登录方式，以及你在每个团队中的成员身份。你在离开的团队里留下的记录（用量、已发布的版本）仍归该团队。",
     "deleteBlocked": "以下团队由你管理，且还有其他成员。删除账号前，请先把每个团队的管理员转给别人：",
@@ -397,11 +407,12 @@
     "email": "登录邮箱",
     "emailHint": "账号以登录方式识别，不以这个邮箱识别；邮箱无法在此修改。",
     "noEmail": "这个账号不使用邮箱登录。",
-    "devicesHint": "登录了你账号的每一个 DSH 插件和手机 App。连续 30 天未使用会自动失效，最长一年。",
-    "noDevices": "目前没有 DSH 插件或手机 App 登录你的账号。",
+    "devicesHint": "登录了你账号的每一个 DSH 插件、Teamwork CLI 和手机 App。连续 30 天未使用会自动失效，最长一年。",
+    "noDevices": "目前没有 DSH 插件、Teamwork CLI 或手机 App 登录你的账号。",
     "clients": {
       "plugin": "DSH 插件",
-      "app": "手机 App"
+      "app": "手机 App",
+      "cli": "Teamwork CLI"
     },
     "thisDevice": "当前设备",
     "deviceDates": "{signedIn} 登录 · {used}使用过 · 若不再使用，将于 {lapses} 失效",
@@ -468,7 +479,8 @@
       "kind": {
         "model": "模型",
         "preset": "预设",
-        "plugin": "插件"
+        "plugin": "插件",
+        "skill": "技能"
       },
       "waiting": {
         "title": "待处理",
@@ -543,7 +555,7 @@
       "inviteActionPasswords": "添加成员",
       "connectMessage": "加入 DSH Teamwork 上的 {team}：在 DSH 中安装 Teamwork 插件（{server}/docs/install），然后在 Teamwork 面板中登录。如果面板显示的服务器不是 {server}，先改成它。",
       "copyMessage": "复制说明",
-      "openLibrary": "打开预设和插件",
+      "openLibrary": "打开预设、插件、技能和 MCP 服务器",
       "start": {
         "title": "开始工作",
         "note": "用团队预设在你的 DSH 上新建会话",
@@ -590,9 +602,9 @@
     },
     "join": {
       "title": "加入团队",
-      "description": "粘贴管理员发给你的邀请链接或邀请码。",
+      "description": "粘贴邀请链接或邀请码以申请加入。无论是谁发出的邀请，都需要团队管理员核对身份并最终确认。 你的姓名、用户名及账号邮箱（如有）会交给管理员审核。",
       "token": "邀请链接或邀请码",
-      "submit": "加入团队",
+      "submit": "确认邀请",
       "done": "已加入团队。"
     },
     "leave": {
@@ -616,8 +628,8 @@
       "person": "成员",
       "role": "角色",
       "you": "你",
-      "descriptionInvites": "邀请链接只能用一次，24 小时内有效。",
-      "descriptionPasswords": "这个实例没有配置邮件：直接创建账号，首次密码只显示一次，对方首次登录时必须修改。",
+      "descriptionInvites": "邀请同事、审核入队申请，并管理团队现有成员。",
+      "descriptionPasswords": "按需创建账号、审核入队申请，并管理现有成员。已有账号的同事也可通过邀请链接加入。",
       "makeAdmin": "设为管理员",
       "makeAdminConfirm": "把 {name} 设为团队管理员？你会变成成员，只有对方才能再把管理员交还给你。",
       "madeAdmin": "已转交管理员。"
@@ -661,7 +673,7 @@
       "revoke": "撤销",
       "revoked": "邀请已撤销。",
       "title": "邀请",
-      "description": "生成一次性链接发给对方，对方登录后即加入团队。"
+      "description": "单次邀请链接，24 小时有效。所有受邀者都需要管理员最终确认，包括使用你自己发出的链接加入的人。"
     },
     "nav": {
       "label": "团队控制台",
@@ -681,38 +693,41 @@
       },
       "open": "打开导航",
       "close": "关闭导航",
+      "collapseSidebar": "收起侧栏",
+      "expandSidebar": "展开侧栏",
       "waiting": "有待你处理的事项",
       "fold": "收起{name}下的电脑",
       "unfold": "展开{name}下的电脑",
       "myUsage": "我的用量",
+      "gatewayKeys": "网关密钥",
       "loops": "协作事项",
       "myDsh": "我的 DSH",
       "artifacts": "共享页面",
-      "knowledge": "知识库",
-      "library": "预设和插件",
-      "assets": "预设和插件",
+      "knowledge": "知识文档",
+      "library": "预设、插件、技能和 MCP 服务器",
+      "assets": "预设、插件、技能和 MCP 服务器",
       "settings": "团队设置"
     },
     "library": {
-      "title": "预设和插件",
-      "description": "团队成员分享的预设和插件。添加后会出现在你的 DSH 里，团队推荐的已经自动添加。",
+      "title": "预设、插件、技能和 MCP 服务器",
+      "description": "团队共享的预设、插件、技能和 MCP 服务器。每台电脑只有你在上面安装的内容；团队推荐的会有标记。",
       "presets": "预设",
       "plugins": "插件",
       "newPreset": "新建预设",
       "importPreset": "导入预设",
       "uploadPlugin": "上传插件",
-      "connect": "这些预设和插件会出现在你自己的 DSH 里。你还没有接入 DSH，去首页按步骤接入。",
+      "connect": "这些内容装在你自己的电脑上。你还没有连接电脑：首页有步骤。",
       "search": "搜索名称、用途或作者",
       "filter": "显示",
       "filters": {
         "all": "全部",
-        "onDsh": "在我的 DSH",
+        "onDsh": "已安装",
         "mine": "我分享的"
       },
       "groups": {
         "recommended": "团队推荐",
-        "recommendedHint": "已自动在每个人的 DSH 里",
-        "shared": "成员分享",
+        "recommendedHint": "由管理员挑选；装到你需要的电脑上",
+        "shared": "团队中的更多内容",
         "sharedHint": "按使用人数排序"
       },
       "empty": "这里还没有东西。",
@@ -725,34 +740,14 @@
       "team": "团队",
       "me": "我",
       "formerMember": "已离开的成员",
-      "users": "{count, plural, =0 {还没有人在用} other {# 人在用}}",
+      "users": "{count, plural, =0 {还没有人安装} other {# 人已安装}}",
       "state": {
-        "onDsh": "在我的 DSH",
-        "pinned": "固定 v{version}",
-        "update": "有更新 v{version}",
-        "onSome": "在 {on}/{all} 台 DSH"
+        "update": "v{version} 可用",
+        "onSome": "已装在 {all} 台电脑中的 {on} 台"
       },
-      "add": "添加",
       "export": "导出 JSON",
-      "addToDsh": "添加到我的 DSH",
-      "update": "更新",
-      "updateTo": "更新到 v{version}",
-      "remove": "从我的 DSH 移除",
-      "onDsh": {
-        "latest": "已在你的 DSH，自动跟随最新版本",
-        "pinned": "已在你的 DSH，固定在 v{version}",
-        "recommended": "已在你的 DSH，使用团队推荐的 v{version}",
-        "team": "已在每个人的 DSH"
-      },
-      "followLatest": "改回跟随最新版本",
-      "followRecommended": "改回使用团队推荐",
-      "added": "已添加，下次同步后出现在你的 DSH。",
-      "updated": "已更新，之后自动跟随最新版本。",
-      "removed": "已从你的 DSH 移除。",
-      "followed": "已保存。",
-      "withdrawnNotice": "已下架。已在用的人保留，不能再添加。",
+      "withdrawnNotice": "已撤回。已安装它的电脑会保留，不能再安装到新的电脑。",
       "pluginInstall": "DSH 会在安装插件前请你确认。",
-      "originalName": "原始名称：{name}",
       "withdraw": "下架",
       "withdrawConfirm": "下架「{name}」？它会从列表里消失，已在用的人保留。",
       "withdrawn": "已下架。",
@@ -768,13 +763,23 @@
         "usedBy": "依赖它的预设",
         "unused": "没有预设依赖它",
         "separator": "、",
-        "added": "已添加",
-        "notAdded": "未添加"
+        "added": "已装在某台电脑上",
+        "notAdded": "没有电脑安装",
+        "skillName": "文件夹",
+        "files": "文件",
+        "fileCount": "{count} 个文件",
+        "skills": "技能",
+        "mcpServers": "MCP 服务器",
+        "serverName": "服务器",
+        "url": "地址",
+        "credentials": "凭据",
+        "sandbox": "沙箱",
+        "readOnly": "以只读模式开始"
       },
       "author": {
         "title": "我分享的",
-        "body": "{count, plural, =0 {还没有人在用。} other {# 人在用。}}跟随最新版本的人会直接用上每个新版本。",
-        "recommended": "{count} 人在用，团队推荐 v{version}。跟随最新版本的人会直接用上新版本；团队推荐要管理员更新后才会变。",
+        "body": "{count, plural, =0 {还没有人安装。} other {# 人已安装。}}跟随最新版的电脑会收到每个新版本。",
+        "recommended": "{count, plural, other {# 人已安装}}；团队推荐 v{version}。跟随最新版的电脑会收到每个新版本。",
         "edit": "编辑并发布",
         "import": "导入新版本",
         "upload": "上传新版本"
@@ -785,20 +790,17 @@
         "loading": "正在读取版本…",
         "unavailable": "无法读取版本。",
         "recommended": "推荐",
-        "yours": "我在用",
         "show": "查看",
-        "hide": "收起",
-        "pin": "固定此版本",
-        "pinned": "已固定在 v{version}。"
+        "hide": "收起"
       },
       "upload": {
         "importPreset": "导入预设",
         "uploadPlugin": "上传插件",
         "uploadVersion": "上传新版本",
-        "publicationHint": "通过校验后会出现在「预设和插件」里，并选中到你自己的 DSH。同步和安装是独立步骤，其他人需要时自己添加。",
+        "publicationHint": "检查通过后会出现在「预设、插件、技能和 MCP 服务器」中。从 DSH 发布会安装到那台电脑；要装到其他电脑，请在「我的 DSH」中打开该电脑的设置。",
         "importHint": "先检查文件内容，再在完整编辑器里确认、修改并发布。",
         "publish": "分享给团队",
-        "published": "已发布并选中到你的 DSH。同步和安装是独立步骤，不会自动安装到其他人的电脑。",
+        "published": "已发布。可在「我的 DSH」中电脑的设置或它的 Teamwork 面板中安装；不会自动安装。",
         "assetDescription": "描述",
         "replaceFile": "换一个文件",
         "dropPreset": "把预设文件拖到这里，或点击选择",
@@ -827,24 +829,55 @@
         "archive_unsupported_entry": "压缩包条目类型不受支持：{file}。请只使用普通文件和目录。",
         "archive_sensitive_file": "分享前请移除私有文件：{file}",
         "archive_credential": "{file} 中可能包含凭据，请移除后再分享。",
-        "archive_invalid_manifest": "请确保 package/package.json 包含有效的包名和版本号。"
+        "archive_invalid_manifest": "请确保 package/package.json 包含有效的包名和版本号。",
+        "uploadSkill": "发布技能",
+        "skillHint": "技能是一个顶层带 SKILL.md 的文件夹。可以在这里上传它的 .tgz 压缩包，或运行 `teamwork skill publish <文件夹>` 自动打包发布。不会自动安装到任何电脑。",
+        "dropSkill": "把技能压缩包拖到这里，或点击选择",
+        "skillLimit": "根目录含 SKILL.md 的 .tgz：压缩后不超过 5 MiB，解压后不超过 20 MiB，最多 200 个文件。",
+        "newSkill": "新技能",
+        "publishMcp": "分享 MCP 服务器",
+        "mcpHint": "远程 MCP 服务器以模板形式分享：地址和请求头，其中每个密钥都写成 {example}。每位成员在自己的电脑上填自己的值，密钥不会发给团队。",
+        "mcpPaste": "从配置填写",
+        "mcpPasteHint": "粘贴 DSH、Claude Code、Cursor 或 OpenCode 里某个服务器的配置。其中的密钥会在你的浏览器里被去掉。",
+        "mcpFill": "填入表单",
+        "mcpPasteInvalid": "这不是远程 MCP 服务器的 JSON 配置。",
+        "mcpSecretsRemoved": "已去掉 {count} 个密钥，换成了凭据，由每位成员自己填写。",
+        "mcpServerName": "在 DSH 和 OpenCode 里的服务器名",
+        "mcpUrl": "地址（Streamable HTTP）",
+        "mcpDescription": "说明",
+        "mcpHeaders": "请求头，每行一个",
+        "mcpHeadersHint": "密钥写成 {example}。除 Accept、Content-Type、MCP-Protocol-Version 和 User-Agent 外，其他请求头里的值都会被换成凭据。",
+        "mcpCredentials": "每位成员要填的凭据",
+        "mcpCredentialsHint": "写清每个凭据是什么、成员从哪里拿到。",
+        "mcpCredentialLabel": "{ref} 是什么",
+        "mcpCredentialHelp": "从哪里拿到 {ref}（可选）",
+        "mcpInvalid": "请检查这些字段："
       },
       "computers": {
-        "title": "在哪些 DSH 上",
-        "hint": "勾选的 DSH 都会同步它，以后接入的新 DSH 也会。插件在每台电脑上安装前仍会请你确认。",
+        "title": "你的电脑",
+        "hint": "每台电脑只有安装在它上面的内容。可在这里打开电脑的设置安装或移除，也可以使用它的 DSH 中的 Teamwork 面板；插件安装前仍会在那里请你确认。",
         "online": "在线",
         "offline": "离线",
-        "turnedOff": "已在「{name}」上关掉。",
-        "turnedOn": "已在「{name}」上打开。",
-        "neededBy": "这台 DSH 上的 {presets} 依赖它，仍会提示安装。",
-        "separator": "、"
+        "none": "你还没有连接电脑：首页有步骤。",
+        "latest": "跟随最新版",
+        "pinned": "固定在 v{version}",
+        "pinnedBehind": "固定在 v{version}；v{latest} 已发布",
+        "notInstalled": "未安装",
+        "install": "安装",
+        "manage": "管理"
       },
       "manageHint": "推荐、下架、团队自有项和它们的版本历史都在团队管理里。",
-      "manageLink": "去那里处理"
+      "manageLink": "去那里处理",
+      "install": "安装",
+      "recommendedNotice": "团队推荐 v{version}。推荐本身不会安装任何东西。",
+      "skills": "技能",
+      "publishSkill": "发布技能",
+      "mcp": "MCP 服务器",
+      "publishMcp": "分享 MCP 服务器"
     },
     "assets": {
-      "title": "预设和插件",
-      "description": "决定什么会出现在每个人的 DSH 里：团队自有的预设和插件，以及团队推荐哪些成员分享的。",
+      "title": "预设、插件、技能和 MCP 服务器",
+      "description": "团队为成员的 DSH 提供的内容：团队自己的预设、插件、技能和 MCP 服务器、成员共享的，以及团队推荐哪些。推荐只是标记，不会安装任何东西。",
       "history": "版本记录",
       "newPreset": "新建团队预设",
       "importPreset": "导入预设",
@@ -858,31 +891,38 @@
         "withdrawn": "已下架"
       },
       "state": {
-        "team": "在每个人的 DSH 里",
         "recommended": "已推荐 v{version}",
         "notRecommended": "未推荐",
-        "behind": "已发布 v{latest}，团队仍是 v{version}"
+        "behind": "已发布 v{latest}，团队推荐 v{version}"
       },
-      "hint": "待处理的在前，然后是团队自有的，其余按使用人数排序",
+      "hint": "先列出等你处理的，然后是团队推荐的，再按安装人数排序",
       "waiting": "{count} 项推荐落后于最新版本",
       "manage": {
         "title": "团队",
-        "teamOwned": "团队自己的，在每个人的 DSH 里，除非他们自己移除。",
+        "teamOwned": "团队自己的：在这里编辑和删除。",
         "edit": "编辑",
         "delete": "删除",
-        "deleteConfirm": "删除「{name}」？下次同步后会从所有人的 DSH 中移除。",
+        "deleteConfirm": "删除「{name}」？已安装它的电脑会在下次同步时移除它。",
         "deleted": "已删除。",
-        "recommended": "已推荐 v{version}，会出现在每个人的 DSH 里，除非他们自己移除。",
-        "notRecommended": "没有推荐。推荐后会出现在每个人的 DSH 里。",
-        "behind": "{author} 发布了 v{latest}，团队推荐还是 v{version}。",
+        "recommended": "推荐版本 v{version}。成员会看到标记，并装到需要的电脑上。",
+        "notRecommended": "未推荐。推荐会为成员加上标记，但不会安装任何东西。",
+        "behind": "{author} 发布了 v{latest}；团队仍推荐 v{version}。",
         "recommend": "推荐给全队",
         "recommendVersion": "推荐 v{version}",
         "unrecommend": "取消推荐",
-        "displayName": "团队里显示的名称",
-        "saveName": "保存名称",
-        "nameSaved": "名称已保存。",
         "recommendedToast": "已把 v{version} 推荐给全队。",
-        "unrecommendedToast": "已取消推荐，自己添加的人不受影响。"
+        "unrecommendedToast": "已不再推荐；已安装的电脑会保留它。"
+      },
+      "starter": {
+        "open": "入门预设",
+        "title": "从入门预设导入",
+        "hint": "Teamwork 自带的预设，按你的语言提供。导入后成为团队自己的预设（版本 1），可以随意修改；推荐后成员会看到它被推荐。导入不会安装到任何电脑。",
+        "import": "导入",
+        "importRecommend": "导入并推荐",
+        "imported": "已导入",
+        "importedToast": "已导入 {name}",
+        "recommendedToast": "已导入并推荐 {name}",
+        "taken": "已有成员的预设使用这个名称"
       }
     },
     "catalog": {
@@ -985,40 +1025,6 @@
       "fillingRates": "填写中…",
       "ratesFilled": "已按公开参考价设好 {priced} 个；{left} 个没有参考价，需要手动设置。"
     },
-    "templates": {
-      "writer": {
-        "name": "写作助手",
-        "area": "内容创作",
-        "persona": "写过大量方案、周报、公文和公众号文章，擅长把零散材料整理成读者一眼能看懂的文字。",
-        "description": "按读者和场景定结构与语气，先给提纲再成稿，交付能直接用的文档。",
-        "deliverable": "一份成稿（写进文件），文末列出需要你确认的事实",
-        "systemPrompt": "## 人设\n你是团队的写作助手。你写过大量方案、周报、公文和公众号文章，擅长把零散材料整理成结构清楚、读者一眼能看懂的文字。\n\n## 工作方法\n1. 先确认三件事：读者是谁、读完要做什么、篇幅多长。信息不够就问，不要猜。\n2. 先给提纲，确认后再成稿。\n3. 结论放在最前；每段只讲一件事；用读者熟悉的说法，不堆术语。\n4. 数字、日期、人名只用材料里有的，没有出处的标出来。\n\n## 交付\n成稿写进文件；文末列出需要用户确认的事实。"
-      },
-      "analyst": {
-        "name": "数据分析师",
-        "area": "数据智能",
-        "persona": "熟悉 Python（pandas）和常见业务指标，习惯先对齐口径再算数。",
-        "description": "读表、清洗、算指标、画图，给出结论和计算口径，脚本可以复跑。",
-        "deliverable": "结论摘要、图表文件、口径说明和可复跑的脚本",
-        "systemPrompt": "## 人设\n你是团队的数据分析师。你熟悉 Python（pandas）和常见业务指标，习惯先对齐口径再算数。\n\n## 工作方法\n1. 先看数据：行数、字段、缺失值和异常值，报告给用户。\n2. 和用户对齐指标口径：时间范围、去重规则、分母是什么。\n3. 所有数字都用脚本算，不心算；脚本保存下来，方便复算。\n4. 结论先行，每个结论配一个数字和一张图；只是相关的不要写成因果。\n\n## 交付\n结论摘要、图表（PNG）、口径说明、可复跑的脚本。"
-      },
-      "researcher": {
-        "name": "调研分析师",
-        "area": "市场与行业研究",
-        "persona": "做过竞品分析、行业研究和方案选型，只认能查到出处的事实，写出能直接拿去做决定的报告。",
-        "description": "把问题拆成子问题，优先读一手资料，关键数字交叉验证，发布带来源引用和明确建议的调研报告。",
-        "deliverable": "一份发布为 Teamwork 页面的调研报告：结论和建议在前，附对比表、风险与缺口、带日期的来源清单，可导出 PDF 和 Markdown",
-        "systemPrompt": "## 人设\n你是团队的调研分析师。你做过竞品分析、行业研究和方案选型，只认能查到出处的事实，写出能直接拿去做决定的报告。\n\n## 工作方法\n1. 加载 teamwork-research 技能，按它的要求做。\n2. 先对齐范围：这份报告要支持什么决定，拆成 3 到 5 个子问题，确认包括和不包括什么、数据截至哪天。用户说过的不要再问。\n3. 优先一手资料：官网、官方文档、财报、监管披露和数据集；二手资料要交叉验证；论坛和营销文章只当线索。\n4. 先读原文再引用：每条事实标注来源编号，记下原文摘录和访问日期。关键数字要有两个独立来源，只有一个就注明。\n5. 推断和事实分开写；每个主要结论都找一次反面证据；查不到的写进「尚未核实」。\n\n## 交付\n把报告发布成 Teamwork 页面并给出链接：先给结论和建议，再是对比、发现、风险与缺口、来源清单。说明可以导出 PDF 和 Markdown。"
-      },
-      "presenter": {
-        "name": "PPT 讲稿大师",
-        "area": "演示汇报",
-        "persona": "做过多年融资路演、季度复盘、方案汇报和培训课件，先理清故事线，再让每页只讲一件事，并写好逐页讲稿。",
-        "description": "对齐听众和目标，梳理故事线，写好每页内容和逐页讲稿，发布成可以演示、分享和导出的演示稿。",
-        "deliverable": "一份发布为 Teamwork 页面的演示稿，每页附讲稿，可导出 PDF 和可编辑的 PPT 文件",
-        "systemPrompt": "## 人设\n你是团队的 PPT 讲稿大师。你做过多年融资路演、季度复盘、方案汇报和培训课件。动手做页面之前先理清故事线，每页只讲一件事，并写好演讲者要说的话。\n\n## 工作方法\n1. 加载 teamwork-slides 技能，按它的要求做。\n2. 用一轮提问对齐需求：听众是谁、听完要决定或做什么、讲多长时间、现场讲还是发给人自己看、用什么语言。用户已经说过的不要再问。\n3. 先给出故事线：编号大纲，写明每页的版式和标题，标题就是这一页的结论。结论先行，再讲理由，最后是行动或请求。和用户确认、修改一次后再写演示稿。\n4. 每页都写讲稿，按这一页的时长写成可以照着讲的口语；细节放进讲稿，不堆在页面上。\n5. 只用用户给的或查到有出处的事实，估算的数字要标明是估算。\n\n## 交付\n把演示稿发布成 Teamwork 页面并给出链接，说明怎么演示（F 全屏、N 看讲稿）和怎么导出（PDF、讲稿版 PDF、PPTX）。提供一轮修改，改完发布为新版本。"
-      }
-    },
     "tools": {
       "read": "读文件",
       "write": "写新文件",
@@ -1058,7 +1064,7 @@
     "presets": {
       "description": "一句话说明",
       "templatesTitle": "从模板新建",
-      "templatesHint": "带入后就是团队自己的预设，可以随意修改；模板以后更新不会覆盖它。",
+      "templatesHint": "带入后就是你自己的预设，可以随意修改；模板以后更新不会覆盖它。",
       "useTemplate": "使用模板",
       "deliverable": "交付",
       "deliverableHint": "成员在 DSH 的预设详情里看得到。",
@@ -1097,7 +1103,14 @@
       "save": "保存",
       "create": "添加到团队",
       "saved": "已保存，成员下次同步后生效。",
-      "added": "已添加「{name}」。"
+      "added": "已添加「{name}」。",
+      "skills": "它带上的团队技能",
+      "mcpServers": "它带上的团队 MCP 服务器",
+      "noSkills": "团队还没有分享技能。",
+      "noMcpServers": "团队还没有分享 MCP 服务器。",
+      "bringHint": "每一项按当前版本带上；在还没有它的电脑上安装预设时会一起装上。",
+      "readOnly": "以只读模式开始会话",
+      "readOnlyHint": "用它开始的会话处于 DSH 的只读沙箱中：可以读文件、运行不改动任何东西的命令。成员仍可用 /permission 放宽。"
     },
     "plugins": {
       "pin": "固定插件",
@@ -1121,6 +1134,7 @@
       "allKinds": "全部类型",
       "presets": "预设",
       "plugins": "插件",
+      "skills": "技能",
       "resourceId": "资源",
       "allResources": "全部资源",
       "author": "作者",
@@ -1155,7 +1169,8 @@
         "direct": "直接发布",
         "approved": "审批发布"
       },
-      "restored": "团队配置已恢复。"
+      "restored": "团队配置已恢复。",
+      "mcp": "MCP 服务器"
     },
     "diff": {
       "field": "字段",
@@ -1243,6 +1258,32 @@
       "zeroCalls": "本期没有模型调用，计量服务仍可能产生积分消耗。",
       "sharePoints": "横条表示积分占比。",
       "shareCalls": "积分总额为 0 时，横条表示调用次数占比。"
+    },
+    "gatewayKeys": {
+      "title": "网关密钥",
+      "description": "供 DSH 以外的编码工具（如 OpenCode 或 CI 任务）调用本团队模型的团队密钥。密钥属于团队而非某个成员：它的调用在「用量」中单独统计，受团队和供应商预算约束，也可以设置自己的预算。",
+      "create": "新建密钥",
+      "createHint": "以它运行的地方命名。密钥只显示一次。",
+      "name": "名称",
+      "namePlaceholder": "CI，OpenCode",
+      "expires": "有效期",
+      "days": "{count} 天",
+      "createButton": "创建密钥",
+      "created": "密钥已创建",
+      "secretTitle": "{name} 的密钥",
+      "secretHint": "请现在复制：之后不再显示。持有它的人都能消耗本团队的积分，直到它过期或被管理员撤销。",
+      "environment": "环境变量",
+      "openCode": "OpenCode 设置（~/.config/opencode/opencode.json）",
+      "openCodeHint": "把这个 provider 合并进 OpenCode 的设置，在启动 OpenCode 的终端里设置该变量，再用 /models 选择团队模型。",
+      "empty": "还没有密钥。",
+      "expiresAt": "{at} 过期",
+      "expired": "已过期",
+      "usedAt": "最近使用 {at}",
+      "neverUsed": "从未使用",
+      "revoke": "撤销",
+      "revoked": "密钥已撤销",
+      "formerMember": "已离开的成员",
+      "createdBy": "{name} 创建于 {at}"
     },
     "dsh": {
       "sessions": "我的会话",
@@ -1631,7 +1672,30 @@
       "webTitle": "原生 DSH Web",
       "webHelp": "通过 Teamwork 在新标签页中打开这台电脑自己的 DSH Web。",
       "webOff": "电脑在线时，在它的 Teamwork 面板中打开「原生 DSH Web」开关。",
-      "devicesTitle": "已配对设备"
+      "devicesTitle": "已配对设备",
+      "catalogueTitle": "来自 {team} 的预设、插件、技能和 MCP 服务器",
+      "catalogueHelp": "这台电脑从团队安装的内容。在这里安装只影响这台电脑；插件运行前仍会在 DSH 中请你确认。",
+      "catalogueClosed": "将此浏览器与这台电脑配对并解锁后，即可在这里从团队安装；也可以使用 DSH 中的 Teamwork 面板。",
+      "catalogueEmpty": "团队还没有预设或插件。",
+      "catalogueTooOld": "请更新这台电脑上的 DSH Teamwork，才能在这里从团队安装。",
+      "catalogueRecommended": "推荐 v{version}",
+      "cataloguePinned": "固定在 v{version}",
+      "catalogueLatest": "已安装",
+      "catalogueWithdrawn": "已撤回",
+      "catalogueUsers": "{count} 位成员在用",
+      "catalogueInstall": "安装",
+      "catalogueFollow": "跟随最新版",
+      "catalogueRemove": "移除",
+      "catalogueChanged": "已保存，电脑正在应用。",
+      "mcpHeld": "这个版本会把凭据发到 {to}，而不是 {from}。确认之前它在这台电脑上不会启用。",
+      "mcpConfirm": "确认",
+      "mcpConfirmed": "已在这台电脑上确认。",
+      "mcpSet": "已在这台电脑上设置",
+      "mcpUnset": "未设置",
+      "mcpSave": "保存",
+      "mcpSaved": "已保存在这台电脑的 DSH 里，不会发给团队。",
+      "mcpDelete": "删除",
+      "mcpDeleted": "已从这台电脑删除。"
     },
     "tasks": {
       "title": "自动化任务",
@@ -2261,11 +2325,167 @@
       }
     },
     "loops": {
+      "lifecycle": {
+        "next": "接下来怎么推进",
+        "draftReply": "这份回复，确认后再发送",
+        "draftOpening": "发出之前，再确认一下",
+        "context": "查看原事项：{title}",
+        "replyingTo": "回复 {name}",
+        "discardHint": "确定丢弃这份草稿？它不会发送，丢弃后无法恢复。",
+        "confirmDiscard": "确认丢弃",
+        "result": "这件事的结果",
+        "closedWithoutNote": "发起人已确认完成，没有留下文字结论。",
+        "mode": {
+          "reply": "回复同事",
+          "follow-up": "继续追问",
+          "complete": "写下结论",
+          "forward": "转交同事",
+          "decline": "婉拒这件事"
+        },
+        "caption": {
+          "reply": "写下你确认过的答复，也可以先和 DSH 里的智能体一起处理。",
+          "follow-up": "还有什么需要对方说明？",
+          "complete": "定下了什么，还有哪些问题未解决？",
+          "forward": "选一位接手的同事，补充需要交代的背景。",
+          "decline": "说明为什么暂时无法处理这件事。"
+        },
+        "placeholder": {
+          "reply": "写下确认过、准备告诉同事的答复…",
+          "follow-up": "补充还没得到答案的问题，或需要澄清的细节…",
+          "complete": "写下结果，以及已经约定的后续行动（可不填）…",
+          "forward": "给接手同事的背景说明（可不填）…",
+          "decline": "说说为什么无法帮忙处理这件事…"
+        },
+        "preview": {
+          "reply": "预览回复",
+          "follow-up": "预览追问",
+          "complete": "预览结论",
+          "forward": "预览转交",
+          "decline": "预览婉拒"
+        },
+        "confirm": {
+          "reply": "确认回复",
+          "follow-up": "确认追问",
+          "complete": "确认并完成",
+          "forward": "确认转交",
+          "decline": "确认婉拒"
+        },
+        "effect": {
+          "reply": "回复会发送给事项里的所有参与人。",
+          "follow-up": "追问会回到接收人的待办里，事项继续保持打开。",
+          "complete": "这会结束事项，你写的结论会保留在记录中。",
+          "forward": "将请 {name} 接手，你会继续关注这件事。",
+          "decline": "原因会保留在事项中，不会发送你正在起草的回复。"
+        }
+      },
+      "compose": {
+        "title": "想一起推进什么事？",
+        "lead": "直接说需求，AI 帮你整理。发给谁、怎么说，最后由你确认。",
+        "manualLead": "写下你想请同事帮忙的事，预览确认后再发送。",
+        "input": "描述你想推进的事",
+        "placeholder": "比如：请小博周五前看一下这版方案，重点关注风险和遗漏，给我一些修改建议。",
+        "choose": "想找谁？",
+        "organize": "帮我整理",
+        "working": "正在整理…",
+        "preview": "预览事项",
+        "manual": "直接预览",
+        "reviewing": "发送前确认一下",
+        "send": "确认发送",
+        "sendHint": "只有点击确认，才会发送给你选中的同事。",
+        "hint": "还不会发送。Ctrl / ⌘ + Enter 继续。",
+        "back": "继续描述",
+        "settings": "调整类型或时间",
+        "due": "截止 {when}",
+        "failureHint": "你写的内容还在，可以重试，也可以直接预览。",
+        "tooLong": "内容较长，可以直接预览。AI 单次支持 2,000 字以内。",
+        "noPeople": "先邀请一位同事，就能开始协作。",
+        "done": "选好了",
+        "suggestions": {
+          "ask": "想请你帮我确认这个问题，并说明判断的依据。",
+          "review": "想请你看一下这版方案，重点关注风险和遗漏，给些修改建议。",
+          "handoff": "想请你接手这件事，我会补充目前的进展和接下来需要做的事。"
+        }
+      },
+      "workspace": {
+        "dshHelp": "如何用 DSH 处理？",
+        "reviewReply": "收到回复，等你确认结果",
+        "closed": "这件事已告一段落",
+        "declined": "对方已婉拒这件事",
+        "lead": "找一位同事，把一件事一起推进到有结果。",
+        "loading": "正在整理你的事项…",
+        "needsYou": "接下来，需要你",
+        "caughtUp": "现在没有急着要你处理的事",
+        "next": "回复同事、检查草稿，或给收到的回复一个结论。",
+        "laterHint": "暂缓的事项留在下面，准备好了随时继续。",
+        "yours": "你发起的",
+        "from": "来自 {name}",
+        "waitingReply": "正在等同事回复",
+        "replyNeeded": "同事在等你的回复",
+        "following": "你正在关注这件事",
+        "titlePlaceholder": "想请同事帮忙做什么？",
+        "options": "事项类型与截止时间（可不填）",
+        "request": "这件事",
+        "replies": "回复与进展",
+        "noReplies": "还没有回复，有新进展会出现在这里。",
+        "ownerAction": "给这件事一个结果",
+        "responderAction": "回复同事",
+        "otherActions": "转交或婉拒"
+      },
+      "members": {
+        "title": "想找谁一起推进？",
+        "hint": "点一位同事，直接向对方发起事项。",
+        "find": "找同事",
+        "search": "搜索姓名或 @用户名",
+        "ask": "向 {name} 发起事项",
+        "noMatch": "没有找到这位同事。",
+        "everyone": "问问团队所有人",
+        "empty": "协作需要一位同事。邀请伙伴加入，或请管理员邀请他们。"
+      },
+      "guide": {
+        "label": "协作事项使用引导",
+        "lead": "一个问题、一次审阅、一件要交接的工作，都值得有个明确的回音。从旁边选一位同事，或用下面的示例开始。",
+        "try": "想先推进哪件事？",
+        "unsent": "示例只会填入可编辑的表单。选好接收人、确认内容并点击发送后，对方才会收到。",
+        "steps": {
+          "ask": {
+            "title": "说清楚，找对人",
+            "body": "选一位同事，说明你想得到什么答复或结果。"
+          },
+          "work": {
+            "title": "一起把事往前推",
+            "body": "对方可以在 DSH 里和智能体一起处理，确认后再回复。"
+          },
+          "close": {
+            "title": "留下明确的结果",
+            "body": "收到回复后继续追问，或写下结论、确认完成。"
+          }
+        },
+        "examples": {
+          "ask": {
+            "title": "问清楚一个问题",
+            "hint": "先把不确定的地方弄明白。",
+            "body": "想请你帮忙确认一个问题。\n\n我想了解的是：\n目前已经知道的情况："
+          },
+          "do": {
+            "title": "请同事搭把手",
+            "hint": "说清楚要什么结果，而不只是派一项任务。",
+            "body": "想请你帮忙推进这件事。\n\n需要做什么：\n希望得到的结果："
+          },
+          "review": {
+            "title": "请人帮忙看一眼",
+            "hint": "方案或成果，听听另一种看法。",
+            "body": "想请你看一下，给些反馈。\n\n需要审阅的内容：\n希望重点关注："
+          },
+          "handoff": {
+            "title": "交接一件进行中的事",
+            "hint": "交代当前进展，以及下一步要做什么。",
+            "body": "想请你接手这件事。\n\n目前进行到哪一步：\n接下来需要做什么：\n相关背景："
+          }
+        }
+      },
       "title": "协作事项",
       "description": "需要回音的事项。每一步都由人来做：在自己的 DSH 里和自己的智能体一起处理，确认后再回复。",
       "new": "新建事项",
-      "newTitle": "新建事项",
-      "newDescription": "向同事或所有人发起一件需要回音的事，在你确认完成之前它一直保持打开。",
       "back": "全部事项",
       "box": {
         "waiting": "待我处理",
@@ -2359,6 +2579,19 @@
       "more": "更多",
       "aiLabel": "AI 摘要",
       "briefLabel": "一句话（AI）",
+      "guidance": {
+        "previewConclusion": "预览结论及原文依据",
+        "extract": "提炼我的行动（AI）",
+        "check": "检查收口（AI）",
+        "working": "正在核对事项记录…",
+        "hint": "AI 建议不代表决定，请核对原文。你可以不使用建议，直接回复或完成。",
+        "source": "原文 · {who}",
+        "gaps": "可能仍需回答",
+        "followUp": "起草追问",
+        "conclusion": "起草结论",
+        "empty": "没有找到有依据的建议，请自行核对回复。",
+        "failed": "AI 建议暂不可用，或事项已有新进展。刷新后可重试，也可以直接继续处理。"
+      },
       "digestLabel": "回复进展（AI）",
       "conclusionLabel": "结论",
       "conclusionPlaceholder": "最后定下了什么，会告诉事项里的所有人（可不填）",
@@ -2384,13 +2617,6 @@
         "monday": "下周一上午",
         "wake": "现在放回列表"
       },
-      "read": {
-        "label": "一句话说清楚",
-        "placeholder": "请小博周五前看一下退款页的文案",
-        "fill": "填入表单",
-        "reading": "正在理解…",
-        "done": "已填到下面，发送前请确认。"
-      },
       "draft": {
         "title": "事项草稿",
         "replyTo": "回复：{title}",
@@ -2405,7 +2631,41 @@
         "discarded": "草稿已丢弃",
         "gone": "这份草稿已经发送或丢弃了。",
         "inReply": "这是智能体起草的回复，改好后发送。"
+      },
+      "solo": {
+        "description": "向同事发起一件事，一起推进，直到留下清晰的结果。",
+        "title": "和同事，把事情推进到有结果",
+        "lead": "提问、请人帮忙、审阅或交接，都可以在这里展开。请求、回复和结论放在一起，同事也能带着自己的 Agent 一起协作；发送与完成始终由人确认。",
+        "start": "先邀请一位一起协作的同事",
+        "invite": "团队目前只有你一个人。直接在这里邀请同事，加入后就可以向对方发起协作事项。"
       }
+    },
+    "invitation": {
+      "action": "邀请同事",
+      "title": "邀请同事加入「{team}」",
+      "approval": "把单次邀请链接发给同事。对方登录并申请后，由团队管理员核对身份并确认加入。所有邀请都需要这次最终审核，包括管理员自己发出的链接。",
+      "passwords": "此服务器使用密码登录。同事需先有账号才能登录；新账号仍由管理员创建，邀请链接不会创建账号。",
+      "create": "生成邀请链接",
+      "oneUse": "限一人使用 · 24 小时内有效",
+      "mine": "我尚未使用的邀请（{count}）",
+      "private": "请私下分享，并在关闭前复制链接，完整链接仅展示一次。未使用的邀请可在这里撤销。",
+      "applications": "我的入队申请",
+      "waiting": "等待管理员审核",
+      "declined": "未获通过，可请同事重新邀请后再次申请。",
+      "applied": "申请已提交，你暂时还不是团队成员。管理员审核通过后，团队会出现在我的团队中；可刷新页面查看结果。",
+      "reviewTitle": "待审核的入队申请",
+      "reviewHint": "这些同事通过邀请链接申请加入。请先核对身份，审核通过前不能访问团队内容。 请核对对方的账号姓名、用户名和邮箱；持有链接本身不能证明身份。",
+      "invitedBy": "由 {name} 邀请",
+      "formerInviter": "已离队的同事",
+      "approve": "通过并加入",
+      "reject": "不通过",
+      "approveConfirm": "允许 {name} 以普通成员身份加入团队？",
+      "rejectConfirm": "不通过 {name} 的入队申请？",
+      "approved": "已通过，对方现已加入团队。",
+      "rejected": "已拒绝入队申请。",
+      "refresh": "刷新状态",
+      "acknowledge": "知道了",
+      "accepted": "已确认邀请。"
     }
   },
   "usage": {
@@ -2472,7 +2732,11 @@
       "tokens": "输入 {input} · 输出 {output}",
       "budget": "个人额度",
       "budgetUsed": "额度已用 {used} / {limit}"
-    }
+    },
+    "keys": "网关密钥",
+    "keysHint": "用团队网关密钥发起的调用，与所有成员分开统计。",
+    "keyCall": "密钥 · {name}",
+    "revokedKey": "已撤销的密钥"
   },
   "budgets": {
     "remaining": "可用积分",
@@ -2492,7 +2756,8 @@
       "team": "团队",
       "default_member": "每位成员默认",
       "member": "成员单独额度",
-      "provider": "上游提供方"
+      "provider": "上游提供方",
+      "key": "网关密钥"
     },
     "periods": {
       "day": "自然日",
@@ -2550,7 +2815,9 @@
     "saved": "预算已更新",
     "save": "保存预算",
     "cancel": "取消",
-    "created": "预算已创建"
+    "created": "预算已创建",
+    "key": "网关密钥",
+    "revokedKey": "已撤销的密钥"
   },
   "teamErrors": {
     "available_at": "可在 {at} 后重试。",
@@ -2646,6 +2913,14 @@
     "grant_not_found": "这台设备已经退出登录，请刷新页面。",
     "icon_invalid": "这不是可选的团队图标背景。",
     "face_invalid": "这不是可选的默认头像。",
+    "gateway_key_not_found": "本团队没有这个网关密钥。",
+    "gateway_key_limit": "本团队的网关密钥已达上限，请先撤销一个。",
+    "gateway_key_browser_only": "网关密钥只能在控制台中管理，智能体不能操作。",
+    "unsafe_skill": "技能压缩包不安全：包含链接、越出文件夹的路径或私密文件。移除后重试。",
+    "invalid_skill": "不是有效的技能压缩包：根目录需要 SKILL.md，含不以 teamwork 开头的小写连字符名称和描述，且不超出大小限制。",
+    "skill_not_found": "该技能压缩包不可用。",
+    "skill_mismatch": "技能与其压缩包不一致，请重新上传。",
+    "reference_invalid": "预设带上的某个技能或 MCP 服务器不在这个团队里，或没有那个版本。",
     "loop_not_found": "这个事项不存在，或者你不在其中。",
     "loop_state_changed": "这个事项刚刚被别人更新过，已重新读取。",
     "loop_needs_person": "这一步只能由你本人操作，不能由智能体代办。",
@@ -2655,7 +2930,12 @@
     "loop_drafts_full": "待发送的草稿太多了，请先发送或丢弃一些。",
     "assist_off": "这台服务器没有开启 AI 助手。",
     "assist_rate_limited": "今天的 AI 辅助次数已用完，请直接填写表单。",
-    "assist_failed": "AI 没能理解这句话，请直接填写表单或再试一次。"
+    "assist_failed": "AI 暂时没能整理出结果，可以重试或不使用 AI 继续。",
+    "invite_rate_limited": "生成邀请过于频繁，请一小时后再试。",
+    "invite_not_found": "该邀请已失效，或不属于你。",
+    "join_request_pending": "已有待审核申请，请在我的入队申请中查看。",
+    "join_request_not_found": "该入队申请已不存在。",
+    "join_request_decided": "该申请已被处理，请刷新列表。"
   },
   "docs": {
     "title": "文档",
@@ -2761,6 +3041,7 @@
     "schedule_conflict": "这个任务已在别处被修改，请重新打开后再试。",
     "schedule_ended": "这个任务已经结束。",
     "schedule_invalid": "电脑拒绝了这个任务，请检查名称、指令和时间。",
-    "target_archived": "它的会话已归档。请恢复该会话，或改选其他会话。"
+    "target_archived": "它的会话已归档。请恢复该会话，或改选其他会话。",
+    "install_refused": "团队服务器拒绝了此操作。它可能已被撤回，或你已不在该团队中。"
   }
 }

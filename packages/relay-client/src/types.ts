@@ -355,7 +355,9 @@ export type RelayErrorCode =
   /** DSH refused a task's input; `RelayError.detail` is DSH's own reason (`invalid_rule`, `not_future`, …). */
   | 'schedule_invalid'
   /** A task's session is archived, so nothing is delivered to it. */
-  | 'target_archived';
+  | 'target_archived'
+  /** The team's server refused to install or remove a preset or plugin on the computer. */
+  | 'install_refused';
 
 /**
  * Where a computer's PIN lock stands (the server's `docs/tech/relay.md`, "The PIN"): open, asked for (or asked
@@ -541,4 +543,48 @@ export interface RelayClient {
   runTask(computerId: string, taskId: string): Promise<AutomationTask>;
   /** One page of a task's deliveries, newest first; `before` is the previous page's cursor. */
   taskHistory(computerId: string, taskId: string, before?: string): Promise<TaskHistory>;
+  /** A team's presets and plugins as the computer has them, recommended first (the server's ADR 0098). */
+  listCatalogue(computerId: string, teamId: string): Promise<CatalogueItem[]>;
+  /** Installs one on the computer alone, following the latest version or pinned to one; `install_refused` when the team's server says no. */
+  install(computerId: string, teamId: string, configId: string, keep: CatalogueKeep): Promise<void>;
+  /** Takes one off the computer alone. */
+  uninstall(computerId: string, teamId: string, configId: string): Promise<void>;
+  /**
+   * Stores one credential of a team MCP server installed on the computer, in its DSH's own store, or deletes it with
+   * an empty value. The value travels only inside the encrypted channel and nothing answers with it (ADR 0100).
+   */
+  setCredential(computerId: string, teamId: string, configId: string, ref: string, value: string): Promise<void>;
+  /** Accepts where a held version of a team MCP server sends its credentials on that computer. */
+  confirmMcp(computerId: string, teamId: string, configId: string): Promise<void>;
+}
+
+/** How a computer keeps a team preset or plugin: always the latest version, or one version pinned. */
+export type CatalogueKeep = { mode: 'latest' } | { mode: 'pinned'; version: number };
+
+/** A team preset or plugin as a computer's catalogue lists it (the plugin's `teamwork/catalogue`). */
+export interface CatalogueItem {
+  id: string;
+  kind: 'preset' | 'plugin' | 'skill' | 'mcp';
+  name: string;
+  description: string;
+  /** Its latest version. */
+  version: number;
+  avatar?: string;
+  /** Who shares it; empty for the team's own. */
+  author: string;
+  /** Members who have it on a computer. */
+  users: number;
+  /** The version the team's admin recommends, or 0. A label: it installs nothing. */
+  recommended: number;
+  /** How this computer has it; absent while it is not installed here. */
+  installed?: CatalogueKeep;
+  /** Withdrawn: it stays where it is installed and installs nowhere new. */
+  withdrawn: boolean;
+  /** A team MCP server installed on the computer: its credentials there, a version held for the member, and whether its DSH has it. */
+  mcp?: {
+    credentials: { ref: string; label: string; help: string; configured: boolean }[];
+    /** Where its credentials went, and where the held version would send them. */
+    held?: { from: string; to: string };
+    registered: boolean;
+  };
 }

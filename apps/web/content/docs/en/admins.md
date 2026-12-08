@@ -15,11 +15,17 @@ once the team is running opens with what waits on you:
 budgets near their limit and budget mail that failed. It heads **Team management** at the foot of the sidebar,
 which only the team's admin sees, with **Team resources** (models, presets and
 plugins), **Members**, **Spend** (team usage and budgets) and **Team settings**
-below it. Team management is open while you are on one of its pages and folds
-away when you choose a Workspace page; its toggle or **Alt+M** (**Option+M** on
-a Mac) opens and folds it too. Press **Esc** to fold Team management. If a dialog is open,
-**Esc** closes the dialog first. The **Workspace** pages at the top are the same for
+in a dedicated neutral second sidebar, slightly deeper than the primary sidebar.
+The full-width **Team management** entry shares its background while a management page is open. Entering returns to this
+team's last management section in the current browser tab, or overview on first
+use. Choosing a Workspace page replaces the management column. **Alt+M**
+(**Option+M** on a Mac) enters management or focuses its navigation; on a phone
+it opens the management drawer. **Esc** closes dialogs and drawers, not the
+management workspace. On narrow screens the page header opens its navigation. The **Workspace** pages at the top are the same for
 you as for every member: your own **Home** shows your own calls and budget.
+Use **Collapse the sidebar** beside the team name to switch to an icon rail.
+Hover or focus the team icon to reveal **Expand the sidebar**. The browser
+remembers your choice; management navigation stays open beside the rail.
 
 ## 1. Create the team
 
@@ -94,29 +100,45 @@ To manage picture input, edit a BYOK model and set **Image understanding**.
 **Fill from public catalogue** looks up the current model.
 
 
-## 3. Add presets and plugins
+## 3. Add presets, plugins, skills and MCP servers
 
-Both live in **Presets and plugins** under Team management. What you add there
-is the team's own and on every member's DSH, unless a member removes it. (The
+Presets, plugins, skills and MCP servers live in **Presets, plugins, skills and MCP servers** under Team management. What you add there
+is the team's own; each member installs it on the computers they want it on. (The
 Workspace page of the same name is your own, as it is for every member: what
 you share from there is yours, not the team's.)
 
 - **Presets** are roles the team shares: the tools a preset needs and the way
   it works. As in DSH, a preset names no model; members choose that in the
-  session. Start from a template (writer, data analyst,
-  research analyst or presentation master) or a blank preset, and give it an
+  session. Import one from **Starter set** (writer, data analyst,
+  research analyst, presentation master, progress report, experience capture
+  or team knowledge Q&A), in your language, optionally
+  recommending it in the same step, or start from a blank preset, and give it an
   avatar, which members see beside it in the console and the phone app. The
   presentation master plans a talk, writes the slides and their speaker notes,
   and publishes the deck as an artifact that presents full screen and exports to PDF
   and an editable PowerPoint file. The research analyst reads primary sources
   and publishes a report with numbered citations, gaps and dated sources, which
-  prints to PDF and saves as Markdown. For web search a member chooses
+  prints to PDF and saves as Markdown. Progress report reads a repository's
+  recent history and publishes a private report; experience capture turns a
+  session or notes into proposals to the team's knowledge; team knowledge Q&A
+  answers only from that knowledge, citing each source. A preset may **start
+  its sessions read-only** (the knowledge Q&A does): DSH's sandbox then lets
+  them read and run nothing that writes, until the member relaxes it with
+  `/permission`. For web search a member chooses
   **Teamwork** under Web search and fetch in DSH, where the server offers it
   (the hosted service does), or adds a DeepSeek API key; without either it
   works from the pages it can open.
 - **Plugins** pin npm packages at exact versions, so everyone runs the same
   build: on the Plugins tab, choose **Add from npm**. Members still confirm each
   installation in their own DSH.
+- **Skills** are folders with a `SKILL.md` at the top: on the Skills tab,
+  choose **Publish a skill** and upload the folder packed as a `.tgz`; the
+  server checks it first (see "Team skills" in the member guide). Skills
+  members share are here too, to recommend or withdraw.
+- **MCP servers** are remote servers shared as templates: on the MCP servers
+  tab choose **Share an MCP server**. A secret goes in a credential each
+  member enters on their own computer, never in the template (see "Team MCP
+  servers" in the member guide).
 
 Every change is published to members at their next sync and kept as a version
 under **Version history**, linked from the top of Team management's Presets
@@ -124,12 +146,23 @@ and plugins.
 
 ## 4. Bring people in
 
-Open **Members**. Depending on how the server signs people in:
+Every member can choose **Invite a colleague** in the workspace without
+opening management. A link works once, for 24 hours, and submits an application
+rather than admitting its holder. **All invitations need final admin review,
+even links you created yourself**: a link can be forwarded and does not prove
+who is using it. In **Team management → Members → Requests to join**, check the
+applicant's name, handle, account email when present, and inviter; choose
+**Approve and admit** or **Decline**, then confirm. Before approval the applicant
+cannot read team content or use team resources. A rejected applicant may apply
+again with a fresh link. Revoking a pending invitation rejects its application;
+removing its inviter invalidates their outstanding invitations and sponsorships.
 
-- **With email sign-in**, create an invitation link. It works once, for 24 hours.
-- **With passwords**, enter the person's email to create their account. Copy
-  the first password shown and give it to them; it is not shown again. They sign
-  in with it once and choose their own.
+Sign-in and account creation are unchanged. With email or Google sign-in, the
+colleague uses the existing sign-in flow. On password instances, invitations
+work for existing accounts; to create a new account, enter the person's email
+in **Members**, copy the first password shown once and give it to them. They
+sign in with it and choose their own. An invitation itself never creates an
+account or opens password registration.
 
 Send new members the [install guide](/docs/install).
 
@@ -168,16 +201,25 @@ exports them as CSV. Serving exceptions are metered automatically; the rare
 record with no usable evidence stays with the service operator rather than
 becoming your work.
 
+**Gateway keys**, under Team management beside Budgets, are the team's keys
+for calling its models from a coding tool other than DSH, such as OpenCode or
+a CI job. Only admins make, see and revoke them; each secret is shown once,
+with the settings OpenCode reads. A key's calls are no member's: they spend
+the team's points under the team's and the provider's budgets, **Usage**
+counts each key on its own line, and **Budgets** can give a key a daily or
+monthly limit of its own. A key keeps working when the admin who made it
+leaves, until it expires or is revoked.
+
 ## 6. Recommend what members share
 
-Open a member's preset or plugin in Team management's **Presets and plugins** and choose
-**Recommend to the team**: that version reaches every member's DSH at their
-next sync, under the name you give it if you give one. When its author
-publishes a newer version, the row says the recommendation is behind and the
-**Recommendation behind** filter collects them; read the change, then choose
-**Recommend v…** to move it. **Stop recommending** leaves it with whoever added
-it; **Withdraw** takes it out of the list for everyone, though whoever uses it
-keeps it.
+Open a preset or plugin in Team management's **Presets, plugins, skills and MCP servers** and choose
+**Recommend to the team**: members see it marked at that version, first in
+their list. A recommendation installs nothing; each member installs it where
+they want it. When a newer version is published, the row says the
+recommendation is behind and the **Recommendation behind** filter collects
+them; read the change, then choose **Recommend v…** to move it. **Stop
+recommending** leaves it where it is installed; **Withdraw** takes a member's
+item out of the list for everyone, though the computers that have it keep it.
 
 ## 7. Share what the team knows
 

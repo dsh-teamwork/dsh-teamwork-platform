@@ -120,9 +120,11 @@ func TestApprovedPluginPinSurvivesCatalogUpdate(t *testing.T) {
 		base := "/api/teams/" + teamID
 		plugin := must(t, admin.post(base+"/configs", map[string]any{"kind": "plugin", "name": "Tool", "data": map[string]any{"package": "test-tool", "version": "1.0.0"}}), 201)
 		id := plugin["id"].(string)
-		must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Pinned", "data": map[string]any{"pluginDependencies": []any{map[string]any{"pluginConfigId": id, "version": "1.0.0"}}}}), 201)
+		preset := must(t, admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Pinned", "data": map[string]any{"pluginDependencies": []any{map[string]any{"pluginConfigId": id, "version": "1.0.0"}}}}), 201)["id"].(string)
 		must(t, admin.send("PATCH", base+"/configs/"+id, map[string]any{"kind": "plugin", "name": "Tool", "version": 1, "data": map[string]any{"package": "test-tool", "version": "2.0.0"}}), 200)
-		snap := must(t, e.pluginFor(admin).get("/api/configs"), 200)
+		dsh, _ := e.computerFor(admin, "laptop")
+		must(t, dsh.send("PUT", base+"/installs/"+preset, map[string]string{"mode": "latest"}), 204)
+		snap := must(t, dsh.get("/api/configs"), 200)
 		teams := snap["teams"].([]any)
 		pins := teams[0].(map[string]any)["pluginVersions"].([]any)
 		if len(pins) != 1 || pins[0].(map[string]any)["data"].(map[string]any)["version"] != "1.0.0" {

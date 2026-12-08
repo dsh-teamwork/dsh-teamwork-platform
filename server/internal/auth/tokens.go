@@ -64,7 +64,7 @@ type Claims struct {
 	Artifact  string `json:"artifact,omitempty"`  // a view address's artifact
 	Version   int    `json:"ver,omitempty"`       // a view address's version of it
 	Grant     string `json:"grant,omitempty"`     // a plugin or app token's grant (ADR 0060)
-	Client    string `json:"client,omitempty"`    // ClientApp on a hand-off code and Bearer issued to the app (ADR 0084); empty for the plugin
+	Client    string `json:"client,omitempty"`    // ClientApp or ClientCLI on a hand-off code and the Bearer it buys (ADRs 0084, 0097); empty for the plugin
 	Iat       int64  `json:"iat"`
 	Exp       int64  `json:"exp"`
 }

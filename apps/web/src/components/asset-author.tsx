@@ -1,4 +1,4 @@
-/** Who publishes a preset or plugin: the team's icon, or the member's avatar and display name. */
+/** Who publishes a preset, plugin or skill: the team's icon, or the member's avatar and display name. */
 import { useTranslations } from 'use-intl';
 
 import { Avatar } from '@/components/account';
@@ -7,7 +7,7 @@ import type { Team, TeamConfig } from '@/lib/api';
 import { cn, personName } from '@/lib/utils';
 
 export function AssetAuthor({ item, team, me, className }: {
-  item: Extract<TeamConfig, { kind: 'preset' | 'plugin' }>;
+  item: Exclude<TeamConfig, { kind: 'model' }>;
   team: Team;
   me: string;
   className?: string;

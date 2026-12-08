@@ -17,6 +17,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/contentfence"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
@@ -32,7 +33,7 @@ type Service struct {
 	Network *Network
 	Auth    *auth.Service
 	// Passwords is whether the instance holds passwords (no SMTP), where an
-	// admin creates members' accounts rather than inviting them.
+	// admin creates new accounts; existing accounts can still apply by invitation.
 	// ProtectedAccount prevents team administrators from controlling instance credentials.
 	ProtectedAccount func(string) bool
 	Passwords        bool
@@ -188,6 +189,8 @@ type ConfigView struct {
 	AssetArchived bool            `json:"assetArchived,omitempty"`
 	AssetOwnerID  string          `json:"assetOwnerId,omitempty"`
 	Builtin       string          `json:"builtin,omitempty"`
+	// RecommendedVersion is the version an admin recommends, absent for none.
+	RecommendedVersion int `json:"recommendedVersion,omitempty"`
 }
 
 func configView(c *ent.TeamConfig) ConfigView {
@@ -195,12 +198,12 @@ func configView(c *ent.TeamConfig) ConfigView {
 	if c.ModelID != nil {
 		modelID = *c.ModelID
 	}
-	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin)}
+	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin), RecommendedVersion: c.RecommendedVersion}
 }
 
-var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2}
+var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2, teamconfig.KindSkill: 3, teamconfig.KindMcp: 4}
 
-// sortConfigs orders by kind (model, preset, plugin) then name, the same on
+// sortConfigs orders by kind (model, preset, plugin, skill, mcp) then name, the same on
 // every dialect: a database's own collation and enum order differ.
 func sortConfigs(cs []*ent.TeamConfig) {
 	sort.SliceStable(cs, func(i, j int) bool {
@@ -232,9 +235,9 @@ type Snapshot struct {
 	Teams []TeamSnapshot `json:"teams"`
 }
 
-// ConfigSnapshot is what the plugin syncs.
 // ConfigSnapshot is what a member's computer syncs; host is that computer's
-// relay host, or "" when it is not known, which gets everything.
+// relay host, or "" when it is not known, which gets the team's models and the
+// assistant alone.
 func (s *Service) ConfigSnapshot(ctx context.Context, userID, host string) (Snapshot, error) {
 	ms, err := s.DB.Membership.Query().Where(membership.UserID(userID)).
 		WithTeam(func(q *ent.TeamQuery) { q.WithConfigs() }).
@@ -300,9 +303,13 @@ func (s *Service) teamSnapshot(ctx context.Context, t *ent.Team, userID, host, r
 }
 
 // checkReferences holds what a configuration names to the team: the
-// provider a model calls, the plugins a preset pins at their versions.
-func (s *Service) checkReferences(ctx context.Context, teamID string, in *wire.ConfigInput) error {
+// provider a model calls, the plugins, skills and MCP servers a preset pins
+// at their versions, the archive a skill publishes (author's own until
+// published, "" for none).
+func (s *Service) checkReferences(ctx context.Context, teamID, author string, in *wire.ConfigInput) error {
 	switch {
+	case in.Skill != nil:
+		return s.checkSkill(ctx, teamID, author, in.Skill)
 	case in.Plugin != nil:
 		return s.checkPackage(ctx, teamID, in.Plugin)
 	case in.Model != nil:
@@ -322,11 +329,35 @@ func (s *Service) checkReferences(ctx context.Context, teamID string, in *wire.C
 				return err
 			}
 		}
+		for _, ref := range in.Preset.Skills {
+			if err := s.checkAssetRef(ctx, teamID, configrevision.KindSkill, ref); err != nil {
+				return err
+			}
+		}
+		for _, ref := range in.Preset.McpServers {
+			if err := s.checkAssetRef(ctx, teamID, configrevision.KindMcp, ref); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// checkAssetRef holds a preset's reference to a version the team published
+// of an item of that kind.
+func (s *Service) checkAssetRef(ctx context.Context, teamID string, kind configrevision.Kind, ref wire.AssetRef) error {
+	ok, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(teamID), configrevision.ConfigID(ref.ConfigID),
+		configrevision.Version(ref.Version), configrevision.KindEQ(kind)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return wire.E(http.StatusBadRequest, "reference_invalid")
 	}
 	return nil
 }
 
 // CreateConfig publishes a configuration.
-func (s *Service) CreateConfig(ctx context.Context, userID, teamID string, in wire.ConfigInput) (ConfigView, error) {
-	return s.publishDirect(ctx, userID, teamID, "", 0, in)
+func (s *Service) CreateConfig(ctx context.Context, userID, teamID, host string, in wire.ConfigInput) (ConfigView, error) {
+	return s.publishDirect(ctx, userID, teamID, host, "", 0, in)
 }

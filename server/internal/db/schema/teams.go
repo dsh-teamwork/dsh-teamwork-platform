@@ -31,6 +31,8 @@ func (Team) Edges() []ent.Edge {
 		edge.To("configs", TeamConfig.Type).Annotations(cascade),
 		edge.To("providers", TeamProvider.Type).Annotations(cascade),
 		edge.To("invites", Invite.Type).Annotations(cascade),
+		edge.To("gateway_keys", GatewayKey.Type).Annotations(cascade),
+		edge.To("join_requests", TeamJoinRequest.Type).Annotations(cascade),
 	}
 }
 
@@ -55,7 +57,7 @@ func (Membership) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("user_id", "team_id").Unique(), index.Fields("team_id")}
 }
 
-// TeamConfig is a model, preset or plugin a team publishes. Data is the
+// TeamConfig is a model, preset, plugin or skill a team publishes. Data is the
 // kind's shape, validated on every write and stored as the JSON it was given.
 type TeamConfig struct{ ent.Schema }
 
@@ -63,7 +65,7 @@ func (TeamConfig) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} }
 func (TeamConfig) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32),
-		field.Enum("kind").Values("model", "preset", "plugin"),
+		field.Enum("kind").Values("model", "preset", "plugin", "skill", "mcp"),
 		field.String("name").MaxLen(runes(120)),
 		// A model's id in DSH and on the gateway's wire, unique in its team (ADR 0080).
 		field.String("model_id").MaxLen(runes(64)).Optional().Nillable(),
@@ -75,6 +77,9 @@ func (TeamConfig) Fields() []ent.Field {
 		field.String("asset_owner_id").MaxLen(32).Default("").Immutable(),
 		field.Bool("asset_archived").Default(false),
 		field.Bool("asset_owner_withdrawn").Default(false),
+		// The version an admin recommends, 0 for none: a label and a place in
+		// the catalogue, never an install (docs/adr/0098-installs-are-per-computer.md).
+		field.Int("recommended_version").Default(0),
 	}
 }
 func (TeamConfig) Edges() []ent.Edge {
@@ -112,6 +117,8 @@ func (Invite) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32),
 		field.String("token_hash").MaxLen(64).Unique(),
+		// Empty for pre-migration invitations, issued by an admin.
+		field.String("inviter_id").MaxLen(32).Default("").Immutable(),
 		field.Time("expires_at").SchemaType(mysqlTime),
 		field.Time("used_at").SchemaType(mysqlTime).Optional().Nillable(),
 	}
@@ -120,3 +127,31 @@ func (Invite) Edges() []ent.Edge {
 	return []ent.Edge{edge.From("team", Team.Type).Ref("invites").Field("team_id").Unique().Required()}
 }
 func (Invite) Indexes() []ent.Index { return []ent.Index{index.Fields("team_id")} }
+
+// TeamJoinRequest is not a membership: only approval grants access to a team.
+// A person has one latest application per team, which may be submitted again
+// after rejection with a fresh invitation.
+type TeamJoinRequest struct{ ent.Schema }
+
+func (TeamJoinRequest) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} }
+func (TeamJoinRequest) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("team_id").MaxLen(32),
+		field.String("user_id").MaxLen(32),
+		field.Time("submitted_at").SchemaType(mysqlTime).Default(now),
+		field.String("invite_id").MaxLen(32),
+		field.String("inviter_id").MaxLen(32),
+		field.Enum("status").Values("pending", "approved", "rejected").Default("pending"),
+		field.String("decided_by").MaxLen(32).Default(""),
+		field.Time("decided_at").SchemaType(mysqlTime).Optional().Nillable(),
+	}
+}
+func (TeamJoinRequest) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("team", Team.Type).Ref("join_requests").Field("team_id").Unique().Required(),
+		edge.From("user", User.Type).Ref("join_requests").Field("user_id").Unique().Required(),
+	}
+}
+func (TeamJoinRequest) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("team_id", "user_id").Unique(), index.Fields("team_id", "status"), index.Fields("user_id", "status")}
+}

@@ -23,7 +23,7 @@ func (BudgetPolicy) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} 
 func (BudgetPolicy) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32),
-		field.Enum("scope").Values("team", "member", "default_member", "provider"),
+		field.Enum("scope").Values("team", "member", "default_member", "provider", "key"),
 		field.String("subject_id").MaxLen(runes(100)).Default(""),
 		field.Enum("period").Values("day", "month"),
 		field.String("timezone").MaxLen(100),
@@ -50,7 +50,7 @@ func (BudgetWindow) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (BudgetWindow) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32),
-		field.Enum("scope").Values("team", "member", "provider"),
+		field.Enum("scope").Values("team", "member", "provider", "key"),
 		field.String("subject_id").MaxLen(runes(100)).Default(""),
 		field.Enum("period").Values("day", "month"),
 		field.Time("starts_at").SchemaType(mysqlTime),

@@ -33,7 +33,8 @@ const browserWith = (cookies) => async function browser(path, body, method = bod
   if (!response.ok) throw new Error(`${path}: ${response.status} ${text}`);
   return text ? JSON.parse(text) : null;
 };
-const browser = browserWith(new Map());
+const adminCookies = new Map();
+const browser = browserWith(adminCookies);
 
 // The admin claims the instance and sets a team up.
 await browser('auth/setup', { email: 'admin@example.com', password: 'correct horse battery' });
@@ -101,7 +102,7 @@ for await (const chunk of adapter.stream({
 assert.equal(text, 'hi');
 
 
-// Exercise the plugin's actual local preparation, upload, default selection, sync and download path.
+// Exercise the plugin's actual local preparation, upload, recommendation and download path.
 const workspace=mkdtempSync(join(tmpdir(),'teamwork-share-e2e-'));
 let prepared;
 try {
@@ -112,13 +113,75 @@ try {
  prepared=await preparePlugin(workspace,'plugin',new AbortController().signal);
  const published=await client.publishPlugin(team.id,await readFile(prepared.path),prepared.sha256,{name:'Private fixture',description:'Actual client upload',baseVersion:0},new AbortController().signal);
  assert.equal(published.version,1);
- assert((await client.sync()).teams[0].configs.some(c=>c.id===published.id));
- await browser(`teams/${team.id}/asset-defaults/${published.id}`,{version:published.version},'PUT');
- const synced=await client.sync();const shared=synced.teams[0].configs.find(c=>c.kind==='plugin'&&c.name==='Private fixture');assert(shared);
+ // This DSH never reached the relay, so the server knows no computer to install it on (ADR 0098): it syncs nowhere,
+ // and an admin's recommendation is a label that installs nothing.
+ assert(!(await client.sync()).teams[0].configs.some(c=>c.id===published.id));
+ await browser(`teams/${team.id}/recommendations/${published.id}`,{version:published.version},'PUT');
+ assert(!(await client.sync()).teams[0].configs.some(c=>c.id===published.id));
+ const catalogue=await browser(`teams/${team.id}/configs`);
+ const shared=catalogue.find(c=>c.id===published.id);assert.equal(shared?.recommendedVersion,published.version);
  const downloaded=await client.downloadPackage(team.id,shared.data.packageId,shared.data.sha256);
  assert.deepEqual(await readFile(downloaded),await readFile(prepared.path));
- console.log('private plugin e2e ok: prepared, published, selected, synced and downloaded exact bytes');
+ console.log('private plugin e2e ok: prepared, published, recommended without installing, and downloaded exact bytes');
 } finally {if(prepared)await rm(prepared.directory,{recursive:true,force:true});await rm(workspace,{recursive:true,force:true});}
+
+// A team skill (docs/tech/team-catalogue.md): packed by the plugin's own code, published from the browser, then
+// installed as a computer that has it does, downloading and unpacking the server's bytes and registering them with DSH.
+// This DSH never reached the relay, so it is handed the snapshot a computer with the skill installed receives.
+const skillSpace=mkdtempSync(join(tmpdir(),'teamwork-skill-e2e-'));
+try {
+ const {packSkill}=await import(pathToFileURL(join(PLUGIN,'lib/skill-archive.js')).href);
+ const {TeamSkills}=await import(pathToFileURL(join(PLUGIN,'lib/team-skills.js')).href);
+ await mkdir(join(skillSpace,'source','scripts'),{recursive:true});
+ await writeFile(join(skillSpace,'source','SKILL.md'),'---\nname: release-notes\ndescription: Write release notes from merged pull requests.\n---\nRead the merges, then write.\n');
+ await writeFile(join(skillSpace,'source','scripts','collect.sh'),'git log --merges\n');
+ const response=await fetch(`${BASE}/api/teams/${team.id}/skill-archives`,{method:'POST',headers:{Origin:BASE,'Content-Type':'application/octet-stream',Cookie:[...adminCookies.values()].join('; ')},body:await packSkill(join(skillSpace,'source'))});
+ assert.equal(response.status,201);
+ const archive=await response.json();
+ const skill=await browser(`teams/${team.id}/configs`,{kind:'skill',name:'Release notes',memberAsset:true,data:{archiveId:archive.id,sha256:archive.sha256,name:archive.name,description:archive.description}});
+ assert.deepEqual(skill.data.files.sort(),['SKILL.md','scripts/collect.sh']);
+ const registered=[];
+ const skills=new TeamSkills(join(skillSpace,'installed'),(teamId,id,digest)=>client.downloadSkill(teamId,id,digest),message=>assert.fail(message));
+ skills.attach({register:s=>{registered.push(s);return()=>registered.splice(registered.indexOf(s),1);}});
+ await skills.apply({teams:[{teamId:team.id,configs:[skill]}]});
+ assert.deepEqual(registered.map(s=>[s.name,s.source]),[['release-notes','teamwork']]);
+ assert.match(await readFile(join(registered[0].resourceBase.path,'scripts','collect.sh'),'utf8'),/git log/);
+ await skills.apply({teams:[{teamId:team.id,configs:[]}]});
+ assert.equal(registered.length,0);
+ await assert.rejects(stat(join(skillSpace,'installed',team.id)));
+ console.log('team skill e2e ok: packed, published, downloaded, unpacked and registered, then removed');
+} finally {await rm(skillSpace,{recursive:true,force:true});}
+
+// A team MCP server (ADR 0100): published from the browser as a template, read by the plugin's own snapshot schema,
+// and registered with DSH's MCP manager once the member's credential is in DSH's store, under the team's own name.
+// A literal secret in a header is refused before it is stored.
+const mcpSpace=mkdtempSync(join(tmpdir(),'teamwork-mcp-e2e-'));
+try {
+ const {snapshotSchema}=await import(pathToFileURL(join(PLUGIN,'lib/client.js')).href);
+ const {TeamMcp,credentialName}=await import(pathToFileURL(join(PLUGIN,'lib/team-mcp.js')).href);
+ const template={serverName:'team-docs',url:'https://mcp.example.com/mcp',headers:{Authorization:'Bearer ${credential:DOCS_TOKEN}'},credentials:[{ref:'DOCS_TOKEN',label:'Docs token'}]};
+ await assert.rejects(browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Leaky',memberAsset:true,data:{...template,headers:{Authorization:'Bearer sk-live'},credentials:[]}}),/400/);
+ const server=await browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Team docs',memberAsset:true,data:template});
+ const snapshot=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[server]}]});
+ const store=new Map(),registered=new Map();
+ const mcp=new TeamMcp(join(mcpSpace,'teamwork-mcp.json'),message=>assert.fail(message));
+ await mcp.attach({register:(name,entry)=>{registered.set(name,entry);return()=>registered.delete(name);},list:()=>[]},
+  {describe:async ref=>({configured:store.has(ref)}),set:async(ref,value)=>{store.set(ref,value);},unset:async ref=>{store.delete(ref);}});
+ await mcp.apply(snapshot);
+ assert.equal(registered.size,0);
+ await mcp.setCredential(team.id,server.id,'DOCS_TOKEN','mcp-secret');
+ const name=credentialName(team.id,server.id,'DOCS_TOKEN');
+ assert.equal(store.get(name),'mcp-secret');
+ assert.deepEqual(registered.get('team-docs').headers,{Authorization:`Bearer \${credential:${name}}`});
+ assert.ok(!JSON.stringify(await browser(`teams/${team.id}/configs`)).includes('mcp-secret'));
+ console.log('team MCP e2e ok: a template published, a literal secret refused, registered once its credential was set');
+ // A starter preset that starts read-only reaches the plugin's snapshot with its sandbox (docs/tech/team-catalogue.md).
+ const qa=(await browser(`teams/${team.id}/starter`)).find(item=>item.data.sandbox==='read-only');
+ assert.ok(qa,'the starter set holds a read-only preset');
+ const imported=await browser(`teams/${team.id}/configs`,{kind:qa.kind,name:qa.name,data:qa.data});
+ const parsed=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[imported]}]});
+ assert.equal(parsed.teams[0].configs[0].data.sandbox,'read-only');
+} finally {await rm(mcpSpace,{recursive:true,force:true});}
 
 // An artifact, as the plugin's teamwork_artifact tool publishes one (docs/tech/artifacts.md): its own file collection and upload,
 // then the browser opens both versions through view addresses, and finds the first unchanged.

@@ -13,6 +13,174 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** The binary applies the `knowledge_new_document_proposals` migration (three columns on `knowledge_proposals`).
 - **Refs:** ADR 0092, `docs/tech/knowledge.md`, `server/internal/knowledge/proposals.go`, `server/e2e/plugin.mjs`.
 
+## 2026-12-08 — Gateway keys are the team's, issued by admins and metered on their own; the gateway lists its models
+
+- **What:** A new `GET /api/llm/teams/{teamId}/models` lists a team's model ids in OpenAI's shape (`{object: "list", data: [{id, object, created, owned_by}]}`), for a harness that asks `/models`; a gateway key opens it beside chat completions, as does anyone who may call the gateway, never the Teamwork CLI's sign-in. Gateway keys move from Workspace to Team management (after Budgets): only a team admin makes, lists and revokes them, at most 50 live keys per team, and members see none. A key's call is no member's: no membership is read, its usage row has an empty `user_id` and names the key in the new `usage_requests.gateway_key_id`, and it is held by the team's and the provider's budgets and by a new budget scope `key`, never a member's. `GatewayKey` has `createdBy` instead of `userId`; `GET …/gateway-keys` loses `?all=1`; `UsageStats` gains `keys` and `computers` no longer lists `key:<id>`; `UsageEntry` gains `gatewayKeyId`; budget and window scopes gain `key` (`gateway_key_not_found` for an unknown key). Team usage shows each key's line and names its calls by the key; Budgets sets a key's limit. Removing a member no longer revokes keys. The Teamwork CLI tells a member to ask an admin for a key. The CLI's authorize page lists everything its token opens, and the account and devices pages name the Teamwork CLI.
+- **Why:** The harnesses a key is for (CI, a shared OpenCode setup) are the team's; a member's key charged their budget for work that was not theirs and let any member mint a long-lived credential spending the team's money (ADR 0101).
+- **Breaking:** Keys made under ADR 0096 are dropped with the unreleased table they lived in; an admin issues new ones. Clients reading `GatewayKey.userId`, `?all=1` or keys in `UsageStats.computers` change with this commit.
+- **Upgrade:** Migration `2026120807581x_gateway_keys` in each dialect (replaces the unreleased `20261208010100_gateway_keys`).
+- **Refs:** `docs/adr/0101-gateway-keys-belong-to-the-team.md`, `docs/tech/harness-access.md`.
+
+## 2026-12-08 — The Teamwork CLI reads loops and drafts them
+
+- **What:** The CLI's token opens `GET …/loops`, `GET …/loops/{id}`, `GET`/`POST …/loop-drafts`, `PUT …/loop-drafts/{id}` and `GET /api/teams/{teamId}` (for the handles a draft names, without the members' emails it shows an admin), never a step or sending a draft. A CLI caller is an agent whatever `Teamwork-Actor` says, which before let it be recorded as its person, and so skip a space's review of its agents' changes. The CLI gains `teamwork loop list | read | drafts | open | reply`, and the Teamwork skill says when to use them.
+- **Why:** Loops reached production; an agent in another harness takes the part DSH's agent does (ADR 0094), drafting for its person to send.
+- **Breaking:** None.
+- **Upgrade:** Nothing; reconnect OpenCode (`teamwork connect --target opencode --yes`) to write the new skill.
+- **Refs:** `server/internal/httpapi/identity.go`, `server/internal/httpapi/origin.go`, `server/internal/httpapi/cli_test.go`, `docs/tech/harness-access.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Built-in presets, and presets that start read-only
+
+- **What:** The starter set gains three presets in English and Chinese: progress report (reads a repository's recent history with git and publishes a private report artifact), experience capture (turns a session or notes into proposals to the team's knowledge) and team knowledge Q&A (answers only from the team's knowledge with citations, read-only). `PresetData` gains `sandbox`, `read-only` or absent (`400 invalid_config` for anything else); the DSH plugin starts a session that first takes such a preset in DSH's read-only sandbox through the session's `sandbox/mode` event, which the member may relax with `/permission`. The console's preset editor sets it on the tools tab, and the catalogue's needs list shows it.
+- **Why:** The last milestone of the catalogue's execution plan: presets a team can import for the work Teamwork already supports, and a way for a preset to promise it changes nothing (`docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` M7).
+- **Breaking:** None. A plugin that predates the field ignores it, and a sandbox mode the plugin does not know is dropped.
+- **Upgrade:** Update the Teamwork plugin for the sandbox.
+- **Refs:** `server/internal/team/starter.json`, `server/internal/httpapi/starter_test.go`, `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M7).
+
+## 2026-12-08 — Teams share MCP servers as templates
+
+- **What:** A new configuration kind, `mcp` (`McpData`: `serverName`, `transport` `streamable-http`, `url`, `headers`, `credentials`, `description`), a remote MCP server published as a template: every header value that carries a secret is a `${credential:REF}` reference, and a literal secret, a URL with a user, password or secret-named query parameter, or a reference without its credential is refused (`400 invalid_config`). `PresetData` gains `skills` and `mcpServers` (`{configId, version}` each, `400 reference_invalid` when one names no such item); installing a preset on a computer installs what it references that the computer lacks, pinned. The console's catalogue pages, renamed *Presets, plugins, skills and MCP servers*, gain an MCP tab whose form a pasted `mcpServers` or OpenCode entry fills, literal secrets stripped in the browser; My DSH's computer settings take a server's credentials and confirm a held version through the relay (`teamwork/credential`, `teamwork/confirmMcp`). The DSH plugin registers an installed server once its credentials are set, under `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in DSH's credential store, and holds a version whose origin or credential headers changed until the member confirms it. The Teamwork CLI gains `teamwork mcp list | install | uninstall | publish`, writing OpenCode's `mcp` entry with `{env:…}` headers; its token also publishes `mcp` configurations.
+- **Why:** A team's MCP servers are the second kind another coding agent takes as DSH does; a template keeps every member's credential on their own computer (ADR 0100, `docs/tech/team-catalogue.md`).
+- **Breaking:** None. `team_configs.kind` and `config_revisions.kind` gain `mcp`; a preset published before it reads as one with no skills or servers.
+- **Upgrade:** Migration `mcp_servers` (applied at start). Update the Teamwork plugin and the CLI.
+- **Refs:** `docs/adr/0100-team-mcp-servers-are-templates.md`, `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M6), `server/internal/httpapi/mcp_test.go`, `apps/web/src/lib/mcp-template.ts`, `server/e2e/plugin.mjs`, `server/e2e/opencode.mjs`.
+
+## 2026-12-08 — Teams share skills
+
+- **What:** A new configuration kind, `skill` (`SkillData`: `archiveId`, `sha256`, `name`, `description`, `files`), published from an uploaded archive: `POST /api/teams/{teamId}/skill-archives` (a gzipped tar with `SKILL.md` at its root, whose name does not start with `teamwork`, at most 5 MiB packed, 20 MiB and 200 files unpacked, no link, path outside the root or private file; `400 unsafe_skill` or `invalid_skill`) answers a `SkillArchive`, and `GET …/skill-archives/{id}/download` serves it to the team once published (`404 skill_not_found` before, but to its author and the admins). A publication must name an archive of the team and repeat its digest, name and description (`skill_mismatch`); a skill revision's export holds its archive as `skills/{id}.tgz`. The console's catalogue pages, renamed *Presets, plugins and skills*, gain a Skills tab that publishes an archive; the DSH plugin installs a skill per computer like a preset, unpacks it read-only beside its cache and registers it with DSH's skills; the Teamwork CLI gains `teamwork skill list | install | uninstall | publish`, installing into OpenCode's `skills/<name>/`. The CLI's token also opens a team's `configs` (`GET`, `POST`, `PATCH`, writing skills alone) and the two skill archive routes.
+- **Why:** Skills are the first catalogue kind another coding agent takes as DSH does, so the team's reach OpenCode too (`docs/tech/team-catalogue.md`, ADR 0099).
+- **Breaking:** None. `team_configs.kind` and `config_revisions.kind` gain `skill`; a client that reads every kind sees skills in `GET /api/teams/{teamId}/configs` and, where installed, in `GET /api/configs`.
+- **Upgrade:** Migration `skill_archives` (applied at start). Update the Teamwork plugin for DSH's skills and the CLI.
+- **Refs:** `docs/adr/0099-the-cli-publishes-and-installs-skills.md`, `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M5), `server/internal/team/skills.go`, `server/internal/httpapi/skills_test.go`, `server/e2e/plugin.mjs`, `server/e2e/opencode.mjs`.
+
+## 2026-12-08 — The preset templates are the server's starter set
+
+- **What:** New route `GET /api/teams/{teamId}/starter` (any member) returns the starter set, `server/internal/team/starter.json`, in the reader's language (profile, cookie, then `Accept-Language`): the writer, data analyst, research analyst and presentation master presets, each ready to publish (`StarterItem`). Team management's Presets and plugins gains *Starter set*, which imports one as the team's own preset at version 1 and may recommend it in the same step; Workspace's templates read the same set. The console's `lib/preset-templates.ts` and the `team.templates` messages are gone (`DSH_TOOLS` moved to `lib/preset-tools.ts`).
+- **Why:** What the server ships is the team catalogue's first import source; one copy lets an admin import it without the console carrying its own (`docs/tech/team-catalogue.md`).
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M4), `server/internal/team/starter.go`, `server/internal/httpapi/starter_test.go`.
+
+## 2026-12-08 — Presets and plugins are installed per computer
+
+- **What:** A preset or plugin is on a computer only where it was installed there, following its latest version or pinned; only the team's models and the team assistant reach a DSH unasked, and a recommendation (`team_configs.recommended_version`) is a label naming a version that installs nothing. New routes `GET /api/teams/{teamId}/catalogue`, `PUT`/`DELETE …/installs/{configId}` (from a computer's plugin only; a browser gets `409 host_unknown`) and `PUT …/recommendations/{configId}` (`{version}`) replace `asset-choices` (with `…/hosts` and `…/here`) and `asset-defaults`; `Config` gains `recommendedVersion`. The DSH panel's "More from the team" installs here and follows the latest; the console's computer settings in My DSH list the team's presets and plugins and install or remove them through the relay (`teamwork/catalogue`, `teamwork/install`, `teamwork/uninstall`); Presets and plugins no longer installs, renames for the team or pins. Publishing from a computer's DSH installs on that computer.
+- **Why:** A recommendation installed itself on every member's computer, a new one included; the catalogue cannot grow into the team's configuration store while that holds (ADR 0098).
+- **Breaking:** Every client of the removed routes, the closed phone app's library included. A computer the relay has not seen syncs models and the assistant alone. An admin can no longer rename an item for the team.
+- **Upgrade:** Migration `asset_installs` (applied at start) writes, for each member's known computer, what it received under the old rules, then drops `asset_selections` and `asset_exclusions`. Update the Teamwork plugin for the panel and the console's computer settings.
+- **Refs:** `docs/adr/0098-installs-are-per-computer.md`, `docs/tech/team-assistant.md`, `docs/tech/team-catalogue.md`, `server/internal/team/asset_installs.go`, `server/internal/httpapi/installs_test.go`.
+
+## 2026-12-08 — The Teamwork CLI signs in with a token that opens an allow-list
+
+- **What:** `POST /api/auth/plugin/code` takes `client: "cli"`, and the code buys the Teamwork CLI's own token: a `plugin_grants` row with `client` `cli`, listed on the devices page as the Teamwork CLI. It opens only `cliRoutes` (the configuration, reading a team's knowledge, proposing to a document and adding one, the member's own artifacts) and answers `403 cli_forbidden` everywhere else, the gateway included; an edition's routes and the relay read it as nobody. `/plugin?client=cli` words the page for the terminal. The CLI itself (`teamwork`, `cli/` in the plugin repository) signs in, reads and proposes knowledge, publishes artifacts, and connects OpenCode: the Teamwork skill and a provider per team, merged into `opencode.json` and undone key by key.
+- **Why:** A coding agent other than DSH can use what the team knows and give back what it learned without holding a credential that spends points or administers anything (ADR 0097).
+- **Breaking:** None. The grant's `client` gains the value `cli`.
+- **Upgrade:** Nothing on the server. CI and the end-to-end suite build the plugin checkout's CLI (`node cli/build.mjs`) before `server/e2e/opencode_test.go`, which now drives it.
+- **Refs:** `docs/adr/0097-what-the-cli-opens.md`, `docs/tech/harness-access.md`, `server/internal/httpapi/identity.go`, `server/internal/httpapi/cli_test.go`, `server/e2e/opencode.mjs`.
+
+## 2026-12-08 — Tighter session-list spacing
+
+- **What:** My DSH session and Workspace lists have 4px narrower outer gutters. Workspace rows use 4px right padding and session rows 6px, with the new-session action aligned to the count slot.
+- **Why:** Reduce unused space without changing the column width or its header controls.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`.
+
+## 2026-12-08 — Invitations apply before admission
+
+- **What:** Every member can invite colleagues from an in-place workspace dialog. All links, including admin-issued and historical links, submit applications only. Members management shows applicant identity and requires the current admin's explicit approval before creating membership. Rejection, revocation and inviter removal cannot grant access. Solo Loops starts with an introduction and an invitation, preserving existing work below. Applicants see waiting/rejected status outside the team.
+- **Why:** Anyone who knows a forwarded link can use it; the admin must confirm the actual person's identity, not just authorize link creation.
+- **Breaking:** Invitation redemption now always returns a pending application, never admission. API clients must wait for approval before entering the team.
+- **Upgrade:** Rebuild server and web. Startup applies the appended member-invitation and all-invitations-review migrations. No new environment variables or password registration; existing sign-in doors remain unchanged.
+- **Refs:** `docs/adr/0096-invitations-apply-before-admission.md`, `docs/tech/architecture.md`, `server/internal/team/invites.go`, `apps/web/src/pages/team/invite-colleagues.tsx`.
+
+## 2026-12-08 — Management content keeps its natural height
+
+- **What:** Shared content-page columns prevent their sections from flex-shrinking inside bounded management scrollers.
+- **Why:** The overview statistics panel used overflow-hidden for its corners and could shrink below its contents, clipping calls, points and budget figures instead of scrolling.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/page.tsx`, `apps/web/src/__tests__/page-layout.test.ts`.
+
+## 2026-12-08 — Workspace headers show session counts
+
+- **What:** Each Workspace header in My DSH shows its current filtered session count, including folded and not-yet-expanded rows; empty Workspaces show zero. Where creation is available, the new-session action replaces the count in the same slot on hover or keyboard focus without moving the label.
+- **Why:** Members can see how many sessions a Workspace contains without expanding it.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`.
+
+## 2026-12-08 — Modal scroll locks preserve page width
+
+- **What:** Content pages retain their visible viewport scrollbar and stable gutter when a modal dialog or menu opens, without the scroll-lock library adding a second right margin. The body lock and background wheel/touch interception remain enabled. Browsers without stable-gutter support keep the library's compensation.
+- **Why:** The team menu and New space dialog shifted the background horizontally by reserving the same scrollbar gap twice.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/globals.css`, `apps/web/src/__tests__/scroll-lock.test.ts`, `docs/design.md`.
+
+## 2026-12-08 — Loop tabs show their full counts
+
+- **What:** Every visible Loops tab shows its full total, including zero, retaining counts while switching tabs. `GET .../loops` returns `counts` for waiting, mine and done, plus all only for an admin. Waiting includes private drafts and snoozed loops; totals share the list filters and are not capped at 100 rows.
+- **Why:** Members can see where work is before opening each list, as with artifacts, without leaking other members' private loops.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and web app; no migration.
+- **Refs:** `server/internal/loops/loops.go`, `api/openapi.yaml`, `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Loop actions share the AI-first composer
+
+- **What:** Requests, current actions and history use a bounded left column at the existing page width. Reply, follow-up, conclusion, handover and decline share one intent-driven editor with separate buffers, review and explicit confirmation. New events invalidate review, failures preserve text, and AI suggestions remain unsent. Saved drafts use the compact composer, retain their send path and provenance, and ask before discard. Completed loops lead with the recorded outcome.
+- **Why:** Side panels and simultaneous forms made the lifecycle harder to follow and could mix a follow-up, reply and closing note.
+- **Breaking:** None; permissions, platform AI configuration and server routes are unchanged.
+- **Upgrade:** Rebuild the web app; no migration.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Create knowledge spaces from any team page
+
+- **What:** The team shell owns the New space dialog instead of the knowledge page. The sidebar action opens it over the current route; cancel preserves the page and other query parameters, and success updates the sidebar before opening the new space.
+- **Why:** New space previously only changed a query parameter and did nothing outside Knowledge.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/tech/knowledge.md`.
+
+## 2026-12-08 — New loops use a single AI-first composer
+
+- **What:** New loop keeps the workspace page's width and left edge, leaving space to the right of its bounded composer. It has one natural-language editor with a compact recipient picker. AI shapes it into an editable preview in place; title appears only in review, and type/deadline are secondary settings. Only Confirm and send sends it. Direct preview works without AI, after a failure or for long descriptions; Keep writing preserves edits. Empty teams get an invitation link, not a zero-member checkbox.
+- **Why:** A separate AI prompt above a full form duplicated the work and obscured the next action.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app. Existing platform model configuration and API are unchanged.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Collapsible primary sidebar
+
+- **What:** The primary sidebar collapses to a 60px icon rail, following Router9 Studio's header control and hover-to-expand mark. The browser remembers its state. Labels and nested lists hide, account and theme controls stay available, and the management column is unaffected. The team header no longer displays a role badge.
+- **Why:** Give the working page more room without losing primary navigation.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/design.md`.
+
+## 2026-12-08 — Loops lead with next actions and people
+
+- **What:** Loops has an action-first main column and a searchable teammate rail with one-click recipient preselection. Empty lists explain the workflow and offer four editable examples without creating records. The composer leads with the request and people, with secondary settings folded; AI filling preserves a recipient when none is named. Detail actions sit beside the request on desktop and before history on phones; rare actions and participants are disclosures.
+- **Why:** Members arrive to answer someone, finish a conversation or ask a teammate, not to manage status fields.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app; no server configuration or migration.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Team management gets its own navigation column
+
+- **What:** Team management opens a neutral second sidebar with a deeper background than the primary sidebar. Its full-width primary entry shares that background on management routes; the selected second-level item has a brighter surface and a fine navy marker. Navigation remembers each team's last section in the browser tab; narrow layouts use separate workspace and management drawers. Alt+M enters management or focuses its navigation, and Escape only dismisses overlays.
+- **Why:** Management navigation stays visible without a folding panel crowding the workspace sidebar.
+- **Breaking:** None; existing management URLs and permissions are unchanged.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/design.md`.
+
+## 2026-12-08 — Evidence-backed loop actions and closing checks
+
+- **What:** Open loops offer on-demand action advice to responders and a closing check to their owner, through `POST .../loops/{id}/guidance`. Actions, possible gaps and conclusion drafts cite validated excerpts linked to events. Follow-up and conclusion buttons fill editable inputs without sending, closing or replacing existing text. Changed histories invalidate advice. The detail response carries `assist`.
+- **Why:** A brief says what a loop is about; readers also need to understand their action and notice unanswered questions before closing, without handing decisions to AI (ADR 0095).
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and web app. Uses the existing optional `PLATFORM_MODEL*` configuration and member AI allowance; no migration.
+- **Refs:** `docs/adr/0095-loop-guidance-is-evidence-backed-advice.md`, `docs/tech/loops.md`, `server/internal/loops/assist.go`, `apps/web/src/pages/team/loops.tsx`.
+
 ## 2026-12-08 — A computer stays online while any of its DSHs runs
 
 - **What:** The plugin's relay hello takes `standby: true`. The relay refuses such a hello with 4409 while another socket holds the computer, instead of replacing it, and admits it once none does. `sharedRead` takes `changed`, so a read pending when the resource changed reads once more for every consumer, and the console's computer lists use it on each `presence` frame.
@@ -52,6 +220,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Rebuild the web app.
 - **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`, `apps/web/content/docs/*/members.md`.
+
+## 2026-12-07 — Gateway keys let other coding agents call a team's models
+
+- **What:** A member makes, names and revokes gateway keys (`dshtw_…`) under Workspace → Gateway keys, each for one team and at most a year, and copies the settings OpenCode reads. A key opens only `POST /api/llm/teams/{teamId}/chat/completions` for its team; its calls are the member's, under the same budgets, and usage names the key as it names a DSH (stats `computers`, usage entries' new `source`/`sourceName`, CSV `source`/`source_name`). Admins list and revoke every key on Team usage. Keys are managed from a browser session only. New routes `GET`/`POST /api/teams/{teamId}/gateway-keys` and `DELETE …/{keyId}`.
+- **Why:** Members using a coding agent other than DSH can spend the team's models instead of personal keys the team cannot see, limit or revoke (ADR 0095).
+- **Breaking:** None. The usage CSV gains two trailing columns.
+- **Upgrade:** Migration `gateway_keys` (applied at start). CI and the pre-push end-to-end suite now need OpenCode 1.19.6 on `PATH` (`npm i -g opencode-ai@1.19.6`) or at `OPENCODE`.
+- **Refs:** `docs/adr/0095-teamwork-serves-other-harnesses.md`, `docs/adr/0096-gateway-keys.md`, `docs/tech/harness-access.md`, `server/e2e/opencode_test.go`.
 
 ## 2026-12-07 — Loops: the server
 
@@ -164,6 +340,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** A client that loads `image` as an address must first read `pf:`: the DSH plugin's panel (`account/shuffle-avatar` there, with its copy of `person-avatars.ts`) and the phone app are updated with it. `pickPersonAvatar` is gone from `@dsh-teamwork/shared`.
 - **Upgrade:** Nothing.
 - **Refs:** `docs/adr/0089-a-person-chooses-a-drawn-face.md`, `packages/shared/src/person-avatars.ts`, `server/internal/team/avatar.go`
+
 ## 2026-12-03 — The DSH plugin's panel draws each team's icon and each person's face
 
 - **What:** The plugin's Teamwork panel shows each team's icon (ADR 0086) where it shows the team, and the signed-in account as the console does (ADR 0087): its picture, or its initial over the face its id picks. Its sync reads team icons from `GET /api/teams`, since `GET /api/configs` carries none, and keeps a team's last one when that read fails; a picture's `/api/avatars/{id}` path is loaded from the server the plugin signs in to. The plugin keeps byte-for-byte copies of `team-icons.ts` and `person-avatars.ts` (`src/web/` in its repository), and the plugin end-to-end suite here now fails when either differs, as it does for `avatars.ts`.
@@ -307,6 +484,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None. `handle` is a new field in `Profile`, `Session.user` and a team's members.
 - **Upgrade:** Migration `user_handles` (all three dialects). Accounts from before it get their handle at the server's next start, before it serves.
 - **Refs:** `docs/adr/0083-an-account-has-a-handle.md`, `server/internal/db/handles.go`
+
 ## 2026-12-02 — The phone app's token acts for its person
 
 - **What:** A hand-off code sent back to the app (`dshteamwork://sign-in`), and the Bearer it is traded for, carry `client: "app"` inside the sealed token. The knowledge routes treat a Bearer as an agent's unless it is the app's, so the app comments and decides proposals as its person; the plugin's and a computer's token stay an agent's.
@@ -770,6 +948,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Nothing; the plugin's half ships with its next release.
 - **Refs:** `server/internal/team/network.go`, `dsh-teamwork` `src/platform-models.ts`
+
 ## 2026-11-27 — System teams can restore seeded content safely
 
 - **What:** `Host.CreateSystemTeam`, `JoinMember`, `ResetTeamContent` and `EnsureTeamBudget` let an edition provision a sign-in-less team and ordinary members, restore a narrow preset/knowledge/artifact seed, and reconcile a point cap. `teams.content_generation` fences writes admitted before a reset; old commits fail with `team_resetting`. System events let an edition bind models without ordinary acquisition grants. The web console gains optional teams/team notice slots.
@@ -793,6 +972,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** An edition's `HomeWorkspace.cloudLink` now requires `nav`.
 - **Upgrade:** Nothing.
 - **Refs:** `apps/web/src/lib/edition.ts`, `apps/web/src/components/community.tsx`, `docs/design.md`.
+
 ## 2026-11-25 — Read instance activity by UTC date
 
 - **What:** `GET /api/admin/activity` reports aggregate account, team, and model-call activity. Editions can read the same report through `Host.Activity`.
@@ -848,6 +1028,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None for users. The preview page's PDF labels are now `zoomIn`, `zoomOut`, `zoom`, `fitWidth`, `loading`, `failed`; the App still sends its old ones, which the page reads with English defaults for the two new ones.
 - **Upgrade:** Nothing. `shiki` (4.6) is a new dependency of the web app, loaded only when a code file opens.
 - **Refs:** `apps/web/src/pages/team/session-sidebar.tsx`, `session-sidebar-state.ts`, `session-files.tsx`, `session-work.tsx`, `apps/web/src/lib/pdf-viewer.ts`, `apps/web/src/lib/highlight.ts`, `apps/web/src/components/file-type-icon.tsx`, `docs/tech/relay.md`, `docs/design.md`.
+
 ## 2026-11-24 — Knowledge is "knowledge documents" in Chinese
 
 - **What:** The Chinese console, its `/docs` pages and the plugin's Chinese guide call Knowledge "knowledge documents" rather than "knowledge base"; English is unchanged.
@@ -1257,6 +1438,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None; a team change handler ignores a kind it does not know.
 - **Upgrade:** Nothing.
 - **Refs:** `server/internal/team/configs.go`, `server/edition/edition.go`, `docs/tech/usage-budgets.md`; the models page remounts an edition's models section when the team's models change (`apps/web/src/pages/team/models.tsx`).
+
 ## 2026-11-19 — An edition's gate runs only its own database suites
 
 - **What:** `editiontest.Each` skips a database an extension has no migrations for, as the binary already refuses to start on one. In a checkout with `premium/`, CI and `.husky/pre-push` leave out the open server's Go tests, drift check and plugin end-to-end test (`--filter=!@dsh-teamwork/go-server`), and the pre-push hook there requires only `TEST_POSTGRES_URL` and `MIGRATE_DEV_POSTGRES`.
@@ -1456,6 +1638,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None; the field is optional and readers ignore it.
 - **Upgrade:** Nothing. Release the plugin for the avatar to reach the phone and My DSH.
 - **Refs:** `packages/shared/src/avatars.ts`, `apps/web/src/components/preset-avatar.tsx`, `docs/design.md` ("Preset avatars").
+
 ## 2026-11-18 — The listed providers are named as Models.dev names them
 
 - **What:** The console's provider list (`PROVIDER_CATALOG`) uses Models.dev's provider ids as each provider's id and default name in the team (`deepseek`, `openai`, `alibaba-cn`, `moonshotai-cn`, `zhipuai`, `volcengine`, `minimax-cn`, `siliconflow-cn`, `openrouter`), at the address Models.dev states (DeepSeek moves to `https://api.deepseek.com`); OpenAI, which Models.dev gives no address, and MiniMax, whose address there is its Anthropic API, keep their OpenAI-compatible ones. `modelsDevId` is gone: a provider's name is the namespace its models' limits and prices are read under, and a renamed second account is matched by address. The display names' message keys follow the ids.
@@ -1471,6 +1654,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** `CatalogProvider` loses `mark`.
 - **Upgrade:** Nothing.
 - **Refs:** `packages/shared/src/providers.ts`, `apps/web/src/components/provider-mark.tsx`, `apps/web/src/pages/team/models.tsx`, `apps/web/src/lib/model-metadata.ts`, `docs/design.md` ("Icons"), `docs/tech/architecture.md`, the `/docs` admins page.
+
 ## 2026-11-18 — The sign-in page is redesigned
 
 - **What:** `/sign-in` is a split screen: the navy plate with the title and a layered sea beside a form that lists each OAuth door the server reports in `doors` (Google today, with its four-colour G), then the email door. The code step becomes *Check your email* with a six-digit field and a *Send a new code* link; the password field can be shown; an instance whose first account is unclaimed points to the setup link; errors and pending buttons are visible as such.
@@ -1534,6 +1718,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** `GET …/summary` without `scope` now answers an admin with their own figures; the console asks for `scope=team`.
 - **Upgrade:** Nothing.
 - **Refs:** ADR 0049, `apps/web/src/pages/team/overview.tsx`, `server/internal/httpapi/usage.go`.
+
 ## 2026-11-18 — A Team DSH's audit records survive a crash
 
 - **What:** The plugin appends each audit record to a journal on the DSH's disk as it is made, instead of holding up to a minute of them in memory, and seals what a stopped process left at the next start, never the same batch twice.

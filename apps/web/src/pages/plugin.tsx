@@ -21,12 +21,16 @@ const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
  */
 export function PluginPage() {
   const t = useTranslations('plugin');
-  useTitle(t('title'));
   const { session, signOut } = useSession();
   const location = useLocation();
   const [params] = useSearchParams();
   const challenge = params.get('challenge') ?? '';
   const redirectUri = params.get('redirect_uri');
+  // `teamwork login` in a terminal asks for the CLI's own token, which opens
+  // less than the plugin's (ADR 0097); it never goes to the app.
+  const cli = params.get('client') === 'cli';
+  const k = (key: 'title' | 'description' | 'invalid' | 'returning' | 'copy' | 'expiry' | 'failed' | 'scope') => (cli ? (`cli.${key}` as const) : key);
+  useTitle(t(k('title')));
   const [minted, setMinted] = useState<PluginCode | null>(null);
   const [failure, setFailure] = useState<'failed' | null>(null);
   const [pending, setPending] = useState(false);
@@ -34,8 +38,8 @@ export function PluginPage() {
   const teams = useApi<TeamSummary[]>(session.user && !session.user.mustChangePassword ? 'teams' : null);
 
   const to = redirectUri === null ? null : isLoopback(redirectUri) ? 'dsh' : redirectUri === session.appRedirect ? 'app' : undefined;
-  const valid = CHALLENGE.test(challenge) && to !== undefined;
-  if (!valid) return <CardPage title={t('title')} description={t('invalid')} wide />;
+  const valid = CHALLENGE.test(challenge) && to !== undefined && !(cli && to === 'app');
+  if (!valid) return <CardPage title={t(k('title'))} description={t(k('invalid'))} wide />;
   const here = location.pathname + location.search;
   if (!session.user) return <Navigate to={`/sign-in?next=${encodeURIComponent(here)}`} replace />;
   if (session.user?.mustChangePassword) return <Navigate to={`/password?next=${encodeURIComponent(here)}`} replace />;
@@ -44,7 +48,7 @@ export function PluginPage() {
     setFailure(null);
     setPending(true);
     try {
-      const code = await api<PluginCode>('auth/plugin/code', { body: { challenge, ...(redirectUri ? { redirectUri } : {}) } });
+      const code = await api<PluginCode>('auth/plugin/code', { body: { challenge, ...(redirectUri ? { redirectUri } : {}), ...(cli ? { client: 'cli' } : {}) } });
       setMinted(code);
       if (code.returnTo) {
         const back = new URL(code.returnTo.url);
@@ -58,18 +62,18 @@ export function PluginPage() {
     }
   }
 
-  const line = minted && (minted.returnTo?.to === 'app' ? minted.code : `/teamwork authorize ${minted.code}`);
+  const line = minted && (minted.returnTo?.to === 'app' || cli ? minted.code : `/teamwork authorize ${minted.code}`);
   return (
-    <CardPage title={t('title')} description={t(to === 'app' ? 'descriptionApp' : 'description')} wide>
+    <CardPage title={t(k('title'))} description={t(to === 'app' ? 'descriptionApp' : k('description'))} wide>
       {minted ? (
         <div className="flex flex-col gap-2 text-sm">
-          <p>{minted.returnTo ? t(minted.returnTo.to === 'dsh' ? 'returningDsh' : 'returning') : t('copy')}</p>
+          <p>{minted.returnTo ? t(cli ? k('returning') : minted.returnTo.to === 'dsh' ? 'returningDsh' : 'returning') : t(k('copy'))}</p>
           {/* The whole line, wrapped, to select or copy: a field cut it off. */}
           <div className="flex items-start gap-2 rounded-md border bg-muted py-1.5 pr-1.5 pl-3">
             <code className="min-w-0 flex-1 py-1 font-mono text-xs [overflow-wrap:anywhere]">{line}</code>
             {line && <CopyButton text={line} />}
           </div>
-          <p className="text-xs text-muted-foreground">{t('expiry')}</p>
+          <p className="text-xs text-muted-foreground">{t(k('expiry'))}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -77,10 +81,10 @@ export function PluginPage() {
           {session.user && (
             <div className="rounded-md border bg-muted px-3 py-2 text-sm">
               <p>{t('account', { email: session.user.email ?? '' })}</p>
-              {to === 'dsh' && teams.data && <p className="text-muted-foreground">{t('scope', { count: teams.data.length })}</p>}
+              {(to === 'dsh' || cli) && teams.data && <p className="text-muted-foreground">{t(k('scope'), { count: teams.data.length })}</p>}
             </div>
           )}
-          <Failure message={failure ? t(failure) : null} />
+          <Failure message={failure ? t(k(failure)) : null} />
           <div className="flex flex-wrap gap-2">
             <Button className="flex-1" disabled={pending} onClick={() => void authorize()}>
               {t('confirm')}

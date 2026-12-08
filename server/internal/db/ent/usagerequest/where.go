@@ -199,6 +199,11 @@ func Quantity(v int64) predicate.UsageRequest {
 	return predicate.UsageRequest(sql.FieldEQ(FieldQuantity, v))
 }
 
+// GatewayKeyID applies equality check predicate on the "gateway_key_id" field. It's identical to GatewayKeyIDEQ.
+func GatewayKeyID(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldEQ(FieldGatewayKeyID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.UsageRequest {
 	return predicate.UsageRequest(sql.FieldEQ(FieldCreatedAt, v))
@@ -1722,6 +1727,71 @@ func QuantityIsNil() predicate.UsageRequest {
 // QuantityNotNil applies the NotNil predicate on the "quantity" field.
 func QuantityNotNil() predicate.UsageRequest {
 	return predicate.UsageRequest(sql.FieldNotNull(FieldQuantity))
+}
+
+// GatewayKeyIDEQ applies the EQ predicate on the "gateway_key_id" field.
+func GatewayKeyIDEQ(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldEQ(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDNEQ applies the NEQ predicate on the "gateway_key_id" field.
+func GatewayKeyIDNEQ(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldNEQ(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDIn applies the In predicate on the "gateway_key_id" field.
+func GatewayKeyIDIn(vs ...string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldIn(FieldGatewayKeyID, vs...))
+}
+
+// GatewayKeyIDNotIn applies the NotIn predicate on the "gateway_key_id" field.
+func GatewayKeyIDNotIn(vs ...string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldNotIn(FieldGatewayKeyID, vs...))
+}
+
+// GatewayKeyIDGT applies the GT predicate on the "gateway_key_id" field.
+func GatewayKeyIDGT(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldGT(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDGTE applies the GTE predicate on the "gateway_key_id" field.
+func GatewayKeyIDGTE(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldGTE(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDLT applies the LT predicate on the "gateway_key_id" field.
+func GatewayKeyIDLT(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldLT(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDLTE applies the LTE predicate on the "gateway_key_id" field.
+func GatewayKeyIDLTE(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldLTE(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDContains applies the Contains predicate on the "gateway_key_id" field.
+func GatewayKeyIDContains(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldContains(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDHasPrefix applies the HasPrefix predicate on the "gateway_key_id" field.
+func GatewayKeyIDHasPrefix(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldHasPrefix(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDHasSuffix applies the HasSuffix predicate on the "gateway_key_id" field.
+func GatewayKeyIDHasSuffix(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldHasSuffix(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDEqualFold applies the EqualFold predicate on the "gateway_key_id" field.
+func GatewayKeyIDEqualFold(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldEqualFold(FieldGatewayKeyID, v))
+}
+
+// GatewayKeyIDContainsFold applies the ContainsFold predicate on the "gateway_key_id" field.
+func GatewayKeyIDContainsFold(v string) predicate.UsageRequest {
+	return predicate.UsageRequest(sql.FieldContainsFold(FieldGatewayKeyID, v))
 }
 
 // And groups predicates with the AND operator between them.

@@ -35,11 +35,12 @@ type BudgetPage struct {
 }
 
 // current reads the budget policies and the open windows the caller may see:
-// an admin every one, a member the team's, the providers' and their own.
+// an admin every one, a member the team's, the providers' and their own;
+// never a gateway key's, which only admins manage (ADR 0101).
 func (s *Service) current(ctx context.Context, teamID, userID string, admin bool, now time.Time) ([]*ent.BudgetPolicy, []*ent.BudgetWindow, error) {
 	policies := s.DB.BudgetPolicy.Query().Where(budgetpolicy.TeamID(teamID))
 	if !admin {
-		policies.Where(budgetpolicy.Or(budgetpolicy.ScopeNEQ(budgetpolicy.ScopeMember), budgetpolicy.SubjectID(userID)))
+		policies.Where(budgetpolicy.ScopeNEQ(budgetpolicy.ScopeKey), budgetpolicy.Or(budgetpolicy.ScopeNEQ(budgetpolicy.ScopeMember), budgetpolicy.SubjectID(userID)))
 	}
 	rows, err := policies.Order(ent.Asc(budgetpolicy.FieldScope), ent.Asc(budgetpolicy.FieldSubjectID), ent.Asc(budgetpolicy.FieldPeriod)).All(ctx)
 	if err != nil {
@@ -50,7 +51,7 @@ func (s *Service) current(ctx context.Context, teamID, userID string, admin bool
 	}
 	q := s.DB.BudgetWindow.Query().Where(budgetwindow.TeamID(teamID), budgetwindow.StartsAtLTE(now), budgetwindow.EndsAtGT(now))
 	if !admin {
-		q.Where(budgetwindow.Or(budgetwindow.ScopeNEQ(budgetwindow.ScopeMember), budgetwindow.SubjectID(userID)))
+		q.Where(budgetwindow.ScopeNEQ(budgetwindow.ScopeKey), budgetwindow.Or(budgetwindow.ScopeNEQ(budgetwindow.ScopeMember), budgetwindow.SubjectID(userID)))
 	}
 	windows, err := q.Order(ent.Asc(budgetwindow.FieldScope), ent.Asc(budgetwindow.FieldSubjectID)).All(ctx)
 	return rows, windows, err

@@ -5,10 +5,11 @@
  * team; `loops/new` opens one, from one sentence where the platform's model is on; `loops/drafts/{id}` is a draft to
  * read, change and send; `loops/{id}` is one loop with what the reader may do to it. "I'll handle it" claims the loop
  * and opens a new session on the reader's own computer with the loop in its input, unsent; its agent drafts the reply
- * the reader sends here.
+ * the reader sends here. Empty lists offer editable examples; a searchable people rail starts a loop to a member.
  */
 
-import { ArrowLeft, Bot, CircleAlert, Clock, Laptop, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bot, CheckCheck, ChevronRight, CircleAlert, Clock, HelpCircle, Inbox, Laptop, MessageSquare, Plus, Search, Send, Sparkles, Trash2, Users } from 'lucide-react';
+import { Popover } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -20,14 +21,14 @@ import { PageHeader } from '@/components/team/console-shell';
 import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api, type Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
-import { cn, personName } from '@/lib/utils';
+import { cn, personMatches, personName } from '@/lib/utils';
 
 import { useOwnDsh } from './connect-dsh';
+import { InviteColleagues } from './invite-colleagues';
 import { prefillNewSession } from './dsh-session';
 import { ActionMenu } from './knowledge/shared';
 import { useTeam } from './layout';
@@ -71,55 +72,154 @@ function LoopList() {
   const { team, me } = useTeam();
   const t = useTranslations('team.loops');
   const word = useTeamError();
-  const [search, setSearch] = useSearchParams();
-  const box = (search.get('box') as Box | null) ?? 'waiting';
-  const base = `/teams/${encodeURIComponent(team.id)}/loops`;
-  const list = useApi<{ loops: Summary[] }>(`${teamPath(team.id)}/loops?box=${box}`);
-  const drafts = useApi<{ drafts: Draft[] }>(box === 'waiting' ? `${teamPath(team.id)}/loop-drafts` : null);
+  const [search] = useSearchParams();
   const boxes: Box[] = team.role === 'admin' ? ['waiting', 'mine', 'done', 'all'] : ['waiting', 'mine', 'done'];
+  const box = boxes.find((b) => b === search.get('box')) ?? 'waiting';
+  const base = `/teams/${encodeURIComponent(team.id)}/loops`;
+  const solo = !team.members.some((m) => m.userId !== me);
+  const list = useApi<{ loops: Summary[]; assist: boolean; counts: Partial<Record<Box, number>> }>(`${teamPath(team.id)}/loops?box=${box}`);
+  const drafts = useApi<{ drafts: Draft[] }>(box === 'waiting' ? `${teamPath(team.id)}/loop-drafts` : null);
+  // Preserve the last totals while the next tab loads, but never across teams.
+  const [totals, setTotals] = useState<{ team: string; counts: Partial<Record<Box, number>> }>();
+  if (list.data && (totals?.team !== team.id || totals.counts !== list.data.counts)) {
+    setTotals({ team: team.id, counts: list.data.counts });
+  }
+  const counts = totals?.team === team.id ? totals.counts : undefined;
   const loops = list.data?.loops ?? [];
   const now = useNow();
   const { soon, rest, later } = tiers(box === 'waiting' ? loops : [], now.getTime());
   const mine = drafts.data?.drafts ?? [];
   const handle = useHandle();
+  const loaded = !!list.data && (box !== 'waiting' || !!drafts.data);
+  const error = list.error || drafts.error;
+  const active = soon.length + rest.length;
   const row = (l: Summary) => <LoopRow key={l.id} l={l} base={base} me={me} waiting={box === 'waiting'} handle={handle} reload={list.reload} />;
   return (
     <>
-      <PageHeader
-        title={t('title')}
-        description={t('description')}
-        action={<Button asChild><Link to={`${base}/new`}><Plus className="size-4" aria-hidden />{t('new')}</Link></Button>}
-      />
-      <nav className="flex gap-1 border-b" aria-label={t('title')}>
-        {boxes.map((b) => (
-          <button
-            key={b}
-            type="button"
-            onClick={() => setSearch(b === 'waiting' ? {} : { box: b })}
-            aria-current={b === box ? 'page' : undefined}
-            className={cn('-mb-px border-b-2 px-3 py-2 text-sm', b === box ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
-          >
-            {t(`box.${b}`)}
-          </button>
-        ))}
-      </nav>
-      {list.error && <Failure message={word(list.error)} />}
-      {mine.length > 0 && (
-        <Tier title={t('tier.drafts', { count: mine.length })}>
-          {mine.map((d) => <DraftRow key={d.id} d={d} base={base} />)}
-        </Tier>
-      )}
-      {list.data && loops.length === 0 && mine.length === 0 && <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">{t(`empty.${box}`)}</p>}
-      {box !== 'waiting' && loops.length > 0 && <ul className="overflow-hidden rounded-lg border">{loops.map(row)}</ul>}
-      {soon.length > 0 && <Tier title={t('tier.soon')}>{soon.map(row)}</Tier>}
-      {rest.length > 0 && <Tier title={soon.length > 0 || mine.length > 0 ? t('tier.rest') : undefined}>{rest.map(row)}</Tier>}
-      {later.length > 0 && (
-        <details className="group">
-          <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">{t('tier.later', { count: later.length })}</summary>
-          <ul className="mt-2 overflow-hidden rounded-lg border">{later.map(row)}</ul>
-        </details>
-      )}
+      <PageHeader title={t('title')} description={t(solo ? 'solo.description' : 'workspace.lead')}
+        action={solo ? undefined : <div className="flex items-center gap-2">
+          <Button variant="ghost" asChild><a href="#loop-members"><Users className="size-4" aria-hidden />{t('members.find')}</a></Button>
+          <Button asChild><Link to={`${base}/new`}><Plus className="size-4" aria-hidden />{t('new')}</Link></Button>
+        </div>} />
+      {solo && <FirstLoop />}
+      {solo && !!error && <Failure message={word(error)} />}
+      {(!solo || loops.length > 0 || mine.length > 0) && <div className={cn('grid min-w-0 items-start gap-10', !solo && 'xl:grid-cols-[minmax(0,1fr)_16rem]')}>
+        <div className="flex min-w-0 flex-col gap-7">
+          <nav className="flex flex-wrap gap-x-6 border-b" aria-label={t('title')}>
+            {boxes.map((b) => <Link key={b} to={b === 'waiting' ? base : `${base}?box=${b}`}
+              aria-current={b === box ? 'page' : undefined}
+              className={cn('-mb-px flex min-h-11 items-center gap-2 border-b-2 py-2 text-sm', b === box ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+              {t(`box.${b}`)}
+              {counts?.[b] != null && <span className="text-xs tabular-nums text-muted-foreground">{counts[b]}</span>}
+            </Link>)}
+          </nav>
+          {!!error && <Failure message={word(error)} />}
+          {!loaded && !error && <p role="status" className="py-8 text-sm text-muted-foreground">{t('workspace.loading')}</p>}
+          {loaded && !error && loops.length === 0 && mine.length === 0 && <LoopGuide base={base} box={box} />}
+          {list.data && (loops.length > 0 || mine.length > 0) && <>
+            {box === 'waiting' && <div className="flex flex-col gap-1">
+              <h2 className="text-xl font-semibold tracking-tight">{t(active + mine.length > 0 ? 'workspace.needsYou' : 'workspace.caughtUp')}</h2>
+              <p className="text-sm text-muted-foreground">{t(active + mine.length > 0 ? 'workspace.next' : 'workspace.laterHint')}</p>
+            </div>}
+            {mine.length > 0 && <Tier title={t('tier.drafts', { count: mine.length })}>{mine.map((d) => <DraftRow key={d.id} d={d} base={base} />)}</Tier>}
+            {box !== 'waiting' && <ul className="divide-y">{loops.map(row)}</ul>}
+            {soon.length > 0 && <Tier title={t('tier.soon')}>{soon.map(row)}</Tier>}
+            {rest.length > 0 && <Tier title={soon.length > 0 || mine.length > 0 ? t('tier.rest') : undefined}>{rest.map(row)}</Tier>}
+            {later.length > 0 && <details>
+              <summary className="py-2 text-sm text-muted-foreground hover:text-foreground">{t('tier.later', { count: later.length })}</summary>
+              <ul className="divide-y">{later.map(row)}</ul>
+            </details>}
+          </>}
+        </div>
+        {!solo && <LoopMembers base={base} />}
+      </div>}
     </>
+  );
+}
+
+/** Before there is anybody to ask, explain the module and invite from the workspace. */
+function FirstLoop() {
+  const t = useTranslations('team.loops');
+  return <>
+    <section className="flex max-w-3xl flex-col gap-8 py-4" aria-label={t('solo.title')}>
+      <div className="flex max-w-xl flex-col gap-3">
+        <span className="flex size-12 items-center justify-center rounded-xl bg-muted"><Users className="size-6 text-muted-foreground" aria-hidden /></span>
+        <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('solo.title')}</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">{t('solo.lead')}</p>
+      </div>
+      <ol className="grid gap-5 sm:grid-cols-3">{(['ask', 'work', 'close'] as const).map((step, i) => <li key={step} className="flex flex-col gap-2 border-t pt-4">
+        <span className="text-xs tabular-nums text-muted-foreground">0{i+1}</span><h3 className="font-medium">{t(`guide.steps.${step}.title`)}</h3><p className="text-sm leading-relaxed text-muted-foreground">{t(`guide.steps.${step}.body`)}</p>
+      </li>)}</ol>
+      <div className="flex flex-col items-start gap-3 rounded-xl bg-muted/40 p-5">
+        <h3 className="font-medium">{t('solo.start')}</h3><p className="max-w-xl text-sm leading-relaxed text-muted-foreground">{t('solo.invite')}</p><InviteColleagues />
+      </div>
+    </section>
+  </>;
+}
+
+/** An empty list teaches the workflow with editable examples, never fake records. */
+function LoopGuide({ base, box }: { base: string; box: Box }) {
+  const t = useTranslations('team.loops');
+  const icons = { ask: HelpCircle, do: CheckCheck, review: MessageSquare, handoff: Send };
+  return (
+    <section className="flex flex-col gap-8 py-3" aria-label={t('guide.label')}>
+      <div className="flex max-w-xl flex-col gap-3">
+        <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground"><Inbox className="size-5" aria-hidden /></span>
+        <h2 className="text-2xl font-semibold tracking-tight">{t(`empty.${box}`)}</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">{t('guide.lead')}</p>
+      </div>
+      <ol className="grid gap-5 sm:grid-cols-3">
+        {(['ask', 'work', 'close'] as const).map((step, i) => <li key={step} className="flex flex-col gap-2 border-t pt-3">
+          <span className="text-xs tabular-nums text-muted-foreground">0{i + 1}</span>
+          <h3 className="text-sm font-medium">{t(`guide.steps.${step}.title`)}</h3>
+          <p className="text-xs leading-relaxed text-muted-foreground">{t(`guide.steps.${step}.body`)}</p>
+        </li>)}
+      </ol>
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-medium">{t('guide.try')}</h3>
+        <ul className="grid gap-x-6 sm:grid-cols-2">
+          {KINDS.map((kind) => {
+            const Icon = icons[kind];
+            const params = new URLSearchParams({ kind, title: t(`guide.examples.${kind}.title`), body: t(`guide.examples.${kind}.body`) });
+            return <li key={kind}><Link to={`${base}/new?${params}`} className="group flex min-h-20 items-start gap-3 rounded-lg px-2 py-4 hover:bg-accent/50">
+              <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="flex min-w-0 flex-1 flex-col gap-1"><span className="text-sm font-medium">{t(`guide.examples.${kind}.title`)}</span><span className="text-xs leading-relaxed text-muted-foreground">{t(`guide.examples.${kind}.hint`)}</span></span>
+              <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden />
+            </Link></li>;
+          })}
+        </ul>
+        <p className="text-xs text-muted-foreground">{t('guide.unsent')}</p>
+      </section>
+    </section>
+  );
+}
+
+/** People, not admin member records: find someone by name or handle and start with them selected. */
+function LoopMembers({ base }: { base: string }) {
+  const { team, me } = useTeam();
+  const t = useTranslations('team.loops');
+  const [query, setQuery] = useState('');
+  const others = team.members.filter((m) => m.userId !== me);
+  const shown = others.filter((m) => personMatches(m, query));
+  return (
+    <aside id="loop-members" className="flex min-w-0 scroll-mt-6 flex-col gap-4 border-t pt-6 xl:sticky xl:top-6 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-6" aria-label={t('members.title')}>
+      <div className="flex flex-col gap-1"><h2 className="font-medium">{t('members.title')}</h2><p className="text-xs leading-relaxed text-muted-foreground">{t('members.hint')}</p></div>
+      {others.length > 0 ? <>
+        <label className="flex h-9 items-center gap-2 border-b text-muted-foreground"><Search className="size-3.5 shrink-0" aria-hidden />
+          <input type="search" aria-label={t('members.search')} placeholder={t('members.search')} value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        </label>
+        <ul className="max-h-80 overflow-y-auto scrollbar-quiet">
+          {shown.map((m) => <li key={m.userId}><Link to={`${base}/new?${new URLSearchParams({ to: m.userId })}`} aria-label={t('members.ask', { name: personName(m) })} className="group flex min-h-14 items-center gap-2.5 rounded-md px-2 py-2 hover:bg-accent/50">
+            <Avatar id={m.userId} name={personName(m)} image={m.image} />
+            <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-sm">{personName(m)}</span><span className="truncate text-xs text-muted-foreground">@{m.handle}</span></span>
+            <ChevronRight className="size-3.5 text-muted-foreground group-hover:text-foreground" aria-hidden />
+          </Link></li>)}
+        </ul>
+        {shown.length === 0 && <p className="text-xs text-muted-foreground">{t('members.noMatch')}</p>}
+        <Link to={`${base}/new?everyone=1`} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent/50 hover:text-foreground"><Users className="size-4" aria-hidden />{t('members.everyone')}<ArrowRight className="ml-auto size-3.5" aria-hidden /></Link>
+      </> : <p className="text-sm leading-relaxed text-muted-foreground">{t('members.empty')}</p>}
+      <InviteColleagues variant="ghost" className="justify-start" />
+    </aside>
   );
 }
 
@@ -127,7 +227,7 @@ function Tier({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
       {title && <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>}
-      <ul className="overflow-hidden rounded-lg border">{children}</ul>
+      <ul className="divide-y">{children}</ul>
     </section>
   );
 }
@@ -140,17 +240,17 @@ function LoopRow({ l, base, me, waiting, handle, reload }: { l: Summary; base: s
   const path = `${teamPath(team.id)}/loops/${encodeURIComponent(l.id)}`;
   const snooze = (until: Date | null) => void run(() => api(`${path}/snooze`, { method: 'POST', body: { until: until?.toISOString() ?? null } }), until ? t('snoozed') : undefined);
   return (
-    <li className="flex items-center gap-3 border-t px-4 py-3 text-sm first:border-t-0">
-      <Link to={`${base}/${l.id}`} className="flex min-w-0 flex-1 items-center gap-3 hover:opacity-80">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-3 py-5 text-sm">
+      <Link to={`${base}/${l.id}`} className="flex min-w-0 basis-full items-start gap-3 sm:flex-1 sm:basis-0 hover:opacity-80">
         <Avatar id={l.owner.id} name={personName(l.owner)} image={l.owner.image} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium">{l.title}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-xs text-muted-foreground">{t(l.owner.id === me ? 'workspace.yours' : 'workspace.from', { name: personName(l.owner) })}</span>
+          <span className="line-clamp-2 font-medium">{l.title}</span>
           <span className="truncate text-xs text-muted-foreground">
-            {l.brief ? <><Sparkles className="mr-1 inline size-3" aria-label={t('aiLabel')} />{l.brief}</> : t('line', { kind: t(`kind.${l.kind}`), owner: personName(l.owner) })}
+            {l.brief ? <><Sparkles className="mr-1 inline size-3" aria-label={t('aiLabel')} />{l.brief}</> : t(l.state === 'done' ? 'workspace.closed' : l.state === 'declined' ? 'workspace.declined' : l.owner.id === me ? (l.state === 'awaiting' ? 'workspace.reviewReply' : 'workspace.waitingReply') : answering(l, me) ? 'workspace.replyNeeded' : 'workspace.following')}
           </span>
         </span>
       </Link>
-      {l.dueAt && <DueChip at={l.dueAt} />}
       {l.audience === 'everyone' && <span className="text-xs text-muted-foreground tabular-nums">{t('progress', l.progress)}</span>}
       {!waiting && <StateBadge state={l.state} />}
       {!waiting && <When at={l.updatedAt} />}
@@ -165,6 +265,7 @@ function LoopRow({ l, base, me, waiting, handle, reload }: { l: Summary; base: s
           ...snoozeChoices().map((c) => ({ label: t(`snooze.${c.key}`), icon: <Clock className="size-4" aria-hidden />, onSelect: () => snooze(c.until), heading: c.key === 'hour' ? t('snooze.heading') : undefined })),
         ]} />
       )}
+      {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
     </li>
   );
 }
@@ -185,8 +286,8 @@ export function snoozeChoices(now = new Date()) {
 function DraftRow({ d, base }: { d: Draft; base: string }) {
   const t = useTranslations('team.loops');
   return (
-    <li className="border-t first:border-t-0">
-      <Link to={`${base}/drafts/${d.id}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent">
+    <li>
+      <Link to={`${base}/drafts/${d.id}`} className="flex flex-wrap items-center gap-3 rounded-md px-2 py-4 text-sm hover:bg-accent/50">
         <Origin draft={d} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{d.loop ? t('draft.replyTo', { title: d.loop.title }) : d.title}</span>
@@ -254,55 +355,16 @@ function ready(f: Fields) {
   return f.title.trim() !== '' && f.body.trim() !== '' && (f.everyone || f.to.length > 0);
 }
 
-/** The fields of a loop to open: what kind, to whom (named members or everyone), when by, and what it asks. */
-function LoopFields({ value: f, change, children }: { value: Fields; change: (f: Fields) => void; children?: ReactNode }) {
-  const { team, me } = useTeam();
+/** Optional metadata is shared by new requests and drafts, never a second form. */
+function LoopSettings({ value: f, change }: { value: Fields; change: (f: Fields) => void }) {
   const t = useTranslations('team.loops');
-  const others = team.members.filter((m) => m.userId !== me);
-  const set = (patch: Partial<Fields>) => change({ ...f, ...patch });
-  return (
-    <>
-      <div className="flex flex-wrap gap-5">
-        <div className="flex flex-col gap-2">
-          <Label>{t('kindLabel')}</Label>
-          <Select label={t('kindLabel')} value={f.kind} change={(v) => set({ kind: v as Fields['kind'] })} options={KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))} className="w-60" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="loop-due">{t('dueLabel')}</Label>
-          <Input id="loop-due" type="datetime-local" className="w-60" value={f.due} onChange={(e) => set({ due: e.target.value })} />
-        </div>
-      </div>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">{t('toLabel')}</legend>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={f.everyone} onChange={(e) => set({ everyone: e.target.checked })} />
-          {t('everyone', { count: others.length })}
-        </label>
-        {!f.everyone && (
-          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {others.map((m) => (
-              <li key={m.userId}>
-                <label className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
-                  <input type="checkbox" checked={f.to.includes(m.userId)} onChange={(e) => set({ to: e.target.checked ? [...f.to, m.userId] : f.to.filter((id) => id !== m.userId) })} />
-                  <Avatar id={m.userId} name={personName(m)} image={m.image} size="xs" />
-                  <span className="truncate">{personName(m)}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-      </fieldset>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="loop-title">{t('titleLabel')}</Label>
-        <Input id="loop-title" maxLength={120} value={f.title} onChange={(e) => set({ title: e.target.value })} />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="loop-body">{t('bodyLabel')}</Label>
-        <Textarea id="loop-body" rows={8} maxLength={20000} value={f.body} onChange={(e) => set({ body: e.target.value })} placeholder={t(`bodyPlaceholder.${f.kind}`)} />
-        {children}
-      </div>
-    </>
-  );
+  return <details className="mx-5 border-t pt-3 pb-1">
+    <summary className="text-xs text-muted-foreground">{t('compose.settings')}</summary>
+    <div className="grid gap-3 py-3 sm:grid-cols-2">
+      <Select label={t('kindLabel')} value={f.kind} change={(v) => change({ ...f, kind: v as Fields['kind'] })} options={KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))} />
+      <Input aria-label={t('dueLabel')} type="datetime-local" value={f.due} onChange={(e) => change({ ...f, due: e.target.value })} />
+    </div>
+  </details>;
 }
 
 /** Who a draft or a new loop reaches that may not read what it links: a loop grants nothing, so the sender is told before it goes. */
@@ -324,44 +386,47 @@ function Unreadable({ list }: { list: Schemas['LoopUnreadable'][] }) {
   });
 }
 
-/**
- * A new loop. Where the platform's model is on, one sentence fills the form to check ("Ask Bo to check the refund page
- * by Friday"). `?subject=document:{id}` opens it beside one; since a responder may not read it, such a loop is kept
- * as a draft first and sent once the reader has seen who cannot.
- */
+/** The new-loop composer has one text surface: describe, review in place, then send as a person. */
 function NewLoop() {
-  const { team, reloadWaitingLoops, loopAssist: assist } = useTeam();
+  const { team, me, reloadWaitingLoops, loopAssist: assist } = useTeam();
   const t = useTranslations('team.loops');
   const word = useTeamError();
   const navigate = useNavigate();
   const [search] = useSearchParams();
-  const subjectParam = search.get('subject');
-  const [type, subjectId] = subjectParam?.split(':') ?? [];
+  const [type, subjectId] = search.get('subject')?.split(':') ?? [];
   const subject = (type === 'document' || type === 'artifact') && subjectId ? { type, id: subjectId } : undefined;
-  const [f, setF] = useState<Fields>({ kind: 'ask', title: search.get('title') ?? '', body: '', everyone: false, to: [], due: '' });
-  const [sentence, setSentence] = useState('');
+  const [f, setF] = useState<Fields>(() => ({
+    kind: KINDS.find((k) => k === search.get('kind')) ?? 'ask', title: (search.get('title') ?? '').slice(0, 120), body: (search.get('body') ?? '').slice(0, 20000),
+    everyone: search.get('everyone') === '1' && team.members.some((m) => m.userId !== me),
+    to: team.members.filter((m) => m.userId !== me && m.userId === search.get('to')).map((m) => m.userId), due: '',
+  }));
+  const [review, setReview] = useState(false);
   const [reading, setReading] = useState(false);
-  const [readNote, setReadNote] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [held, setHeld] = useState<Draft | null>(null);
   const { pending, run } = useMutation(reloadWaitingLoops);
   const base = `/teams/${encodeURIComponent(team.id)}/loops`;
-
+  const busy = reading || pending;
+  const hasPeople = team.members.some((m) => m.userId !== me);
+  const canRead = !!f.body.trim() && Array.from(f.body.trim()).length <= 2000;
+  const preview = () => {
+    if (busy || !f.body.trim()) return;
+    setF((old) => ({ ...old, title: old.title.trim() || Array.from(old.body.trim().split('\n')[0]).slice(0, 120).join('') }));
+    setReview(true); setNote(null);
+  };
   const read = async () => {
-    setReading(true);
-    setReadNote(null);
+    if (busy || !canRead || !hasPeople) return;
+    setReading(true); setNote(null);
     try {
       const got = await api<Schemas['LoopReading']>(`${teamPath(team.id)}/loops/read`, {
-        method: 'POST', body: { text: sentence.trim(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+        method: 'POST', body: { text: f.body.trim(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
       });
-      setF({ kind: got.kind, title: got.title, body: got.body, everyone: got.everyone, to: got.to, due: localInput(got.dueAt) });
-      setReadNote(t('read.done'));
+      setF((old) => ({ kind: got.kind, title: got.title, body: got.body, everyone: got.everyone || (got.to.length === 0 && old.everyone), to: got.everyone ? [] : got.to.length > 0 ? got.to : old.to, due: localInput(got.dueAt) }));
+      setReview(true);
     } catch (error) {
-      setReadNote(word(error));
-    } finally {
-      setReading(false);
-    }
+      setNote(word(error));
+    } finally { setReading(false); }
   };
-
   const submit = async () => {
     let opened = false;
     await run(async () => {
@@ -387,34 +452,90 @@ function NewLoop() {
     if (opened) toast.success(t('opened'));
   };
 
+  const primary = () => {
+    if (busy) return;
+    if (review) { if (ready(f)) void submit(); }
+    else if (assist) void read();
+    else preview();
+  };
   return (
-    <>
+    <div className="flex w-full max-w-2xl flex-col gap-7 self-start pb-8">
       <BackLink to={base} />
-      <PageHeader title={t('newTitle')} description={t('newDescription')} />
-      {assist && !held && (
-        <section className="flex max-w-2xl flex-col gap-2 rounded-lg border p-4">
-          <Label htmlFor="loop-sentence" className="flex items-center gap-1.5"><Sparkles className="size-4" aria-hidden />{t('read.label')}</Label>
-          <Textarea id="loop-sentence" rows={2} maxLength={2000} value={sentence} onChange={(e) => setSentence(e.target.value)} placeholder={t('read.placeholder')}
-            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && sentence.trim()) { e.preventDefault(); void read(); } }} />
-          <div className="flex items-center gap-3">
-            <Button variant="secondary" disabled={reading || !sentence.trim()} onClick={() => void read()}>{reading ? t('read.reading') : t('read.fill')}</Button>
-            {readNote && <span className="text-xs text-muted-foreground" role="status">{readNote}</span>}
+      <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('compose.title')}</h1>
+        <p className="text-sm leading-relaxed text-muted-foreground">{t(assist ? 'compose.lead' : 'compose.manualLead')}</p>
+      </header>
+      <form className="flex min-w-0 flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
+        <fieldset disabled={busy || !!held} className="min-w-0 rounded-2xl border bg-background shadow-sm transition-shadow focus-within:ring-1 focus-within:ring-ring/30">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 px-5 pt-4">
+            <LoopRecipients key={busy || held ? 'locked' : 'editable'} value={f} change={setF} />
+            {review && <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"><CheckCheck className="size-3.5" aria-hidden />{t('compose.reviewing')}</span>}
           </div>
-        </section>
-      )}
-      <form className="flex max-w-2xl flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (ready(f)) void submit(); }}>
-        <fieldset disabled={!!held} className="flex flex-col gap-5">
-          <LoopFields value={f} change={setF}>
+          <div className="flex flex-col gap-3 px-5 pt-5 pb-3">
+            {review && <Input id="loop-title" aria-label={t('titleLabel')} maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={t('workspace.titlePlaceholder')}
+              className="h-auto rounded-none border-0 px-0 py-1 text-lg font-medium shadow-none focus-visible:ring-0 md:text-lg" />}
+            <Textarea id="loop-body" aria-label={t(review ? 'bodyLabel' : 'compose.input')} rows={review ? 7 : 6} maxLength={20000} value={f.body}
+              onChange={(e) => setF({ ...f, body: e.target.value })} placeholder={t('compose.placeholder')}
+              className="min-h-44 resize-y rounded-none border-0 px-0 py-0 text-base leading-relaxed shadow-none focus-visible:ring-0 md:text-base"
+              onKeyDown={(e) => { if (!review && !e.repeat && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); primary(); } }} />
             {subject && <p className="text-xs text-muted-foreground">{t('beside', { type: t(`subject.${subject.type}`) })}</p>}
-          </LoopFields>
+          </div>
+          {review && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pb-3 text-xs text-muted-foreground">
+            <span>{t(`kind.${f.kind}`)}</span>{f.due && <span>{t('compose.due', { when: f.due.replace('T', ' ') })}</span>}
+          </div>}
+          {review && <LoopSettings value={f} change={setF} />}
         </fieldset>
+        {note && <p role="alert" className="text-sm text-warning">{note} {t('compose.failureHint')}</p>}
+        {!review && assist && f.body.trim() && !canRead && <p className="text-xs text-muted-foreground">{t('compose.tooLong')}</p>}
+        {!hasPeople && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><p>{t('compose.noPeople')}</p><InviteColleagues variant="ghost" /></div>}
         {held && <Unreadable list={held.unreadable} />}
-        <div className="flex gap-2">
-          <Button type="submit" disabled={!ready(f) || pending}>{held ? t('sendAnyway') : t('send')}</Button>
-          {held && <Button type="button" variant="outline" onClick={() => navigate(`${base}/drafts/${held.id}`)}>{t('draft.edit')}</Button>}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex min-h-9 items-center gap-2">
+            {!review && assist && <Button type="button" variant="ghost" size="sm" disabled={busy || !f.body.trim()} onClick={preview}>{t('compose.manual')}</Button>}
+            {review && !held && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { setReview(false); setNote(null); }}>{t('compose.back')}</Button>}
+            {held && <Button type="button" variant="ghost" onClick={() => navigate(`${base}/drafts/${held.id}`)}>{t('draft.edit')}</Button>}
+          </div>
+          <Button type="button" onClick={primary} disabled={busy || (review ? !ready(f) : !f.body.trim() || (assist && (!canRead || !hasPeople)))}>
+            {!review && assist ? <Sparkles className={cn('size-4', reading && 'animate-pulse motion-reduce:animate-none')} aria-hidden /> : <Send className="size-4" aria-hidden />}
+            {reading ? t('compose.working') : review ? t(held ? 'sendAnyway' : 'compose.send') : t(assist ? 'compose.organize' : 'compose.preview')}
+          </Button>
         </div>
+        <p className="text-right text-xs text-muted-foreground" role="status">{t(review ? 'compose.sendHint' : 'compose.hint')}</p>
       </form>
-    </>
+      {!review && !f.body && <div className="flex flex-wrap gap-2" aria-label={t('guide.try')}>
+        {(['ask', 'review', 'handoff'] as const).map((kind) => <button key={kind} type="button" disabled={busy} onClick={() => setF({ ...f, kind, body: t(`compose.suggestions.${kind}`) })} className="min-h-9 rounded-full border px-3 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{t(`guide.examples.${kind}.title`)}</button>)}
+      </div>}
+    </div>
+  );
+}
+
+/** A compact recipient chip opens a searchable, keyboard-accessible picker; no empty everyone checkbox. */
+function LoopRecipients({ value: f, change }: { value: Fields; change: (f: Fields) => void }) {
+  const { team, me } = useTeam();
+  const t = useTranslations('team.loops');
+  const [query, setQuery] = useState('');
+  const others = team.members.filter((m) => m.userId !== me);
+  const selected = others.filter((m) => f.to.includes(m.userId));
+  const label = f.everyone ? t('members.everyone') : selected.length > 0 ? selected.map(personName).join(', ') : t('compose.choose');
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild><button type="button" disabled={others.length === 0} aria-label={`${t('toLabel')}: ${label}`} className="flex min-h-9 max-w-full items-center gap-2 rounded-full bg-muted px-3 text-sm hover:bg-accent disabled:opacity-50">
+        {selected.length === 1 && !f.everyone ? <Avatar id={selected[0].userId} name={personName(selected[0])} image={selected[0].image} size="xs" /> : <Users className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+        <span className="max-w-64 truncate">{label}</span><Plus className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+      </button></Popover.Trigger>
+      <Popover.Portal><Popover.Content align="start" sideOffset={8} collisionPadding={16} aria-label={t('toLabel')} className="z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+        <Input type="search" aria-label={t('members.search')} placeholder={t('members.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <label className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent"><input type="checkbox" checked={f.everyone} onChange={(e) => change({ ...f, everyone: e.target.checked })} /><Users className="size-4" aria-hidden />{t('members.everyone')}</label>
+        <ul className="max-h-52 overflow-y-auto">
+          {others.filter((m) => personMatches(m, query)).map((m) => <li key={m.userId}><label className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent">
+            <input type="checkbox" checked={!f.everyone && f.to.includes(m.userId)} onChange={(e) => change({ ...f, everyone: false, to: e.target.checked ? [...new Set([...f.to, m.userId])] : f.to.filter((id) => id !== m.userId) })} />
+            <Avatar id={m.userId} name={personName(m)} image={m.image} size="xs" /><span className="truncate">{personName(m)}</span>
+          </label></li>)}
+        </ul>
+        {others.filter((m) => personMatches(m, query)).length === 0 && <p className="px-2 text-xs text-muted-foreground">{t('members.noMatch')}</p>}
+        <Popover.Close asChild><Button type="button" variant="secondary" size="sm">{t('compose.done')}</Button></Popover.Close>
+      </Popover.Content></Popover.Portal>
+    </Popover.Root>
   );
 }
 
@@ -443,6 +564,7 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
   const { team } = useTeam();
   const t = useTranslations('team.loops');
   const [f, setF] = useState<Fields>({ kind: d.kind, title: d.title, body: d.body, everyone: d.everyone, to: d.to.map((p) => p.id), due: localInput(d.dueAt) });
+  const [discarding, setDiscarding] = useState(false);
   const { pending, run } = useMutation(reload);
   const path = `${teamPath(team.id)}/loop-drafts/${encodeURIComponent(d.id)}`;
   const body = d.loop ? { body: f.body.trim(), refs: d.refs } : { ...sent(f), refs: d.refs, ...(d.subject ? { subject: d.subject } : {}) };
@@ -454,27 +576,36 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
   const discard = () => run(async () => { await api(path, { method: 'DELETE' }); done(); }, t('draft.discarded'));
   const canSend = d.loop ? f.body.trim() !== '' : ready(f);
   return (
-    <>
+    <div className="flex w-full max-w-2xl flex-col gap-7 self-start pb-8">
       <BackLink to={base} />
       <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{d.loop ? t('draft.replyTo', { title: d.loop.title }) : t('draft.title')}</h1>
-          <Origin draft={d} />
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">{t(d.loop ? 'lifecycle.draftReply' : 'lifecycle.draftOpening')}</h1>
         <p className="text-sm text-muted-foreground">{t(d.actor === 'agent' ? 'draft.agentHint' : 'draft.hint')}</p>
-        {d.loop && <Link to={`${base}/${d.loop.id}`} className="w-fit text-sm text-brand hover:underline">{t('draft.openLoop')}</Link>}
+        {d.loop && <Link to={`${base}/${d.loop.id}`} className="w-fit text-sm text-brand hover:underline">{t('lifecycle.context', { title: d.loop.title })}</Link>}
       </header>
-      <form className="flex max-w-2xl flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (canSend) void send(); }}>
-        {d.loop
-          ? <Textarea aria-label={t('reply')} rows={10} maxLength={20000} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
-          : <LoopFields value={f} change={setF} />}
+      <form className="flex min-w-0 flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
+        <fieldset disabled={pending || discarding} className="min-w-0 rounded-2xl border bg-background shadow-sm focus-within:ring-1 focus-within:ring-ring/30">
+          <div className="flex flex-wrap items-center gap-2 px-5 pt-4">
+            {d.loop ? <span className="text-sm text-muted-foreground">{t('lifecycle.replyingTo', { name: personName(d.loop.owner) })}</span> : <LoopRecipients key={pending || discarding ? 'locked' : 'editable'} value={f} change={setF} />}
+            <span className="ml-auto"><Origin draft={d} /></span>
+          </div>
+          <div className="flex flex-col gap-3 px-5 pt-5 pb-3">
+            {!d.loop && <Input aria-label={t('titleLabel')} maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className="h-auto border-0 px-0 text-lg font-medium focus-visible:ring-0 md:text-lg" />}
+            <Textarea aria-label={t(d.loop ? 'reply' : 'bodyLabel')} rows={7} maxLength={20000} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="min-h-44 border-0 px-0 text-base leading-relaxed focus-visible:ring-0 md:text-base" />
+          </div>
+          {!d.loop && <LoopSettings value={f} change={setF} />}
+        </fieldset>
         <Unreadable list={d.unreadable} />
-        <div className="flex gap-2">
-          <Button type="submit" disabled={!canSend || pending}>{t('send')}</Button>
-          <Button type="button" variant="outline" disabled={pending} onClick={() => void discard()}><Trash2 className="size-4" aria-hidden />{t('draft.discard')}</Button>
-        </div>
+        {discarding ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 p-3">
+          <p className="text-sm">{t('lifecycle.discardHint')}</p>
+          <div className="flex gap-2"><Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(false)}>{t('cancel')}</Button><Button type="button" variant="destructive" disabled={pending} onClick={() => void discard()}>{t('lifecycle.confirmDiscard')}</Button></div>
+        </div> : <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(true)}><Trash2 className="size-4" aria-hidden />{t('draft.discard')}</Button>
+          <Button type="button" disabled={!canSend || pending} onClick={() => void send()}><Send className="size-4" aria-hidden />{t('compose.send')}</Button>
+        </div>}
+        <p className="text-right text-xs text-muted-foreground">{t('compose.sendHint')}</p>
       </form>
-    </>
+    </div>
   );
 }
 
@@ -516,28 +647,27 @@ function LoopView({ id }: { id: string }) {
         {l.brief && <AiNote label={t('briefLabel')}>{l.brief}</AiNote>}
       </header>
       <Unreadable list={l.unreadable ?? []} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <ol className="flex flex-col gap-4">
-            {l.events.map((e) => <EventRow key={e.id} event={e} />)}
-          </ol>
-          {/* Its reply box starts from the reader's draft of a reply, so it waits until the drafts are read. */}
-          {(drafts.data !== undefined || !!drafts.error) && (
-            <Actions key={draft?.id ?? ''} loop={l} me={me} path={path} draft={draft} reload={() => Promise.all([loop.reload(), drafts.reload()])} />
-          )}
-        </div>
-        <aside className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold">{t('people')}</h2>
-          <ul className="flex flex-col gap-1.5">
-            {l.participants.map((p) => (
-              <li key={p.person.id} className="flex items-center gap-2 text-sm">
-                <Avatar id={p.person.id} name={personName(p.person)} image={p.person.image} size="xs" />
-                <span className="min-w-0 flex-1 truncate">{personName(p.person)}</span>
-                <span className="text-xs text-muted-foreground">{p.role === 'responder' ? t(`state.${p.state}`) : t(`role.${p.role}`)}</span>
-              </li>
-            ))}
-          </ul>
-        </aside>
+      <div className="flex w-full max-w-2xl flex-col gap-7 self-start">
+        {l.state === 'done' && <section className="flex flex-col gap-2 border-l-2 pl-4" aria-label={t('lifecycle.result')}>
+          <h2 className="text-sm font-medium">{t('lifecycle.result')}</h2>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed">{l.events.findLast((e) => e.type === 'completed')?.body || t('lifecycle.closedWithoutNote')}</p>
+        </section>}
+        <section className="min-w-0" aria-label={t('workspace.request')}>
+          {l.events[0] && <ol><EventRow event={l.events[0]} /></ol>}
+        </section>
+        {(drafts.data !== undefined || !!drafts.error) && <Actions key={`${l.id}:${draft?.id ?? ''}`} loop={l} me={me} path={path} draft={draft} reload={() => Promise.all([loop.reload(), drafts.reload()])} />}
+        <details className="border-t pt-4">
+          <summary className="text-sm text-muted-foreground">{t('people')} · {l.participants.length}</summary>
+          <ul className="mt-3 flex flex-col gap-3">{l.participants.map((p) => <li key={p.person.id} className="flex items-center gap-2 text-sm">
+            <Avatar id={p.person.id} name={personName(p.person)} image={p.person.image} size="xs" /><span className="min-w-0 flex-1 truncate">{personName(p.person)}</span>
+            <span className="text-xs text-muted-foreground">{p.role === 'responder' ? t(`state.${p.state}`) : t(`role.${p.role}`)}</span>
+          </li>)}</ul>
+        </details>
+        <section className="flex min-w-0 flex-col gap-5 border-t pt-5" aria-label={t('workspace.replies')}>
+          <h2 className="text-sm font-medium">{t('workspace.replies')}</h2>
+          {l.events.length === 1 && <p className="text-sm text-muted-foreground">{t('workspace.noReplies')}</p>}
+          <ol className="flex flex-col gap-5">{l.events.slice(1).map((e) => <EventRow key={e.id} event={e} />)}</ol>
+        </section>
       </div>
     </>
   );
@@ -559,7 +689,7 @@ function AiNote({ label, children }: { label: string; children: ReactNode }) {
 function EventRow({ event }: { event: Loop['events'][number] }) {
   const t = useTranslations('team.loops');
   return (
-    <li className="flex gap-3">
+    <li id={`loop-event-${event.id}`} tabIndex={-1} className="flex scroll-mt-6 gap-3 rounded-lg target:bg-muted/40">
       <Avatar id={event.by.id} name={personName(event.by)} image={event.by.image} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
@@ -570,7 +700,7 @@ function EventRow({ event }: { event: Loop['events'][number] }) {
           )}
           <When at={event.createdAt} />
         </p>
-        {event.body && <div className="rounded-lg border px-4 py-3 text-sm whitespace-pre-wrap">{event.body}</div>}
+        {event.body && <div className="pt-1 text-sm leading-relaxed whitespace-pre-wrap">{event.body}</div>}
       </div>
     </li>
   );
@@ -610,106 +740,146 @@ function handlePrompt(t: T, l: Loop) {
     + (replies.length ? `\n\n${replies.join('\n\n')}` : '');
 }
 
-/**
- * What the reader may do now. A responder handles it in their DSH, sends the reply their agent drafted (or writes one),
- * forwards or declines; its owner reads the digest, closes it with a conclusion, follows up, or brings the replies into
- * a session. An admin who is in neither role only reads.
- */
+type LoopIntent = 'reply' | 'follow-up' | 'complete' | 'forward' | 'decline';
+
+/** One intention and one editor at a time. AI suggests; only a reviewed, explicit action advances the loop. */
 export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: string; path: string; draft?: Draft; reload: () => Promise<unknown> }) {
   const { team, reloadWaitingLoops } = useTeam();
   const t = useTranslations('team.loops');
   const navigate = useNavigate();
   const handle = useHandle();
-  // A step moves the loop off or onto the reader's waiting list, whose count the sidebar shows.
   const { pending, run } = useMutation(() => Promise.all([reload(), reloadWaitingLoops()]));
-  const [text, setText] = useState(draft?.body ?? '');
-  const [conclusion, setConclusion] = useState('');
-  const [asking, setAsking] = useState(false);
-  const [forwardTo, setForwardTo] = useState('');
-  const open = l.state === 'pending' || l.state === 'in_progress' || l.state === 'awaiting';
   const owner = l.owner.id === me;
+  const [intent, setIntent] = useState<LoopIntent>(owner ? 'complete' : 'reply');
+  const [texts, setTexts] = useState<Record<LoopIntent, string>>({ reply: draft?.body ?? '', 'follow-up': '', complete: '', forward: '', decline: '' });
+  const lastEvent = l.events.at(-1)?.id ?? '';
+  const [reviewedAt, setReviewedAt] = useState<string | null>(draft ? lastEvent : null);
+  const [forwardTo, setForwardTo] = useState('');
+  const [discarding, setDiscarding] = useState(false);
+  const open = l.state === 'pending' || l.state === 'in_progress' || l.state === 'awaiting';
   const asked = answering(l, me);
   if (!open || (!owner && !asked)) return null;
-
-  const step = (action: string, body?: Record<string, unknown>, done?: string) =>
-    run(async () => {
-      await api(`${path}/${action}`, { method: 'POST', body: body ?? {} });
-      setText('');
-    }, done);
-  // The agent's draft is sent as the reader wrote it last: its events keep that the agent drafted it.
-  const reply = () => draft
-    ? run(async () => {
-      const at = `${teamPath(team.id)}/loop-drafts/${encodeURIComponent(draft.id)}`;
-      await api(at, { method: 'PUT', body: { body: text.trim(), refs: draft.refs } });
-      await api(`${at}/send`, { method: 'POST', body: {} });
-      setText('');
-    }, t('replied'))
-    : step('reply', { body: text.trim() }, t('replied'));
+  const reviewing = reviewedAt === lastEvent;
+  const text = texts[intent];
+  const select = (next: LoopIntent) => { if (pending || discarding) return; setIntent(next); setReviewedAt(null); setDiscarding(false); };
+  const write = (value: string) => setTexts((old) => ({ ...old, [intent]: value }));
+  const canAct = (intent === 'complete' || intent === 'forward' || !!text.trim()) && (intent !== 'forward' || !!forwardTo);
+  const success = { reply: 'replied', 'follow-up': 'followedUp', complete: 'completed', forward: 'forwarded', decline: 'declined' } as const;
+  const send = async () => {
+    if (pending || !canAct || !reviewing) return;
+    const ok = await run(async () => {
+      if (intent === 'reply' && draft) {
+        const at = `${teamPath(team.id)}/loop-drafts/${encodeURIComponent(draft.id)}`;
+        await api(at, { method: 'PUT', body: { body: text.trim(), refs: draft.refs } });
+        await api(`${at}/send`, { method: 'POST', body: {} });
+      } else {
+        await api(`${path}/${intent}`, { method: 'POST', body: { ...(text.trim() ? { body: text.trim() } : {}), ...(intent === 'forward' ? { to: forwardTo } : {}) } });
+      }
+    }, t(success[intent]));
+    if (ok) { setTexts((old) => ({ ...old, [intent]: '' })); setReviewedAt(null); if (intent === 'follow-up') setIntent('complete'); }
+  };
   const discard = () => draft && run(async () => {
     await api(`${teamPath(team.id)}/loop-drafts/${encodeURIComponent(draft.id)}`, { method: 'DELETE' });
-    setText('');
+    setTexts((old) => ({ ...old, reply: '' })); setDiscarding(false); setReviewedAt(null);
   }, t('draft.discarded'));
   const bring = (computerId: string) => {
     prefillNewSession(computerId, t('prompt.bring', { title: l.title, body: l.events[0]?.body ?? '' }) + `\n\n${replyLines(t, l).join('\n\n')}`);
     navigate(`/teams/${encodeURIComponent(team.id)}/my-dsh/${encodeURIComponent(computerId)}`);
   };
-
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4">
-      {asked && (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <ComputerPicker label={t('handle')} computers={handle.computers} disabled={pending} pick={(id) => void handle.start(l, id, run)} />
-            <span className="text-xs text-muted-foreground">{t('handleHint')}</span>
+    <section className="flex w-full min-w-0 max-w-2xl flex-col gap-4 self-start" aria-label={t('lifecycle.next')}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-medium">{t(owner ? 'workspace.ownerAction' : 'workspace.responderAction')}</h2>
+        {asked ? <ComputerPicker label={t('handle')} computers={handle.computers} disabled={pending} pick={(id) => void handle.start(l, id, run)} />
+          : l.state === 'awaiting' && <ComputerPicker label={t('bring')} computers={handle.computers} disabled={pending} pick={bring} none={null} />}
+      </div>
+      {l.assist && <Guidance key={`${l.id}:${me}:${lastEvent}`} loop={l} path={path} owner={owner} disabled={pending || discarding}
+        followUp={(value) => { setTexts((old) => ({ ...old, 'follow-up': old['follow-up'].trim() ? `${old['follow-up']}\n\n${value}` : value })); select('follow-up'); }}
+        conclusion={texts.complete ? undefined : (value) => { setTexts((old) => ({ ...old, complete: value })); select('complete'); }} />}
+      {owner && l.digest && <details className="text-sm">
+        <summary className="text-xs text-muted-foreground">{t('digestLabel')}</summary>
+        <p className="pt-2 whitespace-pre-wrap leading-relaxed">{l.digest}</p>
+        <button type="button" disabled={pending || !!texts.complete} className="mt-2 text-xs text-brand hover:underline disabled:opacity-50" onClick={() => { setTexts((old) => ({ ...old, complete: l.digest ?? '' })); select('complete'); }}>{t('useDigest')}</button>
+      </details>}
+      <div role="group" aria-label={t('lifecycle.next')} className="flex flex-wrap gap-2">
+        {(owner ? (l.state === 'awaiting' ? ['complete', 'follow-up'] as const : ['complete'] as const) : ['reply'] as const).map((mode) => <button key={mode} type="button" aria-pressed={intent === mode} disabled={pending || discarding} onClick={() => select(mode)} className={cn('min-h-9 rounded-full px-3 text-sm', intent === mode ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-accent')}>{t(`lifecycle.mode.${mode}`)}</button>)}
+        {asked && !pending && !discarding && <ActionMenu label={t('workspace.otherActions')} items={[
+          ...(l.audience === 'members' ? [{ label: t('forward'), icon: <Send className="size-4" aria-hidden />, onSelect: () => select('forward') }] : []),
+          { label: t('decline'), icon: <ArrowLeft className="size-4" aria-hidden />, onSelect: () => select('decline') },
+        ]} />}
+        {(intent === 'forward' || intent === 'decline') && <span className="flex items-center rounded-full bg-muted px-3 text-sm">{t(`lifecycle.mode.${intent}`)}</span>}
+      </div>
+      <form className="flex min-w-0 flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
+        <fieldset disabled={pending || discarding} className="min-w-0 rounded-2xl border bg-background shadow-sm focus-within:ring-1 focus-within:ring-ring/30">
+          <div className="flex flex-wrap items-center gap-2 px-5 pt-4 text-xs text-muted-foreground">
+            <span>{t(reviewing ? 'compose.reviewing' : `lifecycle.caption.${intent}`)}</span>
+            {intent === 'reply' && draft?.actor === 'agent' && <span className="ml-auto flex items-center gap-1"><Bot className="size-3.5" aria-hidden />{t('draft.inReply')}</span>}
           </div>
-          {draft?.actor === 'agent' && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Bot className="size-3.5" aria-hidden />{t('draft.inReply')}</p>}
-          <Textarea rows={5} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('replyPlaceholder')} />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button disabled={pending || !text.trim()} onClick={() => void reply()}>{t('reply')}</Button>
-            {draft && <Button variant="ghost" disabled={pending} onClick={() => void discard()}>{t('draft.discard')}</Button>}
-            <Button variant="outline" disabled={pending || !text.trim()} onClick={() => void step('decline', { body: text.trim() }, t('declined'))}>{t('decline')}</Button>
-            {l.audience === 'members' && (
-              <>
-                <Select label={t('forwardTo')} value={forwardTo} change={setForwardTo} className="w-48"
-                  options={team.members.filter((m) => m.userId !== me && m.userId !== l.owner.id && !l.participants.some((p) => p.person.id === m.userId && p.role === 'responder'))
-                    .map((m) => ({ value: m.userId, label: personName(m) }))} />
-                <Button variant="outline" disabled={pending || !forwardTo} onClick={() => void step('forward', { to: forwardTo, body: text.trim() }, t('forwarded'))}>{t('forward')}</Button>
-              </>
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground">{t('declineHint')}</p>
-        </>
-      )}
-      {owner && (
-        <>
-          {l.digest && <AiNote label={t('digestLabel')}>{l.digest}</AiNote>}
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="loop-conclusion">{t('conclusionLabel')}</Label>
-            <Textarea id="loop-conclusion" rows={3} maxLength={20000} value={conclusion} onChange={(e) => setConclusion(e.target.value)} placeholder={t('conclusionPlaceholder')} />
-            {l.digest && !conclusion && (
-              <button type="button" className="w-fit text-xs text-brand hover:underline" onClick={() => setConclusion(l.digest ?? '')}>{t('useDigest')}</button>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {/* The conclusion is its own box: what is typed to follow up is never a closing note by accident. */}
-            <Button disabled={pending} onClick={() => void step('complete', conclusion.trim() ? { body: conclusion.trim() } : {}, t('completed'))}>
-              {conclusion.trim() ? t('completeWith') : t('complete')}
-            </Button>
-            {l.state === 'awaiting' && !asking && <Button variant="outline" disabled={pending} onClick={() => setAsking(true)}>{t('followUp')}</Button>}
-            {l.state === 'awaiting' && <ComputerPicker label={t('bring')} computers={handle.computers} disabled={pending} pick={bring} none={null} />}
-          </div>
-          {asking && (
-            <>
-              <Textarea rows={3} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('followUpPlaceholder')} autoFocus />
-              <div className="flex gap-2">
-                <Button variant="outline" disabled={pending || !text.trim()} onClick={() => void step('follow-up', { body: text.trim() }, t('followedUp')).then((ok) => ok && setAsking(false))}>{t('followUpSend')}</Button>
-                <Button variant="ghost" onClick={() => { setAsking(false); setText(''); }}>{t('cancel')}</Button>
-              </div>
-            </>
-          )}
-        </>
-      )}
+          {intent === 'forward' && <div className="px-5 pt-4"><Select label={t('forwardTo')} value={forwardTo} change={(id) => { setForwardTo(id); setReviewedAt(null); }}
+            options={team.members.filter((m) => m.userId !== me && m.userId !== l.owner.id && !l.participants.some((p) => p.person.id === m.userId && p.role === 'responder')).map((m) => ({ value: m.userId, label: personName(m) }))} /></div>}
+          <Textarea aria-label={t(`lifecycle.mode.${intent}`)} rows={5} maxLength={20000} value={text} onChange={(e) => write(e.target.value)} placeholder={t(`lifecycle.placeholder.${intent}`)}
+            className="min-h-36 border-0 bg-transparent px-5 py-4 text-base leading-relaxed focus-visible:ring-0 md:text-base" />
+        </fieldset>
+        {reviewing && <p role="status" className="text-xs leading-relaxed text-muted-foreground">{t(`lifecycle.effect.${intent}`, { name: personName(team.members.find((m) => m.userId === forwardTo) ?? { handle: '' }) })}</p>}
+        {discarding ? <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/40 p-3"><p className="flex-1 text-sm">{t('lifecycle.discardHint')}</p><Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(false)}>{t('cancel')}</Button><Button type="button" variant="destructive" disabled={pending} onClick={() => void discard()}>{t('lifecycle.confirmDiscard')}</Button></div>
+          : <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex gap-2">{reviewing && <Button type="button" variant="ghost" disabled={pending} onClick={() => setReviewedAt(null)}>{t('compose.back')}</Button>}{intent === 'reply' && draft && <Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(true)}>{t('draft.discard')}</Button>}</div>
+            <Button type="button" disabled={pending || !canAct} onClick={() => reviewing ? void send() : setReviewedAt(lastEvent)}><Send className="size-4" aria-hidden />{t(`lifecycle.${reviewing ? 'confirm' : 'preview'}.${intent}`)}</Button>
+          </div>}
+      </form>
+      {asked && <details className="text-xs text-muted-foreground"><summary>{t('workspace.dshHelp')}</summary><p className="pt-2 leading-relaxed">{t('handleHint')}</p></details>}
     </section>
+  );
+}
+
+/** Advice stays local to this view, and new events remount it instead of keeping stale drafts. */
+function Guidance({ loop: l, path, owner, followUp, conclusion, disabled = false }: {
+  loop: Loop; path: string; owner: boolean; followUp: (value: string) => void; conclusion?: (value: string) => void; disabled?: boolean;
+}) {
+  const t = useTranslations('team.loops.guidance');
+  const [result, setResult] = useState<Schemas['LoopGuidance']>();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const generate = async () => {
+    setPending(true); setFailed(false); setResult(undefined);
+    try {
+      const next = await api<Schemas['LoopGuidance']>(`${path}/guidance`, { method: 'POST', body: {} });
+      if (next.basedOn !== l.events.at(-1)?.id) throw new Error('Stale guidance');
+      setResult(next);
+    } catch { setFailed(true); }
+    finally { setPending(false); }
+  };
+  const evidence = (suggestion: Schemas['LoopSuggestion']) => (
+    <div className="flex flex-col gap-1">
+      <p>{suggestion.text}</p>
+      {suggestion.evidence.map((e, i) => (
+        <a key={`${e.eventId}:${i}`} href={`#loop-event-${e.eventId}`} className="w-fit text-xs text-muted-foreground underline underline-offset-2">
+          {t('source', { who: personName(l.events.find((v) => v.id === e.eventId)!.by) })}: “{e.quote}”
+        </a>
+      ))}
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-2 text-sm" aria-busy={pending}>
+      <Button type="button" variant="ghost" className="w-fit" disabled={pending || disabled} onClick={() => void generate()}>
+        <Sparkles className="size-4" aria-hidden />{pending ? t('working') : t(owner ? 'check' : 'extract')}
+      </Button>
+      {(result || failed) && <p className="text-xs text-muted-foreground">{t('hint')}</p>}
+      {failed && <p role="alert" className="text-xs text-muted-foreground">{t('failed')}</p>}
+      {result && <div className="flex flex-col gap-3" aria-live="polite">
+        {result.action && evidence(result.action)}
+        {result.gaps.length > 0 && <div className="flex flex-col gap-2">
+          <p className="text-xs font-medium text-muted-foreground">{t('gaps')}</p>
+          {result.gaps.map((gap, i) => <div key={i}>{evidence(gap)}</div>)}
+        </div>}
+        {!result.action && result.gaps.length === 0 && <p>{t('empty')}</p>}
+        {owner && result.conclusion && <details><summary className="text-xs text-muted-foreground">{t('previewConclusion')}</summary><div className="pt-2">{evidence(result.conclusion)}</div></details>}
+        {owner && <div className="flex flex-wrap gap-2">
+          {result.followUp && l.state === 'awaiting' && <Button type="button" variant="outline" disabled={disabled} onClick={() => followUp(result.followUp)}>{t('followUp')}</Button>}
+          {result.conclusion && <Button type="button" variant="outline" disabled={disabled || !conclusion} onClick={() => conclusion?.(result.conclusion!.text)}>{t('conclusion')}</Button>}
+        </div>}
+      </div>}
+    </div>
   );
 }
 

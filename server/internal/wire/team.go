@@ -3,6 +3,7 @@ package wire
 import (
 	"bytes"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -44,6 +45,12 @@ const (
 	ProviderKeysUnavailable = "provider_keys_unavailable"
 	// ModelMetadataUnavailable is a public model catalog that could not be read.
 	ModelMetadataUnavailable = "model_metadata_unavailable"
+	// GatewayKeyNotFound is a gateway key that is not in the team;
+	// GatewayKeyLimit is a team already holding MaxGatewayKeys live keys; GatewayKeyBrowserOnly is a Bearer asking to manage keys,
+	// which only the person in the console may.
+	GatewayKeyNotFound    = "gateway_key_not_found"
+	GatewayKeyLimit       = "gateway_key_limit"
+	GatewayKeyBrowserOnly = "gateway_key_browser_only"
 )
 
 var semver = regexp.MustCompile(`^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$`)
@@ -190,9 +197,17 @@ type PresetData struct {
 	Instructions       string             `json:"instructions"`
 	OutputDescription  string             `json:"outputDescription"`
 	PluginDependencies []PluginDependency `json:"pluginDependencies"`
-	RequiredTools      []string           `json:"requiredTools"`
-	OptionalTools      []string           `json:"optionalTools"`
-	SystemPrompt       string             `json:"systemPrompt"`
+	// Skills and McpServers are the team skills and MCP servers the preset
+	// brings, each at one version, installed with it (docs/tech/team-catalogue.md).
+	Skills        []AssetRef `json:"skills"`
+	McpServers    []AssetRef `json:"mcpServers"`
+	RequiredTools []string   `json:"requiredTools"`
+	OptionalTools []string   `json:"optionalTools"`
+	SystemPrompt  string     `json:"systemPrompt"`
+	// Sandbox is the mode a session on the preset starts in: "read-only",
+	// which DSH's sandbox enforces and the member may relax, or "" for the
+	// session's own (docs/tech/team-catalogue.md).
+	Sandbox string `json:"sandbox,omitempty"`
 }
 
 func toolList(is *Issues, list []string, field string) []string {
@@ -237,6 +252,11 @@ func (p *PresetData) validate(is *Issues) {
 		}
 		seen[d.PluginConfigID] = true
 	}
+	if p.Sandbox != "" && p.Sandbox != "read-only" {
+		is.Add("read-only, or none", "data", "sandbox")
+	}
+	p.Skills = assetRefs(is, p.Skills, "skills")
+	p.McpServers = assetRefs(is, p.McpServers, "mcpServers")
 	p.RequiredTools = toolList(is, p.RequiredTools, "requiredTools")
 	p.OptionalTools = toolList(is, p.OptionalTools, "optionalTools")
 	tools := map[string]bool{}
@@ -248,6 +268,184 @@ func (p *PresetData) validate(is *Issues) {
 		tools[t] = true
 	}
 }
+
+// AssetRef names one of the team's items at one version.
+type AssetRef struct {
+	ConfigID string `json:"configId"`
+	Version  int    `json:"version"`
+}
+
+func assetRefs(is *Issues, list []AssetRef, field string) []AssetRef {
+	if list == nil {
+		return []AssetRef{}
+	}
+	if len(list) > 30 {
+		is.Add("At most 30", "data", field)
+	}
+	seen := map[string]bool{}
+	for i, ref := range list {
+		if length(ref.ConfigID) < 1 || length(ref.ConfigID) > 100 || ref.Version < 1 {
+			is.Add("An item of the team and one of its versions", "data", field, i)
+		}
+		if seen[ref.ConfigID] {
+			is.Add("An item is listed twice.", "data", field)
+		}
+		seen[ref.ConfigID] = true
+	}
+	return list
+}
+
+// McpCredential is one value a member supplies for a team MCP server on
+// their own computer: the reference its headers name, and how to ask for it.
+type McpCredential struct {
+	Ref   string `json:"ref"`
+	Label string `json:"label"`
+	Help  string `json:"help"`
+}
+
+// McpData is a team MCP server as a template (docs/tech/team-catalogue.md):
+// a remote server over Streamable HTTP whose headers hold no secret, only
+// ${credential:REF} references to values each member keeps on their computer.
+type McpData struct {
+	ServerName  string            `json:"serverName"`
+	Transport   string            `json:"transport"`
+	URL         string            `json:"url"`
+	Headers     map[string]string `json:"headers"`
+	Credentials []McpCredential   `json:"credentials"`
+	Description string            `json:"description"`
+}
+
+var (
+	// McpServerName is a server's name, also its tools' namespace in DSH and
+	// its key in another harness's settings.
+	McpServerName = regexp.MustCompile(`^[a-z0-9]+(?:[-_][a-z0-9]+)*$`)
+	// CredentialRef is DSH's credential grammar: a POSIX shell identifier.
+	CredentialRef = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
+	// CredentialTemplate is a reference inside a header value.
+	CredentialTemplate = regexp.MustCompile(`\$\{credential:([^}]*)\}`)
+	headerName         = regexp.MustCompile(`^[A-Za-z0-9!#$%&'*+.^_|~-]{1,64}$`)
+	// A query parameter named like one of these carries a secret in the URL.
+	secretParam = regexp.MustCompile(`(?i)key|token|secret|password|auth|sig`)
+)
+
+// literalHeaders may hold a literal value: none of them carries a secret.
+var literalHeaders = map[string]bool{"accept": true, "content-type": true, "mcp-protocol-version": true, "user-agent": true}
+
+func (d *McpData) validate(is *Issues) {
+	if len(d.ServerName) > 64 || !McpServerName.MatchString(d.ServerName) {
+		is.Add("A server name: lowercase letters and digits, single hyphens or underscores between them, at most 64", "data", "serverName")
+	}
+	if d.Transport == "" {
+		d.Transport = "streamable-http"
+	}
+	if d.Transport != "streamable-http" {
+		is.Add("streamable-http", "data", "transport")
+	}
+	if !mcpURL(d.URL) {
+		is.Add("An https address, or http to this computer, with no user, password or secret in it", "data", "url")
+	}
+	maxLen(is, d.Description, 1000, "data", "description")
+	if d.Headers == nil {
+		d.Headers = map[string]string{}
+	}
+	if d.Credentials == nil {
+		d.Credentials = []McpCredential{}
+	}
+	if len(d.Headers) > 20 {
+		is.Add("At most 20", "data", "headers")
+	}
+	if len(d.Credentials) > 10 {
+		is.Add("At most 10", "data", "credentials")
+	}
+	listed, used := map[string]bool{}, map[string]bool{}
+	for i, c := range d.Credentials {
+		if !CredentialRef.MatchString(c.Ref) || listed[c.Ref] {
+			is.Add("A distinct reference: a letter or _, then letters, digits and _, at most 64", "data", "credentials", i, "ref")
+		}
+		listed[c.Ref] = true
+		if length(c.Label) < 1 || length(c.Label) > 80 {
+			is.Add("Between 1 and 80 characters", "data", "credentials", i, "label")
+		}
+		maxLen(is, c.Help, 300, "data", "credentials", i, "help")
+	}
+	for name, value := range d.Headers {
+		if !headerName.MatchString(name) || length(value) > 1000 || strings.ContainsAny(value, "\r\n") {
+			is.Add("A header name and a value of at most 1000 characters", "data", "headers", name)
+			continue
+		}
+		refs := CredentialTemplate.FindAllStringSubmatch(value, -1)
+		for _, m := range refs {
+			if !listed[m[1]] {
+				is.Add("Each ${credential:REF} names a listed credential", "data", "headers", name)
+			}
+			used[m[1]] = true
+		}
+		// A header with no reference holds its value literally, which only a header that carries no secret may.
+		if len(refs) == 0 && !literalHeaders[strings.ToLower(name)] {
+			is.Add("Put the secret in a credential: ${credential:REF}", "data", "headers", name)
+		}
+	}
+	for i, c := range d.Credentials {
+		if !used[c.Ref] {
+			is.Add("A credential no header uses", "data", "credentials", i, "ref")
+		}
+	}
+}
+
+// mcpURL is an address a team MCP server may have: https, or http to the
+// member's own computer; never a user, a password or a secret-looking query.
+func mcpURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || len(raw) > 2000 || u.User != nil || u.Host == "" || u.Fragment != "" {
+		return false
+	}
+	for name := range u.Query() {
+		if secretParam.MatchString(name) {
+			return false
+		}
+	}
+	switch u.Scheme {
+	case "https":
+		return true
+	case "http":
+		host := u.Hostname()
+		ip := net.ParseIP(host)
+		return host == "localhost" || ip != nil && ip.IsLoopback()
+	}
+	return false
+}
+
+// SkillData is one uploaded skill archive (docs/tech/team-catalogue.md): the
+// archive's id and digest, and what its SKILL.md and listing say, which the
+// server holds equal to the archive when it is published.
+type SkillData struct {
+	ArchiveID   string   `json:"archiveId"`
+	SHA256      string   `json:"sha256"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Files       []string `json:"files"`
+}
+
+// SkillName is a skill's name as the Agent Skills format and DSH take it:
+// lowercase letters, digits and single hyphens, at most 64.
+var SkillName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+
+func (d *SkillData) validate(is *Issues) {
+	if len(d.ArchiveID) < 1 || len(d.ArchiveID) > 32 || !sha256Hex.MatchString(d.SHA256) {
+		is.Add("An uploaded skill archive and its SHA-256 digest", "data", "archiveId")
+	}
+	if len(d.Name) > 64 || !SkillName.MatchString(d.Name) {
+		is.Add("A skill name: lowercase letters, digits and single hyphens, at most 64", "data", "name")
+	}
+	if length(d.Description) < 1 || length(d.Description) > 1024 {
+		is.Add("Between 1 and 1024 characters", "data", "description")
+	}
+	if d.Files == nil {
+		d.Files = []string{}
+	}
+}
+
+var sha256Hex = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 // PluginData pins an npm package at one exact version.
 type PluginData struct {
@@ -318,6 +516,8 @@ type ConfigInput struct {
 	Model  *ModelData  `json:"-"`
 	Preset *PresetData `json:"-"`
 	Plugin *PluginData `json:"-"`
+	Skill  *SkillData  `json:"-"`
+	Mcp    *McpData    `json:"-"`
 }
 
 // Validate parses Data for the kind and holds it to the kind's rules.
@@ -355,8 +555,18 @@ func (c *ConfigInput) Validate() error {
 		if strict(c.Plugin) {
 			c.Plugin.validate(&is)
 		}
+	case "skill":
+		c.Skill = &SkillData{}
+		if strict(c.Skill) {
+			c.Skill.validate(&is)
+		}
+	case "mcp":
+		c.Mcp = &McpData{}
+		if strict(c.Mcp) {
+			c.Mcp.validate(&is)
+		}
 	default:
-		is.Add("One of model, preset, plugin", "kind")
+		is.Add("One of model, preset, plugin, skill, mcp", "kind")
 	}
 	return is.Err()
 }
@@ -372,6 +582,10 @@ func (c *ConfigInput) Canonical() json.RawMessage {
 		v = c.Preset
 	case c.Plugin != nil:
 		v = c.Plugin
+	case c.Skill != nil:
+		v = c.Skill
+	case c.Mcp != nil:
+		v = c.Mcp
 	}
 	b, _ := json.Marshal(v)
 	return b
@@ -607,6 +821,26 @@ func (d *DeleteAccount) Validate() error {
 	var is Issues
 	if length(d.Confirm) < 1 || length(d.Confirm) > 320 {
 		is.Add("The account's email", "confirm")
+	}
+	return is.Err()
+}
+
+// CreateGatewayKey is POST /api/teams/{teamId}/gateway-keys
+// (docs/adr/0096-gateway-keys.md): a name its member will recognise, and how
+// many days it lives, at most a year.
+type CreateGatewayKey struct {
+	Name          string `json:"name"`
+	ExpiresInDays int    `json:"expiresInDays"`
+}
+
+func (c *CreateGatewayKey) Validate() error {
+	var is Issues
+	c.Name = strings.TrimSpace(c.Name)
+	if length(c.Name) < 1 || length(c.Name) > 64 {
+		is.Add("Between 1 and 64 characters", "name")
+	}
+	if c.ExpiresInDays < 1 || c.ExpiresInDays > 365 {
+		is.Add("A whole number from 1 to 365", "expiresInDays")
 	}
 	return is.Err()
 }

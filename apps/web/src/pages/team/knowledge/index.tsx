@@ -14,13 +14,12 @@
 
 import { useEffect } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
 
 import { KnowledgeUIProvider } from '@dsh-teamwork/knowledge-ui';
 
 import { PAGE_COLUMN } from '@/components/page';
-import { api, type Schemas } from '@/lib/api';
+import { type Schemas } from '@/lib/api';
 import { publishKnowledgeNav } from '@/lib/knowledge-nav';
 import { findDocument, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
@@ -30,7 +29,6 @@ import { DeletedView } from './deleted';
 import { DocumentView } from './document';
 import { MentionsView } from './mentions';
 import { ProposalsView } from './proposals';
-import { NameDialog } from './shared';
 import { SpaceSettings } from './space-settings';
 import { SpaceHome, SpacesOverview } from './spaces';
 import { KnowledgeTreePanel } from './tree';
@@ -72,12 +70,6 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
 
   const home = !view && !documentId;
   const reading = !view && !!documentId && !!tree.data;
-  const creating = params.has('newSpace') && !!tree.data?.canCreateSpace;
-  const stopCreating = () => {
-    const next = new URLSearchParams(params);
-    next.delete('newSpace');
-    setParams(next, { replace: true });
-  };
 
   const defaultSpace = home ? tree.data?.spaces[0] : undefined;
   if (defaultSpace) {
@@ -135,22 +127,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
         </div>
       </section>
       )}
-      {creating && (
-        <NameDialog
-          title={t('newSpaceTitle')}
-          description={t('newSpaceNote')}
-          label={t('spaceName')}
-          max={80}
-          action={t('create')}
-          onClose={stopCreating}
-          submit={async (name) => {
-            const made = await api<Schemas['KnowledgeSpace']>(`${base}/spaces`, { body: { name } });
-            toast.success(t('spaceCreated', { name }));
-            await changed();
-            void navigate(`${page}/spaces/${made.id}`, { replace: true });
-          }}
-        />
-      )}
+
     </div>
     </KnowledgeUIProvider>
   );

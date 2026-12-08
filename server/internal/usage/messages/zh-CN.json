@@ -12,5 +12,5 @@
   "Footer": "这是一封使用量通知，不包含对话内容或提供方密钥。",
   "AdminReason": "你收到这封邮件，是因为你是「%s」的管理员。",
   "MemberReason": "你收到这封邮件，是因为你在「%s」的个人预算达到了提醒阈值。",
-  "Scopes": { "team": "团队", "member": "成员", "provider": "上游" }
+  "Scopes": { "team": "团队", "member": "成员", "provider": "上游", "key": "网关密钥" }
 }

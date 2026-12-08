@@ -438,7 +438,7 @@ func TestModelCatalog(t *testing.T) {
 		t.Run("is for admins only", func(t *testing.T) {
 			member, _ := e.person("m@x.io")
 			_, token := invite(t, admin, teamID)
-			must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+			admitByInvite(t, admin, member, token)
 			before := u.hits()
 			refused(t, "a member", member.get(catalog+"?provider=stub"), 403, "admin_required")
 			if u.hits() != before {

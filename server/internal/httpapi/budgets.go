@@ -48,6 +48,15 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
+	if in.Scope == "key" {
+		exists, err := s.Team.GatewayKeyExists(r.Context(), teamID, in.SubjectID)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			return wire.E(http.StatusNotFound, wire.GatewayKeyNotFound)
+		}
+	}
 	if in.Scope == "provider" {
 		exists, err := s.Team.DB.TeamProvider.Query().Where(teamprovider.TeamID(teamID), teamprovider.Name(in.SubjectID)).Exist(r.Context())
 		if err != nil {

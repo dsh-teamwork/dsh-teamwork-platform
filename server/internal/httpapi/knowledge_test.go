@@ -25,7 +25,7 @@ func knowledgeTeam(t *testing.T, e *env) (teamID string, admin, a, b *browser, a
 	b, bID = e.person("b@x.io")
 	for _, person := range []*browser{a, b} {
 		_, token := invite(t, admin, teamID)
-		must(t, person.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, person, token)
 	}
 	return
 }
@@ -244,7 +244,7 @@ func TestANewDocumentIsProposedLikeAChange(t *testing.T) {
 		refused(t, "a title its folder holds", pb.post(base+"/proposals", map[string]any{"spaceId": space, "folders": []string{"Ops"}, "title": "Taken", "text": "x"}), 409, "knowledge_name_taken")
 		outsider, _ := e.person("c@x.io")
 		_, token := invite(t, admin, teamID)
-		must(t, outsider.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, outsider, token)
 		refused(t, "a member who does not read the space", outsider.post(base+"/proposals", map[string]any{"spaceId": space, "title": "X", "text": "x"}), 404, "knowledge_not_found")
 		refused(t, "a member who does not read the space sees it", outsider.get(base+"/proposals/"+id), 404, "knowledge_not_found")
 

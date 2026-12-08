@@ -558,7 +558,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/asset-choices": {
+    "/teams/{teamId}/catalogue": {
         parameters: {
             query?: never;
             header?: never;
@@ -567,7 +567,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Read the caller's own choices, the team's recommendations, how many members use each asset, and withdrawn assets the caller still sees */
+        /** Read how many members have each preset and plugin, where the caller has each, and withdrawn items the caller still sees */
         get: {
             parameters: {
                 query?: never;
@@ -579,13 +579,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Asset selections */
+                /** @description The catalogue beside the configurations */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AssetChoices"];
+                        "application/json": components["schemas"]["Catalogue"];
                     };
                 };
                 default: components["responses"]["Error"];
@@ -599,20 +599,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/asset-choices/{id}": {
+    "/teams/{teamId}/starter": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 teamId: string;
-                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the starter set the server ships, in the reader's language
+         * @description Items an admin imports into the team's name, publishing each with POST /configs as any team-owned item, or a member starts a preset of their own from. Reading it changes nothing.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The starter set */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StarterItem"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/installs/{configId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                configId: string;
             };
             cookie?: never;
         };
         get?: never;
         /**
-         * Choose how the caller uses a preset or plugin
-         * @description latest follows every new version, pinned keeps one, removed takes it off the caller's DSH, and default drops the caller's choice so the team's recommendation applies. A team's own preset or plugin takes only removed and default; the team assistant takes neither.
+         * Install a preset or plugin on the calling computer, following its latest version or pinned to one
+         * @description For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is 409 host_unknown (ADR 0098). The caller's other computers are unchanged. A withdrawn item keeps an install it has and takes no new one (409 config_conflict); the team assistant takes none.
          */
         put: {
             parameters: {
@@ -620,17 +664,17 @@ export interface paths {
                 header?: never;
                 path: {
                     teamId: string;
-                    id: string;
+                    configId: string;
                 };
                 cookie?: never;
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PersonalChoice"];
+                    "application/json": components["schemas"]["InstallInput"];
                 };
             };
             responses: {
-                /** @description Choice saved */
+                /** @description Installed */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -641,46 +685,20 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/teams/{teamId}/asset-choices/{id}/hosts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Replace the caller's computers a preset or plugin stays off
-         * @description Every other computer the caller signs in on syncs it, a newly connected one included. The ids are the caller's own relay hosts; the team assistant stays on every computer.
-         */
-        put: {
+        /** Take a preset or plugin off the calling computer */
+        delete: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
                     teamId: string;
-                    id: string;
+                    configId: string;
                 };
                 cookie?: never;
             };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        off: string[];
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Computers saved */
+                /** @description Uninstalled */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -690,27 +708,25 @@ export interface paths {
                 default: components["responses"]["Error"];
             };
         };
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/asset-choices/{id}/here": {
+    "/teams/{teamId}/recommendations/{configId}": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 teamId: string;
-                id: string;
+                configId: string;
             };
             cookie?: never;
         };
         get?: never;
         /**
-         * Put a preset or plugin on the calling computer alone, or take it off that computer
-         * @description For a DSH panel, whose plugin token names its computer once it has connected to the relay (else 409 host_unknown). On adds an item the caller did not have and keeps it off their other computers, or brings back one they kept off this computer; off keeps it off this computer. The team assistant takes neither.
+         * Recommend a preset or plugin at one version, or clear it, as an administrator
+         * @description A label and a place in the catalogue; it installs nothing (ADR 0098).
          */
         put: {
             parameters: {
@@ -718,64 +734,15 @@ export interface paths {
                 header?: never;
                 path: {
                     teamId: string;
-                    id: string;
+                    configId: string;
                 };
                 cookie?: never;
             };
             requestBody: {
                 content: {
                     "application/json": {
-                        on: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Saved */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/teams/{teamId}/asset-defaults/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /** Recommend a member's asset to the team at one version, rename or withdraw it, as an administrator */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description 0 withdraws the recommendation */
-                        version?: number;
-                        name?: string;
-                        revision?: number;
+                        /** @description 0 clears the recommendation */
+                        version: number;
                     };
                 };
             };
@@ -805,8 +772,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What the plugin syncs — every team the caller is in, with its configuration
-         * @description A computer token (ADR 0038) receives its one team alone.
+         * What the plugin syncs — every team the caller is in, with what reaches the calling computer
+         * @description The team's models and the team assistant, and the presets and plugins installed on the calling computer (ADR 0098); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the models and the assistant alone. A computer token receives its one team alone.
          */
         get: {
             parameters: {
@@ -838,6 +805,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/llm/teams/{teamId}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The team's model ids, as OpenAI's model list, for a harness to choose `model` from
+         * @description Opens to whoever may call the team's gateway, a team gateway key (ADR 0101) included. Says nothing of where a model routes.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The team's models, oldest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            object: "list";
+                            data: {
+                                /** @description The model id to send as `model` */
+                                id: string;
+                                /** @enum {string} */
+                                object: "model";
+                                /** @description Unix seconds the model was added to the team */
+                                created: number;
+                                owned_by: string;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/llm/teams/{teamId}/chat/completions": {
         parameters: {
             query?: never;
@@ -849,7 +873,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080) */
+        /**
+         * The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080)
+         * @description Opens to a plugin, app or computer token, or to a team gateway key (`dshtw_…`, ADR 0101) for this team, which opens this route and the model list alone.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1541,7 +1568,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** An admin lists the team's invitations, newest first */
+        /** Members list their own invitations; an admin lists the team's, newest first */
         get: {
             parameters: {
                 query?: never;
@@ -1568,7 +1595,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** An admin creates a single-use invitation good for a day */
+        /** A member creates a single-use invitation good for a day; every accepted invitation needs a separate admin review */
         post: {
             parameters: {
                 query?: never;
@@ -1594,6 +1621,7 @@ export interface paths {
                 401: components["responses"]["Error"];
                 403: components["responses"]["Error"];
                 404: components["responses"]["Error"];
+                429: components["responses"]["Error"];
             };
         };
         delete?: never;
@@ -1615,7 +1643,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** An admin revokes an invitation */
+        /** A member revokes their own invitation or an admin any invitation; pending applications are rejected */
         delete: {
             parameters: {
                 query?: never;
@@ -1628,7 +1656,129 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Revoked, or was not there */
+                /** @description Revoked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/gateway-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** The team's gateway keys, newest first, for its admins (ADR 0101); a browser session only */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The keys, never their secrets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GatewayKey"][];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** An admin creates one of the team's gateway keys (ADR 0101); a browser session only */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        expiresInDays: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The key and its secret, the only time it is seen */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GatewayKey"] & {
+                            secret: string;
+                        };
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/gateway-keys/{keyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                keyId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** An admin revokes one of the team's gateway keys; a browser session only */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    keyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoked */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -1654,7 +1804,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Spend an invitation token and join its team */
+        /** Spend an invitation token and apply to join; all invitations, including admin-issued links, require final admin approval */
         post: {
             parameters: {
                 query?: never;
@@ -1670,21 +1820,140 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The team joined */
+                /** @description Pending admin approval with no team access */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            teamId: string;
-                        };
+                        "application/json": components["schemas"]["RedeemedInvite"];
                     };
                 };
                 400: components["responses"]["Error"];
                 401: components["responses"]["Error"];
                 403: components["responses"]["Error"];
                 409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-join-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in person's pending or rejected team applications; no membership is granted */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Own applications */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeamJoinRequest"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/join-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** The team's admin reads pending applications with the applicant and inviter's public profiles */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pending applications */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeamJoinRequest"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/join-requests/{id}/{decision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+                decision: "approve" | "reject";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The current admin decides a pending application atomically; only approval creates membership and joining side effects */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                    decision: "approve" | "reject";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Decided */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
             };
         };
         delete?: never;
@@ -3093,6 +3362,97 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Exact immutable plugin bytes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/skill-archives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a skill's folder as a gzipped tar, up to 5 MiB, for its author to publish
+         * @description The archive's root holds SKILL.md, whose front matter names the skill and describes it; at most 200 files and 20 MiB unpacked, regular files and folders only, nothing that looks like a credential. It is inspected, never extracted. A skill configuration (SkillData) then publishes it. The Teamwork CLI's token may call it (ADR 0099).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description The archive as stored */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SkillArchive"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/skill-archives/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Download a skill archive a publication names, or one's own, after a live membership check */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The archive's exact bytes */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4974,6 +5334,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description Full totals using the same visibility and box filters, without the 100-row limit. Waiting includes private drafts and snoozed loops. All is present only for an admin. */
+                            counts: {
+                                waiting: number;
+                                mine: number;
+                                done: number;
+                                all?: number;
+                            };
                             loops: components["schemas"]["LoopSummary"][];
                             /** @description Whether the platform's model is on: a sentence may be read into a loop, and loops get briefs and digests (ADR 0094) */
                             assist: boolean;
@@ -5104,6 +5471,49 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}/guidance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** On-demand evidence-backed action guidance for a responder or closing check for the owner. No events or drafts written; shared platform AI quota. Linked content is never read. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Advice to check and edit, never a decision to close */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopGuidance"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5542,7 +5952,7 @@ export interface paths {
             parameters: {
                 query?: {
                     configId?: string;
-                    kind?: "model" | "preset" | "plugin";
+                    kind?: "model" | "preset" | "plugin" | "skill" | "mcp";
                     authorId?: string;
                     from?: string;
                     to?: string;
@@ -6179,6 +6589,24 @@ export interface components {
             ref: string;
             people: components["schemas"]["KnowledgePerson"][];
         };
+        LoopEvidence: {
+            eventId: string;
+            quote: string;
+        };
+        LoopSuggestion: {
+            text: string;
+            evidence: components["schemas"]["LoopEvidence"][];
+        };
+        LoopGuidance: {
+            /** @description Last event id; advice expires when the history changes */
+            basedOn: string;
+            action: components["schemas"]["LoopSuggestion"] | null;
+            gaps: components["schemas"]["LoopSuggestion"][];
+            /** @description Owner only, editable and unsent; empty without supported gaps */
+            followUp: string;
+            /** @description Owner only; editable, grounded and unsent */
+            conclusion: components["schemas"]["LoopSuggestion"] | null;
+        };
         /** @description A loop's fields read from one sentence, for its author to check */
         LoopReading: {
             kind: components["schemas"]["LoopKind"];
@@ -6256,6 +6684,8 @@ export interface components {
             closedAt: string | null;
         };
         LoopDetail: components["schemas"]["LoopSummary"] & {
+            /** @description Whether platform AI guidance is available */
+            assist: boolean;
             /** @description The platform model's account of the replies so far, for the owner to close on; null until there is one */
             digest: string | null;
             participants: {
@@ -6820,8 +7250,11 @@ export interface components {
             code: string;
         };
         BudgetPolicyInput: {
-            /** @enum {string} */
-            scope: "team" | "member" | "default_member" | "provider";
+            /**
+             * @description key is one of the team's gateway keys (subjectId its id, ADR 0101), which only admins see
+             * @enum {string}
+             */
+            scope: "team" | "member" | "default_member" | "provider" | "key";
             subjectId: string;
             /** @enum {string} */
             period: "day" | "month";
@@ -6859,7 +7292,7 @@ export interface components {
             /** @description Open budget windows at or past a notice threshold; outside scope=team, the team's, the providers' and the caller's own */
             nearLimit: {
                 /** @enum {string} */
-                scope: "team" | "member" | "provider";
+                scope: "team" | "member" | "provider" | "key";
                 subjectId: string;
                 /** @enum {string} */
                 period: "day" | "month";
@@ -6934,6 +7367,16 @@ export interface components {
                 input: number;
                 output: number;
             }[];
+            /** @description What each of the team's gateway keys spent (ADR 0101), most points first: metered apart from every member, and empty when the read is one member's */
+            keys: {
+                id: string;
+                /** @description The key's name; empty for a key since revoked */
+                name: string;
+                calls: number;
+                points: string;
+                input: number;
+                output: number;
+            }[];
         };
         QuotaSummary: {
             /** @description Smallest current team/member points allowance after holds; advisory, not a wallet balance */
@@ -6951,7 +7394,7 @@ export interface components {
         BudgetWindow: {
             id: string;
             /** @enum {string} */
-            scope: "team" | "member" | "provider";
+            scope: "team" | "member" | "provider" | "key";
             subjectId: string;
             /** @enum {string} */
             period: "day" | "month";
@@ -6987,8 +7430,13 @@ export interface components {
         };
         UsageEntry: {
             id: string;
-            /** @description The member who made the call. */
+            /** @description Where the call came from, as the stats' computers name it: `relay:…` a DSH; empty when not recorded or for a gateway key's call */
+            source: string;
+            sourceName: string;
+            /** @description The member who made the call; empty for a gateway key's, which is the team's. */
             userId: string;
+            /** @description The team gateway key the call was made with (ADR 0101); empty otherwise. */
+            gatewayKeyId: string;
             configId: string;
             provider: string;
             model: string;
@@ -7067,6 +7515,11 @@ export interface components {
         PluginCodeRequest: {
             challenge: string;
             redirectUri?: string;
+            /**
+             * @description cli for a code the Teamwork CLI trades for its own token, which opens an allow-list of routes (ADR 0097); omitted for the plugin
+             * @enum {string}
+             */
+            client?: "cli";
         };
         PluginCode: {
             code: string;
@@ -7131,9 +7584,39 @@ export interface components {
                 pluginConfigId: string;
                 version: string;
             }[];
+            /** @description Team skills the preset brings, each at one version; installing the preset installs those the computer lacks. */
+            skills?: components["schemas"]["AssetRef"][];
+            /** @description Team MCP servers the preset brings, each at one version, installed with it as its skills are. */
+            mcpServers?: components["schemas"]["AssetRef"][];
             requiredTools?: string[];
             optionalTools?: string[];
             systemPrompt?: string;
+            /**
+             * @description The sandbox mode a session on the preset starts in; DSH enforces it and the member may relax it. Absent for the session's own.
+             * @enum {string}
+             */
+            sandbox?: "read-only";
+        };
+        AssetRef: {
+            configId: string;
+            version: number;
+        };
+        /** @description A team MCP server as a template (ADR 0100): remote, over Streamable HTTP. A header holds no secret: its value names ${credential:REF} references to values each member keeps on their own computer, unless the header is Accept, Content-Type, MCP-Protocol-Version or User-Agent. */
+        McpData: {
+            serverName: string;
+            /** @enum {string} */
+            transport?: "streamable-http";
+            /** @description https, or http to localhost; no user, password or secret-looking query */
+            url: string;
+            headers?: {
+                [key: string]: string;
+            };
+            credentials?: {
+                ref: string;
+                label: string;
+                help?: string;
+            }[];
+            description?: string;
         };
         PluginData: {
             packageId?: string;
@@ -7143,44 +7626,71 @@ export interface components {
             providesTools?: string[];
             description?: string;
         };
-        PersonalChoice: {
+        /** @description A skill published from an uploaded archive; its name, description and digest must be the archive's. */
+        SkillData: {
+            archiveId: string;
+            sha256: string;
+            name: string;
+            description: string;
+            /** @description The archive's files; the server writes the archive's own */
+            files?: string[];
+        };
+        SkillArchive: {
+            id: string;
+            /** @description SKILL.md's front matter name */
+            name: string;
+            /** @description SKILL.md's front matter description */
+            description: string;
+            sha256: string;
+            size: number;
+            files: string[];
+        };
+        InstallInput: {
             /** @enum {string} */
-            mode: "latest" | "pinned" | "removed" | "default";
+            mode: "latest" | "pinned";
             /** @description The pinned version; only with pinned */
             version?: number;
         };
-        TeamDefault: {
-            version: number;
-            name: string;
-            revision: number;
-            adoptedVersions?: number[];
+        Install: {
+            configId: string;
+            /** @description The caller's computer (relay host) */
+            hostId: string;
+            /** @enum {string} */
+            mode: "latest" | "pinned";
+            /** @description The pinned version */
+            version?: number;
         };
-        AssetChoices: {
-            personal: {
-                [key: string]: components["schemas"]["PersonalChoice"];
-            };
-            defaults: {
-                [key: string]: components["schemas"]["TeamDefault"];
-            };
-            /** @description Members each preset and plugin reaches, by configuration id */
+        Catalogue: {
+            /** @description The calling computer (relay host), when the caller is a plugin the relay has seen */
+            host?: string;
+            /** @description Members with each preset and plugin on a computer, by configuration id */
             users: {
                 [key: string]: number;
             };
-            /** @description The caller's computers (relay host ids) each item stays off, by configuration id */
-            off: {
-                [key: string]: string[];
-            };
+            /** @description The caller's installs on each of their computers */
+            installs: components["schemas"]["Install"][];
             archived: components["schemas"]["Config"][];
+        };
+        StarterItem: {
+            id: string;
+            /** @enum {string} */
+            kind: "preset";
+            name: string;
+            /** @description What it is for, shown on its card */
+            area: string;
+            /** @description Who it acts as, shown on its card */
+            persona: string;
+            data: components["schemas"]["PresetData"];
         };
         ConfigInput: {
             /** @description Create a member-owned asset in the team directory. */
             memberAsset?: boolean;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin";
+            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
             name: string;
             /** @description A model's id in DSH and on the gateway, unique in the team (ADR 0080); only for a model. Left out, a new model's is derived from data.model and an edited one keeps its own; another model holding it is 409 model_id_taken. */
             modelId?: string;
-            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"];
+            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"] | components["schemas"]["McpData"];
         };
         Config: {
             assetArchived?: boolean;
@@ -7192,17 +7702,19 @@ export interface components {
             owner?: string;
             id: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin";
+            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
             name: string;
             /** @description A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model. */
             modelId?: string;
-            /** @description The kind's data (ModelData, PresetData or PluginData) as stored. */
+            /** @description The kind's data (ModelData, PresetData, PluginData, SkillData or McpData) as stored. */
             data: {
                 [key: string]: unknown;
             };
             version: number;
             /** Format: date-time */
             updatedAt: string;
+            /** @description The version an administrator recommends; absent for none. */
+            recommendedVersion?: number;
         };
         Snapshot: {
             teams: {
@@ -7236,8 +7748,43 @@ export interface components {
                 role: "admin" | "member";
             }[];
         };
+        RedeemedInvite: {
+            teamId: string;
+            /** @enum {string} */
+            status: "pending";
+            requestId: string;
+        };
+        TeamJoinRequest: {
+            id: string;
+            teamId: string;
+            teamName: string;
+            applicant: components["schemas"]["KnowledgePerson"];
+            /** @description Account address, visible only to the applicant and reviewing admin; never other members */
+            applicantEmail: string | null;
+            inviter: components["schemas"]["KnowledgePerson"] | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected";
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+        };
         Invite: {
             id: string;
+            /** @description Issuer; empty only for historical admin invitations */
+            inviterId: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            usedAt: string | null;
+        };
+        GatewayKey: {
+            id: string;
+            /** @description The admin who made it; the key is the team's, not theirs */
+            createdBy: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
             /** Format: date-time */
             expiresAt: string;
             /** Format: date-time */
@@ -7246,13 +7793,13 @@ export interface components {
         Grant: {
             id: string;
             /**
-             * @description What signed in; a sign-in from before this was recorded reads as the plugin
+             * @description What signed in: the DSH plugin, the phone app or the Teamwork CLI; a sign-in from before this was recorded reads as the plugin
              * @enum {string}
              */
-            client: "plugin" | "app";
+            client: "plugin" | "app" | "cli";
             /** @description The door it signed in through: password, email, google or feishu */
             via: string;
-            /** @description What the client said it runs on when it signed in (the phone app's model); null when it said nothing */
+            /** @description What the client said it runs on when it signed in (the phone app's model, the CLI's computer); null when it said nothing */
             device: string | null;
             /** @description The name of the DSH the relay last saw connect with this sign-in; null for one that never connected */
             computer: string | null;
@@ -7310,7 +7857,7 @@ export interface components {
             id: string;
             configId: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin";
+            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
             name: string;
             data: {
                 [key: string]: unknown;

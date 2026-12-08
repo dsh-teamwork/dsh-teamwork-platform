@@ -34,7 +34,13 @@ func (s *Server) origin(r *http.Request, c *caller) (origin.Origin, error) {
 		return origin.Origin{Actor: origin.Person, Client: origin.App}, nil
 	}
 	o := origin.Origin{Actor: origin.Agent, Client: origin.Plugin}
-	if strings.EqualFold(strings.TrimSpace(r.Header.Get(actorHeader)), origin.Person) {
+	// The CLI is another harness's agent (ADR 0097), whatever it says: a
+	// person's steps are never its to take.
+	if c.cli {
+		if session := strings.TrimSpace(r.Header.Get(sessionHeader)); len(session) <= maxSession {
+			o.Session = session
+		}
+	} else if strings.EqualFold(strings.TrimSpace(r.Header.Get(actorHeader)), origin.Person) {
 		o.Actor = origin.Person
 	} else if session := strings.TrimSpace(r.Header.Get(sessionHeader)); len(session) <= maxSession {
 		o.Session = session

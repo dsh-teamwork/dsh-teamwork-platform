@@ -282,7 +282,10 @@ all, so skipped locally never means skipped everywhere. A closed edition's
 own suites skip a database its migrations leave out
 (`server/edition/editiontest`). The plugin's
 end-to-end test is `go test -tags e2e ./e2e` in `server/`, against
-`../dsh-teamwork` or `DSH_TEAMWORK_PLUGIN`.
+`../dsh-teamwork` or `DSH_TEAMWORK_PLUGIN` (with its CLI built, `node
+cli/build.mjs`); the same suite runs OpenCode through that CLI with a
+gateway key, the version `opencode_test.go` pins on `PATH`
+(`npm i -g opencode-ai@<version>`) or at `OPENCODE`.
 
 **CI runs on a push to `main`** — a merge — **and on every pull request**, plus
 by hand from the Actions tab: the gate above, the plugin's end-to-end test in
@@ -468,7 +471,13 @@ own, so one never opens as the other. A **computer token** (ADR 0038) is a
 third kind, minted only by an edition for a cloud computer's plugin: one
 member, one team, an hour, accepted by `GET /api/configs`, the gateway and
 the routes an agent works through, knowledge's, artifacts' and loops', and
-by no other (`requirePlugin` in `internal/httpapi/identity.go`).
+by no other (`requirePlugin` in `internal/httpapi/identity.go`). A **gateway key**
+(`dshtw_…`, ADR 0101) is a team's key to its gateway for another coding
+agent, made by a team admin in the browser, stored as an HMAC and metered as
+no member's, and opens that team's chat completions route and model list
+alone (`completions` and `models` in `internal/httpapi/team_routes.go`). The **Teamwork CLI's** token (ADR 0097)
+is a plugin grant with `client` `cli`, for that agent: it opens `cliRoutes`
+in `internal/httpapi/identity.go` and nothing else, never the gateway.
 
 **The DSH plugin signs in through the website** (`docs/adr/0001-plugin-sign-in.md`).
 `/teamwork login` in DSH listens on `http://127.0.0.1:<port>` and prints

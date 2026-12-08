@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetpolicy"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
@@ -22,7 +22,7 @@ func TestHandingOverAdmin(t *testing.T) {
 		outsider, outsiderID := e.person("outsider@x.io")
 		teamID := newTeam(t, admin, "Shared")
 		_, token := invite(t, admin, teamID)
-		must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, member, token)
 
 		path := "/api/teams/" + teamID + "/members/"
 		refused(t, "a member handing over", member.post(path+adminID+"/admin", nil), 403, "admin_required")
@@ -53,16 +53,17 @@ func TestDeletingAnAccount(t *testing.T) {
 		must(t, owner.post("/api/teams/"+solo+"/configs", map[string]any{"kind": "preset", "name": "Mine", "data": map[string]any{"description": "Mine", "requiredTools": []string{}, "optionalTools": []string{}, "systemPrompt": "Be brief."}}), 201)
 		// What the lone team holds beyond its configs: a draft and a budget.
 		asset := must(t, owner.post("/api/teams/"+solo+"/configs", map[string]any{"kind": "preset", "name": "Asset", "memberAsset": true, "data": map[string]any{}}), 201)["id"].(string)
-		must(t, owner.send("PUT", "/api/teams/"+solo+"/asset-choices/"+asset, map[string]any{"mode": "pinned", "version": 1}), 204)
+		ownerDSH, _ := e.computerFor(owner, "laptop")
+		must(t, ownerDSH.send("PUT", "/api/teams/"+solo+"/installs/"+asset, map[string]any{"mode": "pinned", "version": 1}), 204)
 		d.Client.ResourceSubmission.Create().SetTeamID(solo).SetAuthorID(ownerID).SetConfigID("old-draft").
 			SetProposal(json.RawMessage(`{"kind":"preset","name":"Draft","data":{}}`)).ExecX(ctx)
 		must(t, owner.send("PUT", "/api/teams/"+solo+"/budgets", budgetBody("team", "", "10", 0)), 200)
 		shared := newTeam(t, owner, "Shared")
 		_, token := invite(t, owner, shared)
-		must(t, other.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, owner, other, token)
 		theirs := newTeam(t, other, "Theirs")
 		_, token = invite(t, other, theirs)
-		must(t, owner.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, other, owner, token)
 
 		refused(t, "a confirmation that is not the email", owner.send("DELETE", "/api/profile", map[string]string{"confirm": "someone@x.io"}), 400, "confirmation_mismatch")
 		refused(t, "admin of a team with others in it", owner.send("DELETE", "/api/profile", map[string]string{"confirm": "owner@x.io"}), 409, "admin_of_shared_team")
@@ -80,7 +81,7 @@ func TestDeletingAnAccount(t *testing.T) {
 			t.Fatal("the team the account was alone in is still there")
 		}
 		if d.Client.ResourceSubmission.Query().Where(resourcesubmission.TeamID(solo)).ExistX(ctx) || d.Client.BudgetPolicy.Query().Where(budgetpolicy.TeamID(solo)).ExistX(ctx) ||
-			d.Client.AssetSelection.Query().Where(assetselection.TeamID(solo)).ExistX(ctx) {
+			d.Client.AssetInstall.Query().Where(assetinstall.TeamID(solo)).ExistX(ctx) {
 			t.Fatal("rows of the deleted team are left behind")
 		}
 		for _, id := range []string{shared, theirs} {
@@ -129,11 +130,12 @@ func TestDeletingATeam(t *testing.T) {
 		kept := newTeam(t, admin, "Kept")
 		for _, id := range []string{doomed, kept} {
 			_, token := invite(t, admin, id)
-			must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+			admitByInvite(t, admin, member, token)
 		}
 		must(t, admin.post("/api/teams/"+doomed+"/configs", map[string]any{"kind": "preset", "name": "Ours", "data": map[string]any{"description": "Ours", "requiredTools": []string{}, "optionalTools": []string{}, "systemPrompt": "Be brief."}}), 201)
 		asset := must(t, member.post("/api/teams/"+doomed+"/configs", map[string]any{"kind": "preset", "name": "Asset", "memberAsset": true, "data": map[string]any{}}), 201)["id"].(string)
-		must(t, member.send("PUT", "/api/teams/"+doomed+"/asset-choices/"+asset, map[string]any{"mode": "pinned", "version": 1}), 204)
+		memberDSH, _ := e.computerFor(member, "laptop")
+		must(t, memberDSH.send("PUT", "/api/teams/"+doomed+"/installs/"+asset, map[string]any{"mode": "pinned", "version": 1}), 204)
 		d.Client.ResourceSubmission.Create().SetTeamID(doomed).SetAuthorID(memberID).SetConfigID("old-draft").
 			SetProposal(json.RawMessage(`{"kind":"preset","name":"Draft","data":{}}`)).ExecX(ctx)
 		must(t, admin.send("PUT", "/api/teams/"+doomed+"/budgets", budgetBody("team", "", "10", 0)), 200)
@@ -152,7 +154,7 @@ func TestDeletingATeam(t *testing.T) {
 			t.Fatal("the team is still there")
 		}
 		if d.Client.ResourceSubmission.Query().Where(resourcesubmission.TeamID(doomed)).ExistX(ctx) || d.Client.BudgetPolicy.Query().Where(budgetpolicy.TeamID(doomed)).ExistX(ctx) ||
-			d.Client.AssetSelection.Query().Where(assetselection.TeamID(doomed)).ExistX(ctx) {
+			d.Client.AssetInstall.Query().Where(assetinstall.TeamID(doomed)).ExistX(ctx) {
 			t.Fatal("rows of the deleted team are left behind")
 		}
 		refused(t, "the member after the deletion", member.get(path), 404, "team_not_found")

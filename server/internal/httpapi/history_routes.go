@@ -98,6 +98,22 @@ func (s *Server) exportRevision(w http.ResponseWriter, r *http.Request) error {
 		}
 		files = append(files, f)
 	}
+	names := make([]string, len(ids))
+	for i, id := range ids {
+		names[i] = "packages/" + id + ".tgz"
+	}
+	if snapshot.Skill != nil {
+		row, e := s.Team.SkillArchive(r.Context(), c.user.ID, r.PathValue("teamId"), snapshot.Skill.ID)
+		if e != nil {
+			return e
+		}
+		f, e := s.Team.SkillArchiveFile(r.Context(), row)
+		if e != nil {
+			return e
+		}
+		files = append(files, f)
+		names = append(names, "skills/"+row.ID+".tgz")
+	}
 	manifest, e := json.MarshalIndent(snapshot, "", "  ")
 	if e != nil {
 		return e
@@ -118,7 +134,7 @@ func (s *Server) exportRevision(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return e
 		}
-		if e := tw.WriteHeader(&tar.Header{Name: "packages/" + ids[i] + ".tgz", Mode: 0600, Size: stat.Size()}); e != nil {
+		if e := tw.WriteHeader(&tar.Header{Name: names[i], Mode: 0600, Size: stat.Size()}); e != nil {
 			return e
 		}
 		if _, e := io.Copy(tw, f); e != nil {

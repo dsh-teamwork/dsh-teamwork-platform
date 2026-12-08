@@ -1,4 +1,4 @@
-h1:c0m/S0UYbuiJIceyA//UX3VOty6zw5njhHQmPPhlU9Y=
+h1:AzOEe4l4IdsmLlTDJyP/2pDQZHem+r3zoKFnQi/TDpg=
 20261114012021_init.sql h1:iMOUyNDjsoN2pj1dEAgWtcpU2a5fByVlZgoCXiaOC0s=
 20261115041609_usage_metering.sql h1:hmiNJMr1kxsgtgVBku/vxrvrU1Hqyzw2Q0wEosNSm30=
 20261115044856_budget_reservations.sql h1:4ZPHNOx9bCw/rSuKnOs0NRy2fMJfOBPyohDlmcPtQUI=
@@ -48,4 +48,9 @@ h1:c0m/S0UYbuiJIceyA//UX3VOty6zw5njhHQmPPhlU9Y=
 20261207233008_loops.sql h1:imWYQHTHN2WIpDyj6OUq9NjjuF1JRJdGexON4eX3sRk=
 20261208004017_loop_drafts_due_ai.sql h1:IkY9UJH+ywxW2+uVwnB441eXjUMBwoHy6tFKCnHBKsk=
 20261208010000_verified_email.sql h1:/H0ZyKevNZUrlVoJB7E5Jmw5uMZbxzc01DbV6DOO9XU=
-20261208055050_knowledge_new_document_proposals.sql h1:nyI/mzQBzYLBBMTuTJP4uG0XHHYuXiAtkEpnJ7YDVwI=
+20261208072605_member_invitations.sql h1:lWI4pokn+pyjgdN2ApsSZivd9d+ClDF02Hwf4xJd4KQ=
+20261208075530_all_invitations_require_review.sql h1:j7c7OafAn3i5ZG6xYrztN+sB4mZ2sqU2WDeRrYeqpl0=
+20261208075700_asset_installs.sql h1:nuLuy8FiU4JpeG+BBwZ1WHJqLuTrq8/TZYOpxLVm7kA=
+20261208075720_skill_archives.sql h1:O5/k0Mi0YCOFd4//kOphM9LCSViOBuQKZ71EmjD4omg=
+20261208075811_gateway_keys.sql h1:eUEeE0kQZQCAiqe70J1A95lRxE4JhBbtvizgSOorLUA=
+20261208080000_knowledge_new_document_proposals.sql h1:3HUGE6rj5FYijyqevLH8lsRMcsJTDirm+8cbQipmWns=

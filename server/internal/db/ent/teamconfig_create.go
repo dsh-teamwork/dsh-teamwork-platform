@@ -189,6 +189,20 @@ func (_c *TeamConfigCreate) SetNillableAssetOwnerWithdrawn(v *bool) *TeamConfigC
 	return _c
 }
 
+// SetRecommendedVersion sets the "recommended_version" field.
+func (_c *TeamConfigCreate) SetRecommendedVersion(v int) *TeamConfigCreate {
+	_c.mutation.SetRecommendedVersion(v)
+	return _c
+}
+
+// SetNillableRecommendedVersion sets the "recommended_version" field if the given value is not nil.
+func (_c *TeamConfigCreate) SetNillableRecommendedVersion(v *int) *TeamConfigCreate {
+	if v != nil {
+		_c.SetRecommendedVersion(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *TeamConfigCreate) SetID(v string) *TeamConfigCreate {
 	_c.mutation.SetID(v)
@@ -275,6 +289,10 @@ func (_c *TeamConfigCreate) defaults() {
 		v := teamconfig.DefaultAssetOwnerWithdrawn
 		_c.mutation.SetAssetOwnerWithdrawn(v)
 	}
+	if _, ok := _c.mutation.RecommendedVersion(); !ok {
+		v := teamconfig.DefaultRecommendedVersion
+		_c.mutation.SetRecommendedVersion(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := teamconfig.DefaultID()
 		_c.mutation.SetID(v)
@@ -358,6 +376,9 @@ func (_c *TeamConfigCreate) check() error {
 	}
 	if _, ok := _c.mutation.AssetOwnerWithdrawn(); !ok {
 		return &ValidationError{Name: "asset_owner_withdrawn", err: errors.New(`ent: missing required field "TeamConfig.asset_owner_withdrawn"`)}
+	}
+	if _, ok := _c.mutation.RecommendedVersion(); !ok {
+		return &ValidationError{Name: "recommended_version", err: errors.New(`ent: missing required field "TeamConfig.recommended_version"`)}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := teamconfig.IDValidator(v); err != nil {
@@ -454,6 +475,10 @@ func (_c *TeamConfigCreate) createSpec() (*TeamConfig, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.AssetOwnerWithdrawn(); ok {
 		_spec.SetField(teamconfig.FieldAssetOwnerWithdrawn, field.TypeBool, value)
 		_node.AssetOwnerWithdrawn = value
+	}
+	if value, ok := _c.mutation.RecommendedVersion(); ok {
+		_spec.SetField(teamconfig.FieldRecommendedVersion, field.TypeInt, value)
+		_node.RecommendedVersion = value
 	}
 	if nodes := _c.mutation.TeamIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -641,6 +666,24 @@ func (u *TeamConfigUpsert) SetAssetOwnerWithdrawn(v bool) *TeamConfigUpsert {
 // UpdateAssetOwnerWithdrawn sets the "asset_owner_withdrawn" field to the value that was provided on create.
 func (u *TeamConfigUpsert) UpdateAssetOwnerWithdrawn() *TeamConfigUpsert {
 	u.SetExcluded(teamconfig.FieldAssetOwnerWithdrawn)
+	return u
+}
+
+// SetRecommendedVersion sets the "recommended_version" field.
+func (u *TeamConfigUpsert) SetRecommendedVersion(v int) *TeamConfigUpsert {
+	u.Set(teamconfig.FieldRecommendedVersion, v)
+	return u
+}
+
+// UpdateRecommendedVersion sets the "recommended_version" field to the value that was provided on create.
+func (u *TeamConfigUpsert) UpdateRecommendedVersion() *TeamConfigUpsert {
+	u.SetExcluded(teamconfig.FieldRecommendedVersion)
+	return u
+}
+
+// AddRecommendedVersion adds v to the "recommended_version" field.
+func (u *TeamConfigUpsert) AddRecommendedVersion(v int) *TeamConfigUpsert {
+	u.Add(teamconfig.FieldRecommendedVersion, v)
 	return u
 }
 
@@ -844,6 +887,27 @@ func (u *TeamConfigUpsertOne) SetAssetOwnerWithdrawn(v bool) *TeamConfigUpsertOn
 func (u *TeamConfigUpsertOne) UpdateAssetOwnerWithdrawn() *TeamConfigUpsertOne {
 	return u.Update(func(s *TeamConfigUpsert) {
 		s.UpdateAssetOwnerWithdrawn()
+	})
+}
+
+// SetRecommendedVersion sets the "recommended_version" field.
+func (u *TeamConfigUpsertOne) SetRecommendedVersion(v int) *TeamConfigUpsertOne {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.SetRecommendedVersion(v)
+	})
+}
+
+// AddRecommendedVersion adds v to the "recommended_version" field.
+func (u *TeamConfigUpsertOne) AddRecommendedVersion(v int) *TeamConfigUpsertOne {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.AddRecommendedVersion(v)
+	})
+}
+
+// UpdateRecommendedVersion sets the "recommended_version" field to the value that was provided on create.
+func (u *TeamConfigUpsertOne) UpdateRecommendedVersion() *TeamConfigUpsertOne {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.UpdateRecommendedVersion()
 	})
 }
 
@@ -1214,6 +1278,27 @@ func (u *TeamConfigUpsertBulk) SetAssetOwnerWithdrawn(v bool) *TeamConfigUpsertB
 func (u *TeamConfigUpsertBulk) UpdateAssetOwnerWithdrawn() *TeamConfigUpsertBulk {
 	return u.Update(func(s *TeamConfigUpsert) {
 		s.UpdateAssetOwnerWithdrawn()
+	})
+}
+
+// SetRecommendedVersion sets the "recommended_version" field.
+func (u *TeamConfigUpsertBulk) SetRecommendedVersion(v int) *TeamConfigUpsertBulk {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.SetRecommendedVersion(v)
+	})
+}
+
+// AddRecommendedVersion adds v to the "recommended_version" field.
+func (u *TeamConfigUpsertBulk) AddRecommendedVersion(v int) *TeamConfigUpsertBulk {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.AddRecommendedVersion(v)
+	})
+}
+
+// UpdateRecommendedVersion sets the "recommended_version" field to the value that was provided on create.
+func (u *TeamConfigUpsertBulk) UpdateRecommendedVersion() *TeamConfigUpsertBulk {
+	return u.Update(func(s *TeamConfigUpsert) {
+		s.UpdateRecommendedVersion()
 	})
 }
 
