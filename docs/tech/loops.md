@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — the server, the console and the plugin are built; the experiment is next · **Updated:** 2026-12-08
+> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-08
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -263,7 +263,45 @@ Each step lands only with its tests and docs, and the gate green.
    direct messages, run through it. Measured from the database: time to
    completion, time to first reply, how many were handled with Handle in DSH,
    how many replies were sent as the agent drafted them, follow-ups per loop,
-   declines and forwards, loops left unanswered. Nothing tracks a person.
+   declines and forwards, loops left unanswered. Nothing tracks a person, and
+   nothing new is recorded for it: a `claimed` event is written only by
+   Handle in DSH (the console's and the panel's), and an agent's reply is sent
+   only as the member approved its full text, so both are read from
+   `loop_events`. The query, for Postgres (the hosted service's database),
+   one row a team over the last fourteen days:
+
+   ```sql
+   -- The loops experiment: one row a team, from the loops tables alone, no person named.
+   WITH first_reply AS (
+     SELECT loop_id, min(created_at) AS at FROM loop_events WHERE type = 'replied' GROUP BY loop_id
+   ), steps AS (
+     SELECT loop_id,
+       count(*) FILTER (WHERE type = 'claimed') AS claimed,
+       count(*) FILTER (WHERE type = 'replied') AS replies,
+       count(*) FILTER (WHERE type = 'replied' AND actor = 'agent') AS agent_replies,
+       count(*) FILTER (WHERE type = 'followed_up') AS follow_ups,
+       count(*) FILTER (WHERE type = 'declined') AS declines,
+       count(*) FILTER (WHERE type = 'forwarded') AS forwards
+     FROM loop_events GROUP BY loop_id
+   )
+   SELECT l.team_id,
+     count(*) AS loops,
+     count(*) FILTER (WHERE l.state = 'done') AS done,
+     percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM l.closed_at - l.created_at) / 3600) FILTER (WHERE l.state = 'done') AS median_hours_to_done,
+     percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM f.at - l.created_at) / 3600) AS median_hours_to_first_reply,
+     count(*) FILTER (WHERE s.claimed > 0) AS handled_in_dsh,
+     sum(s.replies) AS replies,
+     sum(s.agent_replies) AS replies_drafted_by_agent,
+     round(avg(s.follow_ups), 2) AS follow_ups_per_loop,
+     sum(s.declines) AS declines,
+     sum(s.forwards) AS forwards,
+     count(*) FILTER (WHERE f.at IS NULL AND l.closed_at IS NULL AND l.created_at < now() - interval '3 days') AS unanswered_after_3_days
+   FROM loops l
+   JOIN steps s ON s.loop_id = l.id
+   LEFT JOIN first_reply f ON f.loop_id = l.id
+   WHERE l.created_at >= now() - interval '14 days'
+   GROUP BY l.team_id;
+   ```
 6. **The closed edition's** push, mail and Lark, each when the experiment
    says it is wanted.
 
