@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-08 — The Teamwork CLI reads loops and drafts them
 
-- **What:** The CLI's token opens `GET …/loops`, `GET …/loops/{id}`, `GET`/`POST …/loop-drafts`, `PUT …/loop-drafts/{id}` and `GET /api/teams/{teamId}` (for the handles a draft names), never a step or sending a draft. A CLI caller is an agent whatever `Teamwork-Actor` says, which before let it be recorded as its person, and so skip a space's review of its agents' changes. The CLI gains `teamwork loop list | read | drafts | open | reply`, and the Teamwork skill says when to use them.
+- **What:** The CLI's token opens `GET …/loops`, `GET …/loops/{id}`, `GET`/`POST …/loop-drafts`, `PUT …/loop-drafts/{id}` and `GET /api/teams/{teamId}` (for the handles a draft names, without the members' emails it shows an admin), never a step or sending a draft. A CLI caller is an agent whatever `Teamwork-Actor` says, which before let it be recorded as its person, and so skip a space's review of its agents' changes. The CLI gains `teamwork loop list | read | drafts | open | reply`, and the Teamwork skill says when to use them.
 - **Why:** Loops reached production; an agent in another harness takes the part DSH's agent does (ADR 0094), drafting for its person to send.
 - **Breaking:** None.
 - **Upgrade:** Nothing; reconnect OpenCode (`teamwork connect --target opencode --yes`) to write the new skill.

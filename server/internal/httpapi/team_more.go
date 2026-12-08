@@ -39,6 +39,14 @@ func (s *Server) getTeam(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	// The CLI reads the team only for the handles a loop draft names (ADR
+	// 0097): another harness's agent is never handed the admin's view of
+	// members' emails (ADR 0088).
+	if c.cli {
+		for i := range v.Members {
+			v.Members[i].Email = nil
+		}
+	}
 	// The admin's view carries members' emails (ADR 0088); no cache may hand it to another caller.
 	noStore(w)
 	writeJSON(w, http.StatusOK, v)

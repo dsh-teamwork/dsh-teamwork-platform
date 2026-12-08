@@ -229,8 +229,8 @@ then replaying its request through the gateway:
   caller's own artifacts; since M5, a team's configurations, publishing a
   skill (a CLI's write of any other kind is refused) and a skill's archive
   (ADR 0099); since M6, publishing an MCP server, the one other kind a CLI
-  writes (ADR 0100); since loops, the team (for the handles a draft names),
-  the member's loops and one loop, and listing, keeping and changing their
+  writes (ADR 0100); since loops, the team (for the handles a draft names,
+  without the members' emails an admin's view carries), the member's loops and one loop, and listing, keeping and changing their
   loop drafts, never a step or sending one. The gateway refuses it, and
   `BearerIdentity` reads it as nobody, so no edition route or relay opens.
   `TestCLIToken` walks every OpenAPI route.

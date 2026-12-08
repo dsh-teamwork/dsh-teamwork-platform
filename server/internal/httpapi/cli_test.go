@@ -158,12 +158,27 @@ func TestCLIToken(t *testing.T) {
 func TestCLIDraftsLoopsItsPersonSends(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
-		teamID, _, a, b, _, _, bID, _ := loopTeam(t, e)
+		teamID, admin, a, b, _, _, bID, _ := loopTeam(t, e)
 		base := "/api/teams/" + teamID + "/loops"
 		drafts := "/api/teams/" + teamID + "/loop-drafts"
 		cli := e.cliFor(a).as(map[string]string{"Teamwork-Actor": "person", "Teamwork-Session": "oc-1"})
 
 		must(t, cli.get("/api/teams/"+teamID), 200)
+		// The team, read for handles, never carries the admin's view of emails (ADR 0088) to the CLI.
+		emails := func(team map[string]any) (n int) {
+			for _, m := range team["members"].([]any) {
+				if m.(map[string]any)["email"] != nil {
+					n++
+				}
+			}
+			return
+		}
+		if n := emails(must(t, admin.get("/api/teams/"+teamID), 200)); n == 0 {
+			t.Fatal("the admin's browser sees no emails")
+		}
+		if n := emails(must(t, e.cliFor(admin).get("/api/teams/"+teamID), 200)); n != 0 {
+			t.Fatalf("the admin's CLI sees %d emails", n)
+		}
 		if got := loopIDs(t, cli.get(base+"?box=waiting")); len(got) != 0 {
 			t.Fatalf("waiting %v", got)
 		}
