@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-05
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-08
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -287,7 +287,9 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   record, a checklist) or blank, written with a guide to the space beside it,
   both from the console's words in the reader's language and ordinary
   documents once saved. The admin creates a space from the sidebar or the
-  home. Its pages are under
+  home. The team shell owns the creation dialog: `newSpace` opens it over any
+  team route without navigating to Knowledge. Cancel removes only that query
+  parameter; success updates the sidebar and opens the new space. Its pages are under
   `apps/web/src/pages/team/knowledge/`, and its words under `knowledge.*` in
   both locales. The editor is one component, `KnowledgeEditor`, over
   Milkdown (`@milkdown/kit` with its commonmark and gfm presets), loaded

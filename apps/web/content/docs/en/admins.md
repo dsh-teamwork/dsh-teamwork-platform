@@ -23,6 +23,9 @@ use. Choosing a Workspace page replaces the management column. **Alt+M**
 it opens the management drawer. **Esc** closes dialogs and drawers, not the
 management workspace. On narrow screens the page header opens its navigation. The **Workspace** pages at the top are the same for
 you as for every member: your own **Home** shows your own calls and budget.
+Use **Collapse the sidebar** beside the team name to switch to an icon rail.
+Hover or focus the team icon to reveal **Expand the sidebar**. The browser
+remembers your choice; management navigation stays open beside the rail.
 
 ## 1. Create the team
 

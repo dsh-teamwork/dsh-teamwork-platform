@@ -580,10 +580,11 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
                             <ChevronRight className={cn('hidden size-3.5 transition-transform motion-reduce:transition-none group-hover/workspace:inline', open && 'rotate-90')} aria-hidden />
                           </span>
                           <span className="ml-1.5 min-w-0 flex-1 truncate text-left">{name}</span>
+                          <span className={cn('workspace-session-count ml-2 inline-flex h-6 min-w-6 shrink-0 items-center justify-center px-1 text-xs tabular-nums text-muted-foreground', group.workspace && !unavailable && 'group-hover/workspace:invisible group-focus-within/workspace:invisible [@media(hover:none)]:invisible')}>{group.sessions.length}</span>
                         </button>
                         {group.workspace && !unavailable && (
                           <Link to={newHere} onClick={onPick} aria-label={t('newInWorkspace', { name })} title={t('newInWorkspace', { name })}
-                            className="session-row-actions relative z-10 -my-1 size-6 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                            className="session-row-actions absolute right-2.5 top-1/2 z-10 size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                             <Plus className="size-3.5" />
                           </Link>
                         )}

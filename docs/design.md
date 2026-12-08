@@ -159,9 +159,14 @@ borrows it. Each token is exposed to Tailwind as `--color-*` in the file's
   16px gutters (32px from `md`) and 24px above (32px from `md`), in the area
   beside the sidebar or beside a page's own column, such as Knowledge's tree.
   Such a page keeps the window's scrollbar room, so its column does not move
-  between a long page and a short one. Only a page that is a workspace (a
+  between a long page and a short one. Modal dialogs and menus keep that same
+  visible viewport scrollbar and gutter while intercepting background wheel/touch
+  scrolling; their scroll-lock library must not
+  add a second body margin for the already reserved gap. Only a page that is a workspace (a
   session, an open artifact) fills the area instead. A form or a line of
   explanation inside a page may be narrower for reading; a page is not.
+  Content sections do not flex-shrink inside a bounded page scroller: excess
+  height scrolls instead of clipping cards or statistics with hidden overflow.
 
 ## Icons
 
@@ -472,6 +477,13 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   Choosing a workspace page replaces the management column rather than
   stacking it beside that page's own column. The account stays at the primary
   sidebar's foot (`apps/web/src/components/team/console-shell.tsx`).
+  Its team header shows no role badge. A close-panel control collapses the
+  primary sidebar from 15rem to a 60px icon rail, remembering the choice in
+  localStorage. Collapsed, the team mark becomes an open-panel control on
+  hover or keyboard focus, labels remain accessible with title hints, and
+  section headings and nested lists disappear. The account becomes an avatar
+  link with the theme control beneath it; secondary columns stay unchanged.
+  Width changes take 200ms and respect reduced motion. Mobile drawers remain expanded.
 - **A code is typed into slots, the same on the web and the phone.** A
   computer's PIN and a pairing code open with an icon on a `--secondary`
   tile, a title and one line of what to type. A PIN is four rings that fill

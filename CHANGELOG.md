@@ -5,6 +5,30 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Management content keeps its natural height
+
+- **What:** Shared content-page columns prevent their sections from flex-shrinking inside bounded management scrollers.
+- **Why:** The overview statistics panel used overflow-hidden for its corners and could shrink below its contents, clipping calls, points and budget figures instead of scrolling.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/page.tsx`, `apps/web/src/__tests__/page-layout.test.ts`.
+
+## 2026-12-08 — Workspace headers show session counts
+
+- **What:** Each Workspace header in My DSH shows its current filtered session count, including folded and not-yet-expanded rows; empty Workspaces show zero. Where creation is available, the new-session action replaces the count in the same slot on hover or keyboard focus without moving the label.
+- **Why:** Members can see how many sessions a Workspace contains without expanding it.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`.
+
+## 2026-12-08 — Modal scroll locks preserve page width
+
+- **What:** Content pages retain their visible viewport scrollbar and stable gutter when a modal dialog or menu opens, without the scroll-lock library adding a second right margin. The body lock and background wheel/touch interception remain enabled. Browsers without stable-gutter support keep the library's compensation.
+- **Why:** The team menu and New space dialog shifted the background horizontally by reserving the same scrollbar gap twice.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/globals.css`, `apps/web/src/__tests__/scroll-lock.test.ts`, `docs/design.md`.
+
 ## 2026-12-08 — Loop tabs show their full counts
 
 - **What:** Every visible Loops tab shows its full total, including zero, retaining counts while switching tabs. `GET .../loops` returns `counts` for waiting, mine and done, plus all only for an admin. Waiting includes private drafts and snoozed loops; totals share the list filters and are not capped at 100 rows.
@@ -21,6 +45,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Rebuild the web app; no migration.
 - **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
 
+## 2026-12-08 — Create knowledge spaces from any team page
+
+- **What:** The team shell owns the New space dialog instead of the knowledge page. The sidebar action opens it over the current route; cancel preserves the page and other query parameters, and success updates the sidebar before opening the new space.
+- **Why:** New space previously only changed a query parameter and did nothing outside Knowledge.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/tech/knowledge.md`.
+
 ## 2026-12-08 — New loops use a single AI-first composer
 
 - **What:** New loop keeps the workspace page's width and left edge, leaving space to the right of its bounded composer. It has one natural-language editor with a compact recipient picker. AI shapes it into an editable preview in place; title appears only in review, and type/deadline are secondary settings. Only Confirm and send sends it. Direct preview works without AI, after a failure or for long descriptions; Keep writing preserves edits. Empty teams get an invitation link, not a zero-member checkbox.
@@ -28,6 +60,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Rebuild the web app. Existing platform model configuration and API are unchanged.
 - **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Collapsible primary sidebar
+
+- **What:** The primary sidebar collapses to a 60px icon rail, following Router9 Studio's header control and hover-to-expand mark. The browser remembers its state. Labels and nested lists hide, account and theme controls stay available, and the management column is unaffected. The team header no longer displays a role badge.
+- **Why:** Give the working page more room without losing primary navigation.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/design.md`.
 
 ## 2026-12-08 — Loops lead with next actions and people
 

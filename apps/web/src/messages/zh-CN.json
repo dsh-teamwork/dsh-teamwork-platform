@@ -681,6 +681,8 @@
       },
       "open": "打开导航",
       "close": "关闭导航",
+      "collapseSidebar": "收起侧栏",
+      "expandSidebar": "展开侧栏",
       "waiting": "有待你处理的事项",
       "fold": "收起{name}下的电脑",
       "unfold": "展开{name}下的电脑",
@@ -688,7 +690,7 @@
       "loops": "协作事项",
       "myDsh": "我的 DSH",
       "artifacts": "共享页面",
-      "knowledge": "知识库",
+      "knowledge": "知识文档",
       "library": "预设和插件",
       "assets": "预设和插件",
       "settings": "团队设置"

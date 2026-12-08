@@ -681,6 +681,8 @@
       },
       "open": "Open navigation",
       "close": "Close navigation",
+      "collapseSidebar": "Collapse the sidebar",
+      "expandSidebar": "Expand the sidebar",
       "waiting": "Something waits on you",
       "fold": "Hide the computers under {name}",
       "unfold": "Show the computers under {name}",
