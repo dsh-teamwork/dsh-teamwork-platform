@@ -2047,6 +2047,175 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/KnowledgeDocument' }
         default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loops:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "One of the caller's lists of loops, most recently changed first; waiting puts what is due first, soonest first, and what the caller put off last (docs/tech/loops.md). Plugin or computer token."
+      parameters:
+        - name: box
+          in: query
+          description: "waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; all: every loop of the team, for an admin"
+          schema: { type: string, enum: [waiting, mine, done, all] }
+      responses:
+        '200':
+          description: The loops
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [loops, assist]
+                additionalProperties: false
+                properties:
+                  loops: { type: array, items: { $ref: '#/components/schemas/LoopSummary' } }
+                  assist: { type: boolean, description: "Whether the platform's model is on: a sentence may be read into a loop, and loops get briefs and digests (ADR 0094)" }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      summary: "Open a loop to named members or to everyone in the team. A person's: an agent drafts one instead (loop_needs_person, ADR 0094). Plugin or computer token."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoopInput' }
+      responses:
+        '201':
+          description: The loop
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoopDetail' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loops/read:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Read one sentence into a loop's fields with the platform's model, for its author to check; sends nothing. assist_off without a model, assist_rate_limited past the day's calls (ADR 0094). Plugin or computer token."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              additionalProperties: false
+              properties:
+                text: { type: string, minLength: 1, maxLength: 2000 }
+                timeZone: { type: string, description: "The author's IANA zone, so a day it names is theirs; UTC when absent" }
+      responses:
+        '200':
+          description: The fields it read
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoopReading' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loops/{id}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "A loop with its participants, every event and the links some of its people may not read. Plugin or computer token."
+      responses:
+        '200':
+          description: The loop
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoopDetail' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loops/{id}/{action}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: action, in: path, required: true, schema: { type: string, enum: [claim, reply, follow-up, forward, decline, complete, snooze] } }
+    post:
+      summary: "One step: a responder claims, replies, forwards or declines; the owner follows up or completes; anyone in it may snooze it, for their own list alone, until the time given or until someone else takes a step. A person's: an agent drafts a reply instead (loop_needs_person). Plugin or computer token."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body: { type: string, maxLength: 20000, description: "Required to reply, follow up and decline" }
+                to: { type: string, description: "The member a forward goes to" }
+                refs: { type: array, maxItems: 10, items: { type: string } }
+                until: { type: string, format: date-time, nullable: true, description: "When a snooze ends, at most 30 days ahead; null ends one" }
+      responses:
+        '200':
+          description: The loop after the step
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoopDetail' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loop-drafts:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "The caller's drafts in the team, most recently changed first: nobody else sees them (ADR 0094). Plugin or computer token."
+      responses:
+        '200':
+          description: The drafts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [drafts]
+                additionalProperties: false
+                properties:
+                  drafts: { type: array, items: { $ref: '#/components/schemas/LoopDraft' } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      summary: "Keep a draft, as a person or their agent: a reply to loopId by one of its responders, which keeps only body and refs, or a loop to open, checked as opening one is. At most 50 a member (loop_drafts_full). Plugin or computer token."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/LoopDraftInput' }
+                - type: object
+                  properties:
+                    loopId: { type: string, description: "The loop a reply answers; absent for a loop to open" }
+      responses:
+        '201':
+          description: The draft
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoopDraft' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loop-drafts/{id}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      summary: "Replace what one of the caller's drafts says; which loop it answers stays. Plugin or computer token."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoopDraftInput' }
+      responses:
+        '200':
+          description: The draft
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoopDraft' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: "Throw one of the caller's drafts away. Plugin or computer token."
+      responses:
+        '204': { description: Thrown away }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loop-drafts/{id}/send:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "Send one of the caller's drafts as them, and only a person may (loop_needs_person): it opens its loop or replies, its events keeping where it was drafted, and is gone; sent twice, the second is loop_draft_not_found. Plugin or computer token."
+      responses:
+        '200':
+          description: The loop it opened or answered
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoopDetail' }
+        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/knowledge/proposals:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -2372,6 +2541,147 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    LoopKind: { type: string, enum: [ask, do, review, handoff] }
+    LoopState: { type: string, enum: [pending, in_progress, awaiting, done, declined] }
+    LoopSubject:
+      type: object
+      required: [type, id]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [document, artifact] }
+        id: { type: string }
+    LoopInput:
+      type: object
+      required: [kind, title, body]
+      properties:
+        kind: { $ref: '#/components/schemas/LoopKind' }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 20000 }
+        to: { type: array, maxItems: 50, items: { type: string }, description: "Member ids; empty when everyone is true" }
+        everyone: { type: boolean }
+        subject: { $ref: '#/components/schemas/LoopSubject' }
+        refs: { type: array, maxItems: 10, items: { type: string }, description: "document:<id> or artifact:<id>" }
+        dueAt: { type: string, format: date-time, nullable: true, description: "When it is needed by, at most a year ahead" }
+    LoopDraftInput:
+      type: object
+      required: [body]
+      description: "A draft: a reply keeps only body and refs; a loop to open is held to LoopInput, kind and title included"
+      properties:
+        kind: { $ref: '#/components/schemas/LoopKind' }
+        title: { type: string, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 20000 }
+        to: { type: array, maxItems: 50, items: { type: string } }
+        everyone: { type: boolean }
+        subject: { $ref: '#/components/schemas/LoopSubject' }
+        refs: { type: array, maxItems: 10, items: { type: string } }
+        dueAt: { type: string, format: date-time, nullable: true }
+    LoopUnreadable:
+      type: object
+      required: [ref, people]
+      additionalProperties: false
+      properties:
+        ref: { type: string }
+        people: { type: array, items: { $ref: '#/components/schemas/KnowledgePerson' } }
+    LoopReading:
+      type: object
+      description: A loop's fields read from one sentence, for its author to check
+      required: [kind, title, body, to, everyone, dueAt]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/LoopKind' }
+        title: { type: string }
+        body: { type: string }
+        to: { type: array, items: { type: string }, description: "Member ids it names" }
+        everyone: { type: boolean }
+        dueAt: { type: string, format: date-time, nullable: true }
+    LoopDraft:
+      type: object
+      required: [id, loop, kind, title, body, to, everyone, subject, refs, dueAt, actor, client, computer, sessionId, unreadable, createdAt, updatedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        loop: { allOf: [{ $ref: '#/components/schemas/LoopSummary' }], nullable: true, description: "The loop a reply answers; null for a loop to open, or one the caller may no longer see" }
+        kind: { $ref: '#/components/schemas/LoopKind' }
+        title: { type: string }
+        body: { type: string }
+        to: { type: array, items: { $ref: '#/components/schemas/KnowledgePerson' } }
+        everyone: { type: boolean }
+        subject: { allOf: [{ $ref: '#/components/schemas/LoopSubject' }], nullable: true }
+        refs: { type: array, items: { type: string } }
+        dueAt: { type: string, format: date-time, nullable: true }
+        actor: { type: string, enum: [person, agent], description: "Where it was drafted, which its events keep once sent" }
+        client: { type: string, enum: [console, app, plugin, computer] }
+        computer: { type: string }
+        sessionId: { type: string }
+        unreadable: { type: array, items: { $ref: '#/components/schemas/LoopUnreadable' }, description: "Links some of whom it would reach may not read" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    LoopSummary:
+      type: object
+      required: [id, kind, title, audience, state, owner, subject, role, myState, snoozedUntil, dueAt, brief, progress, createdAt, updatedAt, closedAt]
+      properties:
+        id: { type: string }
+        kind: { $ref: '#/components/schemas/LoopKind' }
+        title: { type: string }
+        audience: { type: string, enum: [members, everyone] }
+        state: { $ref: '#/components/schemas/LoopState' }
+        owner: { $ref: '#/components/schemas/KnowledgePerson' }
+        subject: { allOf: [{ $ref: '#/components/schemas/LoopSubject' }], nullable: true }
+        role: { type: string, enum: [owner, responder, watcher], nullable: true, description: "The caller's; null for an admin, or a member of a loop to everyone who has not acted on it" }
+        myState: { allOf: [{ $ref: '#/components/schemas/LoopState' }], nullable: true }
+        snoozedUntil: { type: string, format: date-time, nullable: true, description: "When the caller's snooze ends; null when none is running" }
+        dueAt: { type: string, format: date-time, nullable: true }
+        brief: { type: string, nullable: true, description: "The platform model's one line on what is asked; null while it is off or has not answered" }
+        progress:
+          type: object
+          required: [replied, total]
+          additionalProperties: false
+          properties:
+            replied: { type: integer, minimum: 0 }
+            total: { type: integer, minimum: 0, description: "Its responders; for a loop to everyone, the team's members now but its owner" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+    LoopDetail:
+      allOf:
+        - { $ref: '#/components/schemas/LoopSummary' }
+        - type: object
+          required: [participants, events, digest, unreadable]
+          properties:
+            digest: { type: string, nullable: true, description: "The platform model's account of the replies so far, for the owner to close on; null until there is one" }
+            participants:
+              type: array
+              items:
+                type: object
+                required: [person, role, state]
+                additionalProperties: false
+                properties:
+                  person: { $ref: '#/components/schemas/KnowledgePerson' }
+                  role: { type: string, enum: [owner, responder, watcher] }
+                  state: { $ref: '#/components/schemas/LoopState' }
+            events:
+              type: array
+              items:
+                type: object
+                required: [id, type, by, body, to, refs, actor, client, computer, sessionId, createdAt]
+                additionalProperties: false
+                properties:
+                  id: { type: string }
+                  type: { type: string, enum: [opened, claimed, replied, followed_up, forwarded, declined, completed] }
+                  by: { $ref: '#/components/schemas/KnowledgePerson' }
+                  body: { type: string }
+                  to: { allOf: [{ $ref: '#/components/schemas/KnowledgePerson' }], nullable: true }
+                  refs: { type: array, items: { type: string } }
+                  actor: { type: string, enum: [person, agent] }
+                  client: { type: string, enum: [console, app, plugin, computer] }
+                  computer: { type: string }
+                  sessionId: { type: string }
+                  createdAt: { type: string, format: date-time }
+            unreadable:
+              type: array
+              nullable: true
+              description: "Links some of the loop's people may not read: it grants them nothing. Null in the answer to a step that added no links"
+              items: { $ref: '#/components/schemas/LoopUnreadable' }
     KnowledgeName:
       type: object
       required: [name]

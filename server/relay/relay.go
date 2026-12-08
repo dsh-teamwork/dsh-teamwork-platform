@@ -440,6 +440,18 @@ func (r *relay) acceptPlugin(w http.ResponseWriter, req *http.Request) {
 		s.c.Close(closeUnauthorized, "not a member")
 		return
 	}
+	if h.standby {
+		held, err := r.held(s.ctx, userID, h.clientID)
+		if err != nil {
+			slog.Error("relay: host in use", "error", err)
+			s.c.Close(websocket.StatusInternalError, "internal")
+			return
+		}
+		if held {
+			s.c.Close(closeReplaced, "in use")
+			return
+		}
+	}
 	hostID, name, err := r.recordHost(s.ctx, userID, grant, h)
 	if err != nil {
 		slog.Error("relay: record host", "error", err)
@@ -495,6 +507,23 @@ func nonEmpty(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// held is whether another socket holds this member's computer now. A plugin
+// that another DSH on the same machine replaced asks it on each standby
+// hello, so it takes the computer back once that one leaves without the two
+// taking turns.
+func (r *relay) held(ctx context.Context, userID, clientID string) (bool, error) {
+	id, err := r.db.RelayHost.Query().Where(relayhost.UserID(userID), relayhost.ClientID(clientID)).OnlyID(ctx)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.hosts[id] != nil, nil
 }
 
 // recordHost is the host for this member's computer, created on its first

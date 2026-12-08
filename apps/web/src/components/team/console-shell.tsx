@@ -25,6 +25,7 @@ import {
   LibraryBig,
   Lock,
   Plus,
+  Repeat,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -51,13 +52,15 @@ import { api, type Schemas, type Team, type TeamSummary } from '@/lib/api';
 import { editionTeamNotice, editionTeamPages, navPath, type SubnavProps, type TeamGroup, type TeamPage } from '@/lib/edition';
 import { knowledgeNav, publishKnowledgeNav, useKnowledgeNav } from '@/lib/knowledge-nav';
 import { cn } from '@/lib/utils';
-import { useComputersChanged } from '@/lib/relay';
+import { useSession } from '@/lib/session';
+import { myComputers, useComputersChanged } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge';
+type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
-/** Where the sidebar shows an amber dot: something waits on the admin there. */
+/** Where the sidebar shows an amber dot: something waits on the admin there (overview), or on the reader (loops). */
 export interface Waiting {
   overview: boolean;
+  loops: boolean;
 }
 
 /** A page in the navigation: its path and icon, and whether it fills the area beside the sidebar, as `TeamPage.fill` does. */
@@ -92,7 +95,8 @@ export function twinOf(hosts: readonly { id: string; name: string }[], host: { i
 /** My DSH's computers under its entry, read again while they are shown; each opens its sessions beside the sidebar. */
 function MyDshNav({ teamId, current, onNavigate }: SubnavProps) {
   const [hosts, setHosts] = useState<RelayHost[] | null>(null);
-  const load = useCallback(() => ownComputers().then(setHosts, () => undefined), []);
+  const account = useSession().session.user?.id;
+  const load = useCallback(() => { if (account) void myComputers(account).then(setHosts, () => undefined); }, [account]);
   useEffect(() => void load(), [load]);
   // The sidebar is on every team page: it reads on a timer rather than opening the relay's socket for pages that do
   // not use it; My DSH's own pages follow presence.
@@ -184,6 +188,8 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
     sections: [
       // Work first: shared pages and personal usage, then the DSHs to work in.
       { path: 'home', key: 'home', icon: House },
+      // Requests that need an answer, each worked by a person with their own agent (docs/tech/loops.md).
+      { path: 'loops', key: 'loops', icon: Repeat },
       // What agents published (docs/tech/artifacts.md); in every team, always listed.
       { path: 'artifacts', key: 'artifacts', icon: ARTIFACT_ICON, fill: true },
       // What the team knows, as documents people and agents keep (docs/tech/knowledge.md); its spaces stay expanded.
@@ -431,7 +437,7 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
   const group = ({ key, sections }: (typeof GROUPS)[number]) => {
     const entries = [
       ...sections.flatMap((s) => [
-        link(s.path, t(`nav.${s.key}`), s.icon, (s.key === 'overview' && waiting.overview), s.subnav),
+        link(s.path, t(`nav.${s.key}`), s.icon, (s.key === 'overview' && waiting.overview) || (s.key === 'loops' && waiting.loops), s.subnav),
         ...(s.editions ? editionLinks(key) : []),
       ]),
       ...(sections.some((s) => s.editions) ? [] : editionLinks(key)),

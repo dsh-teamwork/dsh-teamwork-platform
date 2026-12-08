@@ -35,6 +35,8 @@ Compose 会在所有网卡上以明文 HTTP 发布 3000 端口。反向代理提
 
 Compose 默认设置 `ALLOW_PRIVATE_PROVIDERS=true`，管理员可以把团队的模型服务商指向你内网中的机器，包括明文 HTTP 地址。如果实例会被你不信任的人使用，请在 `.env` 中加入 `ALLOW_PRIVATE_PROVIDERS=false`，否则他们团队的管理员可以让服务器去访问你内网中的地址。
 
+如果希望协作事项有一句话简报、回复有汇总，并能用一句话填好新事项，可以在 `.env` 中为实例配置平台自己的模型：`PLATFORM_MODEL_URL`（兼容 OpenAI 的地址，例如 `https://api.deepseek.com`）、`PLATFORM_MODEL_KEY` 和 `PLATFORM_MODEL`。这些调用由实例承担，不占用团队额度；事项里的内容会发送给该服务商。不配置时，协作事项照常可用，只是没有简报。
+
 ## 连接成员
 
 在每位成员的 DSH 中，把 Teamwork 登录界面上的服务器改为你的 `APP_URL`，然后登录。参见[安装插件](/docs/install)。

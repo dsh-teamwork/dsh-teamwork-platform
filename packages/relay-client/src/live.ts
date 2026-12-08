@@ -46,6 +46,7 @@ export interface LiveRelayOptions {
   importAesKey?: (bytes: Uint8Array) => Promise<AesKey>;
   /** Told how long each step of the route took (`TimingName`), for a developer measuring it. */
   measure?: Measure;
+  observePayload?: (stage: 'list' | 'snapshot', value: unknown) => void;
 }
 
 /** How long a call may wait for its result before the screen is told it failed. */
@@ -120,7 +121,7 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
         if (cancel) void sendSecure(pairingId, { t: 'mux', pairingId, body: { type: 'cancel', streamId } }).catch(() => {});
       },
     },
-    { locale: options.locale, nextId, measure },
+    { locale: options.locale, nextId, measure, observePayload: options.observePayload },
   );
   interface SecureLink {
     channel: SecureChannel; channelId: string; ready: Promise<void>; resolve(): void; reject(error: RelayError): void;

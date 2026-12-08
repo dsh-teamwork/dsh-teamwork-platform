@@ -33,9 +33,10 @@ import {
   type Waiting,
 } from './dsh';
 import { goalActivationEventOf, goalViewOf, type GoalActivationSnapshot, type GoalRef } from './goal';
+import { sharedRead } from './shared-read';
 import { deletedResult, historyResult, taskResult, tasksOf } from './schedule';
 import { applySessionEvent, EMPTY_SESSION } from './session';
-import { RelayError, type Answer, type CatalogueItem, type Measure, type Pending, type PromptMode, type RelayClient, type RelayErrorCode, type SessionContentSearch, type SessionEvent, type SessionState, type WorkspaceProjection } from './types';
+import { RelayError, type Answer, type CatalogueItem, type Measure, type Pending, type PromptMode, type RelayClient, type RelayErrorCode, type SessionContentSearch, type SessionEvent, type SessionState, type TurnWindow, type WorkspaceProjection } from './types';
 
 /** How a computer's DSH is reached: the relay's channel, or an edition's server. */
 export interface DshLink {
@@ -253,6 +254,7 @@ export function bridgeValue(status: number, body: unknown): unknown {
 }
 
 interface Follow {
+  turnWindow?: TurnWindow;
   computerId: string;
   sessionId: string;
   /** Its stream on the computer, or empty while it is (re)opening or waits to retry. */
@@ -267,8 +269,6 @@ interface Follow {
 
 interface Events {
   streamId: string;
-  /** Resolves once DSH has said the stream is ready, after which it replays what already waits. */
-  ready: Promise<void>;
   clientId?: string;
   waiting: Map<string, Waiting>;
   /** Answers so far to a batch of questions, by event id. */
@@ -283,16 +283,39 @@ interface WorkspaceWatch {
   watchers: Set<(projection: WorkspaceProjection | null) => void>;
 }
 
-export function createDshSessions(link: DshLink, options: { locale: () => string; nextId: () => string; measure?: Measure }): DshSessions {
+export function createDshSessions(link: DshLink, options: { locale: () => string; nextId: () => string; measure?: Measure; observePayload?: (stage: 'list' | 'snapshot', value: unknown) => void }): DshSessions {
   const measure = options.measure ?? (() => {});
   /** When the member last sent a message in each session (`computerId sessionId`), until the agent's answer begins. */
   const sent = new Map<string, number>();
   const { call } = link;
+  const recentInventory = new Map<string, { value?: unknown; until: number }>();
+  const inventory = sharedRead(async (id: string) => {
+    const copy = { value: undefined as unknown, until: 0 };
+    recentInventory.set(id, copy);
+    const value = await call(id, 'session/list', { _request: {} });
+    copy.value = value;
+    copy.until = Date.now() + 5_000;
+    options.observePayload?.('list', value);
+    return value;
+  });
+  const catalogs = new Map<string, { value: unknown; until: number }>();
+  const catalog = sharedRead(async (id: string) => {
+    const cached = catalogs.get(id);
+    if (cached && cached.until > Date.now()) return cached.value;
+    const entry = { value: undefined as unknown, until: 0 };
+    catalogs.set(id, entry);
+    entry.value = await call(id, 'session/modelCatalog', {});
+    entry.until = Date.now() + 30_000;
+    return entry.value;
+  });
   const follows = new Set<Follow>();
   const events = new Map<string, Events>();
   /** Lists watching a computer's sessions, by computer id. */
   const listWatchers = new Map<string, Set<() => void>>();
-  const sessionsChanged = (computerId: string) => listWatchers.get(computerId)?.forEach((onChange) => onChange());
+  const sessionsChanged = (computerId: string) => {
+    recentInventory.delete(computerId);
+    listWatchers.get(computerId)?.forEach((onChange) => onChange());
+  };
   const workspaceWatches = new Map<string, WorkspaceWatch>();
   /** Lists watching a computer's automation tasks, by computer id; DSH says `schedule/changed` on `$events`. */
   const taskWatchers = new Map<string, Set<() => void>>();
@@ -374,9 +397,9 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     }, RETRY_MS[Math.min(retries, RETRY_MS.length - 1)]);
   }
   /** A follow's stream ended: for good unless `reason` is one that passes. */
-  function interrupted(follow: Follow, reason: RelayErrorCode) {
+  function interrupted(follow: Follow, reason: RelayErrorCode, cancel = false) {
     follow.goalRead++;
-    if (follow.streamId && follow.streamId !== 'opening') link.close(follow.computerId, follow.streamId, false);
+    if (follow.streamId && follow.streamId !== 'opening') link.close(follow.computerId, follow.streamId, cancel);
     follow.streamId = '';
     follow.opening = undefined;
     follow.emit({ type: 'closed', reason });
@@ -392,9 +415,17 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     follow.opening = opening;
     follow.streamId = 'opening';
     try {
-      await watchEvents(computerId);
+      // Pending requests arrive on a separate stream and can update an already displayed snapshot.
+      void watchEvents(computerId).catch(error => {
+        if (follows.has(follow) && follow.opening === opening)
+          interrupted(follow, error instanceof RelayError ? error.code : 'unavailable', true);
+      });
       if (!follows.has(follow) || follow.opening !== opening) return;
-      const streamId = await link.open(computerId, 'session/follow', { request: { address: { kind: 'session', sessionId }, activate: true, assistantStream: true } }, (body) => {
+      const request = {
+        address: { kind: 'session', sessionId }, activate: true, assistantStream: true,
+        ...(follow.turnWindow && { turnWindow: follow.turnWindow }),
+      };
+      const streamId = await link.open(computerId, 'session/follow', { request }, (body) => {
         // Frames can come before `open` returns, while the follow still says it is opening.
         if (!follows.has(follow) || follow.opening !== opening) return;
         if (body.type === 'end') return interrupted(follow, 'unavailable');
@@ -409,6 +440,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
           retries = 0;
           follow.goalRead++;
           follow.state = { ...snapshotOf(value, follow.streams), pending: pendingFor(computerId, sessionId) };
+          options.observePayload?.('snapshot', value);
           measure('snapshot', Date.now() - asked);
           follow.emit({ type: 'snapshot', state: follow.state });
           readGoalActivation(follow);
@@ -490,8 +522,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
   /** One `$events` stream per computer, opened by its first follower and kept while its link lives. */
   async function watchEvents(computerId: string) {
     if (events.has(computerId)) return;
-    let isReady = () => {};
-    const watched: Events = { streamId: '', ready: new Promise((resolve) => (isReady = resolve)), waiting: new Map(), answered: new Map() };
+    const watched: Events = { streamId: '', waiting: new Map(), answered: new Map() };
     events.set(computerId, watched);
     // A stream that never opened is not kept: the next follow or list opens one again.
     const opened = link.open(computerId, '$events', {}, (body) => {
@@ -506,7 +537,6 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       if (!value) return;
       if (value.type === 'ready' && typeof value.clientId === 'string') {
         watched.clientId = value.clientId;
-        isReady();
       } else if (value.type === 'emit' && value.event === 'api-session/status' && Array.isArray(value.args)) {
         const [sessionId, running] = value.args as [unknown, unknown];
         if (typeof sessionId === 'string') {
@@ -561,6 +591,10 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
 
   return {
     ended(computerId, reason) {
+      recentInventory.delete(computerId);
+      inventory.clear(computerId);
+      catalog.clear(computerId);
+      catalogs.delete(computerId);
       const gone = events.get(computerId);
       if (gone?.streamId) link.close(computerId, gone.streamId, false);
       events.delete(computerId);
@@ -569,12 +603,20 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     endedAll() {
+      recentInventory.clear();
+      inventory.reset();
+      catalog.reset();
+      catalogs.clear();
       events.clear();
       for (const follow of [...follows]) interrupted(follow, 'unavailable');
       for (const computerId of workspaceWatches.keys()) interruptWorkspace(computerId);
     },
 
     reset() {
+      recentInventory.clear();
+      inventory.reset();
+      catalog.reset();
+      catalogs.clear();
       clearTimeout(retryTimer);
       retryTimer = undefined;
       retries = 0;
@@ -586,20 +628,15 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     async listSessions(computerId) {
-      // Knowing which sessions wait on the member needs the computer's $events: DSH replays what waits once it is ready.
-      await watchEvents(computerId);
-      let timeout: ReturnType<typeof setTimeout> | undefined;
-      try {
-        await Promise.race([events.get(computerId)?.ready, new Promise((resolve) => { timeout = setTimeout(resolve, 2_000); })]);
-      } finally {
-        if (timeout !== undefined) clearTimeout(timeout);
-      }
+      // Replayed waiting events notify list watchers. A slow subscription must not hold up the rows.
+      void watchEvents(computerId).catch(() => {}); // A later read retries a failed subscription.
+      const value = await inventory(computerId);
       const pending = new Map<string, Pending>();
       for (const { agentId } of events.get(computerId)?.waiting.values() ?? []) {
         const next = pendingFor(computerId, agentId);
         if (next && !pending.has(agentId)) pending.set(agentId, next);
       }
-      return sessionsOf(await call(computerId, 'session/list', { _request: {} }), pending);
+      return sessionsOf(value, pending);
     },
 
     watchSessions(computerId, onChange) {
@@ -634,8 +671,9 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       };
     },
 
-    follow(computerId, sessionId, onEvent) {
+    follow(computerId, sessionId, onEvent, turnWindow) {
       const follow: Follow = {
+        turnWindow,
         computerId,
         sessionId,
         streamId: '',
@@ -704,8 +742,9 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     async configuration(computerId, sessionId) {
+      const latest = recentInventory.get(computerId);
       const [sessions, models, configuration] = await Promise.all([
-        call(computerId, 'session/list', { _request: {} }), call(computerId, 'session/modelCatalog', {}),
+        latest && latest.until > Date.now() ? latest.value : inventory(computerId), catalog(computerId),
         call(computerId, 'teamwork/configuration', { request: { ...(sessionId ? { sessionId } : {}) } }),
       ]);
       return configurationOf(sessions, models, configuration);

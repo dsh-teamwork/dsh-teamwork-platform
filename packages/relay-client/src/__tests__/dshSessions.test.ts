@@ -44,6 +44,79 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 afterEach(() => vi.useRealTimers());
 
 describe('a computer\'s sessions over any link', () => {
+  it('uses the same inventory for configuration during and after list loading, and refreshes current configuration on every open', async () => {
+    const { link, calls } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    await Promise.allSettled([sessions.listSessions('c'), sessions.configuration('c', 's1')]);
+    await sessions.configuration('c', 's2').catch(() => {});
+    expect(calls.filter(c => c.method === 'session/list')).toHaveLength(1);
+    expect(calls.filter(c => c.method === 'teamwork/configuration')).toHaveLength(2);
+    sessions.ended('c', 'offline');
+    await sessions.configuration('c', 's3').catch(() => {});
+    expect(calls.filter(c => c.method === 'session/list')).toHaveLength(2);
+  });
+
+  it('shows the first list while the event stream is still opening and reports later waiting events', async () => {
+    const { link } = fakeLink();
+    let opened!: () => void;
+    let deliver!: (body: Record<string, unknown>) => void;
+    link.open = (_computer, _endpoint, _args, receive) => {
+      deliver = receive;
+      return new Promise(resolve => { opened = () => resolve('events'); });
+    };
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const changed = vi.fn();
+    sessions.watchSessions('computer', changed);
+    const shown = vi.fn();
+    void sessions.listSessions('computer').then(shown);
+    await tick();
+    expect(shown).toHaveBeenCalledWith([expect.objectContaining({ id: 's1', pending: null })]);
+    opened();
+    deliver({ type: 'item', value: { type: 'ready', clientId: 'phone' } });
+    deliver({ type: 'item', value: { type: 'waterfall', event: 'user-questions/request', eventId: 'q', agentId: 's1', request: { questions: [{ id: 'go', question: 'Go?' }] } } });
+    expect(changed).toHaveBeenCalled();
+    expect((await sessions.listSessions('computer'))[0]?.pending?.kind).toBe('question');
+  });
+
+  it('receives the requested conversation window while events are connecting and pages from its first record', async () => {
+    const { link } = fakeLink();
+    let finishEvents!: (value: string) => void;
+    const window = { minMessages: 8, minTurns: 2 };
+    const open = vi.fn<DshLink['open']>(async (_id, endpoint, _args, receive) => {
+      if (endpoint === '$events') return new Promise(resolve => { finishEvents = resolve; });
+      receive({ type: 'item', value: { type: 'snapshot', hasMore: true, records: [{ event: { type: 'turn/start', seq: 24 } }] } });
+      return 'conversation';
+    });
+    const call = vi.fn<DshLink['call']>(async () => ({ records: [], hasMore: false }));
+    const sessions = createDshSessions({ ...link, open, call }, { locale: () => 'en', nextId: () => 'id' });
+    const seen = vi.fn();
+    const stop = sessions.follow('computer', 'session', seen, window);
+    await tick();
+    expect(seen).toHaveBeenCalledWith(expect.objectContaining({ type: 'snapshot', state: expect.objectContaining({ earlier: 24 }) }));
+    expect(open).toHaveBeenCalledWith('computer', 'session/follow', expect.objectContaining({
+      request: expect.objectContaining({ turnWindow: window, assistantStream: true })
+    }), expect.any(Function));
+    await sessions.older('computer', 'session');
+    expect(call).toHaveBeenCalledWith('computer', 'session/page', { request: { address: { kind: 'session', sessionId: 'session' }, beforeSeq: 24, maxMessages: 50 } });
+    finishEvents('events');
+    stop();
+  });
+
+  it('cancels the parallel conversation stream if its events subscription is refused', async () => {
+    const { link, closed } = fakeLink();
+    let refuse!: (error: RelayError) => void;
+    const open: DshLink['open'] = async (_id, endpoint) => endpoint === '$events'
+      ? new Promise((_resolve, reject) => { refuse = reject; }) : 'conversation';
+    const sessions = createDshSessions({ ...link, open }, { locale: () => 'en', nextId: () => 'id' });
+    const seen = vi.fn();
+    sessions.follow('computer', 'session', seen);
+    await tick();
+    refuse(new RelayError('locked'));
+    await tick();
+    expect(closed).toEqual([{ streamId: 'conversation', cancel: true }]);
+    expect(seen).toHaveBeenCalledWith({ type: 'closed', reason: 'locked' });
+  });
+
   it('lists, follows and answers through the link alone', async () => {
     const { link, calls, opened } = fakeLink();
     const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });

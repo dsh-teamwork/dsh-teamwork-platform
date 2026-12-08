@@ -1,6 +1,6 @@
 # Self-hosting the community server
 
-> **Status:** Current · **Updated:** 2026-12-02
+> **Status:** Current · **Updated:** 2026-12-08
 
 Run a community instance, connect a member's DSH, and retain the database,
 private plugin bytes and secrets across upgrades.
@@ -85,6 +85,15 @@ under the provider secret. Private provider addresses and plain HTTP require
 `ALLOW_PRIVATE_PROVIDERS=true`, enabled by default in Compose for trusted local
 networks. Use `false` on an instance shared with untrusted people. Provider
 address policy is separate from the plugin's HTTPS requirement.
+
+The platform's own model is optional and off by default. Set all three of
+`PLATFORM_MODEL_URL` (an OpenAI-compatible base, such as
+`https://api.deepseek.com`), `PLATFORM_MODEL_KEY` and `PLATFORM_MODEL` to have
+loops briefed, their replies summed up for the owner, and a sentence read into
+a new loop (ADR 0094). The instance pays for it, not a team: each member's
+steps may call it 200 times a day, and a loop's text, its replies and the
+team's member names reach that provider. Setting only some of the three stops
+the server at start.
 
 ## Retain private packages
 

@@ -16,6 +16,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/config"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/usage"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
@@ -33,6 +34,7 @@ type Server struct {
 	Usage           *usage.Service
 	Artifacts       *artifacts.Service
 	Knowledge       *knowledge.Service
+	Loops           *loops.Service
 	Mailer          auth.Mailer  // where SMTP_URL is set
 	Google          *auth.Google // where the Google door is configured
 	Web             http.Handler
@@ -173,6 +175,9 @@ func (s *Server) Handler() http.Handler {
 		post("/api/llm/teams/{teamId}/chat/completions", s.completions)
 		if s.Knowledge != nil {
 			s.knowledgeRoutes(get, post, write)
+		}
+		if s.Loops != nil {
+			s.loopRoutes(get, post, write)
 		}
 		if s.Artifacts != nil {
 			post("/api/teams/{teamId}/artifacts", s.createArtifact)

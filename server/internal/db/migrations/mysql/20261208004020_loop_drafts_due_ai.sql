@@ -1,0 +1,6 @@
+-- Modify "loop_participants" table
+ALTER TABLE `loop_participants` ADD COLUMN `snoozed_until` datetime(6) NULL;
+-- Modify "loops" table
+ALTER TABLE `loops` ADD COLUMN `due_at` datetime(6) NULL, ADD COLUMN `brief` varchar(800) NULL, ADD COLUMN `digest` longtext NULL;
+-- Create "loop_drafts" table
+CREATE TABLE `loop_drafts` (`id` varchar(32) NOT NULL, `created_at` datetime(6) NOT NULL, `updated_at` datetime(6) NOT NULL, `team_id` varchar(32) NOT NULL, `user_id` varchar(32) NOT NULL, `loop_id` varchar(32) NOT NULL DEFAULT "", `kind` enum('ask','do','review','handoff') NOT NULL DEFAULT "ask", `title` varchar(480) NOT NULL DEFAULT "", `body` longtext NOT NULL, `to` json NULL, `everyone` bool NOT NULL DEFAULT 0, `subject_type` enum('none','document','artifact') NOT NULL DEFAULT "none", `subject_id` varchar(32) NOT NULL DEFAULT "", `refs` json NULL, `due_at` datetime(6) NULL, `actor` enum('person','agent') NOT NULL DEFAULT "person", `client` enum('console','app','plugin','computer') NOT NULL DEFAULT "console", `computer` varchar(256) NOT NULL DEFAULT "", `session_id` varchar(128) NOT NULL DEFAULT "", PRIMARY KEY (`id`), INDEX `loopdraft_user_id_team_id` (`user_id`, `team_id`)) CHARSET utf8mb4 COLLATE utf8mb4_bin;

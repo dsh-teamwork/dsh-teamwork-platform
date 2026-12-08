@@ -87,6 +87,16 @@ needing no call elsewhere on a connection.
   beside the computer's name. The phone's list also carries `hostLastSeenAt`,
   the host's `last_seen_at`, so it can say how long an offline computer has
   been away.
+  One socket holds a computer at a time: a second hello with the same
+  `clientId` replaces the first, which closes 4409, so a computer whose old
+  socket the relay has not yet noticed is dead comes back at once. A plugin
+  replaced this way, typically a second DSH on the same home, dials again
+  about every half minute with `standby: true`; the relay refuses such a hello
+  with 4409 while another socket holds the computer and admits it once none
+  does, so two DSHs never take turns and the computer stays online after
+  either quits. Consoles and the app read the computers again on every
+  `presence` frame, and a read already under way when one arrives reads once
+  more, so a quick leave and return never leaves a computer shown offline.
 - **Operator presence and daily activity** are shared through the database, not
   an internal call to the member process ([ADR 0074](../adr/0074-relay-presence-and-daily-host-activity.md)).
   `presence_expires_at` is set on connection and refreshed by the existing
@@ -358,7 +368,7 @@ until it has crossed the relay: a tool's output is shortened first, then the
 oldest records go whole and it says `hasMore`; what the member and the agent
 said is shortened only in a newest record that alone does not fit. The current
 `todos` projection and a live `todo/write` are whole-list state, not transcript
-output, so fitting a frame never shortens their task strings. The clients read the history before a snapshot with
+output, so fitting a frame never shortens their task strings. A client can request DSH's native `turnWindow` to open with recent turns. The clients read the history before a snapshot with
 `session/page` (`beforeSeq`, 50 messages, as DSH's own opening window), from
 the member's "Show earlier messages". A durable user or assistant item keeps its
 event's `time` as an ISO `createdAt`, in live events, snapshots and older pages.
@@ -785,6 +795,20 @@ module registration is shimmed; its AES implementation is not mocked.
   can operate on encrypted payloads.
 
 ## My DSH in the web console
+
+The console shares concurrent inventory reads. An open conversation requests at least eight messages and two turns,
+then pages earlier history. Recent list metadata and message text are kept in tab memory and encrypted IndexedDB,
+scoped to origin, member, team, route and computer. The cache keeps up to 64 entries of 256 KiB each. A current
+access confirmation admits previews for fifteen minutes after saving. The live reply replaces the preview, and
+sign-out and inventory removal clear the corresponding copies. Pending decisions and running state come from DSH.
+A dropped channel keeps the rows on screen and reads them again once the computer unlocks the new channel. The
+AES-GCM key is a non-extractable `CryptoKey` kept in the same IndexedDB database, so the text is not stored in the
+clear and the key cannot be exported, but a script on this origin or anyone who can read the whole browser profile
+can still decrypt it. The phone is stronger here: its key sits in the system keystore.
+
+Browser DevTools exposes local Performance measures prefixed with `dsh.`, including host discovery, connection,
+list response, snapshot and first rendered preview or live content. To sample decoded JSON sizes, set
+`localStorage.setItem('dsh.measurePayload', '1')`; remove the setting to stop. Size samples contain counts only.
 
 A member uses their own computers from the browser, as the phone app does, and
 sees and revokes every device paired with them. It is the web console's way

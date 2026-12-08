@@ -60,6 +60,26 @@ func (_u *UserUpdate) ClearEmail() *UserUpdate {
 	return _u
 }
 
+// SetVerifiedEmail sets the "verified_email" field.
+func (_u *UserUpdate) SetVerifiedEmail(v string) *UserUpdate {
+	_u.mutation.SetVerifiedEmail(v)
+	return _u
+}
+
+// SetNillableVerifiedEmail sets the "verified_email" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableVerifiedEmail(v *string) *UserUpdate {
+	if v != nil {
+		_u.SetVerifiedEmail(*v)
+	}
+	return _u
+}
+
+// ClearVerifiedEmail clears the value of the "verified_email" field.
+func (_u *UserUpdate) ClearVerifiedEmail() *UserUpdate {
+	_u.mutation.ClearVerifiedEmail()
+	return _u
+}
+
 // SetName sets the "name" field.
 func (_u *UserUpdate) SetName(v string) *UserUpdate {
 	_u.mutation.SetName(v)
@@ -402,6 +422,12 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.EmailCleared() {
 		_spec.ClearField(user.FieldEmail, field.TypeString)
 	}
+	if value, ok := _u.mutation.VerifiedEmail(); ok {
+		_spec.SetField(user.FieldVerifiedEmail, field.TypeString, value)
+	}
+	if _u.mutation.VerifiedEmailCleared() {
+		_spec.ClearField(user.FieldVerifiedEmail, field.TypeString)
+	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(user.FieldName, field.TypeString, value)
 	}
@@ -680,6 +706,26 @@ func (_u *UserUpdateOne) SetNillableEmail(v *string) *UserUpdateOne {
 // ClearEmail clears the value of the "email" field.
 func (_u *UserUpdateOne) ClearEmail() *UserUpdateOne {
 	_u.mutation.ClearEmail()
+	return _u
+}
+
+// SetVerifiedEmail sets the "verified_email" field.
+func (_u *UserUpdateOne) SetVerifiedEmail(v string) *UserUpdateOne {
+	_u.mutation.SetVerifiedEmail(v)
+	return _u
+}
+
+// SetNillableVerifiedEmail sets the "verified_email" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableVerifiedEmail(v *string) *UserUpdateOne {
+	if v != nil {
+		_u.SetVerifiedEmail(*v)
+	}
+	return _u
+}
+
+// ClearVerifiedEmail clears the value of the "verified_email" field.
+func (_u *UserUpdateOne) ClearVerifiedEmail() *UserUpdateOne {
+	_u.mutation.ClearVerifiedEmail()
 	return _u
 }
 
@@ -1054,6 +1100,12 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if _u.mutation.EmailCleared() {
 		_spec.ClearField(user.FieldEmail, field.TypeString)
+	}
+	if value, ok := _u.mutation.VerifiedEmail(); ok {
+		_spec.SetField(user.FieldVerifiedEmail, field.TypeString, value)
+	}
+	if _u.mutation.VerifiedEmailCleared() {
+		_spec.ClearField(user.FieldVerifiedEmail, field.TypeString)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(user.FieldName, field.TypeString, value)

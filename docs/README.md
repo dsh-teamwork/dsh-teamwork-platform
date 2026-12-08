@@ -20,6 +20,7 @@ How documents are laid out, named and kept is the "Documentation" section of
 - [Automation tasks](tech/automation-tasks.md) — managing a computer's DSH Schedule tasks from the web and the phone.
 - [Artifacts](tech/artifacts.md) — what agents publish from sessions: storage, sharing, sandboxed viewing and the order of work.
 - [Knowledge](tech/knowledge.md) — the team's documents people and agents maintain together, read as context.
+- [Loops](tech/loops.md) — requests that need an answer, worked by people with their own agents.
 - [Team catalogue](tech/team-catalogue.md) — publishing, importing, recommending and installing presets, plugins, skills and MCP servers.
 - [Harness access](tech/harness-access.md) — team gateway keys and the member's Teamwork CLI for OpenAI-compatible harnesses.
 - [Usage points and budgets](tech/usage-budgets.md) — community metering, model prices, team/member limits, reservations, reports and implementation acceptance.

@@ -27,6 +27,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/assist"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/config"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/contentfence"
@@ -35,6 +36,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/httpapi"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/usage"
@@ -173,7 +175,18 @@ func run(version string) error {
 	case <-ctx.Done():
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		return server.Shutdown(shutdown)
+		err := server.Shutdown(shutdown)
+		if srv.Loops != nil {
+			// A brief or a digest a step started writes before the database closes,
+			// unless the model keeps it past the shutdown's time.
+			done := make(chan struct{})
+			go func() { srv.Loops.Wait(); close(done) }()
+			select {
+			case <-done:
+			case <-shutdown.Done():
+			}
+		}
+		return err
 	}
 	return nil
 }
@@ -221,11 +234,23 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	if cfg.ServiceRole != "manage" {
 		srv.Artifacts = &artifacts.Service{DB: client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: cfg.ContentURL}
 		srv.Knowledge = &knowledge.Service{DB: client, Team: teams, Store: teams.Objects}
+		srv.Loops = &loops.Service{DB: client, Team: teams, Knowledge: srv.Knowledge, Artifacts: srv.Artifacts}
+		model, err := assist.FromEnv(env)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if model != nil {
+			srv.Loops.Assist = model
+		}
 	}
+	var sendSecurityNotice func(context.Context, string, edition.AccountSecurityNotice) error
 	if !cfg.Passwords() {
 		mail := auth.SMTP{URL: cfg.SMTPURL, From: cfg.EmailFrom}
 		srv.Mailer = mail
 		meter.SendNotice = mail.SendMessage
+		sendSecurityNotice = func(ctx context.Context, id string, n edition.AccountSecurityNotice) error {
+			return authn.SendSecurityNotice(ctx, id, cfg.AppURL, n, mail.SendMessage)
+		}
 	}
 	if cfg.Google() {
 		// A stalled Google must not hold a sign-in, and its goroutine, for ever.
@@ -252,12 +277,13 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	var webFiles fs.FS
 	var adminRoutes []edition.AdminRoute
 	host := edition.Host{
-		AuthenticateMember: srv.AuthenticateMember,
-		ServiceRole:        cfg.ServiceRole,
-		AddAdminRoutes:     func(routes []edition.AdminRoute) { adminRoutes = append(adminRoutes, routes...) },
-		SetAdminConsole:    func(c edition.AdminConsole) { console = c },
-		SetWebConsole:      func(files fs.FS) { webFiles = files },
-		DB:                 conn, Dialect: dialect, AppURL: cfg.AppURL, AuthSecret: cfg.AuthSecret, Mux: srv.Mux,
+		SendAccountSecurityNotice: sendSecurityNotice,
+		AuthenticateMember:        srv.AuthenticateMember,
+		ServiceRole:               cfg.ServiceRole,
+		AddAdminRoutes:            func(routes []edition.AdminRoute) { adminRoutes = append(adminRoutes, routes...) },
+		SetAdminConsole:           func(c edition.AdminConsole) { console = c },
+		SetWebConsole:             func(files fs.FS) { webFiles = files },
+		DB:                        conn, Dialect: dialect, AppURL: cfg.AppURL, AuthSecret: cfg.AuthSecret, Mux: srv.Mux,
 		OnSignOut: func(f func(context.Context, *edition.Identity) error) {
 			srv.SignOutHandlers = append(srv.SignOutHandlers, f)
 		},

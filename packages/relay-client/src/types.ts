@@ -377,6 +377,9 @@ export class RelayError extends Error {
   }
 }
 
+/** DSH's native history window stops at a turn boundary after both minima are met. */
+export interface TurnWindow { minMessages: number; minTurns: number }
+
 export interface RelayClient {
   /** Ends this account's socket, calls and streams before another account can connect. */
   reset(): void;
@@ -500,7 +503,7 @@ export interface RelayClient {
    */
   watchWorkspaces(computerId: string, onChange: (projection: WorkspaceProjection | null) => void): () => void;
   /** Follows one session: a snapshot, then every change, a reply's text as it is written. Returns a function that stops following. */
-  follow(computerId: string, sessionId: string, onEvent: (event: SessionEvent) => void): () => void;
+  follow(computerId: string, sessionId: string, onEvent: (event: SessionEvent) => void, turnWindow?: TurnWindow): () => void;
   /** Reads the live goal, including its process-local activation; null when no goal is current. */
   getGoal(computerId: string, sessionId: string): Promise<GoalView | null>;
   /** Replaces a goal objective using the exact current CAS ref. */

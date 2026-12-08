@@ -82,6 +82,8 @@ or the hosted service, kept with the closed edition rather than here.
 - [0089 — A person chooses a drawn face](0089-a-person-chooses-a-drawn-face.md) — `users.image` holds `pf:` and a face; shuffle under the avatar.
 - [0090 — A member's agent acts as they do](0090-a-members-agent-acts-as-they-do.md) — plugin and computer tokens act for their person; every change records actor, client, computer and session.
 - [0091 — Editions supply primary member credentials](0091-primary-member-credentials.md) — verified external credentials issue normal member sessions; pending gates are removed.
+- [0093 — Loops are driven by people](0093-loops-are-driven-by-people.md) — every step of a loop is a person's; agents draft, never exchange.
+- [0094 — Agents draft loops, and the platform briefs them](0094-agents-draft-loops-and-the-platform-briefs-them.md) — an agent keeps drafts its person sends; an operator-configured model writes briefs and digests.
 - [0095 — Teamwork serves coding agents other than DSH](0095-teamwork-serves-other-harnesses.md) — gateway keys and a CLI, Chat Completions only, supported once a pinned run passes.
 - [0096 — Gateway keys](0096-gateway-keys.md) — a member's key to one team's gateway: browser-made, billed and counted as theirs.
 - [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway or an edition.

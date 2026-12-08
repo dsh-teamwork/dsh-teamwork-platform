@@ -2,6 +2,7 @@ package team
 
 import (
 	"context"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
 	"net/http"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
@@ -156,6 +157,9 @@ func (s *Service) removeMembershipInTx(ctx context.Context, db *ent.Client, user
 	// A key that outlived its member's leaving would open again were they to
 	// come back; it goes with the membership.
 	if _, err := db.GatewayKey.Delete().Where(gatewaykey.TeamID(teamID), gatewaykey.UserID(userID)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := db.LoopDraft.Delete().Where(loopdraft.TeamID(teamID), loopdraft.UserID(userID)).Exec(ctx); err != nil {
 		return err
 	}
 	return db.TeamConfig.Update().Where(teamconfig.TeamID(teamID), teamconfig.AssetOwnerID(userID), teamconfig.Or(teamconfig.AssetArchived(false), teamconfig.AssetOwnerWithdrawn(true))).SetAssetArchived(true).SetAssetOwnerWithdrawn(false).Exec(ctx)

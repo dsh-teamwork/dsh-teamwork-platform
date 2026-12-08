@@ -6,6 +6,7 @@ import { useTranslations } from 'use-intl';
 import { CardPage, Loading } from '@/components/page';
 import { Button } from '@/components/ui/button';
 
+import { signOutPreviews } from './session-preview';
 import { api, type Session } from './api';
 
 interface SessionState {
@@ -54,6 +55,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       toast.error(t('unavailable'));
       return;
     }
+    await signOutPreviews();
     window.location.assign('/');
   }, [t]);
 

@@ -53,6 +53,46 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing on the server. CI and the end-to-end suite build the plugin checkout's CLI (`node cli/build.mjs`) before `server/e2e/opencode_test.go`, which now drives it.
 - **Refs:** `docs/adr/0097-what-the-cli-opens.md`, `docs/tech/harness-access.md`, `server/internal/httpapi/identity.go`, `server/internal/httpapi/cli_test.go`, `server/e2e/opencode.mjs`.
 
+## 2026-12-08 — A computer stays online while any of its DSHs runs
+
+- **What:** The plugin's relay hello takes `standby: true`. The relay refuses such a hello with 4409 while another socket holds the computer, instead of replacing it, and admits it once none does. `sharedRead` takes `changed`, so a read pending when the resource changed reads once more for every consumer, and the console's computer lists use it on each `presence` frame.
+- **Why:** Two DSHs on one home share a computer id. The second to connect replaced the first, which then stayed off for good, so the computer showed offline as soon as the second quit while the first still ran. A `presence` frame that arrived while a list read was pending was answered with that older read, leaving a computer that left and came back shown offline.
+- **Breaking:** None. A plugin that sends no `standby` is replaced and replaces as before.
+- **Upgrade:** Nothing; the plugin that waits on standby is `dsh-teamwork`'s next release.
+- **Refs:** `server/relay/relay.go`, `packages/relay-client/src/shared-read.ts`, `apps/web/src/lib/relay.ts`, `docs/tech/relay.md`.
+
+## 2026-12-08 — Loops in the console: tiers, drafts, one sentence and a conclusion
+
+- **What:** The console's waiting list is in tiers (drafts to send, due within a day, the rest, and what the member put off, folded), each row with its AI brief, its due time, one action (I'll handle it, which replaces Handle in DSH, or Read replies) and a snooze menu. New loop takes a due time and, where the platform model is on, one sentence that fills the form. A draft has its own page to edit, send or discard, and an agent's reply draft fills the loop's reply box. The owner closes with a conclusion, which the AI digest can start. `POST .../loops/read` answers the `LoopReading` schema.
+- **Why:** A member should see what needs them and act on it in one step, with the agent's work and the platform's summaries in front of them (ADR 0094).
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Loops: agents draft, due times, snoozes and the platform's model
+
+- **What:** An agent no longer opens or replies in a loop: it keeps a draft (`loop_drafts`, routes under `/api/teams/{teamId}/loop-drafts`) that its member edits and sends, and whose events keep the agent's origin; every step from an agent's credential is `loop_needs_person`. Loops take a `dueAt`, a member may snooze one in their own list (`snooze`, `until`), and `box=waiting` lists what is due first and what is snoozed last. An optional platform model (`PLATFORM_MODEL_URL`, `PLATFORM_MODEL_KEY`, `PLATFORM_MODEL`) writes a loop's `brief` and its owner's `digest`, and `POST .../loops/read` reads one sentence into a loop's fields; it is charged to the member, 200 calls a day, never to a team's usage. The plugin's `teamwork_loop` keeps drafts instead of sending after an approval. A reply draft is deleted when its member replies, declines or forwards, and every reply draft to a loop when it closes.
+- **Why:** An approval dialog could only accept or refuse an agent's text; a draft can be fixed before it is sent. Briefs, digests and due times let a member see what a loop needs without reading all of it (ADR 0094).
+- **Breaking:** A client that opened or replied with an agent's credential gets `loop_needs_person`: the DSH plugin from before this change. `GET .../loops` answers `assist`, a loop `snoozedUntil`, `dueAt`, `brief` and `digest`.
+- **Upgrade:** The binary applies the `loop_drafts_due_ai` migration on start. Optionally set the three `PLATFORM_MODEL*` variables; update the DSH plugin.
+- **Refs:** `docs/adr/0094-agents-draft-loops-and-the-platform-briefs-them.md`, `docs/tech/loops.md`, `server/internal/assist`, `server/internal/loops`, `../dsh-teamwork/src/loop-tool.ts`.
+
+## 2026-12-08 — Loops in DSH
+
+- **What:** The DSH plugin's panel shows Waiting for you on its home (Handle in DSH, decline, bring into a session, close, and the knowledge proposals the member may decide), and its `teamwork_loop` tool lists, reads, opens and replies in loops, each open and reply held for the member's approval of the full text. The plugin's end-to-end test runs a loop each way.
+- **Why:** Loops are worked on in DSH; the panel and the agent reach them where the work is (ADR 0093).
+- **Breaking:** None.
+- **Upgrade:** Update the DSH plugin.
+- **Refs:** `docs/tech/loops.md`, `server/e2e/plugin.mjs`, `../dsh-teamwork/src/loop-tool.ts`, `../dsh-teamwork/src/web/Loops.tsx`.
+
+## 2026-12-08 — Loops in the console
+
+- **What:** A Loops page in the workspace (waiting for me, opened by me, closed, and every loop for an admin), a loop's page with its steps and what the reader may do, New loop to named members or everyone, and Open a loop about it in a knowledge document's menu. Handle in DSH claims the loop and opens a new session on the member's computer with the loop in its input, unsent; Bring into a session does the same with the replies for its owner. The sidebar marks Loops and the home's waiting card lists them when one waits on the reader.
+- **Why:** The first way to use loops (ADR 0093).
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`, `apps/web/content/docs/*/members.md`.
+
 ## 2026-12-07 — Gateway keys let other coding agents call a team's models
 
 - **What:** A member makes, names and revokes gateway keys (`dshtw_…`) under Workspace → Gateway keys, each for one team and at most a year, and copies the settings OpenCode reads. A key opens only `POST /api/llm/teams/{teamId}/chat/completions` for its team; its calls are the member's, under the same budgets, and usage names the key as it names a DSH (stats `computers`, usage entries' new `source`/`sourceName`, CSV `source`/`source_name`). Admins list and revoke every key on Team usage. Keys are managed from a browser session only. New routes `GET`/`POST /api/teams/{teamId}/gateway-keys` and `DELETE …/{keyId}`.
@@ -60,6 +100,22 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None. The usage CSV gains two trailing columns.
 - **Upgrade:** Migration `gateway_keys` (applied at start). CI and the pre-push end-to-end suite now need OpenCode 1.19.6 on `PATH` (`npm i -g opencode-ai@1.19.6`) or at `OPENCODE`.
 - **Refs:** `docs/adr/0095-teamwork-serves-other-harnesses.md`, `docs/adr/0096-gateway-keys.md`, `docs/tech/harness-access.md`, `server/e2e/opencode_test.go`.
+
+## 2026-12-07 — Loops: the server
+
+- **What:** Three tables (`loops`, `loop_participants`, `loop_events`) and the routes under `/api/teams/{teamId}/loops`: a member opens a loop to named members or to everyone in the team; a responder claims, replies, forwards or declines it; its owner follows up or completes it. An agent's credential may only open and reply. A loop lists who may not read what it links and grants nothing. Deleting a team deletes its loops.
+- **Why:** A request that needs an answer had nowhere to live but a chat; loops keep it open until its owner closes it, with every step a person's (ADR 0093).
+- **Breaking:** None.
+- **Upgrade:** The binary applies the `loops` migration on start.
+- **Refs:** `docs/tech/loops.md`, `docs/adr/0093-loops-are-driven-by-people.md`, `server/internal/loops`.
+
+## 2026-12-07 — Open session lists and conversations faster, with authorized previews
+
+- **What:** The relay client asks for a computer's list and a conversation's snapshot alongside the waiting-event subscription instead of after it, shares concurrent inventory reads between the list and configuration, and lets a follow ask DSH for a turn-aligned opening window (`turnWindow`) before paging older messages. The web console opens a conversation with at least eight messages and two turns, and on a repeat visit shows recent list rows and message text from an encrypted local preview once the computer confirms access, until the live read replaces it.
+- **Why:** A slow event stream held up the first rows, several screens read the same inventory, and a whole default history window came before the first reply showed.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `packages/relay-client/src/dsh-sessions.ts`, `packages/relay-client/src/session-reads.ts`, `apps/web/src/lib/session-preview.ts`, `docs/tech/relay.md`.
 
 ## 2026-12-06 — Link the published mobile apps from DSH connection steps
 
@@ -156,6 +212,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** A client that loads `image` as an address must first read `pf:`: the DSH plugin's panel (`account/shuffle-avatar` there, with its copy of `person-avatars.ts`) and the phone app are updated with it. `pickPersonAvatar` is gone from `@dsh-teamwork/shared`.
 - **Upgrade:** Nothing.
 - **Refs:** `docs/adr/0089-a-person-chooses-a-drawn-face.md`, `packages/shared/src/person-avatars.ts`, `server/internal/team/avatar.go`
+
 ## 2026-12-03 — The DSH plugin's panel draws each team's icon and each person's face
 
 - **What:** The plugin's Teamwork panel shows each team's icon (ADR 0086) where it shows the team, and the signed-in account as the console does (ADR 0087): its picture, or its initial over the face its id picks. Its sync reads team icons from `GET /api/teams`, since `GET /api/configs` carries none, and keeps a team's last one when that read fails; a picture's `/api/avatars/{id}` path is loaded from the server the plugin signs in to. The plugin keeps byte-for-byte copies of `team-icons.ts` and `person-avatars.ts` (`src/web/` in its repository), and the plugin end-to-end suite here now fails when either differs, as it does for `avatars.ts`.
@@ -299,6 +356,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None. `handle` is a new field in `Profile`, `Session.user` and a team's members.
 - **Upgrade:** Migration `user_handles` (all three dialects). Accounts from before it get their handle at the server's next start, before it serves.
 - **Refs:** `docs/adr/0083-an-account-has-a-handle.md`, `server/internal/db/handles.go`
+
 ## 2026-12-02 — The phone app's token acts for its person
 
 - **What:** A hand-off code sent back to the app (`dshteamwork://sign-in`), and the Bearer it is traded for, carry `client: "app"` inside the sealed token. The knowledge routes treat a Bearer as an agent's unless it is the app's, so the app comments and decides proposals as its person; the plugin's and a computer's token stay an agent's.
@@ -762,6 +820,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Nothing; the plugin's half ships with its next release.
 - **Refs:** `server/internal/team/network.go`, `dsh-teamwork` `src/platform-models.ts`
+
 ## 2026-11-27 — System teams can restore seeded content safely
 
 - **What:** `Host.CreateSystemTeam`, `JoinMember`, `ResetTeamContent` and `EnsureTeamBudget` let an edition provision a sign-in-less team and ordinary members, restore a narrow preset/knowledge/artifact seed, and reconcile a point cap. `teams.content_generation` fences writes admitted before a reset; old commits fail with `team_resetting`. System events let an edition bind models without ordinary acquisition grants. The web console gains optional teams/team notice slots.
@@ -785,6 +844,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** An edition's `HomeWorkspace.cloudLink` now requires `nav`.
 - **Upgrade:** Nothing.
 - **Refs:** `apps/web/src/lib/edition.ts`, `apps/web/src/components/community.tsx`, `docs/design.md`.
+
 ## 2026-11-25 — Read instance activity by UTC date
 
 - **What:** `GET /api/admin/activity` reports aggregate account, team, and model-call activity. Editions can read the same report through `Host.Activity`.
@@ -840,6 +900,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None for users. The preview page's PDF labels are now `zoomIn`, `zoomOut`, `zoom`, `fitWidth`, `loading`, `failed`; the App still sends its old ones, which the page reads with English defaults for the two new ones.
 - **Upgrade:** Nothing. `shiki` (4.6) is a new dependency of the web app, loaded only when a code file opens.
 - **Refs:** `apps/web/src/pages/team/session-sidebar.tsx`, `session-sidebar-state.ts`, `session-files.tsx`, `session-work.tsx`, `apps/web/src/lib/pdf-viewer.ts`, `apps/web/src/lib/highlight.ts`, `apps/web/src/components/file-type-icon.tsx`, `docs/tech/relay.md`, `docs/design.md`.
+
 ## 2026-11-24 — Knowledge is "knowledge documents" in Chinese
 
 - **What:** The Chinese console, its `/docs` pages and the plugin's Chinese guide call Knowledge "knowledge documents" rather than "knowledge base"; English is unchanged.
@@ -1249,6 +1310,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None; a team change handler ignores a kind it does not know.
 - **Upgrade:** Nothing.
 - **Refs:** `server/internal/team/configs.go`, `server/edition/edition.go`, `docs/tech/usage-budgets.md`; the models page remounts an edition's models section when the team's models change (`apps/web/src/pages/team/models.tsx`).
+
 ## 2026-11-19 — An edition's gate runs only its own database suites
 
 - **What:** `editiontest.Each` skips a database an extension has no migrations for, as the binary already refuses to start on one. In a checkout with `premium/`, CI and `.husky/pre-push` leave out the open server's Go tests, drift check and plugin end-to-end test (`--filter=!@dsh-teamwork/go-server`), and the pre-push hook there requires only `TEST_POSTGRES_URL` and `MIGRATE_DEV_POSTGRES`.
@@ -1448,6 +1510,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None; the field is optional and readers ignore it.
 - **Upgrade:** Nothing. Release the plugin for the avatar to reach the phone and My DSH.
 - **Refs:** `packages/shared/src/avatars.ts`, `apps/web/src/components/preset-avatar.tsx`, `docs/design.md` ("Preset avatars").
+
 ## 2026-11-18 — The listed providers are named as Models.dev names them
 
 - **What:** The console's provider list (`PROVIDER_CATALOG`) uses Models.dev's provider ids as each provider's id and default name in the team (`deepseek`, `openai`, `alibaba-cn`, `moonshotai-cn`, `zhipuai`, `volcengine`, `minimax-cn`, `siliconflow-cn`, `openrouter`), at the address Models.dev states (DeepSeek moves to `https://api.deepseek.com`); OpenAI, which Models.dev gives no address, and MiniMax, whose address there is its Anthropic API, keep their OpenAI-compatible ones. `modelsDevId` is gone: a provider's name is the namespace its models' limits and prices are read under, and a renamed second account is matched by address. The display names' message keys follow the ids.
@@ -1463,6 +1526,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** `CatalogProvider` loses `mark`.
 - **Upgrade:** Nothing.
 - **Refs:** `packages/shared/src/providers.ts`, `apps/web/src/components/provider-mark.tsx`, `apps/web/src/pages/team/models.tsx`, `apps/web/src/lib/model-metadata.ts`, `docs/design.md` ("Icons"), `docs/tech/architecture.md`, the `/docs` admins page.
+
 ## 2026-11-18 — The sign-in page is redesigned
 
 - **What:** `/sign-in` is a split screen: the navy plate with the title and a layered sea beside a form that lists each OAuth door the server reports in `doors` (Google today, with its four-colour G), then the email door. The code step becomes *Check your email* with a six-digit field and a *Send a new code* link; the password field can be shown; an instance whose first account is unclaimed points to the setup link; errors and pending buttons are visible as such.
@@ -1526,6 +1590,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** `GET …/summary` without `scope` now answers an admin with their own figures; the console asks for `scope=team`.
 - **Upgrade:** Nothing.
 - **Refs:** ADR 0049, `apps/web/src/pages/team/overview.tsx`, `server/internal/httpapi/usage.go`.
+
 ## 2026-11-18 — A Team DSH's audit records survive a crash
 
 - **What:** The plugin appends each audit record to a journal on the DSH's disk as it is made, instead of holding up to a minute of them in memory, and seals what a stopped process left at the next start, never the same batch twice.
