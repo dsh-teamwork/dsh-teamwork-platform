@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — A new knowledge document can be proposed
+
+- **What:** `POST /api/teams/{teamId}/knowledge/proposals` takes `spaceId`, `folders` (names from the space's root), `title`, `text` and `note` from any reader of the space and records a new document's proposal; accepting it makes the document as version 1 under the proposer's name. An editor's agent in a `direct` space has it made at once. Proposals gain `folderId`; a new document's has an empty `documentId` and `baseVersion` 0 until accepted. The console's proposal page shows it as a new document.
+- **Why:** The DSH plugin's `teamwork_knowledge` `create` action called this route, which did not exist, so every new document an agent proposed failed with 404; and in a `review` space, or for a reader, an agent had no way to add a page at all.
+- **Breaking:** None. A client reading proposals sees an empty `documentId` on a pending new document's.
+- **Upgrade:** The binary applies the `knowledge_new_document_proposals` migration (three columns on `knowledge_proposals`).
+- **Refs:** ADR 0092, `docs/tech/knowledge.md`, `server/internal/knowledge/proposals.go`, `server/e2e/plugin.mjs`.
+
 ## 2026-12-06 — Link the published mobile apps from DSH connection steps
 
 - **What:** The phone step in the team's DSH connection guide links directly to the iOS App Store and Android Google Play listings, alongside instructions to sign in and pair with a computer.

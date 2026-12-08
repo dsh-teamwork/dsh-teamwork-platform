@@ -20,6 +20,12 @@ const (
 	FieldTeamID = "team_id"
 	// FieldDocumentID holds the string denoting the document_id field in the database.
 	FieldDocumentID = "document_id"
+	// FieldSpaceID holds the string denoting the space_id field in the database.
+	FieldSpaceID = "space_id"
+	// FieldFolderID holds the string denoting the folder_id field in the database.
+	FieldFolderID = "folder_id"
+	// FieldTitle holds the string denoting the title field in the database.
+	FieldTitle = "title"
 	// FieldBaseVersion holds the string denoting the base_version field in the database.
 	FieldBaseVersion = "base_version"
 	// FieldAuthorID holds the string denoting the author_id field in the database.
@@ -64,6 +70,9 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldTeamID,
 	FieldDocumentID,
+	FieldSpaceID,
+	FieldFolderID,
+	FieldTitle,
 	FieldBaseVersion,
 	FieldAuthorID,
 	FieldNote,
@@ -100,6 +109,18 @@ var (
 	TeamIDValidator func(string) error
 	// DocumentIDValidator is a validator for the "document_id" field. It is called by the builders before save.
 	DocumentIDValidator func(string) error
+	// DefaultSpaceID holds the default value on creation for the "space_id" field.
+	DefaultSpaceID string
+	// SpaceIDValidator is a validator for the "space_id" field. It is called by the builders before save.
+	SpaceIDValidator func(string) error
+	// DefaultFolderID holds the default value on creation for the "folder_id" field.
+	DefaultFolderID string
+	// FolderIDValidator is a validator for the "folder_id" field. It is called by the builders before save.
+	FolderIDValidator func(string) error
+	// DefaultTitle holds the default value on creation for the "title" field.
+	DefaultTitle string
+	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	TitleValidator func(string) error
 	// AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
 	AuthorIDValidator func(string) error
 	// DefaultNote holds the default value on creation for the "note" field.
@@ -295,6 +316,21 @@ func ByTeamID(opts ...sql.OrderTermOption) OrderOption {
 // ByDocumentID orders the results by the document_id field.
 func ByDocumentID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDocumentID, opts...).ToFunc()
+}
+
+// BySpaceID orders the results by the space_id field.
+func BySpaceID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSpaceID, opts...).ToFunc()
+}
+
+// ByFolderID orders the results by the folder_id field.
+func ByFolderID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFolderID, opts...).ToFunc()
+}
+
+// ByTitle orders the results by the title field.
+func ByTitle(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTitle, opts...).ToFunc()
 }
 
 // ByBaseVersion orders the results by the base_version field.

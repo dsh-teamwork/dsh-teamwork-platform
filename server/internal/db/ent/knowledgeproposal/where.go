@@ -79,6 +79,21 @@ func DocumentID(v string) predicate.KnowledgeProposal {
 	return predicate.KnowledgeProposal(sql.FieldEQ(FieldDocumentID, v))
 }
 
+// SpaceID applies equality check predicate on the "space_id" field. It's identical to SpaceIDEQ.
+func SpaceID(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldSpaceID, v))
+}
+
+// FolderID applies equality check predicate on the "folder_id" field. It's identical to FolderIDEQ.
+func FolderID(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldFolderID, v))
+}
+
+// Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
+func Title(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldTitle, v))
+}
+
 // BaseVersion applies equality check predicate on the "base_version" field. It's identical to BaseVersionEQ.
 func BaseVersion(v int) predicate.KnowledgeProposal {
 	return predicate.KnowledgeProposal(sql.FieldEQ(FieldBaseVersion, v))
@@ -307,6 +322,201 @@ func DocumentIDEqualFold(v string) predicate.KnowledgeProposal {
 // DocumentIDContainsFold applies the ContainsFold predicate on the "document_id" field.
 func DocumentIDContainsFold(v string) predicate.KnowledgeProposal {
 	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldDocumentID, v))
+}
+
+// SpaceIDEQ applies the EQ predicate on the "space_id" field.
+func SpaceIDEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldSpaceID, v))
+}
+
+// SpaceIDNEQ applies the NEQ predicate on the "space_id" field.
+func SpaceIDNEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldSpaceID, v))
+}
+
+// SpaceIDIn applies the In predicate on the "space_id" field.
+func SpaceIDIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldSpaceID, vs...))
+}
+
+// SpaceIDNotIn applies the NotIn predicate on the "space_id" field.
+func SpaceIDNotIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldSpaceID, vs...))
+}
+
+// SpaceIDGT applies the GT predicate on the "space_id" field.
+func SpaceIDGT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGT(FieldSpaceID, v))
+}
+
+// SpaceIDGTE applies the GTE predicate on the "space_id" field.
+func SpaceIDGTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGTE(FieldSpaceID, v))
+}
+
+// SpaceIDLT applies the LT predicate on the "space_id" field.
+func SpaceIDLT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLT(FieldSpaceID, v))
+}
+
+// SpaceIDLTE applies the LTE predicate on the "space_id" field.
+func SpaceIDLTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLTE(FieldSpaceID, v))
+}
+
+// SpaceIDContains applies the Contains predicate on the "space_id" field.
+func SpaceIDContains(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContains(FieldSpaceID, v))
+}
+
+// SpaceIDHasPrefix applies the HasPrefix predicate on the "space_id" field.
+func SpaceIDHasPrefix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasPrefix(FieldSpaceID, v))
+}
+
+// SpaceIDHasSuffix applies the HasSuffix predicate on the "space_id" field.
+func SpaceIDHasSuffix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasSuffix(FieldSpaceID, v))
+}
+
+// SpaceIDEqualFold applies the EqualFold predicate on the "space_id" field.
+func SpaceIDEqualFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEqualFold(FieldSpaceID, v))
+}
+
+// SpaceIDContainsFold applies the ContainsFold predicate on the "space_id" field.
+func SpaceIDContainsFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldSpaceID, v))
+}
+
+// FolderIDEQ applies the EQ predicate on the "folder_id" field.
+func FolderIDEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldFolderID, v))
+}
+
+// FolderIDNEQ applies the NEQ predicate on the "folder_id" field.
+func FolderIDNEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldFolderID, v))
+}
+
+// FolderIDIn applies the In predicate on the "folder_id" field.
+func FolderIDIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldFolderID, vs...))
+}
+
+// FolderIDNotIn applies the NotIn predicate on the "folder_id" field.
+func FolderIDNotIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldFolderID, vs...))
+}
+
+// FolderIDGT applies the GT predicate on the "folder_id" field.
+func FolderIDGT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGT(FieldFolderID, v))
+}
+
+// FolderIDGTE applies the GTE predicate on the "folder_id" field.
+func FolderIDGTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGTE(FieldFolderID, v))
+}
+
+// FolderIDLT applies the LT predicate on the "folder_id" field.
+func FolderIDLT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLT(FieldFolderID, v))
+}
+
+// FolderIDLTE applies the LTE predicate on the "folder_id" field.
+func FolderIDLTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLTE(FieldFolderID, v))
+}
+
+// FolderIDContains applies the Contains predicate on the "folder_id" field.
+func FolderIDContains(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContains(FieldFolderID, v))
+}
+
+// FolderIDHasPrefix applies the HasPrefix predicate on the "folder_id" field.
+func FolderIDHasPrefix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasPrefix(FieldFolderID, v))
+}
+
+// FolderIDHasSuffix applies the HasSuffix predicate on the "folder_id" field.
+func FolderIDHasSuffix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasSuffix(FieldFolderID, v))
+}
+
+// FolderIDEqualFold applies the EqualFold predicate on the "folder_id" field.
+func FolderIDEqualFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEqualFold(FieldFolderID, v))
+}
+
+// FolderIDContainsFold applies the ContainsFold predicate on the "folder_id" field.
+func FolderIDContainsFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldFolderID, v))
+}
+
+// TitleEQ applies the EQ predicate on the "title" field.
+func TitleEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEQ(FieldTitle, v))
+}
+
+// TitleNEQ applies the NEQ predicate on the "title" field.
+func TitleNEQ(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNEQ(FieldTitle, v))
+}
+
+// TitleIn applies the In predicate on the "title" field.
+func TitleIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldIn(FieldTitle, vs...))
+}
+
+// TitleNotIn applies the NotIn predicate on the "title" field.
+func TitleNotIn(vs ...string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldNotIn(FieldTitle, vs...))
+}
+
+// TitleGT applies the GT predicate on the "title" field.
+func TitleGT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGT(FieldTitle, v))
+}
+
+// TitleGTE applies the GTE predicate on the "title" field.
+func TitleGTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldGTE(FieldTitle, v))
+}
+
+// TitleLT applies the LT predicate on the "title" field.
+func TitleLT(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLT(FieldTitle, v))
+}
+
+// TitleLTE applies the LTE predicate on the "title" field.
+func TitleLTE(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldLTE(FieldTitle, v))
+}
+
+// TitleContains applies the Contains predicate on the "title" field.
+func TitleContains(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContains(FieldTitle, v))
+}
+
+// TitleHasPrefix applies the HasPrefix predicate on the "title" field.
+func TitleHasPrefix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasPrefix(FieldTitle, v))
+}
+
+// TitleHasSuffix applies the HasSuffix predicate on the "title" field.
+func TitleHasSuffix(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldHasSuffix(FieldTitle, v))
+}
+
+// TitleEqualFold applies the EqualFold predicate on the "title" field.
+func TitleEqualFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldEqualFold(FieldTitle, v))
+}
+
+// TitleContainsFold applies the ContainsFold predicate on the "title" field.
+func TitleContainsFold(v string) predicate.KnowledgeProposal {
+	return predicate.KnowledgeProposal(sql.FieldContainsFold(FieldTitle, v))
 }
 
 // BaseVersionEQ applies the EQ predicate on the "base_version" field.

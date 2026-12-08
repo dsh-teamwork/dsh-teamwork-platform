@@ -16233,6 +16233,9 @@ type KnowledgeProposalMutation struct {
 	created_at         *time.Time
 	team_id            *string
 	document_id        *string
+	space_id           *string
+	folder_id          *string
+	title              *string
 	base_version       *int
 	addbase_version    *int
 	author_id          *string
@@ -16468,6 +16471,114 @@ func (m *KnowledgeProposalMutation) OldDocumentID(ctx context.Context) (v string
 // ResetDocumentID resets all changes to the "document_id" field.
 func (m *KnowledgeProposalMutation) ResetDocumentID() {
 	m.document_id = nil
+}
+
+// SetSpaceID sets the "space_id" field.
+func (m *KnowledgeProposalMutation) SetSpaceID(s string) {
+	m.space_id = &s
+}
+
+// SpaceID returns the value of the "space_id" field in the mutation.
+func (m *KnowledgeProposalMutation) SpaceID() (r string, exists bool) {
+	v := m.space_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSpaceID returns the old "space_id" field's value of the KnowledgeProposal entity.
+// If the KnowledgeProposal object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeProposalMutation) OldSpaceID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSpaceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSpaceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSpaceID: %w", err)
+	}
+	return oldValue.SpaceID, nil
+}
+
+// ResetSpaceID resets all changes to the "space_id" field.
+func (m *KnowledgeProposalMutation) ResetSpaceID() {
+	m.space_id = nil
+}
+
+// SetFolderID sets the "folder_id" field.
+func (m *KnowledgeProposalMutation) SetFolderID(s string) {
+	m.folder_id = &s
+}
+
+// FolderID returns the value of the "folder_id" field in the mutation.
+func (m *KnowledgeProposalMutation) FolderID() (r string, exists bool) {
+	v := m.folder_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFolderID returns the old "folder_id" field's value of the KnowledgeProposal entity.
+// If the KnowledgeProposal object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeProposalMutation) OldFolderID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFolderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFolderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFolderID: %w", err)
+	}
+	return oldValue.FolderID, nil
+}
+
+// ResetFolderID resets all changes to the "folder_id" field.
+func (m *KnowledgeProposalMutation) ResetFolderID() {
+	m.folder_id = nil
+}
+
+// SetTitle sets the "title" field.
+func (m *KnowledgeProposalMutation) SetTitle(s string) {
+	m.title = &s
+}
+
+// Title returns the value of the "title" field in the mutation.
+func (m *KnowledgeProposalMutation) Title() (r string, exists bool) {
+	v := m.title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitle returns the old "title" field's value of the KnowledgeProposal entity.
+// If the KnowledgeProposal object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeProposalMutation) OldTitle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitle: %w", err)
+	}
+	return oldValue.Title, nil
+}
+
+// ResetTitle resets all changes to the "title" field.
+func (m *KnowledgeProposalMutation) ResetTitle() {
+	m.title = nil
 }
 
 // SetBaseVersion sets the "base_version" field.
@@ -17169,7 +17280,7 @@ func (m *KnowledgeProposalMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KnowledgeProposalMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 23)
 	if m.created_at != nil {
 		fields = append(fields, knowledgeproposal.FieldCreatedAt)
 	}
@@ -17178,6 +17289,15 @@ func (m *KnowledgeProposalMutation) Fields() []string {
 	}
 	if m.document_id != nil {
 		fields = append(fields, knowledgeproposal.FieldDocumentID)
+	}
+	if m.space_id != nil {
+		fields = append(fields, knowledgeproposal.FieldSpaceID)
+	}
+	if m.folder_id != nil {
+		fields = append(fields, knowledgeproposal.FieldFolderID)
+	}
+	if m.title != nil {
+		fields = append(fields, knowledgeproposal.FieldTitle)
 	}
 	if m.base_version != nil {
 		fields = append(fields, knowledgeproposal.FieldBaseVersion)
@@ -17244,6 +17364,12 @@ func (m *KnowledgeProposalMutation) Field(name string) (ent.Value, bool) {
 		return m.TeamID()
 	case knowledgeproposal.FieldDocumentID:
 		return m.DocumentID()
+	case knowledgeproposal.FieldSpaceID:
+		return m.SpaceID()
+	case knowledgeproposal.FieldFolderID:
+		return m.FolderID()
+	case knowledgeproposal.FieldTitle:
+		return m.Title()
 	case knowledgeproposal.FieldBaseVersion:
 		return m.BaseVersion()
 	case knowledgeproposal.FieldAuthorID:
@@ -17293,6 +17419,12 @@ func (m *KnowledgeProposalMutation) OldField(ctx context.Context, name string) (
 		return m.OldTeamID(ctx)
 	case knowledgeproposal.FieldDocumentID:
 		return m.OldDocumentID(ctx)
+	case knowledgeproposal.FieldSpaceID:
+		return m.OldSpaceID(ctx)
+	case knowledgeproposal.FieldFolderID:
+		return m.OldFolderID(ctx)
+	case knowledgeproposal.FieldTitle:
+		return m.OldTitle(ctx)
 	case knowledgeproposal.FieldBaseVersion:
 		return m.OldBaseVersion(ctx)
 	case knowledgeproposal.FieldAuthorID:
@@ -17356,6 +17488,27 @@ func (m *KnowledgeProposalMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDocumentID(v)
+		return nil
+	case knowledgeproposal.FieldSpaceID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSpaceID(v)
+		return nil
+	case knowledgeproposal.FieldFolderID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFolderID(v)
+		return nil
+	case knowledgeproposal.FieldTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitle(v)
 		return nil
 	case knowledgeproposal.FieldBaseVersion:
 		v, ok := value.(int)
@@ -17569,6 +17722,15 @@ func (m *KnowledgeProposalMutation) ResetField(name string) error {
 		return nil
 	case knowledgeproposal.FieldDocumentID:
 		m.ResetDocumentID()
+		return nil
+	case knowledgeproposal.FieldSpaceID:
+		m.ResetSpaceID()
+		return nil
+	case knowledgeproposal.FieldFolderID:
+		m.ResetFolderID()
+		return nil
+	case knowledgeproposal.FieldTitle:
+		m.ResetTitle()
 		return nil
 	case knowledgeproposal.FieldBaseVersion:
 		m.ResetBaseVersion()

@@ -49,6 +49,48 @@ func (_c *KnowledgeProposalCreate) SetDocumentID(v string) *KnowledgeProposalCre
 	return _c
 }
 
+// SetSpaceID sets the "space_id" field.
+func (_c *KnowledgeProposalCreate) SetSpaceID(v string) *KnowledgeProposalCreate {
+	_c.mutation.SetSpaceID(v)
+	return _c
+}
+
+// SetNillableSpaceID sets the "space_id" field if the given value is not nil.
+func (_c *KnowledgeProposalCreate) SetNillableSpaceID(v *string) *KnowledgeProposalCreate {
+	if v != nil {
+		_c.SetSpaceID(*v)
+	}
+	return _c
+}
+
+// SetFolderID sets the "folder_id" field.
+func (_c *KnowledgeProposalCreate) SetFolderID(v string) *KnowledgeProposalCreate {
+	_c.mutation.SetFolderID(v)
+	return _c
+}
+
+// SetNillableFolderID sets the "folder_id" field if the given value is not nil.
+func (_c *KnowledgeProposalCreate) SetNillableFolderID(v *string) *KnowledgeProposalCreate {
+	if v != nil {
+		_c.SetFolderID(*v)
+	}
+	return _c
+}
+
+// SetTitle sets the "title" field.
+func (_c *KnowledgeProposalCreate) SetTitle(v string) *KnowledgeProposalCreate {
+	_c.mutation.SetTitle(v)
+	return _c
+}
+
+// SetNillableTitle sets the "title" field if the given value is not nil.
+func (_c *KnowledgeProposalCreate) SetNillableTitle(v *string) *KnowledgeProposalCreate {
+	if v != nil {
+		_c.SetTitle(*v)
+	}
+	return _c
+}
+
 // SetBaseVersion sets the "base_version" field.
 func (_c *KnowledgeProposalCreate) SetBaseVersion(v int) *KnowledgeProposalCreate {
 	_c.mutation.SetBaseVersion(v)
@@ -316,6 +358,18 @@ func (_c *KnowledgeProposalCreate) defaults() {
 		v := knowledgeproposal.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.SpaceID(); !ok {
+		v := knowledgeproposal.DefaultSpaceID
+		_c.mutation.SetSpaceID(v)
+	}
+	if _, ok := _c.mutation.FolderID(); !ok {
+		v := knowledgeproposal.DefaultFolderID
+		_c.mutation.SetFolderID(v)
+	}
+	if _, ok := _c.mutation.Title(); !ok {
+		v := knowledgeproposal.DefaultTitle
+		_c.mutation.SetTitle(v)
+	}
 	if _, ok := _c.mutation.Note(); !ok {
 		v := knowledgeproposal.DefaultNote
 		_c.mutation.SetNote(v)
@@ -393,6 +447,30 @@ func (_c *KnowledgeProposalCreate) check() error {
 	if v, ok := _c.mutation.DocumentID(); ok {
 		if err := knowledgeproposal.DocumentIDValidator(v); err != nil {
 			return &ValidationError{Name: "document_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.document_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.SpaceID(); !ok {
+		return &ValidationError{Name: "space_id", err: errors.New(`ent: missing required field "KnowledgeProposal.space_id"`)}
+	}
+	if v, ok := _c.mutation.SpaceID(); ok {
+		if err := knowledgeproposal.SpaceIDValidator(v); err != nil {
+			return &ValidationError{Name: "space_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.space_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.FolderID(); !ok {
+		return &ValidationError{Name: "folder_id", err: errors.New(`ent: missing required field "KnowledgeProposal.folder_id"`)}
+	}
+	if v, ok := _c.mutation.FolderID(); ok {
+		if err := knowledgeproposal.FolderIDValidator(v); err != nil {
+			return &ValidationError{Name: "folder_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.folder_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Title(); !ok {
+		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "KnowledgeProposal.title"`)}
+	}
+	if v, ok := _c.mutation.Title(); ok {
+		if err := knowledgeproposal.TitleValidator(v); err != nil {
+			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.title": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.BaseVersion(); !ok {
@@ -561,6 +639,18 @@ func (_c *KnowledgeProposalCreate) createSpec() (*KnowledgeProposal, *sqlgraph.C
 		_spec.SetField(knowledgeproposal.FieldDocumentID, field.TypeString, value)
 		_node.DocumentID = value
 	}
+	if value, ok := _c.mutation.SpaceID(); ok {
+		_spec.SetField(knowledgeproposal.FieldSpaceID, field.TypeString, value)
+		_node.SpaceID = value
+	}
+	if value, ok := _c.mutation.FolderID(); ok {
+		_spec.SetField(knowledgeproposal.FieldFolderID, field.TypeString, value)
+		_node.FolderID = value
+	}
+	if value, ok := _c.mutation.Title(); ok {
+		_spec.SetField(knowledgeproposal.FieldTitle, field.TypeString, value)
+		_node.Title = value
+	}
 	if value, ok := _c.mutation.BaseVersion(); ok {
 		_spec.SetField(knowledgeproposal.FieldBaseVersion, field.TypeInt, value)
 		_node.BaseVersion = value
@@ -680,6 +770,18 @@ type (
 		*sql.UpdateSet
 	}
 )
+
+// SetDocumentID sets the "document_id" field.
+func (u *KnowledgeProposalUpsert) SetDocumentID(v string) *KnowledgeProposalUpsert {
+	u.Set(knowledgeproposal.FieldDocumentID, v)
+	return u
+}
+
+// UpdateDocumentID sets the "document_id" field to the value that was provided on create.
+func (u *KnowledgeProposalUpsert) UpdateDocumentID() *KnowledgeProposalUpsert {
+	u.SetExcluded(knowledgeproposal.FieldDocumentID)
+	return u
+}
 
 // SetState sets the "state" field.
 func (u *KnowledgeProposalUpsert) SetState(v knowledgeproposal.State) *KnowledgeProposalUpsert {
@@ -824,8 +926,14 @@ func (u *KnowledgeProposalUpsertOne) UpdateNewValues() *KnowledgeProposalUpsertO
 		if _, exists := u.create.mutation.TeamID(); exists {
 			s.SetIgnore(knowledgeproposal.FieldTeamID)
 		}
-		if _, exists := u.create.mutation.DocumentID(); exists {
-			s.SetIgnore(knowledgeproposal.FieldDocumentID)
+		if _, exists := u.create.mutation.SpaceID(); exists {
+			s.SetIgnore(knowledgeproposal.FieldSpaceID)
+		}
+		if _, exists := u.create.mutation.FolderID(); exists {
+			s.SetIgnore(knowledgeproposal.FieldFolderID)
+		}
+		if _, exists := u.create.mutation.Title(); exists {
+			s.SetIgnore(knowledgeproposal.FieldTitle)
 		}
 		if _, exists := u.create.mutation.BaseVersion(); exists {
 			s.SetIgnore(knowledgeproposal.FieldBaseVersion)
@@ -880,6 +988,20 @@ func (u *KnowledgeProposalUpsertOne) Update(set func(*KnowledgeProposalUpsert)) 
 		set(&KnowledgeProposalUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetDocumentID sets the "document_id" field.
+func (u *KnowledgeProposalUpsertOne) SetDocumentID(v string) *KnowledgeProposalUpsertOne {
+	return u.Update(func(s *KnowledgeProposalUpsert) {
+		s.SetDocumentID(v)
+	})
+}
+
+// UpdateDocumentID sets the "document_id" field to the value that was provided on create.
+func (u *KnowledgeProposalUpsertOne) UpdateDocumentID() *KnowledgeProposalUpsertOne {
+	return u.Update(func(s *KnowledgeProposalUpsert) {
+		s.UpdateDocumentID()
+	})
 }
 
 // SetState sets the "state" field.
@@ -1211,8 +1333,14 @@ func (u *KnowledgeProposalUpsertBulk) UpdateNewValues() *KnowledgeProposalUpsert
 			if _, exists := b.mutation.TeamID(); exists {
 				s.SetIgnore(knowledgeproposal.FieldTeamID)
 			}
-			if _, exists := b.mutation.DocumentID(); exists {
-				s.SetIgnore(knowledgeproposal.FieldDocumentID)
+			if _, exists := b.mutation.SpaceID(); exists {
+				s.SetIgnore(knowledgeproposal.FieldSpaceID)
+			}
+			if _, exists := b.mutation.FolderID(); exists {
+				s.SetIgnore(knowledgeproposal.FieldFolderID)
+			}
+			if _, exists := b.mutation.Title(); exists {
+				s.SetIgnore(knowledgeproposal.FieldTitle)
 			}
 			if _, exists := b.mutation.BaseVersion(); exists {
 				s.SetIgnore(knowledgeproposal.FieldBaseVersion)
@@ -1268,6 +1396,20 @@ func (u *KnowledgeProposalUpsertBulk) Update(set func(*KnowledgeProposalUpsert))
 		set(&KnowledgeProposalUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetDocumentID sets the "document_id" field.
+func (u *KnowledgeProposalUpsertBulk) SetDocumentID(v string) *KnowledgeProposalUpsertBulk {
+	return u.Update(func(s *KnowledgeProposalUpsert) {
+		s.SetDocumentID(v)
+	})
+}
+
+// UpdateDocumentID sets the "document_id" field to the value that was provided on create.
+func (u *KnowledgeProposalUpsertBulk) UpdateDocumentID() *KnowledgeProposalUpsertBulk {
+	return u.Update(func(s *KnowledgeProposalUpsert) {
+		s.UpdateDocumentID()
+	})
 }
 
 // SetState sets the "state" field.

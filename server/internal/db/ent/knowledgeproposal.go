@@ -23,6 +23,12 @@ type KnowledgeProposal struct {
 	TeamID string `json:"team_id,omitempty"`
 	// DocumentID holds the value of the "document_id" field.
 	DocumentID string `json:"document_id,omitempty"`
+	// SpaceID holds the value of the "space_id" field.
+	SpaceID string `json:"space_id,omitempty"`
+	// FolderID holds the value of the "folder_id" field.
+	FolderID string `json:"folder_id,omitempty"`
+	// Title holds the value of the "title" field.
+	Title string `json:"title,omitempty"`
 	// BaseVersion holds the value of the "base_version" field.
 	BaseVersion int `json:"base_version,omitempty"`
 	// AuthorID holds the value of the "author_id" field.
@@ -67,7 +73,7 @@ func (*KnowledgeProposal) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case knowledgeproposal.FieldBaseVersion, knowledgeproposal.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case knowledgeproposal.FieldID, knowledgeproposal.FieldTeamID, knowledgeproposal.FieldDocumentID, knowledgeproposal.FieldAuthorID, knowledgeproposal.FieldNote, knowledgeproposal.FieldText, knowledgeproposal.FieldState, knowledgeproposal.FieldDecidedBy, knowledgeproposal.FieldReason, knowledgeproposal.FieldActor, knowledgeproposal.FieldClient, knowledgeproposal.FieldComputer, knowledgeproposal.FieldSessionID, knowledgeproposal.FieldDecidedActor, knowledgeproposal.FieldDecidedClient, knowledgeproposal.FieldDecidedComputer, knowledgeproposal.FieldDecidedSessionID:
+		case knowledgeproposal.FieldID, knowledgeproposal.FieldTeamID, knowledgeproposal.FieldDocumentID, knowledgeproposal.FieldSpaceID, knowledgeproposal.FieldFolderID, knowledgeproposal.FieldTitle, knowledgeproposal.FieldAuthorID, knowledgeproposal.FieldNote, knowledgeproposal.FieldText, knowledgeproposal.FieldState, knowledgeproposal.FieldDecidedBy, knowledgeproposal.FieldReason, knowledgeproposal.FieldActor, knowledgeproposal.FieldClient, knowledgeproposal.FieldComputer, knowledgeproposal.FieldSessionID, knowledgeproposal.FieldDecidedActor, knowledgeproposal.FieldDecidedClient, knowledgeproposal.FieldDecidedComputer, knowledgeproposal.FieldDecidedSessionID:
 			values[i] = new(sql.NullString)
 		case knowledgeproposal.FieldCreatedAt, knowledgeproposal.FieldDecidedAt:
 			values[i] = new(sql.NullTime)
@@ -109,6 +115,24 @@ func (_m *KnowledgeProposal) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field document_id", values[i])
 			} else if value.Valid {
 				_m.DocumentID = value.String
+			}
+		case knowledgeproposal.FieldSpaceID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field space_id", values[i])
+			} else if value.Valid {
+				_m.SpaceID = value.String
+			}
+		case knowledgeproposal.FieldFolderID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field folder_id", values[i])
+			} else if value.Valid {
+				_m.FolderID = value.String
+			}
+		case knowledgeproposal.FieldTitle:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field title", values[i])
+			} else if value.Valid {
+				_m.Title = value.String
 			}
 		case knowledgeproposal.FieldBaseVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -257,6 +281,15 @@ func (_m *KnowledgeProposal) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("document_id=")
 	builder.WriteString(_m.DocumentID)
+	builder.WriteString(", ")
+	builder.WriteString("space_id=")
+	builder.WriteString(_m.SpaceID)
+	builder.WriteString(", ")
+	builder.WriteString("folder_id=")
+	builder.WriteString(_m.FolderID)
+	builder.WriteString(", ")
+	builder.WriteString("title=")
+	builder.WriteString(_m.Title)
 	builder.WriteString(", ")
 	builder.WriteString("base_version=")
 	builder.WriteString(fmt.Sprintf("%v", _m.BaseVersion))

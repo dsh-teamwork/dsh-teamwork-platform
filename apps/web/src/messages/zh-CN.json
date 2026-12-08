@@ -2109,6 +2109,7 @@
         "by": "由 {name} 提出",
         "byYou": "由你提出",
         "onVersion": "基于版本 {n}",
+        "newDocument": "新文档",
         "loading": "加载中…",
         "unavailable": "你无法查看这条修改建议。",
         "back": "全部修改建议",

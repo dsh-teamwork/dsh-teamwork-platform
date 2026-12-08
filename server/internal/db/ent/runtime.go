@@ -1142,52 +1142,70 @@ func init() {
 	knowledgeproposalDescDocumentID := knowledgeproposalFields[1].Descriptor()
 	// knowledgeproposal.DocumentIDValidator is a validator for the "document_id" field. It is called by the builders before save.
 	knowledgeproposal.DocumentIDValidator = knowledgeproposalDescDocumentID.Validators[0].(func(string) error)
+	// knowledgeproposalDescSpaceID is the schema descriptor for space_id field.
+	knowledgeproposalDescSpaceID := knowledgeproposalFields[2].Descriptor()
+	// knowledgeproposal.DefaultSpaceID holds the default value on creation for the space_id field.
+	knowledgeproposal.DefaultSpaceID = knowledgeproposalDescSpaceID.Default.(string)
+	// knowledgeproposal.SpaceIDValidator is a validator for the "space_id" field. It is called by the builders before save.
+	knowledgeproposal.SpaceIDValidator = knowledgeproposalDescSpaceID.Validators[0].(func(string) error)
+	// knowledgeproposalDescFolderID is the schema descriptor for folder_id field.
+	knowledgeproposalDescFolderID := knowledgeproposalFields[3].Descriptor()
+	// knowledgeproposal.DefaultFolderID holds the default value on creation for the folder_id field.
+	knowledgeproposal.DefaultFolderID = knowledgeproposalDescFolderID.Default.(string)
+	// knowledgeproposal.FolderIDValidator is a validator for the "folder_id" field. It is called by the builders before save.
+	knowledgeproposal.FolderIDValidator = knowledgeproposalDescFolderID.Validators[0].(func(string) error)
+	// knowledgeproposalDescTitle is the schema descriptor for title field.
+	knowledgeproposalDescTitle := knowledgeproposalFields[4].Descriptor()
+	// knowledgeproposal.DefaultTitle holds the default value on creation for the title field.
+	knowledgeproposal.DefaultTitle = knowledgeproposalDescTitle.Default.(string)
+	// knowledgeproposal.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	knowledgeproposal.TitleValidator = knowledgeproposalDescTitle.Validators[0].(func(string) error)
 	// knowledgeproposalDescAuthorID is the schema descriptor for author_id field.
-	knowledgeproposalDescAuthorID := knowledgeproposalFields[3].Descriptor()
+	knowledgeproposalDescAuthorID := knowledgeproposalFields[6].Descriptor()
 	// knowledgeproposal.AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
 	knowledgeproposal.AuthorIDValidator = knowledgeproposalDescAuthorID.Validators[0].(func(string) error)
 	// knowledgeproposalDescNote is the schema descriptor for note field.
-	knowledgeproposalDescNote := knowledgeproposalFields[4].Descriptor()
+	knowledgeproposalDescNote := knowledgeproposalFields[7].Descriptor()
 	// knowledgeproposal.DefaultNote holds the default value on creation for the note field.
 	knowledgeproposal.DefaultNote = knowledgeproposalDescNote.Default.(string)
 	// knowledgeproposal.NoteValidator is a validator for the "note" field. It is called by the builders before save.
 	knowledgeproposal.NoteValidator = knowledgeproposalDescNote.Validators[0].(func(string) error)
 	// knowledgeproposalDescDecidedBy is the schema descriptor for decided_by field.
-	knowledgeproposalDescDecidedBy := knowledgeproposalFields[7].Descriptor()
+	knowledgeproposalDescDecidedBy := knowledgeproposalFields[10].Descriptor()
 	// knowledgeproposal.DefaultDecidedBy holds the default value on creation for the decided_by field.
 	knowledgeproposal.DefaultDecidedBy = knowledgeproposalDescDecidedBy.Default.(string)
 	// knowledgeproposal.DecidedByValidator is a validator for the "decided_by" field. It is called by the builders before save.
 	knowledgeproposal.DecidedByValidator = knowledgeproposalDescDecidedBy.Validators[0].(func(string) error)
 	// knowledgeproposalDescReason is the schema descriptor for reason field.
-	knowledgeproposalDescReason := knowledgeproposalFields[9].Descriptor()
+	knowledgeproposalDescReason := knowledgeproposalFields[12].Descriptor()
 	// knowledgeproposal.DefaultReason holds the default value on creation for the reason field.
 	knowledgeproposal.DefaultReason = knowledgeproposalDescReason.Default.(string)
 	// knowledgeproposal.ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
 	knowledgeproposal.ReasonValidator = knowledgeproposalDescReason.Validators[0].(func(string) error)
 	// knowledgeproposalDescVersion is the schema descriptor for version field.
-	knowledgeproposalDescVersion := knowledgeproposalFields[10].Descriptor()
+	knowledgeproposalDescVersion := knowledgeproposalFields[13].Descriptor()
 	// knowledgeproposal.DefaultVersion holds the default value on creation for the version field.
 	knowledgeproposal.DefaultVersion = knowledgeproposalDescVersion.Default.(int)
 	// knowledgeproposalDescComputer is the schema descriptor for computer field.
-	knowledgeproposalDescComputer := knowledgeproposalFields[13].Descriptor()
+	knowledgeproposalDescComputer := knowledgeproposalFields[16].Descriptor()
 	// knowledgeproposal.DefaultComputer holds the default value on creation for the computer field.
 	knowledgeproposal.DefaultComputer = knowledgeproposalDescComputer.Default.(string)
 	// knowledgeproposal.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
 	knowledgeproposal.ComputerValidator = knowledgeproposalDescComputer.Validators[0].(func(string) error)
 	// knowledgeproposalDescSessionID is the schema descriptor for session_id field.
-	knowledgeproposalDescSessionID := knowledgeproposalFields[14].Descriptor()
+	knowledgeproposalDescSessionID := knowledgeproposalFields[17].Descriptor()
 	// knowledgeproposal.DefaultSessionID holds the default value on creation for the session_id field.
 	knowledgeproposal.DefaultSessionID = knowledgeproposalDescSessionID.Default.(string)
 	// knowledgeproposal.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
 	knowledgeproposal.SessionIDValidator = knowledgeproposalDescSessionID.Validators[0].(func(string) error)
 	// knowledgeproposalDescDecidedComputer is the schema descriptor for decided_computer field.
-	knowledgeproposalDescDecidedComputer := knowledgeproposalFields[17].Descriptor()
+	knowledgeproposalDescDecidedComputer := knowledgeproposalFields[20].Descriptor()
 	// knowledgeproposal.DefaultDecidedComputer holds the default value on creation for the decided_computer field.
 	knowledgeproposal.DefaultDecidedComputer = knowledgeproposalDescDecidedComputer.Default.(string)
 	// knowledgeproposal.DecidedComputerValidator is a validator for the "decided_computer" field. It is called by the builders before save.
 	knowledgeproposal.DecidedComputerValidator = knowledgeproposalDescDecidedComputer.Validators[0].(func(string) error)
 	// knowledgeproposalDescDecidedSessionID is the schema descriptor for decided_session_id field.
-	knowledgeproposalDescDecidedSessionID := knowledgeproposalFields[18].Descriptor()
+	knowledgeproposalDescDecidedSessionID := knowledgeproposalFields[21].Descriptor()
 	// knowledgeproposal.DefaultDecidedSessionID holds the default value on creation for the decided_session_id field.
 	knowledgeproposal.DefaultDecidedSessionID = knowledgeproposalDescDecidedSessionID.Default.(string)
 	// knowledgeproposal.DecidedSessionIDValidator is a validator for the "decided_session_id" field. It is called by the builders before save.

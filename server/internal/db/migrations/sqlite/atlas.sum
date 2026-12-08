@@ -1,4 +1,4 @@
-h1:fLuk76Drgd/mpUwr5bh6I0INNBXHVQe66LZLYJM6mNA=
+h1:qUl0HzYbgAqw2biALOYvdVCIs6ubD9AKfwGiS3FPALo=
 20261114012020_init.sql h1:VowocbRzKwjQnIaTKZMozK1Z3l8owoGztnZ6MKMN/fc=
 20261115041608_usage_metering.sql h1:d4436LY5DD5YZA2SDRyGuJ9DsEWmyrcoVSdhoHdXAYs=
 20261115044854_budget_reservations.sql h1:7x72jZnZ8HqLHjNki/0Y1FNp7uG4MePULMxHjVyOSAU=
@@ -45,3 +45,4 @@ h1:fLuk76Drgd/mpUwr5bh6I0INNBXHVQe66LZLYJM6mNA=
 20261204024820_soft_delete_and_activity.sql h1:TtnsQBFzIYh60y059MVVDjKFfAghXpl/rcOMm5Gz0fU=
 20261204030000_drop_source.sql h1:7zFMtm0lnF/HQopqz69vlpPQADm+LxzuB43pVidQOWs=
 20261206080000_usage_computers.sql h1:+/v87bEQ06j6BVW6Z+ZmLr8ml/q5TVG2jv9tA6FhfCE=
+20261208003511_knowledge_new_document_proposals.sql h1:dzCH1q9dDxw9qZ3ZdPkaGKIcAT+YLPkzoNaQf8cWX5E=

@@ -366,7 +366,8 @@ at it, and cites the document and heading its answer rests on. In a space set to
 **Saved directly**, the default, your agent's change is saved at once if you
 edit that space, and the space's owner sees it on the Knowledge home with a way
 to undo it. In a space set to **Reviewed first**, or one you only read, your
-agent proposes the change instead.
+agent proposes the change instead, and a new document too: it exists once an
+editor accepts it.
 **Proposals** lists those to spaces you edit, with a
 count of the ones waiting on you, and your own; a document with one pending
 says so above its text. Open one to see what it changes, struck through and

@@ -264,6 +264,13 @@ func (s *Server) knowledgeRoutes(get, post func(string, handler), write func(str
 	write("DELETE", "/api/teams/{teamId}/knowledge/deleted/{id}", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
 		return nil, k.Purge(r.Context(), c, team(r), id(r))
 	})(s))
+	post("/api/teams/{teamId}/knowledge/proposals", knowledgeRoute(plugin, 201, func(r *http.Request, c knowledge.Caller) (any, error) {
+		var in knowledge.NewDocumentInput
+		if err := decodeText(r, &in); err != nil {
+			return nil, err
+		}
+		return k.ProposeDocument(r.Context(), c, team(r), in)
+	})(s))
 	get("/api/teams/{teamId}/knowledge/proposals", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
 		return k.Proposals(r.Context(), c, team(r), r.URL.Query().Get("state"))
 	})(s))

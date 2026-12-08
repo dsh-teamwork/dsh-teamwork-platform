@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -135,27 +136,28 @@ func (s *Service) CreateDocument(ctx context.Context, c Caller, teamID string, i
 	if err := s.inFolder(ctx, in.SpaceID, in.FolderID); err != nil {
 		return Document{}, err
 	}
-	tx, err := s.DB.Tx(ctx)
-	if err != nil {
-		return Document{}, err
-	}
-	defer tx.Rollback()
-	at := s.now()
-	d, err := tx.KnowledgeDocument.Create().SetTeamID(teamID).SetSpaceID(in.SpaceID).SetFolderID(in.FolderID).
-		SetTitle(title).SetIcon(frontmatter.Icon(in.Text)).SetCurrentVersion(1).SetUpdatedAt(at).Save(ctx)
-	if ent.IsConstraintError(err) {
-		return Document{}, taken()
-	}
-	if err != nil {
-		return Document{}, err
-	}
-	if err := newVersion(tx, d.ID, 1, c.UserID, c.Origin).SetNote(n).SetText(in.Text).SetCreatedAt(at).Exec(ctx); err != nil {
-		return Document{}, err
-	}
-	if err := tx.Commit(); err != nil {
+	var d *ent.KnowledgeDocument
+	if err := s.inTx(ctx, func(tx *ent.Tx) error {
+		d, err = makeDocument(ctx, tx, teamID, in.SpaceID, in.FolderID, title, in.Text, n, c.UserID, c.Origin, s.now())
+		return err
+	}); err != nil {
 		return Document{}, err
 	}
 	return s.Get(ctx, c, teamID, d.ID, 0)
+}
+
+// makeDocument makes a document and its version 1 by author, in a caller's
+// transaction; a title its folder already holds is knowledge_name_taken.
+func makeDocument(ctx context.Context, tx *ent.Tx, teamID, spaceID, folderID, title, body, n, author string, from origin.Origin, at time.Time) (*ent.KnowledgeDocument, error) {
+	d, err := tx.KnowledgeDocument.Create().SetTeamID(teamID).SetSpaceID(spaceID).SetFolderID(folderID).
+		SetTitle(title).SetIcon(frontmatter.Icon(body)).SetCurrentVersion(1).SetUpdatedAt(at).Save(ctx)
+	if ent.IsConstraintError(err) {
+		return nil, taken()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return d, newVersion(tx, d.ID, 1, author, from).SetNote(n).SetText(body).SetCreatedAt(at).Exec(ctx)
 }
 
 // Get is a document the caller reads, with the text of version n, or of its

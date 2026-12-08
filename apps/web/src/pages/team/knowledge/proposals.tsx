@@ -103,7 +103,7 @@ function ProposalList({ team, me, state, setState, proposals, error }: {
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                     <Avatar id={p.author.id} name={p.author.name} email={p.author.handle} image={p.author.image} size="xs" />
                     <span>{p.author.id === me ? t('byYou') : t('by', { name: personName(p.author) })}</span>
-                    <span aria-hidden>·</span><span className="tabular-nums">{t('onVersion', { n: p.baseVersion })}</span>
+                    <span aria-hidden>·</span><span className="tabular-nums">{p.baseVersion ? t('onVersion', { n: p.baseVersion }) : t('newDocument')}</span>
                     {note(p.note) && <><span aria-hidden>·</span><span>{note(p.note)}</span></>}
                   </span>
                 </span>
@@ -175,13 +175,13 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
       <header className="flex flex-wrap items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h1 className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]">
-            <Link to={`${page}/${p.documentId}`} className="hover:underline hover:underline-offset-4">{p.documentTitle}</Link>
+            {p.documentId ? <Link to={`${page}/${p.documentId}`} className="hover:underline hover:underline-offset-4">{p.documentTitle}</Link> : p.documentTitle}
           </h1>
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <StateBadge p={p} />
             <OriginBadge actor={p.actor} computer={p.computer} />
             <span>{mine ? t('byYou') : t('by', { name: personName(p.author) })}</span>
-            <span>· {t('onVersion', { n: p.baseVersion })}</span>
+            <span>· {p.baseVersion ? t('onVersion', { n: p.baseVersion }) : t('newDocument')}</span>
             <span>· {format.dateTime(new Date(p.createdAt), { dateStyle: 'medium', timeStyle: 'short' })}</span>
           </p>
         </div>
@@ -227,7 +227,7 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
             ))}
           </div>
           {byLine ? (
-            <KnowledgeDiff before={p.baseText} after={p.text} beforeLabel={t('baseLabel', { n: p.baseVersion })} afterLabel={t('proposedLabel')} />
+            <KnowledgeDiff before={p.baseText} after={p.text} beforeLabel={p.baseVersion ? t('baseLabel', { n: p.baseVersion }) : t('newDocument')} afterLabel={t('proposedLabel')} />
           ) : (
             <KnowledgeInlineDiff before={p.baseText} after={p.text} />
           )}
@@ -261,10 +261,10 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
   );
 }
 
-/** The files a proposal's text names, from its document's attachments; a name its base did not give is marked new, and one with no file missing. */
+/** The files a proposal's text names, from its document's attachments; a name its base did not give is marked new, and one with no file missing. A new document's proposal has none yet. */
 function ProposalAttachments({ teamId, proposal }: { teamId: string; proposal: Detail }) {
   const t = useTranslations('team.knowledge.attachments');
-  const names = attachmentNamesIn(proposal.text);
+  const names = proposal.documentId ? attachmentNamesIn(proposal.text) : [];
   const doc = useApi<Schemas['KnowledgeDocument']>(names.length ? `teams/${encodeURIComponent(teamId)}/knowledge/documents/${encodeURIComponent(proposal.documentId)}` : null);
   if (names.length === 0 || !doc.data) return null;
   const before = new Set(attachmentNamesIn(proposal.baseText));

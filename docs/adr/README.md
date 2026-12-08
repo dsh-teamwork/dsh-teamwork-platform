@@ -82,6 +82,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0089 — A person chooses a drawn face](0089-a-person-chooses-a-drawn-face.md) — `users.image` holds `pf:` and a face; shuffle under the avatar.
 - [0090 — A member's agent acts as they do](0090-a-members-agent-acts-as-they-do.md) — plugin and computer tokens act for their person; every change records actor, client, computer and session.
 - [0091 — Editions supply primary member credentials](0091-primary-member-credentials.md) — verified external credentials issue normal member sessions; pending gates are removed.
+- [0092 — A new document is proposed like a change](0092-a-new-document-is-proposed-like-a-change.md) — `POST …/knowledge/proposals` takes a space, folder names and a title; accepting makes the document.
 
 The template:
 

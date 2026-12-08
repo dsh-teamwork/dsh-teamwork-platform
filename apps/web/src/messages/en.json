@@ -2109,6 +2109,7 @@
         "by": "by {name}",
         "byYou": "by you",
         "onVersion": "on version {n}",
+        "newDocument": "A new document",
         "loading": "Loading…",
         "unavailable": "This proposal is not available to you.",
         "back": "All proposals",
