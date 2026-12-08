@@ -2,7 +2,7 @@
  * Presets, plugins, skills and MCP servers (`/teams/{teamId}/presets`, `?tab=plugins`, `?tab=skills` or `?tab=mcp`): everything the team shares for DSH,
  * in one list for every member (docs/tech/team-assistant.md, "Member-owned assets"). A row says on how many of the
  * reader's computers the item is, and opens its details beside the list. Nothing is installed from here: a computer
- * has only what was installed on it (ADR 0096), from that computer's settings in My DSH (./my-dsh.tsx) or its Teamwork
+ * has only what was installed on it (ADR 0098), from that computer's settings in My DSH (./my-dsh.tsx) or its Teamwork
  * panel in DSH, so the details link each of the reader's computers to its settings. An admin's recommendation is a
  * label; it installs nothing.
  *

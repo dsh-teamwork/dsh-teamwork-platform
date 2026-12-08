@@ -7,7 +7,7 @@ directly to their team's catalog, which the console calls **Presets and
 plugins**. A member installs an item on each of their computers, where it
 follows its latest version or stays pinned to one; an admin may mark an item
 recommended at one version, which installs nothing
-([ADR 0096](../adr/0096-installs-are-per-computer.md)). Immutable publication
+([ADR 0098](../adr/0098-installs-are-per-computer.md)). Immutable publication
 history backs both.
 
 ## Ownership and provisioning

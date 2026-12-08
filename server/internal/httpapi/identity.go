@@ -25,7 +25,7 @@ type caller struct {
 	// app is a Bearer issued to the phone app (ADR 0084), which acts for its
 	// person; any other Bearer is the plugin's, whose caller is an agent.
 	app bool
-	// cli is a Bearer issued to the Teamwork CLI (ADR 0095): an agent's
+	// cli is a Bearer issued to the Teamwork CLI (ADR 0097): an agent's
 	// token, which requireUser admits only on cliRoutes.
 	cli    bool
 	issued time.Time
@@ -104,7 +104,7 @@ func (s *Server) openToken(ctx context.Context, purpose auth.Purpose, token stri
 	return &claims, time.Unix(claims.Exp, 0), nil
 }
 
-// cliRoutes are the only routes the Teamwork CLI's token opens (ADR 0095),
+// cliRoutes are the only routes the Teamwork CLI's token opens (ADR 0097),
 // by their mux pattern: the configuration, reading the team's knowledge,
 // proposing a change to a document and adding one (which a space that reviews
 // its agents' changes refuses, ADR 0090), and the member's own artifacts.
@@ -121,7 +121,7 @@ var cliRoutes = map[string]bool{
 	"GET /api/teams/{teamId}/artifacts/{id}":                              true,
 	"POST /api/teams/{teamId}/artifacts":                                  true,
 	"POST /api/teams/{teamId}/artifacts/{id}/versions":                    true,
-	// Skills, the one kind another harness takes (ADR 0097): reading the team's
+	// Skills, the one kind another harness takes (ADR 0099): reading the team's
 	// configurations, downloading and uploading an archive, and publishing a
 	// skill, which createConfig and updateConfig hold to that kind.
 	"GET /api/teams/{teamId}/configs":                      true,
@@ -295,7 +295,7 @@ func (s *Server) SessionIdentity(r *http.Request) (*edition.Identity, error) {
 }
 
 // BearerIdentity opens a token the plugin or the app holds, or is nil: the
-// CLI's opens no route of an edition's (ADR 0095).
+// CLI's opens no route of an edition's (ADR 0097).
 func (s *Server) BearerIdentity(ctx context.Context, token string) (*edition.Identity, error) {
 	if token == "" {
 		return nil, nil

@@ -51,7 +51,7 @@ func gatewayKeyOut(k *ent.GatewayKey) GatewayKey {
 }
 
 // CreateGatewayKey makes a key for the caller in a team they are in
-// (docs/adr/0094-gateway-keys.md). Its secret is in this answer and nowhere
+// (docs/adr/0096-gateway-keys.md). Its secret is in this answer and nowhere
 // else.
 func (s *Service) CreateGatewayKey(ctx context.Context, userID, teamID string, in wire.CreateGatewayKey) (CreatedGatewayKey, error) {
 	if _, err := s.RequireMembership(ctx, userID, teamID, false); err != nil {

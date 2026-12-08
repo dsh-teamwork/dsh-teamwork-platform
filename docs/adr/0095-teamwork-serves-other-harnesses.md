@@ -1,4 +1,4 @@
-# 0093. Teamwork serves coding agents other than DSH
+# 0095. Teamwork serves coding agents other than DSH
 
 > **Status:** Accepted · **Date:** 2026-12-07
 
@@ -18,7 +18,7 @@ agents learn outside the team.
 Teamwork serves harnesses other than DSH, through two credentials and no
 harness-specific server code:
 
-- a **gateway key** (ADR 0094), team-scoped and made by the member, for the
+- a **gateway key** (ADR 0096), team-scoped and made by the member, for the
   model gateway's OpenAI Chat Completions — the one protocol the gateway
   speaks, which every harness we target can call;
 - a **CLI sign-in** (docs/tech/harness-access.md), account-scoped, for the

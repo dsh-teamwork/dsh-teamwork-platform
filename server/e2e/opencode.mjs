@@ -1,10 +1,10 @@
 // OpenCode, a harness other than DSH, against a running Go server through
 // the Teamwork CLI (docs/tech/harness-access.md): the CLI signs in on
 // loopback, connects OpenCode in a home of its own, OpenCode calls a team
-// model with a member's gateway key (docs/adr/0094-gateway-keys.md) and sees
+// model with a member's gateway key (docs/adr/0096-gateway-keys.md) and sees
 // the Teamwork skill, and the CLI does what the skill tells an agent to: read
 // a document, propose a lesson, publish an artifact, and share and install a team skill and a team MCP server
-// (docs/adr/0098-team-mcp-servers-are-templates.md). Run by opencode_test.go,
+// (docs/adr/0100-team-mcp-servers-are-templates.md). Run by opencode_test.go,
 // which starts the server; $OPENCODE is the pinned binary and $TEAMWORK_CLI
 // the CLI's build in the plugin's checkout.
 import assert from 'node:assert/strict';
@@ -105,7 +105,7 @@ function exec(command, args, { cwd = home, extraEnv = {}, onOutput } = {}) {
 const teamwork = async (...args) => JSON.parse(await exec('node', [TEAMWORK_CLI, ...args, '--json']));
 
 // Sign in: the browser confirms on /plugin, and the code goes back to the
-// CLI's loopback listener (ADR 0012), a code for the CLI (ADR 0095).
+// CLI's loopback listener (ADR 0012), a code for the CLI (ADR 0097).
 let confirmed;
 await exec('node', [TEAMWORK_CLI, 'login', '--server', BASE], {
   onOutput: (out) => {
@@ -169,7 +169,7 @@ const artifact = await teamwork('artifact', 'create', '--team', team.id, '--titl
 const published = await browser(`teams/${team.id}/artifacts/${artifact.id}`);
 assert.equal(published.sharing, 'private');
 
-// A team skill from a folder: the CLI packs and publishes it (ADR 0097), installs it into OpenCode, and OpenCode
+// A team skill from a folder: the CLI packs and publishes it (ADR 0099), installs it into OpenCode, and OpenCode
 // offers it to the model in its next session.
 mkdirSync(join(work, 'release-notes'));
 writeFileSync(join(work, 'release-notes', 'SKILL.md'), '---\nname: release-notes\ndescription: Write release notes from merged pull requests.\n---\nRead the merges, then write.\n');
@@ -185,7 +185,7 @@ await exec(OPENCODE, ['run', '-m', `teamwork-${team.id}/${model.modelId}`, 'Say 
 assert.ok(seen.slice(before).some((s) => JSON.stringify(s.request).includes('Write release notes from merged pull requests')), 'OpenCode offered the team skill');
 
 // A team MCP server: the member publishes their own remote server from OpenCode's settings as a template, whose
-// secret stays in an environment variable (ADR 0098); installed from the team, OpenCode reads the credential from
+// secret stays in an environment variable (ADR 0100); installed from the team, OpenCode reads the credential from
 // the variable the CLI names, and offers the server's tool to the model.
 const settingsFile = join(env.XDG_CONFIG_HOME, 'opencode', 'opencode.json');
 const withOwn = JSON.parse(readFileSync(settingsFile, 'utf8'));

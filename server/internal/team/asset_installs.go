@@ -14,7 +14,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// Installs are per computer (docs/adr/0096-installs-are-per-computer.md): a
+// Installs are per computer (docs/adr/0098-installs-are-per-computer.md): a
 // preset or plugin reaches a member's computer only once it is installed
 // there, from that computer's DSH panel or its settings page, which asks the
 // plugin over the relay. The team's models and the team assistant are the two

@@ -27,7 +27,7 @@ export function PluginPage() {
   const challenge = params.get('challenge') ?? '';
   const redirectUri = params.get('redirect_uri');
   // `teamwork login` in a terminal asks for the CLI's own token, which opens
-  // less than the plugin's (ADR 0095); it never goes to the app.
+  // less than the plugin's (ADR 0097); it never goes to the app.
   const cli = params.get('client') === 'cli';
   const k = (key: 'title' | 'description' | 'invalid' | 'returning' | 'copy' | 'expiry' | 'failed' | 'scope') => (cli ? (`cli.${key}` as const) : key);
   useTitle(t(k('title')));

@@ -310,7 +310,7 @@ func ChallengeOf(verifier string) string {
 const ClientApp = "app"
 
 // ClientCLI marks a hand-off code, and the Bearer it is traded for, as the
-// Teamwork CLI's (ADR 0095): an agent's token that opens an allow-list of
+// Teamwork CLI's (ADR 0097): an agent's token that opens an allow-list of
 // routes and never the gateway or an edition's.
 const ClientCLI = "cli"
 

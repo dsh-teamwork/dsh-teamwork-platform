@@ -1,10 +1,10 @@
-# 0097. The CLI publishes and installs skills
+# 0099. The CLI publishes and installs skills
 
 > **Status:** Accepted · **Date:** 2026-12-08
 
 ## Context
 
-ADR 0095 kept the Teamwork CLI's token to reading and to the member's own
+ADR 0097 kept the Teamwork CLI's token to reading and to the member's own
 knowledge and artifacts, and said a route the CLI needs joins its allow-list
 in the commit that uses it. Team skills (docs/tech/team-catalogue.md) are the
 first catalogue kind another coding agent can take: OpenCode reads a skill
@@ -34,7 +34,7 @@ cannot use them.
   what it wrote in its manifest, as `connect` does; the folder takes the
   skill's own name because OpenCode requires a skill's folder to be
   named as its front matter says. It refuses a folder it did not write.
-  ADR 0096's installs are DSH computers', which the relay names; a shell has
+  ADR 0098's installs are DSH computers', which the relay names; a shell has
   no relay host.
 
 ## Consequences

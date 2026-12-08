@@ -21,7 +21,7 @@ const (
 	SetupClosed            = "setup_closed"
 	PasswordChangeRequired = "password_change_required"
 	// CLIForbidden is the Teamwork CLI's token on a route it does not open
-	// (ADR 0095).
+	// (ADR 0097).
 	CLIForbidden = "cli_forbidden"
 )
 
@@ -78,7 +78,7 @@ type ChangePassword struct {
 
 // PluginCode is POST /api/auth/plugin/code: confirm, and get a code bound to
 // the challenge; with redirectUri, where the code may be sent; with client
-// "cli", a code for the Teamwork CLI rather than the plugin (ADR 0095).
+// "cli", a code for the Teamwork CLI rather than the plugin (ADR 0097).
 type PluginCode struct {
 	Challenge   string `json:"challenge"`
 	RedirectURI string `json:"redirectUri,omitempty"`

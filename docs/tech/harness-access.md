@@ -10,8 +10,8 @@ order it was built in together with the [team catalogue](team-catalogue.md).
 ## Conclusion first
 
 - **Teamwork serves harnesses other than DSH**, starting with **OpenCode**
-  ([ADR 0093](../adr/0093-teamwork-serves-other-harnesses.md)); gateway keys
-  are [ADR 0094](../adr/0094-gateway-keys.md).
+  ([ADR 0095](../adr/0095-teamwork-serves-other-harnesses.md)); gateway keys
+  are [ADR 0096](../adr/0096-gateway-keys.md).
 - **Two credentials, built together, with different scopes.**
 
   | | Gateway key | CLI sign-in |
@@ -29,7 +29,7 @@ order it was built in together with the [team catalogue](team-catalogue.md).
 - **The CLI with a skill is the way in, not an MCP server**: a skill costs no
   context until used, a CLI reads and writes local files, and every coding
   harness has a shell. What its sign-in opens is
-  [ADR 0095](../adr/0095-what-the-cli-opens.md).
+  [ADR 0097](../adr/0097-what-the-cli-opens.md).
 - **DSH keeps the plugin**; `connect` refuses DSH as a target, so no DSH
   session sees two ways to do one thing.
 - **A provider key never leaves the server, a gateway key is shown once to the
@@ -96,7 +96,7 @@ teamwork connect --target opencode [--team <id>] [--yes]   the Teamwork skill an
 teamwork disconnect --target opencode [--team <id>] [--yes]
 ```
 
-Team skills (M5, ADR 0097):
+Team skills (M5, ADR 0099):
 
 ```
 teamwork skill list [--team <id>]                       the team's skills, and which are installed into OpenCode
@@ -216,8 +216,8 @@ then replaying its request through the gateway:
   document and adding one, and listing, reading, creating and versioning the
   caller's own artifacts; since M5, a team's configurations, publishing a
   skill (a CLI's write of any other kind is refused) and a skill's archive
-  (ADR 0097); since M6, publishing an MCP server, the one other kind a CLI
-  writes (ADR 0098). The gateway refuses it, and
+  (ADR 0099); since M6, publishing an MCP server, the one other kind a CLI
+  writes (ADR 0100). The gateway refuses it, and
   `BearerIdentity` reads it as nobody, so no edition route or relay opens.
   `TestCLIToken` walks every OpenAPI route.
 - It is an agent's token under the knowledge rules (ADR 0084), and its
@@ -283,7 +283,7 @@ Done 2026-12-07.
 
 ### M1: gateway keys
 
-Done 2026-12-07: ADRs 0093 and 0094, the migration `gateway_keys`, the
+Done 2026-12-07: ADRs 0095 and 0096, the migration `gateway_keys`, the
 routes, the Workspace page and the admin's list on Team usage, the `/docs`
 pages, `TestGatewayKeys` on all three databases, and
 `server/e2e/opencode_test.go`, which runs OpenCode 1.19.6 with a key and the
@@ -294,7 +294,7 @@ recording `revoked_at` and `revoked_by`.
 
 ### M2: the CLI
 
-Done 2026-12-08: ADR 0095, the `cli` client and its allow-list with
+Done 2026-12-08: ADR 0097, the `cli` client and its allow-list with
 `TestCLIToken` on all three databases, the `/plugin` page and the devices
 page naming the CLI, `cli/` in the plugin repository with its OpenCode
 target's unit tests, and `server/e2e/opencode_test.go`, which now signs the
@@ -369,7 +369,7 @@ Shipped with these differences: a skill is published from the console (an
 archive, on the Skills tab of Workspace's and Team management's catalogue
 pages) and from the CLI (`teamwork skill publish` packs a folder), not yet
 from the panel, which installs and removes it; the CLI's commands are
-`teamwork skill …`, and its token writes skills alone (ADR 0097); the plugin
+`teamwork skill …`, and its token writes skills alone (ADR 0099); the plugin
 keeps skills beside its cache rather than in DSH's home. Preset references
 for skills move to M6, where `PresetData` gains them beside `mcpServers` in
 one change to the preset editor. End to end, the plugin's own code packs a
@@ -392,7 +392,7 @@ publish` reads OpenCode's entry), not yet from the panel, which installs it,
 takes its credentials and confirms a held version; OpenCode installs it
 through `teamwork mcp install`, as M5's skills install through `teamwork skill
 install`, rather than a general `teamwork install`; the frames are
-`teamwork/credential` and `teamwork/confirmMcp` (ADR 0098). Credentials are
+`teamwork/credential` and `teamwork/confirmMcp` (ADR 0100). Credentials are
 named `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in DSH's store and OpenCode's
 environment alike, apart from another server's and from the gateway key's
 variable. End to end, OpenCode installed

@@ -189,7 +189,7 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
       // What the team knows, as documents people and agents keep (docs/tech/knowledge.md); its spaces stay expanded.
       { path: 'knowledge', key: 'knowledge', icon: LibraryBig, fill: true, subnav: KnowledgeNav },
       { path: 'my-usage', key: 'myUsage', icon: ChartColumn },
-      // A member's keys for a harness other than DSH (docs/adr/0094-gateway-keys.md).
+      // A member's keys for a harness other than DSH (docs/adr/0096-gateway-keys.md).
       { path: 'gateway-keys', key: 'gatewayKeys', icon: KeyRound },
       // Always listed, so a new member finds it before connecting; an edition's Cloud DSH follows it.
       { path: 'my-dsh', key: 'myDsh', icon: Laptop, fill: true, subnav: MyDshNav, editions: true },

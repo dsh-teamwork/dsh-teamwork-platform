@@ -1,4 +1,4 @@
-# 0096. Installs are per computer
+# 0098. Installs are per computer
 
 > **Status:** Accepted · **Date:** 2026-12-08
 

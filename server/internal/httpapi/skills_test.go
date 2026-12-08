@@ -35,7 +35,7 @@ const skillManifest = "---\nname: release-notes\ndescription: Write release note
 
 // A member publishes a skill from an archive they upload; the team reads it
 // once published, a computer installs it as any item, and the CLI publishes
-// skills alone (docs/tech/team-catalogue.md, ADR 0097).
+// skills alone (docs/tech/team-catalogue.md, ADR 0099).
 func TestSkillsArePublishedFromArchives(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{objects: objectstore.Local{Dir: t.TempDir()}})

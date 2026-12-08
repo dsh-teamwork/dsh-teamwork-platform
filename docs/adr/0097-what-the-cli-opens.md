@@ -1,11 +1,11 @@
-# 0095. What the Teamwork CLI's sign-in opens
+# 0097. What the Teamwork CLI's sign-in opens
 
 > **Status:** Accepted · **Date:** 2026-12-08
 
 ## Context
 
-ADR 0093 gives a coding agent other than DSH a way into the team: a gateway
-key for its model calls (ADR 0094), and the Teamwork CLI with its skill for
+ADR 0095 gives a coding agent other than DSH a way into the team: a gateway
+key for its model calls (ADR 0096), and the Teamwork CLI with its skill for
 the team's knowledge and artifacts. The CLI runs under that agent, in a shell
 the agent drives, so whatever its token opens, the agent can use. The plugin's
 token (ADR 0060) opens every member route, the gateway and an edition's

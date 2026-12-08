@@ -827,7 +827,7 @@ func (d *DeleteAccount) Validate() error {
 }
 
 // CreateGatewayKey is POST /api/teams/{teamId}/gateway-keys
-// (docs/adr/0094-gateway-keys.md): a name its member will recognise, and how
+// (docs/adr/0096-gateway-keys.md): a name its member will recognise, and how
 // many days it lives, at most a year.
 type CreateGatewayKey struct {
 	Name          string `json:"name"`

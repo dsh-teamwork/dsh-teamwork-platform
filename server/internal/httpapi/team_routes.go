@@ -60,7 +60,7 @@ func (s *Server) createConfig(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	// The CLI publishes skills and MCP servers alone (docs/adr/0097-the-cli-publishes-and-installs-skills.md, docs/adr/0098-team-mcp-servers-are-templates.md).
+	// The CLI publishes skills and MCP servers alone (docs/adr/0099-the-cli-publishes-and-installs-skills.md, docs/adr/0100-team-mcp-servers-are-templates.md).
 	if c.cli && in.Kind != "skill" && in.Kind != "mcp" {
 		return wire.E(http.StatusForbidden, "cli_forbidden")
 	}
@@ -83,7 +83,7 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 	}
 	// A computer gets the team's models, the assistant and what is installed on
 	// it; one the relay does not know yet, a browser or a computer token, the
-	// models and the assistant alone (docs/adr/0096-installs-are-per-computer.md).
+	// models and the assistant alone (docs/adr/0098-installs-are-per-computer.md).
 	host, err := s.Team.HostOfGrant(r.Context(), c.user.ID, c.grant)
 	if err != nil {
 		return err
@@ -107,7 +107,7 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) completions(w http.ResponseWriter, r *http.Request) error {
-	// A gateway key (docs/adr/0094-gateway-keys.md) opens this route alone: the
+	// A gateway key (docs/adr/0096-gateway-keys.md) opens this route alone: the
 	// call is its member's, pinned to its team and attributed to the key.
 	if token := bearerToken(r.Header.Get("Authorization")); auth.IsGatewayKey(token) {
 		key, err := s.Team.OpenGatewayKey(r.Context(), r.PathValue("teamId"), token)

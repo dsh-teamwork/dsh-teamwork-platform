@@ -87,7 +87,7 @@ func (s *Server) starter(w http.ResponseWriter, r *http.Request) error {
 }
 
 // install and uninstall are a DSH plugin changing what its own computer has
-// (docs/adr/0096-installs-are-per-computer.md): the computer is the relay host
+// (docs/adr/0098-installs-are-per-computer.md): the computer is the relay host
 // recorded for the caller's sign-in, so a browser, the app or a plugin not yet
 // on the relay names none and is refused with host_unknown.
 func (s *Server) install(w http.ResponseWriter, r *http.Request) error {

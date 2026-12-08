@@ -233,7 +233,7 @@ func (e *env) pluginFor(b *browser) *plugin {
 }
 
 // computerFor signs b's plugin in on a computer the relay has seen, so the
-// server knows which computer the token is and what is installed there (ADR 0096).
+// server knows which computer the token is and what is installed there (ADR 0098).
 func (e *env) computerFor(b *browser, name string) (*plugin, string) {
 	p := e.pluginFor(b)
 	grant := e.db.Client.PluginGrant.Query().Order(ent.Desc(plugingrant.FieldCreatedAt)).FirstX(context.Background())

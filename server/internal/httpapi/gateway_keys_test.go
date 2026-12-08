@@ -20,7 +20,7 @@ func keyCall(e *env, teamID, model, key string) response {
 
 // A gateway key opens its team's gateway and nothing else, is billed to its
 // member and counted as itself, and stops when revoked, expired or when its
-// member leaves (docs/adr/0094-gateway-keys.md).
+// member leaves (docs/adr/0096-gateway-keys.md).
 func TestGatewayKeys(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{allowPrivate: true})

@@ -4,7 +4,7 @@
  * sidebar (`MyDshNav` in console-shell.tsx); the page is the one open. Its column beside the sidebar names it, opens its
  * settings (`/teams/{teamId}/my-dsh/{hostId}/settings`: its name, its native DSH Web, every phone and browser of the
  * member's paired with it, each removable, ADR 0048, the open team's presets and plugins as the computer has them,
- * each installed or removed there alone, ADR 0096, and removing the computer), and lists its sessions once this
+ * each installed or removed there alone, ADR 0098, and removing the computer), and lists its sessions once this
  * browser is paired with it, grouped as DSH's own sidebar groups them. The column beside that pairs this browser (the code from the
  * computer's Teamwork panel, then the safety code), asks for the computer's PIN, and holds the conversation. An offline
  * computer can be removed itself, with every device paired to it. The computer's id in the address is its host id; the
@@ -450,10 +450,10 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
 }
 
 /**
- * The open team's presets, plugins, skills and MCP servers as this computer has them (ADR 0096), read and changed
+ * The open team's presets, plugins, skills and MCP servers as this computer has them (ADR 0098), read and changed
  * through the computer's own plugin, as its Teamwork panel does: installing here installs on this computer alone. An
  * installed MCP server's credentials are entered here into that computer's DSH, through the encrypted channel, and
- * never reach the team's server (ADR 0098). `computerId` is empty until this browser reaches the computer, paired
+ * never reach the team's server (ADR 0100). `computerId` is empty until this browser reaches the computer, paired
  * and unlocked.
  */
 function TeamCatalogue({ computerId }: { computerId: string }) {

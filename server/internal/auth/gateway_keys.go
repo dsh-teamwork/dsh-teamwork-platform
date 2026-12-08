@@ -12,7 +12,7 @@ import (
 	"golang.org/x/crypto/hkdf"
 )
 
-// GatewayKeyPrefix starts every gateway key (docs/adr/0094-gateway-keys.md),
+// GatewayKeyPrefix starts every gateway key (docs/adr/0096-gateway-keys.md),
 // so a Bearer is read as one without trying to open it as a sealed token, and
 // a key pasted where it should not be is recognisable.
 const GatewayKeyPrefix = "dshtw_"

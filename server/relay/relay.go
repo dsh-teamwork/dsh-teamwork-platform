@@ -1143,7 +1143,7 @@ func (r *relay) deleteHost(w http.ResponseWriter, req *http.Request) {
 		err = tx.RelayHost.DeleteOneID(id).Exec(ctx)
 	}
 	if err == nil {
-		// What was installed on this computer goes with it (docs/adr/0096-installs-are-per-computer.md).
+		// What was installed on this computer goes with it (docs/adr/0098-installs-are-per-computer.md).
 		_, err = tx.AssetInstall.Delete().Where(assetinstall.HostID(id)).Exec(ctx)
 	}
 	var pairings []string

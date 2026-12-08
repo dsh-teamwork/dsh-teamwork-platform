@@ -440,7 +440,7 @@ use, so DSH sees each phone as a separate client.
     ([automation-tasks.md](automation-tasks.md), ADR 0066); and a team's
     presets and plugins on the computer, `teamwork/catalogue`, `teamwork/install`
     and `teamwork/uninstall`, which the plugin answers itself through its own
-    sign-in ([ADR 0096](../adr/0096-installs-are-per-computer.md));
+    sign-in ([ADR 0098](../adr/0098-installs-are-per-computer.md));
   - streams: `session/follow`, `workspace/follow`, `$events`.
 - **Tests:** `tests/bridge.test.ts` in the plugin holds the list, and drives
   the bridge with a method off it, a stream off it, and frames for a stream

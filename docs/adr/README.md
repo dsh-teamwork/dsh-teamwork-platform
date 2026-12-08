@@ -82,12 +82,12 @@ or the hosted service, kept with the closed edition rather than here.
 - [0089 — A person chooses a drawn face](0089-a-person-chooses-a-drawn-face.md) — `users.image` holds `pf:` and a face; shuffle under the avatar.
 - [0090 — A member's agent acts as they do](0090-a-members-agent-acts-as-they-do.md) — plugin and computer tokens act for their person; every change records actor, client, computer and session.
 - [0091 — Editions supply primary member credentials](0091-primary-member-credentials.md) — verified external credentials issue normal member sessions; pending gates are removed.
-- [0093 — Teamwork serves coding agents other than DSH](0093-teamwork-serves-other-harnesses.md) — gateway keys and a CLI, Chat Completions only, supported once a pinned run passes.
-- [0094 — Gateway keys](0094-gateway-keys.md) — a member's key to one team's gateway: browser-made, billed and counted as theirs.
-- [0095 — What the CLI opens](0095-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway or an edition.
-- [0096 — Installs are per computer](0096-installs-are-per-computer.md) — only models and the assistant arrive unasked; a computer has what was installed on it.
-- [0097 — The CLI publishes and installs skills](0097-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
-- [0098 — Team MCP servers are templates](0098-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits.
+- [0095 — Teamwork serves coding agents other than DSH](0095-teamwork-serves-other-harnesses.md) — gateway keys and a CLI, Chat Completions only, supported once a pinned run passes.
+- [0096 — Gateway keys](0096-gateway-keys.md) — a member's key to one team's gateway: browser-made, billed and counted as theirs.
+- [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway or an edition.
+- [0098 — Installs are per computer](0098-installs-are-per-computer.md) — only models and the assistant arrive unasked; a computer has what was installed on it.
+- [0099 — The CLI publishes and installs skills](0099-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
+- [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits.
 
 The template:
 

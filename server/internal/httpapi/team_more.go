@@ -246,7 +246,7 @@ func (s *Server) updateConfig(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	// The CLI publishes skills and MCP servers alone (docs/adr/0097-the-cli-publishes-and-installs-skills.md, docs/adr/0098-team-mcp-servers-are-templates.md); a configuration keeps its kind.
+	// The CLI publishes skills and MCP servers alone (docs/adr/0099-the-cli-publishes-and-installs-skills.md, docs/adr/0100-team-mcp-servers-are-templates.md); a configuration keeps its kind.
 	if c.cli && in.Kind != "skill" && in.Kind != "mcp" {
 		return wire.E(http.StatusForbidden, "cli_forbidden")
 	}
@@ -535,7 +535,7 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request) error {
 }
 
 // keyHolder is the person managing gateway keys in the console
-// (docs/adr/0094-gateway-keys.md): a Bearer, an agent's or the app's, may not
+// (docs/adr/0096-gateway-keys.md): a Bearer, an agent's or the app's, may not
 // mint or revoke the credentials a harness spends with.
 func (s *Server) keyHolder(r *http.Request) (*caller, error) {
 	c, err := s.requireUser(r)

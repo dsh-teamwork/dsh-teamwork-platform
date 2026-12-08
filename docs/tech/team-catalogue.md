@@ -25,7 +25,7 @@ was built, with harness access, in the order of the execution plan in
 - **Two things are on every member's DSH without asking**: the team's models
   and the team assistant. A recommended or team-owned preset or plugin is no
   longer on every member's DSH unless removed
-  ([ADR 0096](../adr/0096-installs-are-per-computer.md)).
+  ([ADR 0098](../adr/0098-installs-are-per-computer.md)).
 - **A team MCP server is a template, never a credential.** Its headers name
   `${credential:REF}` references; each member enters the values on the
   computer, or on its settings page through the relay's end-to-end encrypted
@@ -217,7 +217,7 @@ which the server writes from the archive. `McpData`: `serverName`, `transport`
 (`streamable-http`), `url` (`https://`, or `http://` to loopback; no user,
 password, fragment or query parameter named like a secret), `headers` (at
 most 20), `credentials` (`{ref, label, help}` for every reference the headers
-use, at most 10) and `description` (ADR 0098). `PresetData` gains `skills`
+use, at most 10) and `description` (ADR 0100). `PresetData` gains `skills`
 and `mcpServers`.
 
 ### Validation (`internal/wire`, `internal/team`)
@@ -253,7 +253,7 @@ and `mcpServers`.
 | `DELETE /api/teams/{teamId}/installs/{configId}` | The plugin, for its own computer | the `removed` mode |
 | `PUT /api/teams/{teamId}/recommendations/{configId}` | Admin | `PUT …/asset-defaults/{id}` |
 | `GET /api/teams/{teamId}/starter` | Member | new: the starter set in the reader's language; an import is `POST …/configs`, then `PUT …/recommendations/{configId}` if asked |
-| `POST /api/teams/{teamId}/skill-archives`, `GET …/{id}/download` | Member, CLI (ADR 0097) | new, beside `…/packages` |
+| `POST /api/teams/{teamId}/skill-archives`, `GET …/{id}/download` | Member, CLI (ADR 0099) | new, beside `…/packages` |
 | `GET /api/configs` | Plugin, CLI | returns, for the calling computer, the team's models, the assistant and what is installed there |
 
 The install routes take the computer from the caller: the relay host whose

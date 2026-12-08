@@ -85,7 +85,7 @@ export function TeamUsagePage() {
     {!!stats.error && <p role="alert" className="text-sm text-destructive">{word(stats.error)}</p>}
     {!!budgets.error && <p role="alert" className="text-sm text-destructive">{word(budgets.error)}</p>}
     {stats.data && (budgets.data || budgets.error) ? <UsageDashboard stats={stats.data} budgets={budgets.data} /> : !stats.error && !budgets.error && <section aria-busy="true" className="h-64 rounded-lg border" />}
-    {/* One member's DSHs and gateway keys (ADR 0094); across members the same name could be anyone's. */}
+    {/* One member's DSHs and gateway keys (ADR 0096); across members the same name could be anyone's. */}
     {stats.data && member && <Computers stats={stats.data} />}
     {keys.data && <GatewayKeyList all keys={keys.data} reload={keys.reload} />}
     <h2 className="pt-2 text-base font-semibold">{t('calls')}</h2>

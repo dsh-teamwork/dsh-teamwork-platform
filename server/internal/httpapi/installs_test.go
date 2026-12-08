@@ -10,7 +10,7 @@ import (
 
 // Only the team's models and the assistant reach a DSH unasked; everything
 // else is installed on one computer at a time, by that computer's plugin
-// (docs/adr/0096-installs-are-per-computer.md).
+// (docs/adr/0098-installs-are-per-computer.md).
 func TestInstallsArePerComputer(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		env := start(t, d, options{})

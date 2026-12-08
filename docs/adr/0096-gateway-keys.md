@@ -1,10 +1,10 @@
-# 0094. Gateway keys: a member's key to one team's models
+# 0096. Gateway keys: a member's key to one team's models
 
 > **Status:** Accepted · **Date:** 2026-12-07
 
 ## Context
 
-A harness other than DSH (ADR 0093) needs a credential to call a team's model
+A harness other than DSH (ADR 0095) needs a credential to call a team's model
 gateway that it can keep in an environment variable for months. The plugin's
 token (ADR 0060) is an account's sign-in across all its teams and opens far
 more than the gateway; a computer token (ADR 0038) lives an hour and is minted

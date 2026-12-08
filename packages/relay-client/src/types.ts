@@ -540,7 +540,7 @@ export interface RelayClient {
   runTask(computerId: string, taskId: string): Promise<AutomationTask>;
   /** One page of a task's deliveries, newest first; `before` is the previous page's cursor. */
   taskHistory(computerId: string, taskId: string, before?: string): Promise<TaskHistory>;
-  /** A team's presets and plugins as the computer has them, recommended first (the server's ADR 0096). */
+  /** A team's presets and plugins as the computer has them, recommended first (the server's ADR 0098). */
   listCatalogue(computerId: string, teamId: string): Promise<CatalogueItem[]>;
   /** Installs one on the computer alone, following the latest version or pinned to one; `install_refused` when the team's server says no. */
   install(computerId: string, teamId: string, configId: string, keep: CatalogueKeep): Promise<void>;
@@ -548,7 +548,7 @@ export interface RelayClient {
   uninstall(computerId: string, teamId: string, configId: string): Promise<void>;
   /**
    * Stores one credential of a team MCP server installed on the computer, in its DSH's own store, or deletes it with
-   * an empty value. The value travels only inside the encrypted channel and nothing answers with it (ADR 0098).
+   * an empty value. The value travels only inside the encrypted channel and nothing answers with it (ADR 0100).
    */
   setCredential(computerId: string, teamId: string, configId: string, ref: string, value: string): Promise<void>;
   /** Accepts where a held version of a team MCP server sends its credentials on that computer. */

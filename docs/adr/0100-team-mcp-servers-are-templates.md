@@ -1,4 +1,4 @@
-# 0098. Team MCP servers are templates
+# 0100. Team MCP servers are templates
 
 > **Status:** Accepted · **Date:** 2026-12-08
 
@@ -47,7 +47,7 @@ connect and which credential goes in which header.
   (`teamwork/confirmMcp`). A version at the same origin follows without
   asking. A binding is forgotten only when a synced configuration no longer
   installs the server there, never while signed out.
-- **The CLI may publish the `mcp` kind** (ADR 0097's kind check widens to
+- **The CLI may publish the `mcp` kind** (ADR 0099's kind check widens to
   `skill` and `mcp`), from a remote server in OpenCode's configuration, its
   `{env:NAME}` values read as references.
 - **A preset may bring skills and MCP servers**, each at one version
@@ -69,4 +69,4 @@ connect and which credential goes in which header.
 - Two installed servers of the same `serverName` cannot both be registered in
   one DSH; the plugin registers the first and warns.
 - An MCP server installed into OpenCode is not recorded on the server, as a
-  skill installed there is not (ADR 0097).
+  skill installed there is not (ADR 0099).

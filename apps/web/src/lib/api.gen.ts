@@ -656,7 +656,7 @@ export interface paths {
         get?: never;
         /**
          * Install a preset or plugin on the calling computer, following its latest version or pinned to one
-         * @description For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is 409 host_unknown (ADR 0096). The caller's other computers are unchanged. A withdrawn item keeps an install it has and takes no new one (409 config_conflict); the team assistant takes none.
+         * @description For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is 409 host_unknown (ADR 0098). The caller's other computers are unchanged. A withdrawn item keeps an install it has and takes no new one (409 config_conflict); the team assistant takes none.
          */
         put: {
             parameters: {
@@ -726,7 +726,7 @@ export interface paths {
         get?: never;
         /**
          * Recommend a preset or plugin at one version, or clear it, as an administrator
-         * @description A label and a place in the catalogue; it installs nothing (ADR 0096).
+         * @description A label and a place in the catalogue; it installs nothing (ADR 0098).
          */
         put: {
             parameters: {
@@ -773,7 +773,7 @@ export interface paths {
         };
         /**
          * What the plugin syncs — every team the caller is in, with what reaches the calling computer
-         * @description The team's models and the team assistant, and the presets and plugins installed on the calling computer (ADR 0096); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the models and the assistant alone. A computer token receives its one team alone.
+         * @description The team's models and the team assistant, and the presets and plugins installed on the calling computer (ADR 0098); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the models and the assistant alone. A computer token receives its one team alone.
          */
         get: {
             parameters: {
@@ -818,7 +818,7 @@ export interface paths {
         put?: never;
         /**
          * The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080)
-         * @description Opens to a plugin, app or computer token, or to a member's gateway key (`dshtw_…`, ADR 0094) for this team, which opens nothing else.
+         * @description Opens to a plugin, app or computer token, or to a member's gateway key (`dshtw_…`, ADR 0096) for this team, which opens nothing else.
          */
         post: {
             parameters: {
@@ -1624,7 +1624,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The caller's gateway keys in the team, newest first (ADR 0094); a browser session only */
+        /** The caller's gateway keys in the team, newest first (ADR 0096); a browser session only */
         get: {
             parameters: {
                 query?: {
@@ -3220,7 +3220,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a skill's folder as a gzipped tar, up to 5 MiB, for its author to publish
-         * @description The archive's root holds SKILL.md, whose front matter names the skill and describes it; at most 200 files and 20 MiB unpacked, regular files and folders only, nothing that looks like a credential. It is inspected, never extracted. A skill configuration (SkillData) then publishes it. The Teamwork CLI's token may call it (ADR 0097).
+         * @description The archive's root holds SKILL.md, whose front matter names the skill and describes it; at most 200 files and 20 MiB unpacked, regular files and folders only, nothing that looks like a credential. It is inspected, never extracted. A skill configuration (SkillData) then publishes it. The Teamwork CLI's token may call it (ADR 0099).
          */
         post: {
             parameters: {
@@ -6511,7 +6511,7 @@ export interface components {
                 input: number;
                 output: number;
             }[];
-            /** @description Usage by the authenticated DSH origin or gateway key (`key:…`, ADR 0094); empty id means historical origin was not recorded. Attribution never changes member billing. */
+            /** @description Usage by the authenticated DSH origin or gateway key (`key:…`, ADR 0096); empty id means historical origin was not recorded. Attribution never changes member billing. */
             computers: {
                 id: string;
                 name: string;
@@ -6573,7 +6573,7 @@ export interface components {
         };
         UsageEntry: {
             id: string;
-            /** @description Where the call came from, as the stats' computers name it: `relay:…` a DSH, `key:…` a gateway key (ADR 0094); empty when not recorded */
+            /** @description Where the call came from, as the stats' computers name it: `relay:…` a DSH, `key:…` a gateway key (ADR 0096); empty when not recorded */
             source: string;
             sourceName: string;
             /** @description The member who made the call. */
@@ -6657,7 +6657,7 @@ export interface components {
             challenge: string;
             redirectUri?: string;
             /**
-             * @description cli for a code the Teamwork CLI trades for its own token, which opens an allow-list of routes (ADR 0095); omitted for the plugin
+             * @description cli for a code the Teamwork CLI trades for its own token, which opens an allow-list of routes (ADR 0097); omitted for the plugin
              * @enum {string}
              */
             client?: "cli";
@@ -6742,7 +6742,7 @@ export interface components {
             configId: string;
             version: number;
         };
-        /** @description A team MCP server as a template (ADR 0098): remote, over Streamable HTTP. A header holds no secret: its value names ${credential:REF} references to values each member keeps on their own computer, unless the header is Accept, Content-Type, MCP-Protocol-Version or User-Agent. */
+        /** @description A team MCP server as a template (ADR 0100): remote, over Streamable HTTP. A header holds no secret: its value names ${credential:REF} references to values each member keeps on their own computer, unless the header is Accept, Content-Type, MCP-Protocol-Version or User-Agent. */
         McpData: {
             serverName: string;
             /** @enum {string} */

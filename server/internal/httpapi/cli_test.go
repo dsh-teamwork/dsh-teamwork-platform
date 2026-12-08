@@ -16,7 +16,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// cliFor walks the PKCE hand-off for the Teamwork CLI (ADR 0095).
+// cliFor walks the PKCE hand-off for the Teamwork CLI (ADR 0097).
 func (e *env) cliFor(b *browser) *plugin {
 	verifier := strings.Repeat("c", 43)
 	code := must(e.t, b.post("/api/auth/plugin/code", map[string]string{"challenge": auth.ChallengeOf(verifier), "client": "cli"}), 200)["code"].(string)
@@ -52,7 +52,7 @@ func raw(t *testing.T, method, url string, header map[string]string) (int, strin
 // The CLI's token opens its allow-list and nothing else: every route in
 // api/openapi.yaml answers it as it answers nobody, or with cli_forbidden;
 // the gateway refuses it, and an edition does not see it
-// (docs/adr/0095-what-the-cli-opens.md).
+// (docs/adr/0097-what-the-cli-opens.md).
 func TestCLIToken(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		var seen []*edition.Identity

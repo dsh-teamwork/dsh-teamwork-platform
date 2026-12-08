@@ -1,5 +1,5 @@
 /**
- * A team MCP server as a template (docs/adr/0098-team-mcp-servers-are-templates.md): what a member pastes from their
+ * A team MCP server as a template (docs/adr/0100-team-mcp-servers-are-templates.md): what a member pastes from their
  * own agent's configuration becomes a server name, an address and headers that hold no secret, only
  * `${credential:REF}` references each member fills in on their own computer. A literal secret in a pasted header is
  * dropped here, in the browser, and never sent.

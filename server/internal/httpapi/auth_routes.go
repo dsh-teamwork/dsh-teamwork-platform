@@ -199,7 +199,7 @@ func (s *Server) pluginCode(w http.ResponseWriter, r *http.Request) error {
 		return wire.E(http.StatusBadRequest, "invalid_request")
 	}
 	// A code sent back to the app is the app's, which acts for its person
-	// (ADR 0084); one the CLI asked for is the CLI's (ADR 0095), never sent
+	// (ADR 0084); one the CLI asked for is the CLI's (ADR 0097), never sent
 	// to the app; any other is the plugin's.
 	client := in.Client
 	if back != nil && back.To == "app" {

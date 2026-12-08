@@ -37,7 +37,7 @@ func (User) Edges() []ent.Edge {
 }
 
 // GatewayKey is a member's key to one team's model gateway, for a harness
-// other than DSH (docs/adr/0094-gateway-keys.md). The secret is shown once and
+// other than DSH (docs/adr/0096-gateway-keys.md). The secret is shown once and
 // kept only as an HMAC; deleting the row revokes it. A call made with it is
 // billed to the member and attributed to the key, its usage row naming the
 // key the way another names a computer.
@@ -76,7 +76,7 @@ func (PluginGrant) Fields() []ent.Field {
 		field.String("via").MaxLen(32),
 		// Client is what signed in: auth.ClientApp for the phone app,
 		// auth.ClientCLI for the Teamwork CLI, empty for the DSH plugin, as in
-		// the token's claims (ADRs 0084, 0095).
+		// the token's claims (ADRs 0084, 0097).
 		field.String("client").MaxLen(16).Default(""),
 		// Device is what the client said it runs on when it signed in, the
 		// phone app's model or the CLI's computer; null when it said nothing

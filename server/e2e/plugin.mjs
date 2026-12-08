@@ -112,7 +112,7 @@ try {
  prepared=await preparePlugin(workspace,'plugin',new AbortController().signal);
  const published=await client.publishPlugin(team.id,await readFile(prepared.path),prepared.sha256,{name:'Private fixture',description:'Actual client upload',baseVersion:0},new AbortController().signal);
  assert.equal(published.version,1);
- // This DSH never reached the relay, so the server knows no computer to install it on (ADR 0096): it syncs nowhere,
+ // This DSH never reached the relay, so the server knows no computer to install it on (ADR 0098): it syncs nowhere,
  // and an admin's recommendation is a label that installs nothing.
  assert(!(await client.sync()).teams[0].configs.some(c=>c.id===published.id));
  await browser(`teams/${team.id}/recommendations/${published.id}`,{version:published.version},'PUT');
@@ -151,7 +151,7 @@ try {
  console.log('team skill e2e ok: packed, published, downloaded, unpacked and registered, then removed');
 } finally {await rm(skillSpace,{recursive:true,force:true});}
 
-// A team MCP server (ADR 0098): published from the browser as a template, read by the plugin's own snapshot schema,
+// A team MCP server (ADR 0100): published from the browser as a template, read by the plugin's own snapshot schema,
 // and registered with DSH's MCP manager once the member's credential is in DSH's store, under the team's own name.
 // A literal secret in a header is refused before it is stored.
 const mcpSpace=mkdtempSync(join(tmpdir(),'teamwork-mcp-e2e-'));

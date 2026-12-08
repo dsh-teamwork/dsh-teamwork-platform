@@ -12,7 +12,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
-// The migration to per-computer installs (docs/adr/0096-installs-are-per-computer.md)
+// The migration to per-computer installs (docs/adr/0098-installs-are-per-computer.md)
 // keeps on each known computer what it received the moment before, and no
 // more: the team's own items unless removed or kept off that computer, a
 // member's choices, and a recommendation at its version for a member who made

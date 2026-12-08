@@ -77,7 +77,7 @@ func (TeamConfig) Fields() []ent.Field {
 		field.Bool("asset_archived").Default(false),
 		field.Bool("asset_owner_withdrawn").Default(false),
 		// The version an admin recommends, 0 for none: a label and a place in
-		// the catalogue, never an install (docs/adr/0096-installs-are-per-computer.md).
+		// the catalogue, never an install (docs/adr/0098-installs-are-per-computer.md).
 		field.Int("recommended_version").Default(0),
 	}
 }

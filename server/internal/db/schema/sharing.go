@@ -82,7 +82,7 @@ func (SkillArchive) Indexes() []ent.Index {
 
 // AssetInstall is one preset or plugin on one of a member's computers (a
 // relay host), put there from that computer's DSH panel or its settings page
-// (docs/adr/0096-installs-are-per-computer.md). It follows the item's latest
+// (docs/adr/0098-installs-are-per-computer.md). It follows the item's latest
 // version or pins one; nothing else reaches a computer but the team's models
 // and the team assistant.
 type AssetInstall struct{ ent.Schema }

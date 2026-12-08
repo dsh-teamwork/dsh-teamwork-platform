@@ -16,18 +16,18 @@ are in `CLAUDE.md`, "The changelog".
 ## 2026-12-08 — Teams share MCP servers as templates
 
 - **What:** A new configuration kind, `mcp` (`McpData`: `serverName`, `transport` `streamable-http`, `url`, `headers`, `credentials`, `description`), a remote MCP server published as a template: every header value that carries a secret is a `${credential:REF}` reference, and a literal secret, a URL with a user, password or secret-named query parameter, or a reference without its credential is refused (`400 invalid_config`). `PresetData` gains `skills` and `mcpServers` (`{configId, version}` each, `400 reference_invalid` when one names no such item); installing a preset on a computer installs what it references that the computer lacks, pinned. The console's catalogue pages, renamed *Presets, plugins, skills and MCP servers*, gain an MCP tab whose form a pasted `mcpServers` or OpenCode entry fills, literal secrets stripped in the browser; My DSH's computer settings take a server's credentials and confirm a held version through the relay (`teamwork/credential`, `teamwork/confirmMcp`). The DSH plugin registers an installed server once its credentials are set, under `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in DSH's credential store, and holds a version whose origin or credential headers changed until the member confirms it. The Teamwork CLI gains `teamwork mcp list | install | uninstall | publish`, writing OpenCode's `mcp` entry with `{env:…}` headers; its token also publishes `mcp` configurations.
-- **Why:** A team's MCP servers are the second kind another coding agent takes as DSH does; a template keeps every member's credential on their own computer (ADR 0098, `docs/tech/team-catalogue.md`).
+- **Why:** A team's MCP servers are the second kind another coding agent takes as DSH does; a template keeps every member's credential on their own computer (ADR 0100, `docs/tech/team-catalogue.md`).
 - **Breaking:** None. `team_configs.kind` and `config_revisions.kind` gain `mcp`; a preset published before it reads as one with no skills or servers.
 - **Upgrade:** Migration `mcp_servers` (applied at start). Update the Teamwork plugin and the CLI.
-- **Refs:** `docs/adr/0098-team-mcp-servers-are-templates.md`, `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M6), `server/internal/httpapi/mcp_test.go`, `apps/web/src/lib/mcp-template.ts`, `server/e2e/plugin.mjs`, `server/e2e/opencode.mjs`.
+- **Refs:** `docs/adr/0100-team-mcp-servers-are-templates.md`, `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M6), `server/internal/httpapi/mcp_test.go`, `apps/web/src/lib/mcp-template.ts`, `server/e2e/plugin.mjs`, `server/e2e/opencode.mjs`.
 
 ## 2026-12-08 — Teams share skills
 
 - **What:** A new configuration kind, `skill` (`SkillData`: `archiveId`, `sha256`, `name`, `description`, `files`), published from an uploaded archive: `POST /api/teams/{teamId}/skill-archives` (a gzipped tar with `SKILL.md` at its root, whose name does not start with `teamwork`, at most 5 MiB packed, 20 MiB and 200 files unpacked, no link, path outside the root or private file; `400 unsafe_skill` or `invalid_skill`) answers a `SkillArchive`, and `GET …/skill-archives/{id}/download` serves it to the team once published (`404 skill_not_found` before, but to its author and the admins). A publication must name an archive of the team and repeat its digest, name and description (`skill_mismatch`); a skill revision's export holds its archive as `skills/{id}.tgz`. The console's catalogue pages, renamed *Presets, plugins and skills*, gain a Skills tab that publishes an archive; the DSH plugin installs a skill per computer like a preset, unpacks it read-only beside its cache and registers it with DSH's skills; the Teamwork CLI gains `teamwork skill list | install | uninstall | publish`, installing into OpenCode's `skills/<name>/`. The CLI's token also opens a team's `configs` (`GET`, `POST`, `PATCH`, writing skills alone) and the two skill archive routes.
-- **Why:** Skills are the first catalogue kind another coding agent takes as DSH does, so the team's reach OpenCode too (`docs/tech/team-catalogue.md`, ADR 0097).
+- **Why:** Skills are the first catalogue kind another coding agent takes as DSH does, so the team's reach OpenCode too (`docs/tech/team-catalogue.md`, ADR 0099).
 - **Breaking:** None. `team_configs.kind` and `config_revisions.kind` gain `skill`; a client that reads every kind sees skills in `GET /api/teams/{teamId}/configs` and, where installed, in `GET /api/configs`.
 - **Upgrade:** Migration `skill_archives` (applied at start). Update the Teamwork plugin for DSH's skills and the CLI.
-- **Refs:** `docs/adr/0097-the-cli-publishes-and-installs-skills.md`, `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M5), `server/internal/team/skills.go`, `server/internal/httpapi/skills_test.go`, `server/e2e/plugin.mjs`, `server/e2e/opencode.mjs`.
+- **Refs:** `docs/adr/0099-the-cli-publishes-and-installs-skills.md`, `docs/tech/team-catalogue.md`, `docs/tech/harness-access.md` (M5), `server/internal/team/skills.go`, `server/internal/httpapi/skills_test.go`, `server/e2e/plugin.mjs`, `server/e2e/opencode.mjs`.
 
 ## 2026-12-08 — The preset templates are the server's starter set
 
@@ -40,26 +40,26 @@ are in `CLAUDE.md`, "The changelog".
 ## 2026-12-08 — Presets and plugins are installed per computer
 
 - **What:** A preset or plugin is on a computer only where it was installed there, following its latest version or pinned; only the team's models and the team assistant reach a DSH unasked, and a recommendation (`team_configs.recommended_version`) is a label naming a version that installs nothing. New routes `GET /api/teams/{teamId}/catalogue`, `PUT`/`DELETE …/installs/{configId}` (from a computer's plugin only; a browser gets `409 host_unknown`) and `PUT …/recommendations/{configId}` (`{version}`) replace `asset-choices` (with `…/hosts` and `…/here`) and `asset-defaults`; `Config` gains `recommendedVersion`. The DSH panel's "More from the team" installs here and follows the latest; the console's computer settings in My DSH list the team's presets and plugins and install or remove them through the relay (`teamwork/catalogue`, `teamwork/install`, `teamwork/uninstall`); Presets and plugins no longer installs, renames for the team or pins. Publishing from a computer's DSH installs on that computer.
-- **Why:** A recommendation installed itself on every member's computer, a new one included; the catalogue cannot grow into the team's configuration store while that holds (ADR 0096).
+- **Why:** A recommendation installed itself on every member's computer, a new one included; the catalogue cannot grow into the team's configuration store while that holds (ADR 0098).
 - **Breaking:** Every client of the removed routes, the closed phone app's library included. A computer the relay has not seen syncs models and the assistant alone. An admin can no longer rename an item for the team.
 - **Upgrade:** Migration `asset_installs` (applied at start) writes, for each member's known computer, what it received under the old rules, then drops `asset_selections` and `asset_exclusions`. Update the Teamwork plugin for the panel and the console's computer settings.
-- **Refs:** `docs/adr/0096-installs-are-per-computer.md`, `docs/tech/team-assistant.md`, `docs/tech/team-catalogue.md`, `server/internal/team/asset_installs.go`, `server/internal/httpapi/installs_test.go`.
+- **Refs:** `docs/adr/0098-installs-are-per-computer.md`, `docs/tech/team-assistant.md`, `docs/tech/team-catalogue.md`, `server/internal/team/asset_installs.go`, `server/internal/httpapi/installs_test.go`.
 
 ## 2026-12-08 — The Teamwork CLI signs in with a token that opens an allow-list
 
 - **What:** `POST /api/auth/plugin/code` takes `client: "cli"`, and the code buys the Teamwork CLI's own token: a `plugin_grants` row with `client` `cli`, listed on the devices page as the Teamwork CLI. It opens only `cliRoutes` (the configuration, reading a team's knowledge, proposing to a document and adding one, the member's own artifacts) and answers `403 cli_forbidden` everywhere else, the gateway included; an edition's routes and the relay read it as nobody. `/plugin?client=cli` words the page for the terminal. The CLI itself (`teamwork`, `cli/` in the plugin repository) signs in, reads and proposes knowledge, publishes artifacts, and connects OpenCode: the Teamwork skill and a provider per team, merged into `opencode.json` and undone key by key.
-- **Why:** A coding agent other than DSH can use what the team knows and give back what it learned without holding a credential that spends points or administers anything (ADR 0095).
+- **Why:** A coding agent other than DSH can use what the team knows and give back what it learned without holding a credential that spends points or administers anything (ADR 0097).
 - **Breaking:** None. The grant's `client` gains the value `cli`.
 - **Upgrade:** Nothing on the server. CI and the end-to-end suite build the plugin checkout's CLI (`node cli/build.mjs`) before `server/e2e/opencode_test.go`, which now drives it.
-- **Refs:** `docs/adr/0095-what-the-cli-opens.md`, `docs/tech/harness-access.md`, `server/internal/httpapi/identity.go`, `server/internal/httpapi/cli_test.go`, `server/e2e/opencode.mjs`.
+- **Refs:** `docs/adr/0097-what-the-cli-opens.md`, `docs/tech/harness-access.md`, `server/internal/httpapi/identity.go`, `server/internal/httpapi/cli_test.go`, `server/e2e/opencode.mjs`.
 
 ## 2026-12-07 — Gateway keys let other coding agents call a team's models
 
 - **What:** A member makes, names and revokes gateway keys (`dshtw_…`) under Workspace → Gateway keys, each for one team and at most a year, and copies the settings OpenCode reads. A key opens only `POST /api/llm/teams/{teamId}/chat/completions` for its team; its calls are the member's, under the same budgets, and usage names the key as it names a DSH (stats `computers`, usage entries' new `source`/`sourceName`, CSV `source`/`source_name`). Admins list and revoke every key on Team usage. Keys are managed from a browser session only. New routes `GET`/`POST /api/teams/{teamId}/gateway-keys` and `DELETE …/{keyId}`.
-- **Why:** Members using a coding agent other than DSH can spend the team's models instead of personal keys the team cannot see, limit or revoke (ADR 0093).
+- **Why:** Members using a coding agent other than DSH can spend the team's models instead of personal keys the team cannot see, limit or revoke (ADR 0095).
 - **Breaking:** None. The usage CSV gains two trailing columns.
 - **Upgrade:** Migration `gateway_keys` (applied at start). CI and the pre-push end-to-end suite now need OpenCode 1.19.6 on `PATH` (`npm i -g opencode-ai@1.19.6`) or at `OPENCODE`.
-- **Refs:** `docs/adr/0093-teamwork-serves-other-harnesses.md`, `docs/adr/0094-gateway-keys.md`, `docs/tech/harness-access.md`, `server/e2e/opencode_test.go`.
+- **Refs:** `docs/adr/0095-teamwork-serves-other-harnesses.md`, `docs/adr/0096-gateway-keys.md`, `docs/tech/harness-access.md`, `server/e2e/opencode_test.go`.
 
 ## 2026-12-06 — Link the published mobile apps from DSH connection steps
 

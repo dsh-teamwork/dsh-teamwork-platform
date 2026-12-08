@@ -3,7 +3,7 @@
  * (ADR 0077): what the team offers its members' DSH. Each row says whether the team recommends an item (and whether
  * the recommendation is behind its latest version) or it is withdrawn; opened, it is recommended, moved to a newer
  * version, stopped, withdrawn, or, for the team's own, edited and deleted. A recommendation is a label naming a
- * version: it installs nothing, since a computer has only what was installed on it (ADR 0096). The team's own presets
+ * version: it installs nothing, since a computer has only what was installed on it (ADR 0098). The team's own presets
  * are made here, imported from a file or the starter set the server ships, its plugins pinned from npm and its skills
  * published from an archive; every publication is in the version history. What the reader has on
  * their own computers is the Workspace page (./library.tsx).

@@ -1,5 +1,5 @@
 /**
- * How a team's preset or plugin reaches a member's DSH (the server's docs/adr/0096-installs-are-per-computer.md): only
+ * How a team's preset or plugin reaches a member's DSH (the server's docs/adr/0098-installs-are-per-computer.md): only
  * the computers where the member installed it have it, each following its latest version or pinned to one. An admin's
  * recommendation is a label naming a version; it installs nothing. The web console and the closed phone app read an
  * item the same way from `GET …/configs` and `GET …/catalogue`.

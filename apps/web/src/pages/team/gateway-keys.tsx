@@ -1,6 +1,6 @@
 /**
  * Gateway keys (`/teams/{teamId}/gateway-keys`), under Workspace for everyone
- * (docs/adr/0094-gateway-keys.md): the reader's keys to this team's model
+ * (docs/adr/0096-gateway-keys.md): the reader's keys to this team's model
  * gateway for a harness other than DSH, made and revoked here, each secret
  * shown once with the settings OpenCode reads. `GatewayKeyList` with `all` is
  * an admin's view of every member's keys, on the team's usage page.
