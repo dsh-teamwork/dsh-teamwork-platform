@@ -1244,7 +1244,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             return act(async () => {
               if (files.files.length) await files.send(id, message, mode);
               else await relay.prompt(computerId, id, message, undefined, mode);
-              if (running && mode === 'queue') toast.success(t('queueAccepted'));
             });
           }}
         >
@@ -1885,8 +1884,9 @@ function FileCards({ files, disabled }: { files: Files; disabled: boolean }) {
  */
 export function prefillNewSession(computerId: string, text: string) {
   const key = `dsh-teamwork:composer:${computerId}.new:`;
-  const draft = localStorage.getItem(key);
-  localStorage.setItem(key, draft && draft !== text ? `${draft}\n\n${text}` : text);
+  const draft = sessionStorage.getItem(key) ?? localStorage.getItem(key);
+  sessionStorage.setItem(key, draft && draft !== text ? `${draft}\n\n${text}` : text);
+  localStorage.removeItem(key);
 }
 
 /** Native-shaped queue dock: compact next-turn rows, inline editing, and a count header only for multiple rows. */
@@ -1943,9 +1943,9 @@ export function QueuedMessages({ queue, running, disabled, update }: {
     </div>
   </>;
   if (!dock.count && !editing) return null;
-  return <section aria-label={t('title')} data-queue-dock="" className="relative -mb-[7px] w-full shrink-0 overflow-hidden rounded-t-xl border-[0.5px] border-b-0 bg-card pt-0.5 pb-1">
+  return <section aria-label={t('title')} data-queue-dock="" className="w-full shrink-0 overflow-hidden rounded-lg border bg-card text-card-foreground shadow-sm">
     {dock.showHeader && <button type="button" aria-controls={listId} aria-expanded={dock.expanded} disabled={!!editing || saving}
-      className="flex h-9 w-full items-center gap-2.5 rounded-md px-3 text-left text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="flex min-h-9 w-full items-center gap-2.5 rounded-md px-3 text-left text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       onClick={() => setCollapsed(value => !value)}>
       <MessageCircleMore className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="min-w-0 flex-1">{t('count', { count: dock.count })}</span>
@@ -1984,13 +1984,15 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
 }) {
   const t = useTranslations('team.dsh');
   const draftName = draftKey ? `dsh-teamwork:composer:${draftKey}` : null;
-  const [text, setText] = useState(() => draftName ? localStorage.getItem(draftName) ?? '' : '');
+  const [text, setText] = useState(() => draftName ? sessionStorage.getItem(draftName) ?? localStorage.getItem(draftName) ?? '' : '');
   const [delivery, setDelivery] = useState<PromptMode>('queue');
   const area = useRef<HTMLTextAreaElement>(null);
   const lastEscape = useRef(0);
   useEffect(() => {
     if (!draftName) return;
-    if (text) localStorage.setItem(draftName, text); else localStorage.removeItem(draftName);
+    // Keep an unsent edit in this tab across reloads without clearing a sibling tab's draft.
+    if (text) sessionStorage.setItem(draftName, text); else sessionStorage.removeItem(draftName);
+    localStorage.removeItem(draftName);
   }, [draftName, text]);
   useLayoutEffect(() => {
     const element = area.current;

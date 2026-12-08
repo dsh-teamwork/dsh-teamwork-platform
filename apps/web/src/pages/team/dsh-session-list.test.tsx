@@ -558,6 +558,7 @@ describe('the native-shaped Web session list', () => {
     ));
     const input = container.querySelector<HTMLTextAreaElement>('textarea')!;
     expect(input.value).toBe('Saved draft');
+    expect(sessionStorage.getItem('dsh-teamwork:composer:computer.s1')).toBe('Saved draft');
     await click(container.querySelector<HTMLButtonElement>('button[aria-label="Queue message"]')!);
     await act(async () => {});
     expect(send).toHaveBeenCalledWith('Saved draft', 'queue');

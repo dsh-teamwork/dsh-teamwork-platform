@@ -1416,7 +1416,6 @@
       "deliveryMode": "运行中的发送方式",
       "queueMessage": "排队发送",
       "steerMessage": "插话引导",
-      "queueAccepted": "消息已排队，将在下一轮发送。",
       "queue": {
         "title": "排队消息",
         "count": "{count} 条排队消息",

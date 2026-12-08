@@ -29,7 +29,7 @@ it('shows a single compact row without a header or repeated pending label', asyn
   render();
   expect(container.querySelector('[aria-controls]')).toBeNull();
   expect(container.querySelector('ul')?.hidden).toBe(false);
-  expect(container.querySelector('[data-queue-dock]')?.className).toContain('border-b-0');
+  expect(container.querySelector('[data-queue-dock]')?.className).not.toMatch(/-mb-|border-b-0/);
   expect(container.textContent).toBe('Follow up');
   expect([...container.querySelectorAll('button')].map(button => button.getAttribute('aria-label'))).toEqual(['Edit message', 'Delete message', 'Steer now']);
   await click('Delete message');

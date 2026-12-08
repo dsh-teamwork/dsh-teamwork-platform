@@ -1416,7 +1416,6 @@
       "deliveryMode": "Delivery while running",
       "queueMessage": "Queue message",
       "steerMessage": "Steer message",
-      "queueAccepted": "Message queued for the next turn.",
       "queue": {
         "title": "Queued messages",
         "count": "{count, plural, one {# queued message} other {# queued messages}}",

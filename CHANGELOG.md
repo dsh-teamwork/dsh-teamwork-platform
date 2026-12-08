@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Use paired sessions from several browser tabs
+
+- **What:** Same-account tabs share an authenticated relay connection and session updates, retain independent drafts and can act concurrently. The queue occupies its own strip above the input; a successful submission no longer opens a toast.
+- **Why:** Opening another view should neither displace the first one nor cover the composer.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and refresh existing tabs. SharedWorker is required for multi-tab paired sessions.
+- **Refs:** `apps/web/src/lib/relay-worker.ts`, `docs/tech/relay.md`.
+
 ## 2026-12-08 — Assistant avatar and direct DSH links on home
 
 - **What:** Find team assistant shows its preset avatar on web and in the plugin. Quick starts omit the footer hint, and the connected DSH card lists each computer with a direct link and online status.

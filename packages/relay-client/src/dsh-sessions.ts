@@ -266,6 +266,8 @@ interface Follow {
   /** Invalidates an activation read when a projection, event or reconnect supersedes it. */
   goalRead: number;
   opening?: object;
+  ready: boolean;
+  listeners: Set<(event: SessionEvent) => void>;
   emit: (event: SessionEvent) => void;
 }
 
@@ -404,6 +406,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     if (follow.streamId && follow.streamId !== 'opening') link.close(follow.computerId, follow.streamId, cancel);
     follow.streamId = '';
     follow.opening = undefined;
+    follow.ready = false;
     follow.emit({ type: 'closed', reason });
     if (RETRIED.has(reason)) return retryLater();
     follows.delete(follow);
@@ -444,6 +447,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
           follow.state = { ...snapshotOf(value, follow.streams), pending: pendingFor(computerId, sessionId) };
           options.observePayload?.('snapshot', value);
           measure('snapshot', Date.now() - asked);
+          follow.ready = true;
           follow.emit({ type: 'snapshot', state: follow.state });
           readGoalActivation(follow);
           return;
@@ -674,19 +678,20 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     follow(computerId, sessionId, onEvent, turnWindow) {
-      const follow: Follow = {
-        turnWindow,
-        computerId,
-        sessionId,
-        streamId: '',
-        state: { ...EMPTY_SESSION },
-        streams: newStreams(),
-        goalRead: 0,
-        emit: onEvent,
+      // Tabs sharing a connection and history window need one native subscription and one history cursor.
+      const existing = [...follows].find(f => f.computerId === computerId && f.sessionId === sessionId
+        && f.turnWindow?.minMessages === turnWindow?.minMessages && f.turnWindow?.minTurns === turnWindow?.minTurns);
+      const listeners = existing?.listeners ?? new Set<(event: SessionEvent) => void>();
+      const notify = (event: SessionEvent) => onEvent(event);
+      listeners.add(notify);
+      const follow: Follow = existing ?? {
+        turnWindow, computerId, sessionId, streamId: '', state: { ...EMPTY_SESSION }, streams: newStreams(),
+        goalRead: 0, ready: false, listeners, emit: event => listeners.forEach(listener => listener(event)),
       };
-      follows.add(follow);
-      void open(follow);
+      if (!existing) { follows.add(follow); void open(follow); }
+      else if (follow.ready) notify({ type: 'snapshot', state: follow.state });
       return () => {
+        if (!listeners.delete(notify) || listeners.size) return;
         follows.delete(follow);
         const streamId = follow.streamId;
         if (!streamId || streamId === 'opening') return;

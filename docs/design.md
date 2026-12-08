@@ -359,13 +359,14 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   only a 4px rounded thumb in `--muted-foreground` at 25%, darker while the area
   is hovered or the thumb dragged, so the bar reads as part of the surface in
   both themes rather than the operating system's grey.
-- **Queue docks follow native DSH.** Attach the neutral queue surface to the
-  composer with rounded top corners and no bottom border. One item is a direct
+- **Queue docks follow native DSH.** Place a self-contained queue strip above the
+  composer, aligned with the task and goal strips. Leave a gap for the input
+  focus ring; never use a negative margin or a success toast. One item is a direct
   row with a queue glyph; multiple items start collapsed under a counted header.
   Use single-line whitespace-collapsed previews, 36px web rows and 13px text;
   editing grows that row in place. Edit, Delete and Steer now are muted icon
   actions, replaced by Save and Cancel while editing. Steering requires a running
-  session. Phone rows keep 36px touch targets and the same disclosure and action
+  session. Phone rows keep 44px touch targets and the same disclosure and action
   order. `apps/web/src/pages/team/dsh-session.tsx` owns the web dock.
 - **Lists are rows, not cards.** Rows are divided by `--border` hairlines; a
   card's border and fill are kept for the one block that has to stand apart.
