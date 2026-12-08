@@ -146,7 +146,11 @@ export function useComputersChanged(account: string | undefined, load: () => voi
     void browserCanJoin().then((can) => {
       if (!live || !can || !account) return;
       clearInterval(timer);
-      stop = relayFor(account).watchComputers(load);
+      // A read already under way may predate the change: it reads once more, and every list shows the newer answer.
+      stop = relayFor(account).watchComputers(() => {
+        void myComputers(account, true).catch(() => {});
+        load();
+      });
     });
     return () => {
       live = false;

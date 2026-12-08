@@ -87,6 +87,16 @@ needing no call elsewhere on a connection.
   beside the computer's name. The phone's list also carries `hostLastSeenAt`,
   the host's `last_seen_at`, so it can say how long an offline computer has
   been away.
+  One socket holds a computer at a time: a second hello with the same
+  `clientId` replaces the first, which closes 4409, so a computer whose old
+  socket the relay has not yet noticed is dead comes back at once. A plugin
+  replaced this way, typically a second DSH on the same home, dials again
+  about every half minute with `standby: true`; the relay refuses such a hello
+  with 4409 while another socket holds the computer and admits it once none
+  does, so two DSHs never take turns and the computer stays online after
+  either quits. Consoles and the app read the computers again on every
+  `presence` frame, and a read already under way when one arrives reads once
+  more, so a quick leave and return never leaves a computer shown offline.
 - **Operator presence and daily activity** are shared through the database, not
   an internal call to the member process ([ADR 0074](../adr/0074-relay-presence-and-daily-host-activity.md)).
   `presence_expires_at` is set on connection and refreshed by the existing

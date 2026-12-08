@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — A computer stays online while any of its DSHs runs
+
+- **What:** The plugin's relay hello takes `standby: true`. The relay refuses such a hello with 4409 while another socket holds the computer, instead of replacing it, and admits it once none does. `sharedRead` takes `changed`, so a read pending when the resource changed reads once more for every consumer, and the console's computer lists use it on each `presence` frame.
+- **Why:** Two DSHs on one home share a computer id. The second to connect replaced the first, which then stayed off for good, so the computer showed offline as soon as the second quit while the first still ran. A `presence` frame that arrived while a list read was pending was answered with that older read, leaving a computer that left and came back shown offline.
+- **Breaking:** None. A plugin that sends no `standby` is replaced and replaces as before.
+- **Upgrade:** Nothing; the plugin that waits on standby is `dsh-teamwork`'s next release.
+- **Refs:** `server/relay/relay.go`, `packages/relay-client/src/shared-read.ts`, `apps/web/src/lib/relay.ts`, `docs/tech/relay.md`.
+
 ## 2026-12-08 — Loops in the console: tiers, drafts, one sentence and a conclusion
 
 - **What:** The console's waiting list is in tiers (drafts to send, due within a day, the rest, and what the member put off, folded), each row with its AI brief, its due time, one action (I'll handle it, which replaces Handle in DSH, or Read replies) and a snooze menu. New loop takes a due time and, where the platform model is on, one sentence that fills the form. A draft has its own page to edit, send or discard, and an agent's reply draft fills the loop's reply box. The owner closes with a conclusion, which the AI digest can start. `POST .../loops/read` answers the `LoopReading` schema.
