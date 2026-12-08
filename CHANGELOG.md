@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Tighter session-list spacing
+
+- **What:** My DSH session and Workspace lists have 4px narrower outer gutters. Workspace rows use 4px right padding and session rows 6px, with the new-session action aligned to the count slot.
+- **Why:** Reduce unused space without changing the column width or its header controls.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`.
+
 ## 2026-12-08 — Management content keeps its natural height
 
 - **What:** Shared content-page columns prevent their sections from flex-shrinking inside bounded management scrollers.

@@ -539,7 +539,7 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
             </DropdownMenu.Root>
           )}
         </div>
-        <nav aria-label={t('sessions')} className="scrollbar-quiet -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-4">
+        <nav aria-label={t('sessions')} className="scrollbar-quiet -mx-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-4">
           {unavailable ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p> : found ? (
             <>
               {found.items.map((result) => <SearchResultRow key={result.session.id} computerId={computerId} base={base} result={result} open={result.session.id === sessionId} completed={completionUnread.has(result.session.id)} onOpen={() => openSearchResult(result.session)} />)}
@@ -572,7 +572,7 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
                   const newHere = group.workspace ? `${base}?${new URLSearchParams({ workspace: group.workspace.id, workspaceName: group.workspace.title })}` : '';
                   const node = (
                     <div key={key} className="mt-1 flex flex-col gap-0.5 first:mt-0">
-                      <div style={{ paddingInlineStart: `calc(0.625rem + ${group.depth * 12}px)` }} className={cn(row, 'group group/workspace gap-0 text-sm')}>
+                      <div style={{ paddingInlineStart: `calc(0.625rem + ${group.depth * 12}px)` }} className={cn(row, 'group group/workspace gap-0 pr-1 text-sm')}>
                         <button type="button" onClick={() => fold(key, open)} aria-expanded={open} title={t(open ? 'collapse' : 'expand', { name })}
                           className="flex min-w-0 flex-1 items-center rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                           <span className="relative grid size-4 shrink-0 place-items-center text-muted-foreground">
@@ -584,7 +584,7 @@ function ComputerSessionList({ computerId, base, unavailable, sessions, completi
                         </button>
                         {group.workspace && !unavailable && (
                           <Link to={newHere} onClick={onPick} aria-label={t('newInWorkspace', { name })} title={t('newInWorkspace', { name })}
-                            className="session-row-actions absolute right-2.5 top-1/2 z-10 size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                            className="session-row-actions absolute right-1 top-1/2 z-10 size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                             <Plus className="size-3.5" />
                           </Link>
                         )}
@@ -790,7 +790,7 @@ function SessionRow({ computerId, base, session: s, completed, open, onPick, dep
         <ContextMenu.Trigger asChild>
           <div
             ref={rowRef} data-menu-open={menuOpen || undefined}
-            className={cn(row, 'session-row group gap-0', open && selected, archived && 'text-muted-foreground')}
+            className={cn(row, 'session-row group gap-0 pr-1.5', open && selected, archived && 'text-muted-foreground')}
             style={{ paddingInlineStart: `calc(0.625rem + ${depth * 12}px)` }}
           >
             <Link
