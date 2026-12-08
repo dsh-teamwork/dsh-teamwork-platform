@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Account sign-out and deletion placement
+
+- **What:** Account navigation ends with Sign out. Delete account moves to the bottom of Sign-in and security, still opening the existing deletion checks and confirmation flow.
+- **Why:** Keep the everyday exit easy to find and the destructive action with security settings.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/account/layout.tsx`, `apps/web/src/pages/account/security.tsx`.
+
 ## 2026-12-08 — PIN rings show verification in place
 
 - **What:** The four PIN rings breathe in sequence while verification or saving is pending, replacing the separate spinner. The hint announces the operation, and reduced motion keeps the rings still.
@@ -23,7 +31,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-08 — Home-page account avatar
 
-- **What:** The signed-in home header shows the current person's avatar beside Open team console, linking directly to account settings. Public HTML contains no personal data; the browser reads the current session to draw the avatar, with the console's face fallback.
+- **What:** The signed-in home header shows the current person's avatar beside an outlined Enter console button, linking directly to account settings without an avatar hover-ring effect. Public HTML contains no personal data; the browser reads the current session to draw the avatar, with the console's face fallback.
 - **Why:** Let signed-in visitors reach their account without entering a team first.
 - **Breaking:** None.
 - **Upgrade:** Rebuild the web app and its prerendered public pages.

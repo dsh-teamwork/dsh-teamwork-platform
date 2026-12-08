@@ -1,11 +1,11 @@
 /**
  * `/account/security`: how the account is reached. Its sign-in email; what an
  * edition adds (passkeys, editionSecurity); the password, where the instance
- * holds passwords; and signing this browser out. The plugin's and the phone
+ * holds passwords; and the entry to account deletion. The plugin's and the phone
  * app's sign-ins are the devices page's.
  */
 
-import { Check, LogOut } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -41,8 +41,12 @@ export function SecurityPage() {
       <Section
         title={t('session')}
         description={t.rich('sessionHint', { devices: (chunks) => <Link to="/account/devices" className="underline underline-offset-4 hover:text-foreground">{chunks}</Link> })}
-        action={<SignOut />}
       />
+      <Section title={t('pages.delete')} description={t('deleteHint')} action={
+        <Button asChild variant="outline" className="text-destructive hover:text-destructive">
+          <Link to="/account/delete"><Trash2 aria-hidden />{t('pages.delete')}</Link>
+        </Button>
+      } />
     </>
   );
 }
@@ -98,16 +102,5 @@ function PasswordSection() {
         </div>
       </form>
     </Section>
-  );
-}
-
-function SignOut() {
-  const tc = useTranslations('common');
-  const { signOut } = useSession();
-  return (
-    <Button variant="outline" onClick={() => void signOut()}>
-      <LogOut />
-      {tc('signOut')}
-    </Button>
   );
 }

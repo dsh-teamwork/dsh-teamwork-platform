@@ -616,6 +616,7 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
     pinSession: sessions.pinSession,
     archiveSession: sessions.archiveSession,
     prompt: sessions.prompt,
+    updateQueue: sessions.updateQueue,
     answer: sessions.answer,
   };
 }

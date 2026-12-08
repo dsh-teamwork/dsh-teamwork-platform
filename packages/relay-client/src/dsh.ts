@@ -20,11 +20,22 @@
 import { toolKey, visibleReasoning } from './conversation';
 import { goalEventOf, goalProjectionOf } from './goal';
 import { remindersOf } from './schedule';
-import type { ConversationAttachment, ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
+import type { ConversationAttachment, ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, QueuedPrompt, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const TODO_STATUSES = new Set(['pending', 'in_progress', 'completed']);
+
+/** Reads native inbox occurrences without turning them into already-consumed conversation messages. */
+function queueItems(value: unknown, target: QueuedPrompt['target']): QueuedPrompt[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((message) => {
+    if (!isObject(message) || typeof message.id !== 'string' || !Array.isArray(message.content)) return [];
+    const parts = message.content;
+    return [{ id: message.id, target, editable: parts.every(part => isObject(part) && part.type === 'text'),
+      text: parts.map(part => !isObject(part) ? '' : part.type === 'text' && typeof part.text === 'string' ? part.text : typeof part.name === 'string' ? part.name : `[${String(part.type)}]`).join('\n') }];
+  });
+}
 
 /** A complete native todo array, or undefined when the wire value is not one. */
 function todoListOf(value: unknown): TodoItem[] | undefined {
@@ -264,12 +275,22 @@ function messageCreatedAt(event: unknown): string | undefined {
  * What one committed session event means to the screen, given the state so
  * far (a tool result needs the call it answers). Most events mean nothing.
  */
-export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Partial<Pick<SessionState, 'goal'>>): SessionChange[] {
+export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Partial<Pick<SessionState, 'goal' | 'queue'>>): SessionChange[] {
   if (!isObject(event) || typeof event.type !== 'string') return [];
   const data = isObject(event.data) ? event.data : {};
   const id = `seq-${String(event.seq)}`;
   const createdAt = messageCreatedAt(event);
   switch (event.type) {
+    case 'agent/inbox/spliced': {
+      if ((data.target !== 'next-turn' && data.target !== 'next-step') || !Number.isSafeInteger(data.start) || (data.start as number) < 0 || !Array.isArray(data.inserted)) return [];
+      const target = data.target;
+      const items = (state.queue ?? []).filter(item => item.target === target);
+      const removed = data.removedCount ?? 0;
+      if (!Number.isSafeInteger(removed) || (removed as number) < 0 || (data.start as number) > items.length || (data.start as number) + (removed as number) > items.length) return [];
+      items.splice(data.start as number, removed as number, ...queueItems(data.inserted, target));
+      const other = (state.queue ?? []).filter(item => item.target !== target);
+      return [{ type: 'queue', queue: target === 'next-turn' ? [...items, ...other] : [...other, ...items] }];
+    }
     case 'goal/change': {
       const goal = goalEventOf(event, state.goal ?? null);
       return goal === undefined ? [] : [{ type: 'goal', goal }];
@@ -468,6 +489,7 @@ export function snapshotOf(frame: unknown, streams = newStreams()): SessionState
   let state: SessionState = {
     ...historyOf(frame), pending: null, todos: todoListOf(values.todos) ?? null,
     goal: goalProjectionOf(values.goal) ?? null, goalActivation: {}, closed: null,
+    ...(isObject(values.inbox) ? { queue: [...queueItems(values.inbox['next-turn'], 'next-turn'), ...queueItems(values.inbox['next-step'], 'next-step')] } : {}),
   };
   streams.attempts.clear();
   const baseline = isObject(frame) && isObject(frame.assistantStream) ? frame.assistantStream : null;
@@ -504,6 +526,8 @@ export function applyChange<S extends SessionState<unknown>>(state: S, change: S
   switch (change.type) {
     case 'status':
       return { ...state, status: change.status as SessionStatus };
+    case 'queue':
+      return { ...state, queue: change.queue };
     case 'todos':
       return { ...state, todos: change.todos };
     case 'goal': {

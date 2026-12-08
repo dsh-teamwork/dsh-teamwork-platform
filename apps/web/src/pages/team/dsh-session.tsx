@@ -48,6 +48,7 @@ import {
   type WorkspaceProjection,
   visibleConversationRows,
   type ModelSelection,
+  type QueuedPrompt,
   type PromptMode,
   type PinState,
   type RelayClient,
@@ -98,7 +99,7 @@ export type SessionClient = Pick<
   RelayClient,
   | 'listSessions' | 'watchSessions' | 'searchSessions' | 'watchWorkspaces' | 'follow' | 'older' | 'createSession' | 'configuration' | 'selectModel'
   | 'getGoal' | 'editGoal' | 'pauseGoal' | 'resumeGoal' | 'clearGoal'
-  | 'uploadCapabilities' | 'startUpload' | 'uploadChunk' | 'finishUpload' | 'cancelUpload' | 'cancel' | 'prompt' | 'answer'
+  | 'uploadCapabilities' | 'startUpload' | 'uploadChunk' | 'finishUpload' | 'cancelUpload' | 'cancel' | 'prompt' | 'updateQueue' | 'answer'
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
   | 'watchPin' | 'unlock' | 'setPin'
   | 'listTasks' | 'watchTasks' | 'createTask' | 'updateTask' | 'deleteTask' | 'runTask' | 'taskHistory'
@@ -1213,11 +1214,13 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           }} />
         )}
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+        {id && <QueuedMessages queue={state.queue ?? []} disabled={busy || !!preview || !!state.closed}
+          update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <TodoPanel todos={state.todos} />
         {id && <GoalDock computerId={computerId} sessionId={id} goal={state.goal} activation={state.goalActivation} client={relay} />}
         <Composer
           key={sessionKey}
-          busy={busy || !!preview || !!state.pending || (!id && sent !== '')}
+          busy={busy || !!preview || (!id && sent !== '')}
           rows={hero ? 3 : 2}
           draftKey={sessionKey}
           placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
@@ -1883,6 +1886,49 @@ export function prefillNewSession(computerId: string, text: string) {
   const key = `dsh-teamwork:composer:${computerId}.new:`;
   const draft = localStorage.getItem(key);
   localStorage.setItem(key, draft && draft !== text ? `${draft}\n\n${text}` : text);
+}
+
+/** Pending messages belong to DSH, not to this tab; only acknowledged native mutations change the list. */
+export function QueuedMessages({ queue, disabled, update }: {
+  queue: QueuedPrompt[];
+  disabled: boolean;
+  update: (itemId: string, action: { kind: 'remove' } | { kind: 'edit'; content: { type: 'text'; text: string }[] }) => Promise<boolean>;
+}) {
+  const t = useTranslations('team.dsh.queue');
+  const [editing, setEditing] = useState<QueuedPrompt | null>(null);
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
+  const pending = editing && queue.some(item => item.id === editing.id);
+  async function change(itemId: string, action: Parameters<typeof update>[1]) {
+    if (inFlight.current || disabled) return false;
+    inFlight.current = true;
+    setSaving(true);
+    try { return await update(itemId, action); }
+    finally { inFlight.current = false; setSaving(false); }
+  }
+  return <>
+    {queue.length > 0 && <section aria-label={t('title')} className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-lg border p-3">
+      <h3 className="text-xs font-medium text-muted-foreground">{t('title')}</h3>
+      {queue.map(item => <div key={item.id} className="flex items-start gap-2">
+        <div className="min-w-0 flex-1"><span className="text-xs text-muted-foreground">{t(item.target === 'next-step' ? 'steering' : 'pending')}</span><p className="line-clamp-3 whitespace-pre-wrap break-words text-sm">{item.text}</p></div>
+        {item.editable && <Button type="button" size="sm" variant="ghost" disabled={disabled || saving} onClick={() => { setEditing(item); setText(item.text); }}>{t('edit')}</Button>}
+        <Button type="button" size="sm" variant="ghost" disabled={disabled || saving} onClick={() => void change(item.id, { kind: 'remove' })}>{t('withdraw')}</Button>
+      </div>)}
+    </section>}
+    <DialogRoot open={!!editing} onOpenChange={open => { if (!open && !saving) setEditing(null); }}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{t('edit')}</DialogTitle><DialogDescription>{t(pending ? 'editHint' : 'consumed')}</DialogDescription></DialogHeader>
+        <Textarea aria-label={t('edit')} value={text} readOnly={saving} onChange={event => setText(event.target.value)} />
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={saving} onClick={() => setEditing(null)}>{t('cancel')}</Button>
+          <Button type="button" disabled={disabled || saving || !pending || !text.trim()} onClick={async () => {
+            if (editing && await change(editing.id, { kind: 'edit', content: [{ type: 'text', text }] })) setEditing(null);
+          }}>{t('save')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </DialogRoot>
+  </>;
 }
 
 export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children }: {

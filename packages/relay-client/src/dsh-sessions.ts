@@ -84,6 +84,7 @@ export type DshSessions = Pick<
   | 'pinSession'
   | 'archiveSession'
   | 'prompt'
+  | 'updateQueue'
   | 'answer'
   | 'listTasks'
   | 'watchTasks'
@@ -221,6 +222,7 @@ const DSH_ERRORS: Record<string, RelayErrorCode> = {
   'method_not_allowed': 'configuration_unsupported', configuration_unsupported: 'configuration_unsupported',
   'no_web_server': 'offline', dsh_unreachable: 'offline',
   'session/not-found': 'not_found', 'session/agent-busy': 'busy',
+  'session/queue-item-not-found': 'stale',
   'session/model-unavailable': 'model_unavailable', 'session/provider-credentials-unavailable': 'model_unavailable',
   'session/provider-models-unavailable': 'model_unavailable', 'agent-preset/not-found': 'preset_unavailable',
   'agent-preset/invalid': 'preset_unavailable', 'agent-preset/locked': 'busy',
@@ -981,6 +983,10 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         sent.delete(key);
         throw error;
       });
+    },
+
+    async updateQueue(computerId, sessionId, itemId, action) {
+      await call(computerId, 'session/updateQueue', { request: { sessionId, itemId, action } });
     },
 
     async answer(computerId, sessionId, pendingId, answer: Answer) {

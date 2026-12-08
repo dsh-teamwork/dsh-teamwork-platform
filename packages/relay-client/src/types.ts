@@ -259,6 +259,14 @@ export type Answer = { kind: 'question'; optionId: string } | { kind: 'approval'
 /** Where DSH places a prompt: after the current Turn, or beside its current Step as steering. */
 export type PromptMode = 'queue' | 'steer';
 
+/** A native pending inbox occurrence; non-text parts are retained and cannot be edited as plain text. */
+export interface QueuedPrompt {
+  id: string;
+  target: 'next-turn' | 'next-step';
+  text: string;
+  editable: boolean;
+}
+
 /**
  * A session as a screen draws it. `Closed` is why a client's stream ended for good, in that client's own words: the
  * relay's codes here, another reason for a session the hosted edition reaches through its server.
@@ -266,6 +274,8 @@ export type PromptMode = 'queue' | 'steer';
 export interface SessionState<Closed = RelayErrorCode> {
   status: SessionStatus;
   items: ConversationItem[];
+  /** Native pending input; absent when the host supplies no inbox projection. */
+  queue?: QueuedPrompt[];
   pending: Pending | null;
   /** The agent's current task list; null before its first write and when a new turn clears it. */
   todos: TodoItem[] | null;
@@ -287,6 +297,7 @@ export type SessionChange =
   | { type: 'delta'; id: string; text: string; reasoning?: true; turn?: number }
   | { type: 'discard-draft'; id: string }
   | { type: 'status'; status: SessionStatus }
+  | { type: 'queue'; queue: QueuedPrompt[] }
   /** The current whole task list, never a per-item patch. */
   | { type: 'todos'; todos: TodoItem[] | null }
   /** The whole durable goal value after a mutation, admitted round or clear. */
@@ -527,6 +538,8 @@ export interface RelayClient {
     attachments?: { requestId: string; receipts: string[] },
     mode?: PromptMode,
   ): Promise<void>;
+  /** Mutates only an occurrence still in the native inbox; consumed items are rejected as stale. */
+  updateQueue(computerId: string, sessionId: string, itemId: string, action: { kind: 'remove' } | { kind: 'edit'; content: { type: 'text'; text: string }[] }): Promise<void>;
   /** Answers the pending question or approval `pendingId`. Rejects `stale` if it is no longer pending. */
   answer(computerId: string, sessionId: string, pendingId: string, answer: Answer): Promise<void>;
   /** The computer's automation tasks, active first (the server's docs/tech/automation-tasks.md). */

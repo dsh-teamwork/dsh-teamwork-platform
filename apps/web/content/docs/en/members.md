@@ -593,6 +593,6 @@ the Teamwork panel only changes which one you browse.
 
 ## Deleting your account
 
-Under **Account settings**, choose **Delete account**. Teams you are alone in
+Under **Account settings → Sign-in & security**, choose **Delete account** at the bottom. To sign out instead, use **Sign out** at the foot of the account navigation. Teams you are alone in
 are deleted with it. If you are the admin of a team with other people in it,
 make one of them the admin first.
