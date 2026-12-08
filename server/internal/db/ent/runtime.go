@@ -2640,19 +2640,19 @@ func init() {
 	// user.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	user.UpdateDefaultUpdatedAt = userDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// userDescName is the schema descriptor for name field.
-	userDescName := userFields[1].Descriptor()
+	userDescName := userFields[2].Descriptor()
 	// user.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	user.NameValidator = userDescName.Validators[0].(func(string) error)
 	// userDescImage is the schema descriptor for image field.
-	userDescImage := userFields[2].Descriptor()
+	userDescImage := userFields[3].Descriptor()
 	// user.ImageValidator is a validator for the "image" field. It is called by the builders before save.
 	user.ImageValidator = userDescImage.Validators[0].(func(string) error)
 	// userDescLocale is the schema descriptor for locale field.
-	userDescLocale := userFields[3].Descriptor()
+	userDescLocale := userFields[4].Descriptor()
 	// user.LocaleValidator is a validator for the "locale" field. It is called by the builders before save.
 	user.LocaleValidator = userDescLocale.Validators[0].(func(string) error)
 	// userDescHandle is the schema descriptor for handle field.
-	userDescHandle := userFields[4].Descriptor()
+	userDescHandle := userFields[5].Descriptor()
 	// user.HandleValidator is a validator for the "handle" field. It is called by the builders before save.
 	user.HandleValidator = userDescHandle.Validators[0].(func(string) error)
 	// userDescID is the schema descriptor for id field.

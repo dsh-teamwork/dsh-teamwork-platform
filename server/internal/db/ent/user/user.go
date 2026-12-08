@@ -20,6 +20,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldEmail holds the string denoting the email field in the database.
 	FieldEmail = "email"
+	// FieldVerifiedEmail holds the string denoting the verified_email field in the database.
+	FieldVerifiedEmail = "verified_email"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
 	// FieldImage holds the string denoting the image field in the database.
@@ -74,6 +76,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldEmail,
+	FieldVerifiedEmail,
 	FieldName,
 	FieldImage,
 	FieldLocale,
@@ -132,6 +135,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByEmail orders the results by the email field.
 func ByEmail(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEmail, opts...).ToFunc()
+}
+
+// ByVerifiedEmail orders the results by the verified_email field.
+func ByVerifiedEmail(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVerifiedEmail, opts...).ToFunc()
 }
 
 // ByName orders the results by the name field.

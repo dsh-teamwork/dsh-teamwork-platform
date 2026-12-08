@@ -24,6 +24,8 @@ type User struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Email holds the value of the "email" field.
 	Email *string `json:"email,omitempty"`
+	// VerifiedEmail holds the value of the "verified_email" field.
+	VerifiedEmail *string `json:"-"`
 	// Name holds the value of the "name" field.
 	Name *string `json:"name,omitempty"`
 	// Image holds the value of the "image" field.
@@ -96,7 +98,7 @@ func (*User) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case user.FieldID, user.FieldEmail, user.FieldName, user.FieldImage, user.FieldLocale, user.FieldHandle:
+		case user.FieldID, user.FieldEmail, user.FieldVerifiedEmail, user.FieldName, user.FieldImage, user.FieldLocale, user.FieldHandle:
 			values[i] = new(sql.NullString)
 		case user.FieldCreatedAt, user.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -139,6 +141,13 @@ func (_m *User) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Email = new(string)
 				*_m.Email = value.String
+			}
+		case user.FieldVerifiedEmail:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field verified_email", values[i])
+			} else if value.Valid {
+				_m.VerifiedEmail = new(string)
+				*_m.VerifiedEmail = value.String
 			}
 		case user.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -234,6 +243,8 @@ func (_m *User) String() string {
 		builder.WriteString("email=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("verified_email=<sensitive>")
 	builder.WriteString(", ")
 	if v := _m.Name; v != nil {
 		builder.WriteString("name=")
