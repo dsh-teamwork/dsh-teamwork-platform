@@ -514,7 +514,7 @@ replies to wrap up. Every tab shows its full count, including zero; Waiting for
 me includes drafts and loops put off until later. Counts stay visible when you
 switch tabs. **Who do you need?** lists your teammates; search by name
 or handle and choose one to open a new loop with them selected, or **Ask the
-whole team**. On a phone, **Find a teammate** jumps to the list. An empty list
+whole team**. On a phone, the teammate list follows the loops. An empty list
 shows how loops work and four examples you can edit before sending; examples
 create nothing until you send. New loops use one writing area: pick recipients
 from the chip above it, describe the request, then **Shape with AI**. The result
@@ -571,7 +571,10 @@ Everyone in a loop sees all of it, and the team's admins can read every loop.
 A loop gives no one access to what it links: when someone cannot read a linked
 document, the loop says so. Your agent never answers a loop by itself.
 
-In DSH, **Waiting for you** on the Teamwork panel's home lists the same loops,
+In DSH, the sidebar’s **Loops** page follows the same layout: counted tabs,
+due-first work, a searchable teammate rail, full threads and reviewed editors.
+Create a request, reply, hand over, follow up or close in the panel.
+**Waiting for you** on the Teamwork panel's home lists the same loops,
 with your agent's drafts to **Check and send** on top and the knowledge
 changes you may decide (**Review changes**): **I'll handle it**, a later
 reminder, **Decline**, and on your own loop **Bring into a session** and

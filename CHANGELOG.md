@@ -5,6 +5,15 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Loops in the plugin navigation
+
+- **What:** The Teamwork plugin has a dedicated Loops workspace, with the web console's counted tabs, due-first tiers, searchable people rail, solo introduction and invitations, full threads, draft editing and reviewed request/action composers. Home's all-loops entry stays in the panel.
+- **Why:** Members can work through the same workflow in DSH without switching to the web console.
+- **Breaking:** None.
+- **Upgrade:** Rebuild and reload the Teamwork plugin; no migration or environment change.
+- **Refs:** `docs/tech/loops.md`, plugin `src/web/LoopWorkspace.tsx`, `src/team-api.ts` and `ui/tests/loops.test.tsx`.
+
+
 ## 2026-12-08 — /docs gives a prompt that has an agent install the Teamwork CLI
 
 - **What:** The members' page gains "Let your coding agent use the team" (en, zh-CN): what the Teamwork CLI does and a prompt to paste into OpenCode, Claude Code or Codex that checks what is installed, installs `@dsh-teamwork/cli`, signs in and connects. The gateway-key paragraph before it now says a key's calls spend the team's points and only an admin revokes it, as ADR 0101 has it.

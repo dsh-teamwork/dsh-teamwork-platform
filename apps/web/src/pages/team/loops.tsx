@@ -97,10 +97,7 @@ function LoopList() {
   return (
     <>
       <PageHeader title={t('title')} description={t(solo ? 'solo.description' : 'workspace.lead')}
-        action={solo ? undefined : <div className="flex items-center gap-2">
-          <Button variant="ghost" asChild><a href="#loop-members"><Users className="size-4" aria-hidden />{t('members.find')}</a></Button>
-          <Button asChild><Link to={`${base}/new`}><Plus className="size-4" aria-hidden />{t('new')}</Link></Button>
-        </div>} />
+        action={solo ? undefined : <Button asChild><Link to={`${base}/new`}><Plus className="size-4" aria-hidden />{t('new')}</Link></Button>} />
       {solo && <FirstLoop />}
       {solo && !!error && <Failure message={word(error)} />}
       {(!solo || loops.length > 0 || mine.length > 0) && <div className={cn('grid min-w-0 items-start gap-10', !solo && 'xl:grid-cols-[minmax(0,1fr)_16rem]')}>
