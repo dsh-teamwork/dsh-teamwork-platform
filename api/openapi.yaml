@@ -1997,9 +1997,19 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [loops, assist]
+                required: [loops, assist, counts]
                 additionalProperties: false
                 properties:
+                  counts:
+                    type: object
+                    required: [waiting, mine, done]
+                    additionalProperties: false
+                    description: "Full totals using the same visibility and box filters, without the 100-row limit. Waiting includes private drafts and snoozed loops. All is present only for an admin."
+                    properties:
+                      waiting: { type: integer, minimum: 0 }
+                      mine: { type: integer, minimum: 0 }
+                      done: { type: integer, minimum: 0 }
+                      all: { type: integer, minimum: 0 }
                   loops: { type: array, items: { $ref: '#/components/schemas/LoopSummary' } }
                   assist: { type: boolean, description: "Whether the platform's model is on: a sentence may be read into a loop, and loops get briefs and digests (ADR 0094)" }
         default: { $ref: '#/components/responses/Error' }
@@ -2052,6 +2062,19 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LoopDetail' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loops/{id}/guidance:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: "On-demand evidence-backed action guidance for a responder or closing check for the owner. No events or drafts written; shared platform AI quota. Linked content is never read."
+      responses:
+        '200':
+          description: Advice to check and edit, never a decision to close
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoopGuidance' }
         default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/loops/{id}/{action}:
     parameters:
@@ -2515,6 +2538,30 @@ components:
       properties:
         ref: { type: string }
         people: { type: array, items: { $ref: '#/components/schemas/KnowledgePerson' } }
+    LoopEvidence:
+      type: object
+      required: [eventId, quote]
+      additionalProperties: false
+      properties:
+        eventId: { type: string }
+        quote: { type: string, minLength: 1, maxLength: 300 }
+    LoopSuggestion:
+      type: object
+      required: [text, evidence]
+      additionalProperties: false
+      properties:
+        text: { type: string, minLength: 1, maxLength: 1000 }
+        evidence: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/LoopEvidence' } }
+    LoopGuidance:
+      type: object
+      required: [basedOn, action, gaps, followUp, conclusion]
+      additionalProperties: false
+      properties:
+        basedOn: { type: string, description: "Last event id; advice expires when the history changes" }
+        action: { allOf: [{ $ref: '#/components/schemas/LoopSuggestion' }], nullable: true }
+        gaps: { type: array, maxItems: 3, items: { $ref: '#/components/schemas/LoopSuggestion' } }
+        followUp: { type: string, maxLength: 1000, description: "Owner only, editable and unsent; empty without supported gaps" }
+        conclusion: { allOf: [{ $ref: '#/components/schemas/LoopSuggestion' }], nullable: true, description: "Owner only; editable, grounded and unsent" }
     LoopReading:
       type: object
       description: A loop's fields read from one sentence, for its author to check
@@ -2579,8 +2626,9 @@ components:
       allOf:
         - { $ref: '#/components/schemas/LoopSummary' }
         - type: object
-          required: [participants, events, digest, unreadable]
+          required: [assist, participants, events, digest, unreadable]
           properties:
+            assist: { type: boolean, description: "Whether platform AI guidance is available" }
             digest: { type: string, nullable: true, description: "The platform model's account of the replies so far, for the owner to close on; null until there is one" }
             participants:
               type: array

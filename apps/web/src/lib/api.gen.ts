@@ -4974,6 +4974,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description Full totals using the same visibility and box filters, without the 100-row limit. Waiting includes private drafts and snoozed loops. All is present only for an admin. */
+                            counts: {
+                                waiting: number;
+                                mine: number;
+                                done: number;
+                                all?: number;
+                            };
                             loops: components["schemas"]["LoopSummary"][];
                             /** @description Whether the platform's model is on: a sentence may be read into a loop, and loops get briefs and digests (ADR 0094) */
                             assist: boolean;
@@ -5104,6 +5111,49 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}/guidance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** On-demand evidence-backed action guidance for a responder or closing check for the owner. No events or drafts written; shared platform AI quota. Linked content is never read. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Advice to check and edit, never a decision to close */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopGuidance"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6145,6 +6195,24 @@ export interface components {
             ref: string;
             people: components["schemas"]["KnowledgePerson"][];
         };
+        LoopEvidence: {
+            eventId: string;
+            quote: string;
+        };
+        LoopSuggestion: {
+            text: string;
+            evidence: components["schemas"]["LoopEvidence"][];
+        };
+        LoopGuidance: {
+            /** @description Last event id; advice expires when the history changes */
+            basedOn: string;
+            action: components["schemas"]["LoopSuggestion"] | null;
+            gaps: components["schemas"]["LoopSuggestion"][];
+            /** @description Owner only, editable and unsent; empty without supported gaps */
+            followUp: string;
+            /** @description Owner only; editable, grounded and unsent */
+            conclusion: components["schemas"]["LoopSuggestion"] | null;
+        };
         /** @description A loop's fields read from one sentence, for its author to check */
         LoopReading: {
             kind: components["schemas"]["LoopKind"];
@@ -6222,6 +6290,8 @@ export interface components {
             closedAt: string | null;
         };
         LoopDetail: components["schemas"]["LoopSummary"] & {
+            /** @description Whether platform AI guidance is available */
+            assist: boolean;
             /** @description The platform model's account of the replies so far, for the owner to close on; null until there is one */
             digest: string | null;
             participants: {

@@ -356,6 +356,24 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   both themes rather than the operating system's grey.
 - **Lists are rows, not cards.** Rows are divided by `--border` hairlines; a
   card's border and fill are kept for the one block that has to stand apart.
+- **Loops lead with the reader's next move, not management fields.** The main
+  column shows drafts to check, requests to answer and replies to wrap up, with
+  one action per row; status and time stay quiet. A searchable people rail
+  starts a request to a chosen teammate, with a direct jump on narrow screens.
+  Empty lists explain the three human steps and offer editable examples, never
+  fake work. A loop's request, current action and history form one bounded,
+  left-aligned column on every screen. One intent and one editor are shown at
+  a time: reply, follow-up, conclusion, handover or decline. Each intent keeps
+  its own text when switched, and explicit review precedes confirmation.
+  Participants and rare actions stay behind disclosures. Saved drafts use the
+  same composer; discarding asks for confirmation. Completed loops lead with
+  their recorded outcome, not an empty action panel. New loops keep the workspace page's width and left
+  edge, with a bounded composer on the left and empty space on the right, not
+  a centered narrow page. They have one composer, not an AI box above a form: a recipient chip opens a searchable picker, natural language becomes
+  an editable preview in the same text surface, and only explicit confirmation
+  sends. Title appears only in review; type and deadline stay behind a disclosure.
+  Without AI, the same composer previews directly; failure never loses the text. `apps/web/src/pages/team/loops.tsx`
+  owns these layouts.
 - **The logo keeps its plate.** Use `public/logo.svg` at its square size. The
   landing illustration in `apps/web/src/public/sea.tsx` uses woodcut whales
   with hatching on their bodies and engraved lines in the water.

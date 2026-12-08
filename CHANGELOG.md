@@ -5,6 +5,38 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Loop tabs show their full counts
+
+- **What:** Every visible Loops tab shows its full total, including zero, retaining counts while switching tabs. `GET .../loops` returns `counts` for waiting, mine and done, plus all only for an admin. Waiting includes private drafts and snoozed loops; totals share the list filters and are not capped at 100 rows.
+- **Why:** Members can see where work is before opening each list, as with artifacts, without leaking other members' private loops.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and web app; no migration.
+- **Refs:** `server/internal/loops/loops.go`, `api/openapi.yaml`, `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Loop actions share the AI-first composer
+
+- **What:** Requests, current actions and history use a bounded left column at the existing page width. Reply, follow-up, conclusion, handover and decline share one intent-driven editor with separate buffers, review and explicit confirmation. New events invalidate review, failures preserve text, and AI suggestions remain unsent. Saved drafts use the compact composer, retain their send path and provenance, and ask before discard. Completed loops lead with the recorded outcome.
+- **Why:** Side panels and simultaneous forms made the lifecycle harder to follow and could mix a follow-up, reply and closing note.
+- **Breaking:** None; permissions, platform AI configuration and server routes are unchanged.
+- **Upgrade:** Rebuild the web app; no migration.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — New loops use a single AI-first composer
+
+- **What:** New loop keeps the workspace page's width and left edge, leaving space to the right of its bounded composer. It has one natural-language editor with a compact recipient picker. AI shapes it into an editable preview in place; title appears only in review, and type/deadline are secondary settings. Only Confirm and send sends it. Direct preview works without AI, after a failure or for long descriptions; Keep writing preserves edits. Empty teams get an invitation link, not a zero-member checkbox.
+- **Why:** A separate AI prompt above a full form duplicated the work and obscured the next action.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app. Existing platform model configuration and API are unchanged.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Loops lead with next actions and people
+
+- **What:** Loops has an action-first main column and a searchable teammate rail with one-click recipient preselection. Empty lists explain the workflow and offer four editable examples without creating records. The composer leads with the request and people, with secondary settings folded; AI filling preserves a recipient when none is named. Detail actions sit beside the request on desktop and before history on phones; rare actions and participants are disclosures.
+- **Why:** Members arrive to answer someone, finish a conversation or ask a teammate, not to manage status fields.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app; no server configuration or migration.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
 ## 2026-12-08 — Team management gets its own navigation column
 
 - **What:** Team management opens a neutral second sidebar with a deeper background than the primary sidebar. Its full-width primary entry shares that background on management routes; the selected second-level item has a brighter surface and a fine navy marker. Navigation remembers each team's last section in the browser tab; narrow layouts use separate workspace and management drawers. Alt+M enters management or focuses its navigation, and Escape only dismisses overlays.
@@ -12,6 +44,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None; existing management URLs and permissions are unchanged.
 - **Upgrade:** Rebuild the web app.
 - **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/design.md`.
+
+## 2026-12-08 — Evidence-backed loop actions and closing checks
+
+- **What:** Open loops offer on-demand action advice to responders and a closing check to their owner, through `POST .../loops/{id}/guidance`. Actions, possible gaps and conclusion drafts cite validated excerpts linked to events. Follow-up and conclusion buttons fill editable inputs without sending, closing or replacing existing text. Changed histories invalidate advice. The detail response carries `assist`.
+- **Why:** A brief says what a loop is about; readers also need to understand their action and notice unanswered questions before closing, without handing decisions to AI (ADR 0095).
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and web app. Uses the existing optional `PLATFORM_MODEL*` configuration and member AI allowance; no migration.
+- **Refs:** `docs/adr/0095-loop-guidance-is-evidence-backed-advice.md`, `docs/tech/loops.md`, `server/internal/loops/assist.go`, `apps/web/src/pages/team/loops.tsx`.
 
 ## 2026-12-08 — Loops in the console: tiers, drafts, one sentence and a conclusion
 

@@ -9,26 +9,40 @@ import type { Schemas } from '@/lib/api';
 import messages from '@/messages/en.json';
 
 const calls: { path: string; body: unknown }[] = [];
+let guidance: unknown;
+let roster: { userId: string; name: string; handle: string; image: null }[] = [];
+let teamRole = 'member';
+let loopAssist = false;
+const answers = new Map<string, unknown>();
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   api: vi.fn(async (path: string, init?: { body?: unknown }) => {
     calls.push({ path, body: init?.body });
+    if (answers.has(path)) {
+      const value = answers.get(path);
+      if (value instanceof Error) throw value;
+      return value;
+    }
+    if (path.endsWith('/guidance')) {
+      if (guidance instanceof Error) throw guidance;
+      return guidance;
+    }
     return {};
   }),
 }));
 vi.mock('./layout', () => ({
-  useTeam: () => ({ team: { id: 't1', role: 'member', members: [] }, me: 'b', reloadWaitingLoops: async () => undefined }),
+  useTeam: () => ({ team: { id: 't1', role: teamRole, members: roster }, me: 'b', loopAssist, reloadWaitingLoops: async () => undefined }),
 }));
 vi.mock('./connect-dsh', () => ({ useOwnDsh: () => ({ hosts: [{ id: 'mac', name: 'Mac', online: true }] }) }));
 
-const { Actions, tiers, snoozeChoices } = await import('./loops');
+const { Actions, LoopsPage, tiers, snoozeChoices } = await import('./loops');
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const person = (id: string) => ({ id, name: id.toUpperCase(), handle: id, image: null });
 function loop(over: Partial<Schemas['LoopDetail']>): Schemas['LoopDetail'] {
   return {
-    id: 'L1', kind: 'ask', title: 'Refund window', audience: 'members', state: 'pending', owner: person('a'), subject: null,
+    assist: false, id: 'L1', kind: 'ask', title: 'Refund window', audience: 'members', state: 'pending', owner: person('a'), subject: null,
     role: 'responder', myState: 'pending', snoozedUntil: null, dueAt: null, brief: null, progress: { replied: 0, total: 1 }, createdAt: '2026-12-07T00:00:00Z',
     updatedAt: '2026-12-07T00:00:00Z', closedAt: null, participants: [], digest: null, unreadable: [],
     events: [{ id: 'e1', type: 'opened', by: person('a'), body: 'Is it 30 days?', to: null, refs: [], actor: 'person', client: 'console', computer: '', sessionId: '', createdAt: '2026-12-07T00:00:00Z' }],
@@ -40,7 +54,9 @@ describe("a loop's actions", () => {
   let container: HTMLDivElement;
   let root: Root;
   beforeEach(() => {
-    calls.length = 0;
+    calls.length = 0; answers.clear(); teamRole = 'member'; loopAssist = false;
+    roster = [{ userId: 'a', name: 'Alice', handle: 'alice', image: null }, { userId: 'b', name: 'Bo', handle: 'bo', image: null }, { userId: 'c', name: 'Casey', handle: 'casey', image: null }];
+    guidance = { basedOn: 'e1', action: { text: 'Confirm the window.', evidence: [{ eventId: 'e1', quote: 'Is it 30 days?' }] }, gaps: [{ text: 'Confirm monthly too.', evidence: [{ eventId: 'e1', quote: 'Is it 30 days?' }] }], followUp: 'And monthly?', conclusion: { text: 'Thirty days, monthly unconfirmed.', evidence: [{ eventId: 'e1', quote: 'Is it 30 days?' }] } };
     localStorage.clear();
     container = document.body.appendChild(document.createElement('div'));
     root = createRoot(container);
@@ -52,7 +68,7 @@ describe("a loop's actions", () => {
 
   function render(l: Schemas['LoopDetail'], me: string, draft?: Schemas['LoopDraft']) {
     act(() => root.render(
-      <IntlProvider locale="en" messages={messages} timeZone="UTC">
+      <IntlProvider locale="en" messages={messages} timeZone="UTC" now={new Date("2026-12-08T12:00:00Z")}>
         <MemoryRouter initialEntries={['/teams/t1/loops/L1']}>
           <Routes>
             <Route path="/teams/t1/loops/L1" element={<Actions loop={l} me={me} path="teams/t1/loops/L1" draft={draft} reload={async () => undefined} />} />
@@ -75,7 +91,7 @@ describe("a loop's actions", () => {
 
   it("offers a responder I'll handle it, which claims it and leaves the loop in a new session unsent", async () => {
     render(loop({}), 'b');
-    expect(buttons()).toEqual(expect.arrayContaining(["I'll handle it", 'Reply', 'Decline']));
+    expect(buttons()).toEqual(expect.arrayContaining(["I'll handle it", 'Reply', 'Review reply']));
     expect(buttons()).not.toContain('Close');
     const handle = [...container.querySelectorAll('button')].find((b) => b.textContent === "I'll handle it")!;
     await act(async () => handle.dispatchEvent(new MouseEvent('click', { bubbles: true })));
@@ -88,7 +104,7 @@ describe("a loop's actions", () => {
 
   it('offers the owner of a replied loop to close it or follow up, and a responder nothing once they replied', () => {
     render(loop({ state: 'awaiting', role: 'owner', myState: 'pending' }), 'a');
-    expect(buttons()).toEqual(expect.arrayContaining(['Follow up', 'Bring into a session', 'Close']));
+    expect(buttons()).toEqual(expect.arrayContaining(['Follow up', 'Bring into a session', 'Review conclusion']));
     expect(buttons()).not.toContain('Reply');
     render(loop({ state: 'awaiting', myState: 'awaiting' }), 'b');
     expect(container.querySelector('section')).toBeNull();
@@ -102,18 +118,112 @@ describe("a loop's actions", () => {
     expect(box.value).toBe('Yes, 30 days.');
     expect(container.textContent).toContain('Your agent drafted this reply');
     type(box, 'Yes, 30 days from delivery.');
-    await click('Reply');
+    await click('Confirm reply');
     expect(calls).toEqual([
       { path: 'teams/t1/loop-drafts/D1', body: { body: 'Yes, 30 days from delivery.', refs: ['document:k1'] } },
       { path: 'teams/t1/loop-drafts/D1/send', body: {} },
     ]);
   });
 
+  it('generates action advice on demand with a link to the exact source and no reply sent', async () => {
+    render(loop({ assist: true }), 'b');
+    expect(calls).toEqual([]);
+    await click('Clarify my action (AI)');
+    expect(container.textContent).toContain('Confirm the window.');
+    expect(container.querySelector('a[href="#loop-event-e1"]')?.textContent).toContain('Is it 30 days?');
+    expect(calls).toEqual([{ path: 'teams/t1/loops/L1/guidance', body: {} }]);
+    expect(buttons()).not.toContain('Draft a follow-up');
+  });
+
+  it('fills an editable follow-up without sending it or overwriting existing text, and expires on new events', async () => {
+    const l = loop({ assist: true, state: 'awaiting', role: 'owner' });
+    render(l, 'a');
+    await click('Follow up');
+    type(container.querySelector('textarea')!, 'One more thing.');
+    await click('Check before closing (AI)');
+    await click('Draft a follow-up');
+    expect(container.querySelector('textarea')!.value).toBe('One more thing.\n\nAnd monthly?');
+    expect(calls).toHaveLength(1);
+    await click('Draft a conclusion');
+    expect(container.querySelector('textarea')?.value).toBe('Thirty days, monthly unconfirmed.');
+    expect(calls).toHaveLength(1);
+    render({ ...l, events: [...l.events, { ...l.events[0], id: 'e2', type: 'replied', body: 'Seven days.' }] }, 'a');
+    expect(container.textContent).not.toContain('Confirm monthly too.');
+  });
+
+  it('does not block closing when AI fails or replace a conclusion already typed', async () => {
+    render(loop({ assist: true, state: 'awaiting', role: 'owner' }), 'a');
+    type(container.querySelector('textarea')!, 'My conclusion.');
+    await click('Check before closing (AI)');
+    const draft = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Draft a conclusion')!;
+    expect(draft.disabled).toBe(true);
+    guidance = new Error('unavailable');
+    await click('Check before closing (AI)');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('AI advice is unavailable');
+    await click('Review conclusion');
+    await click('Confirm and close');
+    expect(calls.at(-1)).toEqual({ path: 'teams/t1/loops/L1/complete', body: { body: 'My conclusion.' } });
+  });
+
+  it('keeps follow-up and conclusion separate in one editor, and previews without sending', async () => {
+    render(loop({ state: 'awaiting', role: 'owner' }), 'a');
+    expect(container.querySelectorAll('textarea')).toHaveLength(1);
+    type(container.querySelector('textarea')!, 'The confirmed outcome.');
+    await click('Follow up');
+    type(container.querySelector('textarea')!, 'What about monthly?');
+    await click('Review follow-up');
+    expect(calls).toEqual([]);
+    await click('Conclusion');
+    expect(container.querySelector('textarea')?.value).toBe('The confirmed outcome.');
+    await click('Review conclusion');
+    await click('Confirm and close');
+    expect(calls).toEqual([{ path: 'teams/t1/loops/L1/complete', body: { body: 'The confirmed outcome.' } }]);
+  });
+
+  it('requires a fresh review after another event and never sends on form submission', async () => {
+    const l = loop({ state: 'awaiting', role: 'owner' });
+    render(l, 'a');
+    type(container.querySelector('textarea')!, 'Done.');
+    await click('Review conclusion');
+    render({ ...l, events: [...l.events, { ...l.events[0], id: 'e2', type: 'replied', body: 'One more issue.' }] }, 'a');
+    expect(buttons()).not.toContain('Confirm and close');
+    expect(container.querySelector('textarea')?.value).toBe('Done.');
+    await act(async () => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(calls).toEqual([]);
+  });
+
+  it('keeps a decline reason separate from a reply and asks for confirmation', async () => {
+    render(loop({}), 'b');
+    type(container.querySelector('textarea')!, 'A reply I am still checking.');
+    await act(async () => container.querySelector('button[aria-label="Hand over or decline"]')!.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' })));
+    expect(document.querySelector('[role="menu"]')?.outerHTML).toContain('Decline');
+    const item = [...document.querySelectorAll('[data-radix-collection-item]')].find((x) => x.textContent?.includes('Decline'))!;
+    await act(async () => item.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(container.querySelector('textarea')?.value).toBe('');
+    type(container.querySelector('textarea')!, 'I do not have the context.');
+    await click('Review decline');
+    expect(calls).toEqual([]);
+    await click('Reply');
+    expect(container.querySelector('textarea')?.value).toBe('A reply I am still checking.');
+  });
+
+  it('keeps text when a confirmed action fails', async () => {
+    answers.set('teams/t1/loops/L1/follow-up', new Error('unavailable'));
+    render(loop({ state: 'awaiting', role: 'owner' }), 'a');
+    await click('Follow up');
+    type(container.querySelector('textarea')!, 'Please clarify.');
+    await click('Review follow-up');
+    await click('Confirm follow-up');
+    expect(container.querySelector('textarea')?.value).toBe('Please clarify.');
+    expect(buttons()).toContain('Confirm follow-up');
+  });
+
   it('closes with the conclusion from its own box, never with a follow-up being typed', async () => {
     render(loop({ state: 'awaiting', role: 'owner', myState: 'pending', digest: 'Everyone agrees: 30 days.' }), 'a');
     expect(container.textContent).toContain('Everyone agrees: 30 days.');
     await click('Start from the AI summary');
-    await click('Close with this conclusion');
+    await click('Review conclusion');
+    await click('Confirm and close');
     expect(calls).toEqual([{ path: 'teams/t1/loops/L1/complete', body: { body: 'Everyone agrees: 30 days.' } }]);
   });
 });
@@ -135,5 +245,286 @@ describe('the waiting list', () => {
     expect(rest).toEqual([]);
     const monday = snoozeChoices(new Date(2026, 11, 14, 8))[2].until;
     expect([monday.getDate(), monday.getHours()]).toEqual([21, 9]);
+  });
+});
+
+
+describe('an action-first loops workspace', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  beforeEach(() => {
+    calls.length = 0; answers.clear(); teamRole = 'member'; loopAssist = false;
+    roster = [
+      { userId: 'a', name: 'Alice', handle: 'alice', image: null },
+      { userId: 'b', name: 'Bo', handle: 'bo', image: null },
+      { userId: 'c', name: 'Casey', handle: 'casey', image: null },
+    ];
+    answers.set('teams/t1/loops?box=waiting', { loops: [], assist: false });
+    answers.set('teams/t1/loop-drafts', { drafts: [] });
+    container = document.body.appendChild(document.createElement('div'));
+    root = createRoot(container);
+  });
+  afterEach(() => { act(() => root.unmount()); container.remove(); });
+  const render = async (path = '/teams/t1/loops') => {
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages} timeZone="UTC" now={new Date("2026-12-08T12:00:00Z")}>
+        <MemoryRouter initialEntries={[path]}><Routes>
+          <Route path="/teams/t1/loops" element={<LoopsPage />} />
+          <Route path="/teams/t1/loops/drafts/:draftId" element={<LoopsPage />} />
+          <Route path="/teams/t1/loops/:loopId" element={<LoopsPage />} />
+        </Routes></MemoryRouter>
+      </IntlProvider>,
+    ));
+  };
+  const click = async (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 })); });
+  const input = async (el: HTMLInputElement, value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const personLink = (name: string) => container.querySelector(`a[aria-label="Start a loop with ${name}"]`)!;
+  const button = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label)!;
+  const send = () => button('Confirm and send');
+  const write = async (value: string) => act(async () => {
+    const box = container.querySelector<HTMLTextAreaElement>('#loop-body')!;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, value);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  it('explains empty loops, keeps people one click away, and preselects only the person clicked', async () => {
+    await render();
+    expect(container.querySelector('section[aria-label="Getting started with loops"]')).not.toBeNull();
+    expect(container.textContent).toContain('Say what you need');
+    expect(personLink('Alice')).not.toBeNull();
+    expect(personLink('Bo')).toBeNull();
+    expect(container.querySelector('a[href$="?box=all"]')).toBeNull();
+    await click(personLink('Alice'));
+    expect(container.querySelector('button[aria-label="To: Alice"]')).not.toBeNull();
+    expect(container.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(container.querySelector('#loop-title')).toBeNull();
+    expect(button('Preview request').disabled).toBe(true);
+    expect(calls.every((c) => c.body === undefined)).toBe(true);
+  });
+
+  it('shows every visible tab total including zero and keeps totals when switching tabs', async () => {
+    const counts = { waiting: 4, mine: 2, done: 0 };
+    answers.set('teams/t1/loops?box=waiting', { loops: [], assist: false, counts });
+    answers.set('teams/t1/loops?box=mine', { loops: [], assist: false, counts });
+    await render();
+    const tabs = () => [...container.querySelectorAll('nav[aria-label="Loops"] a')].map((a) => a.textContent);
+    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0']);
+    await click(container.querySelector('a[href="/teams/t1/loops?box=mine"]')!);
+    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0']);
+    expect(container.querySelector('a[href="/teams/t1/loops?box=mine"]')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('shows the team-wide count only for the admin tab', async () => {
+    teamRole = 'admin';
+    answers.set('teams/t1/loops?box=waiting', { loops: [], assist: false, counts: { waiting: 0, mine: 0, done: 0, all: 123 } });
+    await render();
+    expect(container.querySelector('a[href="/teams/t1/loops?box=all"]')?.textContent).toBe('All in the team123');
+  });
+
+  it('filters teammates by handle and shows a useful no-match state', async () => {
+    await render();
+    await input(container.querySelector('input[type="search"]')!, '@casey');
+    expect(personLink('Alice')).toBeNull();
+    expect(personLink('Casey')).not.toBeNull();
+    await input(container.querySelector('input[type="search"]')!, 'missing');
+    expect(container.textContent).toContain('No teammate matches that name.');
+  });
+
+  it('opens an editable example, but sends nothing and does not choose recipients for the reader', async () => {
+    await render();
+    const example = [...container.querySelectorAll('a')].find((a) => a.textContent?.includes('Get a second opinion'))!;
+    await click(example);
+    expect(container.querySelector('#loop-title')).toBeNull();
+    await click(button('Preview request'));
+    expect(container.querySelector<HTMLInputElement>('#loop-title')?.value).toBe('Get a second opinion');
+    expect(container.querySelector<HTMLTextAreaElement>('#loop-body')?.value).toContain('What to review:');
+    expect(container.querySelector('details')?.open).toBe(false);
+    expect(send().disabled).toBe(true);
+    expect(calls.every((c) => c.body === undefined)).toBe(true);
+  });
+
+  it('offers the whole team and ignores a foreign or own recipient in a link', async () => {
+    await render('/teams/t1/loops/new?to=unknown');
+    expect([...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].some((x) => x.checked)).toBe(false);
+    act(() => root.unmount()); root = createRoot(container);
+    await render('/teams/t1/loops/new?to=b');
+    expect([...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].some((x) => x.checked)).toBe(false);
+    act(() => root.unmount()); root = createRoot(container);
+    await render();
+    await click([...container.querySelectorAll('a')].find((a) => a.textContent === 'Ask the whole team')!);
+    expect(container.querySelector('button[aria-label="To: Ask the whole team"]')).not.toBeNull();
+  });
+
+  it('does not mistake a load failure for an empty workspace, and offers invitation only to a lone admin', async () => {
+    answers.set('teams/t1/loops?box=waiting', new Error('unavailable'));
+    await render();
+    expect(container.querySelector('section[aria-label="Getting started with loops"]')).toBeNull();
+    act(() => root.unmount()); root = createRoot(container);
+    answers.set('teams/t1/loops?box=waiting', { loops: [], assist: false });
+    roster = roster.filter((m) => m.userId === 'b'); teamRole = 'admin';
+    await render();
+    expect(container.querySelector('a[href="/teams/t1/members"]')?.textContent).toBe('Invite a teammate');
+    expect(container.querySelector('a[href$="?everyone=1"]')).toBeNull();
+  });
+
+  it('keeps an explicitly selected teammate when AI fills content without naming anyone', async () => {
+    loopAssist = true;
+    answers.set('teams/t1/loops/read', { kind: 'ask', title: 'Refunds', body: 'Is it 30 days?', everyone: false, to: [], dueAt: null });
+    await render('/teams/t1/loops/new?to=a');
+    await act(async () => {
+      const box = container.querySelector<HTMLTextAreaElement>('#loop-body')!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'Confirm the refund window');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click([...container.querySelectorAll('button')].find((b) => b.textContent === 'Shape with AI')!);
+    expect(container.querySelector<HTMLInputElement>('#loop-title')?.value).toBe('Refunds');
+    expect(container.querySelector('button[aria-label="To: Alice"]')).not.toBeNull();
+    expect(send().disabled).toBe(false);
+    expect(calls.filter((c) => c.body !== undefined).map((c) => c.path)).toEqual(['teams/t1/loops/read']);
+  });
+
+  it('changes recipients in a compact searchable picker instead of a permanent checkbox form', async () => {
+    await render('/teams/t1/loops/new');
+    await click(container.querySelector('button[aria-label="To: Who is this for?"]')!);
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog).not.toBeNull();
+    await input(dialog.querySelector('input[type="search"]')!, '@alice');
+    const alice = [...dialog.querySelectorAll('label')].find((l) => l.textContent?.includes('Alice'))!;
+    expect(dialog.textContent).not.toContain('Casey');
+    await click(alice.querySelector('input')!);
+    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Done')!);
+    expect(container.querySelector('button[aria-label="To: Alice"]')).not.toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(calls.filter((c) => c.body !== undefined)).toHaveLength(0);
+  });
+
+  it('has a single AI-first editor, reviews in place, and sends only after explicit confirmation', async () => {
+    loopAssist = true;
+    answers.set('teams/t1/loops/read', { kind: 'review', title: 'Review refunds', body: 'Please review the refund page.', everyone: false, to: ['a'], dueAt: null });
+    answers.set('teams/t1/loops', loop({ id: 'L9', owner: person('b'), role: 'owner' }));
+    answers.set('teams/t1/loops/L9', loop({ id: 'L9', owner: person('b'), role: 'owner' }));
+    await render('/teams/t1/loops/new');
+    expect(container.querySelectorAll('textarea')).toHaveLength(1);
+    expect(container.querySelector('#loop-title')).toBeNull();
+    expect(send()).toBeUndefined();
+    await write('Alice, review the refund page.');
+    await click(button('Shape with AI'));
+    expect(container.querySelectorAll('textarea')).toHaveLength(1);
+    expect(container.querySelector<HTMLInputElement>('#loop-title')?.value).toBe('Review refunds');
+    expect(calls.filter((c) => c.body !== undefined).map((c) => c.path)).toEqual(['teams/t1/loops/read']);
+    await write('Please review the refund page and confirm the wording.');
+    await input(container.querySelector('#loop-title')!, 'Check refund wording');
+    await act(async () => {
+      container.querySelector('#loop-body')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
+      container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(calls.filter((c) => c.body !== undefined).map((c) => c.path)).toEqual(['teams/t1/loops/read']);
+    await click(send());
+    expect(calls.find((c) => c.path === 'teams/t1/loops')?.body).toEqual({ kind: 'review', title: 'Check refund wording', body: 'Please review the refund page and confirm the wording.', everyone: false, to: ['a'], dueAt: null });
+  });
+
+  it('keeps the description on AI failure and can preview without AI, then keep writing without losing edits', async () => {
+    loopAssist = true;
+    answers.set('teams/t1/loops/read', new Error('AI unavailable'));
+    await render('/teams/t1/loops/new?to=a');
+    await write('Please help check this.');
+    await click(button('Shape with AI'));
+    expect(container.querySelector<HTMLTextAreaElement>('#loop-body')?.value).toBe('Please help check this.');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Your words are still here');
+    await click(button('Preview without AI'));
+    expect(container.querySelector<HTMLInputElement>('#loop-title')?.value).toBe('Please help check this.');
+    await write('My edited request.');
+    await click(button('Keep writing'));
+    expect(container.querySelectorAll('textarea')).toHaveLength(1);
+    expect(container.querySelector<HTMLTextAreaElement>('#loop-body')?.value).toBe('My edited request.');
+    expect(container.querySelector('#loop-title')).toBeNull();
+    expect(calls.filter((c) => c.body !== undefined)).toHaveLength(1);
+  });
+
+  it('requires a recipient before sending but allows a preview, and avoids sending oversized text to AI', async () => {
+    loopAssist = true;
+    await render('/teams/t1/loops/new');
+    await write('x'.repeat(2001));
+    expect(button('Shape with AI').disabled).toBe(true);
+    await click(button('Preview without AI'));
+    expect(send().disabled).toBe(true);
+    expect(calls.filter((c) => c.body !== undefined)).toHaveLength(0);
+  });
+
+  it('puts the request and current actions before the history, without hiding cited events', async () => {
+    const record = loop({ state: 'awaiting', owner: person('b'), role: 'owner', events: [
+      loop({}).events[0], { ...loop({}).events[0], id: 'e2', type: 'replied', body: 'Thirty days.' },
+    ] });
+    answers.set('teams/t1/loops/L1', record);
+    await render('/teams/t1/loops/L1');
+    const request = container.querySelector('section[aria-label="The request"]')!;
+    const actions = [...container.querySelectorAll('section')].find((s) => s.textContent?.includes('Bring this to a close'))!;
+    const history = container.querySelector('section[aria-label="Replies and progress"]')!;
+    expect(request.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(actions.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector('#loop-event-e2')?.textContent).toContain('Thirty days.');
+  });
+
+  it('reviews an agent reply draft in the same left-aligned composer and preserves its draft send path', async () => {
+    const record = loop({});
+    const draft = { id: 'D1', loop: record, kind: 'ask', title: '', body: 'Thirty days.', to: [], everyone: false, subject: null, refs: ['document:k1'], dueAt: null,
+      actor: 'agent', client: 'plugin', computer: 'mac', sessionId: 's', unreadable: [], createdAt: record.createdAt, updatedAt: record.updatedAt };
+    answers.set('teams/t1/loop-drafts', { drafts: [draft] });
+    answers.set('teams/t1/loop-drafts/D1/send', record);
+    answers.set('teams/t1/loops/L1', record);
+    await render('/teams/t1/loops/drafts/D1');
+    expect(container.querySelectorAll('textarea')).toHaveLength(1);
+    expect(container.querySelector('input[type="checkbox"]')).toBeNull();
+    const box = container.querySelector('textarea')!;
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'Thirty days after delivery.'); box.dispatchEvent(new Event('input', { bubbles: true })); });
+    await click(send());
+    expect(calls.filter((c) => c.body !== undefined)).toEqual([
+      { path: 'teams/t1/loop-drafts/D1', body: { body: 'Thirty days after delivery.', refs: ['document:k1'] } },
+      { path: 'teams/t1/loop-drafts/D1/send', body: {} },
+    ]);
+  });
+
+  it('asks before discarding a draft and preserves edits if the person cancels', async () => {
+    const draft = { id: 'D1', loop: null, kind: 'ask', title: 'Refunds', body: 'Is it thirty days?', to: [person('a')], everyone: false, subject: null, refs: [], dueAt: null,
+      actor: 'agent', client: 'plugin', computer: 'mac', sessionId: 's', unreadable: [], createdAt: '2026-12-07T00:00:00Z', updatedAt: '2026-12-07T00:00:00Z' };
+    answers.set('teams/t1/loop-drafts', { drafts: [draft] });
+    await render('/teams/t1/loops/drafts/D1');
+    expect(container.querySelectorAll('textarea')).toHaveLength(1);
+    await click(button('Discard'));
+    expect(calls.some((c) => c.path === 'teams/t1/loop-drafts/D1')).toBe(false);
+    await click(button('Cancel'));
+    expect(container.querySelector('textarea')?.value).toBe('Is it thirty days?');
+    await click(button('Discard'));
+    await click(button('Confirm discard'));
+    expect(calls.filter((c) => c.path === 'teams/t1/loop-drafts/D1')).toHaveLength(1);
+  });
+
+  it('puts the recorded outcome first for a completed loop and offers no more actions', async () => {
+    const record = loop({ state: 'done', events: [loop({}).events[0], { ...loop({}).events[0], id: 'e2', type: 'completed', body: 'Use thirty days.' }] });
+    answers.set('teams/t1/loops/L1', record);
+    await render('/teams/t1/loops/L1');
+    expect(container.querySelector('section[aria-label="The outcome"]')?.textContent).toContain('Use thirty days.');
+    expect(container.querySelector('textarea')).toBeNull();
+    expect(container.querySelector('#loop-event-e2')).not.toBeNull();
+  });
+
+  it('keeps available loops visible if only the draft request fails', async () => {
+    answers.set('teams/t1/loops?box=waiting', { loops: [loop({})], assist: false });
+    answers.set('teams/t1/loop-drafts', new Error('drafts unavailable'));
+    await render();
+    expect(container.querySelector('section[aria-label="Getting started with loops"]')).toBeNull();
+    expect(container.textContent).toContain('Refund window');
+  });
+
+  it('shows next actions instead of the guide when work exists and keeps snoozed work folded', async () => {
+    answers.set('teams/t1/loops?box=waiting', { loops: [loop({}), loop({ id: 'L2', title: 'Later item', snoozedUntil: '2027-01-01T00:00:00Z' })], assist: false });
+    await render();
+    expect(container.textContent).toContain('Your next moves');
+    expect(container.querySelector('section[aria-label="Getting started with loops"]')).toBeNull();
+    expect(container.querySelector('details')?.open).toBe(false);
+    expect(container.textContent).toContain('A teammate is waiting for your reply');
   });
 });

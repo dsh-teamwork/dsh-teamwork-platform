@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"sync"
@@ -545,5 +546,161 @@ func TestALoopWarnsOfLinksItsPeopleCannotRead(t *testing.T) {
 		}
 		// b still cannot read the document: a loop grants nothing.
 		refused(t, "b reads through the loop", b.get(kb+"/documents/"+doc), 404, "knowledge_not_found")
+	})
+}
+
+// Advice reads only the visible record, validates quotes and never takes a step.
+func TestLoopGuidanceIsPrivateGroundedAdviceNotAnAction(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		var during func()
+		var bad string
+		model := &fakeModel{reply: func(system, user string) string {
+			if !strings.Contains(system, "evidence-backed guidance") {
+				return "A summary."
+			}
+			if during != nil {
+				during()
+			}
+			var record struct {
+				Owner  bool `json:"owner"`
+				Events []struct {
+					ID   string `json:"id"`
+					Body string `json:"body"`
+				} `json:"events"`
+			}
+			if err := json.Unmarshal([]byte(user), &record); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(user, "PRIVATE DRAFT") {
+				t.Fatal("the model read an unsent draft")
+			}
+			quote, id := "Is it 30 days? And monthly?", record.Events[0].ID
+			switch bad {
+			case "quote":
+				quote = "Invented quote"
+			case "id":
+				id = "another-loop"
+			case "json":
+				return "not JSON"
+			}
+			ev := []map[string]string{{"eventId": id, "quote": quote}}
+			result := map[string]any{"action": map[string]any{"text": "Check the refund window.", "evidence": ev}, "gaps": []any{}, "followUp": "", "conclusion": nil}
+			if record.Owner {
+				result["gaps"] = []any{map[string]any{"text": "The monthly window still needs an answer.", "evidence": ev}}
+				result["followUp"] = "And monthly?"
+				result["conclusion"] = map[string]any{"text": "Annual: thirty days. Monthly remains unconfirmed.", "evidence": ev}
+			}
+			raw, _ := json.Marshal(result)
+			return string(raw)
+		}}
+		e := start(t, d, options{assist: model})
+		teamID, admin, a, b, c, aID, bID, cID := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		opened := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Refunds", "body": "Is it 30 days? And monthly?", "to": []string{bID}}), 201)
+		id := opened["id"].(string)
+		path := base + "/" + id
+		e.loops.Wait()
+		must(t, b.post("/api/teams/"+teamID+"/loop-drafts", map[string]any{"loopId": id, "body": "PRIVATE DRAFT"}), 201)
+		refused(t, "nonparticipant guidance", c.post(path+"/guidance", nil), 404, "loop_not_found")
+		refused(t, "admin is not a responder", admin.post(path+"/guidance", nil), 403, "loop_not_participant")
+		got := must(t, b.post(path+"/guidance", nil), 200)
+		eventID := opened["events"].([]any)[0].(map[string]any)["id"]
+		if got["basedOn"] != eventID || got["action"] == nil || len(got["gaps"].([]any)) != 0 || got["followUp"] != "" || got["conclusion"] != nil {
+			t.Fatalf("responder advice %v", got)
+		}
+		current := must(t, a.get(path), 200)
+		if current["updatedAt"] != opened["updatedAt"] || len(events(current)) != 1 {
+			t.Fatalf("advice took a step %v", current)
+		}
+		for _, v := range []string{"quote", "id", "json"} {
+			bad = v
+			refused(t, "invalid model "+v, b.post(path+"/guidance", nil), 502, "assist_failed")
+		}
+		bad = ""
+		must(t, b.post(path+"/reply", map[string]any{"body": "Annual is thirty days."}), 200)
+		e.loops.Wait()
+		got = must(t, a.post(path+"/guidance", nil), 200)
+		if len(got["gaps"].([]any)) != 1 || got["followUp"] != "And monthly?" || got["conclusion"] == nil {
+			t.Fatalf("owner advice %v", got)
+		}
+		during = func() { must(t, a.post(path+"/follow-up", map[string]any{"body": "What about monthly?"}), 200) }
+		refused(t, "stale advice", a.post(path+"/guidance", nil), 409, "loop_state_changed")
+		during = nil
+		during = func() { must(t, b.send("DELETE", "/api/teams/"+teamID+"/membership", nil), 204) }
+		refused(t, "membership revoked during model call", b.post(path+"/guidance", nil), 404, "team_not_found")
+		during = nil
+		// No model still leaves the ordinary loop readable and actionable.
+		e.loops.Assist = nil
+		refused(t, "no model guidance", a.post(path+"/guidance", nil), 503, "assist_off")
+		e.loops.Assist = model
+		// Do not silently drop the tail of a long history for a closing check.
+		long := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Long record", "body": strings.Repeat("x", 12500), "to": []string{cID}}), 201)
+		e.loops.Wait()
+		model.mu.Lock()
+		before := len(model.asked)
+		model.mu.Unlock()
+		refused(t, "complete history exceeds model budget", a.post(base+"/"+long["id"].(string)+"/guidance", nil), 502, "assist_failed")
+		model.mu.Lock()
+		after := len(model.asked)
+		model.mu.Unlock()
+		if before != after {
+			t.Fatal("the model was shown a truncated record")
+		}
+		e.db.Client.RateWindow.Create().SetKey("assist:" + aID).SetCount(200).SetWindowStart(time.Now()).OnConflict().UpdateNewValues().ExecX(context.Background())
+		refused(t, "daily model allowance", a.post(path+"/guidance", nil), 429, "assist_rate_limited")
+		must(t, a.post(path+"/complete", nil), 200)
+		refused(t, "closed loop advice", a.post(path+"/guidance", nil), 409, "loop_state_changed")
+	})
+}
+
+func TestLoopTabCountsFollowVisibilityAndIgnoreTheListLimit(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, c, aID, bID, _ := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		check := func(who *browser, box string, want map[string]int) {
+			t.Helper()
+			got := must(t, who.get(base+"?box="+box), 200)["counts"].(map[string]any)
+			if len(got) != len(want) {
+				t.Fatalf("counts %v, want %v", got, want)
+			}
+			for key, n := range want {
+				if got[key] != float64(n) {
+					t.Fatalf("counts %v, want %v", got, want)
+				}
+			}
+		}
+		check(b, "waiting", map[string]int{"waiting": 0, "mine": 0, "done": 0})
+		opened := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Refunds", "body": "Is it thirty days?", "to": []string{bID}}), 201)
+		id := opened["id"].(string)
+		// A private loop outside b's participation never appears in b's totals.
+		member := must(t, admin.get("/api/teams/"+teamID), 200)["members"].([]any)
+		var adminID string
+		for _, v := range member {
+			m := v.(map[string]any)
+			if m["role"] == "admin" {
+				adminID = m["userId"].(string)
+			}
+		}
+		must(t, c.post(base, map[string]any{"kind": "ask", "title": "Private", "body": "Only for admin", "to": []string{adminID}}), 201)
+		until := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+		must(t, b.post(base+"/"+id+"/snooze", map[string]any{"until": until}), 200)
+		check(b, "done", map[string]int{"waiting": 1, "mine": 0, "done": 0})
+		must(t, b.post(base+"/"+id+"/reply", map[string]any{"body": "Thirty days."}), 200)
+		must(t, a.post("/api/teams/"+teamID+"/loop-drafts", map[string]any{"kind": "ask", "title": "Another question", "body": "What about monthly?", "to": []string{bID}}), 201)
+		check(a, "mine", map[string]int{"waiting": 2, "mine": 1, "done": 0})
+		check(b, "mine", map[string]int{"waiting": 0, "mine": 0, "done": 0})
+		must(t, a.post(base+"/"+id+"/complete", nil), 200)
+		check(a, "done", map[string]int{"waiting": 1, "mine": 0, "done": 1})
+		check(b, "done", map[string]int{"waiting": 0, "mine": 0, "done": 1})
+		check(admin, "waiting", map[string]int{"waiting": 1, "mine": 0, "done": 0, "all": 2})
+		// Seed more than a page without going through the opening rate limit.
+		for range 101 {
+			e.db.Client.Loop.Create().SetTeamID(teamID).SetOwnerID(aID).SetKind("ask").SetTitle("Counted beyond the page").SetAudience("everyone").ExecX(context.Background())
+		}
+		got := must(t, a.get(base+"?box=mine"), 200)
+		if len(got["loops"].([]any)) != 100 || got["counts"].(map[string]any)["mine"] != float64(101) {
+			t.Fatalf("page and count %v", got)
+		}
 	})
 }
