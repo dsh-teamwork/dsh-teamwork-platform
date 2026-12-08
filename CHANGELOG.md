@@ -5,6 +5,15 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Native pending input in remote sessions
+
+- **What:** Remote sessions display DSH's durable pending inbox above the composer, synchronized from snapshots and live splices. Pending text can be edited and messages withdrawn through native `session/updateQueue`; consumed input is rejected without replacing a running instruction. Attachment messages are withdrawal-only to prevent text edits from discarding files.
+- **Why:** Continue giving instructions while DSH runs without losing visibility or control of queued work.
+- **Breaking:** None.
+- **Upgrade:** Rebuild web and update the computer's Teamwork plugin for the queue mutation allow-list.
+- **Refs:** `packages/relay-client/src/dsh.ts`, `apps/web/src/pages/team/dsh-session.tsx`.
+
+
 ## 2026-12-08 — Account sign-out and deletion placement
 
 - **What:** Account navigation ends with Sign out. Delete account moves to the bottom of Sign-in and security, still opening the existing deletion checks and confirmation flow.

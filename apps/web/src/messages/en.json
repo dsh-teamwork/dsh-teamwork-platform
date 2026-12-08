@@ -1390,6 +1390,17 @@
       "queueMessage": "Queue message",
       "steerMessage": "Steer message",
       "queueAccepted": "Message queued for the next turn.",
+      "queue": {
+        "title": "Pending messages",
+        "pending": "Pending · next turn",
+        "steering": "Pending · next step",
+        "edit": "Edit",
+        "withdraw": "Withdraw",
+        "save": "Save",
+        "cancel": "Cancel",
+        "editHint": "Changes apply only while this message is pending.",
+        "consumed": "This message is no longer pending. Your edited text is kept here so you can copy it."
+      },
       "stopEsc": "Stop (Esc Esc)",
       "allow": "Allow",
       "deny": "Deny",

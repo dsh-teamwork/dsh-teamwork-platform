@@ -293,6 +293,8 @@ model and effort while it is not working, for that session alone. The
 paperclip at the left of the box adds files (text, code, logs, CSV, JSON or PDF; up to
 five, 20 MB each), sent with the message, or on their own.
 
+You can keep typing and send another message while the agent runs, on the web and in the phone app. It enters **Pending messages** above the composer for the next turn; Stop remains separate. Pending text messages can be edited in place or withdrawn until DSH starts processing them. Files can be withdrawn with their message, but a text-only edit is not offered for messages with attachments. The queue belongs to DSH and stays in sync across devices and reconnects. If a message starts processing while you edit it, your edited text stays available to copy rather than overwriting the running instruction.
+
 When the agent keeps a todo list, a **Tasks** dock above the message box shows
 its completed, in-progress and pending counts. It starts collapsed; select its
 header to read the current items in order. The list is read only, updates as the

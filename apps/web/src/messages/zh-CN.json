@@ -1390,6 +1390,17 @@
       "queueMessage": "排队发送",
       "steerMessage": "插话引导",
       "queueAccepted": "消息已排队，将在下一轮发送。",
+      "queue": {
+        "title": "待处理消息",
+        "pending": "待处理 · 下一轮",
+        "steering": "待处理 · 下一步",
+        "edit": "修改",
+        "withdraw": "撤回",
+        "save": "保存",
+        "cancel": "取消",
+        "editHint": "仅可修改尚未开始处理的消息。",
+        "consumed": "这条消息已不在待处理队列中。修改的文字仍保留在这里，可以复制。"
+      },
       "stopEsc": "停止（Esc Esc）",
       "allow": "允许",
       "deny": "拒绝",
