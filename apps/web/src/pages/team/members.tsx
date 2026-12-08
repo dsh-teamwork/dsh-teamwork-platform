@@ -1,8 +1,8 @@
 /**
  * A team's members page (`/teams/{teamId}/members`). An admin brings people in
- * one of two ways, decided by the instance (ADR 0006): an invitation link where
- * it sends email, or an account with a first password, shown once, where it
- * holds passwords. The admin can hand the role to a member, which makes them a
+ * with invitation links and reviews every actual applicant before admission
+ * (ADR 0096). Password instances also let the admin create accounts with a
+ * first password shown once; invitations themselves never create accounts. The admin can hand the role to a member, which makes them a
  * member (a team keeps one admin). It is in Team management, the admin's alone
  * (ADR 0043, 0077); deleting the team is in its settings (./settings.tsx), and a
  * member leaves from the team switcher.
@@ -20,7 +20,7 @@ import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { api, type Invite } from '@/lib/api';
+import { api, type Invite, type Schemas } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
@@ -29,12 +29,10 @@ import { useTeam } from './layout';
 type Reload = () => Promise<unknown>;
 
 export function TeamMembersPage() {
-  const { team, reload, passwords } = useTeam();
+  const { team, reload } = useTeam();
   const word = useTeamError();
-  // Invitations exist only where the instance sends email; with passwords, an admin creates accounts instead.
-  const listed = !passwords;
-  const invites = useApi<Invite[]>(listed ? `teams/${team.id}/invites` : null);
-  if (listed && !invites.data) return invites.error ? <Failure message={word(invites.error)} /> : null;
+  const invites = useApi<Invite[]>(`teams/${team.id}/invites`);
+  if (!invites.data) return invites.error ? <Failure message={word(invites.error)} /> : null;
   return <Members invites={invites.data ?? []} reload={() => Promise.all([reload(), invites.reload()])} />;
 }
 
@@ -54,7 +52,8 @@ function Members({ invites, reload }: { invites: Invite[]; reload: Reload }) {
       />
 
       {passwords && <AddMember teamId={team.id} reload={reload} onAdded={setHandover} />}
-      {!passwords && <Invitations teamId={team.id} reload={reload} invites={invites} />}
+      <JoinRequests reload={reload} />
+      <Invitations teamId={team.id} reload={reload} invites={invites} />
       {handover && <Handover {...handover} />}
 
       <Card className="overflow-hidden">
@@ -200,7 +199,7 @@ function Handover({ email, password }: { email: string; password: string | null 
   );
 }
 
-/** Where the instance sends email: single-use links, and the ones not used yet. */
+/** Single-use application links on every instance; none grants membership. */
 function Invitations({ teamId, reload, invites }: { teamId: string; reload: Reload; invites: Invite[] }) {
   const t = useTranslations('team');
   const format = useFormatter();
@@ -261,4 +260,28 @@ function Invitations({ teamId, reload, invites }: { teamId: string; reload: Relo
       )}
     </Card>
   );
+}
+
+/** Pending applicants remain outside membership until this team's current admin decides. */
+function JoinRequests({ reload }: { reload: Reload }) {
+  const {team}=useTeam();
+  const t=useTranslations('team.invitation');
+  const word=useTeamError();
+  const path=`teams/${encodeURIComponent(team.id)}/join-requests`;
+  const requests=useApi<Schemas['TeamJoinRequest'][]>(path);
+  const {pending,run}=useMutation(()=>Promise.all([requests.reload(),reload()]));
+  const decide=async (r:Schemas['TeamJoinRequest'],decision:'approve'|'reject')=>{
+    if (!await confirmAction(t(decision==='approve'?'approveConfirm':'rejectConfirm',{name:personName(r.applicant)}),{action:t(decision),destructive:decision==='reject'})) return;
+    await run(async()=>{await api(`${path}/${encodeURIComponent(r.id)}/${decision}`,{method:'POST'});},t(decision==='approve'?'approved':'rejected'));
+  };
+  if(requests.error)return <Failure message={word(requests.error)} />;
+  if(!requests.data?.length)return null;
+  return <section className="flex flex-col gap-4 rounded-xl border p-5" aria-label={t('reviewTitle')}>
+    <div><h2 className="font-semibold">{t('reviewTitle')} <span className="text-sm tabular-nums text-muted-foreground">{requests.data.length}</span></h2><p className="mt-1 text-sm text-muted-foreground">{t('reviewHint')}</p></div>
+    <ul className="divide-y">{requests.data.map((r)=><li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
+      <Avatar id={r.applicant.id} name={personName(r.applicant)} image={r.applicant.image} />
+      <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{personName(r.applicant)} <span className="font-normal text-muted-foreground">@{r.applicant.handle}</span></p>{r.applicantEmail && <p className="text-xs text-muted-foreground">{r.applicantEmail}</p>}<p className="text-xs text-muted-foreground">{t('invitedBy',{name:r.inviter?personName(r.inviter):t('formerInviter')})}</p></div>
+      <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={()=>void decide(r,'reject')}>{t('reject')}</Button><Button type="button" size="sm" disabled={pending} onClick={()=>void decide(r,'approve')}>{t('approve')}</Button>
+    </li>)}</ul>
+  </section>;
 }

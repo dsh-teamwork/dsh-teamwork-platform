@@ -97,9 +97,11 @@ export function Avatar({
 export function AccountRow({
   detail,
   onNavigate,
+  className,
 }: {
   detail: string;
   onNavigate?: () => void;
+  className?: string;
 }) {
   const t = useTranslations('account');
   const { session } = useSession();
@@ -109,7 +111,7 @@ export function AccountRow({
       to="/account"
       onClick={onNavigate}
       title={t('title')}
-      className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className={cn('flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', className)}
     >
       <Avatar
         id={user?.id}

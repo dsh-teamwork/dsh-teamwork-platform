@@ -92,6 +92,10 @@ or the hosted service, kept with the closed edition rather than here.
 - [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits.
 - [0101 — Gateway keys belong to the team](0101-gateway-keys-belong-to-the-team.md) — admins issue them; each key metered on its own, with its own budget.
 
+- [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
+
+- [0096 — Invitations apply before admission](0096-invitations-apply-before-admission.md) — every invited applicant needs final admin identity review, including admin-issued links.
+
 The template:
 
 ```markdown

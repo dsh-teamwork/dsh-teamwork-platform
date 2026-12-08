@@ -17,6 +17,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 )
 
@@ -163,6 +164,21 @@ func (_c *TeamCreate) AddGatewayKeys(v ...*GatewayKey) *TeamCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddGatewayKeyIDs(ids...)
+}
+
+// AddJoinRequestIDs adds the "join_requests" edge to the TeamJoinRequest entity by IDs.
+func (_c *TeamCreate) AddJoinRequestIDs(ids ...string) *TeamCreate {
+	_c.mutation.AddJoinRequestIDs(ids...)
+	return _c
+}
+
+// AddJoinRequests adds the "join_requests" edges to the TeamJoinRequest entity.
+func (_c *TeamCreate) AddJoinRequests(v ...*TeamJoinRequest) *TeamCreate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddJoinRequestIDs(ids...)
 }
 
 // Mutation returns the TeamMutation object of the builder.
@@ -370,6 +386,22 @@ func (_c *TeamCreate) createSpec() (*Team, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(gatewaykey.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.JoinRequestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.JoinRequestsTable,
+			Columns: []string{team.JoinRequestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(teamjoinrequest.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

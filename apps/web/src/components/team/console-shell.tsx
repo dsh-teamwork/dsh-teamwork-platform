@@ -4,7 +4,7 @@
  * The console is work first (ADR 0043): everyone sees Workspace — their own
  * home page, the team's artifacts and knowledge,
  * their own usage and the DSHs they work in — and the team's admin alone sees Team management at the
- * sidebar's foot, opening on the team overview (ADR 0049); everyone enters a team on the home (ADR 0078). On a narrow screen the sidebar becomes a top bar whose menu opens the same navigation in a
+ * sidebar's foot, opening a neutral management column; everyone enters a team on the home (ADR 0078). On a narrow screen the sidebar becomes a top bar whose menu opens the same navigation in a
  * sheet. Which pages exist is `GROUPS`; the router sends a member who opens a
  * management page home (`AdminOnly` in pages/team/layout.tsx). My DSH and an edition's Cloud DSH list their computers
  * beneath the entry, always expanded; each computer opens its sessions in the column beside the sidebar.
@@ -15,7 +15,6 @@ import {
   ChartColumn,
   ChartNoAxesCombined,
   Check,
-  ChevronUp,
   ChevronsUpDown,
   Cpu,
   Gauge,
@@ -25,6 +24,8 @@ import {
   LibraryBig,
   Lock,
   Plus,
+  PanelLeftClose,
+  PanelLeftOpen,
   Repeat,
   LayoutDashboard,
   LayoutGrid,
@@ -37,14 +38,15 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Dialog, DropdownMenu } from 'radix-ui';
-import { createElement, useCallback, useEffect, useId, useState, type ComponentType, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
 
+import { NameDialog } from '@/pages/team/knowledge/shared';
 import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
-import { AccountRow } from '@/components/account';
+import { AccountAvatarLink, AccountRow } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
 import { TeamIcon } from '@/components/team-icon';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -176,6 +178,40 @@ function NewKnowledgeSpace({ teamId, onNavigate }: { teamId: string; onNavigate?
   );
 }
 
+/** Team-wide creation: the current route stays underneath until a space is created. */
+function NewKnowledgeSpaceDialog({ teamId }: { teamId: string }) {
+  const t = useTranslations('team.knowledge');
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const nav = useKnowledgeNav();
+  const created = useRef<string | null>(null);
+  if (!params.has('newSpace') || nav?.teamId !== teamId || !nav.canCreateSpace) return null;
+  return <NameDialog
+    title={t('newSpaceTitle')} description={t('newSpaceNote')} label={t('spaceName')}
+    max={80} action={t('create')}
+    onClose={() => {
+      if (created.current) {
+        const id = created.current;
+        created.current = null;
+        void navigate(`/teams/${teamId}/knowledge/spaces/${id}`);
+      } else {
+        setParams((previous) => {
+          const next = new URLSearchParams(previous);
+          next.delete('newSpace');
+          return next;
+        }, { replace: true });
+      }
+    }}
+    submit={async (name) => {
+      const made = await api<Schemas['KnowledgeSpace']>(`teams/${encodeURIComponent(teamId)}/knowledge/spaces`, { body: { name } });
+      created.current = made.id;
+      const latest = knowledgeNav();
+      if (latest?.teamId === teamId) publishKnowledgeNav({ ...latest, spaces: [...latest.spaces, { id: made.id, name: made.name, reading: made.reading }] });
+      toast.success(t('spaceCreated', { name }));
+    }}
+  />;
+}
+
 /** The console's pages, in their groups: each page's path below `/teams/{teamId}` and its icon.
  * Workspace is everyone's; Team management's pages split by what they look after (ADR 0077): what reaches the
  * members' DSHs, who is in the team, what it spends, and the team itself. A group of one page is that page alone,
@@ -291,61 +327,81 @@ export function ConsoleShell({
   const { pathname } = useLocation();
   const section = sectionOf(pathname, team.id);
   const fill = GROUPS.some((group) => group.sections.some((s) => s.fill && s.path === section)) || extraPages().some((page) => page.fill && navPath(page) === section);
-  // On one of Team management's pages its sheet is open, so the page is marked in it; elsewhere it starts folded.
   const managing = team.role === 'admin' && isManagement(pathname, team.id);
   const [open, setOpen] = useState(false);
-  const [managementOpen, setManagementOpen] = useState(managing);
-  const [drawerManagementOpen, setDrawerManagementOpen] = useState(false);
-  // Arriving on a management page opens the sheet, and leaving for a Workspace page folds it, adjusted while rendering
-  // rather than in an effect; in between the toggle and Alt+M still fold and open it.
-  const [wasManaging, setWasManaging] = useState(managing);
-  if (managing !== wasManaging) {
-    setWasManaging(managing);
-    setManagementOpen(managing);
-  }
-  const changeDrawerOpen = (next: boolean) => {
-    setOpen(next);
-    setDrawerManagementOpen(next && managing);
-  };
-  const close = () => changeDrawerOpen(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('team-sidebar-collapsed') === 'true'; } catch { return false; }
+  });
+  const toggleSidebar = () => setCollapsed((previous) => {
+    const next = !previous;
+    try { localStorage.setItem('team-sidebar-collapsed', String(next)); } catch { /* The control works without storage. */ }
+    return next;
+  });
+  const [managementDrawer, setManagementDrawer] = useState(false);
+  const navigation = useRef<HTMLElement>(null);
+  const navigate = useNavigate();
+  const pages = useTeamPages(team);
+  const managementPaths = useMemo(() => [...GROUPS.slice(1).flatMap((g) => g.sections.map((s) => s.path)), ...pages.filter((p) => p.group !== 'work').map(navPath)], [pages]);
+  const memoryKey = `team-management:${team.id}`;
+  let remembered = 'overview';
+  try {
+    const saved = sessionStorage.getItem(memoryKey);
+    if (saved && managementPaths.includes(saved)) remembered = saved;
+  } catch { /* Storage can be unavailable in private browsing. */ }
+  const managementHref = managing ? pathname : href(team.id, remembered);
+  useEffect(() => {
+    if (managing && managementPaths.includes(section)) {
+      try { sessionStorage.setItem(memoryKey, section); } catch { /* Navigation still works without storage. */ }
+    }
+  }, [managing, section, memoryKey, managementPaths]);
+  const close = () => setOpen(false);
   const Notice = editionTeamNotice();
 
   useEffect(() => {
     if (team.role !== 'admin') return;
     const handleShortcut = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (isManageShortcut(event)) {
-        event.preventDefault();
-        const toggleManagement = open ? setDrawerManagementOpen : setManagementOpen;
-        toggleManagement((was) => !was);
-      } else if (event.key === 'Escape' && !event.repeat && !event.isComposing && !open && managementOpen) {
-        // Radix dialogs and menus handle Escape before it reaches the window.
-        event.preventDefault();
-        setManagementOpen(false);
-      }
+      if (event.defaultPrevented || !isManageShortcut(event)) return;
+      event.preventDefault();
+      if (!managing) navigate(managementHref);
+      else if (window.matchMedia('(min-width: 768px)').matches) navigation.current?.querySelector<HTMLElement>('[aria-current="page"], a')?.focus();
+      else setManagementDrawer(true);
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [team.role, open, managementOpen]);
+  }, [team.role, managing, managementHref, navigate]);
 
   return (
-    <div className="flex min-h-dvh flex-col md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", managing ? "md:h-dvh md:overflow-hidden md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
       {/* Its dividers run edge to edge, so the sidebar's parts pad themselves rather than the sidebar padding them. */}
-      <aside className="hidden flex-col border-r bg-muted py-4 md:sticky md:top-0 md:flex md:h-dvh">
-        <div className="px-3 pb-4">
-          <TeamSwitcher team={team} teams={teams} section={section} />
+      <aside data-collapsed={collapsed} className={cn("hidden min-w-0 flex-col border-r bg-muted md:sticky md:top-0 md:h-dvh", managing ? "lg:flex" : "md:flex")}>
+        <div className="group/team-header relative mb-4 flex h-[4.25rem] w-full shrink-0 items-center hover:bg-accent focus-within:bg-accent">
+          {collapsed ? (
+            <button type="button" onClick={toggleSidebar} aria-label={t('nav.expandSidebar')} title={t('nav.expandSidebar')} aria-expanded={false}
+              className="group grid h-full w-full shrink-0 place-items-center hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+              <TeamIcon team={team} className="size-8 group-hover:hidden group-focus-visible:hidden" />
+              <PanelLeftOpen className="hidden size-4 group-hover:block group-focus-visible:block" aria-hidden />
+            </button>
+          ) : <>
+            <TeamSwitcher team={team} teams={teams} section={section} className="h-full rounded-none py-4 pl-[1.375rem] pr-14 focus-visible:ring-inset" />
+            <button type="button" onClick={toggleSidebar} aria-label={t('nav.collapseSidebar')} title={t('nav.collapseSidebar')} aria-expanded={true}
+              className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground hover:shadow-sm hover:ring-1 hover:ring-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <PanelLeftClose className="size-4" aria-hidden />
+            </button>
+          </>}
         </div>
-        <Navigation team={team} section={section} waiting={waiting} open={managementOpen} setOpen={setManagementOpen} />
-        {Notice && createElement(Notice, { team })}
-        <div className="flex items-center gap-1 border-t px-3 pt-3">
-          <AccountRow detail={t(`role.${team.role}`)} />
-          <ThemeToggle />
+        <Navigation team={team} section={section} waiting={waiting} managementHref={managementHref} managing={managing} collapsed={collapsed} />
+        {Notice && !collapsed && createElement(Notice, { team })}
+        <div className={cn('relative flex items-center border-t hover:bg-accent focus-within:bg-accent', collapsed && 'flex-col gap-1 px-2 py-3')}>
+          {collapsed ? <><AccountAvatarLink /><ThemeToggle className="transition-colors hover:bg-background hover:shadow-sm hover:ring-1 hover:ring-border" /></> : <>
+            <AccountRow detail={t(`role.${team.role}`)} className="w-full rounded-none py-4 pl-[1.375rem] pr-14 focus-visible:ring-inset" />
+            <div className="absolute right-3 top-1/2 -translate-y-1/2"><ThemeToggle className="transition-colors hover:bg-background hover:shadow-sm hover:ring-1 hover:ring-border" /></div>
+          </>}
         </div>
       </aside>
 
       {/* Narrow screens: the team and a menu button; the menu opens the same navigation in a sheet. */}
-      <Dialog.Root open={open} onOpenChange={changeDrawerOpen}>
-        <div className="sticky top-0 z-30 flex items-center gap-2 border-b bg-muted px-3 py-2 md:hidden">
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <div className={cn("sticky top-0 z-30 flex items-center gap-2 border-b bg-muted px-3 py-2", managing ? "md:col-span-2 lg:hidden" : "md:hidden")}>
           <div className="min-w-0 flex-1">
             <TeamSwitcher team={team} teams={teams} section={section} />
           </div>
@@ -354,18 +410,10 @@ export function ConsoleShell({
           </Dialog.Trigger>
         </div>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/30 md:hidden" />
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/30 lg:hidden" />
           <Dialog.Content
-            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto scrollbar-quiet border-r bg-muted py-4 md:hidden"
+            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto scrollbar-quiet border-r bg-muted pt-4 lg:hidden"
             aria-describedby={undefined}
-            onEscapeKeyDown={(event) => {
-              if (event.repeat || event.isComposing) {
-                event.preventDefault();
-              } else if (team.role === 'admin' && drawerManagementOpen) {
-                event.preventDefault();
-                setDrawerManagementOpen(false);
-              }
-            }}
           >
             <div className="flex items-center justify-between gap-2 px-4 pb-4">
               <Dialog.Title className="flex min-w-0 items-center gap-2 text-sm font-semibold">
@@ -376,47 +424,67 @@ export function ConsoleShell({
                 <X className="size-4" aria-hidden />
               </Dialog.Close>
             </div>
-            <Navigation team={team} section={section} waiting={waiting} open={drawerManagementOpen} setOpen={setDrawerManagementOpen} onNavigate={close} />
+            <Navigation team={team} section={section} waiting={waiting} managementHref={managementHref} managing={managing} onNavigate={close} />
             {Notice && createElement(Notice, { team })}
-            <div className="flex items-center gap-1 border-t px-3 pt-3">
-              <AccountRow detail={t(`role.${team.role}`)} onNavigate={close} />
-              <ThemeToggle />
+            <div className="relative flex items-center border-t hover:bg-accent focus-within:bg-accent">
+              <AccountRow detail={t(`role.${team.role}`)} onNavigate={close} className="w-full rounded-none py-4 pl-[1.375rem] pr-14 focus-visible:ring-inset" />
+              <div className="absolute right-3 top-1/2 -translate-y-1/2"><ThemeToggle className="transition-colors hover:bg-background hover:shadow-sm hover:ring-1 hover:ring-border" /></div>
             </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
 
-      <main className={fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN}>{children}</main>
+      {managing && <>
+        <aside ref={navigation} aria-label={t('nav.groups.manage')} className="hidden min-h-0 flex-col border-r bg-secondary md:flex">
+          <h2 className="px-5 pt-6 pb-4 text-sm font-semibold">{t('nav.groups.manage')}</h2>
+          <Navigation team={team} section={section} waiting={waiting} managementOnly />
+        </aside>
+        <Dialog.Root open={managementDrawer} onOpenChange={setManagementDrawer}>
+          <Dialog.Trigger className="flex items-center gap-2 border-b px-4 py-3 text-sm font-medium md:hidden">
+            <Menu className="size-4" aria-hidden />{t('nav.groups.manage')} / {t(`nav.${GROUPS.flatMap(g => g.sections).find(s => s.path === section)?.key ?? 'overview'}`)}
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/30 md:hidden" />
+            <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r bg-secondary py-4 md:hidden">
+              <div className="flex items-center justify-between px-4 pb-4">
+                <Dialog.Title className="text-sm font-semibold">{t('nav.groups.manage')}</Dialog.Title>
+                <Dialog.Close aria-label={t('nav.close')} className="grid size-8 place-items-center rounded-md hover:bg-accent"><X className="size-4" /></Dialog.Close>
+              </div>
+              <Navigation team={team} section={section} waiting={waiting} managementOnly onNavigate={() => setManagementDrawer(false)} />
+              <Link to={href(team.id, 'home')} onClick={() => setManagementDrawer(false)} className="border-t px-5 py-3 text-sm hover:bg-accent">{t('nav.groups.work')}</Link>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      </>}
+      <NewKnowledgeSpaceDialog key={team.id} teamId={team.id} />
+      <main className={cn(fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN, managing && 'md:min-h-0 md:overflow-y-auto')}>{children}</main>
     </div>
   );
 }
 
-/**
- * Workspace at the top; for the team's admin, Team management at the foot of
- * the sidebar, folded on Workspace pages so the two read apart: its toggle sits just
- * above the account row and opens its groups above it.
- * It is open on its own pages, so the page is marked there; an item that needs attention shows on the toggle
- * while it is folded. An edition's entries join the group they name.
- */
-function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
+/** Workspace navigation and the route-driven management column share the same page registry. */
+function Navigation({ team, section, waiting, managementHref, managing = false, managementOnly = false, collapsed = false, onNavigate }: {
   team: Team;
   section: string;
   waiting: Waiting;
-  open: boolean;
-  setOpen: (open: boolean) => void;
+  managementHref?: string;
+  managing?: boolean;
+  managementOnly?: boolean;
+  collapsed?: boolean;
   onNavigate?: () => void;
 }) {
   const t = useTranslations('team');
   const locale = useLocale();
   const lang = locale === 'zh-CN' ? 'zh-CN' : 'en';
+  // History belongs to the resources page and has no separate navigation entry.
+  if (managementOnly && section === 'history') section = 'assets';
   const computer = computerOf(useLocation().pathname, team.id);
   const pages = useTeamPages(team);
   const admin = team.role === 'admin';
-  const managementId = useId();
   const shortcut = isMac() ? '⌥M' : 'Alt+M';
 
   const link = (path: string, label: string, icon: LucideIcon, dot = false, Subnav?: ComponentType<SubnavProps>) =>
-    Subnav ? (
+    Subnav && !collapsed ? (
       <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate}
         action={path === 'knowledge' ? <NewKnowledgeSpace teamId={team.id} onNavigate={onNavigate} /> : undefined}>
         <Subnav teamId={team.id} current={section === path ? computer : null} onNavigate={onNavigate} />
@@ -427,6 +495,7 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
         to={href(team.id, path)}
         onClick={onNavigate}
         current={section === path}
+        collapsed={collapsed}
         icon={icon}
         label={label}
         // Amber, as a dot: something waits on the reader here (docs/design.md, "Component rules").
@@ -444,78 +513,31 @@ function Navigation({ team, section, waiting, open, setOpen, onNavigate }: {
     ];
     return (
       <div key={key} className="flex flex-col gap-0.5">
-        {key !== 'manage' && entries.length > 1 && <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">{t(`nav.groups.${key}`)}</p>}
+        {!collapsed && key !== 'manage' && entries.length > 0 && <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">{t(`nav.groups.${key}`)}</p>}
         {entries}
       </div>
     );
   };
 
   return (
-    <nav aria-label={t('nav.label')} className="flex min-h-0 flex-1 flex-col">
-        {/* Choosing a workspace page, a computer under My DSH included, folds Team management away again. */}
-        <div className="scrollbar-quiet min-h-0 overflow-y-auto px-3 pb-4" onClickCapture={(event) => (event.target as Element).closest('a') && setOpen(false)}>
-          {group(GROUPS[0])}
-        </div>
-        {/* Team management sits apart from the workspace. Folded, it is one quiet row below a rule, as the workspace's
-            own rows are. Open, it is a navy sheet laid over the workspace: the team's colour, rounded top corners and a
-            shadow cast upward, so the navy says the reader is in Team management. Open, its tokens are redrawn in the
-            navy's foreground, so the rows inside, their hover and the selected bar follow. Its pages slide open above
-            the toggle and fold away again (a grid row eased between 0fr and 1fr); open, it takes at most half the
-            sidebar's height and scrolls inside, so the workspace stays in view. */}
-        {admin && (
-          <div
+    <nav aria-label={t(managementOnly ? 'nav.groups.manage' : 'nav.label')} className={cn('flex min-h-0 flex-1 flex-col', managementOnly && '[&_a:hover]:bg-background/60 [&_a[aria-current=page]]:bg-background')}>
+      <div className={cn('scrollbar-quiet min-h-0 flex-1 overflow-y-auto pb-4', collapsed ? 'px-2' : 'px-3')}>
+        {managementOnly ? <div className="flex flex-col gap-5">{GROUPS.slice(1).map(group)}</div> : group(GROUPS[0])}
+      </div>
+      {!managementOnly && admin && (
+          <Link to={managementHref ?? href(team.id, 'overview')} onClick={onNavigate}
+            aria-current={managing ? 'page' : undefined} aria-keyshortcuts="Alt+M" title={`${t('nav.groups.manage')} (${shortcut})`}
             className={cn(
-              'relative z-10 mt-auto flex max-h-[50dvh] shrink-0 flex-col text-foreground',
-              open
-                ? 'rounded-t-xl bg-brand shadow-[0_-6px_16px_-6px_rgb(0_0_0/0.25)] dark:shadow-[0_-8px_20px_-4px_rgb(0_0_0/0.6)] [--accent:color-mix(in_oklab,var(--brand-foreground)_12%,transparent)] [--foreground:var(--brand-foreground)] [--muted-foreground:color-mix(in_oklab,var(--brand-foreground)_65%,transparent)] [--ring:var(--brand-foreground)] [--secondary:color-mix(in_oklab,var(--brand-foreground)_16%,transparent)]'
-                : 'border-t',
-            )}
-          >
-            <div
-              className={cn(
-                'grid min-h-0 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
-                open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-              )}
-            >
-              {/* Folded, its pages are out of the tab order and hidden from a screen reader as well as from sight. */}
-              <div id={managementId} inert={!open} className="scrollbar-quiet min-h-0 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-0.75rem),transparent)] [--brand:var(--brand-foreground)]">
-                {/* Padded inside, so the folded row is truly empty; the foot's padding is where a long list fades out above the toggle. */}
-                <div className="flex flex-col gap-4 px-3 pt-3 pb-3">{GROUPS.slice(1).map(group)}</div>
-              </div>
-            </div>
-            {/* The whole bar is the button, its padding included, so a click anywhere on it folds or opens the sheet,
-                and the bar itself draws the hover and the focus ring. */}
-            <button
-              type="button"
-              onClick={() => setOpen(!open)}
-              aria-expanded={open}
-              aria-controls={managementId}
-              aria-keyshortcuts={open ? 'Alt+M Escape' : 'Alt+M'}
-              title={`${t('nav.groups.manage')} (${shortcut})`}
-              className={cn(
-                'group/manage block w-full px-3 pb-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
-                open ? 'pt-1.5' : 'pt-3 hover:bg-accent',
-              )}
-            >
-              {/* Folded, a row like the workspace's; open, the navy sheet's title. Its keys are always shown, in the muted
-                  foreground, which the navy sheet redraws. */}
-              <span
-                className={cn(
-                  'flex items-center gap-2.5 px-2.5 py-1.5 text-sm',
-                  open && 'font-medium',
-                )}
-              >
-                <ShieldCheck className="size-4" aria-hidden />
-                <span className="flex-1">{t('nav.groups.manage')}</span>
-                <kbd className="rounded border border-foreground/25 px-1 font-sans text-[11px] leading-4 text-muted-foreground" aria-hidden>
-                  {shortcut}
-                </kbd>
-                {!open && waiting.overview && <span className="size-1.5 rounded-full bg-signal" role="img" aria-label={t('nav.waiting')} />}
-                <ChevronUp className={cn('size-4 text-muted-foreground transition-transform group-hover/manage:text-foreground duration-300 motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
-              </span>
-            </button>
-          </div>
-        )}
+              'relative mt-auto flex w-full shrink-0 items-center gap-2.5 border-t px-[1.375rem] py-[1.125rem] text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              collapsed && 'justify-center px-0',
+              managing ? 'bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80' : 'hover:bg-accent',
+            )}>
+            <ShieldCheck className="size-4 shrink-0" aria-hidden />
+            <span className={collapsed ? 'sr-only' : 'flex-1'}>{t('nav.groups.manage')}</span>
+            {waiting.overview && <span className={cn('size-1.5 rounded-full bg-signal', collapsed && 'absolute right-2 top-3')} role="img" aria-label={t('nav.waiting')} />}
+            {!collapsed && <kbd className="rounded border border-current/25 px-1 text-[11px] opacity-65" aria-hidden>{shortcut}</kbd>}
+          </Link>
+      )}
     </nav>
   );
 }
@@ -530,12 +552,12 @@ function isManageShortcut(event: KeyboardEvent): boolean {
 const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 /** One entry in the navigation: its icon and label, and `trailing` at the row's end. What a page is for, its page says. */
-function NavLink({ to, onClick, current, icon: Icon, label, trailing }: { to: string; onClick?: () => void; current: boolean; icon: LucideIcon; label: string; trailing?: ReactNode }) {
+function NavLink({ to, onClick, current, icon: Icon, label, trailing, collapsed = false }: { to: string; onClick?: () => void; current: boolean; icon: LucideIcon; label: string; trailing?: ReactNode; collapsed?: boolean }) {
   return (
-    <Link to={to} onClick={onClick} aria-current={current ? 'page' : undefined} className={cn(item, current && selected)}>
+    <Link to={to} onClick={onClick} title={collapsed ? label : undefined} aria-current={current ? 'page' : undefined} className={cn(item, current && selected, collapsed && 'justify-center px-0 py-2.5')}>
       <Icon className="size-4 shrink-0" aria-hidden />
-      <span className="min-w-0 truncate">{label}</span>
-      <span className="ml-auto flex shrink-0 items-center">{trailing}</span>
+      <span className={collapsed ? 'sr-only' : 'min-w-0 truncate'}>{label}</span>
+      <span className={collapsed ? 'absolute right-1 top-1' : 'ml-auto flex shrink-0 items-center'}>{trailing}</span>
     </Link>
   );
 }
@@ -576,7 +598,7 @@ export function SubnavLink({ to, name, twin, online, current, onNavigate }: { to
 }
 
 /** The team the console shows, and every other team the person is in. */
-function TeamSwitcher({ team, teams, section }: { team: Team; teams: TeamSummary[]; section: string }) {
+function TeamSwitcher({ team, teams, section, className }: { team: Team; teams: TeamSummary[]; section: string; className?: string }) {
   const t = useTranslations('team');
   const navigate = useNavigate();
   const leave = async () => {
@@ -591,16 +613,13 @@ function TeamSwitcher({ team, teams, section }: { team: Team; teams: TeamSummary
   };
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger className="flex w-full items-center gap-2.5 rounded-md p-1.5 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+      <DropdownMenu.Trigger className={cn('group/team-switcher flex w-full items-center gap-2.5 rounded-md p-1.5 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', className)}>
         <TeamIcon team={team} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-semibold">{team.name}</span>
           <span className="text-xs text-muted-foreground">{t('list.members', { count: team.members.length })}</span>
         </span>
-        <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold', team.role === 'admin' ? 'bg-brand text-brand-foreground' : 'bg-secondary text-muted-foreground')}>
-          {t(`role.${team.role}`)}
-        </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        {teams.length > 1 && <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/team-header:opacity-100 group-hover/team-switcher:opacity-100 group-focus-within/team-header:opacity-100 group-focus-visible/team-switcher:opacity-100 group-data-[state=open]/team-switcher:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none" aria-hidden />}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -612,7 +631,7 @@ function TeamSwitcher({ team, teams, section }: { team: Team; teams: TeamSummary
           {/* The team on screen is drawn from the team just read, so a rename or a new icon shows at once. */}
           {teams.map((listed) => (listed.id === team.id ? { ...listed, name: team.name, icon: team.icon } : listed)).map((other) => (
             <DropdownMenu.Item key={other.id} asChild>
-              <Link to={href(other.id, section)} className={menuItem}>
+              <Link to={href(other.id, other.role !== 'admin' && isManagement(href(team.id, section), team.id) ? 'home' : section)} className={menuItem}>
                 <TeamIcon team={other} className="size-5 rounded" />
                 <span className="min-w-0 flex-1 truncate">{other.name}</span>
                 <span className="text-xs text-muted-foreground">{t(`role.${other.role}`)}</span>

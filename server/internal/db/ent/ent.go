@@ -55,6 +55,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
@@ -162,6 +163,7 @@ func checkColumn(t, c string) error {
 			team.Table:                 team.ValidColumn,
 			teamactivity.Table:         teamactivity.ValidColumn,
 			teamconfig.Table:           teamconfig.ValidColumn,
+			teamjoinrequest.Table:      teamjoinrequest.ValidColumn,
 			teamprovider.Table:         teamprovider.ValidColumn,
 			usagerequest.Table:         usagerequest.ValidColumn,
 			user.Table:                 user.ValidColumn,

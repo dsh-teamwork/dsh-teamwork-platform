@@ -146,6 +146,7 @@ and opens another.
 | `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids) or `everyone: true`, `subject`, `refs`, `dueAt` |
 | `POST /api/teams/{teamId}/loops/read` | one sentence read into those fields by the platform's model, to check before sending; `assist_off` without one |
 | `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events, its digest, and the links some of its people may not read |
+| `POST /api/teams/{teamId}/loops/{id}/guidance` | private, on-demand action advice for a responder or closing check for the owner; exact event quotes, editable follow-up and conclusion, no step taken |
 | `POST /api/teams/{teamId}/loops/{id}/{action}` | `claim`, `reply`, `follow-up`, `forward`, `decline`, `complete`, and `snooze` with `until` |
 | `GET`, `POST /api/teams/{teamId}/loop-drafts` | the caller's drafts; keep one, of a loop to open or a reply (`loopId`) |
 | `PUT`, `DELETE /api/teams/{teamId}/loop-drafts/{id}` | change one, or throw it away |
@@ -205,8 +206,84 @@ The rules each route keeps:
   already does; a proposal is decided where it is and leaves the list once
   it is no longer pending. Nothing is copied.
 
+### Evidence-backed guidance
+
+[ADR 0095](../adr/0095-loop-guidance-is-evidence-backed-advice.md) adds on-demand
+advice to the open loop's action area: **Clarify my action (AI)** for a
+responder, **Check before closing (AI)** for its owner. The detail response's
+`assist` flag controls availability. A request uses the same 200-call daily
+member allowance as briefs, digests and sentence reading, never team usage.
+
+The model receives the title, reader identity and complete event history only,
+not linked document content, drafts or other loops. Beyond the existing
+12,000-character input bound it fails instead of dropping replies. Actions,
+possible unanswered questions or disagreements (at most three), and conclusion
+drafts cite 1–3 exact excerpts each. The server validates every event id and
+quote and rejects malformed output. Quotes prove provenance, not correctness;
+the UI says to check the record, and an empty result never claims completeness.
+
+The result is not stored. Access is checked before and after the model call;
+changed histories return `loop_state_changed`. `basedOn` identifies the last
+event read, and the view discards advice when new events are loaded. Source
+links jump to the event. **Draft a follow-up** appends to the editable follow-up
+box only where follow-up is allowed; **Draft a conclusion** fills an empty
+conclusion box, with its evidence available in a folded preview. Neither sends,
+closes or overwrites existing text. Failure, a missing model or exhausted quota
+never disables ordinary actions. Admins who are not participants cannot request
+advice merely because they can read the loop.
+
 ### Console
 
+- **A solo team starts with the module introduction**, its three human steps
+  and an invitation action in the workspace, not a redirect to management.
+  Every member can invite a colleague. Existing requests and drafts remain
+  accessible below the introduction if other members have left. Empty tabs
+  are omitted from this first-run view. Invitations only submit applications;
+  every applicant, including an admin's invitee, needs final identity review
+  in Members ([ADR 0096](../adr/0096-invitations-apply-before-admission.md)).
+- **An action-first workspace** uses hairline-separated rows, each led by the
+  request and who needs the reader, then its one next action. Drafts, due-soon
+  work and other requests keep their tiers; snoozed work stays folded.
+- **Every list tab carries its full total**, including zero, in the same quiet
+  numeral style as artifacts. `GET .../loops` includes `counts` for waiting,
+  mine and done, and all only for an admin. Counts use the same visibility and
+  filters as the corresponding lists, before their 100-row limit. Waiting
+  includes snoozed loops and the caller's private drafts. The last totals stay
+  visible while switching tabs, never across teams.
+- **A people rail** lists teammates other than the reader, searchable by name
+  or handle. A person links to `loops/new?to={userId}`, and the whole-team
+  shortcut uses `everyone=1`. Only current teammates can be preselected; the
+  reader and unknown ids are ignored. Every reader can open an in-place
+  invitation dialog, without entering management. On narrow screens the rail follows the list, reached by Find a teammate.
+- **Empty lists guide rather than stop**: three human steps and four examples
+  (question, helping out, review and handover), inspired by artifacts' guide.
+  Examples prefill editable title, body and kind only, create no server draft
+  and never send. Loading and failed requests are not mistaken for empty work.
+- **The AI-first composer** has one natural-language editor and a compact
+  recipient chip opening a searchable picker. Shape with AI changes that same
+  editor into an editable preview, with its title, recipients, kind and deadline
+  visible before Confirm and send. The title is edited inline; type and deadline
+  are a disclosure. No model call sends anything. An explicit recipient is kept
+  when the model names none. Preview without AI works without a model or after a
+  failed call, derives a title from the first line, and keeps the full text.
+  Keep writing retains edits. Long descriptions can preview directly rather
+  than being truncated to the model's 2,000-character limit. Ctrl/Meta+Enter only
+  advances composition; it never sends a reviewed request. A lone team gets an
+  invitation link instead of an empty everyone checkbox.
+- **The detail view** keeps the original page width and puts request, action
+  and history in one bounded left column, leaving the right empty. A completed
+  loop leads with its recorded conclusion (or says there was none). Events
+  remain in order with source anchors; participants stay folded.
+- **One intent, one editor** replaces simultaneous reply, follow-up and closing
+  forms. Each intent keeps its own text; forwarding and declining are selected
+  from More. Review takes no step, and a separate explicit confirmation posts
+  only that intent's payload. A newly loaded event invalidates a prior review
+  without losing the text. Failures preserve edits and allow retry. No keyboard
+  or form submission bypasses confirmation. Reply drafts are already ready for
+  the member to review in place and confirm, retaining their draft send path.
+  AI action guidance, follow-up and conclusion suggestions are on demand; they
+  never send, choose a forward recipient or decide to decline. DSH remains the
+  responder's place to investigate and draft a factual reply.
 - **Loops** in the work group of `console-shell.tsx`, a page with the three
   lists (waiting for me, opened by me, closed), a loop's own page (the
   question, every reply in order, each responder's state and, for a loop to
@@ -216,19 +293,22 @@ The rules each route keeps:
 - **The waiting list is in tiers** (`tiers` in `loops.tsx`): the drafts the
   member has yet to send, then what is due within a day or overdue, then the
   rest, then what they snoozed, folded away. Each row shows the brief (or
-  the kind and owner), the due time, one action (**I'll handle it** for a
+  owner and the reader's next step), the due time, one action (**I'll handle it** for a
   responder, **Read replies** for its owner) and a menu that snoozes it for an
   hour, until tomorrow at nine or until next Monday at nine, in the member's
   own time.
 - **One sentence opens a loop** where the list says `assist`: `POST
-  loops/read` fills the form, which the member checks and sends. A loop
+  loops/read` shapes the composer into a preview the member edits and sends. A loop
   opened beside a document or an artifact is kept as a draft first and sent
   at once, unless someone it reaches may not read its subject: then the
   member sees who and sends anyway or changes it.
-- **A draft has its own page** (`loops/drafts/{id}`): a reply's body, or a
-  whole loop's fields, its origin and its warnings, with **Send** and
-  **Discard**. A reply draft also fills the loop's reply box, marked as the
-  agent's, and **Reply** sends it through the draft so its events keep that.
+- **A draft has its own page** (`loops/drafts/{id}`), in the same left-aligned
+  composer: its text, origin and warnings, with compact recipients and optional
+  metadata for a new request. Confirm and send updates and sends the original
+  draft, retaining refs, subject and origin. Discard opens an inline
+  confirmation; cancel preserves edits. A reply draft also fills the loop's
+  reply editor, marked as the agent's, and Confirm reply uses the draft send
+  path so its events keep that.
 - **The team home's waiting card** (`overview.tsx`, `Waiting`) gains the
   caller's loops, beside the proposals and mentions it already lists.
 - **Beside a document or an artifact**, an action opens a new loop with it as
@@ -238,9 +318,10 @@ The rules each route keeps:
   [relay.md](relay.md)) as a new-session draft: the prompt below in the
   composer, written where the composer keeps its unsent text, nothing sent. The member picks the computer if they have several;
   with none paired, the button explains how to pair one.
-- **The owner closes with a conclusion**, typed in its own box (never the
-  follow-up's), which the digest can start; the brief and the digest are
-  marked as the platform model's.
+- **The owner closes with a conclusion**, selected as the current intent and
+  kept separately from follow-up text. The digest or an evidenced AI suggestion
+  can start it; only Confirm and close completes the loop. Briefs, digests and
+  suggestions are marked as the platform model's.
 - **Bring into a session**, for the owner, opens a new session on their
   computer with the question and the replies prefilled and not sent.
 - Words in `apps/web/src/messages/{en,zh-CN}.json` (`loops.*`, and
@@ -257,14 +338,9 @@ In `../dsh-teamwork`:
 
 - **`teamwork_loop`**, one tool (`src/loop-tool.ts`, beside
   `knowledge-tool.ts`) with `list`, `read`, `open` and `reply`. `open` and
-  `reply` always return `{ kind: 'ask' }` with the full text, the recipients
-  and the links in `displayReason`, in English and Chinese, whatever the
-  member's policy allows, as deleting a document does
-  (`knowledgeNeedsApproval`). Which links someone cannot read is known only
-  once the server has the loop, so the tool's result names them for the agent
-  to tell the member. There is no `forward`, `decline` or `complete` action, and
-  a reply to a loop its member is not asked in is the server's
-  `loop_not_participant`. The team assistant's guide names the tool.
+  `reply` keep drafts for the member to edit and send, never send themselves.
+  The tool result names links recipients may not read. There is no `forward`,
+  `decline` or `complete` action; the team assistant's guide names the tool.
 - **The panel** (`src/web/Loops.tsx`) shows **Waiting for you** at the top of
   the home, read when the home is shown: first the member's drafts (checked
   and sent in a dialog that edits the body, discarded, or opened on the
@@ -397,12 +473,15 @@ Each step lands only with its tests and docs, and the gate green.
   members now; an agent's request refused for every action but opening and
   replying; `unreadable` naming who may not read a link, which stays refused
   to them. Every response validated against `openapi.yaml`.
+- **Guidance tests** validate exact quotes, visibility, private drafts excluded,
+  shared quota, stale histories and membership revoked during a call. Console
+  tests cover editable unsent suggestions and failure without blocking closure.
 - **The console's tests** for the page's lists and the badge, and the
   generated types current.
 - **The plugin's end-to-end test** (`go test -tags e2e ./e2e`): a member's
-  agent opens a loop only after the approval and its responder lists it; a
+  agent drafts a loop its person sends and its responder lists it; a
   teammate's loop is listed and claimed through the panel's person calls, the
-  agent's reply is held for the approval, and a `complete` from the agent's
+  agent's reply waits as a draft its person sends, and a `complete` from the agent's
   token is refused.
 - **By hand**, once: two members on two computers run one loop of each kind
   through I'll handle it, and one loop to everyone.

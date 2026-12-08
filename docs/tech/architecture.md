@@ -26,8 +26,9 @@ Optional model funding participates in the same accounting transaction through
 
 Edition team provisioning uses `Host.SubscribeTeams` (ADR 0026): callbacks
 borrow the creation/join transaction and return errors before either side
-commits. Creation carries the true creator once; accepted invitations and
-password-admin additions emit only actual joins. No subscriber means no
+commits. Creation carries the true creator once; approved invitation applications and
+password-admin additions emit only actual joins. Redeeming an invitation emits
+no membership event and leaves demonstration-team membership untouched. No subscriber means no
 extension work or historical replay. `Host.CreateSystemTeam` and
 `Host.JoinMember` add a sign-in-less owner and an ordinary member idempotently
 for an edition's public demonstration team, with a `System` event mark rather
@@ -112,7 +113,8 @@ Instance administration is shared by all editions: [system management](system-ma
 | `teams` | A name, its icon (`tw:{id}` for a drawn background, an uploaded picture's address, or none; ADR 0086) and `content_generation`, incremented by a seeded reset | A write admitted at an older generation cannot commit after the reset |
 | `memberships` | Who is in which team, as `admin` or `member` | `(user_id, team_id)` is the key: a person may be in several teams, once in each (ADR 0013) |
 | `team_configs` | `kind` (`model`, `preset`, `plugin`), `name`, `model_id` (a model's id in DSH and on the gateway), `data`, `version` | Unique per team, kind and name, and per team and `model_id` (ADR 0080); `data` validated by `wire.ConfigInput` on every write; an edit names its `version`; a plugin a preset pins cannot be removed (`plugin_in_use`) |
-| `invites` | A SHA-256 of a single-use token, its expiry and use | The token itself is never stored |
+| `invites` | A single-use token hash, issuer, expiry and use | Never stores the token; redemption is an application, not admission (ADR 0096) |
+| `team_join_requests` | Latest application per team and user, inviter, invitation, submission and decision | `(team_id, user_id)` unique; only a conditional pending-to-approved decision creates membership |
 | `verification_codes` | Emailed codes, as an HMAC under `AUTH_SECRET` | Ten minutes, at most five checks |
 | `rate_windows` | One counter per limit and key | Spent by a conditional update, never under a lock |
 | `team_providers` | A team's provider: `name`, `base_url`, and `key_cipher`, its key sealed under `PROVIDER_KEYS_SECRET` | Unique per team and name; the key is never stored in clear or answered; a provider a team model calls cannot be removed |
@@ -161,8 +163,10 @@ admin (ADR 0056), with everyone in it and the same rows.
 | `DELETE /api/teams/:teamId` | admin | Delete the team with everyone in it; `confirm` is its name |
 | `DELETE /api/teams/:teamId/membership` | member | Leave (an admin cannot) |
 | `POST /api/teams/:teamId/members`; `DELETE /api/teams/:teamId/members/:userId` | admin | Add by email (passwords only), remove |
-| `GET`, `POST /api/teams/:teamId/invites`; `DELETE …/invites/:id` | admin | List, create (token shown once), revoke |
-| `POST /api/invites/redeem` | anyone signed in | Spend a token and join its team; a second seat in the same team is refused |
+| `GET`, `POST /api/teams/:teamId/invites`; `DELETE …/invites/:id` | member | Members list/revoke their own; admins all of their team; create tokens shown once, limited to 50 per member/team/hour |
+| `POST /api/invites/redeem` | anyone signed in | Submit a pending application; all invitations need admin review; no team access or joining side effects |
+| `GET /api/team-join-requests` | anyone signed in | Own pending or rejected applications only |
+| `GET /api/teams/:teamId/join-requests`; `POST …/:id/approve`, `POST …/:id/reject` | current team admin | Review applicant identity and explicitly decide; only approval admits a member (ADR 0096) |
 | `GET /api/configs` | anyone signed in | `{ teams: [{ teamId, teamName, role, configs }] }` — the snapshot the plugin caches |
 | `GET`, `POST /api/teams/:teamId/configs`; `PATCH`, `DELETE …/configs/:id` | member reads, admin writes | List; publish, edit (with `version`), delete |
 | `GET`, `POST /api/teams/:teamId/providers`; `PUT`, `DELETE …/providers/:id` | admin | Providers, never a key |

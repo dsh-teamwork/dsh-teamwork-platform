@@ -486,6 +486,20 @@ body:has(.tide-story) {
   html:has(.page-column) {
     scrollbar-gutter: stable;
   }
+  /* Radix uses react-remove-scroll to lock modal dialogs and menus. Its measured gap includes the stable root gutter,
+     which the browser still reserves while locked: adding a body margin would reserve it twice. Keep the lock and
+     native gutter, and disable only that extra compensation. Browsers without gutter support keep Radix's fallback. */
+  @supports (scrollbar-gutter: stable) {
+    html:has(.page-column) body[data-scroll-locked] {
+      margin-right: 0 !important;
+      --removed-body-scroll-bar-size: 0px !important;
+    }
+    /* An explicit root overflow prevents the locked body's overflow:hidden from hiding the viewport scrollbar.
+       react-remove-scroll still intercepts background wheel/touch input; do not unlock the body. */
+    html:has(.page-column):has(body[data-scroll-locked]) {
+      overflow-y: scroll;
+    }
+  }
   body {
     @apply bg-background text-foreground antialiased;
   }

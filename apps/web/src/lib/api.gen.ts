@@ -1568,7 +1568,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** An admin lists the team's invitations, newest first */
+        /** Members list their own invitations; an admin lists the team's, newest first */
         get: {
             parameters: {
                 query?: never;
@@ -1595,7 +1595,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** An admin creates a single-use invitation good for a day */
+        /** A member creates a single-use invitation good for a day; every accepted invitation needs a separate admin review */
         post: {
             parameters: {
                 query?: never;
@@ -1621,6 +1621,7 @@ export interface paths {
                 401: components["responses"]["Error"];
                 403: components["responses"]["Error"];
                 404: components["responses"]["Error"];
+                429: components["responses"]["Error"];
             };
         };
         delete?: never;
@@ -1642,7 +1643,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** An admin revokes an invitation */
+        /** A member revokes their own invitation or an admin any invitation; pending applications are rejected */
         delete: {
             parameters: {
                 query?: never;
@@ -1655,7 +1656,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Revoked, or was not there */
+                /** @description Revoked */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -1803,7 +1804,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Spend an invitation token and join its team */
+        /** Spend an invitation token and apply to join; all invitations, including admin-issued links, require final admin approval */
         post: {
             parameters: {
                 query?: never;
@@ -1819,21 +1820,140 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The team joined */
+                /** @description Pending admin approval with no team access */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            teamId: string;
-                        };
+                        "application/json": components["schemas"]["RedeemedInvite"];
                     };
                 };
                 400: components["responses"]["Error"];
                 401: components["responses"]["Error"];
                 403: components["responses"]["Error"];
                 409: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-join-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in person's pending or rejected team applications; no membership is granted */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Own applications */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeamJoinRequest"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/join-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** The team's admin reads pending applications with the applicant and inviter's public profiles */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pending applications */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeamJoinRequest"][];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/join-requests/{id}/{decision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+                decision: "approve" | "reject";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The current admin decides a pending application atomically; only approval creates membership and joining side effects */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                    decision: "approve" | "reject";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Decided */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
             };
         };
         delete?: never;
@@ -5214,6 +5334,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description Full totals using the same visibility and box filters, without the 100-row limit. Waiting includes private drafts and snoozed loops. All is present only for an admin. */
+                            counts: {
+                                waiting: number;
+                                mine: number;
+                                done: number;
+                                all?: number;
+                            };
                             loops: components["schemas"]["LoopSummary"][];
                             /** @description Whether the platform's model is on: a sentence may be read into a loop, and loops get briefs and digests (ADR 0094) */
                             assist: boolean;
@@ -5344,6 +5471,49 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}/guidance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** On-demand evidence-backed action guidance for a responder or closing check for the owner. No events or drafts written; shared platform AI quota. Linked content is never read. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Advice to check and edit, never a decision to close */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopGuidance"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6385,6 +6555,24 @@ export interface components {
             ref: string;
             people: components["schemas"]["KnowledgePerson"][];
         };
+        LoopEvidence: {
+            eventId: string;
+            quote: string;
+        };
+        LoopSuggestion: {
+            text: string;
+            evidence: components["schemas"]["LoopEvidence"][];
+        };
+        LoopGuidance: {
+            /** @description Last event id; advice expires when the history changes */
+            basedOn: string;
+            action: components["schemas"]["LoopSuggestion"] | null;
+            gaps: components["schemas"]["LoopSuggestion"][];
+            /** @description Owner only, editable and unsent; empty without supported gaps */
+            followUp: string;
+            /** @description Owner only; editable, grounded and unsent */
+            conclusion: components["schemas"]["LoopSuggestion"] | null;
+        };
         /** @description A loop's fields read from one sentence, for its author to check */
         LoopReading: {
             kind: components["schemas"]["LoopKind"];
@@ -6462,6 +6650,8 @@ export interface components {
             closedAt: string | null;
         };
         LoopDetail: components["schemas"]["LoopSummary"] & {
+            /** @description Whether platform AI guidance is available */
+            assist: boolean;
             /** @description The platform model's account of the replies so far, for the owner to close on; null until there is one */
             digest: string | null;
             participants: {
@@ -7516,8 +7706,31 @@ export interface components {
                 role: "admin" | "member";
             }[];
         };
+        RedeemedInvite: {
+            teamId: string;
+            /** @enum {string} */
+            status: "pending";
+            requestId: string;
+        };
+        TeamJoinRequest: {
+            id: string;
+            teamId: string;
+            teamName: string;
+            applicant: components["schemas"]["KnowledgePerson"];
+            /** @description Account address, visible only to the applicant and reviewing admin; never other members */
+            applicantEmail: string | null;
+            inviter: components["schemas"]["KnowledgePerson"] | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected";
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+        };
         Invite: {
             id: string;
+            /** @description Issuer; empty only for historical admin invitations */
+            inviterId: string;
             /** Format: date-time */
             expiresAt: string;
             /** Format: date-time */

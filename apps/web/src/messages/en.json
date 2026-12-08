@@ -602,9 +602,9 @@
     },
     "join": {
       "title": "Join a team",
-      "description": "Paste the invitation link or token an admin gave you.",
+      "description": "Paste the invitation link or token to apply. The team admin must confirm your identity before you can join, whoever created the link. Your name, handle and account email (if present) are shared with the reviewing admin.",
       "token": "Invitation link or token",
-      "submit": "Join team",
+      "submit": "Confirm invitation",
       "done": "You joined the team."
     },
     "leave": {
@@ -628,8 +628,8 @@
       "person": "Member",
       "role": "Role",
       "you": "you",
-      "descriptionInvites": "An invitation link works once, for 24 hours.",
-      "descriptionPasswords": "This instance sends no email: create the account here. The first password is shown once and must be changed at first sign-in.",
+      "descriptionInvites": "Invite colleagues, review applications and manage the people in this team.",
+      "descriptionPasswords": "Create accounts where needed, review applications and manage members. Invitation links work for existing accounts.",
       "makeAdmin": "Make admin",
       "makeAdminConfirm": "Make {name} the team's admin? You become a member, and only they can make you admin again.",
       "madeAdmin": "Admin handed over."
@@ -673,7 +673,7 @@
       "revoke": "Revoke",
       "revoked": "Invitation revoked.",
       "title": "Invitations",
-      "description": "Create a single-use link and send it; whoever signs in with it joins the team."
+      "description": "Single-use links valid for 24 hours. Every applicant needs final admin approval, including people using your own links."
     },
     "nav": {
       "label": "Team console",
@@ -693,6 +693,8 @@
       },
       "open": "Open navigation",
       "close": "Close navigation",
+      "collapseSidebar": "Collapse the sidebar",
+      "expandSidebar": "Expand the sidebar",
       "waiting": "Something waits on you",
       "fold": "Hide the computers under {name}",
       "unfold": "Show the computers under {name}",
@@ -2322,11 +2324,167 @@
       }
     },
     "loops": {
+      "lifecycle": {
+        "next": "Your next step",
+        "draftReply": "A reply ready for your review",
+        "draftOpening": "Check this before it goes out",
+        "context": "Read the request: {title}",
+        "replyingTo": "Replying to {name}",
+        "discardHint": "Discard this draft? It will not be sent and cannot be recovered.",
+        "confirmDiscard": "Confirm discard",
+        "result": "The outcome",
+        "closedWithoutNote": "The owner closed this loop without a written conclusion.",
+        "mode": {
+          "reply": "Reply",
+          "follow-up": "Follow up",
+          "complete": "Conclusion",
+          "forward": "Hand over",
+          "decline": "Decline"
+        },
+        "caption": {
+          "reply": "Write what you know, or work on it with your agent in DSH.",
+          "follow-up": "What still needs an answer?",
+          "complete": "What was agreed, and what remains open?",
+          "forward": "Choose a teammate; add any context they need.",
+          "decline": "Explain why you cannot take this on."
+        },
+        "placeholder": {
+          "reply": "Your answer, checked and ready to share…",
+          "follow-up": "Ask for the missing detail or clarification…",
+          "complete": "The result and any agreed next steps (optional)…",
+          "forward": "Context for the person taking over (optional)…",
+          "decline": "Why you cannot help with this request…"
+        },
+        "preview": {
+          "reply": "Review reply",
+          "follow-up": "Review follow-up",
+          "complete": "Review conclusion",
+          "forward": "Review handover",
+          "decline": "Review decline"
+        },
+        "confirm": {
+          "reply": "Confirm reply",
+          "follow-up": "Confirm follow-up",
+          "complete": "Confirm and close",
+          "forward": "Confirm handover",
+          "decline": "Confirm decline"
+        },
+        "effect": {
+          "reply": "Your reply will be visible to everyone in this loop.",
+          "follow-up": "This sends the question back to the responders. The loop stays open.",
+          "complete": "This closes the loop. Your conclusion becomes part of its record.",
+          "forward": "This asks {name} to take over. You stay as a watcher.",
+          "decline": "Your reason will be visible in the loop. This does not send the reply you were writing."
+        }
+      },
+      "compose": {
+        "title": "What would you like to move forward?",
+        "lead": "Say it naturally. AI will shape the request; you decide what gets sent.",
+        "manualLead": "Say what you need. Preview it, make it yours, then send.",
+        "input": "Describe your request",
+        "placeholder": "For example: ask Alice to review the proposal by Friday, focusing on the risks and anything we have missed.",
+        "choose": "Who is this for?",
+        "organize": "Shape with AI",
+        "working": "Shaping your request…",
+        "preview": "Preview request",
+        "manual": "Preview without AI",
+        "reviewing": "Check before sending",
+        "send": "Confirm and send",
+        "sendHint": "Only this confirmation sends the request to the people you chose.",
+        "hint": "Nothing is sent yet. Ctrl / ⌘ + Enter to continue.",
+        "back": "Keep writing",
+        "settings": "Adjust type or deadline",
+        "due": "Due {when}",
+        "failureHint": "Your words are still here. Try again, or preview without AI.",
+        "tooLong": "For longer requests, use Preview without AI. AI accepts up to 2,000 characters.",
+        "noPeople": "Invite a teammate before sending a request.",
+        "done": "Done",
+        "suggestions": {
+          "ask": "Could you help clarify this question and explain the reasons behind the answer?",
+          "review": "Could you review this proposal, especially its risks and anything we have missed?",
+          "handoff": "Could you take this over? I will include where it stands and what needs to happen next."
+        }
+      },
+      "workspace": {
+        "dshHelp": "How DSH helps",
+        "reviewReply": "A reply is ready for you to review",
+        "closed": "A conclusion has been recorded",
+        "declined": "This request was declined",
+        "lead": "Ask a teammate. Work it through. Bring it to a close.",
+        "loading": "Getting your loops…",
+        "needsYou": "Your next moves",
+        "caughtUp": "Nothing needs you right now",
+        "next": "Reply to a teammate, check a draft, or wrap up a reply.",
+        "laterHint": "What you put off stays below until you are ready.",
+        "yours": "You started this",
+        "from": "From {name}",
+        "waitingReply": "Waiting for a reply",
+        "replyNeeded": "A teammate is waiting for your reply",
+        "following": "You are following this",
+        "titlePlaceholder": "What do you need a hand with?",
+        "options": "Type and deadline (optional)",
+        "request": "The request",
+        "replies": "Replies and progress",
+        "noReplies": "No replies yet. The next step will appear here.",
+        "ownerAction": "Bring this to a close",
+        "responderAction": "Your reply",
+        "otherActions": "Hand over or decline"
+      },
+      "members": {
+        "title": "Who do you need?",
+        "hint": "Pick a teammate to start a loop with them.",
+        "find": "Find a teammate",
+        "search": "Find by name or @handle",
+        "ask": "Start a loop with {name}",
+        "noMatch": "No teammate matches that name.",
+        "everyone": "Ask the whole team",
+        "empty": "A loop needs a teammate. Invite someone to work with, or ask your admin to invite them."
+      },
+      "guide": {
+        "label": "Getting started with loops",
+        "lead": "A question, a second opinion, or a handover: give it a place to get an answer. Pick someone beside this guide, or start from an example below.",
+        "try": "What would you like to move forward?",
+        "unsent": "Examples open an editable draft form. Nothing is sent until you choose who to ask and press Send.",
+        "steps": {
+          "ask": {
+            "title": "Say what you need",
+            "body": "Pick a teammate and describe the answer or result you are looking for."
+          },
+          "work": {
+            "title": "Work it through",
+            "body": "They can work with their agent in DSH, then check and send their reply."
+          },
+          "close": {
+            "title": "Leave a clear conclusion",
+            "body": "Read the reply, follow up if needed, and close it when you are ready."
+          }
+        },
+        "examples": {
+          "ask": {
+            "title": "Get an answer",
+            "hint": "Clarify a question before moving on.",
+            "body": "Could you help clarify this question?\n\nWhat I need to know:\nWhat I already know:"
+          },
+          "do": {
+            "title": "Ask for a hand",
+            "hint": "Describe the result, not a task checklist.",
+            "body": "Could you help with this piece of work?\n\nWhat needs doing:\nWhat a useful result looks like:"
+          },
+          "review": {
+            "title": "Get a second opinion",
+            "hint": "Ask someone to check a plan or result.",
+            "body": "Could you take a look and share your feedback?\n\nWhat to review:\nWhat to focus on:"
+          },
+          "handoff": {
+            "title": "Hand something over",
+            "hint": "Explain where it stands and what comes next.",
+            "body": "Could you take this over?\n\nWhere it stands:\nWhat needs to happen next:\nUseful context:"
+          }
+        }
+      },
       "title": "Loops",
       "description": "Requests that need an answer. Each step is a person's: work on it with your own agent in your DSH, then reply.",
       "new": "New loop",
-      "newTitle": "New loop",
-      "newDescription": "Ask a teammate, or everyone, for something that needs an answer. It stays open until you close it.",
       "back": "All loops",
       "box": {
         "waiting": "Waiting for me",
@@ -2420,6 +2578,19 @@
       "more": "More",
       "aiLabel": "Summary by AI",
       "briefLabel": "In short (AI)",
+      "guidance": {
+        "previewConclusion": "Preview conclusion and sources",
+        "extract": "Clarify my action (AI)",
+        "check": "Check before closing (AI)",
+        "working": "Checking the record…",
+        "hint": "AI advice, not a decision. Check the sources; you can reply or close without it.",
+        "source": "Source · {who}",
+        "gaps": "May still need an answer",
+        "followUp": "Draft a follow-up",
+        "conclusion": "Draft a conclusion",
+        "empty": "No supported suggestion found. Review the replies yourself.",
+        "failed": "AI advice is unavailable or the loop changed. Refresh and try again; you can continue without it."
+      },
       "digestLabel": "Where the replies stand (AI)",
       "conclusionLabel": "Conclusion",
       "conclusionPlaceholder": "What was decided, for everyone in the loop (optional)",
@@ -2445,13 +2616,6 @@
         "monday": "Next Monday morning",
         "wake": "Back to the list now"
       },
-      "read": {
-        "label": "Say it in one sentence",
-        "placeholder": "Ask Bo to check the refund page copy by Friday",
-        "fill": "Fill in the form",
-        "reading": "Reading…",
-        "done": "Filled in below. Check it before you send."
-      },
       "draft": {
         "title": "Draft loop",
         "replyTo": "Reply to: {title}",
@@ -2466,7 +2630,41 @@
         "discarded": "Draft discarded",
         "gone": "This draft was sent or discarded.",
         "inReply": "Your agent drafted this reply. Edit it, then send."
+      },
+      "solo": {
+        "description": "Bring a question to a colleague, work through the reply, and leave a clear result.",
+        "title": "Move work forward, together",
+        "lead": "Loops keep a question, a request for help, a review or a handover in one place. Your colleague and their agent can help work it through; you stay in control of the reply and conclusion.",
+        "start": "Start with a colleague",
+        "invite": "You are the only person in this team right now. Invite a colleague here first; once they join, you can start a loop together."
       }
+    },
+    "invitation": {
+      "action": "Invite a colleague",
+      "title": "Invite a colleague to {team}",
+      "approval": "Send a single-use link to a colleague. After they sign in and apply, the team admin confirms their identity before admitting them. All invitations need this final review, including links made by the admin.",
+      "passwords": "This server uses passwords. Your colleague needs an existing account to sign in; a new account must still be created by an admin. This invitation does not create an account.",
+      "create": "Create invitation link",
+      "oneUse": "One person · valid for 24 hours",
+      "mine": "My unused invitations ({count})",
+      "private": "Keep the link private and copy it before closing; it is shown only once. An unused invitation can be revoked here.",
+      "applications": "Your team applications",
+      "waiting": "Waiting for admin approval",
+      "declined": "Not approved; ask a teammate for a new invitation to apply again.",
+      "applied": "Application sent. You are not a member yet. The team will appear in your teams after the admin approves; refresh this page to check.",
+      "reviewTitle": "Requests to join",
+      "reviewHint": "These people accepted an invitation link. Check who they are before admitting them; they cannot access team content until you approve. Review the account name, handle and email; the link itself does not prove identity.",
+      "invitedBy": "Invited by {name}",
+      "formerInviter": "a former member",
+      "approve": "Approve and admit",
+      "reject": "Decline",
+      "approveConfirm": "Allow {name} to join the team as a member?",
+      "rejectConfirm": "Decline {name}’s request to join?",
+      "approved": "Request approved. They are now a team member.",
+      "rejected": "Request declined.",
+      "refresh": "Refresh status",
+      "acknowledge": "Got it",
+      "accepted": "Invitation accepted."
     }
   },
   "usage": {
@@ -2731,7 +2929,12 @@
     "loop_drafts_full": "You have many drafts waiting. Send or discard some first.",
     "assist_off": "The AI assistant is not set up on this server.",
     "assist_rate_limited": "You have used today's AI help. Fill in the form yourself.",
-    "assist_failed": "The AI could not read that. Fill in the form yourself, or try again."
+    "assist_failed": "AI could not prepare a result. Try again or continue without AI.",
+    "invite_rate_limited": "Too many invitation links. Try again in an hour.",
+    "invite_not_found": "This invitation is unavailable or is not yours.",
+    "join_request_pending": "An application is already pending. Check Your team applications.",
+    "join_request_not_found": "This application is no longer available.",
+    "join_request_decided": "This application has already been reviewed. Refresh the list."
   },
   "docs": {
     "title": "Docs",

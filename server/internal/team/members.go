@@ -2,7 +2,9 @@ package team
 
 import (
 	"context"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"net/http"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
@@ -148,6 +150,14 @@ func (s *Service) removeMembership(ctx context.Context, userID, teamID string) e
 func (s *Service) removeMembershipInTx(ctx context.Context, db *ent.Client, userID, teamID string) error {
 	deleted, err := db.Membership.Delete().Where(membership.UserID(userID), membership.TeamID(teamID), membership.RoleEQ(membership.RoleMember)).Exec(ctx)
 	if err != nil || deleted == 0 {
+		return err
+	}
+	// Leaving removes delegation: outstanding links and applications sponsored
+	// by this member can no longer admit anybody.
+	if _, err := db.Invite.Delete().Where(invite.TeamID(teamID), invite.InviterID(userID)).Exec(ctx); err != nil {
+		return err
+	}
+	if err := db.TeamJoinRequest.Update().Where(teamjoinrequest.TeamID(teamID), teamjoinrequest.InviterID(userID), teamjoinrequest.StatusEQ(teamjoinrequest.StatusPending)).SetStatus(teamjoinrequest.StatusRejected).SetDecidedAt(s.now()).Exec(ctx); err != nil {
 		return err
 	}
 	if _, err := db.AssetInstall.Delete().Where(assetinstall.TeamID(teamID), assetinstall.UserID(userID)).Exec(ctx); err != nil {

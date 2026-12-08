@@ -19,7 +19,7 @@ func TestLegacyResourceSubmissionsAreReadOnly(t *testing.T) {
 		teamID := newTeam(t, admin, "Legacy history")
 		for _, member := range []*browser{author, reader} {
 			_, token := invite(t, admin, teamID)
-			must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+			admitByInvite(t, admin, member, token)
 		}
 		row := d.Client.ResourceSubmission.Create().SetTeamID(teamID).SetAuthorID(authorID).SetConfigID("old-config").
 			SetProposal(json.RawMessage(`{"kind":"preset","name":"Legacy","data":{}}`)).SetState("pending").SaveX(context.Background())

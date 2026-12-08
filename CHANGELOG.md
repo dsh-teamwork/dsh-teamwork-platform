@@ -69,6 +69,110 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing on the server. CI and the end-to-end suite build the plugin checkout's CLI (`node cli/build.mjs`) before `server/e2e/opencode_test.go`, which now drives it.
 - **Refs:** `docs/adr/0097-what-the-cli-opens.md`, `docs/tech/harness-access.md`, `server/internal/httpapi/identity.go`, `server/internal/httpapi/cli_test.go`, `server/e2e/opencode.mjs`.
 
+## 2026-12-08 — Tighter session-list spacing
+
+- **What:** My DSH session and Workspace lists have 4px narrower outer gutters. Workspace rows use 4px right padding and session rows 6px, with the new-session action aligned to the count slot.
+- **Why:** Reduce unused space without changing the column width or its header controls.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`.
+
+## 2026-12-08 — Invitations apply before admission
+
+- **What:** Every member can invite colleagues from an in-place workspace dialog. All links, including admin-issued and historical links, submit applications only. Members management shows applicant identity and requires the current admin's explicit approval before creating membership. Rejection, revocation and inviter removal cannot grant access. Solo Loops starts with an introduction and an invitation, preserving existing work below. Applicants see waiting/rejected status outside the team.
+- **Why:** Anyone who knows a forwarded link can use it; the admin must confirm the actual person's identity, not just authorize link creation.
+- **Breaking:** Invitation redemption now always returns a pending application, never admission. API clients must wait for approval before entering the team.
+- **Upgrade:** Rebuild server and web. Startup applies the appended member-invitation and all-invitations-review migrations. No new environment variables or password registration; existing sign-in doors remain unchanged.
+- **Refs:** `docs/adr/0096-invitations-apply-before-admission.md`, `docs/tech/architecture.md`, `server/internal/team/invites.go`, `apps/web/src/pages/team/invite-colleagues.tsx`.
+
+## 2026-12-08 — Management content keeps its natural height
+
+- **What:** Shared content-page columns prevent their sections from flex-shrinking inside bounded management scrollers.
+- **Why:** The overview statistics panel used overflow-hidden for its corners and could shrink below its contents, clipping calls, points and budget figures instead of scrolling.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/page.tsx`, `apps/web/src/__tests__/page-layout.test.ts`.
+
+## 2026-12-08 — Workspace headers show session counts
+
+- **What:** Each Workspace header in My DSH shows its current filtered session count, including folded and not-yet-expanded rows; empty Workspaces show zero. Where creation is available, the new-session action replaces the count in the same slot on hover or keyboard focus without moving the label.
+- **Why:** Members can see how many sessions a Workspace contains without expanding it.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`.
+
+## 2026-12-08 — Modal scroll locks preserve page width
+
+- **What:** Content pages retain their visible viewport scrollbar and stable gutter when a modal dialog or menu opens, without the scroll-lock library adding a second right margin. The body lock and background wheel/touch interception remain enabled. Browsers without stable-gutter support keep the library's compensation.
+- **Why:** The team menu and New space dialog shifted the background horizontally by reserving the same scrollbar gap twice.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/globals.css`, `apps/web/src/__tests__/scroll-lock.test.ts`, `docs/design.md`.
+
+## 2026-12-08 — Loop tabs show their full counts
+
+- **What:** Every visible Loops tab shows its full total, including zero, retaining counts while switching tabs. `GET .../loops` returns `counts` for waiting, mine and done, plus all only for an admin. Waiting includes private drafts and snoozed loops; totals share the list filters and are not capped at 100 rows.
+- **Why:** Members can see where work is before opening each list, as with artifacts, without leaking other members' private loops.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and web app; no migration.
+- **Refs:** `server/internal/loops/loops.go`, `api/openapi.yaml`, `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Loop actions share the AI-first composer
+
+- **What:** Requests, current actions and history use a bounded left column at the existing page width. Reply, follow-up, conclusion, handover and decline share one intent-driven editor with separate buffers, review and explicit confirmation. New events invalidate review, failures preserve text, and AI suggestions remain unsent. Saved drafts use the compact composer, retain their send path and provenance, and ask before discard. Completed loops lead with the recorded outcome.
+- **Why:** Side panels and simultaneous forms made the lifecycle harder to follow and could mix a follow-up, reply and closing note.
+- **Breaking:** None; permissions, platform AI configuration and server routes are unchanged.
+- **Upgrade:** Rebuild the web app; no migration.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Create knowledge spaces from any team page
+
+- **What:** The team shell owns the New space dialog instead of the knowledge page. The sidebar action opens it over the current route; cancel preserves the page and other query parameters, and success updates the sidebar before opening the new space.
+- **Why:** New space previously only changed a query parameter and did nothing outside Knowledge.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/tech/knowledge.md`.
+
+## 2026-12-08 — New loops use a single AI-first composer
+
+- **What:** New loop keeps the workspace page's width and left edge, leaving space to the right of its bounded composer. It has one natural-language editor with a compact recipient picker. AI shapes it into an editable preview in place; title appears only in review, and type/deadline are secondary settings. Only Confirm and send sends it. Direct preview works without AI, after a failure or for long descriptions; Keep writing preserves edits. Empty teams get an invitation link, not a zero-member checkbox.
+- **Why:** A separate AI prompt above a full form duplicated the work and obscured the next action.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app. Existing platform model configuration and API are unchanged.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Collapsible primary sidebar
+
+- **What:** The primary sidebar collapses to a 60px icon rail, following Router9 Studio's header control and hover-to-expand mark. The browser remembers its state. Labels and nested lists hide, account and theme controls stay available, and the management column is unaffected. The team header no longer displays a role badge.
+- **Why:** Give the working page more room without losing primary navigation.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/design.md`.
+
+## 2026-12-08 — Loops lead with next actions and people
+
+- **What:** Loops has an action-first main column and a searchable teammate rail with one-click recipient preselection. Empty lists explain the workflow and offer four editable examples without creating records. The composer leads with the request and people, with secondary settings folded; AI filling preserves a recipient when none is named. Detail actions sit beside the request on desktop and before history on phones; rare actions and participants are disclosures.
+- **Why:** Members arrive to answer someone, finish a conversation or ask a teammate, not to manage status fields.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app; no server configuration or migration.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/design.md`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Team management gets its own navigation column
+
+- **What:** Team management opens a neutral second sidebar with a deeper background than the primary sidebar. Its full-width primary entry shares that background on management routes; the selected second-level item has a brighter surface and a fine navy marker. Navigation remembers each team's last section in the browser tab; narrow layouts use separate workspace and management drawers. Alt+M enters management or focuses its navigation, and Escape only dismisses overlays.
+- **Why:** Management navigation stays visible without a folding panel crowding the workspace sidebar.
+- **Breaking:** None; existing management URLs and permissions are unchanged.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/design.md`.
+
+## 2026-12-08 — Evidence-backed loop actions and closing checks
+
+- **What:** Open loops offer on-demand action advice to responders and a closing check to their owner, through `POST .../loops/{id}/guidance`. Actions, possible gaps and conclusion drafts cite validated excerpts linked to events. Follow-up and conclusion buttons fill editable inputs without sending, closing or replacing existing text. Changed histories invalidate advice. The detail response carries `assist`.
+- **Why:** A brief says what a loop is about; readers also need to understand their action and notice unanswered questions before closing, without handing decisions to AI (ADR 0095).
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and web app. Uses the existing optional `PLATFORM_MODEL*` configuration and member AI allowance; no migration.
+- **Refs:** `docs/adr/0095-loop-guidance-is-evidence-backed-advice.md`, `docs/tech/loops.md`, `server/internal/loops/assist.go`, `apps/web/src/pages/team/loops.tsx`.
+
 ## 2026-12-08 — A computer stays online while any of its DSHs runs
 
 - **What:** The plugin's relay hello takes `standby: true`. The relay refuses such a hello with 4409 while another socket holds the computer, instead of replacing it, and admits it once none does. `sharedRead` takes `changed`, so a read pending when the resource changed reads once more for every consumer, and the console's computer lists use it on each `presence` frame.

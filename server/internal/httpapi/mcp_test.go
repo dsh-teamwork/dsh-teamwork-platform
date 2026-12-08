@@ -74,7 +74,7 @@ func TestPresetsBringSkillsAndMcpServers(t *testing.T) {
 		member, _ := e.person("mcp-member@x.io")
 		teamID := newTeam(t, admin, "Team servers")
 		_, token := invite(t, admin, teamID)
-		must(t, member.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, member, token)
 		base := "/api/teams/" + teamID
 
 		server := must(t, admin.post(base+"/configs", map[string]any{"kind": "mcp", "name": "Docs", "memberAsset": false, "data": docsServer()}), 201)

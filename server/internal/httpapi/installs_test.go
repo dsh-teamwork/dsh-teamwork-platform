@@ -21,7 +21,7 @@ func TestInstallsArePerComputer(t *testing.T) {
 		teamID := newTeam(t, admin, "Team installs")
 		for _, b := range []*browser{owner, member} {
 			_, token := invite(t, admin, teamID)
-			must(t, b.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+			admitByInvite(t, admin, b, token)
 		}
 		base := "/api/teams/" + teamID
 
@@ -165,7 +165,7 @@ func TestWithdrawnAssetsRepublish(t *testing.T) {
 		owner, ownerID := env.person("republish-owner@x.io")
 		teamID := newTeam(t, admin, "Team republish")
 		_, token := invite(t, admin, teamID)
-		must(t, owner.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, owner, token)
 		base := "/api/teams/" + teamID
 		preset := map[string]any{"kind": "preset", "name": "Daily notes", "data": map[string]any{}}
 		refused(t, "member preset naming a model", owner.post(base+"/configs", map[string]any{"kind": "preset", "name": "Direct", "data": map[string]any{"provider": "stub", "model": "m"}}), 400, "invalid_request")
@@ -183,7 +183,7 @@ func TestWithdrawnAssetsRepublish(t *testing.T) {
 		must(t, owner.send("DELETE", base+"/configs/"+withdrawn, nil), 204)
 		must(t, admin.send("DELETE", base+"/members/"+ownerID, nil), 204)
 		_, token = invite(t, admin, teamID)
-		must(t, owner.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+		admitByInvite(t, admin, owner, token)
 		refused(t, "a removed member reactivating a withdrawal after rejoining", owner.post(base+"/configs", preset), 409, "asset_restore_forbidden")
 	})
 }

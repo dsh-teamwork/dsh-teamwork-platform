@@ -45,7 +45,7 @@ func TestSkillsArePublishedFromArchives(t *testing.T) {
 		teamID := newTeam(t, admin, "Team skills")
 		for _, b := range []*browser{author, member} {
 			_, token := invite(t, admin, teamID)
-			must(t, b.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+			admitByInvite(t, admin, b, token)
 		}
 		base := "/api/teams/" + teamID
 

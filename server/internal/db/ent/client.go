@@ -58,6 +58,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
@@ -157,6 +158,8 @@ type Client struct {
 	TeamActivity *TeamActivityClient
 	// TeamConfig is the client for interacting with the TeamConfig builders.
 	TeamConfig *TeamConfigClient
+	// TeamJoinRequest is the client for interacting with the TeamJoinRequest builders.
+	TeamJoinRequest *TeamJoinRequestClient
 	// TeamProvider is the client for interacting with the TeamProvider builders.
 	TeamProvider *TeamProviderClient
 	// UsageRequest is the client for interacting with the UsageRequest builders.
@@ -219,6 +222,7 @@ func (c *Client) init() {
 	c.Team = NewTeamClient(c.config)
 	c.TeamActivity = NewTeamActivityClient(c.config)
 	c.TeamConfig = NewTeamConfigClient(c.config)
+	c.TeamJoinRequest = NewTeamJoinRequestClient(c.config)
 	c.TeamProvider = NewTeamProviderClient(c.config)
 	c.UsageRequest = NewUsageRequestClient(c.config)
 	c.User = NewUserClient(c.config)
@@ -358,6 +362,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Team:                 NewTeamClient(cfg),
 		TeamActivity:         NewTeamActivityClient(cfg),
 		TeamConfig:           NewTeamConfigClient(cfg),
+		TeamJoinRequest:      NewTeamJoinRequestClient(cfg),
 		TeamProvider:         NewTeamProviderClient(cfg),
 		UsageRequest:         NewUsageRequestClient(cfg),
 		User:                 NewUserClient(cfg),
@@ -424,6 +429,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Team:                 NewTeamClient(cfg),
 		TeamActivity:         NewTeamActivityClient(cfg),
 		TeamConfig:           NewTeamConfigClient(cfg),
+		TeamJoinRequest:      NewTeamJoinRequestClient(cfg),
 		TeamProvider:         NewTeamProviderClient(cfg),
 		UsageRequest:         NewUsageRequestClient(cfg),
 		User:                 NewUserClient(cfg),
@@ -466,8 +472,8 @@ func (c *Client) Use(hooks ...Hook) {
 		c.LoopParticipant, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
 		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
 		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider,
-		c.UsageRequest, c.User, c.VerificationCode,
+		c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig, c.TeamJoinRequest,
+		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Use(hooks...)
 	}
@@ -486,8 +492,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.LoopParticipant, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
 		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
 		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider,
-		c.UsageRequest, c.User, c.VerificationCode,
+		c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig, c.TeamJoinRequest,
+		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -582,6 +588,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.TeamActivity.mutate(ctx, m)
 	case *TeamConfigMutation:
 		return c.TeamConfig.mutate(ctx, m)
+	case *TeamJoinRequestMutation:
+		return c.TeamJoinRequest.mutate(ctx, m)
 	case *TeamProviderMutation:
 		return c.TeamProvider.mutate(ctx, m)
 	case *UsageRequestMutation:
@@ -6215,6 +6223,22 @@ func (c *TeamClient) QueryGatewayKeys(_m *Team) *GatewayKeyQuery {
 	return query
 }
 
+// QueryJoinRequests queries the join_requests edge of a Team.
+func (c *TeamClient) QueryJoinRequests(_m *Team) *TeamJoinRequestQuery {
+	query := (&TeamJoinRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(team.Table, team.FieldID, id),
+			sqlgraph.To(teamjoinrequest.Table, teamjoinrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, team.JoinRequestsTable, team.JoinRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *TeamClient) Hooks() []Hook {
 	return c.hooks.Team
@@ -6519,6 +6543,171 @@ func (c *TeamConfigClient) mutate(ctx context.Context, m *TeamConfigMutation) (V
 		return (&TeamConfigDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown TeamConfig mutation op: %q", m.Op())
+	}
+}
+
+// TeamJoinRequestClient is a client for the TeamJoinRequest schema.
+type TeamJoinRequestClient struct {
+	config
+}
+
+// NewTeamJoinRequestClient returns a client for the TeamJoinRequest from the given config.
+func NewTeamJoinRequestClient(c config) *TeamJoinRequestClient {
+	return &TeamJoinRequestClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `teamjoinrequest.Hooks(f(g(h())))`.
+func (c *TeamJoinRequestClient) Use(hooks ...Hook) {
+	c.hooks.TeamJoinRequest = append(c.hooks.TeamJoinRequest, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `teamjoinrequest.Intercept(f(g(h())))`.
+func (c *TeamJoinRequestClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TeamJoinRequest = append(c.inters.TeamJoinRequest, interceptors...)
+}
+
+// Create returns a builder for creating a TeamJoinRequest entity.
+func (c *TeamJoinRequestClient) Create() *TeamJoinRequestCreate {
+	mutation := newTeamJoinRequestMutation(c.config, OpCreate)
+	return &TeamJoinRequestCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TeamJoinRequest entities.
+func (c *TeamJoinRequestClient) CreateBulk(builders ...*TeamJoinRequestCreate) *TeamJoinRequestCreateBulk {
+	return &TeamJoinRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TeamJoinRequestClient) MapCreateBulk(slice any, setFunc func(*TeamJoinRequestCreate, int)) *TeamJoinRequestCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TeamJoinRequestCreateBulk{err: fmt.Errorf("calling to TeamJoinRequestClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TeamJoinRequestCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TeamJoinRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TeamJoinRequest.
+func (c *TeamJoinRequestClient) Update() *TeamJoinRequestUpdate {
+	mutation := newTeamJoinRequestMutation(c.config, OpUpdate)
+	return &TeamJoinRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TeamJoinRequestClient) UpdateOne(_m *TeamJoinRequest) *TeamJoinRequestUpdateOne {
+	mutation := newTeamJoinRequestMutation(c.config, OpUpdateOne, withTeamJoinRequest(_m))
+	return &TeamJoinRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TeamJoinRequestClient) UpdateOneID(id string) *TeamJoinRequestUpdateOne {
+	mutation := newTeamJoinRequestMutation(c.config, OpUpdateOne, withTeamJoinRequestID(id))
+	return &TeamJoinRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TeamJoinRequest.
+func (c *TeamJoinRequestClient) Delete() *TeamJoinRequestDelete {
+	mutation := newTeamJoinRequestMutation(c.config, OpDelete)
+	return &TeamJoinRequestDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TeamJoinRequestClient) DeleteOne(_m *TeamJoinRequest) *TeamJoinRequestDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TeamJoinRequestClient) DeleteOneID(id string) *TeamJoinRequestDeleteOne {
+	builder := c.Delete().Where(teamjoinrequest.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TeamJoinRequestDeleteOne{builder}
+}
+
+// Query returns a query builder for TeamJoinRequest.
+func (c *TeamJoinRequestClient) Query() *TeamJoinRequestQuery {
+	return &TeamJoinRequestQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTeamJoinRequest},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TeamJoinRequest entity by its id.
+func (c *TeamJoinRequestClient) Get(ctx context.Context, id string) (*TeamJoinRequest, error) {
+	return c.Query().Where(teamjoinrequest.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TeamJoinRequestClient) GetX(ctx context.Context, id string) *TeamJoinRequest {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryTeam queries the team edge of a TeamJoinRequest.
+func (c *TeamJoinRequestClient) QueryTeam(_m *TeamJoinRequest) *TeamQuery {
+	query := (&TeamClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(teamjoinrequest.Table, teamjoinrequest.FieldID, id),
+			sqlgraph.To(team.Table, team.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, teamjoinrequest.TeamTable, teamjoinrequest.TeamColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a TeamJoinRequest.
+func (c *TeamJoinRequestClient) QueryUser(_m *TeamJoinRequest) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(teamjoinrequest.Table, teamjoinrequest.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, teamjoinrequest.UserTable, teamjoinrequest.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TeamJoinRequestClient) Hooks() []Hook {
+	return c.hooks.TeamJoinRequest
+}
+
+// Interceptors returns the client interceptors.
+func (c *TeamJoinRequestClient) Interceptors() []Interceptor {
+	return c.inters.TeamJoinRequest
+}
+
+func (c *TeamJoinRequestClient) mutate(ctx context.Context, m *TeamJoinRequestMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TeamJoinRequestCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TeamJoinRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TeamJoinRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TeamJoinRequestDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TeamJoinRequest mutation op: %q", m.Op())
 	}
 }
 
@@ -6960,6 +7149,22 @@ func (c *UserClient) QueryMemberships(_m *User) *MembershipQuery {
 	return query
 }
 
+// QueryJoinRequests queries the join_requests edge of a User.
+func (c *UserClient) QueryJoinRequests(_m *User) *TeamJoinRequestQuery {
+	query := (&TeamJoinRequestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(teamjoinrequest.Table, teamjoinrequest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.JoinRequestsTable, user.JoinRequestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryPluginGrants queries the plugin_grants edge of a User.
 func (c *UserClient) QueryPluginGrants(_m *User) *PluginGrantQuery {
 	query := (&PluginGrantClient{config: c.config}).Query()
@@ -7145,8 +7350,8 @@ type (
 		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate, Password,
 		PluginGrant, PluginPackage, RateWindow, RelayHost, RelayHostCollection,
 		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission,
-		SkillArchive, Team, TeamActivity, TeamConfig, TeamProvider, UsageRequest, User,
-		VerificationCode []ent.Hook
+		SkillArchive, Team, TeamActivity, TeamConfig, TeamJoinRequest, TeamProvider,
+		UsageRequest, User, VerificationCode []ent.Hook
 	}
 	inters struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetInstall,
@@ -7157,8 +7362,8 @@ type (
 		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate, Password,
 		PluginGrant, PluginPackage, RateWindow, RelayHost, RelayHostCollection,
 		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission,
-		SkillArchive, Team, TeamActivity, TeamConfig, TeamProvider, UsageRequest, User,
-		VerificationCode []ent.Interceptor
+		SkillArchive, Team, TeamActivity, TeamConfig, TeamJoinRequest, TeamProvider,
+		UsageRequest, User, VerificationCode []ent.Interceptor
 	}
 )
 

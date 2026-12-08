@@ -25,7 +25,7 @@ func TestAssetInstallsKeepWhatEachComputerReceived(t *testing.T) {
 				t.Skipf("%s: TEST_%s_URL is not set", name, strings.ToUpper(name))
 			}
 			ctx := context.Background()
-			if err := db.MigrateUntil(ctx, conn, target.Dialect, "20261208010100"); err != nil {
+			if err := db.MigrateUntil(ctx, conn, target.Dialect, "20261208075699"); err != nil {
 				t.Fatal(err)
 			}
 			exec := func(q string, args ...any) {
