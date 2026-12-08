@@ -543,8 +543,8 @@
           "later": "Not now"
         },
         "connected": "Your DSH is connected",
-        "connectedHint": "{name}, with a browser or phone paired",
-        "open": "Open My DSH"
+        "online": "Online",
+        "offline": "Offline"
       },
       "inviteTitle": "Bring members in",
       "inviteBody": "Send each new member an invitation link from the members page, and these instructions to connect their DSH.",
@@ -556,10 +556,37 @@
       "openLibrary": "Open presets, plugins, skills and MCP servers",
       "start": {
         "title": "Start work",
-        "note": "A session on your DSH with one of the team’s presets",
-        "all": "All presets",
-        "empty": "The team has no presets yet.",
-        "builtin": "Built in",
+        "note": "Pick up your work or start with the team assistant",
+        "mine": "My loops",
+        "waiting": "Loops to finish",
+        "columns": { "title": "Request", "category": "Category", "status": "Status", "updated": "Updated" },
+        "askAssistant": "Find team assistant",
+        "quick": {
+          "title": "No open loops? Pick a starting point.",
+          "hint": "Work with your team assistant to understand the context and decide what to do next.",
+          "unsent": "A new assistant session opens with your question filled in. Nothing is sent until you confirm.",
+          "noAssistant": "This team has no team assistant configured. Ask an admin to make one available.",
+          "connect": "Connect and pair your DSH to use these shortcuts.",
+          "connectAction": "Open My DSH",
+          "failed": "Could not prepare the assistant session. Please try again.",
+          "progress": {
+            "title": "Catch up on the team",
+            "description": "Recent progress, decisions and blockers.",
+            "prompt": "Read the team's recent loops, accessible knowledge and shared artifacts. Summarize recent progress, decisions and blockers with links to the sources. Say explicitly what you cannot verify. Do not send messages or change records."
+          },
+          "pending": {
+            "title": "Review my next steps",
+            "description": "Check requests, drafts and follow-ups.",
+            "prompt": "Review my open loops, requests waiting for me and private drafts. Suggest the three most useful next steps with links to their sources and explain what can wait. Do not send replies or change records."
+          },
+          "today": {
+            "title": "Plan today’s work",
+            "description": "Choose a realistic top three to move forward.",
+            "prompt": "Based on my open loops and readable team materials, help me plan today's work. Suggest a realistic top three, explain dependencies and ask about anything unclear. Do not make changes without my confirmation."
+          }
+        },
+        "loading": "Getting your loops…",
+        "retry": "Try again",
         "open": "Start a session"
       },
       "models": {

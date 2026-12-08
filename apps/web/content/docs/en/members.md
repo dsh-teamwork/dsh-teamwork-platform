@@ -9,8 +9,16 @@ DSH is connected, it opens with the steps: sign in to Teamwork from DSH on your
 computer, then pair a browser (**My DSH**) or the phone app with it, each ticked
 off by itself as it happens. Below that, Home lists what waits on you, when
 anything does (a budget near its limit, knowledge proposals to review,
-documents that mentioned you this week), then the team's presets, each starting a session on your DSH
-with it chosen; the knowledge changed lately, with a search; and the artifacts
+documents that mentioned you this week), then **Start work** with **My loops**
+(the open requests you started) and **Loops to finish** (requests waiting on
+you and private drafts to review) in one table, one row per request. The preview
+shows up to ten rows, prioritizes waiting work and merges a request appearing in
+both categories, including its reply draft. Each row opens its request or draft
+directly. **Find team assistant** opens a new session with the team assistant.
+When there is no open work, the table gives way to **Catch up on the team**,
+**Review my next steps** and **Plan today’s work**. A shortcut fills a question
+without sending it and preserves any existing draft. Connect and pair My DSH
+first if prompted; a missing team assistant is shown explicitly. Next are the knowledge changed lately, with a search, and the artifacts
 you made or were shared. Beside these are your calls, points and budget for the
 last 30 days, your DSH and what the team published lately. **Presets, plugins, skills and MCP servers**
 lists what the team shares: the team's recommendations first, then the rest,

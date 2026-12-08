@@ -417,6 +417,8 @@ describe('an action-first loops workspace', () => {
     await click(container.querySelector('button[aria-label="To: Who is this for?"]')!);
     const dialog = document.querySelector('[role="dialog"]')!;
     expect(dialog).not.toBeNull();
+    expect(dialog.classList.contains('bg-card')).toBe(true);
+    expect(dialog.classList.contains('text-card-foreground')).toBe(true);
     await input(dialog.querySelector('input[type="search"]')!, '@alice');
     const alice = [...dialog.querySelectorAll('label')].find((l) => l.textContent?.includes('Alice'))!;
     expect(dialog.textContent).not.toContain('Casey');

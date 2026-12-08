@@ -5,6 +5,37 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Assistant avatar and direct DSH links on home
+
+- **What:** Find team assistant shows its preset avatar on web and in the plugin. Quick starts omit the footer hint, and the connected DSH card lists each computer with a direct link and online status.
+- **Why:** Make the assistant recognizable and let members open the intended computer in one click.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and Teamwork plugin.
+
+## 2026-12-08 — Assistant-led quick starts for an empty workbench
+
+- **What:** Web and plugin Start work sections replace an empty table with team-progress, next-step and daily-planning shortcuts. Find team assistant replaces the all-loops action. Shortcuts prefill an unsent question, retain existing drafts and use the actual team assistant; missing assistants and unpaired browsers are explained. The web reads current-browser pairing information before choosing a computer.
+- **Why:** Offer a concrete next step when there are no active requests, without automatically sending anything or choosing an unrelated preset.
+- **Breaking:** None.
+- **Upgrade:** Rebuild web and the Teamwork plugin.
+- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/connect-dsh.tsx`, plugin `src/web/LoopWorkspace.tsx`.
+
+## 2026-12-08 — Personal loops lead the web workspace home
+
+- **What:** Start work now combines My loops and Loops to finish in one table instead of preset cards: one row per request, merging overlapping categories and reply drafts. Up to ten rows prioritize waiting work, with row-level category labels, direct detail links, loading, empty and retry states; separate category counters are omitted.
+- **Why:** Put the member's work and next steps at the start of the web workspace, as in the plugin, rather than configuration choices.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/overview.test.tsx`.
+
+## 2026-12-08 — Opaque loop recipient picker
+
+- **What:** The new-loop recipient picker uses the existing card background and foreground colours in both themes.
+- **Why:** Undefined popover colour tokens left the popup transparent, letting composer text show through.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `apps/web/src/pages/team/loops.test.tsx`.
+
 ## 2026-12-08 — Native pending input in remote sessions
 
 - **What:** Remote sessions display DSH's durable pending inbox above the composer, synchronized from snapshots and live splices. Pending text can be edited and messages withdrawn through native `session/updateQueue`; consumed input is rejected without replacing a running instruction. The dock follows native DSH: a direct single row, a collapsed count for several, icon actions, inline editing and running-only steering of the same occurrence. Attachment messages cannot be edited as plain text, preventing file loss.
