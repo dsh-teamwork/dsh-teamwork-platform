@@ -15,10 +15,13 @@ once the team is running opens with what waits on you:
 budgets near their limit and budget mail that failed. It heads **Team management** at the foot of the sidebar,
 which only the team's admin sees, with **Team resources** (models, presets and
 plugins), **Members**, **Spend** (team usage and budgets) and **Team settings**
-below it. Team management is open while you are on one of its pages and folds
-away when you choose a Workspace page; its toggle or **Alt+M** (**Option+M** on
-a Mac) opens and folds it too. Press **Esc** to fold Team management. If a dialog is open,
-**Esc** closes the dialog first. The **Workspace** pages at the top are the same for
+in a dedicated neutral second sidebar, slightly deeper than the primary sidebar.
+The full-width **Team management** entry shares its background while a management page is open. Entering returns to this
+team's last management section in the current browser tab, or overview on first
+use. Choosing a Workspace page replaces the management column. **Alt+M**
+(**Option+M** on a Mac) enters management or focuses its navigation; on a phone
+it opens the management drawer. **Esc** closes dialogs and drawers, not the
+management workspace. On narrow screens the page header opens its navigation. The **Workspace** pages at the top are the same for
 you as for every member: your own **Home** shows your own calls and budget.
 
 ## 1. Create the team

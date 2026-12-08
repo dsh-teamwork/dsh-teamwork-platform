@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-03
+> **Status:** Current · **Updated:** 2026-12-08
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -437,22 +437,23 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   (home, presets and plugins, my usage, an edition's work pages); for the
   admin, *Team management* at the foot: the team overview, then *Team
   resources* (models, presets and plugins), members, *Spend* (team usage,
-  budgets) and team settings. A group of one page shows no title over it.
+  budgets) and team settings. Groups have quiet labels in the management column.
   Team management's Presets and plugins marks the team's recommendations
   with a navy tag and a recommendation behind its latest version with an
   amber dot on its filter.
-  On a Workspace page Team management is folded: one row like the
-  workspace's, below a rule, with an amber dot while something waits on the
-  team. On one of its own pages (the version history included) it is open,
-  with that page marked, as a `--brand` sheet laid over the workspace, with
-  rounded top corners and a shadow cast upward; the rows inside it are
-  drawn in the navy's foreground, the selected bar included. The navy is
-  only ever on that open sheet, so it says the reader is in Team
-  management. Its pages slide open above the toggle and fold away again
-  (none of it moves under reduced motion). Alt+M (Option+M on a Mac),
-  always shown on the toggle as a muted key cap, opens and folds it, and choosing a
-  Workspace page folds it away. The account is one menu at its foot; below `md` the sidebar is a sheet
-  behind a menu button (`apps/web/src/components/team/console-shell.tsx`).
+  Team management is a route, not a folding panel: its full-width entry shares
+  the second column's `--secondary` ground while a management page is open.
+  The primary sidebar uses `--muted`; the neutral 14rem management column uses
+  `--secondary`, with a `--background` selection and a fine navy bar;
+  the content keeps the shared page width and scrolls independently.
+  Entering returns to this team's last management section in this browser tab,
+  or overview on first use. Alt+M (Option+M on a Mac) enters management or
+  focuses its navigation. Escape only dismisses overlays, never the workspace.
+  Below `lg` the primary sidebar becomes a drawer; below `md` management
+  navigation also becomes its own drawer, with a Workspace return link.
+  Choosing a workspace page replaces the management column rather than
+  stacking it beside that page's own column. The account stays at the primary
+  sidebar's foot (`apps/web/src/components/team/console-shell.tsx`).
 - **A code is typed into slots, the same on the web and the phone.** A
   computer's PIN and a pairing code open with an icon on a `--secondary`
   tile, a title and one line of what to type. A PIN is four rings that fill

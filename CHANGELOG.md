@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Team management gets its own navigation column
+
+- **What:** Team management opens a neutral second sidebar with a deeper background than the primary sidebar. Its full-width primary entry shares that background on management routes; the selected second-level item has a brighter surface and a fine navy marker. Navigation remembers each team's last section in the browser tab; narrow layouts use separate workspace and management drawers. Alt+M enters management or focuses its navigation, and Escape only dismisses overlays.
+- **Why:** Management navigation stays visible without a folding panel crowding the workspace sidebar.
+- **Breaking:** None; existing management URLs and permissions are unchanged.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `docs/design.md`.
+
 ## 2026-12-08 — Loops in the console: tiers, drafts, one sentence and a conclusion
 
 - **What:** The console's waiting list is in tiers (drafts to send, due within a day, the rest, and what the member put off, folded), each row with its AI brief, its due time, one action (I'll handle it, which replaces Handle in DSH, or Read replies) and a snooze menu. New loop takes a due time and, where the platform model is on, one sentence that fills the form. A draft has its own page to edit, send or discard, and an agent's reply draft fills the loop's reply box. The owner closes with a conclusion, which the AI digest can start. `POST .../loops/read` answers the `LoopReading` schema.
