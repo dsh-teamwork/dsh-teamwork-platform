@@ -30,6 +30,9 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
@@ -365,6 +368,11 @@ func deleteKnowledge(ctx context.Context, db *ent.Client, teamID string) ([]stri
 			return db.KnowledgeDocument.Delete().Where(knowledgedocument.TeamID(teamID)).Exec(ctx)
 		},
 		func() (int, error) { return activity.ForTeam(ctx, db, teamID) },
+		func() (int, error) { return db.LoopEvent.Delete().Where(loopevent.TeamID(teamID)).Exec(ctx) },
+		func() (int, error) {
+			return db.LoopParticipant.Delete().Where(loopparticipant.TeamID(teamID)).Exec(ctx)
+		},
+		func() (int, error) { return db.Loop.Delete().Where(loop.TeamID(teamID)).Exec(ctx) },
 		func() (int, error) {
 			return db.KnowledgeFolder.Delete().Where(knowledgefolder.SpaceIDIn(spaces...)).Exec(ctx)
 		},

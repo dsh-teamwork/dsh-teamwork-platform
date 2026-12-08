@@ -75,6 +75,15 @@ type KnowledgeSpaceMember func(*sql.Selector)
 // KnowledgeVersion is the predicate function for knowledgeversion builders.
 type KnowledgeVersion func(*sql.Selector)
 
+// Loop is the predicate function for loop builders.
+type Loop func(*sql.Selector)
+
+// LoopEvent is the predicate function for loopevent builders.
+type LoopEvent func(*sql.Selector)
+
+// LoopParticipant is the predicate function for loopparticipant builders.
+type LoopParticipant func(*sql.Selector)
+
 // Membership is the predicate function for membership builders.
 type Membership func(*sql.Selector)
 

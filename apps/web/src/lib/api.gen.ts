@@ -4943,6 +4943,187 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/loops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** One of the caller's lists of loops, most recently changed first (docs/tech/loops.md). Plugin or computer token. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; all: every loop of the team, for an admin */
+                    box?: "waiting" | "mine" | "done" | "all";
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The loops */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            loops: components["schemas"]["LoopSummary"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** Open a loop to named members or to everyone in the team; an agent's opening is recorded as its (ADR 0093). Plugin or computer token. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        kind: components["schemas"]["LoopKind"];
+                        title: string;
+                        body: string;
+                        /** @description Member ids; empty when everyone is true */
+                        to?: string[];
+                        everyone?: boolean;
+                        subject?: components["schemas"]["LoopSubject"];
+                        /** @description document:<id> or artifact:<id> */
+                        refs?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The loop */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** A loop with its participants, every event and the links some of its people may not read. Plugin or computer token. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The loop */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+                action: "claim" | "reply" | "follow-up" | "forward" | "decline" | "complete";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One step: a responder claims, replies, forwards or declines; the owner follows up or completes. An agent may only reply (loop_needs_person). Plugin or computer token. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                    action: "claim" | "reply" | "follow-up" | "forward" | "decline" | "complete";
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Required to reply, follow up and decline */
+                        body?: string;
+                        /** @description The member a forward goes to */
+                        to?: string;
+                        refs?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The loop after the step */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{teamId}/knowledge/proposals": {
         parameters: {
             query?: never;
@@ -5692,6 +5873,72 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        LoopKind: "ask" | "do" | "review" | "handoff";
+        /** @enum {string} */
+        LoopState: "pending" | "in_progress" | "awaiting" | "done" | "declined";
+        LoopSubject: {
+            /** @enum {string} */
+            type: "document" | "artifact";
+            id: string;
+        };
+        LoopSummary: {
+            id: string;
+            kind: components["schemas"]["LoopKind"];
+            title: string;
+            /** @enum {string} */
+            audience: "members" | "everyone";
+            state: components["schemas"]["LoopState"];
+            owner: components["schemas"]["KnowledgePerson"];
+            subject: components["schemas"]["LoopSubject"] | null;
+            /**
+             * @description The caller's; null for an admin, or a member of a loop to everyone who has not acted on it
+             * @enum {string|null}
+             */
+            role: "owner" | "responder" | "watcher" | null;
+            myState: components["schemas"]["LoopState"] | null;
+            progress: {
+                replied: number;
+                /** @description Its responders; for a loop to everyone, the team's members now but its owner */
+                total: number;
+            };
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        LoopDetail: components["schemas"]["LoopSummary"] & {
+            participants: {
+                person: components["schemas"]["KnowledgePerson"];
+                /** @enum {string} */
+                role: "owner" | "responder" | "watcher";
+                state: components["schemas"]["LoopState"];
+            }[];
+            events: {
+                id: string;
+                /** @enum {string} */
+                type: "opened" | "claimed" | "replied" | "followed_up" | "forwarded" | "declined" | "completed";
+                by: components["schemas"]["KnowledgePerson"];
+                body: string;
+                to: components["schemas"]["KnowledgePerson"] | null;
+                refs: string[];
+                /** @enum {string} */
+                actor: "person" | "agent";
+                /** @enum {string} */
+                client: "console" | "app" | "plugin" | "computer";
+                computer: string;
+                sessionId: string;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+            /** @description Links some of the loop's people may not read: it grants them nothing. Null in the answer to a step that added no links */
+            unreadable: {
+                ref: string;
+                people: components["schemas"]["KnowledgePerson"][];
+            }[] | null;
+        };
         KnowledgeName: {
             name: string;
         };

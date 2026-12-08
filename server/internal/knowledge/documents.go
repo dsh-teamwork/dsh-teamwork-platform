@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -14,6 +15,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge/frontmatter"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
 // Person is someone a document names: a version's or a proposal's author.
@@ -421,4 +423,14 @@ func deref(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+// Readable says whether userID may read the document documentID of teamID; a
+// loop that links one warns of those who may not (docs/tech/loops.md).
+func (s *Service) Readable(ctx context.Context, userID, teamID, documentID string) (bool, error) {
+	_, _, err := s.document(ctx, Caller{UserID: userID}, teamID, documentID)
+	if e, ok := err.(*wire.Error); ok && e.Status == http.StatusNotFound {
+		return false, nil
+	}
+	return err == nil, err
 }

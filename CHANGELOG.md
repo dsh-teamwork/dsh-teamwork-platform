@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-07 — Loops: the server
+
+- **What:** Three tables (`loops`, `loop_participants`, `loop_events`) and the routes under `/api/teams/{teamId}/loops`: a member opens a loop to named members or to everyone in the team; a responder claims, replies, forwards or declines it; its owner follows up or completes it. An agent's credential may only open and reply. A loop lists who may not read what it links and grants nothing. Deleting a team deletes its loops.
+- **Why:** A request that needs an answer had nowhere to live but a chat; loops keep it open until its owner closes it, with every step a person's (ADR 0093).
+- **Breaking:** None.
+- **Upgrade:** The binary applies the `loops` migration on start.
+- **Refs:** `docs/tech/loops.md`, `docs/adr/0093-loops-are-driven-by-people.md`, `server/internal/loops`.
+
 ## 2026-12-06 — Link the published mobile apps from DSH connection steps
 
 - **What:** The phone step in the team's DSH connection guide links directly to the iOS App Store and Android Google Play listings, alongside instructions to sign in and pair with a computer.

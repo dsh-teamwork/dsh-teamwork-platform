@@ -23,6 +23,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/httpapi"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
@@ -86,6 +87,7 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	srv.Subdomains = o.subdomains
 	srv.Artifacts = &artifacts.Service{DB: d.Client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: contentURL}
 	srv.Knowledge = &knowledge.Service{DB: d.Client, Team: teams, Store: teams.Objects}
+	srv.Loops = &loops.Service{DB: d.Client, Team: teams, Knowledge: srv.Knowledge, Artifacts: srv.Artifacts}
 	if o.gatewayClient != nil {
 		srv.Gateway.Client = o.gatewayClient
 	}

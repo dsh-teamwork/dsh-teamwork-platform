@@ -28,6 +28,9 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
@@ -1344,6 +1347,181 @@ func init() {
 	// knowledgeversion.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	knowledgeversion.IDValidator = func() func(string) error {
 		validators := knowledgeversionDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	loopMixin := schema.Loop{}.Mixin()
+	loopMixinFields0 := loopMixin[0].Fields()
+	_ = loopMixinFields0
+	loopMixinFields1 := loopMixin[1].Fields()
+	_ = loopMixinFields1
+	loopFields := schema.Loop{}.Fields()
+	_ = loopFields
+	// loopDescCreatedAt is the schema descriptor for created_at field.
+	loopDescCreatedAt := loopMixinFields0[1].Descriptor()
+	// loop.DefaultCreatedAt holds the default value on creation for the created_at field.
+	loop.DefaultCreatedAt = loopDescCreatedAt.Default.(func() time.Time)
+	// loopDescUpdatedAt is the schema descriptor for updated_at field.
+	loopDescUpdatedAt := loopMixinFields1[0].Descriptor()
+	// loop.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	loop.DefaultUpdatedAt = loopDescUpdatedAt.Default.(func() time.Time)
+	// loop.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	loop.UpdateDefaultUpdatedAt = loopDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// loopDescTeamID is the schema descriptor for team_id field.
+	loopDescTeamID := loopFields[0].Descriptor()
+	// loop.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	loop.TeamIDValidator = loopDescTeamID.Validators[0].(func(string) error)
+	// loopDescOwnerID is the schema descriptor for owner_id field.
+	loopDescOwnerID := loopFields[1].Descriptor()
+	// loop.OwnerIDValidator is a validator for the "owner_id" field. It is called by the builders before save.
+	loop.OwnerIDValidator = loopDescOwnerID.Validators[0].(func(string) error)
+	// loopDescTitle is the schema descriptor for title field.
+	loopDescTitle := loopFields[3].Descriptor()
+	// loop.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	loop.TitleValidator = loopDescTitle.Validators[0].(func(string) error)
+	// loopDescSubjectID is the schema descriptor for subject_id field.
+	loopDescSubjectID := loopFields[7].Descriptor()
+	// loop.DefaultSubjectID holds the default value on creation for the subject_id field.
+	loop.DefaultSubjectID = loopDescSubjectID.Default.(string)
+	// loop.SubjectIDValidator is a validator for the "subject_id" field. It is called by the builders before save.
+	loop.SubjectIDValidator = loopDescSubjectID.Validators[0].(func(string) error)
+	// loopDescComputer is the schema descriptor for computer field.
+	loopDescComputer := loopFields[11].Descriptor()
+	// loop.DefaultComputer holds the default value on creation for the computer field.
+	loop.DefaultComputer = loopDescComputer.Default.(string)
+	// loop.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
+	loop.ComputerValidator = loopDescComputer.Validators[0].(func(string) error)
+	// loopDescSessionID is the schema descriptor for session_id field.
+	loopDescSessionID := loopFields[12].Descriptor()
+	// loop.DefaultSessionID holds the default value on creation for the session_id field.
+	loop.DefaultSessionID = loopDescSessionID.Default.(string)
+	// loop.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	loop.SessionIDValidator = loopDescSessionID.Validators[0].(func(string) error)
+	// loopDescID is the schema descriptor for id field.
+	loopDescID := loopMixinFields0[0].Descriptor()
+	// loop.DefaultID holds the default value on creation for the id field.
+	loop.DefaultID = loopDescID.Default.(func() string)
+	// loop.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	loop.IDValidator = func() func(string) error {
+		validators := loopDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	loopeventMixin := schema.LoopEvent{}.Mixin()
+	loopeventMixinFields0 := loopeventMixin[0].Fields()
+	_ = loopeventMixinFields0
+	loopeventFields := schema.LoopEvent{}.Fields()
+	_ = loopeventFields
+	// loopeventDescCreatedAt is the schema descriptor for created_at field.
+	loopeventDescCreatedAt := loopeventMixinFields0[1].Descriptor()
+	// loopevent.DefaultCreatedAt holds the default value on creation for the created_at field.
+	loopevent.DefaultCreatedAt = loopeventDescCreatedAt.Default.(func() time.Time)
+	// loopeventDescLoopID is the schema descriptor for loop_id field.
+	loopeventDescLoopID := loopeventFields[0].Descriptor()
+	// loopevent.LoopIDValidator is a validator for the "loop_id" field. It is called by the builders before save.
+	loopevent.LoopIDValidator = loopeventDescLoopID.Validators[0].(func(string) error)
+	// loopeventDescTeamID is the schema descriptor for team_id field.
+	loopeventDescTeamID := loopeventFields[1].Descriptor()
+	// loopevent.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	loopevent.TeamIDValidator = loopeventDescTeamID.Validators[0].(func(string) error)
+	// loopeventDescUserID is the schema descriptor for user_id field.
+	loopeventDescUserID := loopeventFields[2].Descriptor()
+	// loopevent.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	loopevent.UserIDValidator = loopeventDescUserID.Validators[0].(func(string) error)
+	// loopeventDescToUserID is the schema descriptor for to_user_id field.
+	loopeventDescToUserID := loopeventFields[5].Descriptor()
+	// loopevent.DefaultToUserID holds the default value on creation for the to_user_id field.
+	loopevent.DefaultToUserID = loopeventDescToUserID.Default.(string)
+	// loopevent.ToUserIDValidator is a validator for the "to_user_id" field. It is called by the builders before save.
+	loopevent.ToUserIDValidator = loopeventDescToUserID.Validators[0].(func(string) error)
+	// loopeventDescComputer is the schema descriptor for computer field.
+	loopeventDescComputer := loopeventFields[9].Descriptor()
+	// loopevent.DefaultComputer holds the default value on creation for the computer field.
+	loopevent.DefaultComputer = loopeventDescComputer.Default.(string)
+	// loopevent.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
+	loopevent.ComputerValidator = loopeventDescComputer.Validators[0].(func(string) error)
+	// loopeventDescSessionID is the schema descriptor for session_id field.
+	loopeventDescSessionID := loopeventFields[10].Descriptor()
+	// loopevent.DefaultSessionID holds the default value on creation for the session_id field.
+	loopevent.DefaultSessionID = loopeventDescSessionID.Default.(string)
+	// loopevent.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	loopevent.SessionIDValidator = loopeventDescSessionID.Validators[0].(func(string) error)
+	// loopeventDescID is the schema descriptor for id field.
+	loopeventDescID := loopeventMixinFields0[0].Descriptor()
+	// loopevent.DefaultID holds the default value on creation for the id field.
+	loopevent.DefaultID = loopeventDescID.Default.(func() string)
+	// loopevent.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	loopevent.IDValidator = func() func(string) error {
+		validators := loopeventDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	loopparticipantMixin := schema.LoopParticipant{}.Mixin()
+	loopparticipantMixinFields0 := loopparticipantMixin[0].Fields()
+	_ = loopparticipantMixinFields0
+	loopparticipantMixinFields1 := loopparticipantMixin[1].Fields()
+	_ = loopparticipantMixinFields1
+	loopparticipantFields := schema.LoopParticipant{}.Fields()
+	_ = loopparticipantFields
+	// loopparticipantDescCreatedAt is the schema descriptor for created_at field.
+	loopparticipantDescCreatedAt := loopparticipantMixinFields0[1].Descriptor()
+	// loopparticipant.DefaultCreatedAt holds the default value on creation for the created_at field.
+	loopparticipant.DefaultCreatedAt = loopparticipantDescCreatedAt.Default.(func() time.Time)
+	// loopparticipantDescUpdatedAt is the schema descriptor for updated_at field.
+	loopparticipantDescUpdatedAt := loopparticipantMixinFields1[0].Descriptor()
+	// loopparticipant.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	loopparticipant.DefaultUpdatedAt = loopparticipantDescUpdatedAt.Default.(func() time.Time)
+	// loopparticipant.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	loopparticipant.UpdateDefaultUpdatedAt = loopparticipantDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// loopparticipantDescLoopID is the schema descriptor for loop_id field.
+	loopparticipantDescLoopID := loopparticipantFields[0].Descriptor()
+	// loopparticipant.LoopIDValidator is a validator for the "loop_id" field. It is called by the builders before save.
+	loopparticipant.LoopIDValidator = loopparticipantDescLoopID.Validators[0].(func(string) error)
+	// loopparticipantDescTeamID is the schema descriptor for team_id field.
+	loopparticipantDescTeamID := loopparticipantFields[1].Descriptor()
+	// loopparticipant.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	loopparticipant.TeamIDValidator = loopparticipantDescTeamID.Validators[0].(func(string) error)
+	// loopparticipantDescUserID is the schema descriptor for user_id field.
+	loopparticipantDescUserID := loopparticipantFields[2].Descriptor()
+	// loopparticipant.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	loopparticipant.UserIDValidator = loopparticipantDescUserID.Validators[0].(func(string) error)
+	// loopparticipantDescID is the schema descriptor for id field.
+	loopparticipantDescID := loopparticipantMixinFields0[0].Descriptor()
+	// loopparticipant.DefaultID holds the default value on creation for the id field.
+	loopparticipant.DefaultID = loopparticipantDescID.Default.(func() string)
+	// loopparticipant.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	loopparticipant.IDValidator = func() func(string) error {
+		validators := loopparticipantDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

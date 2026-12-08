@@ -285,6 +285,42 @@ func (f KnowledgeVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.V
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeVersionMutation", m)
 }
 
+// The LoopFunc type is an adapter to allow the use of ordinary
+// function as Loop mutator.
+type LoopFunc func(context.Context, *ent.LoopMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LoopFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LoopMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LoopMutation", m)
+}
+
+// The LoopEventFunc type is an adapter to allow the use of ordinary
+// function as LoopEvent mutator.
+type LoopEventFunc func(context.Context, *ent.LoopEventMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LoopEventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LoopEventMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LoopEventMutation", m)
+}
+
+// The LoopParticipantFunc type is an adapter to allow the use of ordinary
+// function as LoopParticipant mutator.
+type LoopParticipantFunc func(context.Context, *ent.LoopParticipantMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LoopParticipantFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LoopParticipantMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LoopParticipantMutation", m)
+}
+
 // The MembershipFunc type is an adapter to allow the use of ordinary
 // function as Membership mutator.
 type MembershipFunc func(context.Context, *ent.MembershipMutation) (ent.Value, error)

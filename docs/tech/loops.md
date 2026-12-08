@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — nothing built yet · **Updated:** 2026-12-07
+> **Status:** Plan — the server is built; the console and the plugin are next · **Updated:** 2026-12-07
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -18,8 +18,8 @@ completes it or follows up. An agent may draft an opening or a reply, and the
 member approves the full text in DSH every time; forwarding, declining and
 completing are buttons, never tools. The server stores and checks; it calls no
 model, so a loop costs no tokens on the server. Each member's waiting list
-also shows the knowledge proposals they can decide, read from those proposals
-rather than copied into loops.
+also shows the knowledge proposals they can decide, which each client reads
+from knowledge beside its loops rather than from copies in loops.
 
 ## Goal
 
@@ -114,8 +114,8 @@ then `migrations new loops`), with every rule of the data layer
   audit, so a loop writes nothing to `team_activity`.
 
 A loop is deleted only with its team. A member who leaves keeps their events;
-a loop whose only responder has left shows it, and its owner forwards it or
-completes it.
+a loop whose only responder has left shows it, and its owner completes it
+and opens another.
 
 ### Server
 
@@ -125,11 +125,13 @@ completes it.
 
 | Route | Does |
 | --- | --- |
-| `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done` | the caller's lists: waiting for them, opened by them and still open, closed |
-| `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids or `everyone`), `subject`, `refs` |
-| `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, and its events |
+| `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|all` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in; `all`, every loop of the team, for an admin |
+| `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids) or `everyone: true`, `subject`, `refs` |
+| `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events, and the links some of its people may not read |
 | `POST /api/teams/{teamId}/loops/{id}/{action}` | `claim`, `reply`, `follow-up`, `forward`, `decline`, `complete` |
-| `GET /api/teams/{teamId}/waiting` | the waiting list: loops and decidable knowledge proposals, newest first, with a count for the console's badge and the plugin's panel |
+
+Every route takes the console's session, the app's token and the plugin's,
+like knowledge's.
 
 The rules each route keeps:
 
@@ -143,26 +145,29 @@ The rules each route keeps:
   owner follows up and completes; an admin reads and does nothing else. Anyone
   in the team may open a loop to everyone.
 - **A step is a conditional update** of the loop's or the participant's state
-  from the state it requires, so two replies at once, or a reply and a
-  completion, cannot both win; the loser gets `wire.Error` `loopStateChanged`
+  from the state it requires, so two follow-ups at once, or a step on a loop
+  its owner has just closed, cannot both win; the loser gets `wire.Error` `loop_state_changed`
   and the client reloads.
 - **What an agent may do** ([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md)):
   a request recorded as an agent's opens or replies and nothing else;
   `claim`, `forward`, `decline`, `follow-up` and `complete` from an agent are
-  refused (`loopNeedsPerson`). The plugin's approval is what keeps an agent
+  refused (`loop_needs_person`). The plugin's approval is what keeps an agent
   from sending text its member has not read; the server's refusal keeps an
   agent from moving a loop at all.
 - **A loop grants nothing.** A responder reads a linked document or artifact
-  only if they already may. When `refs` names something a responder cannot
-  read, opening is refused with `loopRefsUnreadable` naming who cannot read
-  what, and succeeds when sent again with `acknowledged: true`; the loop then
-  shows the same warning.
-- **Limits**: a member opens at most 50 loops an hour, a conditional update on
-  `rate_windows` like every other limit.
-- **The waiting list reads its knowledge from knowledge.** Proposals come
-  from the same query that fills the Knowledge home's "waiting" card
-  (`canDecide`, not the caller's own); a proposal is decided where it is, and
-  leaves the list because it is no longer pending. Nothing is copied.
+  only if they already may. A loop's `unreadable` lists, for each link of any
+  event, who among its people may not read it, worked out when the loop is
+  read, opened or given links, since it costs a check per person and link; the
+  answer to any other step leaves it null. A subject is something its owner reads, or the
+  opening is refused.
+- **Limits**: a member opens at most 50 loops an hour (`loop_rate_limited`),
+  a conditional update on `rate_windows` like every other limit; a loop names
+  at most 50 responders and 10 links.
+- **The waiting list reads its knowledge from knowledge.** A client lists
+  pending proposals it can decide (`canDecide`, not the caller's own) from
+  `GET .../knowledge/proposals` beside `box=waiting`, as the team home
+  already does; a proposal is decided where it is and leaves the list once
+  it is no longer pending. Nothing is copied.
 
 ### Console
 
@@ -203,7 +208,7 @@ In `../dsh-teamwork`:
   (`knowledgeNeedsApproval`). There is no `forward`, `decline` or `complete`
   action.
 - **The panel** (`src/web/TeamworkPanel.tsx`) shows the waiting count and
-  list from `GET .../waiting`, refreshed with the team sync, and on a loop
+  list (loops and decidable proposals), refreshed with the team sync, and on a loop
   offers Handle in DSH (`uiWorkspace.startSession` with the prompt, which
   fills a new session's input without sending it), forward, decline and, for
   the owner, complete, follow up and bring into a session. The panel's calls
@@ -270,14 +275,14 @@ Each step lands only with its tests and docs, and the gate green.
 
 ## How done is verified
 
-- **The server's suites, on SQLite, Postgres and MySQL**: every transition
-  from every state, and the refusals (`loopStateChanged` under two concurrent
-  replies, a completion racing a reply); who sees a loop (a non-participant is
-  a 404, an admin reads it, a removed member is refused on the next request);
-  a loop to everyone counted against the members now; an agent's request
-  refused for every action but opening and replying; `loopRefsUnreadable`;
-  the hourly limit; the waiting list's proposals matching the Knowledge
-  home's. Every response validated against `openapi.yaml`.
+- **The server's suites, on SQLite, Postgres and MySQL**
+  (`server/internal/httpapi/loops_test.go`): every step from the states it
+  needs, and `loop_state_changed` under two follow-ups at once; who sees a
+  loop (a non-participant is a 404, an admin reads it, a removed member is
+  refused on the next request); a loop to everyone counted against the
+  members now; an agent's request refused for every action but opening and
+  replying; `unreadable` naming who may not read a link, which stays refused
+  to them. Every response validated against `openapi.yaml`.
 - **The console's tests** for the page's lists and the badge, and the
   generated types current.
 - **The plugin's end-to-end test** (`go test -tags e2e ./e2e`): a member's

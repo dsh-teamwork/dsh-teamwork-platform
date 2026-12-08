@@ -1,0 +1,944 @@
+// Package loops holds every rule about a team's loops (docs/tech/loops.md):
+// requests that need an answer, with an owner, responders and an append-only
+// list of events, each sent by a person (ADR 0093). An agent may open a loop
+// or reply to one for its member, and nothing else; the server calls no model.
+// internal/httpapi maps routes to it.
+package loops
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/ratewindow"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
+)
+
+// The limits a loop is held to (docs/tech/loops.md, "Architecture").
+const (
+	MaxTitle      = 120
+	MaxBody       = 20000
+	MaxRefs       = 10
+	MaxResponders = 50
+	// OpensPerHour is how many loops one member opens in an hour.
+	OpensPerHour = 50
+	listSize     = 100
+)
+
+// Service is the loops' rules over the database. Knowledge and Artifacts
+// answer whether a responder may read what a loop links; either may be nil,
+// and a link to what it would answer for is then refused.
+type Service struct {
+	DB        *ent.Client
+	Team      *team.Service
+	Knowledge *knowledge.Service
+	Artifacts *artifacts.Service
+	Now       func() time.Time
+}
+
+func (s *Service) now() time.Time {
+	if s.Now != nil {
+		return s.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
+// Caller is who asks: a member (UserID). TeamID, when set, is the one team a
+// computer token reaches. Origin is where the request came from, recorded on
+// every event (ADR 0090).
+type Caller struct {
+	UserID string
+	TeamID string
+	Origin origin.Origin
+}
+
+func notFound() error    { return wire.E(http.StatusNotFound, "loop_not_found") }
+func changed() error     { return wire.E(http.StatusConflict, "loop_state_changed") }
+func needsPerson() error { return wire.E(http.StatusForbidden, "loop_needs_person") }
+func notYours() error    { return wire.E(http.StatusForbidden, "loop_not_participant") }
+func tooMany() error     { return wire.E(http.StatusTooManyRequests, "loop_rate_limited") }
+func invalid(message string, at ...any) error {
+	var is wire.Issues
+	is.Add(message, at...)
+	return is.Err()
+}
+
+// member re-reads the caller's membership of teamID: a team they are not in
+// is a 404, and a token for one team reaches no other.
+func (s *Service) member(ctx context.Context, c Caller, teamID string) (*ent.Membership, error) {
+	if c.TeamID != "" && c.TeamID != teamID {
+		return nil, wire.E(http.StatusNotFound, wire.TeamNotFound)
+	}
+	return s.Team.RequireMembership(ctx, c.UserID, teamID, false)
+}
+
+// Person is a participant, by name and handle, never by email (ADR 0088).
+type Person struct {
+	ID     string  `json:"id"`
+	Name   *string `json:"name"`
+	Handle string  `json:"handle"`
+	Image  *string `json:"image"`
+}
+
+// Subject is what a loop was opened beside.
+type Subject struct {
+	Type string `json:"type"`
+	ID   string `json:"id"`
+}
+
+// Progress is how many responders replied out of how many were asked; a
+// loop to everyone asks the team's members now, but for its owner.
+type Progress struct {
+	Replied int `json:"replied"`
+	Total   int `json:"total"`
+}
+
+// Summary is a loop as a list shows it.
+type Summary struct {
+	ID       string   `json:"id"`
+	Kind     string   `json:"kind"`
+	Title    string   `json:"title"`
+	Audience string   `json:"audience"`
+	State    string   `json:"state"`
+	Owner    Person   `json:"owner"`
+	Subject  *Subject `json:"subject"`
+	// Role and MyState are the caller's: null for an admin or a member of a
+	// loop to everyone who has not acted on it yet.
+	Role      *string  `json:"role"`
+	MyState   *string  `json:"myState"`
+	Progress  Progress `json:"progress"`
+	CreatedAt string   `json:"createdAt"`
+	UpdatedAt string   `json:"updatedAt"`
+	ClosedAt  *string  `json:"closedAt"`
+}
+
+// Participant is one member of a loop.
+type Participant struct {
+	Person Person `json:"person"`
+	Role   string `json:"role"`
+	State  string `json:"state"`
+}
+
+// Event is one step of a loop.
+type Event struct {
+	ID   string   `json:"id"`
+	Type string   `json:"type"`
+	By   Person   `json:"by"`
+	Body string   `json:"body"`
+	To   *Person  `json:"to"`
+	Refs []string `json:"refs"`
+	origin.Origin
+	CreatedAt string `json:"createdAt"`
+}
+
+// Unreadable is one linked document or artifact some responders may not read;
+// the loop grants them nothing, so it says so.
+type Unreadable struct {
+	Ref    string   `json:"ref"`
+	People []Person `json:"people"`
+}
+
+// Detail is a loop with everything in it, visible to everyone who sees it.
+type Detail struct {
+	Summary
+	Participants []Participant `json:"participants"`
+	Events       []Event       `json:"events"`
+	// Unreadable is null in the answer to a step that added no links.
+	Unreadable *[]Unreadable `json:"unreadable"`
+}
+
+// List is GET .../loops's answer.
+type List struct {
+	Loops []Summary `json:"loops"`
+}
+
+// Input opens a loop: to named members (To) or to everyone in the team.
+type Input struct {
+	Kind     string   `json:"kind"`
+	Title    string   `json:"title"`
+	Body     string   `json:"body"`
+	To       []string `json:"to"`
+	Everyone bool     `json:"everyone"`
+	Subject  *Subject `json:"subject"`
+	Refs     []string `json:"refs"`
+}
+
+// Step is what an action on a loop carries: a body for a reply, a follow-up
+// and a decline, the member a forward goes to, and a reply's links.
+type Step struct {
+	Body string   `json:"body"`
+	To   string   `json:"to"`
+	Refs []string `json:"refs"`
+}
+
+// The actions on a loop, as the route names them.
+const (
+	Claim    = "claim"
+	Reply    = "reply"
+	FollowUp = "follow-up"
+	Forward  = "forward"
+	Decline  = "decline"
+	Complete = "complete"
+)
+
+var open = []loop.State{loop.StatePending, loop.StateInProgress, loop.StateAwaiting}
+
+func body(v string, required bool) (string, error) {
+	v = strings.TrimSpace(v)
+	if (required && v == "") || utf8.RuneCountInString(v) > MaxBody || !utf8.ValidString(v) {
+		return "", invalid("Text of 1 to 20000 characters", "body")
+	}
+	return v, nil
+}
+
+func refs(v []string, field string) ([]string, error) {
+	if len(v) > MaxRefs {
+		return nil, invalid("At most 10 links", field)
+	}
+	out := []string{}
+	for i, r := range v {
+		kind, id, ok := strings.Cut(r, ":")
+		if !ok || (kind != "document" && kind != "artifact") || id == "" || len(id) > 32 {
+			return nil, invalid("document:<id> or artifact:<id>", field, i)
+		}
+		if !slices.Contains(out, r) {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
+// Open opens a loop and writes its first event. Anyone in the team may open
+// one to everyone; named responders are members of the team other than the
+// owner.
+func (s *Service) Open(ctx context.Context, c Caller, teamID string, in Input) (Detail, error) {
+	if _, err := s.member(ctx, c, teamID); err != nil {
+		return Detail{}, err
+	}
+	kind := loop.Kind(in.Kind)
+	if loop.KindValidator(kind) != nil {
+		return Detail{}, invalid("ask, do, review or handoff", "kind")
+	}
+	title := strings.TrimSpace(in.Title)
+	if title == "" || utf8.RuneCountInString(title) > MaxTitle || strings.ContainsAny(title, "\r\n") {
+		return Detail{}, invalid("A title of 1 to 120 characters on one line", "title")
+	}
+	text, err := body(in.Body, true)
+	if err != nil {
+		return Detail{}, err
+	}
+	links, err := refs(in.Refs, "refs")
+	if err != nil {
+		return Detail{}, err
+	}
+	subject := Subject{Type: "none"}
+	if in.Subject != nil {
+		subject = *in.Subject
+		if subject.Type != "document" && subject.Type != "artifact" || subject.ID == "" || len(subject.ID) > 32 {
+			return Detail{}, invalid("A document or an artifact", "subject")
+		}
+		if ok, err := s.readable(ctx, c.UserID, teamID, subject.Type+":"+subject.ID); err != nil || !ok {
+			if err != nil {
+				return Detail{}, err
+			}
+			return Detail{}, invalid("A document or an artifact you read", "subject")
+		}
+		if ref := subject.Type + ":" + subject.ID; !slices.Contains(links, ref) && len(links) < MaxRefs {
+			links = append([]string{ref}, links...)
+		}
+	}
+	audience := loop.AudienceMembers
+	var to []string
+	if in.Everyone {
+		if len(in.To) > 0 {
+			return Detail{}, invalid("Either everyone or named members", "to")
+		}
+		audience = loop.AudienceEveryone
+	} else {
+		for _, id := range in.To {
+			if id != c.UserID && !slices.Contains(to, id) {
+				to = append(to, id)
+			}
+		}
+		if len(to) == 0 || len(to) > MaxResponders {
+			return Detail{}, invalid("1 to 50 members other than you", "to")
+		}
+		n, err := s.DB.Membership.Query().Where(membership.TeamID(teamID), membership.UserIDIn(to...)).Count(ctx)
+		if err != nil {
+			return Detail{}, err
+		}
+		if n != len(to) {
+			return Detail{}, invalid("Members of this team", "to")
+		}
+	}
+	now := s.now()
+	var id string
+	err = s.tx(ctx, func(tx *ent.Tx) error {
+		// Counted in the same transaction, so an opening that fails spends nothing.
+		if ok, err := s.spend(ctx, tx.Client(), "loop:"+c.UserID); err != nil || !ok {
+			if err != nil {
+				return err
+			}
+			return tooMany()
+		}
+		row, err := tx.Loop.Create().SetTeamID(teamID).SetOwnerID(c.UserID).SetKind(kind).SetTitle(title).
+			SetAudience(audience).SetSubjectType(loop.SubjectType(subject.Type)).SetSubjectID(subject.ID).
+			SetActor(loop.Actor(c.Origin.Actor)).SetClient(loop.Client(c.Origin.Client)).
+			SetComputer(c.Origin.Computer).SetSessionID(c.Origin.Session).
+			SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		if err != nil {
+			return err
+		}
+		id = row.ID
+		parts := []*ent.LoopParticipantCreate{tx.LoopParticipant.Create().SetLoopID(id).SetTeamID(teamID).
+			SetUserID(c.UserID).SetRole(loopparticipant.RoleOwner).SetCreatedAt(now).SetUpdatedAt(now)}
+		for _, u := range to {
+			parts = append(parts, tx.LoopParticipant.Create().SetLoopID(id).SetTeamID(teamID).SetUserID(u).
+				SetRole(loopparticipant.RoleResponder).SetCreatedAt(now).SetUpdatedAt(now))
+		}
+		if err := tx.LoopParticipant.CreateBulk(parts...).Exec(ctx); err != nil {
+			return err
+		}
+		return event(ctx, tx, id, teamID, c, loopevent.TypeOpened, text, "", links, now)
+	})
+	if err != nil {
+		return Detail{}, err
+	}
+	return s.detail(ctx, c, teamID, id, true)
+}
+
+// spend counts one opening against key, or answers that the hour's are used.
+func (s *Service) spend(ctx context.Context, db *ent.Client, key string) (bool, error) {
+	now := s.now()
+	if err := db.RateWindow.Create().SetKey(key).SetWindowStart(now).SetCount(0).
+		OnConflictColumns(ratewindow.FieldKey).Ignore().Exec(ctx); err != nil {
+		return false, err
+	}
+	fresh, err := db.RateWindow.Update().Where(ratewindow.Key(key), ratewindow.WindowStartLTE(now.Add(-time.Hour))).
+		SetCount(1).SetWindowStart(now).Save(ctx)
+	if err != nil || fresh > 0 {
+		return fresh > 0, err
+	}
+	counted, err := db.RateWindow.Update().Where(ratewindow.Key(key), ratewindow.CountLT(OpensPerHour)).AddCount(1).Save(ctx)
+	return counted > 0, err
+}
+
+func (s *Service) tx(ctx context.Context, run func(*ent.Tx) error) error {
+	tx, err := s.DB.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	if err := run(tx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func event(ctx context.Context, tx *ent.Tx, loopID, teamID string, c Caller, t loopevent.Type, text, to string, links []string, at time.Time) error {
+	if links == nil {
+		links = []string{}
+	}
+	return tx.LoopEvent.Create().SetLoopID(loopID).SetTeamID(teamID).SetUserID(c.UserID).SetType(t).
+		SetBody(text).SetToUserID(to).SetRefs(links).
+		SetActor(loopevent.Actor(c.Origin.Actor)).SetClient(loopevent.Client(c.Origin.Client)).
+		SetComputer(c.Origin.Computer).SetSessionID(c.Origin.Session).SetCreatedAt(at).Exec(ctx)
+}
+
+// standing is how the caller stands to one loop they may see.
+type standing struct {
+	m    *ent.Membership
+	loop *ent.Loop
+	// part is the caller's participant row, nil when they have none.
+	part *ent.LoopParticipant
+}
+
+func (st standing) responder() bool {
+	if st.part != nil {
+		return st.part.Role == loopparticipant.RoleResponder
+	}
+	return st.loop.Audience == loop.AudienceEveryone && st.loop.OwnerID != st.m.UserID
+}
+
+// see is the loop of teamID the caller may see, or loop_not_found: its
+// participants, every member for a loop to everyone, and the team's admins.
+func (s *Service) see(ctx context.Context, c Caller, teamID, loopID string) (standing, error) {
+	m, err := s.member(ctx, c, teamID)
+	if err != nil {
+		return standing{}, err
+	}
+	l, err := s.DB.Loop.Query().Where(loop.ID(loopID), loop.TeamID(teamID)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return standing{}, notFound()
+	}
+	if err != nil {
+		return standing{}, err
+	}
+	p, err := s.DB.LoopParticipant.Query().Where(loopparticipant.LoopID(l.ID), loopparticipant.UserID(c.UserID)).Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return standing{}, err
+	}
+	if p == nil && l.Audience != loop.AudienceEveryone && m.Role != membership.RoleAdmin {
+		return standing{}, notFound()
+	}
+	return standing{m: m, loop: l, part: p}, nil
+}
+
+// Act takes one step on a loop. An agent may only reply; every other step is
+// its member's (ADR 0093). Each step moves the state it requires to the next
+// in one conditional update, so of two steps at once only one wins and the
+// other is loop_state_changed.
+func (s *Service) Act(ctx context.Context, c Caller, teamID, loopID, action string, in Step) (Detail, error) {
+	if c.Origin.IsAgent() && action != Reply {
+		return Detail{}, needsPerson()
+	}
+	st, err := s.see(ctx, c, teamID, loopID)
+	if err != nil {
+		return Detail{}, err
+	}
+	l, now := st.loop, s.now()
+	if !slices.Contains(open, l.State) {
+		return Detail{}, changed()
+	}
+	owner := l.OwnerID == c.UserID
+	var run func(*ent.Tx) error
+	switch action {
+	case Claim:
+		if !st.responder() {
+			return Detail{}, notYours()
+		}
+		run = func(tx *ent.Tx) error {
+			if err := s.mine(ctx, tx, st, now, []loopparticipant.State{loopparticipant.StatePending, loopparticipant.StateInProgress}, loopparticipant.StateInProgress); err != nil {
+				return err
+			}
+			if l.Audience == loop.AudienceMembers && l.State == loop.StatePending {
+				if err := move(ctx, tx, l.ID, now, []loop.State{loop.StatePending}, loop.StateInProgress); err != nil {
+					return err
+				}
+			} else if err := move(ctx, tx, l.ID, now, open, ""); err != nil {
+				return err
+			}
+			return event(ctx, tx, l.ID, teamID, c, loopevent.TypeClaimed, "", "", nil, now)
+		}
+	case Reply:
+		if !st.responder() {
+			return Detail{}, notYours()
+		}
+		text, err := body(in.Body, true)
+		if err != nil {
+			return Detail{}, err
+		}
+		links, err := refs(in.Refs, "refs")
+		if err != nil {
+			return Detail{}, err
+		}
+		run = func(tx *ent.Tx) error {
+			if err := s.mine(ctx, tx, st, now, []loopparticipant.State{loopparticipant.StatePending, loopparticipant.StateInProgress, loopparticipant.StateAwaiting}, loopparticipant.StateAwaiting); err != nil {
+				return err
+			}
+			if err := move(ctx, tx, l.ID, now, open, loop.StateAwaiting); err != nil {
+				return err
+			}
+			return event(ctx, tx, l.ID, teamID, c, loopevent.TypeReplied, text, "", links, now)
+		}
+	case FollowUp:
+		if !owner {
+			return Detail{}, notYours()
+		}
+		text, err := body(in.Body, true)
+		if err != nil {
+			return Detail{}, err
+		}
+		run = func(tx *ent.Tx) error {
+			if err := move(ctx, tx, l.ID, now, []loop.State{loop.StateAwaiting}, loop.StatePending); err != nil {
+				return err
+			}
+			// Everyone who replied is asked again; who declined stays out.
+			if _, err := tx.LoopParticipant.Update().Where(loopparticipant.LoopID(l.ID), loopparticipant.RoleEQ(loopparticipant.RoleResponder),
+				loopparticipant.StateEQ(loopparticipant.StateAwaiting)).SetState(loopparticipant.StatePending).SetUpdatedAt(now).Save(ctx); err != nil {
+				return err
+			}
+			return event(ctx, tx, l.ID, teamID, c, loopevent.TypeFollowedUp, text, "", nil, now)
+		}
+	case Forward:
+		if l.Audience == loop.AudienceEveryone {
+			return Detail{}, invalid("A loop to everyone already asks every member", "to")
+		}
+		if !st.responder() || st.part == nil {
+			return Detail{}, notYours()
+		}
+		if in.To == "" || in.To == c.UserID || in.To == l.OwnerID {
+			return Detail{}, invalid("A member other than you and its owner", "to")
+		}
+		if _, err := s.Team.RequireMembership(ctx, in.To, teamID, false); err != nil {
+			return Detail{}, invalid("A member of this team", "to")
+		}
+		asked, err := s.DB.LoopParticipant.Query().Where(loopparticipant.LoopID(l.ID), loopparticipant.UserID(in.To),
+			loopparticipant.RoleEQ(loopparticipant.RoleResponder)).Exist(ctx)
+		if err != nil {
+			return Detail{}, err
+		}
+		if asked {
+			return Detail{}, invalid("A member it does not already ask", "to")
+		}
+		text, err := body(in.Body, false)
+		if err != nil {
+			return Detail{}, err
+		}
+		run = func(tx *ent.Tx) error {
+			n, err := tx.LoopParticipant.Update().Where(loopparticipant.ID(st.part.ID), loopparticipant.RoleEQ(loopparticipant.RoleResponder),
+				loopparticipant.StateIn(loopparticipant.StatePending, loopparticipant.StateInProgress)).
+				SetRole(loopparticipant.RoleWatcher).SetUpdatedAt(now).Save(ctx)
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return changed()
+			}
+			if err := tx.LoopParticipant.Create().SetLoopID(l.ID).SetTeamID(teamID).SetUserID(in.To).
+				SetRole(loopparticipant.RoleResponder).SetState(loopparticipant.StatePending).SetCreatedAt(now).SetUpdatedAt(now).
+				OnConflictColumns(loopparticipant.FieldLoopID, loopparticipant.FieldUserID).
+				Update(func(u *ent.LoopParticipantUpsert) {
+					// Only a watcher's row is there to take: a responder was refused above.
+					u.SetRole(loopparticipant.RoleResponder).SetState(loopparticipant.StatePending).SetUpdatedAt(now)
+				}).Exec(ctx); err != nil {
+				return err
+			}
+			if err := s.settle(ctx, tx, l, now); err != nil {
+				return err
+			}
+			return event(ctx, tx, l.ID, teamID, c, loopevent.TypeForwarded, text, in.To, nil, now)
+		}
+	case Decline:
+		if !st.responder() {
+			return Detail{}, notYours()
+		}
+		text, err := body(in.Body, true)
+		if err != nil {
+			return Detail{}, err
+		}
+		run = func(tx *ent.Tx) error {
+			if err := s.mine(ctx, tx, st, now, []loopparticipant.State{loopparticipant.StatePending, loopparticipant.StateInProgress}, loopparticipant.StateDeclined); err != nil {
+				return err
+			}
+			if err := s.settle(ctx, tx, l, now); err != nil {
+				return err
+			}
+			return event(ctx, tx, l.ID, teamID, c, loopevent.TypeDeclined, text, "", nil, now)
+		}
+	case Complete:
+		if !owner {
+			return Detail{}, notYours()
+		}
+		text, err := body(in.Body, false)
+		if err != nil {
+			return Detail{}, err
+		}
+		run = func(tx *ent.Tx) error {
+			n, err := tx.Loop.Update().Where(loop.ID(l.ID), loop.StateIn(open...)).
+				SetState(loop.StateDone).SetClosedAt(now).SetUpdatedAt(now).Save(ctx)
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return changed()
+			}
+			return event(ctx, tx, l.ID, teamID, c, loopevent.TypeCompleted, text, "", nil, now)
+		}
+	default:
+		return Detail{}, notFound()
+	}
+	if err := s.tx(ctx, run); err != nil {
+		return Detail{}, err
+	}
+	// A step that adds links says who may not read them; any other leaves
+	// unreadable to the next GET, since it costs a check per person and link.
+	return s.detail(ctx, c, teamID, l.ID, len(in.Refs) > 0)
+}
+
+// mine moves the caller's own state from one of from to to: their row, or
+// for a loop to everyone the one their first step writes.
+func (s *Service) mine(ctx context.Context, tx *ent.Tx, st standing, now time.Time, from []loopparticipant.State, to loopparticipant.State) error {
+	if st.part == nil {
+		err := tx.LoopParticipant.Create().SetLoopID(st.loop.ID).SetTeamID(st.loop.TeamID).SetUserID(st.m.UserID).
+			SetRole(loopparticipant.RoleResponder).SetState(to).SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx)
+		if ent.IsConstraintError(err) {
+			return changed()
+		}
+		return err
+	}
+	n, err := tx.LoopParticipant.Update().Where(loopparticipant.ID(st.part.ID), loopparticipant.RoleEQ(loopparticipant.RoleResponder),
+		loopparticipant.StateIn(from...)).SetState(to).SetUpdatedAt(now).Save(ctx)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return changed()
+	}
+	return nil
+}
+
+// move sets the loop's state from one of from to to, or only marks it changed
+// where to is empty, or is loop_state_changed.
+func move(ctx context.Context, tx *ent.Tx, loopID string, now time.Time, from []loop.State, to loop.State) error {
+	u := tx.Loop.Update().Where(loop.ID(loopID), loop.StateIn(from...)).SetUpdatedAt(now)
+	if to != "" {
+		u.SetState(to)
+	}
+	n, err := u.Save(ctx)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return changed()
+	}
+	return nil
+}
+
+// settle sets a loop to named members after a responder left it: declined
+// and closed when every responder declined, pending when the ones left have
+// all yet to answer. A loop to everyone is only ever closed by its owner.
+func (s *Service) settle(ctx context.Context, tx *ent.Tx, l *ent.Loop, now time.Time) error {
+	if l.Audience == loop.AudienceEveryone {
+		return move(ctx, tx, l.ID, now, open, "")
+	}
+	rows, err := tx.LoopParticipant.Query().Where(loopparticipant.LoopID(l.ID), loopparticipant.RoleEQ(loopparticipant.RoleResponder)).All(ctx)
+	if err != nil {
+		return err
+	}
+	declined, replied, working := 0, 0, 0
+	for _, r := range rows {
+		switch r.State {
+		case loopparticipant.StateDeclined:
+			declined++
+		case loopparticipant.StateAwaiting:
+			replied++
+		case loopparticipant.StateInProgress:
+			working++
+		}
+	}
+	u := tx.Loop.Update().Where(loop.ID(l.ID), loop.StateIn(open...)).SetUpdatedAt(now)
+	switch {
+	case declined == len(rows):
+		u.SetState(loop.StateDeclined).SetClosedAt(now)
+	case replied > 0:
+		u.SetState(loop.StateAwaiting)
+	case working > 0:
+		u.SetState(loop.StateInProgress)
+	default:
+		u.SetState(loop.StatePending)
+	}
+	n, err := u.Save(ctx)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return changed()
+	}
+	return nil
+}
+
+// Get is a loop the caller may see, with its participants, its events and
+// what it links that a responder may not read.
+func (s *Service) Get(ctx context.Context, c Caller, teamID, loopID string) (Detail, error) {
+	return s.detail(ctx, c, teamID, loopID, true)
+}
+
+// detail is Get; without links, Unreadable is left null, not worked out.
+func (s *Service) detail(ctx context.Context, c Caller, teamID, loopID string, links bool) (Detail, error) {
+	st, err := s.see(ctx, c, teamID, loopID)
+	if err != nil {
+		return Detail{}, err
+	}
+	parts, err := s.DB.LoopParticipant.Query().Where(loopparticipant.LoopID(loopID)).Order(ent.Asc(loopparticipant.FieldCreatedAt)).All(ctx)
+	if err != nil {
+		return Detail{}, err
+	}
+	events, err := s.DB.LoopEvent.Query().Where(loopevent.LoopID(loopID)).Order(ent.Asc(loopevent.FieldCreatedAt), ent.Asc(loopevent.FieldID)).All(ctx)
+	if err != nil {
+		return Detail{}, err
+	}
+	sums, err := s.summaries(ctx, c, []*ent.Loop{st.loop})
+	if err != nil {
+		return Detail{}, err
+	}
+	ids := map[string]bool{}
+	for _, p := range parts {
+		ids[p.UserID] = true
+	}
+	for _, e := range events {
+		ids[e.UserID] = true
+		if e.ToUserID != "" {
+			ids[e.ToUserID] = true
+		}
+	}
+	people, err := s.people(ctx, ids)
+	if err != nil {
+		return Detail{}, err
+	}
+	out := Detail{Summary: sums[0], Participants: []Participant{}, Events: []Event{}}
+	for _, p := range parts {
+		out.Participants = append(out.Participants, Participant{Person: people[p.UserID], Role: string(p.Role), State: string(p.State)})
+	}
+	refs := []string{}
+	for _, e := range events {
+		v := Event{ID: e.ID, Type: string(e.Type), By: people[e.UserID], Body: e.Body, Refs: e.Refs,
+			Origin:    origin.Origin{Actor: string(e.Actor), Client: string(e.Client), Computer: e.Computer, Session: e.SessionID},
+			CreatedAt: e.CreatedAt.UTC().Format(time.RFC3339Nano)}
+		if v.Refs == nil {
+			v.Refs = []string{}
+		}
+		if e.ToUserID != "" {
+			to := people[e.ToUserID]
+			v.To = &to
+		}
+		out.Events = append(out.Events, v)
+		for _, r := range e.Refs {
+			if !slices.Contains(refs, r) {
+				refs = append(refs, r)
+			}
+		}
+	}
+	if links {
+		un, err := s.unreadable(ctx, st.loop, parts, refs)
+		if err != nil {
+			return Detail{}, err
+		}
+		out.Unreadable = &un
+	}
+	return out, nil
+}
+
+// unreadable is, per link, who among the loop's people may not read it: its
+// responders and owner, or for a loop to everyone the team's members now.
+func (s *Service) unreadable(ctx context.Context, l *ent.Loop, parts []*ent.LoopParticipant, links []string) ([]Unreadable, error) {
+	out := []Unreadable{}
+	if len(links) == 0 {
+		return out, nil
+	}
+	var who []string
+	if l.Audience == loop.AudienceEveryone {
+		ids, err := s.DB.Membership.Query().Where(membership.TeamID(l.TeamID)).Select(membership.FieldUserID).Strings(ctx)
+		if err != nil {
+			return nil, err
+		}
+		who = ids
+	} else {
+		for _, p := range parts {
+			who = append(who, p.UserID)
+		}
+	}
+	for _, ref := range links {
+		missing := map[string]bool{}
+		for _, u := range who {
+			ok, err := s.readable(ctx, u, l.TeamID, ref)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				missing[u] = true
+			}
+		}
+		if len(missing) == 0 {
+			continue
+		}
+		people, err := s.people(ctx, missing)
+		if err != nil {
+			return nil, err
+		}
+		u := Unreadable{Ref: ref, People: []Person{}}
+		for _, id := range who {
+			if missing[id] {
+				u.People = append(u.People, people[id])
+			}
+		}
+		out = append(out, u)
+	}
+	return out, nil
+}
+
+// readable says whether userID may read ref, "document:id" or "artifact:id".
+func (s *Service) readable(ctx context.Context, userID, teamID, ref string) (bool, error) {
+	kind, id, _ := strings.Cut(ref, ":")
+	switch {
+	case kind == "document" && s.Knowledge != nil:
+		return s.Knowledge.Readable(ctx, userID, teamID, id)
+	case kind == "artifact" && s.Artifacts != nil:
+		return s.Artifacts.Readable(ctx, userID, teamID, id)
+	}
+	return false, nil
+}
+
+// The lists GET .../loops answers.
+const (
+	BoxWaiting = "waiting"
+	BoxMine    = "mine"
+	BoxDone    = "done"
+	BoxAll     = "all"
+)
+
+// List is one of the caller's lists, most recently changed first: what waits
+// for them (to answer, or as its owner to close), what they opened that is
+// still open, what is closed that they took part in, and for an admin every
+// loop of the team.
+func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List, error) {
+	m, err := s.member(ctx, c, teamID)
+	if err != nil {
+		return List{}, err
+	}
+	mineIDs := func(where ...predicate.LoopParticipant) ([]string, error) {
+		return s.DB.LoopParticipant.Query().Where(append(where, loopparticipant.UserID(c.UserID), loopparticipant.TeamID(teamID))...).
+			Select(loopparticipant.FieldLoopID).Strings(ctx)
+	}
+	q := s.DB.Loop.Query().Where(loop.TeamID(teamID))
+	switch box {
+	case BoxWaiting, "":
+		asked, err := mineIDs(loopparticipant.RoleEQ(loopparticipant.RoleResponder),
+			loopparticipant.StateIn(loopparticipant.StatePending, loopparticipant.StateInProgress))
+		if err != nil {
+			return List{}, err
+		}
+		// A loop to everyone waits for each member until they reply or
+		// decline: those they answered are the ones left out.
+		answered, err := mineIDs(loopparticipant.StateIn(loopparticipant.StateAwaiting, loopparticipant.StateDeclined))
+		if err != nil {
+			return List{}, err
+		}
+		q = q.Where(loop.StateIn(open...), loop.Or(
+			loop.IDIn(asked...),
+			loop.And(loop.AudienceEQ(loop.AudienceEveryone), loop.OwnerIDNEQ(c.UserID), loop.IDNotIn(answered...)),
+			loop.And(loop.OwnerID(c.UserID), loop.StateEQ(loop.StateAwaiting)),
+		))
+	case BoxMine:
+		q = q.Where(loop.OwnerID(c.UserID), loop.StateIn(open...))
+	case BoxDone:
+		ids, err := mineIDs()
+		if err != nil {
+			return List{}, err
+		}
+		q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), loop.IDIn(ids...))
+	case BoxAll:
+		if m.Role != membership.RoleAdmin {
+			return List{}, wire.E(http.StatusForbidden, wire.AdminRequired)
+		}
+	default:
+		return List{}, invalid("waiting, mine, done or all", "box")
+	}
+	rows, err := q.Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).Limit(listSize).All(ctx)
+	if err != nil {
+		return List{}, err
+	}
+	sums, err := s.summaries(ctx, c, rows)
+	if err != nil {
+		return List{}, err
+	}
+	return List{Loops: sums}, nil
+}
+
+// summaries are rows as a list shows them, with the caller's own role and
+// state and each loop's progress.
+func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]Summary, error) {
+	out := []Summary{}
+	if len(rows) == 0 {
+		return out, nil
+	}
+	ids, owners := make([]string, 0, len(rows)), map[string]bool{}
+	for _, l := range rows {
+		ids = append(ids, l.ID)
+		owners[l.OwnerID] = true
+	}
+	parts, err := s.DB.LoopParticipant.Query().Where(loopparticipant.LoopIDIn(ids...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	people, err := s.people(ctx, owners)
+	if err != nil {
+		return nil, err
+	}
+	// members is, per team with a loop to everyone, who is in it now: the
+	// ones such a loop asks, and the only replies it counts.
+	members := map[string][]string{}
+	for _, l := range rows {
+		if _, seen := members[l.TeamID]; l.Audience == loop.AudienceEveryone && !seen {
+			ids, err := s.DB.Membership.Query().Where(membership.TeamID(l.TeamID)).Select(membership.FieldUserID).Strings(ctx)
+			if err != nil {
+				return nil, err
+			}
+			members[l.TeamID] = ids
+		}
+	}
+	for _, l := range rows {
+		v := Summary{ID: l.ID, Kind: string(l.Kind), Title: l.Title, Audience: string(l.Audience), State: string(l.State),
+			Owner: people[l.OwnerID], CreatedAt: l.CreatedAt.UTC().Format(time.RFC3339Nano), UpdatedAt: l.UpdatedAt.UTC().Format(time.RFC3339Nano)}
+		if l.SubjectType != loop.SubjectTypeNone {
+			v.Subject = &Subject{Type: string(l.SubjectType), ID: l.SubjectID}
+		}
+		if l.ClosedAt != nil {
+			at := l.ClosedAt.UTC().Format(time.RFC3339Nano)
+			v.ClosedAt = &at
+		}
+		responders := 0
+		for _, p := range parts {
+			if p.LoopID != l.ID {
+				continue
+			}
+			if p.UserID == c.UserID {
+				role, state := string(p.Role), string(p.State)
+				v.Role, v.MyState = &role, &state
+			}
+			if p.Role == loopparticipant.RoleResponder {
+				if l.Audience == loop.AudienceEveryone && !slices.Contains(members[l.TeamID], p.UserID) {
+					continue
+				}
+				responders++
+				if p.State == loopparticipant.StateAwaiting {
+					v.Progress.Replied++
+				}
+			}
+		}
+		v.Progress.Total = responders
+		if l.Audience == loop.AudienceEveryone {
+			v.Progress.Total = len(members[l.TeamID])
+			if slices.Contains(members[l.TeamID], l.OwnerID) {
+				v.Progress.Total--
+			}
+		}
+		out = append(out, v)
+	}
+	return out, nil
+}
+
+func (s *Service) people(ctx context.Context, ids map[string]bool) (map[string]Person, error) {
+	list := make([]string, 0, len(ids))
+	out := map[string]Person{}
+	for id := range ids {
+		list = append(list, id)
+		out[id] = Person{ID: id}
+	}
+	users, err := s.DB.User.Query().Where(user.IDIn(list...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, u := range users {
+		p := Person{ID: u.ID, Name: u.Name, Image: u.Image}
+		if u.Handle != nil {
+			p.Handle = *u.Handle
+		}
+		out[u.ID] = p
+	}
+	return out, nil
+}
