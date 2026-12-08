@@ -1095,6 +1095,7 @@
       "allKinds": "全部类型",
       "presets": "预设",
       "plugins": "插件",
+      "skills": "技能",
       "resourceId": "资源",
       "allResources": "全部资源",
       "author": "作者",
@@ -2516,7 +2517,7 @@
     "gateway_key_limit": "你在本团队持有的密钥已达上限，请先撤销一个。",
     "gateway_key_browser_only": "网关密钥只能在控制台中管理，智能体不能操作。",
     "unsafe_skill": "技能压缩包不安全：包含链接、越出文件夹的路径或私密文件。移除后重试。",
-    "invalid_skill": "不是有效的技能压缩包：根目录需要 SKILL.md，含小写连字符名称和描述，且不超出大小限制。",
+    "invalid_skill": "不是有效的技能压缩包：根目录需要 SKILL.md，含不以 teamwork 开头的小写连字符名称和描述，且不超出大小限制。",
     "skill_not_found": "该技能压缩包不可用。",
     "skill_mismatch": "技能与其压缩包不一致，请重新上传。"
   },

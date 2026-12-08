@@ -117,10 +117,10 @@ A skill is a folder with a `SKILL.md` at its top: a name, a description and
 instructions a coding agent reads when the description fits the task, with any
 scripts or notes beside it. On the **Skills** tab of **Presets, plugins and
 skills**, **Publish a skill** takes the folder packed as a `.tgz` (for example
-`tar -czf release-notes.tgz -C release-notes .`). The server reads it first and
+`tar -czf release-notes.tgz --exclude=.git -C release-notes .`). The server reads it first and
 refuses links, paths outside the folder and private files such as `.env` or a
 key; its name and description come from `SKILL.md`, a lowercase hyphenated
-name of at most 64 characters. Publish a new version from the skill's details.
+name of at most 64 characters that does not start with `teamwork`. Publish a new version from the skill's details.
 
 Install a skill as you install a preset: from the Teamwork panel's **Skills**
 tab and **More skills from the team** in DSH, or from a computer's settings

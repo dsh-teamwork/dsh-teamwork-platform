@@ -136,7 +136,9 @@ func skillFrontMatter(text []byte) (string, string, bool) {
 		return ""
 	}
 	name, description := field("name"), field("description")
-	ok := len(name) <= 64 && wire.SkillName.MatchString(name) && description != "" && description != ">" && description != "|" && utf8.RuneCountInString(description) <= 1024
+	// teamwork and teamwork-… are the Teamwork plugin's and CLI's own skills, which a team skill would shadow.
+	reserved := name == "teamwork" || strings.HasPrefix(name, "teamwork-")
+	ok := len(name) <= 64 && wire.SkillName.MatchString(name) && !reserved && description != "" && description != ">" && description != "|" && utf8.RuneCountInString(description) <= 1024
 	return name, description, ok
 }
 

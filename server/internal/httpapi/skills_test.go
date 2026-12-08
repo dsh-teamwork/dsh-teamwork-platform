@@ -4,6 +4,9 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"io"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
@@ -80,6 +83,33 @@ func TestSkillsArePublishedFromArchives(t *testing.T) {
 			t.Fatal("an installed skill is not in the computer's snapshot")
 		}
 
+		// The team's own skill exports with its archive beside the manifest.
+		adminArchive := skillArchive(t, map[string]string{"SKILL.md": skillManifest})
+		own := must(t, admin.post(base+"/skill-archives", string(adminArchive)), 201)
+		ownData := map[string]any{"archiveId": own["id"], "sha256": own["sha256"], "name": own["name"], "description": own["description"]}
+		teamSkill := must(t, admin.post(base+"/configs", map[string]any{"kind": "skill", "name": "Team release notes", "memberAsset": false, "data": ownData}), 201)
+		revisions := jsonArray(t, admin.get(base+"/history?configId="+teamSkill["id"].(string)))
+		export := admin.get(base + "/history/" + revisions[0].(map[string]any)["id"].(string) + "/export")
+		if export.status != 200 {
+			t.Fatalf("export: %d %s", export.status, export.body)
+		}
+		zr, err := gzip.NewReader(bytes.NewReader(export.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		entries := map[string][]byte{}
+		for tr := tar.NewReader(zr); ; {
+			h, err := tr.Next()
+			if err != nil {
+				break
+			}
+			body, _ := io.ReadAll(tr)
+			entries[h.Name] = body
+		}
+		if !bytes.Equal(entries["skills/"+own["id"].(string)+".tgz"], adminArchive) {
+			t.Fatalf("the export holds the skill's archive: %v", slices.Collect(maps.Keys(entries)))
+		}
+
 		// The CLI publishes a skill and nothing else.
 		cli := e.cliFor(member)
 		second := must(t, cli.post(base+"/skill-archives", string(skillArchive(t, map[string]string{"SKILL.md": skillManifest}))), 201)
@@ -98,6 +128,7 @@ func TestUnsafeSkillArchives(t *testing.T) {
 		"no front matter":   {"SKILL.md": "Just text"},
 		"a bad name":        {"SKILL.md": "---\nname: Release Notes\ndescription: x\n---\n"},
 		"no description":    {"SKILL.md": "---\nname: notes\n---\n"},
+		"a reserved name":   {"SKILL.md": "---\nname: teamwork-research\ndescription: x\n---\n"},
 		"a path outside":    {"SKILL.md": skillManifest, "../outside": "x"},
 		"an absolute path":  {"SKILL.md": skillManifest, "/etc/x": "x"},
 		"a credential file": {"SKILL.md": skillManifest, ".env": "TOKEN=x"},

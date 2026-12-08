@@ -1095,6 +1095,7 @@
       "allKinds": "All kinds",
       "presets": "Presets",
       "plugins": "Plugins",
+      "skills": "Skills",
       "resourceId": "Resource",
       "allResources": "All resources",
       "author": "Author",
@@ -2516,7 +2517,7 @@
     "gateway_key_limit": "You already hold the most keys allowed in this team. Revoke one first.",
     "gateway_key_browser_only": "Gateway keys are managed in the console, not by an agent.",
     "unsafe_skill": "Unsafe skill archive: it holds a link, a path outside its folder or a private file. Remove it and try again.",
-    "invalid_skill": "Not a skill archive: it needs SKILL.md at its root, with a lowercase hyphenated name and a description, within the size limits.",
+    "invalid_skill": "Not a skill archive: it needs SKILL.md at its root, with a lowercase hyphenated name not starting with teamwork, and a description, within the size limits.",
     "skill_not_found": "That skill archive is unavailable.",
     "skill_mismatch": "The skill does not match its archive. Upload it again."
   },

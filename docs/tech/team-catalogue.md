@@ -201,7 +201,8 @@ and `credentials` (`{ref, label, help}` for every reference the headers use).
 
 - **Skill archive**: at most 5 MiB packed, 200 files and 20 MiB unpacked; no
   links, device files or paths outside the root; a `SKILL.md` at the root
-  whose front matter has a name and a description; no private file (the
+  whose front matter has a name (not `teamwork` or `teamwork-…`, the
+  plugin's and the CLI's own) and a description; no private file (the
   plugin archive's list). Read without extraction as it is uploaded
   (`InspectSkill` in `internal/team/skills.go`); a publication names an
   archive of the team that is published or the author's own, and repeats its
