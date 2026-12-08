@@ -114,3 +114,14 @@ func (s *Service) reads(ctx context.Context, userID string, p *ent.Artifact) (bo
 	}
 	return false, nil
 }
+
+// Readable says whether userID may read the artifact artifactID of teamID, a
+// team admin included (ADR 0082); a loop that links one warns of those who may
+// not (docs/tech/loops.md).
+func (s *Service) Readable(ctx context.Context, userID, teamID, artifactID string) (bool, error) {
+	_, err := s.readable(ctx, userID, teamID, artifactID, true)
+	if e, ok := err.(*wire.Error); ok && e.Status == http.StatusNotFound {
+		return false, nil
+	}
+	return err == nil, err
+}

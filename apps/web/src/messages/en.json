@@ -488,7 +488,10 @@
         "titleMember": "Worth knowing",
         "askAdmin": "Need more? Ask your team’s admin to raise the limit.",
         "proposals": "{count, plural, one {# knowledge proposal waits} other {# knowledge proposals wait}} for your review",
-        "mentioned": "“{title}” mentions you"
+        "mentioned": "“{title}” mentions you",
+        "loopAsked": "{owner} asks: {title}",
+        "loopAnswered": "Replied, for you to close: {title}",
+        "loopsMore": "{count, plural, one {# more loop waits} other {# more loops wait}} on you"
       },
       "figures": {
         "calls": "Team calls",
@@ -682,6 +685,7 @@
       "fold": "Hide the computers under {name}",
       "unfold": "Show the computers under {name}",
       "myUsage": "My usage",
+      "loops": "Loops",
       "myDsh": "My DSH",
       "artifacts": "Artifacts",
       "knowledge": "Knowledge",
@@ -2026,6 +2030,7 @@
         "history": "History",
         "more": "More actions",
         "copyLink": "Copy link",
+        "openLoop": "Open a loop about it",
         "copied": "Link copied",
         "titleLabel": "Title",
         "move": "Move",
@@ -2252,6 +2257,153 @@
         "proposal_declined": "Suggested change declined",
         "proposal_declinedWhy": "Suggested change declined: {reason}",
         "other": "Changed ({action})"
+      }
+    },
+    "loops": {
+      "title": "Loops",
+      "description": "Requests that need an answer. Each step is a person's: work on it with your own agent in your DSH, then reply.",
+      "new": "New loop",
+      "newTitle": "New loop",
+      "newDescription": "Ask a teammate, or everyone, for something that needs an answer. It stays open until you close it.",
+      "back": "All loops",
+      "box": {
+        "waiting": "Waiting for me",
+        "mine": "Opened by me",
+        "done": "Closed",
+        "all": "All in the team"
+      },
+      "empty": {
+        "waiting": "Nothing waits on you.",
+        "mine": "You have no open loops.",
+        "done": "No closed loops yet.",
+        "all": "No loops in this team yet."
+      },
+      "line": "{kind} from {owner}",
+      "progress": "{replied} of {total} replied",
+      "kind": {
+        "ask": "Question",
+        "do": "Task",
+        "review": "Review",
+        "handoff": "Handover"
+      },
+      "state": {
+        "pending": "Waiting",
+        "in_progress": "In progress",
+        "awaiting": "Replied",
+        "done": "Done",
+        "declined": "Declined"
+      },
+      "role": {
+        "owner": "Owner",
+        "responder": "Asked",
+        "watcher": "Following"
+      },
+      "event": {
+        "opened": "opened it",
+        "claimed": "is working on it",
+        "replied": "replied",
+        "followed_up": "followed up",
+        "forwarded": "handed it to {to}",
+        "declined": "declined",
+        "completed": "closed it"
+      },
+      "drafted": "Drafted by their agent",
+      "kindLabel": "Kind",
+      "toLabel": "To",
+      "everyone": "Everyone in the team ({count})",
+      "titleLabel": "Title",
+      "bodyLabel": "What you need",
+      "bodyPlaceholder": {
+        "ask": "The question, and what you already know",
+        "do": "The work, and what done looks like",
+        "review": "What to check, and by when",
+        "handoff": "What they take over, and where it stands"
+      },
+      "beside": "Opened beside this {type}; it is linked in the loop.",
+      "subject": {
+        "document": "document",
+        "artifact": "artifact"
+      },
+      "send": "Send",
+      "opened": "Loop sent",
+      "people": "People",
+      "unreadable": "{people} cannot read the linked {type}. A loop gives no access: share it with them, or say what they need in the loop.",
+      "handle": "I'll handle it",
+      "handleHint": "Opens a new session on your computer with this loop in its input, not sent. Your agent reads what it links, then drafts a reply for you here.",
+      "pickComputer": "Pick a computer",
+      "offline": "{name} (offline)",
+      "noComputer": "Connect your DSH to handle it there",
+      "replyPlaceholder": "Your reply, once you have checked what your agent found",
+      "reply": "Reply",
+      "replied": "Reply sent",
+      "decline": "Decline",
+      "declined": "Declined",
+      "declineHint": "To decline, write why in the box above.",
+      "forwardTo": "Hand it to",
+      "forward": "Hand over",
+      "forwarded": "Handed over",
+      "followUpPlaceholder": "Ask again, or for more",
+      "followUp": "Follow up",
+      "followedUp": "Sent back",
+      "bring": "Bring into a session",
+      "complete": "Close",
+      "completed": "Closed",
+      "prompt": {
+        "handle": "Teamwork loop {id} — a {kind} from {owner}: {title}\n\n{body}\n\nWork on this with me: first read the documents and artifacts it links and tell me what you find. When I ask for it, draft a reply with teamwork_loop (reply, loopId {id}); it waits for me to edit and send.",
+        "reply": "Reply from {who}:\n{body}",
+        "bring": "Replies to my loop \"{title}\".\n\nWhat I asked:\n{body}"
+      },
+      "openLink": "Open it",
+      "readReplies": "Read replies",
+      "more": "More",
+      "aiLabel": "Summary by AI",
+      "briefLabel": "In short (AI)",
+      "digestLabel": "Where the replies stand (AI)",
+      "conclusionLabel": "Conclusion",
+      "conclusionPlaceholder": "What was decided, for everyone in the loop (optional)",
+      "useDigest": "Start from the AI summary",
+      "completeWith": "Close with this conclusion",
+      "followUpSend": "Send follow-up",
+      "cancel": "Cancel",
+      "snoozed": "Moved to later",
+      "due": "due {when}",
+      "overdue": "overdue, {when}",
+      "dueLabel": "Due (optional)",
+      "sendAnyway": "Send anyway",
+      "tier": {
+        "drafts": "Drafts to send ({count})",
+        "soon": "Due soon",
+        "rest": "Needs you",
+        "later": "Later ({count})"
+      },
+      "snooze": {
+        "heading": "Remind me",
+        "hour": "In an hour",
+        "tomorrow": "Tomorrow morning",
+        "monday": "Next Monday morning",
+        "wake": "Back to the list now"
+      },
+      "read": {
+        "label": "Say it in one sentence",
+        "placeholder": "Ask Bo to check the refund page copy by Friday",
+        "fill": "Fill in the form",
+        "reading": "Reading…",
+        "done": "Filled in below. Check it before you send."
+      },
+      "draft": {
+        "title": "Draft loop",
+        "replyTo": "Reply to: {title}",
+        "byAgent": "Drafted by your agent",
+        "byYou": "Your draft",
+        "warn": "Some people cannot read what it links",
+        "hint": "Nothing is sent until you send it.",
+        "agentHint": "Your agent drafted this. Nothing is sent until you check it and send it.",
+        "openLoop": "Open the loop",
+        "edit": "Edit the draft",
+        "discard": "Discard",
+        "discarded": "Draft discarded",
+        "gone": "This draft was sent or discarded.",
+        "inReply": "Your agent drafted this reply. Edit it, then send."
       }
     }
   },
@@ -2492,7 +2644,17 @@
     "agent_not_allowed": "An agent cannot do that; sign in to the console yourself.",
     "grant_not_found": "That device is already signed out. Reload the page.",
     "icon_invalid": "That is not one of the team icon backgrounds.",
-    "face_invalid": "That is not one of the drawn faces."
+    "face_invalid": "That is not one of the drawn faces.",
+    "loop_not_found": "This loop does not exist, or you are not in it.",
+    "loop_state_changed": "Someone moved this loop just now. It has been read again.",
+    "loop_needs_person": "Only you can do this, not your agent.",
+    "loop_not_participant": "Only its owner or the people it asks can do this.",
+    "loop_rate_limited": "You have opened many loops this hour. Try again later.",
+    "loop_draft_not_found": "This draft was sent or discarded.",
+    "loop_drafts_full": "You have many drafts waiting. Send or discard some first.",
+    "assist_off": "The AI assistant is not set up on this server.",
+    "assist_rate_limited": "You have used today's AI help. Fill in the form yourself.",
+    "assist_failed": "The AI could not read that. Fill in the form yourself, or try again."
   },
   "docs": {
     "title": "Docs",

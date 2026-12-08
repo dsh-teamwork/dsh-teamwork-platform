@@ -20,7 +20,7 @@
 import { formatPoints } from '@dsh-teamwork/shared';
 import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
-import { ArrowRight, AtSign, Bot, CircleCheck, FileText, Gauge, GitPullRequestArrow, MailWarning, MessageSquare, Tag } from 'lucide-react';
+import { ArrowRight, AtSign, Bot, CircleCheck, FileText, Gauge, GitPullRequestArrow, MailWarning, MessageSquare, Repeat, Tag } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
@@ -55,7 +55,7 @@ type Scope = 'me' | 'team';
  * their DSH and what the team published lately.
  */
 export function TeamHomePage() {
-  const { team, me } = useTeam();
+  const { team, me, waitingLoops } = useTeam();
   const t = useTranslations('team.overview');
   const word = useTeamError();
   const configs = useApi<TeamConfig[]>(`teams/${team.id}/configs`);
@@ -74,7 +74,16 @@ export function TeamHomePage() {
   const toDecide = pending.filter((p) => p.canDecide && p.author.id !== me).length;
   const recently = now.getTime() - MENTIONED_FOR;
   const named = (mentions.data?.documents ?? []).filter((d) => Date.parse(d.updatedAt) > recently).slice(0, 3);
+  // Loops that wait on the reader: to answer, or as their owner to close (docs/tech/loops.md); the first few by name.
+  const loops = waitingLoops ?? [];
   const extra: Item[] = [
+    ...loops.slice(0, 3).map((l) => ({
+      key: `loop-${l.id}`,
+      icon: <Repeat className="size-4" aria-hidden />,
+      text: t(l.owner.id === me ? 'waiting.loopAnswered' : 'waiting.loopAsked', { title: l.title, owner: personName(l.owner) }),
+      href: `${base}/loops/${l.id}`,
+    })),
+    ...(loops.length > 3 ? [{ key: 'loops', icon: <Repeat className="size-4" aria-hidden />, text: t('waiting.loopsMore', { count: loops.length - 3 }), href: `${base}/loops` }] : []),
     ...(toDecide > 0 ? [{ key: 'decide', icon: <GitPullRequestArrow className="size-4" aria-hidden />, text: t('waiting.proposals', { count: toDecide }), href: `${base}/knowledge/proposals` }] : []),
     ...named.map((d) => ({ key: `mention-${d.id}`, icon: <AtSign className="size-4" aria-hidden />, text: t('waiting.mentioned', { title: d.title }), href: `${base}/knowledge/${d.id}` })),
   ];
@@ -83,7 +92,7 @@ export function TeamHomePage() {
     <>
       <PageHeader title={t('title', { team: team.name })} description={t('description')} />
       <ConnectDsh dsh={dsh} base={base} />
-      <Waiting scope="me" summary={summary.data && proposals.data && mentions.data ? summary.data : undefined} base={base} extra={extra} />
+      <Waiting scope="me" summary={summary.data && proposals.data && mentions.data && waitingLoops ? summary.data : undefined} base={base} extra={extra} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-8">
           <StartWork presets={configs.data.filter((c): c is Extract<TeamConfig, { kind: 'preset' }> => c.kind === 'preset')} base={base} />

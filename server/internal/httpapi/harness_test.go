@@ -23,6 +23,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/httpapi"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
@@ -38,6 +39,7 @@ type env struct {
 	db      *testdb.DB
 	url     string
 	network *team.Network
+	loops   *loops.Service
 }
 
 type options struct {
@@ -53,6 +55,7 @@ type options struct {
 	review        [2]string // REVIEW_SIGN_IN's address and code
 	signOuts      []func(context.Context, *edition.Identity) error
 	google        *auth.Google
+	assist        loops.Assistant // the platform's model, a fake: none when nil
 }
 
 func start(t *testing.T, d *testdb.DB, o options) *env {
@@ -86,6 +89,9 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	srv.Subdomains = o.subdomains
 	srv.Artifacts = &artifacts.Service{DB: d.Client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: contentURL}
 	srv.Knowledge = &knowledge.Service{DB: d.Client, Team: teams, Store: teams.Objects}
+	srv.Loops = &loops.Service{DB: d.Client, Team: teams, Knowledge: srv.Knowledge, Artifacts: srv.Artifacts, Assist: o.assist}
+	// The model's calls finish before the database they write to closes.
+	t.Cleanup(srv.Loops.Wait)
 	if o.gatewayClient != nil {
 		srv.Gateway.Client = o.gatewayClient
 	}
@@ -97,7 +103,7 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	ts.Start()
 	t.Cleanup(ts.Close)
 	holdToContract(t, appURL)
-	return &env{t: t, db: d, url: appURL, network: network}
+	return &env{t: t, db: d, url: appURL, network: network, loops: srv.Loops}
 }
 
 // browser is a person's browser: a cookie jar, and the site's own Origin.

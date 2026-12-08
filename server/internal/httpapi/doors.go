@@ -75,7 +75,9 @@ func (s *Server) verifyCode(w http.ResponseWriter, r *http.Request) error {
 	if err := s.Auth.ConsumeCode(r.Context(), email, in.Code); err != nil {
 		return err
 	}
-	user, created, err := auth.Account(r.Context(), s.Auth.DB, auth.EmailProof(email))
+	proof := auth.EmailProof(email)
+	proof.MailboxVerified = !s.Auth.IsReview(email)
+	user, created, err := auth.Account(r.Context(), s.Auth.DB, proof)
 	if err != nil {
 		return err
 	}

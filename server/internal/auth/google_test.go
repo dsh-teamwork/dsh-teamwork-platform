@@ -79,7 +79,7 @@ func TestGoogleProof(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Provider != "google" || p.Subject != "g-1" || p.Email == nil || *p.Email != "ada@example.test" {
+	if p.Provider != "google" || p.Subject != "g-1" || !p.MailboxVerified || p.Email == nil || *p.Email != "ada@example.test" {
 		t.Fatalf("proof %+v", p)
 	}
 

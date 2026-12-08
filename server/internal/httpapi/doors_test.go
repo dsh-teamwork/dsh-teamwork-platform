@@ -71,6 +71,9 @@ func TestEmailCodeDoor(t *testing.T) {
 			t.Fatalf("wrong code: %s", r.body)
 		}
 		must(t, b.post("/api/auth/email/verify", map[string]string{"email": "ada@example.com", "code": code}), 204)
+		if u := d.Client.User.Query().OnlyX(context.Background()); u.VerifiedEmail == nil || *u.VerifiedEmail != "ada@example.com" {
+			t.Fatal("accepted emailed code did not verify its mailbox")
+		}
 		if user := must(t, b.get("/api/auth/session"), 200)["user"].(map[string]any); user["email"] != "ada@example.com" {
 			t.Fatalf("signed in as %v", user)
 		}
@@ -96,6 +99,9 @@ func TestReviewAddressSignsInWithItsFixedCode(t *testing.T) {
 		}
 		b := e.browser()
 		must(t, b.post("/api/auth/email/verify", map[string]string{"email": "review@example.com", "code": "246810"}), 204)
+		if u := d.Client.User.Query().OnlyX(context.Background()); u.VerifiedEmail != nil {
+			t.Fatal("fixed review code was treated as mailbox proof")
+		}
 		if user := must(t, b.get("/api/auth/session"), 200)["user"].(map[string]any); user["email"] != "review@example.com" {
 			t.Fatalf("signed in as %v", user)
 		}

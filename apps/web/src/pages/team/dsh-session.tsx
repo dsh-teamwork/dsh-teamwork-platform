@@ -1758,6 +1758,17 @@ function FileCards({ files, disabled }: { files: Files; disabled: boolean }) {
  * the left with `tools` (the permission preset) and `children` (the model) with the round Send, or Stop while `stop` is offered, on the right. Enter sends,
  * Shift+Enter breaks the line; `send` says whether to clear it.
  */
+/**
+ * Puts text in the composer of a new session on computerId, unsent, before its page opens: what a loop's "Handle in
+ * DSH" does (docs/tech/loops.md). The composer reads it from where it keeps any draft of that new session; a draft
+ * already there stays, above it.
+ */
+export function prefillNewSession(computerId: string, text: string) {
+  const key = `dsh-teamwork:composer:${computerId}.new:`;
+  const draft = localStorage.getItem(key);
+  localStorage.setItem(key, draft && draft !== text ? `${draft}\n\n${text}` : text);
+}
+
 export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children }: {
   busy: boolean;
   rows: number;

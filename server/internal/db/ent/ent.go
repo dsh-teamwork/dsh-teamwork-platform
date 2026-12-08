@@ -35,6 +35,10 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
@@ -137,6 +141,10 @@ func checkColumn(t, c string) error {
 			knowledgespace.Table:       knowledgespace.ValidColumn,
 			knowledgespacemember.Table: knowledgespacemember.ValidColumn,
 			knowledgeversion.Table:     knowledgeversion.ValidColumn,
+			loop.Table:                 loop.ValidColumn,
+			loopdraft.Table:            loopdraft.ValidColumn,
+			loopevent.Table:            loopevent.ValidColumn,
+			loopparticipant.Table:      loopparticipant.ValidColumn,
 			membership.Table:           membership.ValidColumn,
 			modelrate.Table:            modelrate.ValidColumn,
 			password.Table:             password.ValidColumn,

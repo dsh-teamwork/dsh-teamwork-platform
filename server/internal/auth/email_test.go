@@ -14,7 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
 // received is what one SMTP session delivered.
@@ -241,4 +243,63 @@ func TestSMTPTransactionalIdentifierAndHeaderValidation(t *testing.T) {
 			t.Fatal("header injection accepted")
 		}
 	}
+}
+
+func TestSecurityNoticeRequiresTheCurrentVerifiedAddress(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		ctx := context.Background()
+		addr := "member@example.test"
+		proof := auth.EmailProof(addr)
+		u, _, err := auth.Account(ctx, d.Client, proof)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := &auth.Service{DB: d.Client}
+		notice := edition.AccountSecurityNotice{
+			ID: "event-1", OccurredAt: time.Date(2026, 12, 6, 8, 30, 0, 0, time.FixedZone("UTC+8", 8*60*60)),
+			Titles: map[string]string{"en": "Added", "zh-CN": "Localized title"},
+		}
+		var messages []auth.Message
+		deliver := func() {
+			t.Helper()
+			err := s.SendSecurityNotice(ctx, u.ID, "https://team.example", notice, func(_ context.Context, m auth.Message) error {
+				messages = append(messages, m)
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		deliver()
+		if len(messages) != 0 {
+			t.Fatal("provisioned address received a notice")
+		}
+		proof.MailboxVerified = true
+		if _, _, err := auth.Account(ctx, d.Client, proof); err != nil {
+			t.Fatal(err)
+		}
+		d.Client.User.UpdateOneID(u.ID).SetLocale("zh-CN").ExecX(ctx)
+		deliver()
+		if len(messages) != 1 {
+			t.Fatal("verified address did not receive its notice")
+		}
+		m := messages[0]
+		if m.To != addr || m.ID != notice.ID || m.Subject != notice.Titles["zh-CN"] || m.Email.Locale != "zh-CN" {
+			t.Fatalf("incorrect envelope: %+v", m)
+		}
+		html, err := m.Email.HTML()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, body := range []string{html, m.Email.Text()} {
+			if !strings.Contains(body, "2026-12-06 00:30:00 UTC") || !strings.Contains(body, "https://team.example/account/security") {
+				t.Fatal("missing time or account security link")
+			}
+		}
+		d.Client.User.UpdateOneID(u.ID).SetEmail("changed@example.test").ExecX(ctx)
+		deliver()
+		if len(messages) != 1 {
+			t.Fatal("proof for the old address authorized the new recipient")
+		}
+	})
 }

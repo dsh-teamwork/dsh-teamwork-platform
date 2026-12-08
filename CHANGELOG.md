@@ -13,6 +13,46 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** The binary applies the `knowledge_new_document_proposals` migration (three columns on `knowledge_proposals`).
 - **Refs:** ADR 0092, `docs/tech/knowledge.md`, `server/internal/knowledge/proposals.go`, `server/e2e/plugin.mjs`.
 
+## 2026-12-08 — Loops in the console: tiers, drafts, one sentence and a conclusion
+
+- **What:** The console's waiting list is in tiers (drafts to send, due within a day, the rest, and what the member put off, folded), each row with its AI brief, its due time, one action (I'll handle it, which replaces Handle in DSH, or Read replies) and a snooze menu. New loop takes a due time and, where the platform model is on, one sentence that fills the form. A draft has its own page to edit, send or discard, and an agent's reply draft fills the loop's reply box. The owner closes with a conclusion, which the AI digest can start. `POST .../loops/read` answers the `LoopReading` schema.
+- **Why:** A member should see what needs them and act on it in one step, with the agent's work and the platform's summaries in front of them (ADR 0094).
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`.
+
+## 2026-12-08 — Loops: agents draft, due times, snoozes and the platform's model
+
+- **What:** An agent no longer opens or replies in a loop: it keeps a draft (`loop_drafts`, routes under `/api/teams/{teamId}/loop-drafts`) that its member edits and sends, and whose events keep the agent's origin; every step from an agent's credential is `loop_needs_person`. Loops take a `dueAt`, a member may snooze one in their own list (`snooze`, `until`), and `box=waiting` lists what is due first and what is snoozed last. An optional platform model (`PLATFORM_MODEL_URL`, `PLATFORM_MODEL_KEY`, `PLATFORM_MODEL`) writes a loop's `brief` and its owner's `digest`, and `POST .../loops/read` reads one sentence into a loop's fields; it is charged to the member, 200 calls a day, never to a team's usage. The plugin's `teamwork_loop` keeps drafts instead of sending after an approval. A reply draft is deleted when its member replies, declines or forwards, and every reply draft to a loop when it closes.
+- **Why:** An approval dialog could only accept or refuse an agent's text; a draft can be fixed before it is sent. Briefs, digests and due times let a member see what a loop needs without reading all of it (ADR 0094).
+- **Breaking:** A client that opened or replied with an agent's credential gets `loop_needs_person`: the DSH plugin from before this change. `GET .../loops` answers `assist`, a loop `snoozedUntil`, `dueAt`, `brief` and `digest`.
+- **Upgrade:** The binary applies the `loop_drafts_due_ai` migration on start. Optionally set the three `PLATFORM_MODEL*` variables; update the DSH plugin.
+- **Refs:** `docs/adr/0094-agents-draft-loops-and-the-platform-briefs-them.md`, `docs/tech/loops.md`, `server/internal/assist`, `server/internal/loops`, `../dsh-teamwork/src/loop-tool.ts`.
+
+## 2026-12-08 — Loops in DSH
+
+- **What:** The DSH plugin's panel shows Waiting for you on its home (Handle in DSH, decline, bring into a session, close, and the knowledge proposals the member may decide), and its `teamwork_loop` tool lists, reads, opens and replies in loops, each open and reply held for the member's approval of the full text. The plugin's end-to-end test runs a loop each way.
+- **Why:** Loops are worked on in DSH; the panel and the agent reach them where the work is (ADR 0093).
+- **Breaking:** None.
+- **Upgrade:** Update the DSH plugin.
+- **Refs:** `docs/tech/loops.md`, `server/e2e/plugin.mjs`, `../dsh-teamwork/src/loop-tool.ts`, `../dsh-teamwork/src/web/Loops.tsx`.
+
+## 2026-12-08 — Loops in the console
+
+- **What:** A Loops page in the workspace (waiting for me, opened by me, closed, and every loop for an admin), a loop's page with its steps and what the reader may do, New loop to named members or everyone, and Open a loop about it in a knowledge document's menu. Handle in DSH claims the loop and opens a new session on the member's computer with the loop in its input, unsent; Bring into a session does the same with the replies for its owner. The sidebar marks Loops and the home's waiting card lists them when one waits on the reader.
+- **Why:** The first way to use loops (ADR 0093).
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`, `docs/tech/loops.md`, `apps/web/content/docs/*/members.md`.
+
+## 2026-12-07 — Loops: the server
+
+- **What:** Three tables (`loops`, `loop_participants`, `loop_events`) and the routes under `/api/teams/{teamId}/loops`: a member opens a loop to named members or to everyone in the team; a responder claims, replies, forwards or declines it; its owner follows up or completes it. An agent's credential may only open and reply. A loop lists who may not read what it links and grants nothing. Deleting a team deletes its loops.
+- **Why:** A request that needs an answer had nowhere to live but a chat; loops keep it open until its owner closes it, with every step a person's (ADR 0093).
+- **Breaking:** None.
+- **Upgrade:** The binary applies the `loops` migration on start.
+- **Refs:** `docs/tech/loops.md`, `docs/adr/0093-loops-are-driven-by-people.md`, `server/internal/loops`.
+
 ## 2026-12-06 — Link the published mobile apps from DSH connection steps
 
 - **What:** The phone step in the team's DSH connection guide links directly to the iOS App Store and Android Google Play listings, alongside instructions to sign in and pair with a computer.

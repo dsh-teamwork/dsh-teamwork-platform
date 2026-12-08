@@ -1,0 +1,549 @@
+package httpapi_test
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
+)
+
+// loopTeam is a team of an admin and three members who joined it.
+func loopTeam(t *testing.T, e *env) (teamID string, admin, a, b, c *browser, aID, bID, cID string) {
+	t.Helper()
+	admin = e.admin("admin@x.io")
+	teamID = newTeam(t, admin, "Loops")
+	a, aID = e.person("a@x.io")
+	b, bID = e.person("b@x.io")
+	c, cID = e.person("c@x.io")
+	for _, person := range []*browser{a, b, c} {
+		_, token := invite(t, admin, teamID)
+		must(t, person.post("/api/invites/redeem", map[string]string{"token": token}), 200)
+	}
+	return
+}
+
+func loopIDs(t *testing.T, r response) []string {
+	t.Helper()
+	out := []string{}
+	for _, l := range must(t, r, 200)["loops"].([]any) {
+		out = append(out, l.(map[string]any)["id"].(string))
+	}
+	return out
+}
+
+func events(l map[string]any) []string {
+	out := []string{}
+	for _, e := range l["events"].([]any) {
+		out = append(out, e.(map[string]any)["type"].(string))
+	}
+	return out
+}
+
+func TestALoopIsAnsweredByItsResponderAndClosedByItsOwner(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, c, _, bID, cID := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+
+		refused(t, "no responder", a.post(base, map[string]any{"kind": "ask", "title": "Refunds", "body": "?"}), 400, "invalid_request")
+		refused(t, "a stranger", a.post(base, map[string]any{"kind": "ask", "title": "Refunds", "body": "?", "to": []string{"nobody"}}), 400, "invalid_request")
+		opened := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Refund window for annual plans", "body": "Is it 30 days?", "to": []string{bID}}), 201)
+		id := opened["id"].(string)
+		if opened["state"] != "pending" || opened["role"] != "owner" || opened["progress"].(map[string]any)["total"].(float64) != 1 {
+			t.Fatalf("opened %v", opened)
+		}
+
+		// Its participants and the admin see it; c, who is in neither, does not.
+		must(t, b.get(base+"/"+id), 200)
+		must(t, admin.get(base+"/"+id), 200)
+		refused(t, "c reads", c.get(base+"/"+id), 404, "loop_not_found")
+		if got := loopIDs(t, b.get(base+"?box=waiting")); len(got) != 1 || got[0] != id {
+			t.Fatalf("b waits on %v", got)
+		}
+		if got := loopIDs(t, a.get(base+"?box=waiting")); len(got) != 0 {
+			t.Fatalf("a waits on %v before a reply", got)
+		}
+		if got := loopIDs(t, a.get(base+"?box=mine")); len(got) != 1 {
+			t.Fatalf("a's own %v", got)
+		}
+		refused(t, "a member lists all", a.get(base+"?box=all"), 403, "admin_required")
+		if got := loopIDs(t, admin.get(base+"?box=all")); len(got) != 1 {
+			t.Fatalf("the admin's all %v", got)
+		}
+
+		// Only the responder claims and replies; only the owner completes.
+		refused(t, "the owner replies", a.post(base+"/"+id+"/reply", map[string]any{"body": "x"}), 403, "loop_not_participant")
+		refused(t, "the admin claims", admin.post(base+"/"+id+"/claim", nil), 403, "loop_not_participant")
+		refused(t, "the responder completes", b.post(base+"/"+id+"/complete", nil), 403, "loop_not_participant")
+		refused(t, "an empty reply", b.post(base+"/"+id+"/reply", map[string]any{"body": " "}), 400, "invalid_request")
+		if got := must(t, b.post(base+"/"+id+"/claim", nil), 200); got["state"] != "in_progress" || got["myState"] != "in_progress" {
+			t.Fatalf("claimed %v", got)
+		}
+		replied := must(t, b.post(base+"/"+id+"/reply", map[string]any{"body": "Thirty days, prorated after."}), 200)
+		if replied["state"] != "awaiting" || replied["progress"].(map[string]any)["replied"].(float64) != 1 {
+			t.Fatalf("replied %v", replied)
+		}
+		if got := loopIDs(t, a.get(base+"?box=waiting")); len(got) != 1 {
+			t.Fatalf("a waits on %v after the reply", got)
+		}
+
+		// A follow-up sends it back; the next reply, then completion, closes it.
+		refused(t, "a follow-up with nothing", a.post(base+"/"+id+"/follow-up", map[string]any{}), 400, "invalid_request")
+		if got := must(t, a.post(base+"/"+id+"/follow-up", map[string]any{"body": "And for monthly?"}), 200); got["state"] != "pending" {
+			t.Fatalf("followed up %v", got)
+		}
+		refused(t, "a second follow-up before a reply", a.post(base+"/"+id+"/follow-up", map[string]any{"body": "again"}), 409, "loop_state_changed")
+		must(t, b.post(base+"/"+id+"/reply", map[string]any{"body": "Seven days."}), 200)
+		done := must(t, a.post(base+"/"+id+"/complete", nil), 200)
+		if done["state"] != "done" || done["closedAt"] == nil {
+			t.Fatalf("completed %v", done)
+		}
+		want := []string{"opened", "claimed", "replied", "followed_up", "replied", "completed"}
+		if got := events(done); len(got) != len(want) {
+			t.Fatalf("events %v", got)
+		} else {
+			for i := range want {
+				if got[i] != want[i] {
+					t.Fatalf("events %v", got)
+				}
+			}
+		}
+		refused(t, "a reply once done", b.post(base+"/"+id+"/reply", map[string]any{"body": "x"}), 409, "loop_state_changed")
+		for who, p := range map[string]*browser{"a": a, "b": b} {
+			if got := loopIDs(t, p.get(base+"?box=done")); len(got) != 1 {
+				t.Fatalf("%s's done %v", who, got)
+			}
+			if got := loopIDs(t, p.get(base+"?box=waiting")); len(got) != 0 {
+				t.Fatalf("%s still waits on %v", who, got)
+			}
+		}
+
+		// A member who leaves reads nothing of it.
+		must(t, b.send("DELETE", "/api/teams/"+teamID+"/membership", nil), 204)
+		refused(t, "b left and reads", b.get(base+"/"+id), 404, "team_not_found")
+		_ = cID
+	})
+}
+
+func TestAForwardOrADeclineLeavesTheRightPeopleAsked(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, _, a, b, c, aID, bID, cID := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+
+		// b hands it to c and watches; c is asked now.
+		id := must(t, a.post(base, map[string]any{"kind": "do", "title": "Rotate the key", "body": "Please.", "to": []string{bID}}), 201)["id"].(string)
+		refused(t, "forward to its owner", b.post(base+"/"+id+"/forward", map[string]any{"to": aID}), 400, "invalid_request")
+		fwd := must(t, b.post(base+"/"+id+"/forward", map[string]any{"to": cID, "body": "c owns keys"}), 200)
+		roles := map[string]string{}
+		for _, p := range fwd["participants"].([]any) {
+			p := p.(map[string]any)
+			roles[p["person"].(map[string]any)["id"].(string)] = p["role"].(string)
+		}
+		if roles[bID] != "watcher" || roles[cID] != "responder" || fwd["state"] != "pending" || fwd["myState"] != "pending" {
+			t.Fatalf("forwarded %v", fwd)
+		}
+		refused(t, "forward to one it asks", c.post(base+"/"+id+"/forward", map[string]any{"to": cID}), 400, "invalid_request")
+		refused(t, "the watcher replies", b.post(base+"/"+id+"/reply", map[string]any{"body": "x"}), 403, "loop_not_participant")
+		if got := loopIDs(t, c.get(base+"?box=waiting")); len(got) != 1 {
+			t.Fatalf("c waits on %v", got)
+		}
+
+		// One of two responders declines: the other is still asked. The second
+		// declines: the loop is declined and closed.
+		two := must(t, a.post(base, map[string]any{"kind": "review", "title": "Check the release notes", "body": "Today.", "to": []string{bID, cID}}), 201)["id"].(string)
+		refused(t, "a decline with no reason", b.post(base+"/"+two+"/decline", map[string]any{}), 400, "invalid_request")
+		if got := must(t, b.post(base+"/"+two+"/decline", map[string]any{"body": "On leave"}), 200); got["state"] != "pending" {
+			t.Fatalf("after one decline %v", got)
+		}
+		if got := must(t, c.post(base+"/"+two+"/decline", map[string]any{"body": "Not mine"}), 200); got["state"] != "declined" || got["closedAt"] == nil {
+			t.Fatalf("after both %v", got)
+		}
+	})
+}
+
+func TestALoopToEveryoneAsksEachMemberUntilTheyAnswer(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, c, _, _, cID := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+
+		refused(t, "everyone and names", a.post(base, map[string]any{"kind": "ask", "title": "Q", "body": "?", "everyone": true, "to": []string{cID}}), 400, "invalid_request")
+		l := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Who knows the billing cron?", "body": "?", "everyone": true}), 201)
+		id := l["id"].(string)
+		if l["audience"] != "everyone" || l["progress"].(map[string]any)["total"].(float64) != 3 {
+			t.Fatalf("opened %v", l)
+		}
+		for who, p := range map[string]*browser{"admin": admin, "b": b, "c": c} {
+			if got := loopIDs(t, p.get(base+"?box=waiting")); len(got) != 1 {
+				t.Fatalf("%s waits on %v", who, got)
+			}
+		}
+		refused(t, "forwarding a loop to everyone", b.post(base+"/"+id+"/forward", map[string]any{"to": cID}), 400, "invalid_request")
+
+		// b replies, c declines: each leaves their own list; the loop waits for
+		// its owner, who decides when it is done.
+		must(t, b.post(base+"/"+id+"/reply", map[string]any{"body": "Me."}), 200)
+		got := must(t, c.post(base+"/"+id+"/decline", map[string]any{"body": "No idea"}), 200)
+		if got["state"] != "awaiting" || got["progress"].(map[string]any)["replied"].(float64) != 1 {
+			t.Fatalf("after b and c %v", got)
+		}
+		for who, p := range map[string]*browser{"b": b, "c": c} {
+			if got := loopIDs(t, p.get(base+"?box=waiting")); len(got) != 0 {
+				t.Fatalf("%s still waits on %v", who, got)
+			}
+		}
+		if got := loopIDs(t, admin.get(base+"?box=waiting")); len(got) != 1 {
+			t.Fatalf("the admin, yet to answer, waits on %v", got)
+		}
+		if got := loopIDs(t, a.get(base+"?box=waiting")); len(got) != 1 {
+			t.Fatalf("its owner waits on %v", got)
+		}
+
+		// A follow-up asks again whoever replied, not whoever declined.
+		must(t, a.post(base+"/"+id+"/follow-up", map[string]any{"body": "Since when?"}), 200)
+		if got := loopIDs(t, b.get(base+"?box=waiting")); len(got) != 1 {
+			t.Fatalf("b after the follow-up %v", got)
+		}
+		if got := loopIDs(t, c.get(base+"?box=waiting")); len(got) != 0 {
+			t.Fatalf("c after the follow-up %v", got)
+		}
+		must(t, a.post(base+"/"+id+"/complete", map[string]any{"body": "Thanks"}), 200)
+	})
+}
+
+func TestAnAgentDraftsAndItsPersonSends(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, _, a, b, _, _, bID, _ := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		drafts := "/api/teams/" + teamID + "/loop-drafts"
+		agentA := e.pluginFor(a).as(map[string]string{"Teamwork-Session": "s-1", "Teamwork-Computer": "MacBook"})
+		agentB := e.pluginFor(b).as(map[string]string{"Teamwork-Session": "s-2"})
+		personA := e.pluginFor(a).as(map[string]string{"Teamwork-Actor": "person"})
+
+		// An agent sends nothing itself: it drafts, held to what sending is.
+		refused(t, "an agent opens", agentA.post(base, map[string]any{"kind": "ask", "title": "Q", "body": "?", "to": []string{bID}}), 403, "loop_needs_person")
+		refused(t, "a draft to nobody", agentA.post(drafts, map[string]any{"kind": "ask", "title": "Q", "body": "?"}), 400, "invalid_request")
+		draft := must(t, agentA.post(drafts, map[string]any{"kind": "ask", "title": "Refunds", "body": "Drafted by a's agent", "to": []string{bID}}), 201)
+		if draft["actor"] != "agent" || draft["computer"] != "MacBook" || draft["loop"] != nil || len(draft["to"].([]any)) != 1 {
+			t.Fatalf("the draft %v", draft)
+		}
+		draftID := draft["id"].(string)
+		if got := must(t, b.get(drafts), 200)["drafts"].([]any); len(got) != 0 {
+			t.Fatalf("b sees a's drafts %v", got)
+		}
+		refused(t, "b sends a's draft", b.post(drafts+"/"+draftID+"/send", nil), 404, "loop_draft_not_found")
+		refused(t, "the agent sends its draft", agentA.post(drafts+"/"+draftID+"/send", nil), 403, "loop_needs_person")
+
+		// Its person changes it and sends it: the loop keeps where it was drafted.
+		edited := must(t, a.send("PUT", drafts+"/"+draftID, map[string]any{"kind": "ask", "title": "Refund window", "body": "Is it 30 days?", "to": []string{bID}}), 200)
+		if edited["title"] != "Refund window" || edited["actor"] != "agent" {
+			t.Fatalf("edited %v", edited)
+		}
+		l := must(t, personA.post(drafts+"/"+draftID+"/send", nil), 200)
+		id := l["id"].(string)
+		opened := l["events"].([]any)[0].(map[string]any)
+		if l["title"] != "Refund window" || opened["actor"] != "agent" || opened["computer"] != "MacBook" || opened["sessionId"] != "s-1" || opened["body"] != "Is it 30 days?" {
+			t.Fatalf("sent %v", l)
+		}
+		refused(t, "the same draft again", a.post(drafts+"/"+draftID+"/send", nil), 404, "loop_draft_not_found")
+
+		// A reply is drafted only by a responder, and sent by them.
+		refused(t, "the owner's agent drafts a reply", agentA.post(drafts, map[string]any{"loopId": id, "body": "x"}), 403, "loop_not_participant")
+		for _, action := range []string{"claim", "reply", "decline"} {
+			refused(t, "an agent "+action+"s", agentB.post(base+"/"+id+"/"+action, map[string]any{"body": "x"}), 403, "loop_needs_person")
+		}
+		reply := must(t, agentB.post(drafts, map[string]any{"loopId": id, "body": "Drafted by b's agent", "title": "ignored"}), 201)
+		if reply["loop"].(map[string]any)["id"] != id || reply["title"] != "" {
+			t.Fatalf("the reply draft %v", reply)
+		}
+		// Sent twice at once, from two tabs: one reply.
+		var wg sync.WaitGroup
+		results := make([]response, 2)
+		wg.Add(2)
+		for i := range results {
+			go func() {
+				defer wg.Done()
+				results[i] = b.post(drafts+"/"+reply["id"].(string)+"/send", nil)
+			}()
+		}
+		wg.Wait()
+		ok := 0
+		for _, r := range results {
+			switch {
+			case r.status == http.StatusOK:
+				ok++
+			case r.status == http.StatusNotFound && r.code() == "loop_draft_not_found":
+			default:
+				t.Fatalf("unexpected %d %s", r.status, r.body)
+			}
+		}
+		if ok != 1 {
+			t.Fatalf("%d sends won", ok)
+		}
+		got := must(t, a.get(base+"/"+id), 200)
+		if want := []string{"opened", "replied"}; len(events(got)) != 2 || events(got)[1] != want[1] {
+			t.Fatalf("events %v", events(got))
+		}
+		if last := got["events"].([]any)[1].(map[string]any); last["actor"] != "agent" || last["sessionId"] != "s-2" {
+			t.Fatalf("the reply %v", last)
+		}
+
+		// A draft is thrown away by its member alone.
+		gone := must(t, agentB.post(drafts, map[string]any{"loopId": id, "body": "Second thoughts"}), 201)["id"].(string)
+		refused(t, "a deletes b's draft", a.send("DELETE", drafts+"/"+gone, nil), 404, "loop_draft_not_found")
+		if r := b.send("DELETE", drafts+"/"+gone, nil); r.status != http.StatusNoContent {
+			t.Fatalf("delete %d %s", r.status, r.body)
+		}
+		for _, action := range []string{"follow-up", "complete"} {
+			refused(t, "an agent "+action+"s", agentA.post(base+"/"+id+"/"+action, map[string]any{"body": "x"}), 403, "loop_needs_person")
+		}
+		must(t, a.post(base+"/"+id+"/complete", nil), 200)
+	})
+}
+
+func TestAReplyDraftGoesWithWhatItAnswered(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, _, a, b, c, _, bID, cID := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		drafts := "/api/teams/" + teamID + "/loop-drafts"
+		agentA := e.pluginFor(a)
+		agentB := e.pluginFor(b)
+		agentC := e.pluginFor(c)
+		kept := func(who *browser) int {
+			t.Helper()
+			return len(must(t, who.get(drafts), 200)["drafts"].([]any))
+		}
+		open := func(to ...string) string {
+			t.Helper()
+			return must(t, a.post(base, map[string]any{"kind": "ask", "title": "Q", "body": "?", "to": to}), 201)["id"].(string)
+		}
+		draft := func(agent *plugin, id string) {
+			t.Helper()
+			must(t, agent.post(drafts, map[string]any{"loopId": id, "body": "drafted"}), 201)
+		}
+
+		// Declining, forwarding or replying by hand takes the caller's own
+		// reply drafts with it, and nobody else's.
+		declined := open(bID, cID)
+		draft(agentB, declined)
+		draft(agentC, declined)
+		must(t, b.post(base+"/"+declined+"/decline", map[string]any{"body": "Not mine"}), 200)
+		if kept(b) != 0 || kept(c) != 1 {
+			t.Fatalf("after b declined: b keeps %d, c keeps %d", kept(b), kept(c))
+		}
+		forwarded := open(bID)
+		draft(agentB, forwarded)
+		must(t, b.post(base+"/"+forwarded+"/forward", map[string]any{"to": cID}), 200)
+		replied := open(bID)
+		draft(agentB, replied)
+		draft(agentB, replied)
+		must(t, b.post(base+"/"+replied+"/reply", map[string]any{"body": "Typed by hand"}), 200)
+		if kept(b) != 0 {
+			t.Fatalf("b keeps %d drafts", kept(b))
+		}
+
+		// Closing a loop, by its owner or by its last responder declining,
+		// takes every reply draft to it; a loop being drafted is not one.
+		draft(agentC, forwarded)
+		must(t, agentA.post(drafts, map[string]any{"kind": "ask", "title": "New", "body": "?", "to": []string{bID}}), 201)
+		must(t, a.post(base+"/"+forwarded+"/complete", nil), 200)
+		must(t, c.post(base+"/"+declined+"/decline", map[string]any{"body": "Nor mine"}), 200)
+		if kept(c) != 0 || kept(a) != 1 {
+			t.Fatalf("after closing: c keeps %d, a keeps %d", kept(c), kept(a))
+		}
+	})
+}
+
+func TestWhatIsDueComesFirstAndASnoozeWaits(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, _, a, b, _, _, bID, _ := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		at := func(d time.Duration) string { return time.Now().Add(d).UTC().Format(time.RFC3339) }
+
+		refused(t, "due in the past", a.post(base, map[string]any{"kind": "ask", "title": "Q", "body": "?", "to": []string{bID}, "dueAt": at(-time.Hour)}), 400, "invalid_request")
+		later := must(t, a.post(base, map[string]any{"kind": "do", "title": "Later", "body": "?", "to": []string{bID}, "dueAt": at(72 * time.Hour)}), 201)["id"].(string)
+		soon := must(t, a.post(base, map[string]any{"kind": "do", "title": "Soon", "body": "?", "to": []string{bID}, "dueAt": at(2 * time.Hour)}), 201)["id"].(string)
+		plain := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Plain", "body": "?", "to": []string{bID}}), 201)["id"].(string)
+		order := func(want ...string) {
+			t.Helper()
+			got := loopIDs(t, b.get(base+"?box=waiting"))
+			if len(got) != len(want) {
+				t.Fatalf("waiting %v, want %v", got, want)
+			}
+			for i := range want {
+				if got[i] != want[i] {
+					t.Fatalf("waiting %v, want %v", got, want)
+				}
+			}
+		}
+		order(soon, later, plain)
+
+		// b puts the soonest off: it goes last, for b alone, until something
+		// happens in it.
+		refused(t, "a snooze too far", b.post(base+"/"+soon+"/snooze", map[string]any{"until": at(60 * 24 * time.Hour)}), 400, "invalid_request")
+		if got := must(t, b.post(base+"/"+soon+"/snooze", map[string]any{"until": at(24 * time.Hour)}), 200); got["snoozedUntil"] == nil || len(events(got)) != 1 {
+			t.Fatalf("snoozed %v", got)
+		}
+		order(later, plain, soon)
+		if got := must(t, a.get(base+"/"+soon), 200); got["snoozedUntil"] != nil {
+			t.Fatalf("a sees b's snooze %v", got)
+		}
+		must(t, b.post(base+"/"+soon+"/claim", nil), 200)
+		order(later, plain, soon)
+		must(t, b.post(base+"/"+soon+"/reply", map[string]any{"body": "Done."}), 200)
+		must(t, a.post(base+"/"+soon+"/follow-up", map[string]any{"body": "And the rest?"}), 200)
+		order(soon, later, plain)
+
+		// A snooze ends by hand, too.
+		must(t, b.post(base+"/"+plain+"/snooze", map[string]any{"until": at(time.Hour)}), 200)
+		order(soon, later, plain)
+		if got := must(t, b.post(base+"/"+plain+"/snooze", map[string]any{"until": nil}), 200); got["snoozedUntil"] != nil {
+			t.Fatalf("woken %v", got)
+		}
+	})
+}
+
+// fakeModel answers the platform model's questions by what they ask for.
+type fakeModel struct {
+	mu    sync.Mutex
+	asked []string
+	reply func(system, user string) string
+}
+
+func (f *fakeModel) Complete(_ context.Context, system, user string, _ bool) (string, error) {
+	f.mu.Lock()
+	f.asked = append(f.asked, user)
+	f.mu.Unlock()
+	return f.reply(system, user), nil
+}
+
+func TestThePlatformModelBriefsDigestsAndReads(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		shanghai, _ := time.LoadLocation("Asia/Shanghai")
+		day := time.Now().In(shanghai).AddDate(0, 0, 30)
+		due := time.Date(day.Year(), day.Month(), day.Day(), 18, 0, 0, 0, shanghai)
+		model := &fakeModel{reply: func(system, user string) string {
+			switch {
+			case strings.Contains(system, "brief"):
+				return "  Confirm the refund\nwindow by Friday.  "
+			case strings.Contains(system, "summarise"):
+				return "Bo says thirty days."
+			}
+			return "```json\n" + `{"kind":"review","title":"Check the refund page","body":"Please check it.","to":["@Bo","nobody"],"everyone":true,"due":"` + due.Format("2006-01-02T15:04") + `"}` + "\n```"
+		}}
+		e := start(t, d, options{assist: model})
+		teamID, _, a, b, _, _, bID, _ := loopTeam(t, e)
+		e.db.Client.User.UpdateOneID(bID).SetHandle("bo").SetName("Bo").ExecX(context.Background())
+		base := "/api/teams/" + teamID + "/loops"
+
+		if got := must(t, a.get(base+"?box=mine"), 200); got["assist"] != true {
+			t.Fatalf("assist %v", got)
+		}
+		// A sentence is read into fields to check; nothing is sent.
+		read := must(t, a.post(base+"/read", map[string]any{"text": "Bo, check the refund page in a month", "timeZone": "Asia/Shanghai"}), 200)
+		if read["kind"] != "review" || read["title"] != "Check the refund page" || read["everyone"] != false ||
+			len(read["to"].([]any)) != 1 || read["to"].([]any)[0] != bID || read["dueAt"] != due.UTC().Format(time.RFC3339) {
+			t.Fatalf("read %v", read)
+		}
+		if got := loopIDs(t, a.get(base+"?box=mine")); len(got) != 0 {
+			t.Fatalf("reading opened %v", got)
+		}
+
+		// Opening writes a brief once the model answers, without marking it changed.
+		l := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Refunds", "body": "Is it 30 days?", "to": []string{bID}}), 201)
+		id := l["id"].(string)
+		e.loops.Wait()
+		got := must(t, b.get(base+"/"+id), 200)
+		if got["brief"] != "Confirm the refund window by Friday." || got["updatedAt"] != l["updatedAt"] {
+			t.Fatalf("briefed %v", got)
+		}
+		must(t, b.post(base+"/"+id+"/reply", map[string]any{"body": "Thirty days."}), 200)
+		e.loops.Wait()
+		if got := must(t, a.get(base+"/"+id), 200); got["digest"] != "Bo says thirty days." {
+			t.Fatalf("digest %v", got)
+		}
+		model.mu.Lock()
+		last := model.asked[len(model.asked)-1]
+		model.mu.Unlock()
+		if !strings.Contains(last, "Thirty days.") || !strings.Contains(last, "Bo (@bo)") {
+			t.Fatalf("the model read %q", last)
+		}
+
+		// Without a model, a sentence is not read and nothing is briefed.
+		off := start(t, d, options{})
+		z, _ := off.person("z@x.io")
+		refused(t, "reading with no model", z.post("/api/teams/"+teamID+"/loops/read", map[string]any{"text": "x"}), 503, "assist_off")
+		if got := must(t, a.get(base+"?box=mine"), 200); got["assist"] != true {
+			t.Fatalf("assist %v", got)
+		}
+	})
+}
+
+func TestTwoStepsAtOnceOnlyOneWins(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, _, a, b, _, _, bID, _ := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		id := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Q", "body": "?", "to": []string{bID}}), 201)["id"].(string)
+		must(t, b.post(base+"/"+id+"/reply", map[string]any{"body": "A"}), 200)
+
+		// Two follow-ups sent at once, from two tabs: both need a reply to
+		// follow, and only one finds it.
+		var wg sync.WaitGroup
+		results := make([]response, 2)
+		wg.Add(2)
+		for i := range results {
+			go func() {
+				defer wg.Done()
+				results[i] = a.post(base+"/"+id+"/follow-up", map[string]any{"body": "More?"})
+			}()
+		}
+		wg.Wait()
+		ok := 0
+		for _, r := range results {
+			switch {
+			case r.status == http.StatusOK:
+				ok++
+			case r.status == http.StatusConflict && r.code() == "loop_state_changed":
+			default:
+				t.Fatalf("unexpected %d %s", r.status, r.body)
+			}
+		}
+		if ok != 1 {
+			t.Fatalf("%d steps won", ok)
+		}
+	})
+}
+
+func TestALoopWarnsOfLinksItsPeopleCannotRead(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, _, aID, bID, _ := loopTeam(t, e)
+		kb := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, admin.post(kb+"/spaces", map[string]string{"name": "Finance"}), 201)["id"].(string)
+		doc := must(t, admin.post(kb+"/documents", map[string]any{"spaceId": space, "title": "Prices", "text": "x"}), 201)["id"].(string)
+		must(t, admin.send("PUT", kb+"/spaces/"+space+"/access", map[string]any{"reading": "members", "readers": []string{aID}, "editors": []string{}}), 200)
+
+		base := "/api/teams/" + teamID + "/loops"
+		refused(t, "a bad link", a.post(base, map[string]any{"kind": "review", "title": "Q", "body": "?", "to": []string{bID}, "refs": []string{"page:1"}}), 400, "invalid_request")
+		refused(t, "a subject a cannot read", b.post(base, map[string]any{"kind": "review", "title": "Q", "body": "?", "to": []string{aID}, "subject": map[string]string{"type": "document", "id": doc}}), 400, "invalid_request")
+		l := must(t, a.post(base, map[string]any{"kind": "review", "title": "Check prices", "body": "See it", "to": []string{bID}, "subject": map[string]string{"type": "document", "id": doc}}), 201)
+		un := l["unreadable"].([]any)
+		if len(un) != 1 || un[0].(map[string]any)["ref"] != "document:"+doc {
+			t.Fatalf("unreadable %v", un)
+		}
+		if people := un[0].(map[string]any)["people"].([]any); len(people) != 1 || people[0].(map[string]any)["id"] != bID {
+			t.Fatalf("who cannot read %v", people)
+		}
+		// b still cannot read the document: a loop grants nothing.
+		refused(t, "b reads through the loop", b.get(kb+"/documents/"+doc), 404, "knowledge_not_found")
+	})
+}

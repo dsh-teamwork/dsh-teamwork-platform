@@ -87,7 +87,18 @@ type AdminConsole struct {
 	GoogleOnly bool
 }
 
+// AccountSecurityNotice carries a committed event, with a stable mail identifier
+// for retries and a title in each supported account language.
+type AccountSecurityNotice struct {
+	ID         string
+	OccurredAt time.Time
+	Titles     map[string]string
+}
+
 type Host struct {
+	// SendAccountSecurityNotice delivers to the account's verified address only.
+	// Nil when SMTP is disabled. Ineligible or deleted accounts are skipped.
+	SendAccountSecurityNotice func(context.Context, string, AccountSecurityNotice) error
 	// AuthenticateMember issues a normal member session after an extension verifies a primary credential.
 	// The host rechecks the account and request origin; operator processes refuse this door.
 	AuthenticateMember func(http.ResponseWriter, *http.Request, string) error
