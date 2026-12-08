@@ -133,7 +133,7 @@ assert.ok(byKey && byKey.calls === seen.length && byKey.name === 'CI, OpenCode',
 // What the skill tells the agent to do: find, read, propose, publish.
 const found = await teamwork('knowledge', 'search', 'migrations');
 assert.equal(found.results[0]?.id, doc.id);
-const read = await teamwork('knowledge', 'read', doc.id, '--team', team.id);
+const read = await teamwork('knowledge', 'read', doc.id, '--team', team.id, '--at', '1');
 assert.equal(read.version, 1);
 const lesson = join(work, 'lesson.md');
 writeFileSync(lesson, `${read.text}\nBack up the database before the migrations.\n`);
@@ -152,5 +152,25 @@ assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'opencode.json')));
 assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'skills', 'teamwork')));
 await teamwork('logout');
 assert.equal((await fetch(`${BASE}/api/configs`, { headers: { Authorization: `Bearer ${account.token}` } })).status, 401);
+
+// From another machine's browser: the page shows the code, pasted here.
+await new Promise((resolve, reject) => {
+  const child = spawn('node', [TEAMWORK_CLI, 'login', '--server', BASE, '--paste', '--json'], { cwd: home, env, stdio: ['pipe', 'pipe', 'pipe'] });
+  let out = '', sent = false;
+  const take = (d) => {
+    out += d;
+    const link = /(https?:\/\/\S+\/plugin\?\S+)/.exec(out)?.[1];
+    if (!link || sent) return;
+    sent = true;
+    const params = new URL(link).searchParams;
+    assert.equal(params.get('redirect_uri'), null);
+    browser('auth/plugin/code', { challenge: params.get('challenge'), client: 'cli' })
+      .then(({ code, returnTo }) => { assert.equal(returnTo, null); child.stdin.end(`${code}\n`); }, reject);
+  };
+  child.stdout.on('data', take);
+  child.stderr.on('data', take);
+  child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`login --paste exited ${code}:\n${out}`))));
+});
+assert.equal((await teamwork('status')).signedIn, true);
 provider.close();
-console.log(`opencode e2e ok: the CLI connected OpenCode, ${seen.length} calls on one key, a proposal and an artifact`);
+console.log(`opencode e2e ok: the CLI signed in on loopback and by paste, connected OpenCode, ${seen.length} calls on one key, a proposal and an artifact`);

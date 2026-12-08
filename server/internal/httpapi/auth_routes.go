@@ -192,11 +192,11 @@ func (s *Server) pluginCode(w http.ResponseWriter, r *http.Request) error {
 		}
 		back = &to
 	}
-	if (in.Client != "" && in.Client != auth.ClientCLI) || (in.Client != "" && back != nil && back.To == "app") {
-		return wire.E(http.StatusBadRequest, "invalid_request")
-	}
 	if c == nil || c.bearer {
 		return errUnauthorized
+	}
+	if (in.Client != "" && in.Client != auth.ClientCLI) || (in.Client != "" && back != nil && back.To == "app") {
+		return wire.E(http.StatusBadRequest, "invalid_request")
 	}
 	// A code sent back to the app is the app's, which acts for its person
 	// (ADR 0084); one the CLI asked for is the CLI's (ADR 0095), never sent

@@ -84,10 +84,10 @@ OpenCode, and revokes it. Expiry is chosen at creation, at most a year.
 `--json` on every command. Built (M2):
 
 ```
-teamwork login [--server <url>] | logout | status
+teamwork login [--server <url>] [--paste] | logout | status
 teamwork knowledge spaces --team <id>
 teamwork knowledge search <query> [--team <id>]
-teamwork knowledge read <document> --team <id> [--version <n>]
+teamwork knowledge read <document> --team <id> [--at <version>]
 teamwork knowledge propose <document> --team <id> --base-version <n> --file <path> --note <why>
 teamwork knowledge add --team <id> --space <id> --title <t> --file <path> --note <why>
 teamwork artifact create --team <id> --title <t> --directory <dir>
@@ -107,8 +107,9 @@ teamwork publish mcp <name> --team <id> --target opencode
 ```
 
 - **Sign-in** is the plugin's loopback PKCE flow through `/plugin` with
-  `client=cli`, which the page words for the terminal, or its pasted code on
-  a machine without a browser (ADRs 0001 and 0012). The token is kept in
+  `client=cli`, which the page words for the terminal, or with `--paste`,
+  for a browser on another machine, the code the page shows (ADRs 0001 and
+  0012). The token is kept in
   `account.json` under `$TEAMWORK_HOME`, else `$XDG_CONFIG_HOME/dsh-teamwork`,
   readable by the user alone. Each sign-in is listed on `/account/devices` as
   the Teamwork CLI with the computer it reported, and revoked there.
