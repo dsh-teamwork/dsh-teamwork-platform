@@ -28,8 +28,14 @@ spends the team's money without an admin deciding to.
   never by a member's or the default member budget, and by a budget of its
   own, the new scope `key` (subject: the key's id), notifying admins alone.
   Members never see a key's budget or window.
-- The secret, its storage, the one route it opens, and browser-only management
-  are as ADR 0096 decided.
+- It opens the team's chat completions route and, beside it, OpenAI's model
+  list, `GET /api/llm/teams/{teamId}/models`: the team's model ids, oldest
+  first, with nothing about where they route, so a harness that asks
+  `/models` finds what to send as `model`. Every other route reads it as
+  nobody. The model list opens to whoever may call the gateway, never to the
+  Teamwork CLI's sign-in.
+- The secret, its storage and browser-only management are as ADR 0096
+  decided.
 
 ## Consequences
 

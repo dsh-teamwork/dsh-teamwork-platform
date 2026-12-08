@@ -83,6 +83,9 @@ func TestCLIToken(t *testing.T) {
 		if r := cli.post("/api/llm/teams/"+teamID+"/chat/completions", map[string]any{"model": model, "messages": []any{map[string]string{"role": "user", "content": "hi"}}}); r.status != 403 || r.code() != "cli_forbidden" {
 			t.Fatalf("the gateway answered the CLI: %d %s", r.status, r.body)
 		}
+		if r := cli.get("/api/llm/teams/" + teamID + "/models"); r.status != 403 || r.code() != "cli_forbidden" {
+			t.Fatalf("the gateway's model list answered the CLI: %d %s", r.status, r.body)
+		}
 		var clients []string
 		for _, g := range grantsOf(t, admin.get("/api/grants")) {
 			clients = append(clients, g["client"].(string))

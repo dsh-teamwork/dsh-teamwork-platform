@@ -805,6 +805,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/llm/teams/{teamId}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The team's model ids, as OpenAI's model list, for a harness to choose `model` from
+         * @description Opens to whoever may call the team's gateway, a team gateway key (ADR 0101) included. Says nothing of where a model routes.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The team's models, oldest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            object: "list";
+                            data: {
+                                /** @description The model id to send as `model` */
+                                id: string;
+                                /** @enum {string} */
+                                object: "model";
+                                /** @description Unix seconds the model was added to the team */
+                                created: number;
+                                owned_by: string;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/llm/teams/{teamId}/chat/completions": {
         parameters: {
             query?: never;
@@ -818,7 +875,7 @@ export interface paths {
         put?: never;
         /**
          * The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080)
-         * @description Opens to a plugin, app or computer token, or to a member's gateway key (`dshtw_…`, ADR 0096) for this team, which opens nothing else.
+         * @description Opens to a plugin, app or computer token, or to a team gateway key (`dshtw_…`, ADR 0101) for this team, which opens this route and the model list alone.
          */
         post: {
             parameters: {

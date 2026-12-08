@@ -21,7 +21,7 @@ order it was built in together with the [team catalogue](team-catalogue.md).
   | Scope | **One team** | **The account**: every team the member is in |
   | Made and revoked by | **A team admin**; members see none | **The member**, by signing in |
   | Managed in | Team management, beside Budgets | The account's devices page |
-  | Reaches | The team's gateway routes alone | An allow-list of member routes; never the gateway |
+  | Reaches | The team's chat completions and model list alone | An allow-list of member routes; never the gateway |
   | Spends | The team's points, no member's: its own usage line, under the team's, the provider's and its own budget | Nothing |
 
 - **Only OpenAI-compatible harnesses.** The gateway speaks OpenAI Chat
@@ -203,8 +203,10 @@ then replaying its request through the gateway:
   `used_at` is written at most once a minute.
 - **Admission** (`completions` in `internal/httpapi/team_routes.go`,
   `OpenGatewayKey` in `internal/team/gateway_keys.go`): a Bearer with the
-  prefix is read as a key on the gateway route alone; it must be unexpired and
-  of the path's team. The call runs as `gateway.Caller` with `KeyID` and no
+  prefix is read as a key on the gateway's two routes alone, chat completions
+  and the model list (`GET /api/llm/teams/{teamId}/models`, OpenAI's shape:
+  the team's model ids, oldest first, nothing of where they route); it must
+  be unexpired and of the path's team. The call runs as `gateway.Caller` with `KeyID` and no
   user, so no membership is read, and `usage.applicable` holds it by the
   team's, the provider's and the key's own policies alone. Every other route
   treats it as nobody.

@@ -346,12 +346,40 @@ paths:
               schema: { $ref: '#/components/schemas/Snapshot' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /llm/teams/{teamId}/models:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The team's model ids, as OpenAI's model list, for a harness to choose `model` from
+      description: Opens to whoever may call the team's gateway, a team gateway key (ADR 0101) included. Says nothing of where a model routes.
+      responses:
+        '200':
+          description: The team's models, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, enum: [list] }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, object, created, owned_by]
+                      properties:
+                        id: { type: string, description: The model id to send as `model` }
+                        object: { type: string, enum: [model] }
+                        created: { type: integer, description: Unix seconds the model was added to the team }
+                        owned_by: { type: string }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /llm/teams/{teamId}/chat/completions:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     post:
       summary: The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080)
-      description: Opens to a plugin, app or computer token, or to a member's gateway key (`dshtw_…`, ADR 0096) for this team, which opens nothing else.
+      description: Opens to a plugin, app or computer token, or to a team gateway key (`dshtw_…`, ADR 0101) for this team, which opens this route and the model list alone.
       requestBody:
         required: true
         content:

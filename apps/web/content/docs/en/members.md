@@ -58,7 +58,7 @@ The admin gets its secret once, with an environment variable to set and the
 settings OpenCode reads (`~/.config/opencode/opencode.json`): merge them in,
 start OpenCode where the variable is set, and pick a team model with
 `/models`. Any tool that speaks OpenAI Chat Completions can use the same
-address and key.
+address and key, and list the team's models at its `/models`.
 
 A key opens nothing but this team's models. Its calls spend your points in the
 team under the same budgets, and **My usage** lists them by the key's name.

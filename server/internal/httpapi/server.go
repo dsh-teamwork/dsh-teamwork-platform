@@ -172,6 +172,7 @@ func (s *Server) Handler() http.Handler {
 		write("DELETE", "/api/grants", s.revokeGrants)
 		write("DELETE", "/api/grants/{id}", s.revokeGrant)
 		get("/api/configs", s.configs)
+		get("/api/llm/teams/{teamId}/models", s.models)
 		post("/api/llm/teams/{teamId}/chat/completions", s.completions)
 		if s.Knowledge != nil {
 			s.knowledgeRoutes(get, post, write)

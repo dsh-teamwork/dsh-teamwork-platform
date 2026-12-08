@@ -144,6 +144,9 @@ assert.deepEqual(settings.provider[`teamwork-${team.id}`].models[model.modelId].
 
 // OpenCode calls the team model with a gateway key, and lists the skill.
 const key = await browser(`teams/${team.id}/gateway-keys`, { name: 'CI, OpenCode', expiresInDays: 1 });
+// The same key lists the team's model ids, as a harness that asks OpenAI's /models does.
+const keyModels = await (await fetch(`${BASE}/api/llm/teams/${team.id}/models`, { headers: { Authorization: `Bearer ${key.secret}` } })).json();
+assert.deepEqual(keyModels.data.map((m) => m.id), [model.modelId], `models by key: ${JSON.stringify(keyModels)}`);
 const work = mkdtempSync(join(tmpdir(), 'opencode-work-'));
 const output = await exec(OPENCODE, ['run', '-m', `teamwork-${team.id}/${model.modelId}`, 'Say pong.'], { cwd: work, extraEnv: { [variable]: key.secret } });
 assert.match(output, /pong from the team model/);

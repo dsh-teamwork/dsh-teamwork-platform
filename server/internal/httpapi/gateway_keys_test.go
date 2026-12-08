@@ -58,6 +58,18 @@ func TestGatewayKeys(t *testing.T) {
 		if got != "Bearer sk-team" {
 			t.Fatalf("upstream saw %q", got)
 		}
+		// It lists the team's model ids, OpenAI's way, and no other team's.
+		models := "/api/llm/teams/" + teamID + "/models"
+		bearer := map[string]string{"Authorization": "Bearer " + secret}
+		listed := must(t, do(t, http.DefaultClient, "GET", e.url+models, nil, bearer), 200)
+		if data := listed["data"].([]any); listed["object"] != "list" || len(data) != 1 || data[0].(map[string]any)["id"] != model {
+			t.Fatalf("models by key %v, want %q", listed, model)
+		}
+		refused(t, "another team's models by key", do(t, http.DefaultClient, "GET", e.url+"/api/llm/teams/"+otherTeam+"/models", nil, bearer), 401, "unauthorized")
+		if mine := must(t, e.pluginFor(member).get(models), 200); len(mine["data"].([]any)) != 1 {
+			t.Fatalf("models for a member's plugin %v", mine)
+		}
+		refused(t, "a team the plugin's person is not in", e.pluginFor(member).get("/api/llm/teams/"+otherTeam+"/models"), 403, "model_forbidden")
 		row := d.Client.UsageRequest.Query().Where(usagerequest.TeamID(teamID), usagerequest.GatewayKeyID(keyID)).OnlyX(t.Context())
 		if row.UserID != "" || row.ComputerID != "" || row.State != usagerequest.StateSettled {
 			t.Fatalf("usage row %+v", row)
@@ -94,7 +106,7 @@ func TestGatewayKeys(t *testing.T) {
 		// Nothing but its own team's gateway opens to it, and a member leaving
 		// changes nothing: it was never theirs.
 		refused(t, "another team's gateway", keyCall(e, otherTeam, model, secret), 401, "unauthorized")
-		bearer := map[string]string{"Authorization": "Bearer " + secret}
+		bearer = map[string]string{"Authorization": "Bearer " + secret}
 		for _, p := range []string{"/api/configs", "/api/teams", "/api/teams/" + teamID, path} {
 			refused(t, p, do(t, http.DefaultClient, "GET", e.url+p, nil, bearer), 401, "unauthorized")
 		}
