@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — /docs gives a prompt that has an agent install the Teamwork CLI
+
+- **What:** The members' page gains "Let your coding agent use the team" (en, zh-CN): what the Teamwork CLI does and a prompt to paste into OpenCode, Claude Code or Codex that checks what is installed, installs `@dsh-teamwork/cli`, signs in and connects. The gateway-key paragraph before it now says a key's calls spend the team's points and only an admin revokes it, as ADR 0101 has it.
+- **Why:** `@dsh-teamwork/cli` is on npm, and an agent sets it up faster from one prompt than a member does from a page of commands.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/content/docs/{en,zh-CN}/members.md`, `docs/tech/harness-access.md`.
+
 ## 2026-12-08 — A DSH on a server is driven by `teamwork dsh`, in the Teamwork CLI
 
 - **What:** The plugin's `dsh-teamwork` command (server, login, authorize, status, sync, logout, pin, web, device) is now `teamwork dsh …` in the Teamwork CLI (`@dsh-teamwork/cli`), with the same subcommands; the plugin's package installs no command. The plugin's release workflow stages the CLI beside it. `/docs` (Commands, Install) says so in both languages.

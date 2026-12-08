@@ -29,7 +29,49 @@ description: 在 DSH 中使用团队预设和模型、分享自己的配置、�
 
 要在 DSH 以外的编码工具（例如 OpenCode）里调用团队模型，请向团队管理员索取一个**网关密钥**。密钥属于团队而不是你：它的调用单独统计，不消耗你的积分。管理员创建时会看到一次密钥本身，以及要设置的环境变量和 OpenCode 读取的设置（`~/.config/opencode/opencode.json`）：把设置合并进去，在设置了该变量的终端里启动 OpenCode，再用 `/models` 选择团队模型。任何支持 OpenAI Chat Completions 的工具都可以使用同样的地址和密钥，并在该地址的 `/models` 列出团队模型。
 
-密钥只能调用本团队的模型。它的调用消耗你在本团队的积分，受同样的预算约束，并在**我的用量**中按密钥名称列出。不再需要时在那里撤销它；它到期、你离开团队或团队管理员撤销时也会失效。
+密钥只能调用本团队的模型。它的调用消耗团队的积分，受团队预算和管理员给这个密钥设的额度约束，并在团队的**用量**中按密钥名称列出。只有团队管理员能撤销密钥；密钥到期也会失效。
+
+## 让你的编码 agent 使用团队
+
+Teamwork CLI（命令 `teamwork`，`npm install -g @dsh-teamwork/cli` 安装）让 DSH 以外的编码 agent（如 OpenCode、Claude Code、Codex）读取团队知识并提交修改建议、发布产物、安装团队技能和 MCP 服务器，并起草 loop 由你发送。它以你的身份登录，但用的是一个单独的登录，可以在账号的**已授权设备**页撤销；它从不调用团队模型，调用模型要用上面的网关密钥。想让 agent 帮你装好，把下面这段发给它：
+
+```text
+帮我安装 DSH Teamwork CLI（npm 包 @dsh-teamwork/cli，命令 `teamwork`），
+让你可以使用我的 Teamwork 团队：知识、产物、技能、MCP 服务器和 loop。
+
+如果你能在我的电脑上执行命令，就自己完成下面的步骤；如果不能，就一步一步
+带我做，并让我把每一步的输出贴回给你。
+
+1. 先检查现状，暂时不要改动任何东西。
+- Node.js 20 或更新版本：`node --version`。
+- CLI：`teamwork --version`。如果已安装，`teamwork status` 会显示是否已登录、
+  登录到哪个服务器、在哪些团队里。
+- 你是哪个编码 agent。只有 OpenCode 有 `teamwork connect` 目标；
+  其他 agent 直接使用命令。
+告诉我你发现了什么、还缺什么。
+
+2. 安装或更新 CLI：`npm install -g @dsh-teamwork/cli`
+（npm 的全局目录需要权限时加 sudo）。然后运行 `teamwork --version`。
+
+3. 如果 `teamwork status` 显示未登录，就登录：
+- 运行 `teamwork login`，把它打印的链接给我。我打开链接、登录并确认。
+  浏览器在这台电脑上时，它会自动完成。
+- 如果我的浏览器在另一台机器上，我自己在终端里运行 `teamwork login --paste`，
+  再粘贴页面上显示的授权码。
+- 自托管团队加上 `--server <服务器地址>`。
+然后运行 `teamwork status`，告诉我我在哪些团队里。
+
+4. 连接：
+- OpenCode：运行 `teamwork connect --target opencode`，把它将要做的改动给我看，
+  再加 `--yes` 运行一次。它会把 Teamwork 技能和每个团队的模型服务写进
+  OpenCode 的设置。要调用团队模型，我会向团队管理员要一个网关密钥，
+  并设置它给出的环境变量。
+- 其他 agent：阅读 `teamwork --help`。每条命令都支持 `--json`。
+  写之前先搜索：`teamwork knowledge search <关键词>`。
+
+5. 收尾：如果连接了 OpenCode，重启它，然后告诉我装好了什么。
+`teamwork disconnect --target opencode --yes` 撤销连接，
+`teamwork logout` 退出登录。
 
 ## 安装锁定的插件
 

@@ -77,10 +77,59 @@ start OpenCode where the variable is set, and pick a team model with
 `/models`. Any tool that speaks OpenAI Chat Completions can use the same
 address and key, and list the team's models at its `/models`.
 
-A key opens nothing but this team's models. Its calls spend your points in the
-team under the same budgets, and **My usage** lists them by the key's name.
-Revoke a key there when you no longer need it; it also stops when it expires or
-when you leave the team, and a team admin can revoke it.
+A key opens nothing but this team's models. Its calls spend the team's points
+under the team's budgets and any limit an admin gave the key, and the team's
+**Usage** lists them by the key's name. Only a team admin revokes a key; it also
+stops when it expires.
+
+## Let your coding agent use the team
+
+The Teamwork CLI (`teamwork`, `npm install -g @dsh-teamwork/cli`) lets a coding
+agent other than DSH, such as OpenCode, Claude Code or Codex, read and propose
+to the team's knowledge, publish artifacts, install team skills and MCP
+servers, and draft loops for you to send. It signs in as you, with a sign-in of
+its own that you can revoke on your account's **Devices**, and never calls the team's models:
+those take a gateway key (above). To have your agent set it up, paste this to
+it:
+
+```text
+Help me set up the DSH Teamwork CLI (npm package @dsh-teamwork/cli, command
+`teamwork`) so you can use my Teamwork team: its knowledge, artifacts, skills,
+MCP servers and loops.
+
+If you can run commands on my computer, do the steps yourself. If you can't,
+walk me through them one at a time and ask me to paste back each output.
+
+1. Check what's already there. Don't change anything yet.
+- Node.js 20 or newer: `node --version`.
+- The CLI: `teamwork --version`. If it is there, `teamwork status` says
+  whether it is signed in, to which server, and in which teams.
+- Which coding agent you are. Only OpenCode has a `teamwork connect` target;
+  any other agent uses the commands directly.
+Tell me what you found and what's missing.
+
+2. Install or update the CLI: `npm install -g @dsh-teamwork/cli`
+(with sudo if npm's global folder needs it). Then `teamwork --version`.
+
+3. Sign in, if `teamwork status` says I'm not signed in:
+- Run `teamwork login` and show me the link it prints. I open it, sign in and
+  confirm. If the browser is on this computer, it finishes on its own.
+- If my browser is on another machine, I run `teamwork login --paste` myself
+  in a terminal and paste the code the page shows.
+- A self-hosted team adds `--server <its address>`.
+Then run `teamwork status` and show me my teams.
+
+4. Connect:
+- OpenCode: run `teamwork connect --target opencode` and show me what it
+  would change, then run it again with `--yes`. It writes the Teamwork skill
+  and each team's provider into OpenCode's settings. To call team models, I
+  ask a team admin for a gateway key and set the variable it names.
+- Any other agent: read `teamwork --help`. Every command takes `--json`.
+  Search before you write: `teamwork knowledge search <query>`.
+
+5. Finish: restart OpenCode if you connected it, and tell me what is set up.
+`teamwork disconnect --target opencode --yes` undoes the connection, and
+`teamwork logout` signs out.
 
 ## Install a pinned plugin
 

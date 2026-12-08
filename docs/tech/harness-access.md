@@ -262,9 +262,10 @@ then replaying its request through the gateway:
   each item, the reference syntax, and undo. OpenCode is the first; another
   is added with its own end-to-end run.
 - Versioned with the plugin, which a test holds equal, and staged by the
-  plugin's release workflow after the plugin, once `@dsh-teamwork/cli` has its
-  npm trusted publisher. `/docs` offers it for `teamwork dsh`, which a DSH on a
-  server needs; the console offers the rest once it is on npm.
+  plugin's release workflow after the plugin; on npm since 0.29.0. `/docs`
+  offers it for `teamwork dsh`, and the members' page ("Let your coding agent
+  use the team") gives a prompt to paste into an agent, which checks what is
+  there, installs, signs in and connects.
 
 ## Execution plan
 
