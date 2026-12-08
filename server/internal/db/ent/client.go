@@ -38,6 +38,10 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
@@ -112,6 +116,14 @@ type Client struct {
 	KnowledgeSpaceMember *KnowledgeSpaceMemberClient
 	// KnowledgeVersion is the client for interacting with the KnowledgeVersion builders.
 	KnowledgeVersion *KnowledgeVersionClient
+	// Loop is the client for interacting with the Loop builders.
+	Loop *LoopClient
+	// LoopDraft is the client for interacting with the LoopDraft builders.
+	LoopDraft *LoopDraftClient
+	// LoopEvent is the client for interacting with the LoopEvent builders.
+	LoopEvent *LoopEventClient
+	// LoopParticipant is the client for interacting with the LoopParticipant builders.
+	LoopParticipant *LoopParticipantClient
 	// Membership is the client for interacting with the Membership builders.
 	Membership *MembershipClient
 	// ModelRate is the client for interacting with the ModelRate builders.
@@ -184,6 +196,10 @@ func (c *Client) init() {
 	c.KnowledgeSpace = NewKnowledgeSpaceClient(c.config)
 	c.KnowledgeSpaceMember = NewKnowledgeSpaceMemberClient(c.config)
 	c.KnowledgeVersion = NewKnowledgeVersionClient(c.config)
+	c.Loop = NewLoopClient(c.config)
+	c.LoopDraft = NewLoopDraftClient(c.config)
+	c.LoopEvent = NewLoopEventClient(c.config)
+	c.LoopParticipant = NewLoopParticipantClient(c.config)
 	c.Membership = NewMembershipClient(c.config)
 	c.ModelRate = NewModelRateClient(c.config)
 	c.Password = NewPasswordClient(c.config)
@@ -318,6 +334,10 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		KnowledgeSpace:       NewKnowledgeSpaceClient(cfg),
 		KnowledgeSpaceMember: NewKnowledgeSpaceMemberClient(cfg),
 		KnowledgeVersion:     NewKnowledgeVersionClient(cfg),
+		Loop:                 NewLoopClient(cfg),
+		LoopDraft:            NewLoopDraftClient(cfg),
+		LoopEvent:            NewLoopEventClient(cfg),
+		LoopParticipant:      NewLoopParticipantClient(cfg),
 		Membership:           NewMembershipClient(cfg),
 		ModelRate:            NewModelRateClient(cfg),
 		Password:             NewPasswordClient(cfg),
@@ -379,6 +399,10 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		KnowledgeSpace:       NewKnowledgeSpaceClient(cfg),
 		KnowledgeSpaceMember: NewKnowledgeSpaceMemberClient(cfg),
 		KnowledgeVersion:     NewKnowledgeVersionClient(cfg),
+		Loop:                 NewLoopClient(cfg),
+		LoopDraft:            NewLoopDraftClient(cfg),
+		LoopEvent:            NewLoopEventClient(cfg),
+		LoopParticipant:      NewLoopParticipantClient(cfg),
 		Membership:           NewMembershipClient(cfg),
 		ModelRate:            NewModelRateClient(cfg),
 		Password:             NewPasswordClient(cfg),
@@ -433,10 +457,11 @@ func (c *Client) Use(hooks ...Hook) {
 		c.ConfigRevision, c.Identity, c.Invite, c.KnowledgeAttachment,
 		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
 		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
-		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
-		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
-		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
+		c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent, c.LoopParticipant,
+		c.Membership, c.ModelRate, c.Password, c.PluginGrant, c.PluginPackage,
+		c.RateWindow, c.RelayHost, c.RelayHostCollection, c.RelayHostDay,
+		c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission, c.Team,
+		c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
 		c.VerificationCode,
 	} {
 		n.Use(hooks...)
@@ -453,10 +478,11 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.ConfigRevision, c.Identity, c.Invite, c.KnowledgeAttachment,
 		c.KnowledgeComment, c.KnowledgeDocument, c.KnowledgeFolder,
 		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
-		c.KnowledgeVersion, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
-		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
-		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.Team, c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
+		c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent, c.LoopParticipant,
+		c.Membership, c.ModelRate, c.Password, c.PluginGrant, c.PluginPackage,
+		c.RateWindow, c.RelayHost, c.RelayHostCollection, c.RelayHostDay,
+		c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission, c.Team,
+		c.TeamActivity, c.TeamConfig, c.TeamProvider, c.UsageRequest, c.User,
 		c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
@@ -512,6 +538,14 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.KnowledgeSpaceMember.mutate(ctx, m)
 	case *KnowledgeVersionMutation:
 		return c.KnowledgeVersion.mutate(ctx, m)
+	case *LoopMutation:
+		return c.Loop.mutate(ctx, m)
+	case *LoopDraftMutation:
+		return c.LoopDraft.mutate(ctx, m)
+	case *LoopEventMutation:
+		return c.LoopEvent.mutate(ctx, m)
+	case *LoopParticipantMutation:
+		return c.LoopParticipant.mutate(ctx, m)
 	case *MembershipMutation:
 		return c.Membership.mutate(ctx, m)
 	case *ModelRateMutation:
@@ -3646,6 +3680,538 @@ func (c *KnowledgeVersionClient) mutate(ctx context.Context, m *KnowledgeVersion
 	}
 }
 
+// LoopClient is a client for the Loop schema.
+type LoopClient struct {
+	config
+}
+
+// NewLoopClient returns a client for the Loop from the given config.
+func NewLoopClient(c config) *LoopClient {
+	return &LoopClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `loop.Hooks(f(g(h())))`.
+func (c *LoopClient) Use(hooks ...Hook) {
+	c.hooks.Loop = append(c.hooks.Loop, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `loop.Intercept(f(g(h())))`.
+func (c *LoopClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Loop = append(c.inters.Loop, interceptors...)
+}
+
+// Create returns a builder for creating a Loop entity.
+func (c *LoopClient) Create() *LoopCreate {
+	mutation := newLoopMutation(c.config, OpCreate)
+	return &LoopCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Loop entities.
+func (c *LoopClient) CreateBulk(builders ...*LoopCreate) *LoopCreateBulk {
+	return &LoopCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LoopClient) MapCreateBulk(slice any, setFunc func(*LoopCreate, int)) *LoopCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LoopCreateBulk{err: fmt.Errorf("calling to LoopClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LoopCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LoopCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Loop.
+func (c *LoopClient) Update() *LoopUpdate {
+	mutation := newLoopMutation(c.config, OpUpdate)
+	return &LoopUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LoopClient) UpdateOne(_m *Loop) *LoopUpdateOne {
+	mutation := newLoopMutation(c.config, OpUpdateOne, withLoop(_m))
+	return &LoopUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LoopClient) UpdateOneID(id string) *LoopUpdateOne {
+	mutation := newLoopMutation(c.config, OpUpdateOne, withLoopID(id))
+	return &LoopUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Loop.
+func (c *LoopClient) Delete() *LoopDelete {
+	mutation := newLoopMutation(c.config, OpDelete)
+	return &LoopDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LoopClient) DeleteOne(_m *Loop) *LoopDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LoopClient) DeleteOneID(id string) *LoopDeleteOne {
+	builder := c.Delete().Where(loop.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LoopDeleteOne{builder}
+}
+
+// Query returns a query builder for Loop.
+func (c *LoopClient) Query() *LoopQuery {
+	return &LoopQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLoop},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Loop entity by its id.
+func (c *LoopClient) Get(ctx context.Context, id string) (*Loop, error) {
+	return c.Query().Where(loop.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LoopClient) GetX(ctx context.Context, id string) *Loop {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *LoopClient) Hooks() []Hook {
+	return c.hooks.Loop
+}
+
+// Interceptors returns the client interceptors.
+func (c *LoopClient) Interceptors() []Interceptor {
+	return c.inters.Loop
+}
+
+func (c *LoopClient) mutate(ctx context.Context, m *LoopMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LoopCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LoopUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LoopUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LoopDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Loop mutation op: %q", m.Op())
+	}
+}
+
+// LoopDraftClient is a client for the LoopDraft schema.
+type LoopDraftClient struct {
+	config
+}
+
+// NewLoopDraftClient returns a client for the LoopDraft from the given config.
+func NewLoopDraftClient(c config) *LoopDraftClient {
+	return &LoopDraftClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `loopdraft.Hooks(f(g(h())))`.
+func (c *LoopDraftClient) Use(hooks ...Hook) {
+	c.hooks.LoopDraft = append(c.hooks.LoopDraft, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `loopdraft.Intercept(f(g(h())))`.
+func (c *LoopDraftClient) Intercept(interceptors ...Interceptor) {
+	c.inters.LoopDraft = append(c.inters.LoopDraft, interceptors...)
+}
+
+// Create returns a builder for creating a LoopDraft entity.
+func (c *LoopDraftClient) Create() *LoopDraftCreate {
+	mutation := newLoopDraftMutation(c.config, OpCreate)
+	return &LoopDraftCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of LoopDraft entities.
+func (c *LoopDraftClient) CreateBulk(builders ...*LoopDraftCreate) *LoopDraftCreateBulk {
+	return &LoopDraftCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LoopDraftClient) MapCreateBulk(slice any, setFunc func(*LoopDraftCreate, int)) *LoopDraftCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LoopDraftCreateBulk{err: fmt.Errorf("calling to LoopDraftClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LoopDraftCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LoopDraftCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for LoopDraft.
+func (c *LoopDraftClient) Update() *LoopDraftUpdate {
+	mutation := newLoopDraftMutation(c.config, OpUpdate)
+	return &LoopDraftUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LoopDraftClient) UpdateOne(_m *LoopDraft) *LoopDraftUpdateOne {
+	mutation := newLoopDraftMutation(c.config, OpUpdateOne, withLoopDraft(_m))
+	return &LoopDraftUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LoopDraftClient) UpdateOneID(id string) *LoopDraftUpdateOne {
+	mutation := newLoopDraftMutation(c.config, OpUpdateOne, withLoopDraftID(id))
+	return &LoopDraftUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for LoopDraft.
+func (c *LoopDraftClient) Delete() *LoopDraftDelete {
+	mutation := newLoopDraftMutation(c.config, OpDelete)
+	return &LoopDraftDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LoopDraftClient) DeleteOne(_m *LoopDraft) *LoopDraftDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LoopDraftClient) DeleteOneID(id string) *LoopDraftDeleteOne {
+	builder := c.Delete().Where(loopdraft.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LoopDraftDeleteOne{builder}
+}
+
+// Query returns a query builder for LoopDraft.
+func (c *LoopDraftClient) Query() *LoopDraftQuery {
+	return &LoopDraftQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLoopDraft},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a LoopDraft entity by its id.
+func (c *LoopDraftClient) Get(ctx context.Context, id string) (*LoopDraft, error) {
+	return c.Query().Where(loopdraft.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LoopDraftClient) GetX(ctx context.Context, id string) *LoopDraft {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *LoopDraftClient) Hooks() []Hook {
+	return c.hooks.LoopDraft
+}
+
+// Interceptors returns the client interceptors.
+func (c *LoopDraftClient) Interceptors() []Interceptor {
+	return c.inters.LoopDraft
+}
+
+func (c *LoopDraftClient) mutate(ctx context.Context, m *LoopDraftMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LoopDraftCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LoopDraftUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LoopDraftUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LoopDraftDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown LoopDraft mutation op: %q", m.Op())
+	}
+}
+
+// LoopEventClient is a client for the LoopEvent schema.
+type LoopEventClient struct {
+	config
+}
+
+// NewLoopEventClient returns a client for the LoopEvent from the given config.
+func NewLoopEventClient(c config) *LoopEventClient {
+	return &LoopEventClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `loopevent.Hooks(f(g(h())))`.
+func (c *LoopEventClient) Use(hooks ...Hook) {
+	c.hooks.LoopEvent = append(c.hooks.LoopEvent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `loopevent.Intercept(f(g(h())))`.
+func (c *LoopEventClient) Intercept(interceptors ...Interceptor) {
+	c.inters.LoopEvent = append(c.inters.LoopEvent, interceptors...)
+}
+
+// Create returns a builder for creating a LoopEvent entity.
+func (c *LoopEventClient) Create() *LoopEventCreate {
+	mutation := newLoopEventMutation(c.config, OpCreate)
+	return &LoopEventCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of LoopEvent entities.
+func (c *LoopEventClient) CreateBulk(builders ...*LoopEventCreate) *LoopEventCreateBulk {
+	return &LoopEventCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LoopEventClient) MapCreateBulk(slice any, setFunc func(*LoopEventCreate, int)) *LoopEventCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LoopEventCreateBulk{err: fmt.Errorf("calling to LoopEventClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LoopEventCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LoopEventCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for LoopEvent.
+func (c *LoopEventClient) Update() *LoopEventUpdate {
+	mutation := newLoopEventMutation(c.config, OpUpdate)
+	return &LoopEventUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LoopEventClient) UpdateOne(_m *LoopEvent) *LoopEventUpdateOne {
+	mutation := newLoopEventMutation(c.config, OpUpdateOne, withLoopEvent(_m))
+	return &LoopEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LoopEventClient) UpdateOneID(id string) *LoopEventUpdateOne {
+	mutation := newLoopEventMutation(c.config, OpUpdateOne, withLoopEventID(id))
+	return &LoopEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for LoopEvent.
+func (c *LoopEventClient) Delete() *LoopEventDelete {
+	mutation := newLoopEventMutation(c.config, OpDelete)
+	return &LoopEventDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LoopEventClient) DeleteOne(_m *LoopEvent) *LoopEventDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LoopEventClient) DeleteOneID(id string) *LoopEventDeleteOne {
+	builder := c.Delete().Where(loopevent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LoopEventDeleteOne{builder}
+}
+
+// Query returns a query builder for LoopEvent.
+func (c *LoopEventClient) Query() *LoopEventQuery {
+	return &LoopEventQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLoopEvent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a LoopEvent entity by its id.
+func (c *LoopEventClient) Get(ctx context.Context, id string) (*LoopEvent, error) {
+	return c.Query().Where(loopevent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LoopEventClient) GetX(ctx context.Context, id string) *LoopEvent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *LoopEventClient) Hooks() []Hook {
+	return c.hooks.LoopEvent
+}
+
+// Interceptors returns the client interceptors.
+func (c *LoopEventClient) Interceptors() []Interceptor {
+	return c.inters.LoopEvent
+}
+
+func (c *LoopEventClient) mutate(ctx context.Context, m *LoopEventMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LoopEventCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LoopEventUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LoopEventUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LoopEventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown LoopEvent mutation op: %q", m.Op())
+	}
+}
+
+// LoopParticipantClient is a client for the LoopParticipant schema.
+type LoopParticipantClient struct {
+	config
+}
+
+// NewLoopParticipantClient returns a client for the LoopParticipant from the given config.
+func NewLoopParticipantClient(c config) *LoopParticipantClient {
+	return &LoopParticipantClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `loopparticipant.Hooks(f(g(h())))`.
+func (c *LoopParticipantClient) Use(hooks ...Hook) {
+	c.hooks.LoopParticipant = append(c.hooks.LoopParticipant, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `loopparticipant.Intercept(f(g(h())))`.
+func (c *LoopParticipantClient) Intercept(interceptors ...Interceptor) {
+	c.inters.LoopParticipant = append(c.inters.LoopParticipant, interceptors...)
+}
+
+// Create returns a builder for creating a LoopParticipant entity.
+func (c *LoopParticipantClient) Create() *LoopParticipantCreate {
+	mutation := newLoopParticipantMutation(c.config, OpCreate)
+	return &LoopParticipantCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of LoopParticipant entities.
+func (c *LoopParticipantClient) CreateBulk(builders ...*LoopParticipantCreate) *LoopParticipantCreateBulk {
+	return &LoopParticipantCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LoopParticipantClient) MapCreateBulk(slice any, setFunc func(*LoopParticipantCreate, int)) *LoopParticipantCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LoopParticipantCreateBulk{err: fmt.Errorf("calling to LoopParticipantClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LoopParticipantCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LoopParticipantCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for LoopParticipant.
+func (c *LoopParticipantClient) Update() *LoopParticipantUpdate {
+	mutation := newLoopParticipantMutation(c.config, OpUpdate)
+	return &LoopParticipantUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LoopParticipantClient) UpdateOne(_m *LoopParticipant) *LoopParticipantUpdateOne {
+	mutation := newLoopParticipantMutation(c.config, OpUpdateOne, withLoopParticipant(_m))
+	return &LoopParticipantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LoopParticipantClient) UpdateOneID(id string) *LoopParticipantUpdateOne {
+	mutation := newLoopParticipantMutation(c.config, OpUpdateOne, withLoopParticipantID(id))
+	return &LoopParticipantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for LoopParticipant.
+func (c *LoopParticipantClient) Delete() *LoopParticipantDelete {
+	mutation := newLoopParticipantMutation(c.config, OpDelete)
+	return &LoopParticipantDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LoopParticipantClient) DeleteOne(_m *LoopParticipant) *LoopParticipantDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LoopParticipantClient) DeleteOneID(id string) *LoopParticipantDeleteOne {
+	builder := c.Delete().Where(loopparticipant.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LoopParticipantDeleteOne{builder}
+}
+
+// Query returns a query builder for LoopParticipant.
+func (c *LoopParticipantClient) Query() *LoopParticipantQuery {
+	return &LoopParticipantQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLoopParticipant},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a LoopParticipant entity by its id.
+func (c *LoopParticipantClient) Get(ctx context.Context, id string) (*LoopParticipant, error) {
+	return c.Query().Where(loopparticipant.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LoopParticipantClient) GetX(ctx context.Context, id string) *LoopParticipant {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *LoopParticipantClient) Hooks() []Hook {
+	return c.hooks.LoopParticipant
+}
+
+// Interceptors returns the client interceptors.
+func (c *LoopParticipantClient) Interceptors() []Interceptor {
+	return c.inters.LoopParticipant
+}
+
+func (c *LoopParticipantClient) mutate(ctx context.Context, m *LoopParticipantMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LoopParticipantCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LoopParticipantUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LoopParticipantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LoopParticipantDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown LoopParticipant mutation op: %q", m.Op())
+	}
+}
+
 // MembershipClient is a client for the Membership schema.
 type MembershipClient struct {
 	config
@@ -6405,10 +6971,11 @@ type (
 		BudgetReservation, BudgetWindow, ConfigRevision, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
-		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
-		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
-		ResourceSubmission, Team, TeamActivity, TeamConfig, TeamProvider, UsageRequest,
-		User, VerificationCode []ent.Hook
+		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate, Password,
+		PluginGrant, PluginPackage, RateWindow, RelayHost, RelayHostCollection,
+		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission, Team,
+		TeamActivity, TeamConfig, TeamProvider, UsageRequest, User,
+		VerificationCode []ent.Hook
 	}
 	inters struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetExclusion,
@@ -6416,10 +6983,11 @@ type (
 		BudgetReservation, BudgetWindow, ConfigRevision, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
-		Membership, ModelRate, Password, PluginGrant, PluginPackage, RateWindow,
-		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
-		ResourceSubmission, Team, TeamActivity, TeamConfig, TeamProvider, UsageRequest,
-		User, VerificationCode []ent.Interceptor
+		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate, Password,
+		PluginGrant, PluginPackage, RateWindow, RelayHost, RelayHostCollection,
+		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission, Team,
+		TeamActivity, TeamConfig, TeamProvider, UsageRequest, User,
+		VerificationCode []ent.Interceptor
 	}
 )
 

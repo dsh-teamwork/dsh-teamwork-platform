@@ -4943,6 +4943,418 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/loops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** One of the caller's lists of loops, most recently changed first; waiting puts what is due first, soonest first, and what the caller put off last (docs/tech/loops.md). Plugin or computer token. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; all: every loop of the team, for an admin */
+                    box?: "waiting" | "mine" | "done" | "all";
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The loops */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            loops: components["schemas"]["LoopSummary"][];
+                            /** @description Whether the platform's model is on: a sentence may be read into a loop, and loops get briefs and digests (ADR 0094) */
+                            assist: boolean;
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** Open a loop to named members or to everyone in the team. A person's: an agent drafts one instead (loop_needs_person, ADR 0094). Plugin or computer token. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoopInput"];
+                };
+            };
+            responses: {
+                /** @description The loop */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read one sentence into a loop's fields with the platform's model, for its author to check; sends nothing. assist_off without a model, assist_rate_limited past the day's calls (ADR 0094). Plugin or computer token. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                        /** @description The author's IANA zone, so a day it names is theirs; UTC when absent */
+                        timeZone?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The fields it read */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopReading"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** A loop with its participants, every event and the links some of its people may not read. Plugin or computer token. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The loop */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+                action: "claim" | "reply" | "follow-up" | "forward" | "decline" | "complete" | "snooze";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** One step: a responder claims, replies, forwards or declines; the owner follows up or completes; anyone in it may snooze it, for their own list alone, until the time given or until someone else takes a step. A person's: an agent drafts a reply instead (loop_needs_person). Plugin or computer token. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                    action: "claim" | "reply" | "follow-up" | "forward" | "decline" | "complete" | "snooze";
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Required to reply, follow up and decline */
+                        body?: string;
+                        /** @description The member a forward goes to */
+                        to?: string;
+                        refs?: string[];
+                        /**
+                         * Format: date-time
+                         * @description When a snooze ends, at most 30 days ahead; null ends one
+                         */
+                        until?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The loop after the step */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loop-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** The caller's drafts in the team, most recently changed first: nobody else sees them (ADR 0094). Plugin or computer token. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The drafts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            drafts: components["schemas"]["LoopDraft"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** Keep a draft, as a person or their agent: a reply to loopId by one of its responders, which keeps only body and refs, or a loop to open, checked as opening one is. At most 50 a member (loop_drafts_full). Plugin or computer token. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoopDraftInput"] & {
+                        /** @description The loop a reply answers; absent for a loop to open */
+                        loopId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The draft */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopDraft"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loop-drafts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace what one of the caller's drafts says; which loop it answers stays. Plugin or computer token. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoopDraftInput"];
+                };
+            };
+            responses: {
+                /** @description The draft */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopDraft"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /** Throw one of the caller's drafts away. Plugin or computer token. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thrown away */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loop-drafts/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send one of the caller's drafts as them, and only a person may (loop_needs_person): it opens its loop or replies, its events keeping where it was drafted, and is gone; sent twice, the second is loop_draft_not_found. Plugin or computer token. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The loop it opened or answered */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoopDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{teamId}/knowledge/proposals": {
         parameters: {
             query?: never;
@@ -5692,6 +6104,152 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        LoopKind: "ask" | "do" | "review" | "handoff";
+        /** @enum {string} */
+        LoopState: "pending" | "in_progress" | "awaiting" | "done" | "declined";
+        LoopSubject: {
+            /** @enum {string} */
+            type: "document" | "artifact";
+            id: string;
+        };
+        LoopInput: {
+            kind: components["schemas"]["LoopKind"];
+            title: string;
+            body: string;
+            /** @description Member ids; empty when everyone is true */
+            to?: string[];
+            everyone?: boolean;
+            subject?: components["schemas"]["LoopSubject"];
+            /** @description document:<id> or artifact:<id> */
+            refs?: string[];
+            /**
+             * Format: date-time
+             * @description When it is needed by, at most a year ahead
+             */
+            dueAt?: string | null;
+        };
+        /** @description A draft: a reply keeps only body and refs; a loop to open is held to LoopInput, kind and title included */
+        LoopDraftInput: {
+            kind?: components["schemas"]["LoopKind"];
+            title?: string;
+            body: string;
+            to?: string[];
+            everyone?: boolean;
+            subject?: components["schemas"]["LoopSubject"];
+            refs?: string[];
+            /** Format: date-time */
+            dueAt?: string | null;
+        };
+        LoopUnreadable: {
+            ref: string;
+            people: components["schemas"]["KnowledgePerson"][];
+        };
+        /** @description A loop's fields read from one sentence, for its author to check */
+        LoopReading: {
+            kind: components["schemas"]["LoopKind"];
+            title: string;
+            body: string;
+            /** @description Member ids it names */
+            to: string[];
+            everyone: boolean;
+            /** Format: date-time */
+            dueAt: string | null;
+        };
+        LoopDraft: {
+            id: string;
+            /** @description The loop a reply answers; null for a loop to open, or one the caller may no longer see */
+            loop: components["schemas"]["LoopSummary"] | null;
+            kind: components["schemas"]["LoopKind"];
+            title: string;
+            body: string;
+            to: components["schemas"]["KnowledgePerson"][];
+            everyone: boolean;
+            subject: components["schemas"]["LoopSubject"] | null;
+            refs: string[];
+            /** Format: date-time */
+            dueAt: string | null;
+            /**
+             * @description Where it was drafted, which its events keep once sent
+             * @enum {string}
+             */
+            actor: "person" | "agent";
+            /** @enum {string} */
+            client: "console" | "app" | "plugin" | "computer";
+            computer: string;
+            sessionId: string;
+            /** @description Links some of whom it would reach may not read */
+            unreadable: components["schemas"]["LoopUnreadable"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        LoopSummary: {
+            id: string;
+            kind: components["schemas"]["LoopKind"];
+            title: string;
+            /** @enum {string} */
+            audience: "members" | "everyone";
+            state: components["schemas"]["LoopState"];
+            owner: components["schemas"]["KnowledgePerson"];
+            subject: components["schemas"]["LoopSubject"] | null;
+            /**
+             * @description The caller's; null for an admin, or a member of a loop to everyone who has not acted on it
+             * @enum {string|null}
+             */
+            role: "owner" | "responder" | "watcher" | null;
+            myState: components["schemas"]["LoopState"] | null;
+            /**
+             * Format: date-time
+             * @description When the caller's snooze ends; null when none is running
+             */
+            snoozedUntil: string | null;
+            /** Format: date-time */
+            dueAt: string | null;
+            /** @description The platform model's one line on what is asked; null while it is off or has not answered */
+            brief: string | null;
+            progress: {
+                replied: number;
+                /** @description Its responders; for a loop to everyone, the team's members now but its owner */
+                total: number;
+            };
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        LoopDetail: components["schemas"]["LoopSummary"] & {
+            /** @description The platform model's account of the replies so far, for the owner to close on; null until there is one */
+            digest: string | null;
+            participants: {
+                person: components["schemas"]["KnowledgePerson"];
+                /** @enum {string} */
+                role: "owner" | "responder" | "watcher";
+                state: components["schemas"]["LoopState"];
+            }[];
+            events: {
+                id: string;
+                /** @enum {string} */
+                type: "opened" | "claimed" | "replied" | "followed_up" | "forwarded" | "declined" | "completed";
+                by: components["schemas"]["KnowledgePerson"];
+                body: string;
+                to: components["schemas"]["KnowledgePerson"] | null;
+                refs: string[];
+                /** @enum {string} */
+                actor: "person" | "agent";
+                /** @enum {string} */
+                client: "console" | "app" | "plugin" | "computer";
+                computer: string;
+                sessionId: string;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+            /** @description Links some of the loop's people may not read: it grants them nothing. Null in the answer to a step that added no links */
+            unreadable: components["schemas"]["LoopUnreadable"][] | null;
+        };
         KnowledgeName: {
             name: string;
         };

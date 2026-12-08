@@ -56,6 +56,13 @@ instance people you do not trust can use, add `ALLOW_PRIVATE_PROVIDERS=false`
 to `.env`: otherwise their team admins can make the server call addresses
 inside your network.
 
+To have loops briefed and their replies summed up, and a new loop filled in
+from one sentence, give the instance a model of its own in `.env`:
+`PLATFORM_MODEL_URL` (an OpenAI-compatible address, such as
+`https://api.deepseek.com`), `PLATFORM_MODEL_KEY` and `PLATFORM_MODEL`. Your
+instance pays for those calls, not a team's quota, and what is in a loop is
+sent to that provider. Without them, loops work the same, without briefs.
+
 ## Connect members
 
 In each member's DSH, change the server on Teamwork's sign-in screen to your

@@ -377,6 +377,45 @@ author's name, or **Declines** it with a reason, and its author can
 **stale** and cannot be accepted; its author proposes again on the current
 version.
 
+## Loops
+
+A loop asks a teammate, several of them or everyone in the team for something
+that needs an answer: a question, a task, a review or a handover. Open one from
+**Loops** with **New loop**, or from a knowledge document's **⋯** menu with
+**Open a loop about it**. Where your server has its AI assistant on, say it in
+one sentence ("Ask Bo to check the refund page copy by Friday") and **Fill in
+the form**: check what it read, then **Send**. A loop may have a due time. It
+stays open until you close it.
+
+When a loop waits on you, it shows under **Waiting for me** and on Home:
+what is due within a day comes first, then the rest, each with a one-line
+summary. **I'll handle it** opens a new session on your computer with the loop
+already in its input, not sent: your agent reads what it links, tells you what
+it found and drafts a reply. The draft waits under **Drafts to send** and on
+the loop itself: edit it and **Reply**, or **Discard** it. You can also
+**Hand over** a loop to a teammate, or **Decline** it with a reason. **More**
+puts a loop off until later (in an hour, tomorrow morning, next Monday
+morning); it comes back then, or as soon as someone else moves it.
+
+Once someone replies, the loop waits on you, with a summary of where the
+replies stand. Write the **Conclusion** (or start from the summary) and close
+it, **Follow up** to ask again, or **Bring into a session** to continue with
+the replies on your own computer. A loop to everyone shows how many have
+replied; you decide when it is done.
+
+Everyone in a loop sees all of it, and the team's admins can read every loop.
+A loop gives no one access to what it links: when someone cannot read a linked
+document, the loop says so. Your agent never answers a loop by itself.
+
+In DSH, **Waiting for you** on the Teamwork panel's home lists the same loops,
+with your agent's drafts to **Check and send** on top and the knowledge
+changes you may decide (**Review changes**): **I'll handle it**, a later
+reminder, **Decline**, and on your own loop **Bring into a session** and
+**Close**. Ask your agent what is waiting and it lists your loops with its
+`teamwork_loop` tool. When you ask, it drafts a loop or a reply, and sends
+nothing: the draft waits for you to edit and send, or throw away, and once
+sent it still shows that your agent wrote it.
+
 ## More than one team
 
 You can be in several teams. The plugin syncs all of them; the team selector in
