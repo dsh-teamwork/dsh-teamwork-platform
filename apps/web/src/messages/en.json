@@ -1246,6 +1246,7 @@
     },
     "dsh": {
       "sessions": "My sessions",
+      "cachedPreview": "Showing a cached preview while DSH updates.",
       "sessionsTitle": "Sessions",
       "online": "Online",
       "offline": "Offline",

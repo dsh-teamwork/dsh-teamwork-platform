@@ -395,6 +395,30 @@ func TestPluginSocket(t *testing.T) {
 		if first.ended != closeReplaced {
 			t.Fatalf("replaced: %d", first.ended)
 		}
+
+		// The replaced one waits on standby: refused while the other holds the
+		// computer, without closing it, and let in once that one leaves.
+		standby := obj{"t": "hello", "standby": true, "token": w.ada, "clientId": "twice-xx", "name": "laptop", "dshVersion": "0.2.2-rc.1", "pluginVersion": "0.18.0", "os": "macos"}
+		waiting := w.open("/relay/plugin", standby)
+		if waiting.code != closeReplaced {
+			t.Fatalf("standby while held: %d", waiting.code)
+		}
+		select {
+		case <-second.closed:
+			t.Fatal("a standby hello closed the socket holding the computer")
+		case <-time.After(200 * time.Millisecond):
+		}
+		second.c.Close(websocket.StatusNormalClosure, "")
+		<-second.closed
+		var back *peer
+		for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+			if back = w.open("/relay/plugin", standby); back.welcome != nil {
+				break
+			}
+		}
+		if back.welcome == nil || back.hostID() != first.hostID() {
+			t.Fatalf("standby after the other left: %v", back.welcome)
+		}
 	})
 }
 

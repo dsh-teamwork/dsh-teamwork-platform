@@ -17,14 +17,18 @@ export function pinPrompt(state: PinState | undefined, confirming: boolean): Pin
 export function createPinClient(request: (body: Record<string, string>) => Promise<PinState>) {
   let state: PinState | undefined;
   let queue: Promise<unknown> = Promise.resolve();
+  let generation = 0;
   let refresh: Promise<PinState> | undefined;
   const listeners = new Set<(value: PinState | undefined) => void>();
   function send(body: Record<string, string>): Promise<PinState> {
     if (body.action === 'status' && refresh) return refresh;
     // A status read after an unlock observes the committed grant, even if multiple
     // views subscribe at once or a stream is reconnecting.
+    const issued = generation;
     const task = queue.then(async () => {
-      state = await request(body);
+      const received = await request(body);
+      if (issued !== generation) return received;
+      state = received;
       for (const listener of listeners) listener(state);
       return state;
     });
@@ -44,6 +48,12 @@ export function createPinClient(request: (body: Record<string, string>) => Promi
     unlock(_id: string, pin: string) { return send({ action: 'unlock', pin }); },
     setPin(_id: string, pin: string, old?: string) {
       return send(old === undefined ? { action: 'enable', pin } : { action: 'change', pin, old });
+    },
+    invalidate() {
+      generation++;
+      refresh = undefined;
+      state = undefined;
+      for (const listener of listeners) listener(undefined);
     },
     refresh() { return send({ action: 'status' }); },
   };
