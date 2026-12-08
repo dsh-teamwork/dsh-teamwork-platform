@@ -261,45 +261,63 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '500': { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/asset-choices:
+  /teams/{teamId}/catalogue:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: Read the caller's own choices, the team's recommendations, how many members use each asset, and withdrawn assets the caller still sees
+      summary: Read how many members have each preset and plugin, where the caller has each, and withdrawn items the caller still sees
       responses:
         '200':
-          description: Asset selections
+          description: The catalogue beside the configurations
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AssetChoices' }
+              schema: { $ref: '#/components/schemas/Catalogue' }
         default: { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/asset-choices/{id}:
+  /teams/{teamId}/starter:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
-      - { name: id, in: path, required: true, schema: { type: string } }
-    put:
-      summary: Choose how the caller uses a preset or plugin
+    get:
+      summary: Read the starter set the server ships, in the reader's language
       description: >-
-        latest follows every new version, pinned keeps one, removed takes it off the caller's DSH,
-        and default drops the caller's choice so the team's recommendation applies. A team's own
-        preset or plugin takes only removed and default; the team assistant takes neither.
+        Items an admin imports into the team's name, publishing each with POST /configs as any team-owned item, or a
+        member starts a preset of their own from. Reading it changes nothing.
+      responses:
+        '200':
+          description: The starter set
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/StarterItem' } }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/installs/{configId}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: configId, in: path, required: true, schema: { type: string } }
+    put:
+      summary: Install a preset or plugin on the calling computer, following its latest version or pinned to one
+      description: >-
+        For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is
+        409 host_unknown (ADR 0098). The caller's other computers are unchanged. A withdrawn item keeps an install it
+        has and takes no new one (409 config_conflict); the team assistant takes none.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PersonalChoice' }
+            schema: { $ref: '#/components/schemas/InstallInput' }
       responses:
-        '204': { description: Choice saved }
+        '204': { description: Installed }
         default: { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/asset-choices/{id}/hosts:
+    delete:
+      summary: Take a preset or plugin off the calling computer
+      responses:
+        '204': { description: Uninstalled }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/recommendations/{configId}:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: configId, in: path, required: true, schema: { type: string } }
     put:
-      summary: Replace the caller's computers a preset or plugin stays off
-      description: >-
-        Every other computer the caller signs in on syncs it, a newly connected one included. The ids are
-        the caller's own relay hosts; the team assistant stays on every computer.
+      summary: Recommend a preset or plugin at one version, or clear it, as an administrator
+      description: A label and a place in the catalogue; it installs nothing (ADR 0098).
       requestBody:
         required: true
         content:
@@ -307,59 +325,19 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [off]
+              required: [version]
               properties:
-                off: { type: array, maxItems: 100, items: { type: string, minLength: 1, maxLength: 32 } }
-      responses:
-        '204': { description: Computers saved }
-        default: { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/asset-choices/{id}/here:
-    parameters:
-      - { name: teamId, in: path, required: true, schema: { type: string } }
-      - { name: id, in: path, required: true, schema: { type: string } }
-    put:
-      summary: Put a preset or plugin on the calling computer alone, or take it off that computer
-      description: >-
-        For a DSH panel, whose plugin token names its computer once it has connected to the relay (else 409
-        host_unknown). On adds an item the caller did not have and keeps it off their other computers, or brings
-        back one they kept off this computer; off keeps it off this computer. The team assistant takes neither.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [on]
-              properties:
-                on: { type: boolean }
-      responses:
-        '204': { description: Saved }
-        default: { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/asset-defaults/{id}:
-    parameters:
-      - { name: teamId, in: path, required: true, schema: { type: string } }
-      - { name: id, in: path, required: true, schema: { type: string } }
-    put:
-      summary: Recommend a member's asset to the team at one version, rename or withdraw it, as an administrator
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                version: { type: integer, minimum: 0, description: 0 withdraws the recommendation }
-                name: { type: string, maxLength: 120 }
-                revision: { type: integer, minimum: 0 }
+                version: { type: integer, minimum: 0, description: 0 clears the recommendation }
       responses:
         '204': { description: Recommendation saved }
         default: { $ref: '#/components/responses/Error' }
   /configs:
     get:
-      summary: What the plugin syncs — every team the caller is in, with its configuration
-      description: A computer token (ADR 0038) receives its one team alone.
+      summary: What the plugin syncs — every team the caller is in, with what reaches the calling computer
+      description: >-
+        The team's models and the team assistant, and the presets and plugins installed on the calling computer
+        (ADR 0098); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the
+        models and the assistant alone. A computer token receives its one team alone.
       responses:
         '200':
           description: The snapshot
@@ -368,11 +346,40 @@ paths:
               schema: { $ref: '#/components/schemas/Snapshot' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /llm/teams/{teamId}/models:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The team's model ids, as OpenAI's model list, for a harness to choose `model` from
+      description: Opens to whoever may call the team's gateway, a team gateway key (ADR 0101) included. Says nothing of where a model routes.
+      responses:
+        '200':
+          description: The team's models, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: { type: string, enum: [list] }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, object, created, owned_by]
+                      properties:
+                        id: { type: string, description: The model id to send as `model` }
+                        object: { type: string, enum: [model] }
+                        created: { type: integer, description: Unix seconds the model was added to the team }
+                        owned_by: { type: string }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /llm/teams/{teamId}/chat/completions:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     post:
       summary: The model gateway (OpenAI Chat Completions); `model` is one of the team's model ids (ADR 0080)
+      description: Opens to a plugin, app or computer token, or to a team gateway key (`dshtw_…`, ADR 0101) for this team, which opens this route and the model list alone.
       requestBody:
         required: true
         content:
@@ -675,6 +682,58 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     delete:
       summary: A member revokes their own invitation or an admin any invitation; pending applications are rejected
+      responses:
+        '204': { description: Revoked }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/gateway-keys:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The team's gateway keys, newest first, for its admins (ADR 0101); a browser session only
+      responses:
+        '200':
+          description: The keys, never their secrets
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/GatewayKey' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      summary: An admin creates one of the team's gateway keys (ADR 0101); a browser session only
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, expiresInDays]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 64 }
+                expiresInDays: { type: integer, minimum: 1, maximum: 365 }
+      responses:
+        '201':
+          description: The key and its secret, the only time it is seen
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/GatewayKey' }
+                  - { type: object, required: [secret], properties: { secret: { type: string } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/gateway-keys/{keyId}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: keyId, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: An admin revokes one of the team's gateway keys; a browser session only
       responses:
         '204': { description: Revoked }
         '401': { $ref: '#/components/responses/Error' }
@@ -1320,6 +1379,40 @@ paths:
       responses:
         '200':
           description: Exact immutable plugin bytes
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/skill-archives:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Upload a skill's folder as a gzipped tar, up to 5 MiB, for its author to publish
+      description: >-
+        The archive's root holds SKILL.md, whose front matter names the skill and describes it; at most 200 files and
+        20 MiB unpacked, regular files and folders only, nothing that looks like a credential. It is inspected, never
+        extracted. A skill configuration (SkillData) then publishes it. The Teamwork CLI's token may call it (ADR 0099).
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: The archive as stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SkillArchive' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/skill-archives/{id}/download:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Download a skill archive a publication names, or one's own, after a live membership check
+      responses:
+        '200':
+          description: The archive's exact bytes
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
@@ -2265,7 +2358,7 @@ paths:
       summary: Immutable publication history for team members, newest first
       parameters:
         - { name: configId, in: query, schema: { type: string } }
-        - { name: kind, in: query, schema: { type: string, enum: [model, preset, plugin] } }
+        - { name: kind, in: query, schema: { type: string, enum: [model, preset, plugin, skill, mcp] } }
         - { name: authorId, in: query, schema: { type: string } }
         - { name: from, in: query, schema: { type: string, format: date-time } }
         - { name: to, in: query, schema: { type: string, format: date-time } }
@@ -3195,7 +3288,7 @@ components:
       type: object
       required: [scope, subjectId, period, timezone, revision, enabled, notify, points, input, output, total]
       properties:
-        scope: { type: string, enum: [team, member, default_member, provider] }
+        scope: { type: string, enum: [team, member, default_member, provider, key], description: "key is one of the team's gateway keys (subjectId its id, ADR 0101), which only admins see" }
         subjectId: { type: string }
         period: { type: string, enum: [day, month] }
         timezone: { type: string }
@@ -3232,7 +3325,7 @@ components:
             type: object
             required: [scope, subjectId, period, threshold]
             properties:
-              scope: { type: string, enum: [team, member, provider] }
+              scope: { type: string, enum: [team, member, provider, key] }
               subjectId: { type: string }
               period: { type: string, enum: [day, month] }
               threshold: { type: integer, enum: [80, 95, 100] }
@@ -3243,7 +3336,7 @@ components:
         budget: { $ref: '#/components/schemas/QuotaSummary' }
     UsageStats:
       type: object
-      required: [since, until, timezone, totals, days, sources, members, computers]
+      required: [since, until, timezone, totals, days, sources, members, computers, keys]
       properties:
         since: { type: string, format: date-time }
         until: { type: string, format: date-time }
@@ -3310,6 +3403,19 @@ components:
               points: { type: string }
               input: { type: integer, minimum: 0 }
               output: { type: integer, minimum: 0 }
+        keys:
+          type: array
+          description: "What each of the team's gateway keys spent (ADR 0101), most points first: metered apart from every member, and empty when the read is one member's"
+          items:
+            type: object
+            required: [id, name, calls, points, input, output]
+            properties:
+              id: { type: string }
+              name: { type: string, description: "The key's name; empty for a key since revoked" }
+              calls: { type: integer, minimum: 0 }
+              points: { type: string }
+              input: { type: integer, minimum: 0 }
+              output: { type: integer, minimum: 0 }
     QuotaSummary:
       type: object
       required: [remaining, state, resetAt, tokenLimited, exhausted]
@@ -3324,7 +3430,7 @@ components:
       required: [id, scope, subjectId, period, startsAt, endsAt, spent, reserved, pointLimit, remaining, inputSpent, inputReserved, outputSpent, outputReserved, unpriced, unbounded]
       properties:
         id: { type: string }
-        scope: { type: string, enum: [team, member, provider] }
+        scope: { type: string, enum: [team, member, provider, key] }
         subjectId: { type: string }
         period: { type: string, enum: [day, month] }
         startsAt: { type: string, format: date-time }
@@ -3359,11 +3465,16 @@ components:
             configured: { type: boolean }
     UsageEntry:
       type: object
-      required: [id, userId, configId, provider, model, state, code, createdAt, finishedAt, input, cacheRead, cacheWrite, output, reasoning, points, meter]
+      required: [id, userId, gatewayKeyId, configId, provider, model, state, code, createdAt, finishedAt, input, cacheRead, cacheWrite, output, reasoning, points, meter, source, sourceName]
       properties:
         id: { type: string }
+        source: { type: string, description: "Where the call came from, as the stats' computers name it: `relay:…` a DSH; empty when not recorded or for a gateway key's call" }
+        sourceName: { type: string }
         userId:
-          description: The member who made the call.
+          description: The member who made the call; empty for a gateway key's, which is the team's.
+          type: string
+        gatewayKeyId:
+          description: The team gateway key the call was made with (ADR 0101); empty otherwise.
           type: string
         configId: { type: string }
         provider: { type: string }
@@ -3455,6 +3566,7 @@ components:
       properties:
         challenge: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
         redirectUri: { type: string }
+        client: { type: string, enum: [cli], description: "cli for a code the Teamwork CLI trades for its own token, which opens an allow-list of routes (ADR 0097); omitted for the plugin" }
     PluginCode:
       type: object
       required: [code, returnTo]
@@ -3552,9 +3664,52 @@ components:
             properties:
               pluginConfigId: { type: string }
               version: { type: string }
+        skills:
+          type: array
+          description: Team skills the preset brings, each at one version; installing the preset installs those the computer lacks.
+          items: { $ref: '#/components/schemas/AssetRef' }
+        mcpServers:
+          type: array
+          description: Team MCP servers the preset brings, each at one version, installed with it as its skills are.
+          items: { $ref: '#/components/schemas/AssetRef' }
         requiredTools: { type: array, items: { type: string } }
         optionalTools: { type: array, items: { type: string } }
         systemPrompt: { type: string }
+        sandbox:
+          type: string
+          enum: [read-only]
+          description: The sandbox mode a session on the preset starts in; DSH enforces it and the member may relax it. Absent for the session's own.
+    AssetRef:
+      type: object
+      required: [configId, version]
+      additionalProperties: false
+      properties:
+        configId: { type: string }
+        version: { type: integer, minimum: 1 }
+    McpData:
+      type: object
+      description: >-
+        A team MCP server as a template (ADR 0100): remote, over Streamable HTTP. A header holds no secret: its value
+        names ${credential:REF} references to values each member keeps on their own computer, unless the header is
+        Accept, Content-Type, MCP-Protocol-Version or User-Agent.
+      required: [serverName, url]
+      additionalProperties: false
+      properties:
+        serverName: { type: string, pattern: '^[a-z0-9]+([-_][a-z0-9]+)*$', maxLength: 64 }
+        transport: { type: string, enum: [streamable-http] }
+        url: { type: string, description: 'https, or http to localhost; no user, password or secret-looking query' }
+        headers: { type: object, additionalProperties: { type: string } }
+        credentials:
+          type: array
+          items:
+            type: object
+            required: [ref, label]
+            additionalProperties: false
+            properties:
+              ref: { type: string, pattern: '^[A-Za-z_][A-Za-z0-9_]{0,63}$' }
+              label: { type: string }
+              help: { type: string }
+        description: { type: string }
     PluginData:
       type: object
       required: [package, version]
@@ -3566,36 +3721,66 @@ components:
         version: { type: string }
         providesTools: { type: array, items: { type: string } }
         description: { type: string }
-    PersonalChoice:
+    SkillData:
+      type: object
+      description: A skill published from an uploaded archive; its name, description and digest must be the archive's.
+      required: [archiveId, sha256, name, description]
+      additionalProperties: false
+      properties:
+        archiveId: { type: string }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        name: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 64 }
+        description: { type: string, minLength: 1, maxLength: 1024 }
+        files: { type: array, items: { type: string }, description: "The archive's files; the server writes the archive's own" }
+    SkillArchive:
+      type: object
+      required: [id, name, description, sha256, size, files]
+      properties:
+        id: { type: string }
+        name: { type: string, description: "SKILL.md's front matter name" }
+        description: { type: string, description: "SKILL.md's front matter description" }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        size: { type: integer, minimum: 0 }
+        files: { type: array, items: { type: string } }
+    InstallInput:
       type: object
       additionalProperties: false
       required: [mode]
       properties:
-        mode: { type: string, enum: [latest, pinned, removed, default] }
+        mode: { type: string, enum: [latest, pinned] }
         version: { type: integer, minimum: 1, description: The pinned version; only with pinned }
-    TeamDefault:
+    Install:
       type: object
-      required: [version, name, revision]
+      required: [configId, hostId, mode]
       properties:
-        version: { type: integer }
-        name: { type: string }
-        revision: { type: integer }
-        adoptedVersions: { type: array, items: { type: integer } }
-    AssetChoices:
+        configId: { type: string }
+        hostId: { type: string, description: The caller's computer (relay host) }
+        mode: { type: string, enum: [latest, pinned] }
+        version: { type: integer, minimum: 1, description: The pinned version }
+    Catalogue:
       type: object
-      required: [personal, defaults, users, off, archived]
+      required: [users, installs, archived]
       properties:
-        personal: { type: object, additionalProperties: { $ref: '#/components/schemas/PersonalChoice' } }
-        defaults: { type: object, additionalProperties: { $ref: '#/components/schemas/TeamDefault' } }
-        users: { type: object, description: "Members each preset and plugin reaches, by configuration id", additionalProperties: { type: integer, minimum: 0 } }
-        off: { type: object, description: "The caller's computers (relay host ids) each item stays off, by configuration id", additionalProperties: { type: array, items: { type: string } } }
+        host: { type: string, description: "The calling computer (relay host), when the caller is a plugin the relay has seen" }
+        users: { type: object, description: "Members with each preset and plugin on a computer, by configuration id", additionalProperties: { type: integer, minimum: 0 } }
+        installs: { type: array, description: "The caller's installs on each of their computers", items: { $ref: '#/components/schemas/Install' } }
         archived: { type: array, items: { $ref: '#/components/schemas/Config' } }
+    StarterItem:
+      type: object
+      required: [id, kind, name, area, persona, data]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [preset] }
+        name: { type: string }
+        area: { type: string, description: "What it is for, shown on its card" }
+        persona: { type: string, description: "Who it acts as, shown on its card" }
+        data: { $ref: '#/components/schemas/PresetData' }
     ConfigInput:
       type: object
       required: [kind, name, data]
       properties:
         memberAsset: { type: boolean, description: Create a member-owned asset in the team directory. }
-        kind: { type: string, enum: [model, preset, plugin] }
+        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
         name: { type: string, minLength: 1, maxLength: 120 }
         modelId:
           type: string
@@ -3606,6 +3791,8 @@ components:
             - { $ref: '#/components/schemas/ModelData' }
             - { $ref: '#/components/schemas/PresetData' }
             - { $ref: '#/components/schemas/PluginData' }
+            - { $ref: '#/components/schemas/SkillData' }
+            - { $ref: '#/components/schemas/McpData' }
     Config:
       type: object
       required: [id, kind, name, data, version, updatedAt]
@@ -3615,15 +3802,16 @@ components:
         builtin: { type: string, enum: [team-assistant] }
         owner: { type: string, description: Protected route owner; absent for ordinary BYOK configurations. }
         id: { type: string }
-        kind: { type: string, enum: [model, preset, plugin] }
+        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
         name: { type: string }
         modelId: { type: string, description: "A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model." }
         data:
           type: object
           additionalProperties: true
-          description: The kind's data (ModelData, PresetData or PluginData) as stored.
+          description: The kind's data (ModelData, PresetData, PluginData, SkillData or McpData) as stored.
         version: { type: integer, minimum: 1 }
         updatedAt: { type: string, format: date-time }
+        recommendedVersion: { type: integer, minimum: 1, description: The version an administrator recommends; absent for none. }
     Snapshot:
       type: object
       required: [teams]
@@ -3697,15 +3885,25 @@ components:
         inviterId: { type: string, description: "Issuer; empty only for historical admin invitations" }
         expiresAt: { type: string, format: date-time }
         usedAt: { type: string, format: date-time, nullable: true }
+    GatewayKey:
+      type: object
+      required: [id, createdBy, name, createdAt, expiresAt, usedAt]
+      properties:
+        id: { type: string }
+        createdBy: { type: string, description: "The admin who made it; the key is the team's, not theirs" }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        usedAt: { type: string, format: date-time, nullable: true }
     Grant:
       type: object
       required: [id, client, via, device, computer, createdAt, usedAt, lapsesAt, current]
       additionalProperties: false
       properties:
         id: { type: string }
-        client: { type: string, enum: [plugin, app], description: "What signed in; a sign-in from before this was recorded reads as the plugin" }
+        client: { type: string, enum: [plugin, app, cli], description: "What signed in: the DSH plugin, the phone app or the Teamwork CLI; a sign-in from before this was recorded reads as the plugin" }
         via: { type: string, description: "The door it signed in through: password, email, google or feishu" }
-        device: { type: string, nullable: true, description: "What the client said it runs on when it signed in (the phone app's model); null when it said nothing" }
+        device: { type: string, nullable: true, description: "What the client said it runs on when it signed in (the phone app's model, the CLI's computer); null when it said nothing" }
         computer: { type: string, nullable: true, description: "The name of the DSH the relay last saw connect with this sign-in; null for one that never connected" }
         createdAt: { type: string, format: date-time }
         usedAt: { type: string, format: date-time }
@@ -3756,7 +3954,7 @@ components:
       properties:
         id: { type: string }
         configId: { type: string }
-        kind: { type: string, enum: [model, preset, plugin] }
+        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
         name: { type: string }
         data: { type: object, additionalProperties: true }
         version: { type: integer, minimum: 1 }

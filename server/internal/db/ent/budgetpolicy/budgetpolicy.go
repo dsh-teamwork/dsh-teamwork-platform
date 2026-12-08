@@ -129,6 +129,7 @@ const (
 	ScopeMember        Scope = "member"
 	ScopeDefaultMember Scope = "default_member"
 	ScopeProvider      Scope = "provider"
+	ScopeKey           Scope = "key"
 )
 
 func (s Scope) String() string {
@@ -138,7 +139,7 @@ func (s Scope) String() string {
 // ScopeValidator is a validator for the "scope" field enum values. It is called by the builders before save.
 func ScopeValidator(s Scope) error {
 	switch s {
-	case ScopeTeam, ScopeMember, ScopeDefaultMember, ScopeProvider:
+	case ScopeTeam, ScopeMember, ScopeDefaultMember, ScopeProvider, ScopeKey:
 		return nil
 	default:
 		return fmt.Errorf("budgetpolicy: invalid enum value for scope field: %q", s)

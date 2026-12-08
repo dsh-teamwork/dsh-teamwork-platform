@@ -9,8 +9,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactfile"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetgate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetnotice"
@@ -18,6 +17,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetreservation"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -44,6 +44,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
@@ -255,101 +256,50 @@ func init() {
 			return nil
 		}
 	}()
-	assetexclusionMixin := schema.AssetExclusion{}.Mixin()
-	assetexclusionMixinFields0 := assetexclusionMixin[0].Fields()
-	_ = assetexclusionMixinFields0
-	assetexclusionFields := schema.AssetExclusion{}.Fields()
-	_ = assetexclusionFields
-	// assetexclusionDescCreatedAt is the schema descriptor for created_at field.
-	assetexclusionDescCreatedAt := assetexclusionMixinFields0[1].Descriptor()
-	// assetexclusion.DefaultCreatedAt holds the default value on creation for the created_at field.
-	assetexclusion.DefaultCreatedAt = assetexclusionDescCreatedAt.Default.(func() time.Time)
-	// assetexclusionDescTeamID is the schema descriptor for team_id field.
-	assetexclusionDescTeamID := assetexclusionFields[0].Descriptor()
-	// assetexclusion.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
-	assetexclusion.TeamIDValidator = assetexclusionDescTeamID.Validators[0].(func(string) error)
-	// assetexclusionDescUserID is the schema descriptor for user_id field.
-	assetexclusionDescUserID := assetexclusionFields[1].Descriptor()
-	// assetexclusion.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
-	assetexclusion.UserIDValidator = assetexclusionDescUserID.Validators[0].(func(string) error)
-	// assetexclusionDescConfigID is the schema descriptor for config_id field.
-	assetexclusionDescConfigID := assetexclusionFields[2].Descriptor()
-	// assetexclusion.ConfigIDValidator is a validator for the "config_id" field. It is called by the builders before save.
-	assetexclusion.ConfigIDValidator = assetexclusionDescConfigID.Validators[0].(func(string) error)
-	// assetexclusionDescHostID is the schema descriptor for host_id field.
-	assetexclusionDescHostID := assetexclusionFields[3].Descriptor()
-	// assetexclusion.HostIDValidator is a validator for the "host_id" field. It is called by the builders before save.
-	assetexclusion.HostIDValidator = assetexclusionDescHostID.Validators[0].(func(string) error)
-	// assetexclusionDescID is the schema descriptor for id field.
-	assetexclusionDescID := assetexclusionMixinFields0[0].Descriptor()
-	// assetexclusion.DefaultID holds the default value on creation for the id field.
-	assetexclusion.DefaultID = assetexclusionDescID.Default.(func() string)
-	// assetexclusion.IDValidator is a validator for the "id" field. It is called by the builders before save.
-	assetexclusion.IDValidator = func() func(string) error {
-		validators := assetexclusionDescID.Validators
-		fns := [...]func(string) error{
-			validators[0].(func(string) error),
-			validators[1].(func(string) error),
-		}
-		return func(id string) error {
-			for _, fn := range fns {
-				if err := fn(id); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-	}()
-	assetselectionMixin := schema.AssetSelection{}.Mixin()
-	assetselectionMixinFields0 := assetselectionMixin[0].Fields()
-	_ = assetselectionMixinFields0
-	assetselectionMixinFields1 := assetselectionMixin[1].Fields()
-	_ = assetselectionMixinFields1
-	assetselectionFields := schema.AssetSelection{}.Fields()
-	_ = assetselectionFields
-	// assetselectionDescCreatedAt is the schema descriptor for created_at field.
-	assetselectionDescCreatedAt := assetselectionMixinFields0[1].Descriptor()
-	// assetselection.DefaultCreatedAt holds the default value on creation for the created_at field.
-	assetselection.DefaultCreatedAt = assetselectionDescCreatedAt.Default.(func() time.Time)
-	// assetselectionDescUpdatedAt is the schema descriptor for updated_at field.
-	assetselectionDescUpdatedAt := assetselectionMixinFields1[0].Descriptor()
-	// assetselection.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	assetselection.DefaultUpdatedAt = assetselectionDescUpdatedAt.Default.(func() time.Time)
-	// assetselection.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	assetselection.UpdateDefaultUpdatedAt = assetselectionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// assetselectionDescTeamID is the schema descriptor for team_id field.
-	assetselectionDescTeamID := assetselectionFields[0].Descriptor()
-	// assetselection.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
-	assetselection.TeamIDValidator = assetselectionDescTeamID.Validators[0].(func(string) error)
-	// assetselectionDescConfigID is the schema descriptor for config_id field.
-	assetselectionDescConfigID := assetselectionFields[1].Descriptor()
-	// assetselection.ConfigIDValidator is a validator for the "config_id" field. It is called by the builders before save.
-	assetselection.ConfigIDValidator = assetselectionDescConfigID.Validators[0].(func(string) error)
-	// assetselectionDescUserID is the schema descriptor for user_id field.
-	assetselectionDescUserID := assetselectionFields[2].Descriptor()
-	// assetselection.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
-	assetselection.UserIDValidator = assetselectionDescUserID.Validators[0].(func(string) error)
-	// assetselectionDescVersion is the schema descriptor for version field.
-	assetselectionDescVersion := assetselectionFields[3].Descriptor()
-	// assetselection.DefaultVersion holds the default value on creation for the version field.
-	assetselection.DefaultVersion = assetselectionDescVersion.Default.(int)
-	// assetselectionDescName is the schema descriptor for name field.
-	assetselectionDescName := assetselectionFields[5].Descriptor()
-	// assetselection.DefaultName holds the default value on creation for the name field.
-	assetselection.DefaultName = assetselectionDescName.Default.(string)
-	// assetselection.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	assetselection.NameValidator = assetselectionDescName.Validators[0].(func(string) error)
-	// assetselectionDescRevision is the schema descriptor for revision field.
-	assetselectionDescRevision := assetselectionFields[7].Descriptor()
-	// assetselection.DefaultRevision holds the default value on creation for the revision field.
-	assetselection.DefaultRevision = assetselectionDescRevision.Default.(int)
-	// assetselectionDescID is the schema descriptor for id field.
-	assetselectionDescID := assetselectionMixinFields0[0].Descriptor()
-	// assetselection.DefaultID holds the default value on creation for the id field.
-	assetselection.DefaultID = assetselectionDescID.Default.(func() string)
-	// assetselection.IDValidator is a validator for the "id" field. It is called by the builders before save.
-	assetselection.IDValidator = func() func(string) error {
-		validators := assetselectionDescID.Validators
+	assetinstallMixin := schema.AssetInstall{}.Mixin()
+	assetinstallMixinFields0 := assetinstallMixin[0].Fields()
+	_ = assetinstallMixinFields0
+	assetinstallMixinFields1 := assetinstallMixin[1].Fields()
+	_ = assetinstallMixinFields1
+	assetinstallFields := schema.AssetInstall{}.Fields()
+	_ = assetinstallFields
+	// assetinstallDescCreatedAt is the schema descriptor for created_at field.
+	assetinstallDescCreatedAt := assetinstallMixinFields0[1].Descriptor()
+	// assetinstall.DefaultCreatedAt holds the default value on creation for the created_at field.
+	assetinstall.DefaultCreatedAt = assetinstallDescCreatedAt.Default.(func() time.Time)
+	// assetinstallDescUpdatedAt is the schema descriptor for updated_at field.
+	assetinstallDescUpdatedAt := assetinstallMixinFields1[0].Descriptor()
+	// assetinstall.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	assetinstall.DefaultUpdatedAt = assetinstallDescUpdatedAt.Default.(func() time.Time)
+	// assetinstall.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	assetinstall.UpdateDefaultUpdatedAt = assetinstallDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// assetinstallDescTeamID is the schema descriptor for team_id field.
+	assetinstallDescTeamID := assetinstallFields[0].Descriptor()
+	// assetinstall.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	assetinstall.TeamIDValidator = assetinstallDescTeamID.Validators[0].(func(string) error)
+	// assetinstallDescUserID is the schema descriptor for user_id field.
+	assetinstallDescUserID := assetinstallFields[1].Descriptor()
+	// assetinstall.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	assetinstall.UserIDValidator = assetinstallDescUserID.Validators[0].(func(string) error)
+	// assetinstallDescConfigID is the schema descriptor for config_id field.
+	assetinstallDescConfigID := assetinstallFields[2].Descriptor()
+	// assetinstall.ConfigIDValidator is a validator for the "config_id" field. It is called by the builders before save.
+	assetinstall.ConfigIDValidator = assetinstallDescConfigID.Validators[0].(func(string) error)
+	// assetinstallDescHostID is the schema descriptor for host_id field.
+	assetinstallDescHostID := assetinstallFields[3].Descriptor()
+	// assetinstall.HostIDValidator is a validator for the "host_id" field. It is called by the builders before save.
+	assetinstall.HostIDValidator = assetinstallDescHostID.Validators[0].(func(string) error)
+	// assetinstallDescVersion is the schema descriptor for version field.
+	assetinstallDescVersion := assetinstallFields[5].Descriptor()
+	// assetinstall.DefaultVersion holds the default value on creation for the version field.
+	assetinstall.DefaultVersion = assetinstallDescVersion.Default.(int)
+	// assetinstallDescID is the schema descriptor for id field.
+	assetinstallDescID := assetinstallMixinFields0[0].Descriptor()
+	// assetinstall.DefaultID holds the default value on creation for the id field.
+	assetinstall.DefaultID = assetinstallDescID.Default.(func() string)
+	// assetinstall.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	assetinstall.IDValidator = func() func(string) error {
+		validators := assetinstallDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),
@@ -789,6 +739,51 @@ func init() {
 	// configrevision.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	configrevision.IDValidator = func() func(string) error {
 		validators := configrevisionDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	gatewaykeyMixin := schema.GatewayKey{}.Mixin()
+	gatewaykeyMixinFields0 := gatewaykeyMixin[0].Fields()
+	_ = gatewaykeyMixinFields0
+	gatewaykeyFields := schema.GatewayKey{}.Fields()
+	_ = gatewaykeyFields
+	// gatewaykeyDescCreatedAt is the schema descriptor for created_at field.
+	gatewaykeyDescCreatedAt := gatewaykeyMixinFields0[1].Descriptor()
+	// gatewaykey.DefaultCreatedAt holds the default value on creation for the created_at field.
+	gatewaykey.DefaultCreatedAt = gatewaykeyDescCreatedAt.Default.(func() time.Time)
+	// gatewaykeyDescTeamID is the schema descriptor for team_id field.
+	gatewaykeyDescTeamID := gatewaykeyFields[0].Descriptor()
+	// gatewaykey.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	gatewaykey.TeamIDValidator = gatewaykeyDescTeamID.Validators[0].(func(string) error)
+	// gatewaykeyDescCreatedBy is the schema descriptor for created_by field.
+	gatewaykeyDescCreatedBy := gatewaykeyFields[1].Descriptor()
+	// gatewaykey.CreatedByValidator is a validator for the "created_by" field. It is called by the builders before save.
+	gatewaykey.CreatedByValidator = gatewaykeyDescCreatedBy.Validators[0].(func(string) error)
+	// gatewaykeyDescName is the schema descriptor for name field.
+	gatewaykeyDescName := gatewaykeyFields[2].Descriptor()
+	// gatewaykey.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	gatewaykey.NameValidator = gatewaykeyDescName.Validators[0].(func(string) error)
+	// gatewaykeyDescSecretHash is the schema descriptor for secret_hash field.
+	gatewaykeyDescSecretHash := gatewaykeyFields[3].Descriptor()
+	// gatewaykey.SecretHashValidator is a validator for the "secret_hash" field. It is called by the builders before save.
+	gatewaykey.SecretHashValidator = gatewaykeyDescSecretHash.Validators[0].(func(string) error)
+	// gatewaykeyDescID is the schema descriptor for id field.
+	gatewaykeyDescID := gatewaykeyMixinFields0[0].Descriptor()
+	// gatewaykey.DefaultID holds the default value on creation for the id field.
+	gatewaykey.DefaultID = gatewaykeyDescID.Default.(func() string)
+	// gatewaykey.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	gatewaykey.IDValidator = func() func(string) error {
+		validators := gatewaykeyDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),
@@ -2280,6 +2275,59 @@ func init() {
 			return nil
 		}
 	}()
+	skillarchiveMixin := schema.SkillArchive{}.Mixin()
+	skillarchiveMixinFields0 := skillarchiveMixin[0].Fields()
+	_ = skillarchiveMixinFields0
+	skillarchiveFields := schema.SkillArchive{}.Fields()
+	_ = skillarchiveFields
+	// skillarchiveDescCreatedAt is the schema descriptor for created_at field.
+	skillarchiveDescCreatedAt := skillarchiveMixinFields0[1].Descriptor()
+	// skillarchive.DefaultCreatedAt holds the default value on creation for the created_at field.
+	skillarchive.DefaultCreatedAt = skillarchiveDescCreatedAt.Default.(func() time.Time)
+	// skillarchiveDescTeamID is the schema descriptor for team_id field.
+	skillarchiveDescTeamID := skillarchiveFields[0].Descriptor()
+	// skillarchive.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	skillarchive.TeamIDValidator = skillarchiveDescTeamID.Validators[0].(func(string) error)
+	// skillarchiveDescAuthorID is the schema descriptor for author_id field.
+	skillarchiveDescAuthorID := skillarchiveFields[1].Descriptor()
+	// skillarchive.AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
+	skillarchive.AuthorIDValidator = skillarchiveDescAuthorID.Validators[0].(func(string) error)
+	// skillarchiveDescName is the schema descriptor for name field.
+	skillarchiveDescName := skillarchiveFields[2].Descriptor()
+	// skillarchive.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	skillarchive.NameValidator = skillarchiveDescName.Validators[0].(func(string) error)
+	// skillarchiveDescDescription is the schema descriptor for description field.
+	skillarchiveDescDescription := skillarchiveFields[3].Descriptor()
+	// skillarchive.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	skillarchive.DescriptionValidator = skillarchiveDescDescription.Validators[0].(func(string) error)
+	// skillarchiveDescSha256 is the schema descriptor for sha256 field.
+	skillarchiveDescSha256 := skillarchiveFields[4].Descriptor()
+	// skillarchive.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	skillarchive.Sha256Validator = skillarchiveDescSha256.Validators[0].(func(string) error)
+	// skillarchiveDescPublished is the schema descriptor for published field.
+	skillarchiveDescPublished := skillarchiveFields[7].Descriptor()
+	// skillarchive.DefaultPublished holds the default value on creation for the published field.
+	skillarchive.DefaultPublished = skillarchiveDescPublished.Default.(bool)
+	// skillarchiveDescID is the schema descriptor for id field.
+	skillarchiveDescID := skillarchiveMixinFields0[0].Descriptor()
+	// skillarchive.DefaultID holds the default value on creation for the id field.
+	skillarchive.DefaultID = skillarchiveDescID.Default.(func() string)
+	// skillarchive.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	skillarchive.IDValidator = func() func(string) error {
+		validators := skillarchiveDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	teamMixin := schema.Team{}.Mixin()
 	teamMixinFields0 := teamMixin[0].Fields()
 	_ = teamMixinFields0
@@ -2463,6 +2511,10 @@ func init() {
 	teamconfigDescAssetOwnerWithdrawn := teamconfigFields[11].Descriptor()
 	// teamconfig.DefaultAssetOwnerWithdrawn holds the default value on creation for the asset_owner_withdrawn field.
 	teamconfig.DefaultAssetOwnerWithdrawn = teamconfigDescAssetOwnerWithdrawn.Default.(bool)
+	// teamconfigDescRecommendedVersion is the schema descriptor for recommended_version field.
+	teamconfigDescRecommendedVersion := teamconfigFields[12].Descriptor()
+	// teamconfig.DefaultRecommendedVersion holds the default value on creation for the recommended_version field.
+	teamconfig.DefaultRecommendedVersion = teamconfigDescRecommendedVersion.Default.(int)
 	// teamconfigDescID is the schema descriptor for id field.
 	teamconfigDescID := teamconfigMixinFields0[0].Descriptor()
 	// teamconfig.DefaultID holds the default value on creation for the id field.
@@ -2672,6 +2724,12 @@ func init() {
 	usagerequest.DefaultMeter = usagerequestDescMeter.Default.(string)
 	// usagerequest.MeterValidator is a validator for the "meter" field. It is called by the builders before save.
 	usagerequest.MeterValidator = usagerequestDescMeter.Validators[0].(func(string) error)
+	// usagerequestDescGatewayKeyID is the schema descriptor for gateway_key_id field.
+	usagerequestDescGatewayKeyID := usagerequestFields[28].Descriptor()
+	// usagerequest.DefaultGatewayKeyID holds the default value on creation for the gateway_key_id field.
+	usagerequest.DefaultGatewayKeyID = usagerequestDescGatewayKeyID.Default.(string)
+	// usagerequest.GatewayKeyIDValidator is a validator for the "gateway_key_id" field. It is called by the builders before save.
+	usagerequest.GatewayKeyIDValidator = usagerequestDescGatewayKeyID.Validators[0].(func(string) error)
 	// usagerequestDescID is the schema descriptor for id field.
 	usagerequestDescID := usagerequestMixinFields0[0].Descriptor()
 	// usagerequest.DefaultID holds the default value on creation for the id field.

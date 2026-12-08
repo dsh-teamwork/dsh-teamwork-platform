@@ -13,8 +13,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactfile"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetgate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetnotice"
@@ -126,10 +125,7 @@ func (s *Service) DeleteAccount(ctx context.Context, userID, confirm string) err
 	if err := tx.TeamConfig.Update().Where(teamconfig.AssetOwnerID(userID), teamconfig.Or(teamconfig.AssetArchived(false), teamconfig.AssetOwnerWithdrawn(true))).SetAssetArchived(true).SetAssetOwnerWithdrawn(false).Exec(ctx); err != nil {
 		return err
 	}
-	if _, err := tx.AssetSelection.Delete().Where(assetselection.UserID(userID)).Exec(ctx); err != nil {
-		return err
-	}
-	if _, err := tx.AssetExclusion.Delete().Where(assetexclusion.UserID(userID)).Exec(ctx); err != nil {
+	if _, err := tx.AssetInstall.Delete().Where(assetinstall.UserID(userID)).Exec(ctx); err != nil {
 		return err
 	}
 	// Their comments go, and with a thread they opened its replies.
@@ -219,7 +215,8 @@ func (s *Service) forgetStored(ctx context.Context, packages []*ent.PluginPackag
 
 // artifactObject is an object a deleted row named: an artifact file's,
 // teams/{team}/pages/{digest} (the kind artifacts were first stored under),
-// or, with kind knowledgeObjects, a knowledge attachment's.
+// or, with kind knowledgeObjects, a knowledge attachment's, or, with kind
+// skillObjects, a skill archive's, whose digest field holds its id.
 type artifactObject struct{ team, digest, kind string }
 
 // knowledgeObjects is internal/knowledge's object kind (knowledge.ObjectKind),
@@ -263,7 +260,10 @@ func (s *Service) forgetArtifactObjects(ctx context.Context, objects []artifactO
 		kind := "pages"
 		var named bool
 		var err error
-		if o.kind == knowledgeObjects {
+		if o.kind == skillObjects {
+			// A skill archive's object is named by its id, and its row went with its team.
+			kind = skillObjects
+		} else if o.kind == knowledgeObjects {
 			kind = knowledgeObjects
 			named, err = s.DB.KnowledgeAttachment.Query().Where(knowledgeattachment.TeamID(o.team), knowledgeattachment.Digest(o.digest)).Exist(ctx)
 		} else {
@@ -305,9 +305,13 @@ func deleteTeam(ctx context.Context, db *ent.Client, teamID string) ([]*ent.Plug
 	for _, d := range knowledgeDigests {
 		objects = append(objects, artifactObject{team: teamID, digest: d, kind: knowledgeObjects})
 	}
+	skills, err := deleteSkillArchives(ctx, db, teamID)
+	if err != nil {
+		return nil, nil, err
+	}
+	objects = append(objects, skills...)
 	steps := []func() (int, error){
-		func() (int, error) { return db.AssetSelection.Delete().Where(assetselection.TeamID(teamID)).Exec(ctx) },
-		func() (int, error) { return db.AssetExclusion.Delete().Where(assetexclusion.TeamID(teamID)).Exec(ctx) },
+		func() (int, error) { return db.AssetInstall.Delete().Where(assetinstall.TeamID(teamID)).Exec(ctx) },
 		func() (int, error) {
 			return db.BudgetReservation.Delete().Where(budgetreservation.WindowIDIn(windows...)).Exec(ctx)
 		},

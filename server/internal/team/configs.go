@@ -8,6 +8,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
@@ -35,7 +36,7 @@ func (s *Service) ListConfigs(ctx context.Context, userID, teamID string) ([]Con
 // UpdateConfig edits a configuration, naming the version it was read at; a
 // stale one is config_conflict.
 func (s *Service) UpdateConfig(ctx context.Context, userID, teamID, configID string, in wire.UpdateConfig) (ConfigView, error) {
-	return s.publishDirect(ctx, userID, teamID, configID, in.Version, in.ConfigInput)
+	return s.publishDirect(ctx, userID, teamID, "", configID, in.Version, in.ConfigInput)
 }
 
 // DeleteConfig removes a configuration no preset of the team still uses: a
@@ -84,7 +85,7 @@ func (s *Service) deleteConfig(ctx context.Context, userID, teamID, configID str
 		if err != nil {
 			return err
 		}
-		selected, err := s.selectedPresetData(ctx, teamID)
+		selected, err := s.pinnedPresetData(ctx, teamID)
 		if err != nil {
 			return err
 		}
@@ -115,6 +116,9 @@ func (s *Service) deleteConfig(ctx context.Context, userID, teamID, configID str
 		}
 	}
 	if _, err := s.DB.TeamConfig.Delete().Where(teamconfig.ID(configID), teamconfig.TeamID(admin.TeamID)).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := s.DB.AssetInstall.Delete().Where(assetinstall.TeamID(admin.TeamID), assetinstall.ConfigID(configID)).Exec(ctx); err != nil {
 		return err
 	}
 	// An owned model's route is its edition's: it forgets it, in this transaction.

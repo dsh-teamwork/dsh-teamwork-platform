@@ -374,6 +374,20 @@ func (_c *UsageRequestCreate) SetNillableQuantity(v *int64) *UsageRequestCreate 
 	return _c
 }
 
+// SetGatewayKeyID sets the "gateway_key_id" field.
+func (_c *UsageRequestCreate) SetGatewayKeyID(v string) *UsageRequestCreate {
+	_c.mutation.SetGatewayKeyID(v)
+	return _c
+}
+
+// SetNillableGatewayKeyID sets the "gateway_key_id" field if the given value is not nil.
+func (_c *UsageRequestCreate) SetNillableGatewayKeyID(v *string) *UsageRequestCreate {
+	if v != nil {
+		_c.SetGatewayKeyID(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *UsageRequestCreate) SetID(v string) *UsageRequestCreate {
 	_c.mutation.SetID(v)
@@ -462,6 +476,10 @@ func (_c *UsageRequestCreate) defaults() {
 	if _, ok := _c.mutation.Meter(); !ok {
 		v := usagerequest.DefaultMeter
 		_c.mutation.SetMeter(v)
+	}
+	if _, ok := _c.mutation.GatewayKeyID(); !ok {
+		v := usagerequest.DefaultGatewayKeyID
+		_c.mutation.SetGatewayKeyID(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := usagerequest.DefaultID()
@@ -587,6 +605,14 @@ func (_c *UsageRequestCreate) check() error {
 	if v, ok := _c.mutation.Meter(); ok {
 		if err := usagerequest.MeterValidator(v); err != nil {
 			return &ValidationError{Name: "meter", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.meter": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GatewayKeyID(); !ok {
+		return &ValidationError{Name: "gateway_key_id", err: errors.New(`ent: missing required field "UsageRequest.gateway_key_id"`)}
+	}
+	if v, ok := _c.mutation.GatewayKeyID(); ok {
+		if err := usagerequest.GatewayKeyIDValidator(v); err != nil {
+			return &ValidationError{Name: "gateway_key_id", err: fmt.Errorf(`ent: validator failed for field "UsageRequest.gateway_key_id": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
@@ -745,6 +771,10 @@ func (_c *UsageRequestCreate) createSpec() (*UsageRequest, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Quantity(); ok {
 		_spec.SetField(usagerequest.FieldQuantity, field.TypeInt64, value)
 		_node.Quantity = &value
+	}
+	if value, ok := _c.mutation.GatewayKeyID(); ok {
+		_spec.SetField(usagerequest.FieldGatewayKeyID, field.TypeString, value)
+		_node.GatewayKeyID = value
 	}
 	return _node, _spec
 }
@@ -1173,6 +1203,18 @@ func (u *UsageRequestUpsert) AddQuantity(v int64) *UsageRequestUpsert {
 // ClearQuantity clears the value of the "quantity" field.
 func (u *UsageRequestUpsert) ClearQuantity() *UsageRequestUpsert {
 	u.SetNull(usagerequest.FieldQuantity)
+	return u
+}
+
+// SetGatewayKeyID sets the "gateway_key_id" field.
+func (u *UsageRequestUpsert) SetGatewayKeyID(v string) *UsageRequestUpsert {
+	u.Set(usagerequest.FieldGatewayKeyID, v)
+	return u
+}
+
+// UpdateGatewayKeyID sets the "gateway_key_id" field to the value that was provided on create.
+func (u *UsageRequestUpsert) UpdateGatewayKeyID() *UsageRequestUpsert {
+	u.SetExcluded(usagerequest.FieldGatewayKeyID)
 	return u
 }
 
@@ -1680,6 +1722,20 @@ func (u *UsageRequestUpsertOne) UpdateQuantity() *UsageRequestUpsertOne {
 func (u *UsageRequestUpsertOne) ClearQuantity() *UsageRequestUpsertOne {
 	return u.Update(func(s *UsageRequestUpsert) {
 		s.ClearQuantity()
+	})
+}
+
+// SetGatewayKeyID sets the "gateway_key_id" field.
+func (u *UsageRequestUpsertOne) SetGatewayKeyID(v string) *UsageRequestUpsertOne {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.SetGatewayKeyID(v)
+	})
+}
+
+// UpdateGatewayKeyID sets the "gateway_key_id" field to the value that was provided on create.
+func (u *UsageRequestUpsertOne) UpdateGatewayKeyID() *UsageRequestUpsertOne {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.UpdateGatewayKeyID()
 	})
 }
 
@@ -2354,6 +2410,20 @@ func (u *UsageRequestUpsertBulk) UpdateQuantity() *UsageRequestUpsertBulk {
 func (u *UsageRequestUpsertBulk) ClearQuantity() *UsageRequestUpsertBulk {
 	return u.Update(func(s *UsageRequestUpsert) {
 		s.ClearQuantity()
+	})
+}
+
+// SetGatewayKeyID sets the "gateway_key_id" field.
+func (u *UsageRequestUpsertBulk) SetGatewayKeyID(v string) *UsageRequestUpsertBulk {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.SetGatewayKeyID(v)
+	})
+}
+
+// UpdateGatewayKeyID sets the "gateway_key_id" field to the value that was provided on create.
+func (u *UsageRequestUpsertBulk) UpdateGatewayKeyID() *UsageRequestUpsertBulk {
+	return u.Update(func(s *UsageRequestUpsert) {
+		s.UpdateGatewayKeyID()
 	})
 }
 

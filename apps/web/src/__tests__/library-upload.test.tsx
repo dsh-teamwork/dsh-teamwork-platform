@@ -113,7 +113,7 @@ describe('preset import and export', () => {
     id: 'preset-id', kind: 'preset', name: 'Reviewer', version: 3, updatedAt: '2026-11-30T00:00:00Z',
     data: {
       avatar: 'researcher', description: 'Review work', instructions: 'Start a session', outputDescription: 'Findings',
-      systemPrompt: 'Inspect carefully', requiredTools: ['read'], optionalTools: ['bash'], pluginDependencies: [],
+      systemPrompt: 'Inspect carefully', requiredTools: ['read'], optionalTools: ['bash'], pluginDependencies: [], skills: [], mcpServers: [],
     },
   } as Extract<TeamConfig, { kind: 'preset' }>;
 

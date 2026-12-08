@@ -84,6 +84,13 @@ or the hosted service, kept with the closed edition rather than here.
 - [0091 — Editions supply primary member credentials](0091-primary-member-credentials.md) — verified external credentials issue normal member sessions; pending gates are removed.
 - [0093 — Loops are driven by people](0093-loops-are-driven-by-people.md) — every step of a loop is a person's; agents draft, never exchange.
 - [0094 — Agents draft loops, and the platform briefs them](0094-agents-draft-loops-and-the-platform-briefs-them.md) — an agent keeps drafts its person sends; an operator-configured model writes briefs and digests.
+- [0095 — Teamwork serves coding agents other than DSH](0095-teamwork-serves-other-harnesses.md) — gateway keys and a CLI, Chat Completions only, supported once a pinned run passes.
+- [0096 — Gateway keys](0096-gateway-keys.md) — superseded by 0101: a member's key, billed as theirs.
+- [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway or an edition.
+- [0098 — Installs are per computer](0098-installs-are-per-computer.md) — only models and the assistant arrive unasked; a computer has what was installed on it.
+- [0099 — The CLI publishes and installs skills](0099-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
+- [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits.
+- [0101 — Gateway keys belong to the team](0101-gateway-keys-belong-to-the-team.md) — admins issue them; each key metered on its own, with its own budget.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

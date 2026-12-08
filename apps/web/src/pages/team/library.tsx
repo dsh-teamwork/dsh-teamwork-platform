@@ -1,17 +1,17 @@
 /**
- * Presets and plugins (`/teams/{teamId}/presets`, `?tab=plugins` for plugins): everything the team shares for DSH,
- * in one list for every member (docs/tech/team-assistant.md, "Member-owned assets"). A row says whether the item
- * is on the reader's DSH and adds, updates or removes it in one click; it opens its details beside the list. The
- * team's own items and the ones an admin recommends are on everyone's DSH until they remove them; a member's other
- * items are added by choice and follow their latest version unless pinned. What a member has reaches every computer
- * they sign in on, a new one included, except the ones they keep it off (`PUT …/asset-choices/{id}/hosts`).
+ * Presets, plugins, skills and MCP servers (`/teams/{teamId}/presets`, `?tab=plugins`, `?tab=skills` or `?tab=mcp`): everything the team shares for DSH,
+ * in one list for every member (docs/tech/team-assistant.md, "Member-owned assets"). A row says on how many of the
+ * reader's computers the item is, and opens its details beside the list. Nothing is installed from here: a computer
+ * has only what was installed on it (ADR 0098), from that computer's settings in My DSH (./my-dsh.tsx) or its Teamwork
+ * panel in DSH, so the details link each of the reader's computers to its settings. An admin's recommendation is a
+ * label; it installs nothing.
  *
  * It is the same page for an admin: what they create here is theirs to share, as a member's is. Recommending,
  * withdrawing others' items and the team's own are Team management's (./assets.tsx, ADR 0077).
  */
 
-import { assetName, isRecommended, reachOf, type AssetUse } from '@dsh-teamwork/shared';
-import { ArrowRight, Check, Download, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
+import { installedVersion, installsOf, isOutdated, isRecommended } from '@dsh-teamwork/shared';
+import { ArrowRight, Check, Download, FileText, Laptop, Plus, Puzzle, Server, Upload } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
@@ -26,38 +26,48 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { api, type ConfigOf, type Schemas, type Team, type TeamConfig } from '@/lib/api';
 import { diffResource } from '@/lib/config-diff';
-import { PRESET_TEMPLATES, type PresetTemplate } from '@/lib/preset-templates';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
-import { downloadPreset, PluginDialog, PresetDialog } from './library-upload';
+import { downloadPreset, McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { useOwnDsh } from './connect-dsh';
 import { useTeam } from './layout';
 import { blankDraft, presetDraft, PresetEditor, Tools, type Draft } from './presets';
 
 export type Preset = ConfigOf<'preset'>;
 export type Plugin = ConfigOf<'plugin'>;
-export type Item = Preset | Plugin;
-export type Choices = Omit<Schemas['AssetChoices'], 'archived'> & { archived: TeamConfig[] };
+export type Skill = ConfigOf<'skill'>;
+export type Mcp = ConfigOf<'mcp'>;
+export type Item = Preset | Plugin | Skill | Mcp;
+/** Each kind's tab and the `?tab=` that names it; presets are the page without one. */
+export const TABS: { kind: Item['kind']; tab: string | null; label: 'presets' | 'plugins' | 'skills' | 'mcp' }[] = [
+  { kind: 'preset', tab: null, label: 'presets' },
+  { kind: 'plugin', tab: 'plugins', label: 'plugins' },
+  { kind: 'skill', tab: 'skills', label: 'skills' },
+  { kind: 'mcp', tab: 'mcp', label: 'mcp' },
+];
+export const kindOf = (tab: string | null): Item['kind'] => TABS.find((k) => k.tab === tab)?.kind ?? 'preset';
+export const tabOf = (kind: Item['kind']) => TABS.find((k) => k.kind === kind)?.tab ?? null;
+export type Catalogue = Omit<Schemas['Catalogue'], 'archived'> & { archived: TeamConfig[] };
 type Filter = 'all' | 'onDsh' | 'mine';
-type Choose = (item: Item, body: Schemas['PersonalChoice'], message: string) => Promise<boolean>;
 type Host = Schemas['RelayHost'];
 
 export function TeamLibraryPage() {
   const { team, me } = useTeam();
   const t = useTranslations('team.library');
   const tp = useTranslations('team.presets');
-  const tt = useTranslations('team.templates');
   const word = useTeamError();
   const configs = useApi<TeamConfig[]>(`teams/${team.id}/configs`);
-  const choices = useApi<Choices>(`teams/${team.id}/asset-choices`);
+  const catalogue = useApi<Catalogue>(`teams/${team.id}/catalogue`);
+  // The starter set is the server's, in the reader's language; a failure only hides the templates.
+  const starter = useApi<Schemas['StarterItem'][]>(`teams/${team.id}/starter`);
   const dsh = useOwnDsh();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; template?: string; imported?: boolean } | null>(null);
   const [uploading, setUploading] = useState<{ kind: Item['kind']; target?: Item } | null>(null);
-  const reload = () => Promise.all([configs.reload(), choices.reload()]);
+  const reload = () => Promise.all([configs.reload(), catalogue.reload()]);
   const { pending, run } = useMutation(reload);
   const setParam = (key: string, value: string | null) =>
     setParams((current) => {
@@ -68,43 +78,43 @@ export function TeamLibraryPage() {
     }, { replace: true });
 
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
-  if (!choices.data) return choices.error ? <Failure message={word(choices.error)} /> : null;
-  const c = choices.data;
-  const kind: Item['kind'] = params.get('tab') === 'plugins' ? 'plugin' : 'preset';
+  if (!catalogue.data) return catalogue.error ? <Failure message={word(catalogue.error)} /> : null;
+  const c = catalogue.data;
+  const kind = kindOf(params.get('tab'));
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
+  const brought = live.filter((i): i is Skill | Mcp => (i.kind === 'skill' || i.kind === 'mcp') && !i.assetArchived);
   const base = `/teams/${team.id}`;
 
   const author = (item: Item) => authorOf(item, team, me, t);
-  const choose: Choose = (item, body, message) => run(() => api(`teams/${team.id}/asset-choices/${item.id}`, { method: 'PUT', body }), message);
-  const add = (item: Item) => choose(item, { mode: isRecommended(item, c) ? 'default' : 'latest' }, t('added'));
-  const update = (item: Item) => choose(item, { mode: 'latest' }, t('updated'));
+  const hosts = dsh.hosts ?? [];
 
   const q = query.trim().toLocaleLowerCase();
   const shown = items.filter((item) => {
     if (item.kind !== kind) return false;
-    const use = reachOf(item, c);
+    const installed = installsOf(item, c.installs).length > 0;
     // A withdrawn item stays in view for whoever still has it and its author.
-    if (item.assetArchived && !use.on && item.assetOwnerId !== me) return false;
-    if (filter === 'onDsh' && !use.on) return false;
+    if (item.assetArchived && !installed && item.assetOwnerId !== me) return false;
+    if (filter === 'onDsh' && !installed) return false;
     if (filter === 'mine' && item.assetOwnerId !== me) return false;
-    return matches(item, c, q, author(item));
+    return matches(item, q, author(item));
   });
-  const recommended = shown.filter((i) => isRecommended(i, c));
-  const others = shown.filter((i) => !isRecommended(i, c)).sort((a, b) => (c.users[b.id] ?? 0) - (c.users[a.id] ?? 0));
+  const recommended = shown.filter((i) => isRecommended(i));
+  const others = shown.filter((i) => !isRecommended(i)).sort((a, b) => (c.users[b.id] ?? 0) - (c.users[a.id] ?? 0));
   const open = items.find((i) => i.id === params.get('item'));
 
-  const fromTemplate = (template: PresetTemplate): Draft => ({
-    ...blankDraft(),
-    name: tt(`${template.id}.name`),
-    avatar: template.avatar,
-    description: tt(`${template.id}.description`),
-    outputDescription: tt(`${template.id}.deliverable`),
-    // Raw: a persona is prose with line breaks, not a message with placeholders.
-    systemPrompt: tt.raw(`${template.id}.systemPrompt`) as string,
-    required: [...template.requiredTools],
-    optional: [...template.optionalTools],
+  // A template is copied as the reader reads it, and is theirs from then on.
+  const fromTemplate = (template: Schemas['StarterItem'], blank = blankDraft()): Draft => ({
+    ...blank,
+    name: template.name,
+    avatar: template.data.avatar ?? blank.avatar,
+    description: template.data.description ?? '',
+    outputDescription: template.data.outputDescription ?? '',
+    systemPrompt: template.data.systemPrompt ?? '',
+    required: [...(template.data.requiredTools ?? [])],
+    optional: [...(template.data.optionalTools ?? [])],
+    readOnly: template.data.sandbox === 'read-only',
   });
   // What anyone creates here, an admin included, is theirs to share; the team's own are made in Team management.
   const create = (draft: Draft, template?: string) => setEditing({ draft, template });
@@ -113,16 +123,11 @@ export function TeamLibraryPage() {
     <Row
       key={item.id}
       item={item}
-      name={assetName(item, c)}
       users={c.users[item.id] ?? 0}
-      use={reachOf(item, c)}
+      installs={installsOf(item, c.installs)}
       mine={item.assetOwnerId === me}
-      hosts={dsh.hosts ?? []}
-      off={c.off[item.id] ?? []}
-      pending={pending}
+      hosts={hosts}
       onOpen={() => setParam('item', item.id)}
-      onAdd={() => void add(item)}
-      onUpdate={() => void update(item)}
     />
   );
 
@@ -145,9 +150,9 @@ export function TeamLibraryPage() {
                 </Button>
               </>
             ) : (
-              <Button onClick={() => setUploading({ kind: 'plugin' })}>
+              <Button onClick={() => setUploading({ kind })}>
                 <Upload />
-                {t('uploadPlugin')}
+                {t(kind === 'plugin' ? 'uploadPlugin' : kind === 'skill' ? 'publishSkill' : 'publishMcp')}
               </Button>
             )}
           </div>
@@ -157,7 +162,7 @@ export function TeamLibraryPage() {
       {team.role === 'admin' && (
         <p className="text-sm text-muted-foreground">
           {t('manageHint')}{' '}
-          <Link to={`${base}/assets${kind === 'plugin' ? '?tab=plugins' : ''}`} className="text-foreground underline underline-offset-4">
+          <Link to={`${base}/assets${tabOf(kind) ? `?tab=${tabOf(kind)}` : ''}`} className="text-foreground underline underline-offset-4">
             {t('manageLink')}
           </Link>
         </p>
@@ -172,19 +177,19 @@ export function TeamLibraryPage() {
       )}
 
       <div role="tablist" aria-label={t('title')} className="flex gap-5 border-b">
-        {(['preset', 'plugin'] as const).map((k) => (
+        {TABS.map((k) => (
           <button
-            key={k}
+            key={k.kind}
             type="button"
             role="tab"
-            aria-selected={kind === k}
+            aria-selected={kind === k.kind}
             onClick={() => {
               setFilter('all');
-              setParam('tab', k === 'plugin' ? 'plugins' : null);
+              setParam('tab', k.tab);
             }}
-            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k.kind ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
           >
-            {t(k === 'preset' ? 'presets' : 'plugins')}
+            {t(k.label)}
           </button>
         ))}
       </div>
@@ -209,25 +214,25 @@ export function TeamLibraryPage() {
         </>
       )}
 
-      {kind === 'preset' && filter === 'all' && !q && (
+      {kind === 'preset' && filter === 'all' && !q && starter.data && starter.data.length > 0 && (
         <section className="flex flex-col gap-3">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-base font-semibold">{tp('templatesTitle')}</h2>
             <p className="text-sm text-muted-foreground">{tp('templatesHint')}</p>
           </div>
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {PRESET_TEMPLATES.map((template) => (
+            {starter.data.map((template) => (
               <li key={template.id} className="flex flex-col gap-3 rounded-lg border border-dashed bg-card p-4">
                 <div className="flex items-start gap-3">
-                  <PresetAvatar avatar={template.avatar} name={tt(`${template.id}.name`)} className="size-10" />
+                  <PresetAvatar avatar={template.data.avatar} name={template.name} className="size-10" />
                   <div className="flex flex-col gap-1">
-                    <span className="text-xs font-medium text-muted-foreground">{tt(`${template.id}.area`)}</span>
-                    <h3 className="font-semibold">{tt(`${template.id}.name`)}</h3>
+                    <span className="text-xs font-medium text-muted-foreground">{template.area}</span>
+                    <h3 className="font-semibold">{template.name}</h3>
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground">{tt(`${template.id}.persona`)}</p>
-                <Tools required={template.requiredTools} optional={template.optionalTools} />
-                <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => create(fromTemplate(template), tt(`${template.id}.name`))}>
+                <p className="text-sm text-muted-foreground">{template.persona}</p>
+                <Tools required={template.data.requiredTools ?? []} optional={template.data.optionalTools ?? []} />
+                <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => create(fromTemplate(template), template.name)}>
                   <Plus />
                   {tp('useTemplate')}
                 </Button>
@@ -242,22 +247,18 @@ export function TeamLibraryPage() {
           key={open.id}
           item={open}
           teamId={team.id}
-          choices={c}
+          catalogue={c}
           mine={open.assetOwnerId === me}
           author={author(open)}
           items={items}
-          hosts={dsh.hosts ?? []}
-          use={reachOf(open, c)}
+          hosts={hosts}
           pending={pending}
           run={run}
-          choose={choose}
-          onAdd={() => void add(open)}
-          onUpdate={() => void update(open)}
           close={() => setParam('item', null)}
           // Only the author edits here, and what they share is a published preset or an uploaded plugin.
           edit={() => {
             if (open.kind === 'preset') setEditing({ draft: presetDraft(open), preset: open });
-            else setUploading({ kind: 'plugin', target: open });
+            else setUploading({ kind: open.kind, target: open });
           }}
           upload={() => setUploading({ kind: open.kind, target: open })}
         />
@@ -272,6 +273,7 @@ export function TeamLibraryPage() {
           template={editing.template}
           imported={editing.imported}
           plugins={plugins}
+          brought={brought}
           onClose={() => setEditing(null)}
         />
       )}
@@ -280,6 +282,26 @@ export function TeamLibraryPage() {
           teamId={team.id}
           configs={live.filter((i) => i.assetOwnerId === me)}
           initialTarget={uploading.target?.id}
+          reload={reload}
+          onClose={() => setUploading(null)}
+        />
+      )}
+      {uploading?.kind === 'skill' && (
+        <SkillDialog
+          teamId={team.id}
+          configs={live.filter((i) => i.assetOwnerId === me)}
+          initialTarget={uploading.target?.id}
+          memberAsset
+          reload={reload}
+          onClose={() => setUploading(null)}
+        />
+      )}
+      {uploading?.kind === 'mcp' && (
+        <McpDialog
+          teamId={team.id}
+          configs={live.filter((i) => i.assetOwnerId === me)}
+          initialTarget={uploading.target?.id}
+          memberAsset
           reload={reload}
           onClose={() => setUploading(null)}
         />
@@ -307,10 +329,10 @@ export function authorOf(item: Item, team: Team, me: string, t: ReturnType<typeo
   return member ? personName(member) : t('formerMember');
 }
 
-/** Whether an item answers a search, by its shown and own name, its description and its author. */
-export function matches(item: Item, choices: Choices, q: string, author: string): boolean {
-  const description = item.kind === 'preset' ? item.data.description : item.data.description ?? '';
-  return !q || `${assetName(item, choices)} ${item.name} ${description} ${author}`.toLocaleLowerCase().includes(q);
+/** Whether an item answers a search, by its name, its description and its author. */
+export function matches(item: Item, q: string, author: string): boolean {
+  const description = item.kind === 'plugin' ? item.data.description ?? '' : item.data.description;
+  return !q || `${item.name} ${description} ${author}`.toLocaleLowerCase().includes(q);
 }
 
 export function Group({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
@@ -326,11 +348,12 @@ export function Group({ title, hint, children }: { title: string; hint: string; 
 }
 
 export function ItemIcon({ item, className }: { item: Item; className?: string }) {
+  const Icon = item.kind === 'skill' ? FileText : item.kind === 'mcp' ? Server : Puzzle;
   return item.kind === 'preset' ? (
     <PresetAvatar avatar={item.data.avatar} name={item.name} className={className ?? 'size-9'} />
   ) : (
     <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground', className)}>
-      <Puzzle className="size-4" aria-hidden />
+      <Icon className="size-4" aria-hidden />
     </span>
   );
 }
@@ -347,33 +370,30 @@ export function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommen
   );
 }
 
-/** One preset or plugin: what it is, who shares it and how many use it, and on the right, its state on the reader's DSH. */
-function Row(props: {
-  item: Item;
-  name: string;
-  users: number;
-  use: AssetUse;
-  mine: boolean;
-  hosts: Host[];
-  off: string[];
-  pending: boolean;
-  onOpen: () => void;
-  onAdd: () => void;
-  onUpdate: () => void;
-}) {
-  const { item, use } = props;
+/** What a plugin, skill or MCP server is under its team name: the npm package, the folder DSH and OpenCode know the skill by, or the server's name and address. */
+export function Identity({ item }: { item: Item }) {
+  if (item.kind === 'preset') return null;
+  const identity = item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : item.kind === 'skill' ? item.data.name : `${item.data.serverName} · ${item.data.url}`;
+  return <span className="truncate font-mono text-xs text-muted-foreground">{identity}</span>;
+}
+
+/** One preset, plugin or skill: what it is, who shares it and how many use it, and on the right, on how many of the reader's computers it is. */
+function Row(props: { item: Item; users: number; installs: Schemas['Install'][]; mine: boolean; hosts: Host[]; onOpen: () => void }) {
+  const { item, installs } = props;
   const { team, me } = useTeam();
   const t = useTranslations('team.library');
   const format = useFormatter();
   const now = useNow();
   const description = item.data.description;
+  // Removing a computer deletes its installs, so every install is on one of the reader's computers.
+  const on = installs;
   return (
     <li className="flex flex-col gap-2 border-t px-4 py-3 first:border-t-0 sm:flex-row sm:items-center sm:gap-4">
       <button type="button" onClick={props.onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
         <ItemIcon item={item} />
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-            {props.name}
+            {item.name}
             {/* Its group already says whether the team recommends it. */}
             <Tags mine={props.mine} recommended={false} withdrawn={!!item.assetArchived} />
           </span>
@@ -382,33 +402,21 @@ function Row(props: {
             <span aria-hidden>·</span><span className="tabular-nums">v{item.version}</span>
             <span aria-hidden>·</span><span>{t('users', { count: props.users })}</span>
           </span>
-          {item.kind === 'plugin' && <span className="truncate font-mono text-xs text-muted-foreground">{item.data.package}@{item.data.version}</span>}
+          <Identity item={item} />
           {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
         </span>
       </button>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pl-12 sm:pl-0">
-        {use.update ? (
-          <>
-            <span className="text-xs text-warning">{t('state.update', { version: item.version })}</span>
-            <Button size="sm" variant="outline" disabled={props.pending} onClick={props.onUpdate}>
-              {t('update')}
-            </Button>
-          </>
-        ) : use.on ? (
-          use.how === 'pinned' ? (
-            <span className="text-xs text-muted-foreground">{t('state.pinned', { version: use.version ?? 0 })}</span>
-          ) : (
-            <span className="flex items-center gap-1 text-xs text-success">
-              <Check className="size-3.5" aria-hidden />
-              {/* Kept off some of the reader's computers: say on how many it is. */}
-              {props.off.some((id) => props.hosts.some((h) => h.id === id))
-                ? t('state.onSome', { on: props.hosts.filter((h) => !props.off.includes(h.id)).length, all: props.hosts.length })
-                : t('state.onDsh')}
-            </span>
-          )
+        {on.some((i) => isOutdated(item, i)) ? (
+          <span className="text-xs text-warning">{t('state.update', { version: item.version })}</span>
+        ) : on.length > 0 ? (
+          <span className="flex items-center gap-1 text-xs text-success">
+            <Check className="size-3.5" aria-hidden />
+            {t('state.onSome', { on: on.length, all: Math.max(props.hosts.length, on.length) })}
+          </span>
         ) : item.assetArchived ? null : (
-          <Button size="sm" variant="outline" disabled={props.pending} onClick={props.onAdd}>
-            {t('add')}
+          <Button size="sm" variant="outline" onClick={props.onOpen}>
+            {t('install')}
           </Button>
         )}
         <time dateTime={item.updatedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(item.updatedAt), now)}</time>
@@ -417,52 +425,26 @@ function Row(props: {
   );
 }
 
-/** One item in full, beside the list: what it needs, the reader's use of it, its author's actions, and its versions. */
+/** One item in full, beside the list: what it needs, the reader's computers that have it, its author's actions, and its versions. */
 function Details(props: {
   item: Item;
   teamId: string;
-  choices: Choices;
+  catalogue: Catalogue;
   mine: boolean;
   author: string;
   items: Item[];
   hosts: Host[];
-  use: AssetUse;
   pending: boolean;
   run: (action: () => Promise<unknown>, success?: string) => Promise<boolean>;
-  choose: Choose;
-  onAdd: () => void;
-  onUpdate: () => void;
   close: () => void;
   edit: () => void;
   upload: () => void;
 }) {
-  const { item, choices, use, pending } = props;
+  const { item, catalogue, pending } = props;
   const t = useTranslations('team.library');
-  const name = assetName(item, choices);
-  const recommendation = choices.defaults[item.id];
-  const recommended = isRecommended(item, choices);
+  const recommended = isRecommended(item);
+  const installs = installsOf(item, catalogue.installs);
   const [confirm, setConfirm] = useState(false);
-  // The team assistant is how a member reaches Teamwork from DSH, so it stays on every DSH.
-  const removable = use.on && item.builtin !== 'team-assistant';
-  const removeBody: Schemas['PersonalChoice'] = { mode: recommended ? 'removed' : 'default' };
-
-  let state: ReactNode;
-  if (item.assetArchived && !use.on) state = null;
-  else if (!use.on) state = <Button disabled={pending} onClick={props.onAdd}>{t('addToDsh')}</Button>;
-  else if (use.update) state = <Button disabled={pending} onClick={props.onUpdate}>{t('updateTo', { version: item.version })}</Button>;
-  else
-    state = (
-      <span className="flex items-center gap-1.5 text-sm text-success">
-        <Check className="size-4" aria-hidden />
-        {use.how === 'pinned'
-          ? t('onDsh.pinned', { version: use.version ?? 0 })
-          : use.how === 'recommended'
-            ? t('onDsh.recommended', { version: use.version ?? 0 })
-            : use.how === 'team'
-              ? t('onDsh.team')
-              : t('onDsh.latest')}
-      </span>
-    );
 
   return (
     <Dialog open onOpenChange={(next) => !next && !pending && props.close()}>
@@ -479,44 +461,37 @@ function Details(props: {
             <ItemIcon item={item} className="size-11" />
             <span className="flex min-w-0 flex-col gap-1">
               <span className="flex flex-wrap items-center gap-1.5 break-words">
-                {name}
+                {item.name}
                 <Tags mine={props.mine} recommended={recommended} withdrawn={!!item.assetArchived} />
               </span>
               <span className="text-xs font-normal text-muted-foreground">
-                {props.author} · v{item.version} · {t('users', { count: choices.users[item.id] ?? 0 })}
+                {props.author} · v{item.version} · {t('users', { count: catalogue.users[item.id] ?? 0 })}
               </span>
             </span>
           </DialogTitle>
-          {name !== item.name && <p className="text-xs text-muted-foreground">{t('originalName', { name: item.name })}</p>}
           <DialogDescription>{item.data.description || (item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : '')}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {state}
-          {item.kind === 'preset' && (
+        {item.kind === 'preset' && (
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="ghost" size="sm" onClick={() => downloadPreset(item)}>
               <Download />
               {t('export')}
             </Button>
-          )}
-          {removable && (
-            <Button variant="ghost" disabled={pending} onClick={() => void props.choose(item, removeBody, t('removed'))}>
-              {t('remove')}
-            </Button>
-          )}
-        </div>
+          </div>
+        )}
         {item.assetArchived && <p className="text-sm text-muted-foreground">{t('withdrawnNotice')}</p>}
-        {item.kind === 'plugin' && use.on && <p className="text-xs text-muted-foreground">{t('pluginInstall')}</p>}
+        {recommended && <p className="text-sm text-muted-foreground">{t('recommendedNotice', { version: item.recommendedVersion ?? 0 })}</p>}
 
-        <Needs item={item} items={props.items} choices={choices} />
+        <Needs item={item} items={props.items} installs={catalogue.installs} />
 
-        {use.on && props.hosts.length > 0 && item.builtin !== 'team-assistant' && (
-          <Computers item={item} teamId={props.teamId} hosts={props.hosts} items={props.items} choices={choices} pending={pending} run={props.run} />
+        {item.builtin !== 'team-assistant' && (!item.assetArchived || installs.length > 0) && (
+          <Computers item={item} teamId={props.teamId} hosts={props.hosts} installs={installs} />
         )}
 
         {props.mine && !item.assetArchived && (
           <Panel title={t('author.title')}>
-            <p className="text-sm text-muted-foreground">{t(recommendation?.version ? 'author.recommended' : 'author.body', { count: choices.users[item.id] ?? 0, version: recommendation?.version ?? 0 })}</p>
+            <p className="text-sm text-muted-foreground">{t(recommended ? 'author.recommended' : 'author.body', { count: catalogue.users[item.id] ?? 0, version: item.recommendedVersion ?? 0 })}</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" disabled={pending} onClick={props.edit}>
                 {t(item.kind === 'preset' ? 'author.edit' : 'author.upload')}
@@ -535,7 +510,7 @@ function Details(props: {
 
         {confirm && (
           <Confirm
-            message={t('withdrawConfirm', { name })}
+            message={t('withdrawConfirm', { name: item.name })}
             action={t('withdraw')}
             pending={pending}
             cancel={() => setConfirm(false)}
@@ -545,7 +520,7 @@ function Details(props: {
           />
         )}
 
-        {item.assetOwnerId && <Versions item={item} names={new Map(props.items.map((i) => [i.id, i.name]))} teamId={props.teamId} use={use} recommended={recommendation?.version} follow={recommended ? 'default' : 'latest'} pending={pending} choose={props.choose} />}
+        {item.assetOwnerId && <Versions item={item} names={new Map(props.items.map((i) => [i.id, i.name]))} teamId={props.teamId} />}
       </DialogContent>
     </Dialog>
   );
@@ -579,17 +554,29 @@ export function Panel({ title, team = false, children }: { title: string; team?:
 }
 
 /** What the item asks of the reader's DSH: its tools, and the plugins it depends on and whether they have them. */
-export function Needs({ item, items, choices }: { item: Item; items: Item[]; choices: Choices }) {
+export function Needs({ item, items, installs }: { item: Item; items: Item[]; installs: Schemas['Install'][] }) {
   const t = useTranslations('team.library.needs');
   const rows: [string, ReactNode][] = [];
   if (item.kind === 'preset') {
     rows.push([t('tools'), item.data.requiredTools.length || item.data.optionalTools.length ? <Tools required={item.data.requiredTools} optional={item.data.optionalTools} /> : t('none')]);
+    const brings = (refs: { configId: string; version: number }[]) =>
+      refs.length
+        ? refs.map((ref) => {
+            const brought = items.find((i) => i.id === ref.configId);
+            return (
+              <span key={ref.configId} className="mr-3 inline-flex items-center gap-1.5">
+                {brought?.name ?? t('pluginMissing')}
+                <span className="text-xs text-muted-foreground tabular-nums">v{ref.version}</span>
+              </span>
+            );
+          })
+        : t('none');
     rows.push([
       t('plugins'),
       item.data.pluginDependencies.length
         ? item.data.pluginDependencies.map((dependency) => {
             const plugin = items.find((i): i is Plugin => i.id === dependency.pluginConfigId && i.kind === 'plugin');
-            const on = plugin && reachOf(plugin, choices).on;
+            const on = plugin && installsOf(plugin, installs).length > 0;
             return (
               <span key={dependency.pluginConfigId} className="mr-3 inline-flex items-center gap-1.5">
                 {plugin?.name ?? t('pluginMissing')}
@@ -598,6 +585,31 @@ export function Needs({ item, items, choices }: { item: Item; items: Item[]; cho
             );
           })
         : t('none'),
+    ]);
+    if (item.data.skills?.length) rows.push([t('skills'), brings(item.data.skills)]);
+    if (item.data.mcpServers?.length) rows.push([t('mcpServers'), brings(item.data.mcpServers)]);
+    if (item.data.sandbox === 'read-only') rows.push([t('sandbox'), t('readOnly')]);
+  } else if (item.kind === 'mcp') {
+    rows.push([t('serverName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.serverName}</span>]);
+    rows.push([t('url'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.url}</span>]);
+    rows.push([
+      t('credentials'),
+      item.data.credentials.length
+        ? item.data.credentials.map((c) => (
+            <span key={c.ref} className="block">
+              {c.label} <code className="text-xs text-muted-foreground">{c.ref}</code>
+            </span>
+          ))
+        : t('none'),
+    ]);
+  } else if (item.kind === 'skill') {
+    rows.push([t('skillName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.name}</span>]);
+    rows.push([
+      t('files'),
+      <details>
+        <summary className="cursor-pointer">{t('fileCount', { count: item.data.files.length })}</summary>
+        <pre className="mt-1 max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-xs">{item.data.files.join('\n')}</pre>
+      </details>,
     ]);
   } else {
     const usedBy = items.filter((i): i is Preset => i.kind === 'preset' && i.data.pluginDependencies.some((d) => d.pluginConfigId === item.id));
@@ -620,49 +632,39 @@ export function Needs({ item, items, choices }: { item: Item; items: Item[]; cho
 }
 
 /**
- * The reader's computers, each with a switch: the item syncs to every computer that is on, a newly connected one
- * included. A preset still carries the plugins it pins, so a plugin kept off a computer where such a preset is says
- * that the preset will still ask to install it there.
+ * The reader's computers and how each has the item: following its latest version, pinned to one, or not at all. A
+ * computer installs and removes it itself, so each links to its settings in My DSH, where an online computer this
+ * browser is paired with does it; the Teamwork panel in its DSH does the same.
  */
-function Computers(props: { item: Item; teamId: string; hosts: Host[]; items: Item[]; choices: Choices; pending: boolean; run: (action: () => Promise<unknown>, success?: string) => Promise<boolean> }) {
-  const { item, hosts, choices } = props;
+function Computers({ item, teamId, hosts, installs }: { item: Item; teamId: string; hosts: Host[]; installs: Schemas['Install'][] }) {
   const t = useTranslations('team.library.computers');
-  const off = choices.off[item.id] ?? [];
-  const onHost = (other: Item, host: string) => reachOf(other, choices).on && !(choices.off[other.id] ?? []).includes(host);
-  const save = (next: string[], message: string) =>
-    props.run(() => api(`teams/${props.teamId}/asset-choices/${item.id}/hosts`, { method: 'PUT', body: { off: next } }), message);
-  const neededBy = (host: string): string | undefined => {
-    if (item.kind !== 'plugin') return undefined;
-    const presets = props.items.filter((p): p is Preset => p.kind === 'preset' && onHost(p, host) && p.data.pluginDependencies.some((d) => d.pluginConfigId === item.id));
-    return presets.length ? t('neededBy', { presets: presets.map((p) => p.name).join(t('separator')) }) : undefined;
-  };
   return (
     <Panel title={t('title')}>
-      <p className="text-xs text-muted-foreground">{t('hint')}</p>
-      <ul className="flex flex-col">
+      <p className="text-xs text-muted-foreground">{t(hosts.length ? 'hint' : 'none')}</p>
+      <ul className="flex flex-col empty:hidden">
         {hosts.map((host) => {
-          const on = !off.includes(host.id);
+          const install = installs.find((i) => i.hostId === host.id);
           const twin = twinOf(hosts, host);
-          const warning = on ? undefined : neededBy(host.id);
           return (
-            <li key={host.id} className="flex flex-col gap-0.5 border-t py-2 first:border-t-0">
-              <label className="flex items-center gap-2.5 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-foreground"
-                  checked={on}
-                  disabled={props.pending}
-                  onChange={() =>
-                    void save(on ? [...off, host.id] : off.filter((id) => id !== host.id), t(on ? 'turnedOff' : 'turnedOn', { name: host.name }))
-                  }
-                />
-                <span className="min-w-0 flex-1 truncate">
+            <li key={host.id} className="flex items-center gap-2.5 border-t py-2 text-sm first:border-t-0">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">
                   {host.name}
                   {twin && <span className="ml-1 text-muted-foreground">{twin}</span>}
                 </span>
-                <span className={cn('text-xs', host.online ? 'text-success' : 'text-muted-foreground')}>{t(host.online ? 'online' : 'offline')}</span>
-              </label>
-              {warning && <p className="pl-6.5 text-xs text-warning">{warning}</p>}
+                <span className={cn('text-xs', install ? 'text-success' : 'text-muted-foreground')}>
+                  {!install
+                    ? t('notInstalled')
+                    : install.mode === 'pinned'
+                      ? t(isOutdated(item, install) ? 'pinnedBehind' : 'pinned', { version: installedVersion(item, install), latest: item.version })
+                      : t('latest')}
+                  {' · '}
+                  {t(host.online ? 'online' : 'offline')}
+                </span>
+              </span>
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/teams/${teamId}/my-dsh/${host.id}/settings`}>{t(install ? 'manage' : 'install')}</Link>
+              </Button>
             </li>
           );
         })}
@@ -671,40 +673,18 @@ function Computers(props: { item: Item; teamId: string; hosts: Host[]; items: It
   );
 }
 
-/** A member's item version by version, newest first: each opens to its contents and can be pinned. */
-function Versions({ item, names, teamId, use, recommended, follow, pending, choose }: {
-  item: Item;
-  names: ReadonlyMap<string, string>;
-  teamId: string;
-  use: AssetUse;
-  recommended?: number;
-  /** Where a pinned reader goes back to: the team's recommendation, or the latest version. */
-  follow: 'default' | 'latest';
-  pending: boolean;
-  choose: Choose;
-}) {
+/** A member's item version by version, newest first: each opens to its contents. */
+function Versions({ item, names, teamId }: { item: Item; names: ReadonlyMap<string, string>; teamId: string }) {
   const t = useTranslations('team.library.versions');
-  const tl = useTranslations('team.library');
-  const pinned = use.how === 'pinned' && !item.assetArchived;
-  // A reader who pinned a version came here to choose one, so the list opens for them.
-  const [open, setOpen] = useState(pinned);
   const format = useFormatter();
   const history = useApi<Schemas['ConfigRevision'][]>(`teams/${teamId}/history?configId=${item.id}`);
   const [shown, setShown] = useState<number | null>(null);
   const rows = (history.data ?? []).filter((r) => r.kind === item.kind);
   return (
-    <details className="rounded-lg border p-3 text-sm" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="rounded-lg border p-3 text-sm">
       <summary className="font-semibold">
         {t('title')} <span className="font-normal text-muted-foreground">{t('count', { count: item.version })}</span>
       </summary>
-      {pinned && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2">
-          <span className="min-w-0 flex-1 text-xs text-muted-foreground">{tl('onDsh.pinned', { version: use.version ?? 0 })}</span>
-          <Button size="sm" variant="outline" disabled={pending} onClick={() => void choose(item, { mode: follow }, tl('followed'))}>
-            {tl(follow === 'default' ? 'followRecommended' : 'followLatest')}
-          </Button>
-        </div>
-      )}
       {!history.data ? (
         <p role="status" className="mt-2 text-muted-foreground">{t(history.error ? 'unavailable' : 'loading')}</p>
       ) : (
@@ -714,17 +694,11 @@ function Versions({ item, names, teamId, use, recommended, follow, pending, choo
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium tabular-nums">v{r.version}</span>
                 <span className="text-xs text-muted-foreground">{format.dateTime(new Date(r.createdAt), { dateStyle: 'medium' })}</span>
-                {r.version === recommended && <span className="rounded bg-brand/10 px-1.5 text-xs font-medium text-brand dark:text-foreground">{t('recommended')}</span>}
-                {use.on && r.version === use.version && <span className="rounded bg-secondary px-1.5 text-xs font-medium">{t('yours')}</span>}
+                {r.version === item.recommendedVersion && <span className="rounded bg-brand/10 px-1.5 text-xs font-medium text-brand dark:text-foreground">{t('recommended')}</span>}
                 <span className="ml-auto flex gap-1">
                   <Button size="sm" variant="ghost" aria-expanded={shown === r.version} onClick={() => setShown(shown === r.version ? null : r.version)}>
                     {t(shown === r.version ? 'hide' : 'show')}
                   </Button>
-                  {!(use.how === 'pinned' && use.version === r.version) && !item.assetArchived && (
-                    <Button size="sm" variant="ghost" disabled={pending} onClick={() => void choose(item, { mode: 'pinned', version: r.version }, t('pinned', { version: r.version }))}>
-                      {t('pin')}
-                    </Button>
-                  )}
                 </span>
               </div>
               {r.note && <p className="text-xs text-muted-foreground">{r.note}</p>}
@@ -737,10 +711,10 @@ function Versions({ item, names, teamId, use, recommended, follow, pending, choo
   );
 }
 
-/** What a member has no use for: the mark drawn beside the name, and where the package's archive is kept. */
-const HIDDEN = new Set(['name', 'avatar', 'packageId', 'sha256']);
+/** What a member has no use for: the mark drawn beside the name, and where the package's or skill's archive is kept. */
+const HIDDEN = new Set(['name', 'avatar', 'packageId', 'archiveId', 'sha256']);
 
-/** A preset or plugin version in full, each field as the history shows it (lib/config-diff.ts reads the values). */
+/** A preset, plugin or skill version in full, each field as the history shows it (lib/config-diff.ts reads the values). */
 function VersionPreview({ config, names }: { config: Item; names: ReadonlyMap<string, string> }) {
   const td = useTranslations('team.diff');
   const fields = diffResource(null, { name: config.name, data: config.data }, names).filter((f) => !HIDDEN.has(f.key));

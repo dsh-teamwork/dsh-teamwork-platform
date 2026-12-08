@@ -12,10 +12,10 @@ anything does (a budget near its limit, knowledge proposals to review,
 documents that mentioned you this week), then the team's presets, each starting a session on your DSH
 with it chosen; the knowledge changed lately, with a search; and the artifacts
 you made or were shared. Beside these are your calls, points and budget for the
-last 30 days, your DSH and what the team published lately. **Presets and plugins**
-lists what the team shares: the team's recommendations, already on your DSH,
-then what members share, most used first. **On my DSH** shows what syncs to
-your DSH and **Shared by me** what you share.
+last 30 days, your DSH and what the team published lately. **Presets, plugins, skills and MCP servers**
+lists what the team shares: the team's recommendations first, then the rest,
+most used first. **Installed** shows what is on one of your computers and
+**Shared by me** what you share.
 **My usage** lists the team's models
 with their rates, then shows the limits that apply to you, the points you spent
 by model and by day, and your latest calls, with a CSV of the period.
@@ -53,7 +53,9 @@ creating or joining another team leaves the demo automatically.
 Choose **New session** with a team preset, or run `/teamwork new <id>`. A preset
 brings its required tools and pinned plugins; as with DSH's own presets, the
 session keeps the model you chose. If something it needs is missing, DSH tells
-you before you start.
+you before you start. A preset the team set to start read-only, such as team
+knowledge Q&A, starts its session in DSH's read-only sandbox; relax it with
+`/permission` when you mean to change files.
 
 A session keeps the preset version it started with. Start a new session to use
 an update.
@@ -64,6 +66,22 @@ Team models appear among your models. Calls go through the team's server, so
 your computer needs no key. Your team's budget applies to them. The console's
 **My usage** lists each team model's rate and what you spent on it.
 
+## Use team models in another coding tool
+
+To call the team's models from a coding tool other than DSH, such as
+OpenCode, ask a team admin for a **gateway key**. The key is the team's, not
+yours: its calls are counted on their own line and do not spend your points.
+The admin gets its secret once, with an environment variable to set and the
+settings OpenCode reads (`~/.config/opencode/opencode.json`): merge them in,
+start OpenCode where the variable is set, and pick a team model with
+`/models`. Any tool that speaks OpenAI Chat Completions can use the same
+address and key, and list the team's models at its `/models`.
+
+A key opens nothing but this team's models. Its calls spend your points in the
+team under the same budgets, and **My usage** lists them by the key's name.
+Revoke a key there when you no longer need it; it also stops when it expires or
+when you leave the team, and a team admin can revoke it.
+
 ## Install a pinned plugin
 
 Run `/teamwork plugins` to see which pinned plugins your presets need, then
@@ -72,24 +90,25 @@ you confirm.
 
 ## Add a preset or plugin
 
-In **Presets and plugins**, choose **Add** beside anything a member shares. It
-reaches your DSH at the next sync and follows its latest version from then on;
-when you pinned an older version, the row offers **Update**. Open an item to
-see what it needs (its tools and plugins, and whether you have them),
-to pin one of its versions, or to remove it from your DSH. The team's
-recommendations are already there; you can remove one too, except the team
-assistant. Under **On which DSHs**, uncheck a computer to keep an item off it:
-everything else you have reaches every DSH you sign in on, a new one included.
-In DSH, the Teamwork panel lists the team's other presets and plugins too:
-**Install here** puts one on that DSH alone.
-DSH still asks before installing plugin code.
+Each of your computers has only what you install on it; apart from the team's
+models and the team assistant, nothing arrives by itself, the team's
+recommendations included. In DSH, the Teamwork panel's **More presets from the team** and **More
+plugins from the team** list what is not on that computer yet: **Install here** puts one on that
+computer, following its latest version, and **Follow latest** updates one held
+at an older version. In the console, open a computer's settings under **My
+DSH** to do the same from the browser, once the browser is paired with that
+computer and it is online and unlocked; remove an item there too. **Presets, plugins,
+skills and MCP servers** shows, for each item, what it needs and which of your computers
+have it, with a link to each computer's settings. DSH still asks before
+installing plugin code.
 
 ## Share your own
 
 Choose **New preset** or **Import a preset**, or on the Plugins tab **Upload a
 plugin**. A preset's details export portable JSON; importing opens the complete
 editor so you can review and correct every field before publishing. Once checked,
-it is in Presets and plugins for everyone and on your own DSH. Open it to see how
+it is in Presets, plugins, skills and MCP servers for everyone; published from DSH, it is also
+installed on that computer. Open it to see how
 many people use it, publish a new version, or withdraw it; whoever already uses a
 withdrawn item keeps it. What you keep for yourself can stay local.
 
@@ -111,6 +130,45 @@ The Presets tab lists **Local presets** with the same preview and confirmation
 flow. It excludes DSH's built-in modes and synchronized team presets. Native
 presets with a persona-only change can be shared; custom compositions show
 their conversion diagnostic.
+
+## Team skills
+
+A skill is a folder with a `SKILL.md` at its top: a name, a description and
+instructions a coding agent reads when the description fits the task, with any
+scripts or notes beside it. On the **Skills** tab of **Presets, plugins, skills and MCP
+servers**, **Publish a skill** takes the folder packed as a `.tgz` (for example
+`tar -czf release-notes.tgz --exclude=.git -C release-notes .`). The server reads it first and
+refuses links, paths outside the folder and private files such as `.env` or a
+key; its name and description come from `SKILL.md`, a lowercase hyphenated
+name of at most 64 characters that does not start with `teamwork`. Publish a new version from the skill's details.
+
+Install a skill as you install a preset: from the Teamwork panel's **Skills**
+tab and **More skills from the team** in DSH, or from a computer's settings
+under **My DSH**. Every session on that computer can then use it; removing it
+deletes the copy from that computer.
+
+## Team MCP servers
+
+A team MCP server is a remote server your agents reach over Streamable HTTP,
+shared as a template: its address and headers, with every secret written as
+`${credential:NAME}`. Each member enters their own value on their own
+computer, and no secret is ever sent to the team. On the **MCP servers** tab,
+**Share an MCP server** takes the address and the headers, or fills them from a
+server's entry pasted from DSH, Claude Code, Cursor or OpenCode; a secret in
+what you paste is taken out in your browser and replaced by a credential, and
+the server refuses a header that holds one literally.
+
+Install a server as you install a skill. In DSH, the Teamwork panel's **MCP
+servers** tab lists each one on that computer with the credentials it needs:
+enter each once and every session there can use its tools. A computer's
+settings under **My DSH** do the same from the browser, through the
+encrypted channel. The value stays in that computer's DSH. If a new version of
+a server would send your credentials to a different address, that computer
+keeps it off until you confirm the new address there.
+
+A preset can bring team skills and MCP servers: choose them on its **Tools**
+tab. Installing the preset on a computer installs those it brings that the
+computer does not have yet, at the version the preset names.
 
 ## Ask the team assistant
 

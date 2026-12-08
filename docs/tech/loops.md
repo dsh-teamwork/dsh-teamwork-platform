@@ -357,6 +357,16 @@ In `../dsh-teamwork`:
   `team-api`, which admits only the lists, one loop, claim, decline, complete
   and snooze, and the drafts' own routes (`src/team-api.ts`).
 
+### The Teamwork CLI
+
+Another coding agent, such as OpenCode, takes the same part through the
+Teamwork CLI ([harness-access.md](harness-access.md)): `teamwork loop list`,
+`read`, `drafts`, and `open` and `reply`, which keep a draft by handle or for
+everyone and send nothing. Its token opens those routes and the team's
+members alone, never a step or `…/send`, and is an agent whatever it says, so
+its member sends each draft in the console or the panel. The Teamwork skill
+tells the agent when to read loops and to draft only when asked.
+
 ### Editions
 
 What this document plans is the community edition's. The closed edition adds,

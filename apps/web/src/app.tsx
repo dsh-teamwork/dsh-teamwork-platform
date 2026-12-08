@@ -61,6 +61,7 @@ const TeamModelsPage = lazy(() => import('@/pages/team/models').then((m) => ({ d
 const ArtifactsPage = lazy(() => import('@/pages/team/artifacts').then((m) => ({ default: m.ArtifactsPage })));
 // Knowledge brings its editor, Milkdown, which no other page loads.
 const KnowledgePage = lazy(() => import('@/pages/team/knowledge').then((m) => ({ default: m.KnowledgePage })));
+const GatewayKeysPage = lazy(() => import('@/pages/team/gateway-keys').then((m) => ({ default: m.GatewayKeysPage })));
 const LoopsPage = lazy(() => import('@/pages/team/loops').then((m) => ({ default: m.LoopsPage })));
 const TeamMyUsagePage = lazy(() => import('@/pages/team/my-usage').then((m) => ({ default: m.TeamMyUsagePage })));
 const TeamHomePage = lazy(() => import('@/pages/team/overview').then((m) => ({ default: m.TeamHomePage })));
@@ -184,6 +185,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
       { path: 'members', element: <TeamMembersPage /> },
       { path: 'usage', element: <TeamUsagePage /> },
       { path: 'budgets', element: <TeamBudgetsPage /> },
+      { path: 'gateway-keys', element: <GatewayKeysPage /> },
       { path: 'settings', element: <TeamSettingsPage /> },
     ],
     own(true),

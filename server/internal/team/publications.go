@@ -6,10 +6,11 @@ import (
 	"net/http"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
@@ -24,7 +25,7 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 	if err := in.Validate(); err != nil {
 		return nil, err
 	}
-	if err := s.checkReferences(ctx, teamID, &in); err != nil {
+	if err := s.checkReferences(ctx, teamID, author, &in); err != nil {
 		return nil, err
 	}
 	var current *ent.TeamConfig
@@ -122,6 +123,11 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 			return nil, conflict(err, wire.ConfigExists)
 		}
 	}
+	if in.Skill != nil {
+		if _, err := s.DB.SkillArchive.Update().Where(skillarchive.ID(in.Skill.ArchiveID), skillarchive.TeamID(teamID)).SetPublished(true).Save(ctx); err != nil {
+			return nil, err
+		}
+	}
 	if in.Plugin != nil && in.Plugin.PackageID != "" {
 		if _, err := s.DB.PluginPackage.Update().Where(pluginpackage.ID(in.Plugin.PackageID), pluginpackage.TeamID(teamID)).SetPublished(true).Save(ctx); err != nil {
 			return nil, err
@@ -133,7 +139,10 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 	return current, nil
 }
 
-func (s *Service) publishDirect(ctx context.Context, userID, teamID, configID string, base int, in wire.ConfigInput) (ConfigView, error) {
+// publishDirect writes a configuration. A member's new item published from one
+// of their computers (host, "" from a browser) is installed there, following
+// its latest version: that computer already runs what it shared.
+func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, configID string, base int, in wire.ConfigInput) (ConfigView, error) {
 	if err := in.Validate(); err != nil {
 		return ConfigView{}, err
 	}
@@ -197,9 +206,8 @@ func (s *Service) publishDirect(ctx context.Context, userID, teamID, configID st
 	if err != nil {
 		return ConfigView{}, err
 	}
-	if newAsset {
-		// The author has what they share on their own DSH, at every later version too.
-		if err := scoped.savePersonalChoice(ctx, teamID, userID, c.ID, assetselection.ModeLatest, 0); err != nil {
+	if newAsset && host != "" {
+		if err := scoped.saveInstall(ctx, teamID, userID, c.ID, host, assetinstall.ModeLatest, 0); err != nil {
 			return ConfigView{}, err
 		}
 	}

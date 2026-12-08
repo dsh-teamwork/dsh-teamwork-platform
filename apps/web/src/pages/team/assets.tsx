@@ -1,33 +1,35 @@
 /**
- * Team management's presets and plugins (`/teams/{teamId}/assets`, `?tab=plugins` for plugins), the admin's alone
- * (ADR 0077): what reaches every member's DSH. Each row says what the team does with an item, its own, recommended
- * (and whether the recommendation is behind its author's latest version), not recommended or withdrawn; opened, it
- * is recommended, moved to a newer version, renamed for the team, stopped, withdrawn, or, for the team's own, edited
- * and deleted. The team's own presets are made here and its plugins pinned from npm; every publication is in the
- * version history. What the reader has on their own DSH is the Workspace page (./library.tsx).
+ * Team management's presets, plugins, skills and MCP servers (`/teams/{teamId}/assets`, `?tab=plugins`, `?tab=skills` or `?tab=mcp`), the admin's alone
+ * (ADR 0077): what the team offers its members' DSH. Each row says whether the team recommends an item (and whether
+ * the recommendation is behind its latest version) or it is withdrawn; opened, it is recommended, moved to a newer
+ * version, stopped, withdrawn, or, for the team's own, edited and deleted. A recommendation is a label naming a
+ * version: it installs nothing, since a computer has only what was installed on it (ADR 0098). The team's own presets
+ * are made here, imported from a file or the starter set the server ships, its plugins pinned from npm and its skills
+ * published from an archive; every publication is in the version history. What the reader has on
+ * their own computers is the Workspace page (./library.tsx).
  */
 
-import { assetName, isBehind, isRecommended } from '@dsh-teamwork/shared';
-import { History, Plus, Upload } from 'lucide-react';
+import { isBehind, isRecommended } from '@dsh-teamwork/shared';
+import { History, Package, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
 
 import { AssetAuthor } from '@/components/asset-author';
 import { Failure } from '@/components/page';
+import { PresetAvatar } from '@/components/preset-avatar';
 import { PageHeader } from '@/components/team/console-shell';
 import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { api, type TeamConfig } from '@/lib/api';
+import { api, type Schemas, type TeamConfig } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
 import { useTeam } from './layout';
-import { authorOf, Confirm, Group, ItemIcon, matches, Needs, Panel, Tags, type Choices, type Item, type Plugin, type Preset } from './library';
-import { PluginDialog, PresetDialog } from './library-upload';
+import { authorOf, Confirm, Group, Identity, ItemIcon, kindOf, matches, Needs, Panel, TABS, Tags, type Catalogue, type Item, type Mcp, type Plugin, type Preset, type Skill } from './library';
+import { McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
 
@@ -40,14 +42,15 @@ export function TeamAssetsPage() {
   const tl = useTranslations('team.library');
   const word = useTeamError();
   const configs = useApi<TeamConfig[]>(`teams/${team.id}/configs`);
-  const choices = useApi<Choices>(`teams/${team.id}/asset-choices`);
+  const catalogue = useApi<Catalogue>(`teams/${team.id}/catalogue`);
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; imported?: boolean } | null>(null);
   const [uploading, setUploading] = useState<{ kind: Item['kind']; target?: Item } | null>(null);
   const [npm, setNpm] = useState<Plugin | true | null>(null);
-  const reload = () => Promise.all([configs.reload(), choices.reload()]);
+  const [starter, setStarter] = useState(false);
+  const reload = () => Promise.all([configs.reload(), catalogue.reload()]);
   const { pending, run } = useMutation(reload);
   const setParam = (key: string, value: string | null) =>
     setParams((current) => {
@@ -58,28 +61,29 @@ export function TeamAssetsPage() {
     }, { replace: true });
 
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
-  if (!choices.data) return choices.error ? <Failure message={word(choices.error)} /> : null;
-  const c = choices.data;
-  const kind: Item['kind'] = params.get('tab') === 'plugins' ? 'plugin' : 'preset';
+  if (!catalogue.data) return catalogue.error ? <Failure message={word(catalogue.error)} /> : null;
+  const c = catalogue.data;
+  const kind = kindOf(params.get('tab'));
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
+  const brought = live.filter((i): i is Skill | Mcp => (i.kind === 'skill' || i.kind === 'mcp') && !i.assetArchived);
   const author = (item: Item) => authorOf(item, team, me, tl);
 
   const passes = (item: Item, f: Filter) => {
-    if (f === 'behind') return isBehind(item, c);
+    if (f === 'behind') return isBehind(item);
     if (f === 'team') return !item.assetOwnerId;
-    if (f === 'recommended') return !!item.assetOwnerId && !!c.defaults[item.id]?.version;
-    if (f === 'shared') return !!item.assetOwnerId && !item.assetArchived && !c.defaults[item.id]?.version;
+    if (f === 'recommended') return isRecommended(item);
+    if (f === 'shared') return !!item.assetOwnerId && !item.assetArchived && !isRecommended(item);
     if (f === 'withdrawn') return !!item.assetArchived;
     return true;
   };
   const ofKind = items.filter((i) => i.kind === kind);
-  const behind = ofKind.filter((i) => isBehind(i, c)).length;
+  const behind = ofKind.filter((i) => isBehind(i)).length;
   const q = query.trim().toLocaleLowerCase();
-  const shown = ofKind.filter((item) => passes(item, filter) && matches(item, c, q, author(item)));
-  // What waits on the admin first, then what the team gives everyone, then the rest by how many use it.
-  const rank = (i: Item) => (isBehind(i, c) ? 0 : !i.assetOwnerId ? 1 : isRecommended(i, c) ? 2 : i.assetArchived ? 4 : 3);
+  const shown = ofKind.filter((item) => passes(item, filter) && matches(item, q, author(item)));
+  // What waits on the admin first, then what the team recommends, then the team's own, then the rest by how many use it.
+  const rank = (i: Item) => (isBehind(i) ? 0 : isRecommended(i) ? 1 : i.assetArchived ? 4 : !i.assetOwnerId ? 2 : 3);
   const sorted = [...shown].sort((a, b) => rank(a) - rank(b) || (c.users[b.id] ?? 0) - (c.users[a.id] ?? 0));
   const open = items.find((i) => i.id === params.get('item'));
 
@@ -98,6 +102,10 @@ export function TeamAssetsPage() {
             </Button>
             {kind === 'preset' ? (
               <>
+                <Button variant="outline" onClick={() => setStarter(true)}>
+                  <Package />
+                  {t('starter.open')}
+                </Button>
                 <Button variant="outline" onClick={() => setUploading({ kind: 'preset' })}>
                   <Upload />
                   {t('importPreset')}
@@ -107,10 +115,15 @@ export function TeamAssetsPage() {
                   {t('newPreset')}
                 </Button>
               </>
-            ) : (
+            ) : kind === 'plugin' ? (
               <Button onClick={() => setNpm(true)}>
                 <Plus />
                 {t('addNpm')}
+              </Button>
+            ) : (
+              <Button onClick={() => setUploading({ kind })}>
+                <Upload />
+                {tl(kind === 'skill' ? 'publishSkill' : 'publishMcp')}
               </Button>
             )}
           </div>
@@ -118,19 +131,19 @@ export function TeamAssetsPage() {
       />
 
       <div role="tablist" aria-label={t('title')} className="flex gap-5 border-b">
-        {(['preset', 'plugin'] as const).map((k) => (
+        {TABS.map((k) => (
           <button
-            key={k}
+            key={k.kind}
             type="button"
             role="tab"
-            aria-selected={kind === k}
+            aria-selected={kind === k.kind}
             onClick={() => {
               setFilter('all');
-              setParam('tab', k === 'plugin' ? 'plugins' : null);
+              setParam('tab', k.tab);
             }}
-            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k.kind ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
           >
-            {tl(k === 'preset' ? 'presets' : 'plugins')}
+            {tl(k.label)}
           </button>
         ))}
       </div>
@@ -153,7 +166,7 @@ export function TeamAssetsPage() {
       ) : (
         <Group title={t(`filters.${filter}`)} hint={t('hint')}>
           {sorted.map((item) => (
-            <Row key={item.id} item={item} choices={c} onOpen={() => setParam('item', item.id)} />
+            <Row key={item.id} item={item} users={c.users[item.id] ?? 0} onOpen={() => setParam('item', item.id)} />
           ))}
         </Group>
       )}
@@ -163,7 +176,7 @@ export function TeamAssetsPage() {
           key={open.id}
           item={open}
           teamId={team.id}
-          choices={c}
+          catalogue={c}
           author={author(open)}
           items={items}
           pending={pending}
@@ -171,6 +184,7 @@ export function TeamAssetsPage() {
           close={() => setParam('item', null)}
           edit={() => {
             if (open.kind === 'preset') setEditing({ draft: presetDraft(open), preset: open });
+            else if (open.kind === 'skill' || open.kind === 'mcp') setUploading({ kind: open.kind, target: open });
             else if (open.data.packageId) setUploading({ kind: 'plugin', target: open });
             else setNpm(open);
           }}
@@ -185,11 +199,32 @@ export function TeamAssetsPage() {
           preset={editing.preset}
           imported={editing.imported}
           plugins={plugins}
+          brought={brought}
           onClose={() => setEditing(null)}
         />
       )}
       {uploading?.kind === 'plugin' && (
         <PluginDialog teamId={team.id} configs={live.filter((i) => !i.assetOwnerId)} initialTarget={uploading.target?.id} reload={reload} onClose={() => setUploading(null)} />
+      )}
+      {uploading?.kind === 'skill' && (
+        <SkillDialog
+          teamId={team.id}
+          configs={live.filter((i) => !i.assetOwnerId)}
+          initialTarget={uploading.target?.id}
+          memberAsset={false}
+          reload={reload}
+          onClose={() => setUploading(null)}
+        />
+      )}
+      {uploading?.kind === 'mcp' && (
+        <McpDialog
+          teamId={team.id}
+          configs={live.filter((i) => !i.assetOwnerId)}
+          initialTarget={uploading.target?.id}
+          memberAsset={false}
+          reload={reload}
+          onClose={() => setUploading(null)}
+        />
       )}
       {uploading?.kind === 'preset' && (
         <PresetDialog
@@ -200,19 +235,80 @@ export function TeamAssetsPage() {
           }}
         />
       )}
+      {starter && <StarterDialog teamId={team.id} presets={live.filter((i): i is Preset => i.kind === 'preset')} reload={reload} onClose={() => setStarter(false)} />}
       {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} onClose={() => setNpm(null)} />}
     </>
   );
 }
 
+/**
+ * The starter set (`GET /teams/{teamId}/starter`): presets the server ships, in the admin's language. Importing one
+ * publishes it as the team's own at version 1, as a new preset would be, and may recommend that version at once;
+ * an import is the same POST as any preset, so the history records it. A name is unique in a team, so one whose name
+ * a team preset already has shows as imported, and one a member's preset holds as taken.
+ */
+function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; presets: Preset[]; reload: () => Promise<unknown>; onClose: () => void }) {
+  const t = useTranslations('team.assets.starter');
+  const word = useTeamError();
+  const starter = useApi<Schemas['StarterItem'][]>(`teams/${teamId}/starter`);
+  const { pending, run } = useMutation(reload);
+  const importItem = (item: Schemas['StarterItem'], recommend: boolean) =>
+    run(async () => {
+      const created = await api<TeamConfig>(`teams/${teamId}/configs`, { method: 'POST', body: { memberAsset: false, kind: item.kind, name: item.name, data: item.data } });
+      // A failed recommendation leaves the import in place; the reload shows it, and its row can recommend it.
+      if (recommend) await api(`teams/${teamId}/recommendations/${created.id}`, { method: 'PUT', body: { version: created.version } });
+    }, t(recommend ? 'recommendedToast' : 'importedToast', { name: item.name }));
+
+  return (
+    <Dialog open onOpenChange={(next) => !next && !pending && onClose()}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('hint')}</DialogDescription>
+        </DialogHeader>
+        {!starter.data ? (
+          starter.error ? <p className="text-sm text-destructive">{word(starter.error)}</p> : null
+        ) : (
+          <ul className="flex flex-col">
+            {starter.data.map((item) => {
+              const held = presets.find((p) => p.name === item.name);
+              return (
+                <li key={item.id} className="flex flex-col gap-3 border-t py-3 first:border-t-0 sm:flex-row sm:items-start">
+                  <PresetAvatar avatar={item.data.avatar} name={item.name} className="size-10 shrink-0" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-xs font-medium text-muted-foreground">{item.area}</span>
+                    <span className="text-sm font-medium">{item.name}</span>
+                    <span className="text-sm text-muted-foreground">{item.persona}</span>
+                  </span>
+                  {held ? (
+                    <span className="shrink-0 text-xs text-muted-foreground">{t(held.assetOwnerId ? 'taken' : 'imported')}</span>
+                  ) : (
+                    <span className="flex shrink-0 flex-wrap gap-2">
+                      <Button size="sm" variant="outline" disabled={pending} onClick={() => void importItem(item, false)}>
+                        {t('import')}
+                      </Button>
+                      <Button size="sm" disabled={pending} onClick={() => void importItem(item, true)}>
+                        {t('importRecommend')}
+                      </Button>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** One preset or plugin as the team has it: what it is, who shares it and how many use it, and what the team does with it. */
-function Row({ item, choices, onOpen }: { item: Item; choices: Choices; onOpen: () => void }) {
+function Row({ item, users, onOpen }: { item: Item; users: number; onOpen: () => void }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.assets');
   const tl = useTranslations('team.library');
   const format = useFormatter();
   const now = useNow();
-  const recommendation = choices.defaults[item.id];
   const description = item.data.description;
   return (
     <li className="border-t first:border-t-0">
@@ -221,33 +317,31 @@ function Row({ item, choices, onOpen }: { item: Item; choices: Choices; onOpen: 
           <ItemIcon item={item} />
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-              {assetName(item, choices)}
-              <Tags mine={false} recommended={isRecommended(item, choices)} withdrawn={!!item.assetArchived} />
+              {item.name}
+              <Tags mine={false} recommended={isRecommended(item)} withdrawn={!!item.assetArchived} />
             </span>
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
               <AssetAuthor item={item} team={team} me={me} />
               <span aria-hidden>·</span><span className="tabular-nums">v{item.version}</span>
-              <span aria-hidden>·</span><span>{tl('users', { count: choices.users[item.id] ?? 0 })}</span>
+              <span aria-hidden>·</span><span>{tl('users', { count: users })}</span>
             </span>
-            {item.kind === 'plugin' && <span className="truncate font-mono text-xs text-muted-foreground">{item.data.package}@{item.data.version}</span>}
+            <Identity item={item} />
             {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2 pl-12 text-xs sm:pl-0">
-          {isBehind(item, choices) ? (
+          {isBehind(item) ? (
             <>
               <span className="size-1.5 rounded-full bg-signal" aria-hidden />
-              <span>{t('state.behind', { latest: item.version, version: recommendation?.version ?? 0 })}</span>
+              <span>{t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}</span>
             </>
           ) : (
             <span className="text-muted-foreground">
-              {!item.assetOwnerId
-                ? t('state.team')
-                : item.assetArchived
-                  ? tl('tags.withdrawn')
-                  : recommendation?.version
-                    ? t('state.recommended', { version: recommendation.version })
-                    : t('state.notRecommended')}
+              {item.assetArchived
+                ? tl('tags.withdrawn')
+                : isRecommended(item)
+                  ? t('state.recommended', { version: item.recommendedVersion ?? 0 })
+                  : t('state.notRecommended')}
             </span>
           )}
           <time dateTime={item.updatedAt} className="shrink-0 text-muted-foreground">{format.relativeTime(new Date(item.updatedAt), now)}</time>
@@ -261,7 +355,7 @@ function Row({ item, choices, onOpen }: { item: Item; choices: Choices; onOpen: 
 function Details(props: {
   item: Item;
   teamId: string;
-  choices: Choices;
+  catalogue: Catalogue;
   author: string;
   items: Item[];
   pending: boolean;
@@ -269,16 +363,15 @@ function Details(props: {
   close: () => void;
   edit: () => void;
 }) {
-  const { item, choices, pending } = props;
+  const { item, catalogue, pending } = props;
   const t = useTranslations('team.assets');
   const tl = useTranslations('team.library');
-  const name = assetName(item, choices);
-  const recommendation = choices.defaults[item.id];
+  const name = item.name;
+  const recommended = isRecommended(item) ? item.recommendedVersion ?? 0 : 0;
   const [confirm, setConfirm] = useState<'withdraw' | 'delete' | null>(null);
-  const [shownName, setShownName] = useState(recommendation?.name ?? '');
   const path = `teams/${props.teamId}`;
   const recommend = (version: number, message: string) =>
-    props.run(() => api(`${path}/asset-defaults/${item.id}`, { method: 'PUT', body: { version, name: version ? shownName.trim() : '', revision: recommendation?.revision ?? 0 } }), message);
+    props.run(() => api(`${path}/recommendations/${item.id}`, { method: 'PUT', body: { version } }), message);
 
   return (
     <Dialog open onOpenChange={(next) => !next && !pending && props.close()}>
@@ -296,19 +389,50 @@ function Details(props: {
             <span className="flex min-w-0 flex-col gap-1">
               <span className="flex flex-wrap items-center gap-1.5 break-words">
                 {name}
-                <Tags mine={false} recommended={isRecommended(item, choices)} withdrawn={!!item.assetArchived} />
+                <Tags mine={false} recommended={recommended > 0} withdrawn={!!item.assetArchived} />
               </span>
               <span className="text-xs font-normal text-muted-foreground">
-                {props.author} · v{item.version} · {tl('users', { count: choices.users[item.id] ?? 0 })}
+                {props.author} · v{item.version} · {tl('users', { count: catalogue.users[item.id] ?? 0 })}
               </span>
             </span>
           </DialogTitle>
-          {name !== item.name && <p className="text-xs text-muted-foreground">{tl('originalName', { name: item.name })}</p>}
           <DialogDescription>{item.data.description || (item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : '')}</DialogDescription>
         </DialogHeader>
 
         <Panel title={t('manage.title')} team>
-          {!item.assetOwnerId ? (
+          {item.assetArchived ? (
+            <p className="text-sm text-muted-foreground">{tl('withdrawnNotice')}</p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {recommended ? t('manage.recommended', { version: recommended }) : t('manage.notRecommended')}
+              </p>
+              {isBehind(item) && (
+                // Amber, as a line: this recommendation waits on the admin (docs/design.md, "Component rules").
+                <p className="border-l-[3px] border-signal bg-muted px-3 py-2 text-sm">
+                  {t('manage.behind', { author: props.author, latest: item.version, version: recommended })}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {(!recommended || isBehind(item)) && (
+                  <Button size="sm" disabled={pending} onClick={() => void recommend(item.version, t('manage.recommendedToast', { version: item.version }))}>
+                    {recommended ? t('manage.recommendVersion', { version: item.version }) : t('manage.recommend')}
+                  </Button>
+                )}
+                {!!recommended && (
+                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => void recommend(0, t('manage.unrecommendedToast'))}>
+                    {t('manage.unrecommend')}
+                  </Button>
+                )}
+                {item.assetOwnerId && (
+                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirm('withdraw')}>
+                    {tl('withdraw')}
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+          {!item.assetOwnerId && (
             <>
               <p className="text-sm text-muted-foreground">{t('manage.teamOwned')}</p>
               <div className="flex flex-wrap gap-2">
@@ -317,46 +441,6 @@ function Details(props: {
                 </Button>
                 <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm('delete')}>
                   {t('manage.delete')}
-                </Button>
-              </div>
-            </>
-          ) : item.assetArchived ? (
-            <p className="text-sm text-muted-foreground">{tl('withdrawnNotice')}</p>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {recommendation?.version ? t('manage.recommended', { version: recommendation.version }) : t('manage.notRecommended')}
-              </p>
-              {isBehind(item, choices) && (
-                // Amber, as a line: this recommendation waits on the admin (docs/design.md, "Component rules").
-                <p className="border-l-[3px] border-signal bg-muted px-3 py-2 text-sm">
-                  {t('manage.behind', { author: props.author, latest: item.version, version: recommendation?.version ?? 0 })}
-                </p>
-              )}
-              {!!recommendation?.version && (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="shown-name">{t('manage.displayName')}</Label>
-                  <Input id="shown-name" maxLength={120} placeholder={item.name} value={shownName} onChange={(e) => setShownName(e.target.value)} />
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {(!recommendation?.version || isBehind(item, choices)) && (
-                  <Button size="sm" disabled={pending} onClick={() => void recommend(item.version, t('manage.recommendedToast', { version: item.version }))}>
-                    {recommendation?.version ? t('manage.recommendVersion', { version: item.version }) : t('manage.recommend')}
-                  </Button>
-                )}
-                {!!recommendation?.version && shownName.trim() !== recommendation.name && (
-                  <Button size="sm" variant="outline" disabled={pending} onClick={() => void recommend(recommendation.version, t('manage.nameSaved'))}>
-                    {t('manage.saveName')}
-                  </Button>
-                )}
-                {!!recommendation?.version && (
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => void recommend(0, t('manage.unrecommendedToast'))}>
-                    {t('manage.unrecommend')}
-                  </Button>
-                )}
-                <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirm('withdraw')}>
-                  {tl('withdraw')}
                 </Button>
               </div>
             </>
@@ -375,7 +459,7 @@ function Details(props: {
           />
         )}
 
-        <Needs item={item} items={props.items} choices={choices} />
+        <Needs item={item} items={props.items} installs={catalogue.installs} />
       </DialogContent>
     </Dialog>
   );

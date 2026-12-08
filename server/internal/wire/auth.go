@@ -20,6 +20,9 @@ const (
 	WeakPassword           = "weak_password"
 	SetupClosed            = "setup_closed"
 	PasswordChangeRequired = "password_change_required"
+	// CLIForbidden is the Teamwork CLI's token on a route it does not open
+	// (ADR 0097).
+	CLIForbidden = "cli_forbidden"
 )
 
 // PasswordMin is the shortest password a person may choose: long rather than
@@ -74,10 +77,12 @@ type ChangePassword struct {
 }
 
 // PluginCode is POST /api/auth/plugin/code: confirm, and get a code bound to
-// the challenge; with redirectUri, where the code may be sent.
+// the challenge; with redirectUri, where the code may be sent; with client
+// "cli", a code for the Teamwork CLI rather than the plugin (ADR 0097).
 type PluginCode struct {
 	Challenge   string `json:"challenge"`
 	RedirectURI string `json:"redirectUri,omitempty"`
+	Client      string `json:"client,omitempty"`
 }
 
 // PluginToken is POST /api/auth/plugin/token, the plugin's exchange.

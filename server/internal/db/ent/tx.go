@@ -22,10 +22,8 @@ type Tx struct {
 	ArtifactMember *ArtifactMemberClient
 	// ArtifactVersion is the client for interacting with the ArtifactVersion builders.
 	ArtifactVersion *ArtifactVersionClient
-	// AssetExclusion is the client for interacting with the AssetExclusion builders.
-	AssetExclusion *AssetExclusionClient
-	// AssetSelection is the client for interacting with the AssetSelection builders.
-	AssetSelection *AssetSelectionClient
+	// AssetInstall is the client for interacting with the AssetInstall builders.
+	AssetInstall *AssetInstallClient
 	// BudgetEvent is the client for interacting with the BudgetEvent builders.
 	BudgetEvent *BudgetEventClient
 	// BudgetGate is the client for interacting with the BudgetGate builders.
@@ -40,6 +38,8 @@ type Tx struct {
 	BudgetWindow *BudgetWindowClient
 	// ConfigRevision is the client for interacting with the ConfigRevision builders.
 	ConfigRevision *ConfigRevisionClient
+	// GatewayKey is the client for interacting with the GatewayKey builders.
+	GatewayKey *GatewayKeyClient
 	// Identity is the client for interacting with the Identity builders.
 	Identity *IdentityClient
 	// Invite is the client for interacting with the Invite builders.
@@ -92,6 +92,8 @@ type Tx struct {
 	RelayPairingOffer *RelayPairingOfferClient
 	// ResourceSubmission is the client for interacting with the ResourceSubmission builders.
 	ResourceSubmission *ResourceSubmissionClient
+	// SkillArchive is the client for interacting with the SkillArchive builders.
+	SkillArchive *SkillArchiveClient
 	// Team is the client for interacting with the Team builders.
 	Team *TeamClient
 	// TeamActivity is the client for interacting with the TeamActivity builders.
@@ -243,8 +245,7 @@ func (tx *Tx) init() {
 	tx.ArtifactFile = NewArtifactFileClient(tx.config)
 	tx.ArtifactMember = NewArtifactMemberClient(tx.config)
 	tx.ArtifactVersion = NewArtifactVersionClient(tx.config)
-	tx.AssetExclusion = NewAssetExclusionClient(tx.config)
-	tx.AssetSelection = NewAssetSelectionClient(tx.config)
+	tx.AssetInstall = NewAssetInstallClient(tx.config)
 	tx.BudgetEvent = NewBudgetEventClient(tx.config)
 	tx.BudgetGate = NewBudgetGateClient(tx.config)
 	tx.BudgetNotice = NewBudgetNoticeClient(tx.config)
@@ -252,6 +253,7 @@ func (tx *Tx) init() {
 	tx.BudgetReservation = NewBudgetReservationClient(tx.config)
 	tx.BudgetWindow = NewBudgetWindowClient(tx.config)
 	tx.ConfigRevision = NewConfigRevisionClient(tx.config)
+	tx.GatewayKey = NewGatewayKeyClient(tx.config)
 	tx.Identity = NewIdentityClient(tx.config)
 	tx.Invite = NewInviteClient(tx.config)
 	tx.KnowledgeAttachment = NewKnowledgeAttachmentClient(tx.config)
@@ -278,6 +280,7 @@ func (tx *Tx) init() {
 	tx.RelayPairing = NewRelayPairingClient(tx.config)
 	tx.RelayPairingOffer = NewRelayPairingOfferClient(tx.config)
 	tx.ResourceSubmission = NewResourceSubmissionClient(tx.config)
+	tx.SkillArchive = NewSkillArchiveClient(tx.config)
 	tx.Team = NewTeamClient(tx.config)
 	tx.TeamActivity = NewTeamActivityClient(tx.config)
 	tx.TeamConfig = NewTeamConfigClient(tx.config)

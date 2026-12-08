@@ -8,7 +8,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// The account's devices: every sign-in of the DSH plugin or the phone app
+// The account's devices: every sign-in of the DSH plugin, the phone app or the Teamwork CLI
 // that still opens (ADR 0060), listed and revoked by its person. A plugin's
 // token is an agent's (ADR 0084), and an agent neither sees nor ends its
 // person's sign-ins.
@@ -50,8 +50,8 @@ func (s *Server) listGrants(w http.ResponseWriter, r *http.Request) error {
 	out := make([]GrantView, len(grants))
 	for i, g := range grants {
 		client := "plugin"
-		if g.Client == auth.ClientApp {
-			client = "app"
+		if g.Client == auth.ClientApp || g.Client == auth.ClientCLI {
+			client = g.Client
 		}
 		out[i] = GrantView{ID: g.ID, Client: client, Via: g.Via, CreatedAt: team.Time(g.CreatedAt), UsedAt: team.Time(g.UsedAt),
 			LapsesAt: team.Time(g.LapsesAt), Current: c.bearer && c.grant == g.ID, Device: optional(g.Device), Computer: optional(g.Computer)}

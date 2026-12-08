@@ -30,6 +30,8 @@ const (
 	EdgeProviders = "providers"
 	// EdgeInvites holds the string denoting the invites edge name in mutations.
 	EdgeInvites = "invites"
+	// EdgeGatewayKeys holds the string denoting the gateway_keys edge name in mutations.
+	EdgeGatewayKeys = "gateway_keys"
 	// EdgeJoinRequests holds the string denoting the join_requests edge name in mutations.
 	EdgeJoinRequests = "join_requests"
 	// Table holds the table name of the team in the database.
@@ -62,6 +64,13 @@ const (
 	InvitesInverseTable = "invites"
 	// InvitesColumn is the table column denoting the invites relation/edge.
 	InvitesColumn = "team_id"
+	// GatewayKeysTable is the table that holds the gateway_keys relation/edge.
+	GatewayKeysTable = "gateway_keys"
+	// GatewayKeysInverseTable is the table name for the GatewayKey entity.
+	// It exists in this package in order to avoid circular dependency with the "gatewaykey" package.
+	GatewayKeysInverseTable = "gateway_keys"
+	// GatewayKeysColumn is the table column denoting the gateway_keys relation/edge.
+	GatewayKeysColumn = "team_id"
 	// JoinRequestsTable is the table that holds the join_requests relation/edge.
 	JoinRequestsTable = "team_join_requests"
 	// JoinRequestsInverseTable is the table name for the TeamJoinRequest entity.
@@ -191,6 +200,20 @@ func ByInvites(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByGatewayKeysCount orders the results by gateway_keys count.
+func ByGatewayKeysCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newGatewayKeysStep(), opts...)
+	}
+}
+
+// ByGatewayKeys orders the results by gateway_keys terms.
+func ByGatewayKeys(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGatewayKeysStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByJoinRequestsCount orders the results by join_requests count.
 func ByJoinRequestsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -230,6 +253,13 @@ func newInvitesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(InvitesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, InvitesTable, InvitesColumn),
+	)
+}
+func newGatewayKeysStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GatewayKeysInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, GatewayKeysTable, GatewayKeysColumn),
 	)
 }
 func newJoinRequestsStep() *sqlgraph.Step {

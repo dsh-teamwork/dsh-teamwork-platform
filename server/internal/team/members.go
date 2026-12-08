@@ -10,8 +10,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetselection"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
@@ -161,10 +160,7 @@ func (s *Service) removeMembershipInTx(ctx context.Context, db *ent.Client, user
 	if err := db.TeamJoinRequest.Update().Where(teamjoinrequest.TeamID(teamID), teamjoinrequest.InviterID(userID), teamjoinrequest.StatusEQ(teamjoinrequest.StatusPending)).SetStatus(teamjoinrequest.StatusRejected).SetDecidedAt(s.now()).Exec(ctx); err != nil {
 		return err
 	}
-	if _, err := db.AssetSelection.Delete().Where(assetselection.TeamID(teamID), assetselection.UserID(userID)).Exec(ctx); err != nil {
-		return err
-	}
-	if _, err := db.AssetExclusion.Delete().Where(assetexclusion.TeamID(teamID), assetexclusion.UserID(userID)).Exec(ctx); err != nil {
+	if _, err := db.AssetInstall.Delete().Where(assetinstall.TeamID(teamID), assetinstall.UserID(userID)).Exec(ctx); err != nil {
 		return err
 	}
 	if _, err := db.LoopDraft.Delete().Where(loopdraft.TeamID(teamID), loopdraft.UserID(userID)).Exec(ctx); err != nil {

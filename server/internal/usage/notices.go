@@ -189,6 +189,11 @@ func (s *Service) noticeMessage(ctx context.Context, notice *ent.BudgetNotice) (
 	if data.Scope == "provider" {
 		scope += " · " + data.SubjectID
 	}
+	if data.Scope == "key" {
+		if key, err := s.DB.GatewayKey.Get(ctx, data.SubjectID); err == nil {
+			scope += " · " + key.Name
+		}
+	}
 	if data.Scope == "member" {
 		owner, err := s.DB.User.Get(ctx, data.SubjectID)
 		// Named as teammates name them, never by their email (ADR 0088).

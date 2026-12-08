@@ -47,7 +47,46 @@ func Each(t *testing.T, f func(t *testing.T, d *DB)) {
 // reached in this environment; extra are a closed edition's migrations.
 func New(t *testing.T, name string, extra ...db.Set) *DB {
 	t.Helper()
-	ctx := context.Background()
+	raw := fresh(t, name)
+	if raw == "" {
+		return nil
+	}
+	target, err := db.Resolve(raw, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, conn, err := db.Open(context.Background(), target, extra...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { client.Close() })
+	return &DB{Name: name, Target: target, URL: raw, Client: client, SQL: conn}
+}
+
+// Empty is a database of one dialect with no migration applied, for a test of
+// one migration over rows written before it; nil when it cannot be reached.
+func Empty(t *testing.T, name string) (*sql.DB, db.Target) {
+	t.Helper()
+	raw := fresh(t, name)
+	if raw == "" {
+		return nil, db.Target{}
+	}
+	target, err := db.Resolve(raw, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := sql.Open(target.Driver, target.DSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	return conn, target
+}
+
+// fresh is the URL of a new, empty database of one dialect, or "" when its
+// server is not configured.
+func fresh(t *testing.T, name string) string {
+	t.Helper()
 	var raw string
 	switch name {
 	case "sqlite":
@@ -62,20 +101,11 @@ func New(t *testing.T, name string, extra ...db.Set) *DB {
 	case "postgres", "mysql":
 		server := os.Getenv("TEST_" + strings.ToUpper(name) + "_URL")
 		if server == "" {
-			return nil
+			return ""
 		}
 		raw = scratch(t, name, server)
 	}
-	target, err := db.Resolve(raw, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	client, conn, err := db.Open(ctx, target, extra...)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { client.Close() })
-	return &DB{Name: name, Target: target, URL: raw, Client: client, SQL: conn}
+	return raw
 }
 
 // scratch creates a database on the server and returns its URL.

@@ -19,6 +19,7 @@ import {
   Cpu,
   Gauge,
   House,
+  KeyRound,
   Laptop,
   LibraryBig,
   Lock,
@@ -56,7 +57,7 @@ import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/session';
 import { myComputers, useComputersChanged } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
+type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
 /** Where the sidebar shows an amber dot: something waits on the admin there (overview), or on the reader (loops). */
 export interface Waiting {
@@ -251,6 +252,8 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
     sections: [
       { path: 'usage', key: 'usage', icon: ChartNoAxesCombined },
       { path: 'budgets', key: 'budgets', icon: Gauge },
+      // The team's keys for a harness other than DSH, each metered on its own (docs/adr/0101-gateway-keys-belong-to-the-team.md).
+      { path: 'gateway-keys', key: 'gatewayKeys', icon: KeyRound },
     ],
   },
   { key: 'settings', sections: [{ path: 'settings', key: 'settings', icon: Settings }] },

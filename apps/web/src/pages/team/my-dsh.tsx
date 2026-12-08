@@ -3,7 +3,8 @@
  * member's own computers, the same in every team, in Workspace. The computers fold out under My DSH in the console's
  * sidebar (`MyDshNav` in console-shell.tsx); the page is the one open. Its column beside the sidebar names it, opens its
  * settings (`/teams/{teamId}/my-dsh/{hostId}/settings`: its name, its native DSH Web, every phone and browser of the
- * member's paired with it, each removable, ADR 0048, and removing the computer), and lists its sessions once this
+ * member's paired with it, each removable, ADR 0048, the open team's presets and plugins as the computer has them,
+ * each installed or removed there alone, ADR 0098, and removing the computer), and lists its sessions once this
  * browser is paired with it, grouped as DSH's own sidebar groups them. The column beside that pairs this browser (the code from the
  * computer's Teamwork panel, then the safety code), asks for the computer's PIN, and holds the conversation. An offline
  * computer can be removed itself, with every device paired to it. The computer's id in the address is its host id; the
@@ -26,7 +27,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { HOST_OS_NAMES, normalizePairingCode, PAIRING_CODE_LENGTH, RelayError, type Pairing } from '@dsh-teamwork/relay-client';
+import { HOST_OS_NAMES, normalizePairingCode, PAIRING_CODE_LENGTH, RelayError, type CatalogueItem, type CatalogueKeep, type Pairing } from '@dsh-teamwork/relay-client';
 import { confirmAction } from '@/components/confirm';
 import { twinOf } from '@/components/team/console-shell';
 import { Button } from '@/components/ui/button';
@@ -165,6 +166,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
       ) : settings ? (
         <SettingsView
           host={host}
+          computerId={ready && !unreachable ? computerId : ''}
           back={`${base}/${host.id}`}
           changed={() => void load()}
           removed={() => {
@@ -381,7 +383,7 @@ function HostHeader({ host, twin }: { host: MyComputer; twin: string | null }) {
  * The computer's settings: its name, its native DSH Web while it offers it, every phone and browser of the member's
  * paired with it, each removable (ADR 0048), and the computer itself, which removing signs out of Teamwork (ADR 0060).
  */
-function SettingsView({ host, back, changed, removed }: { host: MyComputer; back: string; changed: () => void; removed: () => void }) {
+function SettingsView({ host, computerId, back, changed, removed }: { host: MyComputer; computerId: string; back: string; changed: () => void; removed: () => void }) {
   const { me } = useTeam();
   const t = useTranslations('team.myDsh');
   const format = useFormatter();
@@ -416,6 +418,7 @@ function SettingsView({ host, back, changed, removed }: { host: MyComputer; back
         <p className="text-muted-foreground">{host.webOnline ? t('webHelp') : t('webOff')}</p>
         {host.webOnline && <OpenNativeWeb host={host} returnTo={back} />}
       </section>
+      <TeamCatalogue computerId={computerId} />
       <header className="flex flex-col gap-1 border-t pt-4">
         <h3 className="font-semibold">{t('devicesTitle')}</h3>
         <p className="text-muted-foreground">{t('devicesHelp')}</p>
@@ -449,6 +452,163 @@ function SettingsView({ host, back, changed, removed }: { host: MyComputer; back
         <p className="text-muted-foreground">{t('removeComputerHelp')}</p>
         <RemoveComputer host={host} removed={removed} />
       </section>
+    </div>
+  );
+}
+
+/**
+ * The open team's presets, plugins, skills and MCP servers as this computer has them (ADR 0098), read and changed
+ * through the computer's own plugin, as its Teamwork panel does: installing here installs on this computer alone. An
+ * installed MCP server's credentials are entered here into that computer's DSH, through the encrypted channel, and
+ * never reach the team's server (ADR 0100). `computerId` is empty until this browser reaches the computer, paired
+ * and unlocked.
+ */
+function TeamCatalogue({ computerId }: { computerId: string }) {
+  const { team, me } = useTeam();
+  const t = useTranslations('team.myDsh');
+  const word = useRelayError();
+  const [items, setItems] = useState<CatalogueItem[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [busy, setBusy] = useState('');
+
+  const load = useCallback(async () => {
+    if (!computerId) return;
+    try {
+      setItems(await relayFor(me).listCatalogue(computerId, team.id));
+      setFailed(null);
+    } catch (error) {
+      // A plugin from before per-computer installs refuses the call.
+      setFailed(error instanceof RelayError && error.code === 'configuration_unsupported' ? t('catalogueTooOld') : word(error));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` and `t` are fresh closures each render.
+  }, [computerId, me, team.id]);
+
+  useEffect(() => {
+    setItems(null);
+    setFailed(null);
+    void load();
+  }, [load]);
+
+  // A credential's value or a confirmation goes to the computer alone; the list is read again for its new state.
+  async function change(item: CatalogueItem, action: () => Promise<void>, done: string) {
+    setBusy(item.id);
+    try {
+      await action();
+      toast.success(done);
+      return true;
+    } catch (error) {
+      toast.error(word(error));
+      return false;
+    } finally {
+      setBusy('');
+      void load();
+    }
+  }
+
+  async function place(item: CatalogueItem, keep: CatalogueKeep | null) {
+    setBusy(item.id);
+    try {
+      if (keep) await relayFor(me).install(computerId, team.id, item.id, keep);
+      else await relayFor(me).uninstall(computerId, team.id, item.id);
+      toast.success(t('catalogueChanged'));
+    } catch (error) {
+      toast.error(word(error));
+    } finally {
+      setBusy('');
+      void load();
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-2 border-t pt-4">
+      <h3 className="font-semibold">{t('catalogueTitle', { team: team.name })}</h3>
+      <p className="text-muted-foreground">{computerId ? t('catalogueHelp') : t('catalogueClosed')}</p>
+      {failed && <p role="alert" className="text-destructive">{failed}</p>}
+      {computerId && !failed && items === null && <Loader className="size-4 animate-spin text-muted-foreground" aria-hidden />}
+      {items?.length === 0 && <p className="text-muted-foreground">{t('catalogueEmpty')}</p>}
+      <ul className="flex flex-col rounded-lg border px-4 empty:hidden">
+        {items?.map((item) => {
+          const pinned = item.installed?.mode === 'pinned' ? item.installed.version : 0;
+          return (
+            <li key={item.id} className="flex flex-wrap items-center gap-3 border-b py-2 last:border-b-0">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">{item.name}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {[
+                    item.author || null,
+                    item.recommended > 0 ? t('catalogueRecommended', { version: item.recommended }) : null,
+                    pinned ? t('cataloguePinned', { version: pinned }) : item.installed ? t('catalogueLatest') : null,
+                    item.withdrawn ? t('catalogueWithdrawn') : null,
+                    t('catalogueUsers', { count: item.users }),
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              {!item.installed && !item.withdrawn && (
+                <Button size="sm" disabled={busy !== ''} onClick={() => void place(item, { mode: 'latest' })}>{t('catalogueInstall')}</Button>
+              )}
+              {pinned > 0 && pinned < item.version && !item.withdrawn && (
+                <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => void place(item, { mode: 'latest' })}>{t('catalogueFollow')}</Button>
+              )}
+              {item.installed && (
+                <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => void place(item, null)}>{t('catalogueRemove')}</Button>
+              )}
+              {item.mcp && (
+                <McpCredentials
+                  item={item}
+                  busy={busy !== ''}
+                  save={(ref, value) => change(item, () => relayFor(me).setCredential(computerId, team.id, item.id, ref, value), t(value ? 'mcpSaved' : 'mcpDeleted'))}
+                  confirm={() => change(item, () => relayFor(me).confirmMcp(computerId, team.id, item.id), t('mcpConfirmed'))}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** An installed MCP server on the computer: a version waiting for the member, and each credential, set or not, with a field to set it. */
+function McpCredentials({ item, busy, save, confirm }: { item: CatalogueItem; busy: boolean; save: (ref: string, value: string) => Promise<boolean>; confirm: () => Promise<boolean> }) {
+  const t = useTranslations('team.myDsh');
+  const [values, setValues] = useState<Record<string, string>>({});
+  const mcp = item.mcp!;
+  return (
+    <div className="flex w-full flex-col gap-2 pb-1">
+      {mcp.held && (
+        <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-warning">
+          {t('mcpHeld', { from: mcp.held.from, to: mcp.held.to })}
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void confirm()}>{t('mcpConfirm')}</Button>
+        </p>
+      )}
+      {mcp.credentials.map((c) => (
+        <form
+          key={c.ref}
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = values[c.ref] ?? '';
+            // The field is emptied once the computer has the value, and keeps it to try again when that failed.
+            if (value) void save(c.ref, value).then((saved) => saved && setValues((v) => ({ ...v, [c.ref]: '' })));
+          }}
+        >
+          <span className="min-w-40 text-xs">
+            {c.label} <code className="text-muted-foreground">{c.ref}</code>
+            <span className={c.configured ? 'text-success' : 'text-warning'}> · {t(c.configured ? 'mcpSet' : 'mcpUnset')}</span>
+          </span>
+          <Input
+            type="password"
+            autoComplete="off"
+            className="max-w-xs"
+            aria-label={c.label}
+            placeholder={c.help || c.label}
+            value={values[c.ref] ?? ''}
+            onChange={(event) => setValues((v) => ({ ...v, [c.ref]: event.target.value }))}
+          />
+          <Button type="submit" size="sm" disabled={busy || !values[c.ref]}>{t('mcpSave')}</Button>
+          {c.configured && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void save(c.ref, '')}>{t('mcpDelete')}</Button>}
+        </form>
+      ))}
     </div>
   );
 }

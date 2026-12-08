@@ -1,4 +1,4 @@
-h1:dQtfRrel/kmjxwAGZQovXyrHuraDhJi9Z7y13rrav80=
+h1:QpEpnzUQzAZSSCGW9JnmWoe3R/ZMI7KbrxLMN60nyfM=
 20261114012020_init.sql h1:VowocbRzKwjQnIaTKZMozK1Z3l8owoGztnZ6MKMN/fc=
 20261115041608_usage_metering.sql h1:d4436LY5DD5YZA2SDRyGuJ9DsEWmyrcoVSdhoHdXAYs=
 20261115044854_budget_reservations.sql h1:7x72jZnZ8HqLHjNki/0Y1FNp7uG4MePULMxHjVyOSAU=
@@ -50,3 +50,6 @@ h1:dQtfRrel/kmjxwAGZQovXyrHuraDhJi9Z7y13rrav80=
 20261208010000_verified_email.sql h1:TVgqcOMIDNWQawkJdo/+jZEZ/0lRNoHCopxHz4ERbEs=
 20261208072559_member_invitations.sql h1:2TpOvjooYVQ9Ef4zS6g2iHNldrVYcE90EntOkG8PzSE=
 20261208075523_all_invitations_require_review.sql h1:xqIxSejyIyu/ZD0JGp6l1P+/qG2LulMr2D8aPI/FGV4=
+20261208075700_asset_installs.sql h1:J4u30ZOlx4SSNmO4vPm2lGj7AYExLY59h6AMojqB+4w=
+20261208075720_skill_archives.sql h1:5exLz59hTTItj+kWGnme0nkuAxt+wuSSgmqs2KHLjok=
+20261208075810_gateway_keys.sql h1:9BaYmPvVAdzFMbTB7UL+Z7prbVXp9lhTFT3V3KMxRXM=

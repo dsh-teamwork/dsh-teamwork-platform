@@ -5,6 +5,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 )
@@ -14,7 +15,8 @@ const MaxStatsSpan = 92 * 24 * time.Hour
 
 // Stats is a period's usage at a glance, for "My usage" and an admin's view of
 // the team or one member: its totals, each day's, each model's and meter's, and
-// each member's (only the reader, when the read is scoped to one member).
+// each member's (only the reader, when the read is scoped to one member), and
+// each gateway key's, which belong to no member.
 type Stats struct {
 	Since     string          `json:"since"`
 	Until     string          `json:"until"`
@@ -24,6 +26,18 @@ type Stats struct {
 	Sources   []StatsRow      `json:"sources"`
 	Members   []StatsUser     `json:"members"`
 	Computers []StatsComputer `json:"computers"`
+	Keys      []StatsKey      `json:"keys"`
+}
+
+// StatsKey is what one of the team's gateway keys spent (ADR 0101), metered
+// apart from every member. Name is empty for a key since revoked.
+type StatsKey struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Calls  int    `json:"calls"`
+	Points string `json:"points"`
+	Input  int64  `json:"input"`
+	Output int64  `json:"output"`
 }
 
 // StatsComputer attributes usage to a member's DSH, not a new billing actor.
@@ -96,14 +110,14 @@ type tally struct {
 // The caller bounds the span (MaxStatsSpan) and scopes f to who may see it.
 func (s *Service) Stats(ctx context.Context, f Filter, loc *time.Location) (Stats, error) {
 	rows, err := s.query(f).Select(
-		usagerequest.FieldComputerID, usagerequest.FieldComputerName, usagerequest.FieldCreatedAt, usagerequest.FieldUserID, usagerequest.FieldConfigID, usagerequest.FieldModel, usagerequest.FieldMeter,
+		usagerequest.FieldComputerID, usagerequest.FieldComputerName, usagerequest.FieldCreatedAt, usagerequest.FieldUserID, usagerequest.FieldGatewayKeyID, usagerequest.FieldConfigID, usagerequest.FieldModel, usagerequest.FieldMeter,
 		usagerequest.FieldState, usagerequest.FieldPointUnits, usagerequest.FieldInputTokens, usagerequest.FieldCacheReadTokens,
 		usagerequest.FieldCacheWriteTokens, usagerequest.FieldOutputTokens, usagerequest.FieldReasoningTokens,
 	).All(ctx)
 	if err != nil {
 		return Stats{}, err
 	}
-	out := Stats{Since: f.Since.UTC().Format(time.RFC3339Nano), Until: f.Until.UTC().Format(time.RFC3339Nano), Timezone: loc.String(), Days: []StatsDay{}, Sources: []StatsRow{}, Members: []StatsUser{}, Computers: []StatsComputer{}}
+	out := Stats{Since: f.Since.UTC().Format(time.RFC3339Nano), Until: f.Until.UTC().Format(time.RFC3339Nano), Timezone: loc.String(), Days: []StatsDay{}, Sources: []StatsRow{}, Members: []StatsUser{}, Computers: []StatsComputer{}, Keys: []StatsKey{}}
 
 	// Every day of the period, so a chart has no gaps.
 	type day struct {
@@ -121,6 +135,7 @@ func (s *Service) Stats(ctx context.Context, f Filter, loc *time.Location) (Stat
 	sources := map[string]*tally{}
 	users := map[string]*tally{}
 	computers := map[string]*tally{}
+	keys := map[string]*tally{}
 	var units int64
 	add := func(p *int64) int64 {
 		if p == nil {
@@ -142,16 +157,28 @@ func (s *Service) Stats(ctx context.Context, f Filter, loc *time.Location) (Stat
 			}
 			sources[kind+":"+key] = src
 		}
-		user := users[r.UserID]
-		if user == nil {
-			user = &tally{key: r.UserID}
-			users[r.UserID] = user
-		}
-		computerKey := r.UserID + ":" + r.ComputerID
-		computer := computers[computerKey]
-		if computer == nil {
-			computer = &tally{key: r.ComputerID, name: r.ComputerName}
-			computers[computerKey] = computer
+		// A key's call is the team's: it is tallied under the key, in place of
+		// a member and a computer.
+		var user, computer *tally
+		if r.GatewayKeyID != "" {
+			user = keys[r.GatewayKeyID]
+			if user == nil {
+				user = &tally{key: r.GatewayKeyID}
+				keys[r.GatewayKeyID] = user
+			}
+			computer = &tally{}
+		} else {
+			user = users[r.UserID]
+			if user == nil {
+				user = &tally{key: r.UserID}
+				users[r.UserID] = user
+			}
+			computerKey := r.UserID + ":" + r.ComputerID
+			computer = computers[computerKey]
+			if computer == nil {
+				computer = &tally{key: r.ComputerID, name: r.ComputerName}
+				computers[computerKey] = computer
+			}
 		}
 		u := add(r.PointUnits)
 		computer.units += u
@@ -210,6 +237,22 @@ func (s *Service) Stats(ctx context.Context, f Filter, loc *time.Location) (Stat
 	}
 	for _, computer := range ranked(computers) {
 		out.Computers = append(out.Computers, StatsComputer{ID: computer.key, Name: computer.name, Calls: computer.calls, Points: FormatPoints(computer.units), Input: computer.input, Output: computer.output})
+	}
+	if len(keys) > 0 {
+		ids := make([]string, 0, len(keys))
+		for id := range keys {
+			ids = append(ids, id)
+		}
+		live, err := s.DB.GatewayKey.Query().Where(gatewaykey.TeamID(f.TeamID), gatewaykey.IDIn(ids...)).All(ctx)
+		if err != nil {
+			return Stats{}, err
+		}
+		for _, k := range live {
+			keys[k.ID].name = k.Name
+		}
+	}
+	for _, key := range ranked(keys) {
+		out.Keys = append(out.Keys, StatsKey{ID: key.key, Name: key.name, Calls: key.calls, Points: FormatPoints(key.units), Input: key.input, Output: key.output})
 	}
 	for _, user := range ranked(users) {
 		out.Members = append(out.Members, StatsUser{UserID: user.key, Calls: user.calls, Points: FormatPoints(user.units), Input: user.input, Output: user.output})

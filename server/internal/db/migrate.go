@@ -74,6 +74,12 @@ func loadDir(fsys fs.FS, dir, prefix string) ([]migration, error) {
 // under a lock held for the run; SQLite has one process per file. Each of
 // extra follows the open history, in the order given.
 func Migrate(ctx context.Context, conn *sql.DB, d string, extra ...Set) error {
+	return migrateUntil(ctx, conn, d, "", extra...)
+}
+
+// migrateUntil applies the history up to and including the version until, or all
+// of it when until is empty.
+func migrateUntil(ctx context.Context, conn *sql.DB, d, until string, extra ...Set) error {
 	all, err := load(d)
 	if err != nil {
 		return err
@@ -126,6 +132,9 @@ func Migrate(ctx context.Context, conn *sql.DB, d string, extra ...Set) error {
 		return err
 	}
 	for _, m := range all {
+		if until != "" && m.version > until {
+			break
+		}
 		if sum, ok := applied[m.version]; ok {
 			if sum != m.checksum {
 				return fmt.Errorf("migrate: %s changed after it was applied; the history is append-only", m.name)

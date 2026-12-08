@@ -38,6 +38,34 @@ func (User) Edges() []ent.Edge {
 	}
 }
 
+// GatewayKey is a team's key to its model gateway, for a harness other than
+// DSH, issued and revoked by the team's admins (docs/adr/0101-gateway-keys-belong-to-the-team.md).
+// The secret is shown once and kept only as an HMAC; deleting the row revokes
+// it. A call made with it belongs to no member: its usage row names the key,
+// and it counts against the team's budgets and the key's own, never a
+// member's. created_by is the admin who made it, a record that outlives them.
+type GatewayKey struct{ ent.Schema }
+
+func (GatewayKey) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+func (GatewayKey) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("team_id").MaxLen(32),
+		field.String("created_by").MaxLen(32),
+		field.String("name").MaxLen(runes(64)),
+		field.String("secret_hash").MaxLen(64).Unique(),
+		field.Time("expires_at").SchemaType(mysqlTime).Optional().Nillable(),
+		field.Time("used_at").SchemaType(mysqlTime).Optional().Nillable(),
+	}
+}
+func (GatewayKey) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("team", Team.Type).Ref("gateway_keys").Field("team_id").Unique().Required(),
+	}
+}
+func (GatewayKey) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("team_id")}
+}
+
 // PluginGrant is one sign-in of a DSH plugin or the phone app: its Bearer
 // token names the row, and opens only while the row exists and was used within
 // auth.GrantIdle (ADR 0060). Deleting the row revokes the token.
@@ -48,11 +76,13 @@ func (PluginGrant) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("user_id").MaxLen(32),
 		field.String("via").MaxLen(32),
-		// Client is what signed in: auth.ClientApp for the phone app, empty
-		// for the DSH plugin, as in the token's claims (ADR 0084).
+		// Client is what signed in: auth.ClientApp for the phone app,
+		// auth.ClientCLI for the Teamwork CLI, empty for the DSH plugin, as in
+		// the token's claims (ADRs 0084, 0097).
 		field.String("client").MaxLen(16).Default(""),
 		// Device is what the client said it runs on when it signed in, the
-		// phone app's model; null when it said nothing (the plugin).
+		// phone app's model or the CLI's computer; null when it said nothing
+		// (the plugin).
 		field.String("device").Optional().Nillable().MaxLen(runes(64)),
 		field.Time("used_at").SchemaType(mysqlTime),
 	}

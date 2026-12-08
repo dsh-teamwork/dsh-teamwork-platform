@@ -125,6 +125,11 @@ func AssetOwnerWithdrawn(v bool) predicate.TeamConfig {
 	return predicate.TeamConfig(sql.FieldEQ(FieldAssetOwnerWithdrawn, v))
 }
 
+// RecommendedVersion applies equality check predicate on the "recommended_version" field. It's identical to RecommendedVersionEQ.
+func RecommendedVersion(v int) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldEQ(FieldRecommendedVersion, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.TeamConfig {
 	return predicate.TeamConfig(sql.FieldEQ(FieldCreatedAt, v))
@@ -758,6 +763,46 @@ func AssetOwnerWithdrawnEQ(v bool) predicate.TeamConfig {
 // AssetOwnerWithdrawnNEQ applies the NEQ predicate on the "asset_owner_withdrawn" field.
 func AssetOwnerWithdrawnNEQ(v bool) predicate.TeamConfig {
 	return predicate.TeamConfig(sql.FieldNEQ(FieldAssetOwnerWithdrawn, v))
+}
+
+// RecommendedVersionEQ applies the EQ predicate on the "recommended_version" field.
+func RecommendedVersionEQ(v int) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldEQ(FieldRecommendedVersion, v))
+}
+
+// RecommendedVersionNEQ applies the NEQ predicate on the "recommended_version" field.
+func RecommendedVersionNEQ(v int) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldNEQ(FieldRecommendedVersion, v))
+}
+
+// RecommendedVersionIn applies the In predicate on the "recommended_version" field.
+func RecommendedVersionIn(vs ...int) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldIn(FieldRecommendedVersion, vs...))
+}
+
+// RecommendedVersionNotIn applies the NotIn predicate on the "recommended_version" field.
+func RecommendedVersionNotIn(vs ...int) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldNotIn(FieldRecommendedVersion, vs...))
+}
+
+// RecommendedVersionGT applies the GT predicate on the "recommended_version" field.
+func RecommendedVersionGT(v int) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldGT(FieldRecommendedVersion, v))
+}
+
+// RecommendedVersionGTE applies the GTE predicate on the "recommended_version" field.
+func RecommendedVersionGTE(v int) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldGTE(FieldRecommendedVersion, v))
+}
+
+// RecommendedVersionLT applies the LT predicate on the "recommended_version" field.
+func RecommendedVersionLT(v int) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldLT(FieldRecommendedVersion, v))
+}
+
+// RecommendedVersionLTE applies the LTE predicate on the "recommended_version" field.
+func RecommendedVersionLTE(v int) predicate.TeamConfig {
+	return predicate.TeamConfig(sql.FieldLTE(FieldRecommendedVersion, v))
 }
 
 // HasTeam applies the HasEdge predicate on the "team" edge.

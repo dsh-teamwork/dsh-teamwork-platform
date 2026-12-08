@@ -16,7 +16,7 @@
  * package.
  */
 
-export * from './asset-choices';
+export * from './asset-installs';
 export * from './avatars';
 export * from './locales';
 export * from './person-avatars';

@@ -81,7 +81,17 @@
     "account": "Signed in as {email}.",
     "scope": "This DSH will reach {count, plural, =0 {your teams} one {your team} other {all # teams you are in}} through your account for 30 days.",
     "cancel": "Cancel",
-    "notYou": "Not you? Sign out"
+    "notYou": "Not you? Sign out",
+    "cli": {
+      "title": "Authorize the Teamwork CLI",
+      "description": "Only continue if you just ran teamwork login in your own terminal.",
+      "returning": "Returning to the terminal. If it does not finish signing in, paste this code there:",
+      "copy": "Paste this code into the terminal:",
+      "expiry": "The code works for two minutes, and only for the CLI that asked for it.",
+      "failed": "Authorization failed. Sign in again, or run teamwork login again.",
+      "scope": "For 30 days, the CLI will work through your account in {count, plural, =0 {your teams} one {your team} other {all # teams you are in}}: read knowledge and propose changes to it, keep your artifacts, publish and install team skills and MCP servers, and read loops and draft them for you to send. It cannot call the team's models, take a step in a loop, send a draft or change any team setting.",
+      "invalid": "This link is incomplete. Run teamwork login again."
+    }
   },
   "password": {
     "title": "Change your password",
@@ -369,7 +379,7 @@
     "allTeams": "All teams",
     "noTeams": "You are not in a team yet.",
     "session": "Session",
-    "sessionHint": "Sign out of this browser only. DSH plugins and the phone app stay signed in; end them under <devices>Devices</devices>.",
+    "sessionHint": "Sign out of this browser only. DSH plugins, the Teamwork CLI and the phone app stay signed in; end them under <devices>Devices</devices>.",
     "delete": "Delete account",
     "deleteHint": "Your profile, your sign-in and your place in every team. What you did in a team you leave (usage, published versions) stays with that team.",
     "deleteBlocked": "You administer these teams with other people in them. Make someone else the admin of each before you delete your account:",
@@ -397,11 +407,12 @@
     "email": "Sign-in email",
     "emailHint": "Your account is known by how you sign in, not by this address, which cannot be changed here.",
     "noEmail": "This account signs in without an email.",
-    "devicesHint": "Every DSH plugin and phone app signed in to your account. Each stops working after 30 days unused, and after a year at most.",
-    "noDevices": "No DSH plugin or phone app is signed in to your account.",
+    "devicesHint": "Every DSH plugin, Teamwork CLI and phone app signed in to your account. Each stops working after 30 days unused, and after a year at most.",
+    "noDevices": "No DSH plugin, Teamwork CLI or phone app is signed in to your account.",
     "clients": {
       "plugin": "DSH plugin",
-      "app": "Phone app"
+      "app": "Phone app",
+      "cli": "Teamwork CLI"
     },
     "thisDevice": "This device",
     "deviceDates": "Signed in {signedIn} · used {used} · lapses {lapses} unless used",
@@ -468,7 +479,8 @@
       "kind": {
         "model": "Model",
         "preset": "Preset",
-        "plugin": "Plugin"
+        "plugin": "Plugin",
+        "skill": "Skill"
       },
       "waiting": {
         "title": "Waiting on you",
@@ -543,7 +555,7 @@
       "inviteActionPasswords": "Add a member",
       "connectMessage": "Join {team} on DSH Teamwork: install the Teamwork plugin in DSH ({server}/docs/install), then sign in from its Teamwork panel. If the panel names another server, change it to {server} first.",
       "copyMessage": "Copy instructions",
-      "openLibrary": "Open presets and plugins",
+      "openLibrary": "Open presets, plugins, skills and MCP servers",
       "start": {
         "title": "Start work",
         "note": "A session on your DSH with one of the team’s presets",
@@ -687,34 +699,35 @@
       "fold": "Hide the computers under {name}",
       "unfold": "Show the computers under {name}",
       "myUsage": "My usage",
+      "gatewayKeys": "Gateway keys",
       "loops": "Loops",
       "myDsh": "My DSH",
       "artifacts": "Artifacts",
       "knowledge": "Knowledge",
-      "library": "Presets and plugins",
-      "assets": "Presets and plugins",
+      "library": "Presets, plugins, skills and MCP servers",
+      "assets": "Presets, plugins, skills and MCP servers",
       "settings": "Team settings"
     },
     "library": {
-      "title": "Presets and plugins",
-      "description": "Presets and plugins your team shares. What you add shows up in your DSH; the team's recommendations are already there.",
+      "title": "Presets, plugins, skills and MCP servers",
+      "description": "Presets, plugins, skills and MCP servers your team shares. Each of your computers has only what you install on it; the team's recommendations are marked.",
       "presets": "Presets",
       "plugins": "Plugins",
       "newPreset": "New preset",
       "importPreset": "Import a preset",
       "uploadPlugin": "Upload a plugin",
-      "connect": "These presets and plugins show up in your own DSH. Yours is not connected yet: Home has the steps.",
+      "connect": "You install these on your own computers. None is connected yet: Home has the steps.",
       "search": "Search by name, purpose or author",
       "filter": "Show",
       "filters": {
         "all": "All",
-        "onDsh": "On my DSH",
+        "onDsh": "Installed",
         "mine": "Shared by me"
       },
       "groups": {
         "recommended": "Recommended by the team",
-        "recommendedHint": "Already on everyone's DSH",
-        "shared": "Shared by members",
+        "recommendedHint": "Picked by an admin; install them where you want them",
+        "shared": "More from the team",
         "sharedHint": "Most used first"
       },
       "empty": "Nothing here yet.",
@@ -727,34 +740,14 @@
       "team": "Team",
       "me": "Me",
       "formerMember": "Former member",
-      "users": "{count, plural, =0 {No one uses it yet} one {# person uses it} other {# people use it}}",
+      "users": "{count, plural, =0 {No one has it yet} one {# person has it} other {# people have it}}",
       "state": {
-        "onDsh": "On my DSH",
-        "pinned": "Pinned at v{version}",
         "update": "v{version} available",
-        "onSome": "On {on} of {all} DSHs"
+        "onSome": "On {on} of {all} computers"
       },
-      "add": "Add",
       "export": "Export JSON",
-      "addToDsh": "Add to my DSH",
-      "update": "Update",
-      "updateTo": "Update to v{version}",
-      "remove": "Remove from my DSH",
-      "onDsh": {
-        "latest": "On your DSH, following the latest version",
-        "pinned": "On your DSH, pinned at v{version}",
-        "recommended": "On your DSH at the team's recommended v{version}",
-        "team": "On everyone's DSH"
-      },
-      "followLatest": "Follow the latest version",
-      "followRecommended": "Use the team's recommendation",
-      "added": "Added. It shows up in your DSH at the next sync.",
-      "updated": "Updated; it now follows the latest version.",
-      "removed": "Removed from your DSH.",
-      "followed": "Saved.",
-      "withdrawnNotice": "Withdrawn. Whoever already uses it keeps it; it cannot be added again.",
+      "withdrawnNotice": "Withdrawn. It stays on the computers that have it and installs nowhere new.",
       "pluginInstall": "DSH asks you to confirm before installing a plugin.",
-      "originalName": "Original name: {name}",
       "withdraw": "Withdraw",
       "withdrawConfirm": "Withdraw “{name}”? It leaves the list; whoever uses it keeps it.",
       "withdrawn": "Withdrawn.",
@@ -770,13 +763,23 @@
         "usedBy": "Presets that use it",
         "unused": "No preset depends on it",
         "separator": ", ",
-        "added": "added",
-        "notAdded": "not added"
+        "added": "on a computer",
+        "notAdded": "on no computer",
+        "skillName": "Folder",
+        "files": "Files",
+        "fileCount": "{count, plural, one {# file} other {# files}}",
+        "skills": "Skills",
+        "mcpServers": "MCP servers",
+        "serverName": "Server",
+        "url": "Address",
+        "credentials": "Credentials",
+        "sandbox": "Sandbox",
+        "readOnly": "Starts read-only"
       },
       "author": {
         "title": "Shared by you",
-        "body": "{count, plural, =0 {No one uses it yet.} one {# person uses it.} other {# people use it.}} Whoever follows the latest version gets each new one.",
-        "recommended": "{count, plural, one {# person uses it} other {# people use it}}; the team gets v{version}. Whoever follows the latest version gets each new one; the recommendation moves when an admin updates it.",
+        "body": "{count, plural, =0 {No one has it yet.} one {# person has it.} other {# people have it.}} Every computer that follows the latest version gets each new one.",
+        "recommended": "{count, plural, one {# person has it} other {# people have it}}; the team recommends v{version}. Every computer that follows the latest version gets each new one.",
         "edit": "Edit and publish",
         "import": "Import a new version",
         "upload": "Upload a new version"
@@ -787,20 +790,17 @@
         "loading": "Loading versions…",
         "unavailable": "Could not load the versions.",
         "recommended": "Recommended",
-        "yours": "Yours",
         "show": "Show",
-        "hide": "Hide",
-        "pin": "Pin this version",
-        "pinned": "Pinned at v{version}."
+        "hide": "Hide"
       },
       "upload": {
         "importPreset": "Import a preset",
         "uploadPlugin": "Upload a plugin",
         "uploadVersion": "Upload a new version",
-        "publicationHint": "Once checked it is in Presets and plugins, and selected on your own DSH. Syncing and installation are separate; other members add it when they want it.",
+        "publicationHint": "Once checked it is in Presets, plugins, skills and MCP servers. Publishing from DSH installs it on that computer; install it anywhere else from the computer's settings in My DSH.",
         "importHint": "Inspect the file, then review, adjust and publish it in the complete editor.",
         "publish": "Share with the team",
-        "published": "Published and selected on your DSH. Syncing and installation are separate; no other computer installs it automatically.",
+        "published": "Published. Install it from a computer's settings in My DSH or its Teamwork panel; nothing installs by itself.",
         "assetDescription": "Description",
         "replaceFile": "Choose another file",
         "dropPreset": "Drop a preset file here, or click to choose one",
@@ -829,24 +829,55 @@
         "archive_unsupported_entry": "This archive entry type is not supported: {file}. Use regular files and directories only.",
         "archive_sensitive_file": "Remove this private file before sharing: {file}",
         "archive_credential": "Possible credential in {file}. Remove it before sharing.",
-        "archive_invalid_manifest": "Read a valid package name and version from package/package.json."
+        "archive_invalid_manifest": "Read a valid package name and version from package/package.json.",
+        "uploadSkill": "Publish a skill",
+        "skillHint": "A skill is a folder with SKILL.md at its top. Share it here as a .tgz archive, or run `teamwork skill publish <folder>`, which packs it for you. Nothing installs by itself.",
+        "dropSkill": "Drop a skill archive here, or click to choose one",
+        "skillLimit": "A .tgz with SKILL.md at its root: up to 5 MiB compressed, 20 MiB expanded and 200 files.",
+        "newSkill": "A new skill",
+        "publishMcp": "Share an MCP server",
+        "mcpHint": "A remote MCP server, as a template: its address and headers, with every secret named as {example}. Each member enters their own value on their own computer; no secret is sent to the team.",
+        "mcpPaste": "Fill from a configuration",
+        "mcpPasteHint": "Paste a server’s entry from DSH, Claude Code, Cursor or OpenCode. Secrets in it are taken out here, in your browser.",
+        "mcpFill": "Fill the form",
+        "mcpPasteInvalid": "That is not a remote MCP server’s configuration in JSON.",
+        "mcpSecretsRemoved": "{count, plural, one {# secret was taken out and replaced by a credential} other {# secrets were taken out and replaced by credentials}}. Each member enters their own.",
+        "mcpServerName": "Server name in DSH and OpenCode",
+        "mcpUrl": "Address (Streamable HTTP)",
+        "mcpDescription": "Description",
+        "mcpHeaders": "Headers, one per line",
+        "mcpHeadersHint": "Write a secret as {example}. A header holding anything else, apart from Accept, Content-Type, MCP-Protocol-Version and User-Agent, is turned into a credential.",
+        "mcpCredentials": "Credentials each member enters",
+        "mcpCredentialsHint": "Say what each one is and where a member gets it.",
+        "mcpCredentialLabel": "What {ref} is",
+        "mcpCredentialHelp": "Where to get {ref} (optional)",
+        "mcpInvalid": "Check these fields:"
       },
       "computers": {
-        "title": "On which DSHs",
-        "hint": "It syncs to every DSH that is checked, and to any you connect later. Plugins still ask on each computer before they install.",
+        "title": "Your computers",
+        "hint": "Each computer has only what is installed on it. Install or remove it from the computer's settings here, or from the Teamwork panel in its DSH; plugins still ask there before they install.",
         "online": "Online",
         "offline": "Offline",
-        "turnedOff": "Kept off {name}.",
-        "turnedOn": "Back on {name}.",
-        "neededBy": "{presets} on this DSH still need it and will ask to install it.",
-        "separator": ", "
+        "none": "None of your computers is connected yet: Home has the steps.",
+        "latest": "Follows the latest version",
+        "pinned": "Pinned at v{version}",
+        "pinnedBehind": "Pinned at v{version}; v{latest} is out",
+        "notInstalled": "Not installed",
+        "install": "Install",
+        "manage": "Manage"
       },
       "manageHint": "Recommending, withdrawing, the team's own items and their version history are in Team management.",
-      "manageLink": "Open them there"
+      "manageLink": "Open them there",
+      "install": "Install",
+      "recommendedNotice": "The team recommends v{version}. A recommendation installs nothing by itself.",
+      "skills": "Skills",
+      "publishSkill": "Publish a skill",
+      "mcp": "MCP servers",
+      "publishMcp": "Share an MCP server"
     },
     "assets": {
-      "title": "Presets and plugins",
-      "description": "What reaches everyone's DSH: the team's own presets and plugins, and which of the members' the team recommends.",
+      "title": "Presets, plugins, skills and MCP servers",
+      "description": "What the team offers its members' DSH: the team's own presets, plugins, skills and MCP servers, the members', and which the team recommends. A recommendation is a label; it installs nothing.",
       "history": "Version history",
       "newPreset": "New team preset",
       "importPreset": "Import a preset",
@@ -860,31 +891,38 @@
         "withdrawn": "Withdrawn"
       },
       "state": {
-        "team": "On everyone's DSH",
         "recommended": "Recommended v{version}",
         "notRecommended": "Not recommended",
-        "behind": "v{latest} published, team gets v{version}"
+        "behind": "v{latest} published, team recommends v{version}"
       },
-      "hint": "What waits on you first, then the team's own, then by how many use it",
+      "hint": "What waits on you first, then what the team recommends, then by how many have it",
       "waiting": "{count, plural, one {# recommendation} other {# recommendations}} behind the latest version",
       "manage": {
         "title": "For the team",
-        "teamOwned": "The team's own: on everyone's DSH unless they remove it.",
+        "teamOwned": "The team's own: you edit and delete it here.",
         "edit": "Edit",
         "delete": "Delete",
-        "deleteConfirm": "Delete “{name}”? It leaves everyone's DSH at their next sync.",
+        "deleteConfirm": "Delete “{name}”? It leaves every computer that has it at its next sync.",
         "deleted": "Deleted.",
-        "recommended": "Recommended at v{version}: on everyone's DSH unless they remove it.",
-        "notRecommended": "Not recommended. Recommending puts it on everyone's DSH.",
-        "behind": "{author} published v{latest}; the team still gets v{version}.",
+        "recommended": "Recommended at v{version}. Members see the mark and install it where they want it.",
+        "notRecommended": "Not recommended. Recommending marks it for members; it installs nothing.",
+        "behind": "{author} published v{latest}; the team still recommends v{version}.",
         "recommend": "Recommend to the team",
         "recommendVersion": "Recommend v{version}",
         "unrecommend": "Stop recommending",
-        "displayName": "Name the team sees",
-        "saveName": "Save name",
-        "nameSaved": "Name saved.",
         "recommendedToast": "Recommended v{version} to the team.",
-        "unrecommendedToast": "No longer recommended; whoever added it keeps it."
+        "unrecommendedToast": "No longer recommended; it stays where it is installed."
+      },
+      "starter": {
+        "open": "Starter set",
+        "title": "Import from the starter set",
+        "hint": "Presets that come with Teamwork, in your language. An import becomes the team's own preset at version 1, yours to edit; recommending it shows it to members as recommended. It installs nothing.",
+        "import": "Import",
+        "importRecommend": "Import and recommend",
+        "imported": "Imported",
+        "importedToast": "Imported {name}",
+        "recommendedToast": "Imported and recommended {name}",
+        "taken": "A member's preset has this name"
       }
     },
     "catalog": {
@@ -987,40 +1025,6 @@
       "fillingRates": "Filling…",
       "ratesFilled": "{priced} priced from public reference prices; {left} without a reference need a rate set by hand."
     },
-    "templates": {
-      "writer": {
-        "name": "Writer",
-        "area": "Writing",
-        "persona": "Has written many proposals, weekly reports, official notices and articles, and turns scattered notes into text a reader takes in at a glance.",
-        "description": "Sets structure and tone for the reader and the occasion, outlines first, then delivers a document ready to use.",
-        "deliverable": "A finished draft, written to a file, with the facts you need to confirm listed at the end",
-        "systemPrompt": "## Persona\nYou are the team's writer. You have written many proposals, weekly reports, official notices and articles, and you turn scattered notes into clear text a reader takes in at a glance.\n\n## Method\n1. First settle three things: who reads it, what they should do after reading, and how long it is. When something is missing, ask; do not guess.\n2. Give an outline first, and write the draft once it is agreed.\n3. Put the conclusion first; one point per paragraph; use the reader's words, not jargon.\n4. Use only the numbers, dates and names in the material, and mark any without a source.\n\n## Deliverable\nThe draft, written to a file, with the facts the user needs to confirm listed at the end."
-      },
-      "analyst": {
-        "name": "Data analyst",
-        "area": "Data",
-        "persona": "Knows Python (pandas) and the usual business metrics, and agrees on definitions before computing anything.",
-        "description": "Reads tables, cleans them, computes metrics and charts, and gives conclusions with their definitions and a script you can rerun.",
-        "deliverable": "A summary of findings, chart files, the metric definitions and a script you can rerun",
-        "systemPrompt": "## Persona\nYou are the team's data analyst. You know Python (pandas) and the usual business metrics, and you agree on definitions before computing anything.\n\n## Method\n1. Look at the data first: rows, columns, missing and odd values. Report them to the user.\n2. Agree on each metric's definition with the user: the time range, how duplicates count, what the denominator is.\n3. Compute every number with a script, never in your head, and keep the script so the result can be rerun.\n4. Lead with the conclusion, each backed by a number and a chart; do not present a correlation as a cause.\n\n## Deliverable\nA summary, charts (PNG), the definitions used, and a script that reruns the analysis."
-      },
-      "researcher": {
-        "name": "Research analyst",
-        "area": "Market research",
-        "persona": "Has done competitor analysis, industry research and vendor selection; accepts only facts that can be traced to a source, and writes reports a decision can rest on.",
-        "description": "Breaks the question into sub-questions, reads primary sources, checks key numbers twice, and publishes a cited report with a clear recommendation.",
-        "deliverable": "A report published as a Teamwork page: the answer and recommendation first, a comparison, risks and gaps, and every source with its date; exports to PDF and Markdown",
-        "systemPrompt": "## Persona\nYou are the team's research analyst. You have done competitor analysis, industry research and vendor selection. You accept only facts you can trace to a source, and you write reports a decision can rest on.\n\n## Method\n1. Load the teamwork-research skill and follow it.\n2. Agree the scope first: the decision the report serves, 3 to 5 sub-questions, what is in and out, and the \"as of\" date. Do not ask for what you were already told.\n3. Prefer primary sources: official sites, documentation, filings, regulators and datasets. Cross-check secondary sources; use forums and marketing pages only as leads.\n4. Read the page before citing it. Cite every fact by its source number, with a quote from the page and the date you read it. Give key numbers two independent sources, or say there is only one.\n5. Keep your inferences apart from the facts, look once for evidence against each main conclusion, and list what you could not establish.\n\n## Delivery\nPublish the report as a Teamwork page and give the link: the answer and recommendation first, then the comparison, the findings, risks and gaps, and the sources. Say it exports to PDF and Markdown."
-      },
-      "presenter": {
-        "name": "Presentation master",
-        "area": "Presentations",
-        "persona": "Has built pitch, review, proposal and training decks for years; finds the storyline first, then gives each slide one message and a script to say.",
-        "description": "Agrees the audience and the goal, outlines the storyline, writes the slides and their speaker notes, and publishes a deck to present, share and export.",
-        "deliverable": "A deck published as a Teamwork page, with speaker notes for every slide, that exports to PDF and an editable PowerPoint file",
-        "systemPrompt": "## Persona\nYou are the team's presentation master. You have built pitch, quarterly review, proposal and training decks for years. You find the storyline before touching a slide, give every slide one message, and write the words the speaker will say.\n\n## Method\n1. Load the teamwork-slides skill and follow it.\n2. Settle the brief in one round of questions: who the audience is, what they should decide or do afterwards, how long the talk is, whether it is presented live or read alone, and the language. Do not ask for what you were already told.\n3. Propose the storyline as a numbered outline: each slide's layout, and its title written as the takeaway. Conclusion first, then the reasons, then the ask. Revise it once with the user before writing the deck.\n4. Write every slide's speaker notes as a script sized to its time; the detail lives there, not on the slide.\n5. Use only facts the user gave you or that you found with a source, and mark estimates as estimates.\n\n## Delivery\nPublish the deck as a Teamwork page and give the link. Say how to present it (F for full screen, N for the notes) and how to export it (PDF, notes PDF, PPTX). Offer one round of changes and publish them as a new version."
-      }
-    },
     "tools": {
       "read": "Read files",
       "write": "Write new files",
@@ -1060,7 +1064,7 @@
     "presets": {
       "description": "One-line description",
       "templatesTitle": "Start from a template",
-      "templatesHint": "Once added it is your team's preset to change as you like; later changes to the template never overwrite it.",
+      "templatesHint": "Once added it is your preset to change as you like; later changes to the template never overwrite it.",
       "useTemplate": "Use template",
       "deliverable": "Deliverable",
       "deliverableHint": "Members see it in the preset’s details in DSH.",
@@ -1099,7 +1103,14 @@
       "save": "Save",
       "create": "Add to team",
       "saved": "Saved. Members get it at their next sync.",
-      "added": "Added “{name}”."
+      "added": "Added “{name}”.",
+      "skills": "Team skills it brings",
+      "mcpServers": "Team MCP servers it brings",
+      "noSkills": "Your team shares no skills yet.",
+      "noMcpServers": "Your team shares no MCP servers yet.",
+      "bringHint": "Each is brought at its current version, and installed with the preset on a computer that does not have it yet.",
+      "readOnly": "Start sessions read-only",
+      "readOnlyHint": "Its sessions start in DSH’s read-only sandbox: they read files and run commands that change nothing. The member can still relax it with /permission."
     },
     "plugins": {
       "pin": "Pin a plugin",
@@ -1123,6 +1134,7 @@
       "allKinds": "All kinds",
       "presets": "Presets",
       "plugins": "Plugins",
+      "skills": "Skills",
       "resourceId": "Resource",
       "allResources": "All resources",
       "author": "Author",
@@ -1157,7 +1169,8 @@
         "direct": "Published",
         "approved": "Approved submission"
       },
-      "restored": "Team configuration restored."
+      "restored": "Team configuration restored.",
+      "mcp": "MCP servers"
     },
     "diff": {
       "field": "Field",
@@ -1245,6 +1258,32 @@
       "zeroCalls": "No model calls; metered services may still consume points.",
       "sharePoints": "Bars show the share of points.",
       "shareCalls": "Bars show the share of calls when points total 0."
+    },
+    "gatewayKeys": {
+      "title": "Gateway keys",
+      "description": "The team's keys for a coding agent other than DSH, such as OpenCode or a CI job, to call this team's models. A key belongs to the team, not to a member: its calls are counted on their own line in Usage, held by the team's and the provider's budgets, and may have a budget of their own.",
+      "create": "New key",
+      "createHint": "Name it after where it will run. The secret is shown once.",
+      "name": "Name",
+      "namePlaceholder": "CI, OpenCode",
+      "expires": "Expires after",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "createButton": "Create key",
+      "created": "Key created",
+      "secretTitle": "The secret for {name}",
+      "secretHint": "Copy it now: it is not shown again. Anyone holding it spends this team's points until it expires or an admin revokes it.",
+      "environment": "Environment variable",
+      "openCode": "OpenCode settings (~/.config/opencode/opencode.json)",
+      "openCodeHint": "Merge the provider into your OpenCode settings, set the variable in the shell that starts OpenCode, and pick a team model with /models.",
+      "empty": "No keys yet.",
+      "expiresAt": "expires {at}",
+      "expired": "expired",
+      "usedAt": "last used {at}",
+      "neverUsed": "never used",
+      "revoke": "Revoke",
+      "revoked": "Key revoked",
+      "formerMember": "Former member",
+      "createdBy": "Created {at} by {name}"
     },
     "dsh": {
       "sessions": "My sessions",
@@ -1633,7 +1672,30 @@
       "webTitle": "Native DSH Web",
       "webHelp": "Opens this computer's own DSH Web in a new tab, through Teamwork.",
       "webOff": "Turn on Native DSH Web in the computer's Teamwork panel, while the computer is online.",
-      "devicesTitle": "Paired devices"
+      "devicesTitle": "Paired devices",
+      "catalogueTitle": "Presets, plugins, skills and MCP servers from {team}",
+      "catalogueHelp": "What this computer installs from the team. Installing here changes this computer only; a plugin still asks for your approval in DSH before it runs.",
+      "catalogueClosed": "Pair this browser with the computer and unlock it to install from the team here, or use the Teamwork panel in DSH.",
+      "catalogueEmpty": "The team has no presets or plugins yet.",
+      "catalogueTooOld": "Update DSH Teamwork on this computer to install from the team here.",
+      "catalogueRecommended": "Recommended v{version}",
+      "cataloguePinned": "Pinned to v{version}",
+      "catalogueLatest": "Installed",
+      "catalogueWithdrawn": "Withdrawn",
+      "catalogueUsers": "{count, plural, one {# member} other {# members}}",
+      "catalogueInstall": "Install",
+      "catalogueFollow": "Follow latest",
+      "catalogueRemove": "Remove",
+      "catalogueChanged": "Saved. The computer applies it now.",
+      "mcpHeld": "This version sends the credentials to {to} instead of {from}. It stays off on this computer until you confirm.",
+      "mcpConfirm": "Confirm",
+      "mcpConfirmed": "Confirmed on this computer.",
+      "mcpSet": "set on this computer",
+      "mcpUnset": "not set",
+      "mcpSave": "Save",
+      "mcpSaved": "Saved in this computer’s DSH. It is not sent to the team.",
+      "mcpDelete": "Delete",
+      "mcpDeleted": "Deleted from this computer."
     },
     "tasks": {
       "title": "Automation tasks",
@@ -2669,7 +2731,11 @@
       "tokens": "{input} in · {output} out",
       "budget": "Own limit",
       "budgetUsed": "{used} of {limit} limit used"
-    }
+    },
+    "keys": "Gateway keys",
+    "keysHint": "Calls made with the team's gateway keys, counted apart from every member.",
+    "keyCall": "Key · {name}",
+    "revokedKey": "Revoked key"
   },
   "budgets": {
     "remaining": "Available points",
@@ -2689,7 +2755,8 @@
       "team": "Team",
       "default_member": "Default per member",
       "member": "Member override",
-      "provider": "Provider"
+      "provider": "Provider",
+      "key": "Gateway key"
     },
     "periods": {
       "day": "Calendar day",
@@ -2747,7 +2814,9 @@
     "saved": "Budget updated",
     "save": "Save budget",
     "cancel": "Cancel",
-    "created": "Budget created"
+    "created": "Budget created",
+    "key": "Gateway key",
+    "revokedKey": "Revoked key"
   },
   "teamErrors": {
     "available_at": "Available after {at}.",
@@ -2843,6 +2912,14 @@
     "grant_not_found": "That device is already signed out. Reload the page.",
     "icon_invalid": "That is not one of the team icon backgrounds.",
     "face_invalid": "That is not one of the drawn faces.",
+    "gateway_key_not_found": "That gateway key is not in this team.",
+    "gateway_key_limit": "This team already holds the most gateway keys allowed. Revoke one first.",
+    "gateway_key_browser_only": "Gateway keys are managed in the console, not by an agent.",
+    "unsafe_skill": "Unsafe skill archive: it holds a link, a path outside its folder or a private file. Remove it and try again.",
+    "invalid_skill": "Not a skill archive: it needs SKILL.md at its root, with a lowercase hyphenated name not starting with teamwork, and a description, within the size limits.",
+    "skill_not_found": "That skill archive is unavailable.",
+    "skill_mismatch": "The skill does not match its archive. Upload it again.",
+    "reference_invalid": "A skill or MCP server the preset brings is not in this team at that version.",
     "loop_not_found": "This loop does not exist, or you are not in it.",
     "loop_state_changed": "Someone moved this loop just now. It has been read again.",
     "loop_needs_person": "Only you can do this, not your agent.",
@@ -2963,6 +3040,7 @@
     "schedule_conflict": "This task was changed elsewhere. Open it again and retry.",
     "schedule_ended": "This task has ended.",
     "schedule_invalid": "The computer refused this task. Check its name, instruction and time.",
-    "target_archived": "Its session is archived. Restore the session or pick another."
+    "target_archived": "Its session is archived. Restore the session or pick another.",
+    "install_refused": "The team's server refused this. It may have been withdrawn, or you are no longer in the team."
   }
 }

@@ -17,12 +17,18 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// applicable is every budget a call counts against.
+// applicable is every budget a call counts against: the team's and its
+// provider's, then its member's, or a gateway key's own (ADR 0101), which
+// counts against no member's.
 func applicable(ctx context.Context, db *ent.Client, call Call) ([]*ent.BudgetPolicy, error) {
 	scopes := []predicate.BudgetPolicy{budgetpolicy.ScopeEQ(budgetpolicy.ScopeTeam),
-		budgetpolicy.And(budgetpolicy.ScopeEQ(budgetpolicy.ScopeProvider), budgetpolicy.SubjectID(call.Provider)),
-		budgetpolicy.ScopeEQ(budgetpolicy.ScopeDefaultMember),
-		budgetpolicy.And(budgetpolicy.ScopeEQ(budgetpolicy.ScopeMember), budgetpolicy.SubjectID(call.UserID))}
+		budgetpolicy.And(budgetpolicy.ScopeEQ(budgetpolicy.ScopeProvider), budgetpolicy.SubjectID(call.Provider))}
+	if call.KeyID != "" {
+		scopes = append(scopes, budgetpolicy.And(budgetpolicy.ScopeEQ(budgetpolicy.ScopeKey), budgetpolicy.SubjectID(call.KeyID)))
+	} else {
+		scopes = append(scopes, budgetpolicy.ScopeEQ(budgetpolicy.ScopeDefaultMember),
+			budgetpolicy.And(budgetpolicy.ScopeEQ(budgetpolicy.ScopeMember), budgetpolicy.SubjectID(call.UserID)))
+	}
 	policies, err := db.BudgetPolicy.Query().Where(budgetpolicy.TeamID(call.TeamID), budgetpolicy.Or(scopes...)).All(ctx)
 	if err != nil {
 		return nil, err
@@ -150,7 +156,7 @@ func (s *Service) admit(ctx context.Context, call Call) (*ent.UsageRequest, erro
 		}
 	}
 	now := s.now()
-	create := db.UsageRequest.Create().SetCreatedAt(now).SetDeadlineAt(now.Add(MaxCallDuration)).SetAppURL(s.AppURL).SetTeamID(call.TeamID).SetUserID(call.UserID).
+	create := db.UsageRequest.Create().SetCreatedAt(now).SetDeadlineAt(now.Add(MaxCallDuration)).SetAppURL(s.AppURL).SetTeamID(call.TeamID).SetUserID(call.UserID).SetGatewayKeyID(call.KeyID).
 		SetComputerID(call.ComputerID).SetComputerName(call.ComputerName).
 		SetConfigID(call.ConfigID).SetProvider(call.Provider).SetModel(call.Model).SetStream(call.Stream).SetRouteOwner(call.Owner)
 	if priced {

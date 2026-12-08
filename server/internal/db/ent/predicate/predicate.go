@@ -18,11 +18,8 @@ type ArtifactMember func(*sql.Selector)
 // ArtifactVersion is the predicate function for artifactversion builders.
 type ArtifactVersion func(*sql.Selector)
 
-// AssetExclusion is the predicate function for assetexclusion builders.
-type AssetExclusion func(*sql.Selector)
-
-// AssetSelection is the predicate function for assetselection builders.
-type AssetSelection func(*sql.Selector)
+// AssetInstall is the predicate function for assetinstall builders.
+type AssetInstall func(*sql.Selector)
 
 // BudgetEvent is the predicate function for budgetevent builders.
 type BudgetEvent func(*sql.Selector)
@@ -44,6 +41,9 @@ type BudgetWindow func(*sql.Selector)
 
 // ConfigRevision is the predicate function for configrevision builders.
 type ConfigRevision func(*sql.Selector)
+
+// GatewayKey is the predicate function for gatewaykey builders.
+type GatewayKey func(*sql.Selector)
 
 // Identity is the predicate function for identity builders.
 type Identity func(*sql.Selector)
@@ -122,6 +122,9 @@ type RelayPairingOffer func(*sql.Selector)
 
 // ResourceSubmission is the predicate function for resourcesubmission builders.
 type ResourceSubmission func(*sql.Selector)
+
+// SkillArchive is the predicate function for skillarchive builders.
+type SkillArchive func(*sql.Selector)
 
 // Team is the predicate function for team builders.
 type Team func(*sql.Selector)

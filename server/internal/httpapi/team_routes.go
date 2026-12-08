@@ -6,6 +6,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
@@ -59,7 +60,15 @@ func (s *Server) createConfig(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	view, err := s.Team.CreateConfig(r.Context(), c.user.ID, r.PathValue("teamId"), in)
+	// The CLI publishes skills and MCP servers alone (docs/adr/0099-the-cli-publishes-and-installs-skills.md, docs/adr/0100-team-mcp-servers-are-templates.md).
+	if c.cli && in.Kind != "skill" && in.Kind != "mcp" {
+		return wire.E(http.StatusForbidden, "cli_forbidden")
+	}
+	host, err := s.Team.HostOfGrant(r.Context(), c.user.ID, c.grant)
+	if err != nil {
+		return err
+	}
+	view, err := s.Team.CreateConfig(r.Context(), c.user.ID, r.PathValue("teamId"), host, in)
 	if err != nil {
 		return err
 	}
@@ -72,7 +81,9 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	// A computer gets what its member keeps on it; a browser or a computer token gets everything.
+	// A computer gets the team's models, the assistant and what is installed on
+	// it; one the relay does not know yet, a browser or a computer token, the
+	// models and the assistant alone (docs/adr/0098-installs-are-per-computer.md).
 	host, err := s.Team.HostOfGrant(r.Context(), c.user.ID, c.grant)
 	if err != nil {
 		return err
@@ -95,7 +106,59 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// gatewayKey reads a gateway key (docs/adr/0101-gateway-keys-belong-to-the-team.md)
+// from the request: the team's caller, pinned to the path's team and metered
+// under the key, never a member's. ok is false when the Bearer is no key.
+func (s *Server) gatewayKey(r *http.Request) (who gateway.Caller, ok bool, err error) {
+	token := bearerToken(r.Header.Get("Authorization"))
+	if !auth.IsGatewayKey(token) {
+		return gateway.Caller{}, false, nil
+	}
+	key, err := s.Team.OpenGatewayKey(r.Context(), r.PathValue("teamId"), token)
+	if err != nil {
+		return gateway.Caller{}, true, err
+	}
+	if key == nil {
+		return gateway.Caller{}, true, errUnauthorized
+	}
+	return gateway.Caller{KeyID: key.ID, Team: key.TeamID}, true, nil
+}
+
+// models is OpenAI's model list for a team's gateway: what a harness may send
+// as `model`, to a gateway key or to whoever may call the gateway.
+func (s *Server) models(w http.ResponseWriter, r *http.Request) error {
+	who, isKey, err := s.gatewayKey(r)
+	if err != nil {
+		return err
+	}
+	if !isKey {
+		c, err := s.requirePlugin(r)
+		if err != nil {
+			return err
+		}
+		who = gateway.Caller{UserID: c.user.ID, Team: c.team}
+	}
+	models, err := s.Gateway.Models(r.Context(), who, r.PathValue("teamId"))
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"object": "list", "data": models})
+	return nil
+}
+
 func (s *Server) completions(w http.ResponseWriter, r *http.Request) error {
+	// A gateway key opens this route and the model list alone.
+	if who, isKey, err := s.gatewayKey(r); isKey {
+		if err != nil {
+			return err
+		}
+		body, err := readBody(r, gateway.MaxBody)
+		if err != nil {
+			return err
+		}
+		return s.Gateway.Completions(w, r, who, who.Team, body)
+	}
 	c, err := s.requirePlugin(r)
 	if err != nil {
 		return err

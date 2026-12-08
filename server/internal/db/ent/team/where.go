@@ -397,6 +397,29 @@ func HasInvitesWith(preds ...predicate.Invite) predicate.Team {
 	})
 }
 
+// HasGatewayKeys applies the HasEdge predicate on the "gateway_keys" edge.
+func HasGatewayKeys() predicate.Team {
+	return predicate.Team(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, GatewayKeysTable, GatewayKeysColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGatewayKeysWith applies the HasEdge predicate on the "gateway_keys" edge with a given conditions (other predicates).
+func HasGatewayKeysWith(preds ...predicate.GatewayKey) predicate.Team {
+	return predicate.Team(func(s *sql.Selector) {
+		step := newGatewayKeysStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasJoinRequests applies the HasEdge predicate on the "join_requests" edge.
 func HasJoinRequests() predicate.Team {
 	return predicate.Team(func(s *sql.Selector) {

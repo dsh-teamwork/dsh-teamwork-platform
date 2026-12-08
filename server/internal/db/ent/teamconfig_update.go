@@ -161,6 +161,27 @@ func (_u *TeamConfigUpdate) SetNillableAssetOwnerWithdrawn(v *bool) *TeamConfigU
 	return _u
 }
 
+// SetRecommendedVersion sets the "recommended_version" field.
+func (_u *TeamConfigUpdate) SetRecommendedVersion(v int) *TeamConfigUpdate {
+	_u.mutation.ResetRecommendedVersion()
+	_u.mutation.SetRecommendedVersion(v)
+	return _u
+}
+
+// SetNillableRecommendedVersion sets the "recommended_version" field if the given value is not nil.
+func (_u *TeamConfigUpdate) SetNillableRecommendedVersion(v *int) *TeamConfigUpdate {
+	if v != nil {
+		_u.SetRecommendedVersion(*v)
+	}
+	return _u
+}
+
+// AddRecommendedVersion adds value to the "recommended_version" field.
+func (_u *TeamConfigUpdate) AddRecommendedVersion(v int) *TeamConfigUpdate {
+	_u.mutation.AddRecommendedVersion(v)
+	return _u
+}
+
 // SetTeam sets the "team" edge to the Team entity.
 func (_u *TeamConfigUpdate) SetTeam(v *Team) *TeamConfigUpdate {
 	return _u.SetTeamID(v.ID)
@@ -296,6 +317,12 @@ func (_u *TeamConfigUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.AssetOwnerWithdrawn(); ok {
 		_spec.SetField(teamconfig.FieldAssetOwnerWithdrawn, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RecommendedVersion(); ok {
+		_spec.SetField(teamconfig.FieldRecommendedVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRecommendedVersion(); ok {
+		_spec.AddField(teamconfig.FieldRecommendedVersion, field.TypeInt, value)
 	}
 	if _u.mutation.TeamCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -477,6 +504,27 @@ func (_u *TeamConfigUpdateOne) SetNillableAssetOwnerWithdrawn(v *bool) *TeamConf
 	return _u
 }
 
+// SetRecommendedVersion sets the "recommended_version" field.
+func (_u *TeamConfigUpdateOne) SetRecommendedVersion(v int) *TeamConfigUpdateOne {
+	_u.mutation.ResetRecommendedVersion()
+	_u.mutation.SetRecommendedVersion(v)
+	return _u
+}
+
+// SetNillableRecommendedVersion sets the "recommended_version" field if the given value is not nil.
+func (_u *TeamConfigUpdateOne) SetNillableRecommendedVersion(v *int) *TeamConfigUpdateOne {
+	if v != nil {
+		_u.SetRecommendedVersion(*v)
+	}
+	return _u
+}
+
+// AddRecommendedVersion adds value to the "recommended_version" field.
+func (_u *TeamConfigUpdateOne) AddRecommendedVersion(v int) *TeamConfigUpdateOne {
+	_u.mutation.AddRecommendedVersion(v)
+	return _u
+}
+
 // SetTeam sets the "team" edge to the Team entity.
 func (_u *TeamConfigUpdateOne) SetTeam(v *Team) *TeamConfigUpdateOne {
 	return _u.SetTeamID(v.ID)
@@ -642,6 +690,12 @@ func (_u *TeamConfigUpdateOne) sqlSave(ctx context.Context) (_node *TeamConfig, 
 	}
 	if value, ok := _u.mutation.AssetOwnerWithdrawn(); ok {
 		_spec.SetField(teamconfig.FieldAssetOwnerWithdrawn, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RecommendedVersion(); ok {
+		_spec.SetField(teamconfig.FieldRecommendedVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRecommendedVersion(); ok {
+		_spec.AddField(teamconfig.FieldRecommendedVersion, field.TypeInt, value)
 	}
 	if _u.mutation.TeamCleared() {
 		edge := &sqlgraph.EdgeSpec{

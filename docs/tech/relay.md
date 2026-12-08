@@ -447,7 +447,10 @@ use, so DSH sees each phone as a separate client.
     `goals/get`, `goals/edit`, `goals/pause`, `goals/resume` and `goals/clear`;
     and a computer's automation tasks, `schedule/catalog`, `schedule/history`,
     `schedule/create`, `schedule/edit` and `schedule/run`
-    ([automation-tasks.md](automation-tasks.md), ADR 0066);
+    ([automation-tasks.md](automation-tasks.md), ADR 0066); and a team's
+    presets and plugins on the computer, `teamwork/catalogue`, `teamwork/install`
+    and `teamwork/uninstall`, which the plugin answers itself through its own
+    sign-in ([ADR 0098](../adr/0098-installs-are-per-computer.md));
   - streams: `session/follow`, `workspace/follow`, `$events`.
 - **Tests:** `tests/bridge.test.ts` in the plugin holds the list, and drives
   the bridge with a method off it, a stream off it, and frames for a stream
@@ -914,8 +917,8 @@ to reach a DSH, beside, in the hosted edition, Cloud DSH.
   pairing to it: one lost or no longer used, or a record left by signing in
   again (a new `clientId`). Each host records `grant_id`, the sign-in its last
   hello came with ([ADR 0060](../adr/0060-plugin-tokens-are-revocable-grants.md)),
-  and the same transaction deletes that grant and what its member kept off
-  that computer (`asset_exclusions`, docs/tech/team-assistant.md), so a connected computer is
+  and the same transaction deletes that grant and what was installed on that
+  computer (`asset_installs`, docs/tech/team-assistant.md), so a connected computer is
   removed too: its socket closes with 4401 at once and its plugin finds itself
   signed out at its next sync. One that signs in again is recorded anew, under
   a new id, with nothing paired. Its phones hear `revoked` at once, and the desktop

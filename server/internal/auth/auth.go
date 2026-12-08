@@ -309,8 +309,14 @@ func ChallengeOf(verifier string) string {
 // person, the plugin's token for an agent.
 const ClientApp = "app"
 
+// ClientCLI marks a hand-off code, and the Bearer it is traded for, as the
+// Teamwork CLI's (ADR 0097): an agent's token that opens an allow-list of
+// routes and never the gateway or an edition's.
+const ClientCLI = "cli"
+
 // MintHandoff is a two-minute code for the user, bound to the plugin's
-// challenge, and to client: ClientApp for the app, empty for the plugin. Not
+// challenge, and to client: ClientApp for the app, ClientCLI for the CLI, empty
+// for the plugin. Not
 // while an admin-set password is unchanged: its owner has not yet proved they
 // hold it alone.
 func (s *Service) MintHandoff(ctx context.Context, user *ent.User, via, challenge, client string) (string, error) {
@@ -417,7 +423,7 @@ func (s *Service) RevokeBearer(ctx context.Context, token string) error {
 // sees it on the account's devices page.
 type Grant struct {
 	ID     string
-	Client string // ClientApp, or empty for the plugin
+	Client string // ClientApp, ClientCLI, or empty for the plugin
 	Via    string // the door it signed in through
 	Device string // what the client said it runs on; empty when it said nothing
 	// Computer is the name of the DSH the relay last saw connect with this

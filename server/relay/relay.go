@@ -43,7 +43,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetexclusion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostday"
@@ -1172,8 +1172,8 @@ func (r *relay) deleteHost(w http.ResponseWriter, req *http.Request) {
 		err = tx.RelayHost.DeleteOneID(id).Exec(ctx)
 	}
 	if err == nil {
-		// What its member kept off this computer goes with it (docs/tech/team-assistant.md).
-		_, err = tx.AssetExclusion.Delete().Where(assetexclusion.HostID(id)).Exec(ctx)
+		// What was installed on this computer goes with it (docs/adr/0098-installs-are-per-computer.md).
+		_, err = tx.AssetInstall.Delete().Where(assetinstall.HostID(id)).Exec(ctx)
 	}
 	var pairings []string
 	if err == nil {
