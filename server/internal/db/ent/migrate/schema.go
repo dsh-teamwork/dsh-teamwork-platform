@@ -610,6 +610,9 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 		{Name: "document_id", Type: field.TypeString, Size: 32},
+		{Name: "space_id", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "folder_id", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "title", Type: field.TypeString, Size: 480, Default: ""},
 		{Name: "base_version", Type: field.TypeInt},
 		{Name: "author_id", Type: field.TypeString, Size: 32},
 		{Name: "note", Type: field.TypeString, Size: 800, Default: ""},
@@ -637,12 +640,12 @@ var (
 			{
 				Name:    "knowledgeproposal_team_id_state_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{KnowledgeProposalsColumns[2], KnowledgeProposalsColumns[8], KnowledgeProposalsColumns[1]},
+				Columns: []*schema.Column{KnowledgeProposalsColumns[2], KnowledgeProposalsColumns[11], KnowledgeProposalsColumns[1]},
 			},
 			{
 				Name:    "knowledgeproposal_document_id_state",
 				Unique:  false,
-				Columns: []*schema.Column{KnowledgeProposalsColumns[3], KnowledgeProposalsColumns[8]},
+				Columns: []*schema.Column{KnowledgeProposalsColumns[3], KnowledgeProposalsColumns[11]},
 			},
 		},
 	}

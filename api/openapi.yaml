@@ -2301,6 +2301,28 @@ paths:
   /teams/{teamId}/knowledge/proposals:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Propose a new document in a space the caller reads, in a folder named from its root (ADR 0092); an editor's agent in a space that takes its changes directly makes it at once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [spaceId, title, text]
+              properties:
+                spaceId: { type: string }
+                folders: { type: array, items: { type: string }, maxItems: 32, description: The folder's path of names from the space's root; empty or absent for the root }
+                title: { type: string, minLength: 1, maxLength: 120 }
+                text: { type: string }
+                note: { type: string, maxLength: 200 }
+      responses:
+        '201':
+          description: The proposal; accepted, with its documentId and version 1, where it was made at once
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KnowledgeProposalDetail' }
+        default: { $ref: '#/components/responses/Error' }
     get:
       summary: Proposals to the spaces the caller edits, and their own, newest first
       parameters:
@@ -2999,14 +3021,15 @@ components:
         size: { type: integer, format: int64 }
     KnowledgeProposal:
       type: object
-      required: [id, documentId, documentTitle, spaceId, baseVersion, author, actor, client, computer, sessionId, note, state, stale, canDecide, reason, version, createdAt, decidedAt]
+      required: [id, documentId, documentTitle, spaceId, folderId, baseVersion, author, actor, client, computer, sessionId, note, state, stale, canDecide, reason, version, createdAt, decidedAt]
       additionalProperties: false
       properties:
         id: { type: string }
-        documentId: { type: string }
+        documentId: { type: string, description: Empty on a new document's proposal until its acceptance makes the document }
         documentTitle: { type: string }
         spaceId: { type: string }
-        baseVersion: { type: integer }
+        folderId: { type: string, description: "The document's folder, or the one a new document's proposal would make it in; empty for the space's root" }
+        baseVersion: { type: integer, description: 0 on a new document's proposal }
         author: { $ref: '#/components/schemas/KnowledgePerson' }
         actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
         client: { type: string, enum: [console, app, plugin, computer] }
@@ -3022,14 +3045,15 @@ components:
         decidedAt: { type: string, format: date-time, nullable: true }
     KnowledgeProposalDetail:
       type: object
-      required: [id, documentId, documentTitle, spaceId, baseVersion, author, actor, client, computer, sessionId, note, state, stale, canDecide, reason, version, createdAt, decidedAt, text, baseText]
+      required: [id, documentId, documentTitle, spaceId, folderId, baseVersion, author, actor, client, computer, sessionId, note, state, stale, canDecide, reason, version, createdAt, decidedAt, text, baseText]
       additionalProperties: false
       properties:
         id: { type: string }
-        documentId: { type: string }
+        documentId: { type: string, description: Empty on a new document's proposal until its acceptance makes the document }
         documentTitle: { type: string }
         spaceId: { type: string }
-        baseVersion: { type: integer }
+        folderId: { type: string, description: "The document's folder, or the one a new document's proposal would make it in; empty for the space's root" }
+        baseVersion: { type: integer, description: 0 on a new document's proposal }
         author: { $ref: '#/components/schemas/KnowledgePerson' }
         actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
         client: { type: string, enum: [console, app, plugin, computer] }

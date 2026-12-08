@@ -215,6 +215,84 @@ func TestAnEditorsAgentWritesStraightIntoADirectSpace(t *testing.T) {
 	})
 }
 
+// A new document is proposed by any reader, into a folder named from the
+// space's root, and made only by an acceptance (ADR 0092).
+func TestANewDocumentIsProposedLikeAChange(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, aID, bID := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, admin.post(base+"/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
+		ops := must(t, admin.post(base+"/folders", map[string]string{"spaceId": space, "name": "Ops"}), 201)["id"].(string)
+		deep := must(t, admin.post(base+"/folders", map[string]string{"spaceId": space, "parentId": ops, "name": "Deploys"}), 201)["id"].(string)
+		must(t, admin.post(base+"/documents", map[string]any{"spaceId": space, "folderId": ops, "title": "Taken", "text": "v1"}), 201)
+		must(t, admin.send("PUT", base+"/spaces/"+space+"/access", map[string]any{"reading": "members", "readers": []string{bID}, "editors": []string{aID}}), 200)
+		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]any{"edits": "review"}), 204)
+
+		// A reader's agent proposes it; nothing is made, and only a reader of the space may.
+		pb := e.pluginFor(b).as(map[string]string{"Teamwork-Session": "s-b"})
+		fromB := must(t, pb.post(base+"/proposals", map[string]any{"spaceId": space, "folders": []string{"Ops", "Deploys"}, "title": "Rollback", "text": "# Rollback\n", "note": "New"}), 201)
+		if fromB["state"] != "pending" || fromB["documentId"] != "" || fromB["documentTitle"] != "Rollback" || fromB["folderId"] != deep ||
+			fromB["baseVersion"].(float64) != 0 || fromB["baseText"] != "" || fromB["actor"] != "agent" || fromB["sessionId"] != "s-b" || fromB["canDecide"] != false {
+			t.Fatalf("b's agent's new document %v", fromB)
+		}
+		id := fromB["id"].(string)
+		if n := d.Client.KnowledgeDocument.Query().CountX(t.Context()); n != 1 {
+			t.Fatalf("a proposal made a document: %d", n)
+		}
+		refused(t, "a folder the space lacks", pb.post(base+"/proposals", map[string]any{"spaceId": space, "folders": []string{"Deploys"}, "title": "X", "text": "x"}), 400, "invalid_request")
+		refused(t, "a title its folder holds", pb.post(base+"/proposals", map[string]any{"spaceId": space, "folders": []string{"Ops"}, "title": "Taken", "text": "x"}), 409, "knowledge_name_taken")
+		outsider, _ := e.person("c@x.io")
+		_, token := invite(t, admin, teamID)
+		admitByInvite(t, admin, outsider, token)
+		refused(t, "a member who does not read the space", outsider.post(base+"/proposals", map[string]any{"spaceId": space, "title": "X", "text": "x"}), 404, "knowledge_not_found")
+		refused(t, "a member who does not read the space sees it", outsider.get(base+"/proposals/"+id), 404, "knowledge_not_found")
+
+		// The editor sees it and decides; the reader cannot, and an agent of the editor cannot under review.
+		if got := must(t, a.get(base+"/proposals?state=pending"), 200)["proposals"].([]any); len(got) != 1 || got[0].(map[string]any)["canDecide"] != true {
+			t.Fatalf("the editor's queue %v", got)
+		}
+		refused(t, "b accepts their own", b.post(base+"/proposals/"+id+"/accept", nil), 403, "knowledge_not_editor")
+		refused(t, "an agent accepts under review", e.pluginFor(a).post(base+"/proposals/"+id+"/accept", nil), 403, "knowledge_space_reviews")
+		accepted := must(t, a.post(base+"/proposals/"+id+"/accept", nil), 200)
+		docID, _ := accepted["documentId"].(string)
+		if accepted["state"] != "accepted" || accepted["version"].(float64) != 1 || docID == "" {
+			t.Fatalf("accepted %v", accepted)
+		}
+		got := must(t, b.get(base+"/documents/"+docID), 200)
+		top := got["versions"].([]any)[0].(map[string]any)
+		if got["title"] != "Rollback" || got["folderId"] != deep || got["text"] != "# Rollback\n" || top["actor"] != "agent" || top["sessionId"] != "s-b" ||
+			top["author"].(map[string]any)["id"] != bID || top["note"] != "New" {
+			t.Fatalf("the document it made %v", got)
+		}
+		refused(t, "accepting twice", a.post(base+"/proposals/"+id+"/accept", nil), 409, "knowledge_proposal_decided")
+
+		// One accepted after its title was taken stays pending; declined, it is closed.
+		again := must(t, b.post(base+"/proposals", map[string]any{"spaceId": space, "title": "Index", "text": "b's"}), 201)["id"].(string)
+		must(t, a.post(base+"/documents", map[string]any{"spaceId": space, "title": "Index", "text": "a's"}), 201)
+		refused(t, "accepting a title taken since", a.post(base+"/proposals/"+again+"/accept", nil), 409, "knowledge_name_taken")
+		if p := must(t, a.post(base+"/proposals/"+again+"/decline", map[string]string{"reason": "We have one"}), 200); p["state"] != "declined" {
+			t.Fatalf("declined %v", p)
+		}
+
+		// Saving directly, the editor's agent makes it at once, at the space's root.
+		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]any{"edits": "direct"}), 204)
+		made := must(t, e.pluginFor(a).post(base+"/proposals", map[string]any{"spaceId": space, "title": "Glossary", "text": "g"}), 201)
+		if made["state"] != "accepted" || made["version"].(float64) != 1 || made["documentId"] == "" || made["folderId"] != "" {
+			t.Fatalf("the editor's agent's new document %v", made)
+		}
+		if p := must(t, e.pluginFor(b).post(base+"/proposals", map[string]any{"spaceId": space, "title": "Later", "text": "l"}), 201); p["state"] != "pending" {
+			t.Fatalf("a reader's agent's new document in a direct space %v", p)
+		}
+
+		// A pending one goes with its space.
+		must(t, admin.send("DELETE", base+"/spaces/"+space, nil), 204)
+		if n := d.Client.KnowledgeProposal.Query().CountX(t.Context()); n != 0 {
+			t.Fatalf("%d proposals outlived their space", n)
+		}
+	})
+}
+
 func TestKnowledgeVersionsOnOneBaseMakeExactlyOne(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})

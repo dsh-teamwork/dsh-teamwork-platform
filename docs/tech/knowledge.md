@@ -68,7 +68,9 @@ The names below are the code's as well as the docs', in every repository.
   from, the new text and attachments, who proposed it (a member, or a
   member's agent) and its state, `pending`, `accepted`, `declined` or
   `withdrawn`. A proposal whose starting version is no longer the current one
-  is **stale**, worked out rather than stored.
+  is **stale**, worked out rather than stored. A **new document's proposal**
+  names a space, a folder and a title instead of a document and starts from
+  version 0; accepting it makes the document (ADR 0092).
 - **Editor**: a member who may write a space's documents and decide its
   proposals. **Reader**: a member who may read a space and propose to it.
 - **Sync**: the plugin's read-only local copy of what its member may read.
@@ -185,7 +187,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `knowledge_versions` | `document_id`, `number`, `author_id`, the origin (`actor`, `client`, `computer`, `session_id`; an accepted proposal's own), `note`, `text` |
   | `knowledge_attachments` | `team_id`, `document_id`, `name` (unique in its document), `content_type`, `size`, `digest` (its object), `created_by`, the origin |
   | `knowledge_comments` | `team_id`, `document_id`, `parent_id` (empty for a thread's first), `author_id`, `version`, `quote`, `anchor` (the heading's slug), `body`, `resolved_by`, `resolved_at`, the origin |
-  | `knowledge_proposals` | `team_id`, `document_id`, `base_version`, `author_id`, the origin, `note`, `text`, `state`, `decided_by`, `decided_at`, the decision's origin (`decided_actor`, `decided_client`, `decided_computer`, `decided_session_id`), `reason`, and the `version` an acceptance made |
+  | `knowledge_proposals` | `team_id`, `document_id` (empty on a new document's proposal until its acceptance makes it), `space_id`, `folder_id` and `title` (what a new document's proposal would make), `base_version` (0 on one), `author_id`, the origin, `note`, `text`, `state`, `decided_by`, `decided_at`, the decision's origin (`decided_actor`, `decided_client`, `decided_computer`, `decided_session_id`), `reason`, and the `version` an acceptance made |
   | `team_activity` | `team_id`, `user_id`, the origin, `subject` (`space`, `folder`, `document`, `artifact`, `proposal`), `subject_id`, `space_id`, `title` then, `action` (`renamed`, `moved`, `deleted`, `restored`, `purged`, `access`, `settings`, `sharing`, `accepted`, `declined`), `before`, `after`, `created_at`: the changes that leave no row of their own, written in the change's transaction (`internal/activity`), kept 180 days and shared with [artifacts](artifacts.md) |
 
   A team's deletion removes all of it (`internal/team/account.go`); an
@@ -218,8 +220,9 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `GET …/knowledge/activity?spaceId=` | member | The recorded changes in the spaces the caller reads, or in one, newest first, at most 50, each with who made it and from where |
   | `POST …/knowledge/documents/{id}/versions/{n}/restore` | editor | A new version copying `n` |
   | `POST …/knowledge/documents/{id}/proposals` | reader | A proposal on `baseVersion`; an editor's agent's in a `direct` space is accepted as it is made |
+  | `POST …/knowledge/proposals` | reader | A new document's proposal: `spaceId`, `folders` (names from the space's root, which must exist), `title`, `text`, `note`; an editor's agent's in a `direct` space is accepted as it is made (ADR 0092) |
   | `GET …/knowledge/proposals?state=`, `GET …/proposals/{id}` | member | Proposals to the spaces the caller edits, and their own; one with its text and its base's |
-  | `POST …/knowledge/proposals/{id}/accept`, `…/decline`, `…/withdraw` | editor; withdraw, its author | Accepting a stale proposal is `knowledge_stale` and leaves it pending |
+  | `POST …/knowledge/proposals/{id}/accept`, `…/decline`, `…/withdraw` | editor; withdraw, its author | Accepting a stale proposal is `knowledge_stale`, and a new document's whose folder is gone or title taken `knowledge_not_found` or `knowledge_name_taken`; each leaves it pending |
   | `POST …/knowledge/documents/{id}/attachments` | reader | One file (multipart, part `file`); the same name and bytes again is 200, other bytes `knowledge_name_taken` |
   | `GET …/knowledge/documents/{id}/attachments/{name}` | reader | Its bytes, sandboxed; an image or PDF inline, anything else downloaded |
   | `GET …/knowledge/search?q=` | member | The documents the caller reads whose title or current text holds `q`, with the line found, title matches first, at most 30 |
@@ -417,8 +420,9 @@ tables. Cheap: the limits, the console's screens, the editor library.
   until an editor names another) is told on the Knowledge home of all of
   it, versions and recorded changes alike, for 14 days, and may undo a
   version while nothing came after or restore a deleted document. In a `review` space an agent, anyone's,
-  reads, attaches and proposes text, and every other change answers
-  `knowledge_space_reviews`; a reader's agent proposes in either. An editor
+  reads, attaches and proposes text, a new document's included, and every
+  other change answers `knowledge_space_reviews`; a reader's agent proposes
+  in either. An editor
   accepts a proposal (a new version under the proposer's name, with its
   origin) or declines it with a reason, as a member's preset submission is
   reviewed ([team assistant](team-assistant.md), "Submissions and
@@ -520,7 +524,9 @@ edited in place.
 - **Go tests on every dialect**: a member reads only the spaces that admit
   them, through the API and through the plugin's sync; a non-editor's save
   is a proposal, and so is every agent's change in a `review` space, and
-  neither changes a document until an editor accepts it; an editor's agent
+  neither changes a document until an editor accepts it; a new document's
+  proposal makes the document only when accepted, in the folder its names
+  reach, and goes with its space; an editor's agent
   in a `direct` space saves, renames, comments and decides as its editor,
   and each records its actor, client, computer and session; an accepted proposal on a stale version is
   refused; a member who left the team reads and proposes nothing; a deleted

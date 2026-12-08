@@ -9,6 +9,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgefolder"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
@@ -286,6 +287,10 @@ func deleteSpace(ctx context.Context, db *ent.Client, spaceID string) ([]string,
 		return nil, err
 	}
 	if _, err := db.KnowledgeFolder.Delete().Where(knowledgefolder.SpaceID(spaceID)).Exec(ctx); err != nil {
+		return nil, err
+	}
+	// New documents proposed to it; a change to a document went with it.
+	if _, err := db.KnowledgeProposal.Delete().Where(knowledgeproposal.SpaceID(spaceID)).Exec(ctx); err != nil {
 		return nil, err
 	}
 	if _, err := db.KnowledgeSpaceMember.Delete().Where(knowledgespacemember.SpaceID(spaceID)).Exec(ctx); err != nil {

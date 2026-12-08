@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — A new knowledge document can be proposed
+
+- **What:** `POST /api/teams/{teamId}/knowledge/proposals` takes `spaceId`, `folders` (names from the space's root), `title`, `text` and `note` from any reader of the space and records a new document's proposal; accepting it makes the document as version 1 under the proposer's name. An editor's agent in a `direct` space has it made at once. Proposals gain `folderId`; a new document's has an empty `documentId` and `baseVersion` 0 until accepted. The console's proposal page shows it as a new document.
+- **Why:** The DSH plugin's `teamwork_knowledge` `create` action called this route, which did not exist, so every new document an agent proposed failed with 404; and in a `review` space, or for a reader, an agent had no way to add a page at all.
+- **Breaking:** None. A client reading proposals sees an empty `documentId` on a pending new document's.
+- **Upgrade:** The binary applies the `knowledge_new_document_proposals` migration (three columns on `knowledge_proposals`).
+- **Refs:** ADR 0092, `docs/tech/knowledge.md`, `server/internal/knowledge/proposals.go`, `server/e2e/plugin.mjs`.
+
 ## 2026-12-08 — Gateway keys are the team's, issued by admins and metered on their own; the gateway lists its models
 
 - **What:** A new `GET /api/llm/teams/{teamId}/models` lists a team's model ids in OpenAI's shape (`{object: "list", data: [{id, object, created, owned_by}]}`), for a harness that asks `/models`; a gateway key opens it beside chat completions, as does anyone who may call the gateway, never the Teamwork CLI's sign-in. Gateway keys move from Workspace to Team management (after Budgets): only a team admin makes, lists and revokes them, at most 50 live keys per team, and members see none. A key's call is no member's: no membership is read, its usage row has an empty `user_id` and names the key in the new `usage_requests.gateway_key_id`, and it is held by the team's and the provider's budgets and by a new budget scope `key`, never a member's. `GatewayKey` has `createdBy` instead of `userId`; `GET …/gateway-keys` loses `?all=1`; `UsageStats` gains `keys` and `computers` no longer lists `key:<id>`; `UsageEntry` gains `gatewayKeyId`; budget and window scopes gain `key` (`gateway_key_not_found` for an unknown key). Team usage shows each key's line and names its calls by the key; Budgets sets a key's limit. Removing a member no longer revokes keys. The Teamwork CLI tells a member to ask an admin for a key. The CLI's authorize page lists everything its token opens, and the account and devices pages name the Teamwork CLI.

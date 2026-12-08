@@ -124,14 +124,23 @@ func (KnowledgeVersion) Indexes() []ent.Index {
 }
 
 // KnowledgeProposal is a change to a document not yet in it: a reader's save,
-// or any agent's (docs/tech/knowledge.md, "Rules").
+// or any agent's (docs/tech/knowledge.md, "Rules"); or a document not yet
+// made (ADR 0092).
 type KnowledgeProposal struct{ ent.Schema }
 
 func (KnowledgeProposal) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
 func (KnowledgeProposal) Fields() []ent.Field {
 	fields := []ent.Field{
 		field.String("team_id").MaxLen(32).Immutable(),
-		field.String("document_id").MaxLen(32).Immutable(),
+		// document_id is empty on a new document's proposal until its
+		// acceptance makes the document.
+		field.String("document_id").MaxLen(32),
+		// space_id, folder_id and title are where a new document's proposal
+		// would make it, and its title; empty on a change to a document.
+		field.String("space_id").MaxLen(32).Default("").Immutable(),
+		field.String("folder_id").MaxLen(32).Default("").Immutable(),
+		field.String("title").MaxLen(runes(120)).Default("").Immutable(),
+		// base_version is 0 on a new document's proposal.
 		field.Int("base_version").Immutable(),
 		field.String("author_id").MaxLen(32).Immutable(),
 		field.String("note").MaxLen(runes(200)).Default("").Immutable(),

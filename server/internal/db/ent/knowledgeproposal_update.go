@@ -29,6 +29,20 @@ func (_u *KnowledgeProposalUpdate) Where(ps ...predicate.KnowledgeProposal) *Kno
 	return _u
 }
 
+// SetDocumentID sets the "document_id" field.
+func (_u *KnowledgeProposalUpdate) SetDocumentID(v string) *KnowledgeProposalUpdate {
+	_u.mutation.SetDocumentID(v)
+	return _u
+}
+
+// SetNillableDocumentID sets the "document_id" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdate) SetNillableDocumentID(v *string) *KnowledgeProposalUpdate {
+	if v != nil {
+		_u.SetDocumentID(*v)
+	}
+	return _u
+}
+
 // SetState sets the "state" field.
 func (_u *KnowledgeProposalUpdate) SetState(v knowledgeproposal.State) *KnowledgeProposalUpdate {
 	_u.mutation.SetState(v)
@@ -202,6 +216,11 @@ func (_u *KnowledgeProposalUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *KnowledgeProposalUpdate) check() error {
+	if v, ok := _u.mutation.DocumentID(); ok {
+		if err := knowledgeproposal.DocumentIDValidator(v); err != nil {
+			return &ValidationError{Name: "document_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.document_id": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.State(); ok {
 		if err := knowledgeproposal.StateValidator(v); err != nil {
 			return &ValidationError{Name: "state", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.state": %w`, err)}
@@ -258,6 +277,9 @@ func (_u *KnowledgeProposalUpdate) sqlSave(ctx context.Context) (_node int, err 
 			}
 		}
 	}
+	if value, ok := _u.mutation.DocumentID(); ok {
+		_spec.SetField(knowledgeproposal.FieldDocumentID, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(knowledgeproposal.FieldState, field.TypeEnum, value)
 	}
@@ -311,6 +333,20 @@ type KnowledgeProposalUpdateOne struct {
 	hooks     []Hook
 	mutation  *KnowledgeProposalMutation
 	modifiers []func(*sql.UpdateBuilder)
+}
+
+// SetDocumentID sets the "document_id" field.
+func (_u *KnowledgeProposalUpdateOne) SetDocumentID(v string) *KnowledgeProposalUpdateOne {
+	_u.mutation.SetDocumentID(v)
+	return _u
+}
+
+// SetNillableDocumentID sets the "document_id" field if the given value is not nil.
+func (_u *KnowledgeProposalUpdateOne) SetNillableDocumentID(v *string) *KnowledgeProposalUpdateOne {
+	if v != nil {
+		_u.SetDocumentID(*v)
+	}
+	return _u
 }
 
 // SetState sets the "state" field.
@@ -499,6 +535,11 @@ func (_u *KnowledgeProposalUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *KnowledgeProposalUpdateOne) check() error {
+	if v, ok := _u.mutation.DocumentID(); ok {
+		if err := knowledgeproposal.DocumentIDValidator(v); err != nil {
+			return &ValidationError{Name: "document_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.document_id": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.State(); ok {
 		if err := knowledgeproposal.StateValidator(v); err != nil {
 			return &ValidationError{Name: "state", err: fmt.Errorf(`ent: validator failed for field "KnowledgeProposal.state": %w`, err)}
@@ -571,6 +612,9 @@ func (_u *KnowledgeProposalUpdateOne) sqlSave(ctx context.Context) (_node *Knowl
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.DocumentID(); ok {
+		_spec.SetField(knowledgeproposal.FieldDocumentID, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(knowledgeproposal.FieldState, field.TypeEnum, value)

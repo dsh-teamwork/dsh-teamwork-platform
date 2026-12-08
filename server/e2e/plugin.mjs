@@ -296,7 +296,37 @@ try {
  assert.equal(saved.version,4);
  assert.match(tool.output.render({},saved)[0].text,/as version 4/);
  assert.equal((await browser(`teams/${team.id}/knowledge/documents/${created.id}`)).currentVersion,4);
- console.log('knowledge e2e ok: synced read-only with attachments, proposed through the tool with a new attachment, unchanged until accepted, stale answered, versions 2 and 3 synced, version 4 saved directly');
+
+ // A new document (ADR 0092): under review the tool proposes it in a folder named from the space's root, and it
+ // exists only once the admin accepts; a folder the space lacks is refused; saving directly, it is made at once.
+ await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'review'},'PATCH');
+ const proposedNew=await tool.execute({action:'create',space:'Handbook',folders:['Ops'],title:'On-call',note:'New page',content:'# On-call\n'},exec);
+ assert.equal(proposedNew.created,true);
+ assert.equal(proposedNew.saved,undefined);
+ assert.match(tool.output.render({},proposedNew)[0].text,/Proposed the new document "On-call" as proposal /);
+ const pendingNew=await browser(`teams/${team.id}/knowledge/proposals/${proposedNew.proposalId}`);
+ assert.equal(pendingNew.state,'pending');
+ assert.equal(pendingNew.documentId,'');
+ assert.equal(pendingNew.documentTitle,'On-call');
+ assert.equal(pendingNew.spaceId,space.id);
+ assert.equal(pendingNew.folderId,folder.id);
+ assert.equal(pendingNew.sessionId,'session-e2e');
+ assert.equal(pendingNew.text,'# On-call\n');
+ const acceptedNew=await browser(`teams/${team.id}/knowledge/proposals/${proposedNew.proposalId}/accept`,{});
+ assert.equal(acceptedNew.state,'accepted');
+ assert.equal(acceptedNew.version,1);
+ const onCall=await browser(`teams/${team.id}/knowledge/documents/${acceptedNew.documentId}`);
+ assert.equal(onCall.title,'On-call');
+ assert.equal(onCall.folderId,folder.id);
+ assert.equal(onCall.text,'# On-call\n');
+ assert.equal(onCall.versions[0].actor,'agent');
+ await assert.rejects(tool.execute({action:'create',space:'Handbook',folders:['Missing'],title:'Lost',note:'Nowhere',content:'# Lost\n'},exec),/Folders must already exist in the space/);
+ await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'direct'},'PATCH');
+ const madeNow=await tool.execute({action:'create',space:'Handbook',title:'Glossary',note:'New page',content:'# Glossary\n'},exec);
+ assert.equal(madeNow.saved,true);
+ assert.equal(madeNow.version,1);
+ assert.equal((await browser(`teams/${team.id}/knowledge/documents/${madeNow.documentId}`)).text,'# Glossary\n');
+ console.log('knowledge e2e ok: synced read-only with attachments, proposed through the tool with a new attachment, unchanged until accepted, stale answered, versions 2 and 3 synced, version 4 saved directly, a new document proposed and accepted, then made directly');
 } finally {await rm(knowledgeSpace,{recursive:true,force:true});}
 
 // Loops (docs/tech/loops.md, ADR 0094): the admin's agent keeps a draft that reaches nobody until the admin's panel,

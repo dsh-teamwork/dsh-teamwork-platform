@@ -5803,7 +5803,41 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /** Propose a new document in a space the caller reads, in a folder named from its root (ADR 0092); an editor's agent in a space that takes its changes directly makes it at once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        spaceId: string;
+                        /** @description The folder's path of names from the space's root; empty or absent for the root */
+                        folders?: string[];
+                        title: string;
+                        text: string;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The proposal; accepted, with its documentId and version 1, where it was made at once */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KnowledgeProposalDetail"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6910,9 +6944,13 @@ export interface components {
         };
         KnowledgeProposal: {
             id: string;
+            /** @description Empty on a new document's proposal until its acceptance makes the document */
             documentId: string;
             documentTitle: string;
             spaceId: string;
+            /** @description The document's folder, or the one a new document's proposal would make it in; empty for the space's root */
+            folderId: string;
+            /** @description 0 on a new document's proposal */
             baseVersion: number;
             author: components["schemas"]["KnowledgePerson"];
             /**
@@ -6942,9 +6980,13 @@ export interface components {
         };
         KnowledgeProposalDetail: {
             id: string;
+            /** @description Empty on a new document's proposal until its acceptance makes the document */
             documentId: string;
             documentTitle: string;
             spaceId: string;
+            /** @description The document's folder, or the one a new document's proposal would make it in; empty for the space's root */
+            folderId: string;
+            /** @description 0 on a new document's proposal */
             baseVersion: number;
             author: components["schemas"]["KnowledgePerson"];
             /**
