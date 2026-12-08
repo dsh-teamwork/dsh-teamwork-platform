@@ -205,6 +205,10 @@ type PresetData struct {
 	RequiredTools []string   `json:"requiredTools"`
 	OptionalTools []string   `json:"optionalTools"`
 	SystemPrompt  string     `json:"systemPrompt"`
+	// Sandbox is the mode a session on the preset starts in: "read-only",
+	// which DSH's sandbox enforces and the member may relax, or "" for the
+	// session's own (docs/tech/team-catalogue.md).
+	Sandbox string `json:"sandbox,omitempty"`
 }
 
 func toolList(is *Issues, list []string, field string) []string {
@@ -248,6 +252,9 @@ func (p *PresetData) validate(is *Issues) {
 			is.Add("A plugin is listed twice.", "data", "pluginDependencies")
 		}
 		seen[d.PluginConfigID] = true
+	}
+	if p.Sandbox != "" && p.Sandbox != "read-only" {
+		is.Add("read-only, or none", "data", "sandbox")
 	}
 	p.Skills = assetRefs(is, p.Skills, "skills")
 	p.McpServers = assetRefs(is, p.McpServers, "mcpServers")

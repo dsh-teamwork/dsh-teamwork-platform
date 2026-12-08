@@ -766,7 +766,9 @@
         "mcpServers": "MCP servers",
         "serverName": "Server",
         "url": "Address",
-        "credentials": "Credentials"
+        "credentials": "Credentials",
+        "sandbox": "Sandbox",
+        "readOnly": "Starts read-only"
       },
       "author": {
         "title": "Shared by you",
@@ -1100,7 +1102,9 @@
       "mcpServers": "Team MCP servers it brings",
       "noSkills": "Your team shares no skills yet.",
       "noMcpServers": "Your team shares no MCP servers yet.",
-      "bringHint": "Each is brought at its current version, and installed with the preset on a computer that does not have it yet."
+      "bringHint": "Each is brought at its current version, and installed with the preset on a computer that does not have it yet.",
+      "readOnly": "Start sessions read-only",
+      "readOnlyHint": "Its sessions start in DSH’s read-only sandbox: they read files and run commands that change nothing. The member can still relax it with /permission."
     },
     "plugins": {
       "pin": "Pin a plugin",

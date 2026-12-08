@@ -1,11 +1,11 @@
 # Harness access
 
-> **Status:** Plan — M1 (gateway keys), M2 (the CLI), M3 (per-computer installs), M4 (the starter set), M5 (team skills) and M6 (team MCP servers) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
+> **Status:** Current — M1 to M7 of the execution plan shipped; OpenCode is the first harness · **Updated:** 2026-12-08
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
 results as artifacts, and installs the team's skills and MCP servers, and the
-execution plan for this together with the [team catalogue](team-catalogue.md).
+order it was built in together with the [team catalogue](team-catalogue.md).
 
 ## Conclusion first
 
@@ -406,6 +406,17 @@ published server and registers it once its credential is set
 Progress report and experience capture in the starter set; team knowledge
 Q&A with the preset `sandbox` field.
 
+Shipped as planned: the three presets are in `starter.json` in both
+languages, and `PresetData.sandbox` (`read-only` or absent) starts a session
+that first takes the preset in DSH's read-only sandbox, through the session's
+`sandbox/mode` event; the member may relax it with `/permission`, and a
+resumed session or a later version of the same preset leaves it as they set
+it. The console's preset editor sets it. The server's suite imports every
+starter item in both languages and refuses a wider mode; the plugin's end
+to end parses the knowledge Q&A's sandbox from a real import. No DSH session
+runs in these tests, so the read-only session itself is confirmed in a live
+DSH.
+
 ## How done is verified
 
 The whole path, end to end, on OpenCode: a member makes a gateway key, signs
@@ -416,6 +427,11 @@ source, and publishes a private artifact they then share; the member and the
 admin see the usage under that key; revoking the key, the CLI sign-in or the
 membership stops each part on its next request. No token or key appears in
 the CLI's output, in what it writes, or in the skill.
+
+`server/e2e/opencode_test.go` runs this path with OpenCode against a stub
+provider and a stub MCP server, the CLI's sign-out included; revoking a
+gateway key and a CLI grant is held by `gateway_keys_test.go` and
+`cli_test.go` on all three databases.
 
 ## Open questions
 

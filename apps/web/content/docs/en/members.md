@@ -36,7 +36,9 @@ creating or joining another team leaves the demo automatically.
 Choose **New session** with a team preset, or run `/teamwork new <id>`. A preset
 brings its required tools and pinned plugins; as with DSH's own presets, the
 session keeps the model you chose. If something it needs is missing, DSH tells
-you before you start.
+you before you start. A preset the team set to start read-only, such as team
+knowledge Q&A, starts its session in DSH's read-only sandbox; relax it with
+`/permission` when you mean to change files.
 
 A session keeps the preset version it started with. Start a new session to use
 an update.

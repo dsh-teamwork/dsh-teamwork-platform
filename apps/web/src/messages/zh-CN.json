@@ -766,7 +766,9 @@
         "mcpServers": "MCP 服务器",
         "serverName": "服务器",
         "url": "地址",
-        "credentials": "凭据"
+        "credentials": "凭据",
+        "sandbox": "沙箱",
+        "readOnly": "以只读模式开始"
       },
       "author": {
         "title": "我分享的",
@@ -1100,7 +1102,9 @@
       "mcpServers": "它带上的团队 MCP 服务器",
       "noSkills": "团队还没有分享技能。",
       "noMcpServers": "团队还没有分享 MCP 服务器。",
-      "bringHint": "每一项按当前版本带上；在还没有它的电脑上安装预设时会一起装上。"
+      "bringHint": "每一项按当前版本带上；在还没有它的电脑上安装预设时会一起装上。",
+      "readOnly": "以只读模式开始会话",
+      "readOnlyHint": "用它开始的会话处于 DSH 的只读沙箱中：可以读文件、运行不改动任何东西的命令。成员仍可用 /permission 放宽。"
     },
     "plugins": {
       "pin": "固定插件",

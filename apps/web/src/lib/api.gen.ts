@@ -6732,6 +6732,11 @@ export interface components {
             requiredTools?: string[];
             optionalTools?: string[];
             systemPrompt?: string;
+            /**
+             * @description The sandbox mode a session on the preset starts in; DSH enforces it and the member may relax it. Absent for the session's own.
+             * @enum {string}
+             */
+            sandbox?: "read-only";
         };
         AssetRef: {
             configId: string;

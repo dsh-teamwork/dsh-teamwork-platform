@@ -43,7 +43,7 @@ func (s *Service) Starter(ctx context.Context, userID, teamID, locale string) ([
 func starterSet(locale string) ([]StarterItem, error) {
 	var file struct {
 		Items []struct {
-			ID, Kind, Avatar                                                  string
+			ID, Kind, Avatar, Sandbox                                         string
 			RequiredTools, OptionalTools                                      []string
 			Area, Persona, Name, Description, OutputDescription, SystemPrompt map[string]string
 		}
@@ -61,7 +61,7 @@ func starterSet(locale string) ([]StarterItem, error) {
 			Data: wire.PresetData{
 				Avatar: item.Avatar, Description: item.Description[locale], OutputDescription: item.OutputDescription[locale],
 				SystemPrompt: item.SystemPrompt[locale], RequiredTools: item.RequiredTools, OptionalTools: item.OptionalTools,
-				PluginDependencies: []wire.PluginDependency{}, Skills: []wire.AssetRef{}, McpServers: []wire.AssetRef{},
+				PluginDependencies: []wire.PluginDependency{}, Skills: []wire.AssetRef{}, McpServers: []wire.AssetRef{}, Sandbox: item.Sandbox,
 			},
 		})
 	}

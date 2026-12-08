@@ -39,6 +39,7 @@ func TestStarterSetImportsThroughPublishing(t *testing.T) {
 		if len(chinese) != len(english) || chinese[0]["name"] == english[0]["name"] {
 			t.Fatalf("starter set in the reader's language: %v", chinese)
 		}
+		readOnly := 0
 		for _, items := range [][]map[string]any{english, chinese} {
 			for _, item := range items {
 				data := item["data"].(map[string]any)
@@ -49,7 +50,22 @@ func TestStarterSetImportsThroughPublishing(t *testing.T) {
 				if created["assetOwnerId"] != nil || created["version"] != float64(1) {
 					t.Fatalf("an import is the team's own, at its first version: %v", created)
 				}
+				// A preset that starts read-only keeps its sandbox through the import.
+				if data["sandbox"] != created["data"].(map[string]any)["sandbox"] {
+					t.Fatalf("the sandbox changed on import: %v", created)
+				}
+				if data["sandbox"] != nil {
+					readOnly++
+				}
 			}
+		}
+		if readOnly != 2 {
+			t.Fatalf("the knowledge Q&A preset starts read-only in each language: %d", readOnly)
+		}
+		// A sandbox is read-only or none; anything wider is not the team's to set.
+		wide := map[string]any{"systemPrompt": "x", "sandbox": "danger-full-access"}
+		if r := admin.post(base+"/configs", map[string]any{"kind": "preset", "name": "Wide", "data": wide}); r.status != 400 {
+			t.Fatalf("a preset widening the sandbox: %d %s", r.status, r.body)
 		}
 		// Importing one again is refused as any duplicate name is.
 		if r := admin.post(base+"/configs", map[string]any{"kind": "preset", "name": english[0]["name"], "data": english[0]["data"]}); r.status == 201 {

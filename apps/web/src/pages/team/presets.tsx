@@ -46,6 +46,8 @@ export interface Draft {
   /** Config ids of the team skills and MCP servers it brings. */
   skills: string[];
   mcpServers: string[];
+  /** Its sessions start in DSH's read-only sandbox. */
+  readOnly: boolean;
 }
 
 /** An empty preset, with an avatar picked at random. */
@@ -62,6 +64,7 @@ export function blankDraft(): Draft {
     plugins: [],
     skills: [],
     mcpServers: [],
+    readOnly: false,
   };
 }
 
@@ -80,6 +83,7 @@ export function presetDraft(preset: Preset): Draft {
     plugins: preset.data.pluginDependencies.map((d) => d.pluginConfigId),
     skills: (preset.data.skills ?? []).map((r) => r.configId),
     mcpServers: (preset.data.mcpServers ?? []).map((r) => r.configId),
+    readOnly: preset.data.sandbox === 'read-only',
   };
 }
 
@@ -99,7 +103,7 @@ export function importedDraft(input: unknown): Draft {
   if (root.kind !== 'preset' || ('memberAsset' in root && typeof root.memberAsset !== 'boolean')) fail('');
   const name = typeof root.name === 'string' ? root.name : fail('name');
   const data = object(root.data, 'data');
-  const fields = ['avatar', 'description', 'instructions', 'outputDescription', 'pluginDependencies', 'requiredTools', 'optionalTools', 'systemPrompt', 'skills', 'mcpServers'] as const;
+  const fields = ['avatar', 'description', 'instructions', 'outputDescription', 'pluginDependencies', 'requiredTools', 'optionalTools', 'systemPrompt', 'skills', 'mcpServers', 'sandbox'] as const;
   allowed(data, fields, 'data');
   const text = (key: typeof fields[number]) => {
     const value = data[key];
@@ -142,6 +146,7 @@ export function importedDraft(input: unknown): Draft {
     plugins,
     skills: refs('skills'),
     mcpServers: refs('mcpServers'),
+    readOnly: data.sandbox === undefined || data.sandbox === 'read-only' ? data.sandbox === 'read-only' : fail('data.sandbox'),
   };
 }
 
@@ -268,6 +273,7 @@ export function PresetEditor({
       // Each is brought at the version it has now; saving again moves it to the newest.
       skills: refsOf(draft.skills, 'skill'),
       mcpServers: refsOf(draft.mcpServers, 'mcp'),
+      ...(draft.readOnly ? { sandbox: 'read-only' as const } : {}),
     };
     const body = { memberAsset, kind: 'preset', name: draft.name.trim(), data, ...(preset ? { version: preset.version } : {}) };
     const saved = await run(
@@ -414,6 +420,13 @@ export function PresetEditor({
               {bringList('skill', 'skills')}
               {bringList('mcp', 'mcpServers')}
               <p className="text-xs text-muted-foreground">{t('bringHint')}</p>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={draft.readOnly} onChange={(e) => set('readOnly', e.target.checked)} />
+                <span>
+                  <span className="font-medium">{t('readOnly')}</span>
+                  <span className="block text-xs text-muted-foreground">{t('readOnlyHint')}</span>
+                </span>
+              </label>
             </>
           )}
 

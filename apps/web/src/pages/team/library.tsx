@@ -114,6 +114,7 @@ export function TeamLibraryPage() {
     systemPrompt: template.data.systemPrompt ?? '',
     required: [...(template.data.requiredTools ?? [])],
     optional: [...(template.data.optionalTools ?? [])],
+    readOnly: template.data.sandbox === 'read-only',
   });
   // What anyone creates here, an admin included, is theirs to share; the team's own are made in Team management.
   const create = (draft: Draft, template?: string) => setEditing({ draft, template });
@@ -587,6 +588,7 @@ export function Needs({ item, items, installs }: { item: Item; items: Item[]; in
     ]);
     if (item.data.skills?.length) rows.push([t('skills'), brings(item.data.skills)]);
     if (item.data.mcpServers?.length) rows.push([t('mcpServers'), brings(item.data.mcpServers)]);
+    if (item.data.sandbox === 'read-only') rows.push([t('sandbox'), t('readOnly')]);
   } else if (item.kind === 'mcp') {
     rows.push([t('serverName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.serverName}</span>]);
     rows.push([t('url'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.url}</span>]);

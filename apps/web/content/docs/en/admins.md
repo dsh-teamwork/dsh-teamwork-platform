@@ -104,14 +104,21 @@ you share from there is yours, not the team's.)
 - **Presets** are roles the team shares: the tools a preset needs and the way
   it works. As in DSH, a preset names no model; members choose that in the
   session. Import one from **Starter set** (writer, data analyst,
-  research analyst or presentation master), in your language, optionally
+  research analyst, presentation master, progress report, experience capture
+  or team knowledge Q&A), in your language, optionally
   recommending it in the same step, or start from a blank preset, and give it an
   avatar, which members see beside it in the console and the phone app. The
   presentation master plans a talk, writes the slides and their speaker notes,
   and publishes the deck as an artifact that presents full screen and exports to PDF
   and an editable PowerPoint file. The research analyst reads primary sources
   and publishes a report with numbered citations, gaps and dated sources, which
-  prints to PDF and saves as Markdown. For web search a member chooses
+  prints to PDF and saves as Markdown. Progress report reads a repository's
+  recent history and publishes a private report; experience capture turns a
+  session or notes into proposals to the team's knowledge; team knowledge Q&A
+  answers only from that knowledge, citing each source. A preset may **start
+  its sessions read-only** (the knowledge Q&A does): DSH's sandbox then lets
+  them read and run nothing that writes, until the member relaxes it with
+  `/permission`. For web search a member chooses
   **Teamwork** under Web search and fetch in DSH, where the server offers it
   (the hosted service does), or adds a DeepSeek API key; without either it
   works from the pages it can open.

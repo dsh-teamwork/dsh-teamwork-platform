@@ -3242,6 +3242,10 @@ components:
         requiredTools: { type: array, items: { type: string } }
         optionalTools: { type: array, items: { type: string } }
         systemPrompt: { type: string }
+        sandbox:
+          type: string
+          enum: [read-only]
+          description: The sandbox mode a session on the preset starts in; DSH enforces it and the member may relax it. Absent for the session's own.
     AssetRef:
       type: object
       required: [configId, version]

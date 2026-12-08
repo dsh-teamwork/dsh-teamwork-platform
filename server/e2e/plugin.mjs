@@ -174,6 +174,12 @@ try {
  assert.deepEqual(registered.get('team-docs').headers,{Authorization:`Bearer \${credential:${name}}`});
  assert.ok(!JSON.stringify(await browser(`teams/${team.id}/configs`)).includes('mcp-secret'));
  console.log('team MCP e2e ok: a template published, a literal secret refused, registered once its credential was set');
+ // A starter preset that starts read-only reaches the plugin's snapshot with its sandbox (docs/tech/team-catalogue.md).
+ const qa=(await browser(`teams/${team.id}/starter`)).find(item=>item.data.sandbox==='read-only');
+ assert.ok(qa,'the starter set holds a read-only preset');
+ const imported=await browser(`teams/${team.id}/configs`,{kind:qa.kind,name:qa.name,data:qa.data});
+ const parsed=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[imported]}]});
+ assert.equal(parsed.teams[0].configs[0].data.sandbox,'read-only');
 } finally {await rm(mcpSpace,{recursive:true,force:true});}
 
 // An artifact, as the plugin's teamwork_artifact tool publishes one (docs/tech/artifacts.md): its own file collection and upload,
