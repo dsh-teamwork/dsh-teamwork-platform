@@ -80,6 +80,11 @@ func Email(v string) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldEmail, v))
 }
 
+// VerifiedEmail applies equality check predicate on the "verified_email" field. It's identical to VerifiedEmailEQ.
+func VerifiedEmail(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldVerifiedEmail, v))
+}
+
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldName, v))
@@ -253,6 +258,81 @@ func EmailEqualFold(v string) predicate.User {
 // EmailContainsFold applies the ContainsFold predicate on the "email" field.
 func EmailContainsFold(v string) predicate.User {
 	return predicate.User(sql.FieldContainsFold(FieldEmail, v))
+}
+
+// VerifiedEmailEQ applies the EQ predicate on the "verified_email" field.
+func VerifiedEmailEQ(v string) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailNEQ applies the NEQ predicate on the "verified_email" field.
+func VerifiedEmailNEQ(v string) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailIn applies the In predicate on the "verified_email" field.
+func VerifiedEmailIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldIn(FieldVerifiedEmail, vs...))
+}
+
+// VerifiedEmailNotIn applies the NotIn predicate on the "verified_email" field.
+func VerifiedEmailNotIn(vs ...string) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldVerifiedEmail, vs...))
+}
+
+// VerifiedEmailGT applies the GT predicate on the "verified_email" field.
+func VerifiedEmailGT(v string) predicate.User {
+	return predicate.User(sql.FieldGT(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailGTE applies the GTE predicate on the "verified_email" field.
+func VerifiedEmailGTE(v string) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailLT applies the LT predicate on the "verified_email" field.
+func VerifiedEmailLT(v string) predicate.User {
+	return predicate.User(sql.FieldLT(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailLTE applies the LTE predicate on the "verified_email" field.
+func VerifiedEmailLTE(v string) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailContains applies the Contains predicate on the "verified_email" field.
+func VerifiedEmailContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailHasPrefix applies the HasPrefix predicate on the "verified_email" field.
+func VerifiedEmailHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailHasSuffix applies the HasSuffix predicate on the "verified_email" field.
+func VerifiedEmailHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailIsNil applies the IsNil predicate on the "verified_email" field.
+func VerifiedEmailIsNil() predicate.User {
+	return predicate.User(sql.FieldIsNull(FieldVerifiedEmail))
+}
+
+// VerifiedEmailNotNil applies the NotNil predicate on the "verified_email" field.
+func VerifiedEmailNotNil() predicate.User {
+	return predicate.User(sql.FieldNotNull(FieldVerifiedEmail))
+}
+
+// VerifiedEmailEqualFold applies the EqualFold predicate on the "verified_email" field.
+func VerifiedEmailEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldVerifiedEmail, v))
+}
+
+// VerifiedEmailContainsFold applies the ContainsFold predicate on the "verified_email" field.
+func VerifiedEmailContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldVerifiedEmail, v))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.

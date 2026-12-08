@@ -1248,6 +1248,7 @@
     },
     "dsh": {
       "sessions": "我的会话",
+      "cachedPreview": "正在显示本地缓存，等待 DSH 更新。",
       "sessionsTitle": "会话",
       "online": "在线",
       "offline": "离线",

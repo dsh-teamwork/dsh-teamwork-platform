@@ -40248,6 +40248,7 @@ type UserMutation struct {
 	created_at           *time.Time
 	updated_at           *time.Time
 	email                *string
+	verified_email       *string
 	name                 *string
 	image                *string
 	locale               *string
@@ -40495,6 +40496,55 @@ func (m *UserMutation) EmailCleared() bool {
 func (m *UserMutation) ResetEmail() {
 	m.email = nil
 	delete(m.clearedFields, user.FieldEmail)
+}
+
+// SetVerifiedEmail sets the "verified_email" field.
+func (m *UserMutation) SetVerifiedEmail(s string) {
+	m.verified_email = &s
+}
+
+// VerifiedEmail returns the value of the "verified_email" field in the mutation.
+func (m *UserMutation) VerifiedEmail() (r string, exists bool) {
+	v := m.verified_email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVerifiedEmail returns the old "verified_email" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldVerifiedEmail(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVerifiedEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVerifiedEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVerifiedEmail: %w", err)
+	}
+	return oldValue.VerifiedEmail, nil
+}
+
+// ClearVerifiedEmail clears the value of the "verified_email" field.
+func (m *UserMutation) ClearVerifiedEmail() {
+	m.verified_email = nil
+	m.clearedFields[user.FieldVerifiedEmail] = struct{}{}
+}
+
+// VerifiedEmailCleared returns if the "verified_email" field was cleared in this mutation.
+func (m *UserMutation) VerifiedEmailCleared() bool {
+	_, ok := m.clearedFields[user.FieldVerifiedEmail]
+	return ok
+}
+
+// ResetVerifiedEmail resets all changes to the "verified_email" field.
+func (m *UserMutation) ResetVerifiedEmail() {
+	m.verified_email = nil
+	delete(m.clearedFields, user.FieldVerifiedEmail)
 }
 
 // SetName sets the "name" field.
@@ -40982,7 +41032,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, user.FieldCreatedAt)
 	}
@@ -40991,6 +41041,9 @@ func (m *UserMutation) Fields() []string {
 	}
 	if m.email != nil {
 		fields = append(fields, user.FieldEmail)
+	}
+	if m.verified_email != nil {
+		fields = append(fields, user.FieldVerifiedEmail)
 	}
 	if m.name != nil {
 		fields = append(fields, user.FieldName)
@@ -41018,6 +41071,8 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case user.FieldEmail:
 		return m.Email()
+	case user.FieldVerifiedEmail:
+		return m.VerifiedEmail()
 	case user.FieldName:
 		return m.Name()
 	case user.FieldImage:
@@ -41041,6 +41096,8 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldUpdatedAt(ctx)
 	case user.FieldEmail:
 		return m.OldEmail(ctx)
+	case user.FieldVerifiedEmail:
+		return m.OldVerifiedEmail(ctx)
 	case user.FieldName:
 		return m.OldName(ctx)
 	case user.FieldImage:
@@ -41078,6 +41135,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetEmail(v)
+		return nil
+	case user.FieldVerifiedEmail:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVerifiedEmail(v)
 		return nil
 	case user.FieldName:
 		v, ok := value.(string)
@@ -41140,6 +41204,9 @@ func (m *UserMutation) ClearedFields() []string {
 	if m.FieldCleared(user.FieldEmail) {
 		fields = append(fields, user.FieldEmail)
 	}
+	if m.FieldCleared(user.FieldVerifiedEmail) {
+		fields = append(fields, user.FieldVerifiedEmail)
+	}
 	if m.FieldCleared(user.FieldName) {
 		fields = append(fields, user.FieldName)
 	}
@@ -41169,6 +41236,9 @@ func (m *UserMutation) ClearField(name string) error {
 	case user.FieldEmail:
 		m.ClearEmail()
 		return nil
+	case user.FieldVerifiedEmail:
+		m.ClearVerifiedEmail()
+		return nil
 	case user.FieldName:
 		m.ClearName()
 		return nil
@@ -41197,6 +41267,9 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldEmail:
 		m.ResetEmail()
+		return nil
+	case user.FieldVerifiedEmail:
+		m.ResetVerifiedEmail()
 		return nil
 	case user.FieldName:
 		m.ResetName()

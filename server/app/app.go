@@ -243,10 +243,14 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 			srv.Loops.Assist = model
 		}
 	}
+	var sendSecurityNotice func(context.Context, string, edition.AccountSecurityNotice) error
 	if !cfg.Passwords() {
 		mail := auth.SMTP{URL: cfg.SMTPURL, From: cfg.EmailFrom}
 		srv.Mailer = mail
 		meter.SendNotice = mail.SendMessage
+		sendSecurityNotice = func(ctx context.Context, id string, n edition.AccountSecurityNotice) error {
+			return authn.SendSecurityNotice(ctx, id, cfg.AppURL, n, mail.SendMessage)
+		}
 	}
 	if cfg.Google() {
 		// A stalled Google must not hold a sign-in, and its goroutine, for ever.
@@ -273,12 +277,13 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	var webFiles fs.FS
 	var adminRoutes []edition.AdminRoute
 	host := edition.Host{
-		AuthenticateMember: srv.AuthenticateMember,
-		ServiceRole:        cfg.ServiceRole,
-		AddAdminRoutes:     func(routes []edition.AdminRoute) { adminRoutes = append(adminRoutes, routes...) },
-		SetAdminConsole:    func(c edition.AdminConsole) { console = c },
-		SetWebConsole:      func(files fs.FS) { webFiles = files },
-		DB:                 conn, Dialect: dialect, AppURL: cfg.AppURL, AuthSecret: cfg.AuthSecret, Mux: srv.Mux,
+		SendAccountSecurityNotice: sendSecurityNotice,
+		AuthenticateMember:        srv.AuthenticateMember,
+		ServiceRole:               cfg.ServiceRole,
+		AddAdminRoutes:            func(routes []edition.AdminRoute) { adminRoutes = append(adminRoutes, routes...) },
+		SetAdminConsole:           func(c edition.AdminConsole) { console = c },
+		SetWebConsole:             func(files fs.FS) { webFiles = files },
+		DB:                        conn, Dialect: dialect, AppURL: cfg.AppURL, AuthSecret: cfg.AuthSecret, Mux: srv.Mux,
 		OnSignOut: func(f func(context.Context, *edition.Identity) error) {
 			srv.SignOutHandlers = append(srv.SignOutHandlers, f)
 		},

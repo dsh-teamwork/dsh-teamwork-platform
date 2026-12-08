@@ -70,6 +70,20 @@ func (_c *UserCreate) SetNillableEmail(v *string) *UserCreate {
 	return _c
 }
 
+// SetVerifiedEmail sets the "verified_email" field.
+func (_c *UserCreate) SetVerifiedEmail(v string) *UserCreate {
+	_c.mutation.SetVerifiedEmail(v)
+	return _c
+}
+
+// SetNillableVerifiedEmail sets the "verified_email" field if the given value is not nil.
+func (_c *UserCreate) SetNillableVerifiedEmail(v *string) *UserCreate {
+	if v != nil {
+		_c.SetVerifiedEmail(*v)
+	}
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *UserCreate) SetName(v string) *UserCreate {
 	_c.mutation.SetName(v)
@@ -349,6 +363,10 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		_spec.SetField(user.FieldEmail, field.TypeString, value)
 		_node.Email = &value
 	}
+	if value, ok := _c.mutation.VerifiedEmail(); ok {
+		_spec.SetField(user.FieldVerifiedEmail, field.TypeString, value)
+		_node.VerifiedEmail = &value
+	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(user.FieldName, field.TypeString, value)
 		_node.Name = &value
@@ -527,6 +545,24 @@ func (u *UserUpsert) ClearEmail() *UserUpsert {
 	return u
 }
 
+// SetVerifiedEmail sets the "verified_email" field.
+func (u *UserUpsert) SetVerifiedEmail(v string) *UserUpsert {
+	u.Set(user.FieldVerifiedEmail, v)
+	return u
+}
+
+// UpdateVerifiedEmail sets the "verified_email" field to the value that was provided on create.
+func (u *UserUpsert) UpdateVerifiedEmail() *UserUpsert {
+	u.SetExcluded(user.FieldVerifiedEmail)
+	return u
+}
+
+// ClearVerifiedEmail clears the value of the "verified_email" field.
+func (u *UserUpsert) ClearVerifiedEmail() *UserUpsert {
+	u.SetNull(user.FieldVerifiedEmail)
+	return u
+}
+
 // SetName sets the "name" field.
 func (u *UserUpsert) SetName(v string) *UserUpsert {
 	u.Set(user.FieldName, v)
@@ -682,6 +718,27 @@ func (u *UserUpsertOne) UpdateEmail() *UserUpsertOne {
 func (u *UserUpsertOne) ClearEmail() *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
 		s.ClearEmail()
+	})
+}
+
+// SetVerifiedEmail sets the "verified_email" field.
+func (u *UserUpsertOne) SetVerifiedEmail(v string) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetVerifiedEmail(v)
+	})
+}
+
+// UpdateVerifiedEmail sets the "verified_email" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateVerifiedEmail() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateVerifiedEmail()
+	})
+}
+
+// ClearVerifiedEmail clears the value of the "verified_email" field.
+func (u *UserUpsertOne) ClearVerifiedEmail() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearVerifiedEmail()
 	})
 }
 
@@ -1019,6 +1076,27 @@ func (u *UserUpsertBulk) UpdateEmail() *UserUpsertBulk {
 func (u *UserUpsertBulk) ClearEmail() *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
 		s.ClearEmail()
+	})
+}
+
+// SetVerifiedEmail sets the "verified_email" field.
+func (u *UserUpsertBulk) SetVerifiedEmail(v string) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetVerifiedEmail(v)
+	})
+}
+
+// UpdateVerifiedEmail sets the "verified_email" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateVerifiedEmail() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateVerifiedEmail()
+	})
+}
+
+// ClearVerifiedEmail clears the value of the "verified_email" field.
+func (u *UserUpsertBulk) ClearVerifiedEmail() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearVerifiedEmail()
 	})
 }
 

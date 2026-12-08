@@ -2,6 +2,7 @@ package auth
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"encoding/base64"
 	"encoding/json"
@@ -10,6 +11,9 @@ import (
 	"mime/quotedprintable"
 	"net/textproto"
 	"strings"
+
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 )
 
 // Every email the server sends is one Email in one layout (mail.html): the
@@ -56,8 +60,9 @@ var (
 
 // mailWords are the layout's own words and the sign-in code's, in one locale.
 type mailWords struct {
-	Tagline, Fallback                                                   string
-	CodeSubject, CodeTitle, CodeLine, CodeNote, CodeCaution, CodeReason string
+	SecurityLabel, SecurityTime, SecurityAction, SecurityCaution, SecurityReason string
+	Tagline, Fallback                                                            string
+	CodeSubject, CodeTitle, CodeLine, CodeNote, CodeCaution, CodeReason          string
 }
 
 func wordsFor(locale string) mailWords {
@@ -73,6 +78,33 @@ func wordsFor(locale string) mailWords {
 		panic(err)
 	}
 	return w
+}
+
+// SendSecurityNotice resolves the recipient and language on the server. A
+// removed account or an address without matching proof has no recipient.
+func (s *Service) SendSecurityNotice(ctx context.Context, id, appURL string, notice edition.AccountSecurityNotice, send func(context.Context, Message) error) error {
+	u, err := s.DB.User.Get(ctx, id)
+	if ent.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if u.Email == nil || u.VerifiedEmail == nil || *u.VerifiedEmail != *u.Email {
+		return nil
+	}
+	locale := "en"
+	if u.Locale != nil && *u.Locale == "zh-CN" {
+		locale = "zh-CN"
+	}
+	w := wordsFor(locale)
+	title := notice.Titles[locale]
+	return send(ctx, Message{To: *u.Email, ID: notice.ID, Subject: title, Email: Email{
+		Locale: locale, Label: w.SecurityLabel, Title: title,
+		Facts:   []Fact{{Label: w.SecurityTime, Value: notice.OccurredAt.UTC().Format("2006-01-02 15:04:05 UTC")}},
+		Action:  &Action{Label: w.SecurityAction, URL: strings.TrimRight(appURL, "/") + "/account/security"},
+		Caution: w.SecurityCaution, Reason: w.SecurityReason,
+	}})
 }
 
 // HTML is the message as the layout draws it. Every field is escaped:

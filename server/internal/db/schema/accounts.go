@@ -16,6 +16,8 @@ func (User) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} }
 func (User) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("email").Optional().Nillable().Unique(),
+		// Kept separately so a provisioned address is never treated as proof of mailbox ownership.
+		field.String("verified_email").Optional().Nillable().Sensitive(),
 		field.String("name").Optional().Nillable().MaxLen(runes(80)),
 		field.String("image").Optional().Nillable().MaxLen(2048),
 		field.String("locale").Optional().Nillable().MaxLen(16),

@@ -6,5 +6,10 @@
   "CodeLine": "在登录页面输入下面的验证码，即可登录 DSH Teamwork。",
   "CodeNote": "验证码 10 分钟内有效，只能使用一次。",
   "CodeCaution": "如果这不是你本人的操作，忽略这封邮件即可，你的账户不会有任何变化。请勿把验证码告诉任何人，我们不会以任何方式向你索要它。",
-  "CodeReason": "这封邮件发给 %s，因为有人用这个地址请求登录。"
+  "CodeReason": "这封邮件发给 %s，因为有人用这个地址请求登录。",
+  "SecurityLabel": "DSH Teamwork 账号安全",
+  "SecurityTime": "操作时间",
+  "SecurityAction": "查看账号安全设置",
+  "SecurityCaution": "如果这不是你本人的操作，请打开 DSH Teamwork 的「账号 → 安全」，检查你的登录方式。",
+  "SecurityReason": "此通知已发送到你在该账号验证过的邮箱。"
 }
