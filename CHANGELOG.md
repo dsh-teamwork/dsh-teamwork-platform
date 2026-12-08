@@ -45,29 +45,13 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** The binary applies the `loops` migration on start.
 - **Refs:** `docs/tech/loops.md`, `docs/adr/0093-loops-are-driven-by-people.md`, `server/internal/loops`.
 
-## 2026-12-07 — Open recent conversations faster in the web console
+## 2026-12-07 — Open session lists and conversations faster, with authorized previews
 
-- **What:** List and configuration reads share inventory. Conversations open with a recent history window and show authorized, encrypted local previews during repeat visits.
-- **Why:** Fewer remote reads and smaller snapshots shorten initial and repeat loads.
+- **What:** The relay client asks for a computer's list and a conversation's snapshot alongside the waiting-event subscription instead of after it, shares concurrent inventory reads between the list and configuration, and lets a follow ask DSH for a turn-aligned opening window (`turnWindow`) before paging older messages. The web console opens a conversation with at least eight messages and two turns, and on a repeat visit shows recent list rows and message text from an encrypted local preview once the computer confirms access, until the live read replaces it.
+- **Why:** A slow event stream held up the first rows, several screens read the same inventory, and a whole default history window came before the first reply showed.
 - **Breaking:** None.
 - **Upgrade:** Nothing.
-- **Refs:** `docs/tech/relay.md`.
-
-## 2026-12-07 — Open conversation snapshots alongside waiting events
-
-- **What:** A follow opens its history stream alongside the shared events subscription. Clients can request a turn-aligned initial window and continue paging older messages.
-- **Why:** Reading a conversation should start while other subscriptions connect.
-- **Breaking:** None.
-- **Upgrade:** Nothing.
-- **Refs:** `packages/relay-client/src/dsh-sessions.ts`, `docs/tech/relay.md`.
-
-## 2026-12-07 — Show session lists while the event stream opens
-
-- **What:** Paired and cloud session clients request the list concurrently with the waiting-event subscription.
-- **Why:** A slow stream on first connection delayed the list. Replayed waiting events already notify subscribers.
-- **Breaking:** None.
-- **Upgrade:** Nothing.
-- **Refs:** `packages/relay-client/src/dsh-sessions.ts`.
+- **Refs:** `packages/relay-client/src/dsh-sessions.ts`, `packages/relay-client/src/session-reads.ts`, `apps/web/src/lib/session-preview.ts`, `docs/tech/relay.md`.
 
 ## 2026-12-06 — Link the published mobile apps from DSH connection steps
 

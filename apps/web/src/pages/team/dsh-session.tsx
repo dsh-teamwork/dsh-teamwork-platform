@@ -37,6 +37,7 @@ import {
   modelDetail,
   pinPrompt,
   RelayError,
+  sessionReads,
   rowsOf,
   archiveFilters, sessionGroupings, workspaceRows, sessionSorts, visibleSessionGroups, orderedSessionGroups, readSessionView,
   mergedSessionSearch, requiredSessionWatermark, sessionTimeBucket,
@@ -71,7 +72,6 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { dshNavigationStart, dshTiming } from '@/lib/dsh-timing';
 import { listPreviewRows, readPreview, recentMessages, savePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
-import { sessionReads } from '@/lib/session-reads';
 import { usePreview } from '@/lib/use-preview';
 import { relayFor } from '@/lib/relay';
 import { cn } from '@/lib/utils';
@@ -296,16 +296,22 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
     received.current = false;
     let subscribing = true;
     let wasLocked = false;
+    let stale = false;
     const unwatch = relay.watchSessions(computerId, () => void reads.refresh(true));
     const unpin = relay.watchPin(computerId, state => {
       setPin({ scope, state });
       if (state?.kind === 'unlocked') {
         if (!subscribing && !document.hidden) setGrant(scope);
-        if (wasLocked || !received.current) void reads.refresh(wasLocked);
-        wasLocked = false;
+        if (wasLocked || stale || !received.current) void reads.refresh(wasLocked || stale);
+        wasLocked = stale = false;
+      } else if (!state) {
+        // The channel ended or has not said yet: the rows stay on screen, and are read again once it unlocks.
+        if (received.current) stale = true;
+        received.current = false;
+        setGrant(null);
       } else {
         received.current = false;
-        wasLocked = !!state;
+        wasLocked = true;
         setGrant(null);
         setResult(null);
         reads.reset();

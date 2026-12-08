@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-12-05
+> **Status:** Current · **Updated:** 2026-12-08
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -788,11 +788,14 @@ then pages earlier history. Recent list metadata and message text are kept in ta
 scoped to origin, member, team, route and computer. The cache keeps up to 64 entries of 256 KiB each. A current
 access confirmation admits previews for fifteen minutes after saving. The live reply replaces the preview, and
 sign-out and inventory removal clear the corresponding copies. Pending decisions and running state come from DSH.
+A dropped channel keeps the rows on screen and reads them again once the computer unlocks the new channel. The
+AES-GCM key is a non-extractable `CryptoKey` kept in the same IndexedDB database, so the text is not stored in the
+clear and the key cannot be exported, but a script on this origin or anyone who can read the whole browser profile
+can still decrypt it. The phone is stronger here: its key sits in the system keystore.
 
 Browser DevTools exposes local Performance measures prefixed with `dsh.`, including host discovery, connection,
 list response, snapshot and first rendered preview or live content. To sample decoded JSON sizes, set
 `localStorage.setItem('dsh.measurePayload', '1')`; remove the setting to stop. Size samples contain counts only.
-
 
 A member uses their own computers from the browser, as the phone app does, and
 sees and revokes every device paired with them. It is the web console's way

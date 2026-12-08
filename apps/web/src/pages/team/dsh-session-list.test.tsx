@@ -94,6 +94,29 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).toBe('live-b');
   });
 
+  it('keeps the rows while a dropped channel reconnects, then reads them again once it unlocks', async () => {
+    let pin!: Parameters<SessionClient['watchPin']>[1];
+    relay.watchPin = (_, receive) => { pin = receive; return () => {}; };
+    relay.watchSessions = () => () => {};
+    let round = 0;
+    relay.listSessions = vi.fn(async () => [summary(++round === 1 ? 'before' : 'after')]);
+    function Probe() {
+      const { sessions } = useComputer('a');
+      return <p>{sessions?.map(row => row.id).join(',')}</p>;
+    }
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages}><SessionClientContext.Provider value={relay}><Probe /></SessionClientContext.Provider></IntlProvider>
+    ));
+    await act(async () => pin({ kind: 'unlocked' }));
+    expect(container.textContent).toBe('before');
+    expect(relay.listSessions).toHaveBeenCalledTimes(1);
+    await act(async () => pin(undefined));
+    expect(container.textContent).toBe('before');
+    await act(async () => pin({ kind: 'unlocked' }));
+    expect(relay.listSessions).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toBe('after');
+  });
+
   it('reopens recent text while the turn-aligned snapshot loads and replaces it with the live reply', async () => {
     const scope = ['member', 'team', 'cloud', 'real-cloud-id'] as const;
     let receive!: Parameters<SessionClient['follow']>[2];
