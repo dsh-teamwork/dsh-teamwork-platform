@@ -271,7 +271,7 @@ reply's steps fold under one line saying how many ran; open, each is one line
 with its icon, what it did and the agent's note on why, and opens to its
 command, file and output.
 The folder starts as this team's default workspace on that computer, which
-you set in DSH's Teamwork panel under **My teams**.
+you set in DSH's Teamwork panel under **My teams**. The workspace menu lists team workspaces first, then other folders. Choose one; for a team workspace the composer shows the team's icon and name.
 A session's sidebar, laid out and used as DSH's own, opens at the right from
 the button beside its title (Ctrl+Shift+B): a column you widen from its edge,
 fold away or fill the window with, holding tabs in one or two panes and kept

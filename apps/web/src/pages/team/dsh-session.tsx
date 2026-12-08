@@ -6,7 +6,7 @@
  * provides another `SessionClient` (`SessionClientContext`): an edition's server may reach a computer itself.
  */
 
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, Trash2, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, Users, X, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, Trash2, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -33,7 +33,6 @@ import {
   presetDisplayName,
   sessionTeam,
   workspaceDisplayTitle,
-  workspaceSource,
   modelDetail,
   pinPrompt,
   RelayError,
@@ -64,6 +63,7 @@ import type { PublishedArtifact } from '@dsh-teamwork/relay-client';
 import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { ARTIFACT_ICON, ArtifactViewer } from '@/components/artifact-viewer';
+import { TeamIcon } from '@/components/team-icon';
 import { PresetAvatar } from '@/components/preset-avatar';
 import { ProviderMark } from '@/components/provider-mark';
 import { Button } from '@/components/ui/button';
@@ -1453,9 +1453,15 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
   }, [selectedTeam, value.teamId, onChange, value]);
   const requested = value.cwd ? undefined : workspace;
   const cwd = value.cwd ?? defaultDirectory(config.directories, config.teamDirectories, selectedTeam) ?? '';
-  const source = workspaceSource(selectedTeam, config.teamDirectories, cwd);
-  const memberships = teams ?? [];
-  const teamChoices = memberships.filter((item) => item.id in config.teamDirectories);
+  const teamChoices = (teams ?? []).filter((item) => config.teamDirectories[item.id]);
+  const matchingTeams = teamChoices.filter((item) => config.teamDirectories[item.id] === cwd);
+  const workspaceTeam = !requested && (matchingTeams.find((item) => item.id === selectedTeam) ?? matchingTeams[0]);
+  const listedPaths = new Set(teamChoices.map((item) => config.teamDirectories[item.id]));
+  const otherDirectories = config.directories.filter(({ path }) => {
+    if (listedPaths.has(path)) return false;
+    listedPaths.add(path);
+    return true;
+  });
   const fallback = config.presets.find((item) => item.isDefault);
   const fallbackName = fallback ? presetDisplayName(fallback, (id) => t(`agentPresets.${id}`)) : undefined;
   const presets = [
@@ -1475,16 +1481,16 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
     // The preset wraps under the folder when both do not fit, and a name longer than the row is cut short.
     <div className="flex flex-wrap items-center gap-0.5">
       {(config.directories.length > 0 || requested || teamChoices.length > 0) && (
-        <Select label={t('workspace')} value={requested?.id ?? (source?.kind === 'team' ? `team:${selectedTeam}` : cwd)} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
+        <Select label={t('workspace')} value={requested ? 'requested' : workspaceTeam ? `team:${workspaceTeam.id}` : `folder:${cwd}`} disabled={disabled} className={cn(chip, 'max-w-full font-medium', workspaceTeam && '[&_.lucide-chevron-down]:hidden')}
           options={[
             ...teamChoices.map((item) => ({
               value: `team:${item.id}`,
-              // The folder's name, as the phone shows it; the whole path is only noise in a chip.
-              label: `${item.name} · ${directoryDisplayTitle({ path: config.teamDirectories[item.id], name: directoryName(config.teamDirectories[item.id]) }, sessions, t('defaultWorkspace'))}`,
-              icon: <Users className="size-4 text-muted-foreground" aria-hidden />,
+              label: item.name,
+              detail: config.teamDirectories[item.id],
+              icon: <TeamIcon team={item} className="size-4" />,
             })),
-            ...(requested ? [{ value: requested.id, label: workspaceDisplayTitle(requested.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
-            ...config.directories.map((item) => ({ value: item.path, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
+            ...(workspace ? [{ value: 'requested', label: workspaceDisplayTitle(workspace.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
+            ...otherDirectories.map((item) => ({ value: `folder:${item.path}`, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), detail: item.path, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
           ]}
           change={(path) => {
             if (path.startsWith('team:')) {
@@ -1495,7 +1501,7 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
               query.delete('workspaceName');
               const search = query.toString();
               navigate({ pathname: location.pathname.replace(/^(\/teams\/)[^/]+/, `$1${encodeURIComponent(teamId)}`), search: search ? `?${search}` : '' });
-            } else onChange({ ...value, cwd: path === requested?.id ? undefined : path });
+            } else onChange({ ...value, cwd: path === 'requested' ? undefined : path.slice('folder:'.length) });
           }} />
       )}
       <Select label={t('preset')} value={value.agentPreset ?? ''} options={presets} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}

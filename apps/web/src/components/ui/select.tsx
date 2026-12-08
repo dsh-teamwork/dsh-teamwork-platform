@@ -18,7 +18,7 @@ export function Select({ label, value, options, change, id, disabled, className 
   label: string;
   value: string;
   /** An option `disabled` shows and cannot be chosen; its label says why. `icon` leads its label, in the menu and once chosen. */
-  options: { value: string; label: string; disabled?: boolean; icon?: ReactNode }[];
+  options: { value: string; label: string; detail?: string; disabled?: boolean; icon?: ReactNode }[];
   change: (value: string) => void;
   id?: string;
   disabled?: boolean;
@@ -42,6 +42,7 @@ export function Select({ label, value, options, change, id, disabled, className 
             {options.map((option, index) => (
               <Primitive.Item key={`${index}:${option.value}`} value={String(index)} disabled={option.disabled} className="relative rounded-md py-1.5 pr-8 pl-2.5 text-sm outline-none data-[disabled]:text-muted-foreground data-[highlighted]:bg-accent">
                 <Primitive.ItemText>{option.icon ? <span className="flex min-w-0 items-center gap-2">{option.icon}<span className="truncate">{option.label}</span></span> : option.label}</Primitive.ItemText>
+                {option.detail && <span className="block truncate pl-6 text-xs text-muted-foreground" title={option.detail}>{option.detail}</span>}
                 <Primitive.ItemIndicator className="absolute top-1/2 right-2 -translate-y-1/2"><Check className="size-4" /></Primitive.ItemIndicator>
               </Primitive.Item>
             ))}

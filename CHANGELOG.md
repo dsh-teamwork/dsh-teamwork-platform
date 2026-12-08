@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Match the web workspace picker to mobile
+
+- **What:** The new-session composer lists team workspaces first and other folders below without repeating team paths. A selected team workspace shows its team icon and name; directory paths stay in the menu.
+- **Why:** Make the single active workspace easy to recognize on either device.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`.
+
 ## 2026-12-08 — Bring the app's launch scene to web sign-in
 
 - **What:** The desktop sign-in panel replaces the corner logo and static bands with a bobbing fluke above a leftward-drifting sea. The artwork stays still under reduced motion. The English headline is the product name; the Chinese headline adds the team workspace descriptor. When an edition credential is shown, the Google button sits closer to it.
