@@ -1522,6 +1522,8 @@
           "title": "Locked"
         },
         "wrong": "Wrong PIN. {count, plural, one {# try} other {# tries}} left.",
+        "verifying": "Verifying PIN…",
+        "saving": "Saving PIN…",
         "mismatch": "The two PINs differ. Start again.",
         "unavailable": "The machine did not answer. Try again."
       },

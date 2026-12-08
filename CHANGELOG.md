@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — PIN rings show verification in place
+
+- **What:** The four PIN rings breathe in sequence while verification or saving is pending, replacing the separate spinner. The hint announces the operation, and reduced motion keeps the rings still.
+- **Why:** Keep progress feedback at the input without shifting the prompt layout.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/components/ui/code-entry.tsx`, `apps/web/src/pages/team/dsh-session.tsx`.
+
 ## 2026-12-08 — Unified team list and application cancellation
 
 - **What:** The teams page shows one card list with role badges and moves applications below it. Applicants can cancel their own pending requests through `DELETE /api/team-join-requests/{id}`; the conditional deletion cannot also win against approval. Original invitation links remain spent.

@@ -1522,6 +1522,8 @@
           "title": "已锁定"
         },
         "wrong": "PIN 错误，还剩 {count} 次。",
+        "verifying": "正在验证 PIN…",
+        "saving": "正在保存 PIN…",
         "mismatch": "两次输入的 PIN 不一致，请重新开始。",
         "unavailable": "机器没有响应，请重试。"
       },

@@ -2039,7 +2039,7 @@ export function PinGate({ computerId, state, lockedHint, enterHint }: { computer
 
   const hint = state?.kind === 'wrong' ? t('wrong', { count: state.left }) : prompt === 'locked' ? lockedHint : prompt === 'enter' && enterHint ? enterHint : t(`${prompt}.hint`);
   return (
-    <CodePrompt icon={Lock} title={t(`${prompt}.title`)} hint={hint}>
+    <CodePrompt icon={Lock} title={t(`${prompt}.title`)} hint={<span role="status">{busy ? t(prompt === 'confirm' ? 'saving' : 'verifying') : hint}</span>}>
       {prompt !== 'locked' && (
         <>
           <CodeSlots
@@ -2056,7 +2056,6 @@ export function PinGate({ computerId, state, lockedHint, enterHint }: { computer
               if (pin.length === 4) void submit(pin);
             }}
           />
-          {busy && <Loader className="size-5 animate-spin text-muted-foreground" aria-hidden />}
           {failed && <p role="alert" className="text-sm text-destructive">{t(failed)}</p>}
         </>
       )}
