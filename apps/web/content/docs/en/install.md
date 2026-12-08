@@ -86,16 +86,15 @@ the user DSH will run as:
 
    Detach with `Ctrl+B` then `D`; `tmux attach -t dsh` returns to it.
 
-5. In another shell on the same machine, install the plugin's commands,
-   `dsh-teamwork` and `dsh-teamwork-audit`. The copy inside DSH's profile is not
-   on your `PATH`:
+5. In another shell on the same machine, install the Teamwork CLI, whose
+   `teamwork dsh` drives the DSH you just started:
 
    ```sh
-   sudo npm install -g @dsh-teamwork/dsh-teamwork
+   sudo npm install -g @dsh-teamwork/cli
    ```
 
-6. Then run `dsh-teamwork login`. See
-   [Commands](/docs/commands#on-a-server-dsh-teamwork). No browser is needed on
+6. Then run `teamwork dsh login`. See
+   [Commands](/docs/commands#on-a-server-teamwork-dsh). No browser is needed on
    the server.
 
 The plugin keeps its files in `~/.dsh/dsh-teamwork/` (or `$DSH_HOME/dsh-teamwork/`),
@@ -129,11 +128,11 @@ out and clears the previous server's team resources.
 Update with the same plugin manager you installed with: the app's **Plugins**
 page on Desktop. On the CLI, update the profile with `--latest`; without it, a
 new minor version such as 0.11 after 0.10 is not picked up. On a server, also
-update the commands, then restart DSH:
+update the Teamwork CLI, then restart DSH:
 
 ```sh
 dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork
-sudo npm install -g @dsh-teamwork/dsh-teamwork
+sudo npm install -g @dsh-teamwork/cli
 ```
 
 ## If something goes wrong

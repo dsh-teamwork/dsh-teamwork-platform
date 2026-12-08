@@ -26,23 +26,26 @@ Type these in DSH's command input, not in your shell. Ids come from
 | `/teamwork retry` | Preview a recovery; `retry confirm` sends it. |
 | `/teamwork logout` | Sign out and drop the team's resources from DSH. |
 
-## On a server: dsh-teamwork
+## On a server: teamwork dsh
 
-On the machine a DSH runs on, `dsh-teamwork` (`npm install -g @dsh-teamwork/dsh-teamwork`) does
-what the Teamwork panel does, from a shell, with no browser: for a DSH on a
-server. DSH must be running there as the same user; the command finds it
-through the plugin's directory in `~/.dsh`, or `$DSH_HOME`. Linux and macOS.
+On the machine a DSH runs on, `teamwork dsh`, part of the Teamwork CLI
+(`npm install -g @dsh-teamwork/cli`), does what the Teamwork panel does, from a
+shell, with no browser: for a DSH on a server. DSH must be running there as the
+same user; the command finds it through the plugin's directory in `~/.dsh`, or
+`$DSH_HOME`. Linux and macOS. `teamwork dsh login` signs that DSH in; the CLI's
+other commands, starting with `teamwork login`, are a separate sign-in for a
+coding agent other than DSH.
 
 | Command | What it does |
 | --- | --- |
-| `dsh-teamwork server [url]` | Show the Teamwork server, or set it: a self-hosted team does this first. |
-| `dsh-teamwork login` | Print a sign-in link to open in any browser. |
-| `dsh-teamwork authorize <code>` | Finish sign-in with the code the page shows. |
-| `dsh-teamwork status` | Sign-in, teams, sync, the relay and paired devices. |
-| `dsh-teamwork sync` | Sync the team's configuration now. |
-| `dsh-teamwork logout` | Sign out and drop the team's resources. |
-| `dsh-teamwork device pair` | Print a pairing code, and draw the phone app's QR code in the terminal; a browser types the code in My DSH. |
-| `dsh-teamwork device list` | Paired and waiting devices, with a waiting device's safety code. |
-| `dsh-teamwork device accept <id>` | Accept a waiting device once it shows the same safety code; `reject <id>` refuses it. |
-| `dsh-teamwork device revoke <id>` | Remove a paired device. |
+| `teamwork dsh server [url]` | Show the Teamwork server, or set it: a self-hosted team does this first. |
+| `teamwork dsh login` | Print a sign-in link to open in any browser. |
+| `teamwork dsh authorize <code>` | Finish sign-in with the code the page shows. |
+| `teamwork dsh status` | Sign-in, teams, sync, the relay and paired devices. |
+| `teamwork dsh sync` | Sync the team's configuration now. |
+| `teamwork dsh logout` | Sign out and drop the team's resources. |
+| `teamwork dsh device pair` | Print a pairing code, and draw the phone app's QR code in the terminal; a browser types the code in My DSH. |
+| `teamwork dsh device list` | Paired and waiting devices, with a waiting device's safety code. |
+| `teamwork dsh device accept <id>` | Accept a waiting device once it shows the same safety code; `reject <id>` refuses it. |
+| `teamwork dsh device revoke <id>` | Remove a paired device. |
 
