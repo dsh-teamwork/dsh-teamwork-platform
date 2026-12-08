@@ -399,6 +399,12 @@ Everyone in a loop sees all of it, and the team's admins can read every loop.
 A loop gives no one access to what it links: when someone cannot read a linked
 document, the loop says so. Your agent never answers a loop by itself.
 
+In DSH, **Waiting for you** on the Teamwork panel's home lists the same loops:
+**Handle in DSH**, **Decline**, and on your own loop **Bring into a session**
+and **Close**. Ask your agent what is waiting and it lists your loops with its
+`teamwork_loop` tool; it opens a loop or replies in one only after you approve
+the full text in DSH.
+
 ## More than one team
 
 You can be in several teams. The plugin syncs all of them; the team selector in

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Loops in DSH
+
+- **What:** The DSH plugin's panel shows Waiting for you on its home (Handle in DSH, decline, bring into a session, close), and its `teamwork_loop` tool lists, reads, opens and replies in loops, each open and reply held for the member's approval of the full text. The plugin's end-to-end test runs a loop each way.
+- **Why:** Loops are worked on in DSH; the panel and the agent reach them where the work is (ADR 0093).
+- **Breaking:** None.
+- **Upgrade:** Update the DSH plugin.
+- **Refs:** `docs/tech/loops.md`, `server/e2e/plugin.mjs`, `../dsh-teamwork/src/loop-tool.ts`, `../dsh-teamwork/src/web/Loops.tsx`.
+
 ## 2026-12-08 — Loops in the console
 
 - **What:** A Loops page in the workspace (waiting for me, opened by me, closed, and every loop for an admin), a loop's page with its steps and what the reader may do, New loop to named members or everyone, and Open a loop about it in a knowledge document's menu. Handle in DSH claims the loop and opens a new session on the member's computer with the loop in its input, unsent; Bring into a session does the same with the replies for its owner. The sidebar marks Loops and the home's waiting card lists them when one waits on the reader.

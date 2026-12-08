@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — the server and the console are built; the plugin is next · **Updated:** 2026-12-07
+> **Status:** Plan — the server, the console and the plugin are built; proposals in the plugin's waiting list are next · **Updated:** 2026-12-08
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -202,18 +202,22 @@ In `../dsh-teamwork`:
 - **`teamwork_loop`**, one tool (`src/loop-tool.ts`, beside
   `knowledge-tool.ts`) with `list`, `read`, `open` and `reply`. `open` and
   `reply` always return `{ kind: 'ask' }` with the full text, the recipients
-  and any unreadable links in `displayReason`, in English and Chinese,
-  whatever the member's policy allows, as deleting a document does
-  (`knowledgeNeedsApproval`). There is no `forward`, `decline` or `complete`
-  action.
-- **The panel** (`src/web/TeamworkPanel.tsx`) shows the waiting count and
-  list (loops and decidable proposals), refreshed with the team sync, and on a loop
-  offers Handle in DSH (`uiWorkspace.startSession` with the prompt, which
-  fills a new session's input without sending it), forward, decline and, for
-  the owner, complete, follow up and bring into a session. The panel's calls
-  are the person's.
-- **A session opened from a loop** carries its id in the prompt; the tool
-  checks that a reply names a loop its member is a responder of.
+  and the links in `displayReason`, in English and Chinese, whatever the
+  member's policy allows, as deleting a document does
+  (`knowledgeNeedsApproval`). Which links someone cannot read is known only
+  once the server has the loop, so the tool's result names them for the agent
+  to tell the member. There is no `forward`, `decline` or `complete` action, and
+  a reply to a loop its member is not asked in is the server's
+  `loop_not_participant`. The team assistant's guide names the tool.
+- **The panel** (`src/web/Loops.tsx`) shows **Waiting for you** at the top of
+  the home, read when the home is shown: loops asked of the member and their
+  own loops with replies. A responder's row offers Handle in DSH (claim, then
+  `uiWorkspace.startSession` with the team's assistant and the prompt, which
+  fills a new session's input without sending it) and decline with a reason;
+  the owner's offers bring into a session and close. Forwarding, following up
+  and the whole thread open in the console. The panel's calls are the
+  person's, through `team-api`, which admits only the lists, one loop, and
+  claim, decline and complete (`src/team-api.ts`).
 
 ### Editions
 
@@ -285,8 +289,9 @@ Each step lands only with its tests and docs, and the gate green.
 - **The console's tests** for the page's lists and the badge, and the
   generated types current.
 - **The plugin's end-to-end test** (`go test -tags e2e ./e2e`): a member's
-  agent opens a loop only after the approval, the responder's panel lists it,
-  their agent's reply is sent only after the approval, and a `complete` from
-  the agent's token is refused.
+  agent opens a loop only after the approval and its responder lists it; a
+  teammate's loop is listed and claimed through the panel's person calls, the
+  agent's reply is held for the approval, and a `complete` from the agent's
+  token is refused.
 - **By hand**, once: two members on two computers run one loop of each kind
   through Handle in DSH, and one loop to everyone.
