@@ -187,6 +187,27 @@ func spendDraft(ctx context.Context, tx *ent.Tx, c Caller, teamID, id string) er
 	return nil
 }
 
+// dropDrafts deletes, in a step's transaction, the reply drafts the step
+// leaves with nothing to answer: the caller's, once they replied, declined or
+// forwarded the loop, and everyone's once the loop is closed, by its owner or
+// by the last responder declining.
+func dropDrafts(ctx context.Context, tx *ent.Tx, loopID, userID, action string) error {
+	closed, err := tx.Loop.Query().Where(loop.ID(loopID), loop.StateNotIn(open...)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	drop := tx.LoopDraft.Delete().Where(loopdraft.LoopID(loopID))
+	switch {
+	case closed:
+	case action == Reply || action == Decline || action == Forward:
+		drop.Where(loopdraft.UserID(userID))
+	default:
+		return nil
+	}
+	_, err = drop.Exec(ctx)
+	return err
+}
+
 // fill checks a draft as it would be sent and writes it into m: a reply only
 // by a responder of a loop still open, a loop to open as Open checks it.
 func (s *Service) fill(ctx context.Context, c Caller, teamID string, in DraftInput, m *ent.LoopDraftMutation) error {

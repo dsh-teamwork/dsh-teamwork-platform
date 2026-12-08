@@ -307,6 +307,60 @@ func TestAnAgentDraftsAndItsPersonSends(t *testing.T) {
 	})
 }
 
+func TestAReplyDraftGoesWithWhatItAnswered(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, _, a, b, c, _, bID, cID := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		drafts := "/api/teams/" + teamID + "/loop-drafts"
+		agentA := e.pluginFor(a)
+		agentB := e.pluginFor(b)
+		agentC := e.pluginFor(c)
+		kept := func(who *browser) int {
+			t.Helper()
+			return len(must(t, who.get(drafts), 200)["drafts"].([]any))
+		}
+		open := func(to ...string) string {
+			t.Helper()
+			return must(t, a.post(base, map[string]any{"kind": "ask", "title": "Q", "body": "?", "to": to}), 201)["id"].(string)
+		}
+		draft := func(agent *plugin, id string) {
+			t.Helper()
+			must(t, agent.post(drafts, map[string]any{"loopId": id, "body": "drafted"}), 201)
+		}
+
+		// Declining, forwarding or replying by hand takes the caller's own
+		// reply drafts with it, and nobody else's.
+		declined := open(bID, cID)
+		draft(agentB, declined)
+		draft(agentC, declined)
+		must(t, b.post(base+"/"+declined+"/decline", map[string]any{"body": "Not mine"}), 200)
+		if kept(b) != 0 || kept(c) != 1 {
+			t.Fatalf("after b declined: b keeps %d, c keeps %d", kept(b), kept(c))
+		}
+		forwarded := open(bID)
+		draft(agentB, forwarded)
+		must(t, b.post(base+"/"+forwarded+"/forward", map[string]any{"to": cID}), 200)
+		replied := open(bID)
+		draft(agentB, replied)
+		draft(agentB, replied)
+		must(t, b.post(base+"/"+replied+"/reply", map[string]any{"body": "Typed by hand"}), 200)
+		if kept(b) != 0 {
+			t.Fatalf("b keeps %d drafts", kept(b))
+		}
+
+		// Closing a loop, by its owner or by its last responder declining,
+		// takes every reply draft to it; a loop being drafted is not one.
+		draft(agentC, forwarded)
+		must(t, agentA.post(drafts, map[string]any{"kind": "ask", "title": "New", "body": "?", "to": []string{bID}}), 201)
+		must(t, a.post(base+"/"+forwarded+"/complete", nil), 200)
+		must(t, c.post(base+"/"+declined+"/decline", map[string]any{"body": "Nor mine"}), 200)
+		if kept(c) != 0 || kept(a) != 1 {
+			t.Fatalf("after closing: c keeps %d, a keeps %d", kept(c), kept(a))
+		}
+	})
+}
+
 func TestWhatIsDueComesFirstAndASnoozeWaits(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})

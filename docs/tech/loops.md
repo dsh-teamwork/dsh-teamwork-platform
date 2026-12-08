@@ -126,7 +126,9 @@ then `migrations new <name>`), with every rule of the data layer
   for a loop to open), the opening's fields, `due_at`, and the origin it was
   drafted with, which the events it sends keep. Deleted when sent, when its
   member throws it away, leaves the team or deletes their account, and with
-  the team.
+  the team; a reply draft also goes, in the step's transaction, when its
+  member replies, declines or forwards the loop, and every reply draft to a
+  loop goes when the loop is closed (`dropDrafts` in `internal/loops`).
 
 A loop is deleted only with its team. A member who leaves keeps their events;
 a loop whose only responder has left shows it, and its owner completes it

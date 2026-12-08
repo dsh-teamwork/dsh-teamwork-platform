@@ -699,14 +699,15 @@ func (s *Service) act(ctx context.Context, c Caller, teamID, loopID, action stri
 	default:
 		return Detail{}, notFound()
 	}
-	if draft != "" {
-		step := run
-		run = func(tx *ent.Tx) error {
-			if err := spendDraft(ctx, tx, c, teamID, draft); err != nil {
-				return err
-			}
-			return step(tx)
+	step := run
+	run = func(tx *ent.Tx) error {
+		if err := spendDraft(ctx, tx, c, teamID, draft); err != nil {
+			return err
 		}
+		if err := step(tx); err != nil {
+			return err
+		}
+		return dropDrafts(ctx, tx, l.ID, c.UserID, action)
 	}
 	if err := s.tx(ctx, run); err != nil {
 		return Detail{}, err
