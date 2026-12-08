@@ -264,15 +264,20 @@ In `../dsh-teamwork`:
   a reply to a loop its member is not asked in is the server's
   `loop_not_participant`. The team assistant's guide names the tool.
 - **The panel** (`src/web/Loops.tsx`) shows **Waiting for you** at the top of
-  the home, read when the home is shown: loops asked of the member, their
-  own loops with replies, and the knowledge proposals they may decide and did
-  not write, each opening the panel's own review of it. A responder's row offers Handle in DSH (claim, then
+  the home, read when the home is shown: first the member's drafts (checked
+  and sent in a dialog that edits the body, discarded, or opened on the
+  console's draft page), then loops asked of the member and their own loops
+  with replies, in the server's order (due first), each with its brief and
+  due time, then the knowledge proposals they may decide and did not write,
+  each opening the panel's own review of it; what they snoozed is folded
+  under **Later**. A responder's row offers I'll handle it (claim, then
   `uiWorkspace.startSession` with the team's assistant and the prompt, which
   fills a new session's input without sending it) and decline with a reason;
-  the owner's offers bring into a session and close. Forwarding, following up
-  and the whole thread open in the console. The panel's calls are the
-  person's, through `team-api`, which admits only the lists, one loop, and
-  claim, decline and complete (`src/team-api.ts`).
+  the owner's offers bring into a session and close; either may snooze it for
+  an hour or until nine tomorrow. Forwarding, following up and the whole
+  thread open in the console. The panel's calls are the person's, through
+  `team-api`, which admits only the lists, one loop, claim, decline, complete
+  and snooze, and the drafts' own routes (`src/team-api.ts`).
 
 ### Editions
 
