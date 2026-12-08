@@ -450,9 +450,11 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
 }
 
 /**
- * The open team's presets and plugins as this computer has them (ADR 0096), read and changed through the computer's
- * own plugin, as its Teamwork panel does: installing here installs on this computer alone. `computerId` is empty
- * until this browser reaches the computer, paired and unlocked.
+ * The open team's presets, plugins, skills and MCP servers as this computer has them (ADR 0096), read and changed
+ * through the computer's own plugin, as its Teamwork panel does: installing here installs on this computer alone. An
+ * installed MCP server's credentials are entered here into that computer's DSH, through the encrypted channel, and
+ * never reach the team's server (ADR 0098). `computerId` is empty until this browser reaches the computer, paired
+ * and unlocked.
  */
 function TeamCatalogue({ computerId }: { computerId: string }) {
   const { team, me } = useTeam();
@@ -480,6 +482,20 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
     void load();
   }, [load]);
 
+  // A credential's value or a confirmation goes to the computer alone; the list is read again for its new state.
+  async function change(item: CatalogueItem, action: () => Promise<void>, done: string) {
+    setBusy(item.id);
+    try {
+      await action();
+      toast.success(done);
+    } catch (error) {
+      toast.error(word(error));
+    } finally {
+      setBusy('');
+      void load();
+    }
+  }
+
   async function place(item: CatalogueItem, keep: CatalogueKeep | null) {
     setBusy(item.id);
     try {
@@ -505,7 +521,7 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
         {items?.map((item) => {
           const pinned = item.installed?.mode === 'pinned' ? item.installed.version : 0;
           return (
-            <li key={item.id} className="flex items-center gap-3 border-b py-2 last:border-b-0">
+            <li key={item.id} className="flex flex-wrap items-center gap-3 border-b py-2 last:border-b-0">
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate">{item.name}</span>
                 <span className="truncate text-xs text-muted-foreground">
@@ -527,11 +543,65 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
               {item.installed && (
                 <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => void place(item, null)}>{t('catalogueRemove')}</Button>
               )}
+              {item.mcp && (
+                <McpCredentials
+                  item={item}
+                  busy={busy !== ''}
+                  save={(ref, value) => change(item, () => relayFor(me).setCredential(computerId, team.id, item.id, ref, value), t(value ? 'mcpSaved' : 'mcpDeleted'))}
+                  confirm={() => change(item, () => relayFor(me).confirmMcp(computerId, team.id, item.id), t('mcpConfirmed'))}
+                />
+              )}
             </li>
           );
         })}
       </ul>
     </section>
+  );
+}
+
+/** An installed MCP server on the computer: a version waiting for the member, and each credential, set or not, with a field to set it. */
+function McpCredentials({ item, busy, save, confirm }: { item: CatalogueItem; busy: boolean; save: (ref: string, value: string) => Promise<void>; confirm: () => Promise<void> }) {
+  const t = useTranslations('team.myDsh');
+  const [values, setValues] = useState<Record<string, string>>({});
+  const mcp = item.mcp!;
+  return (
+    <div className="flex w-full flex-col gap-2 pb-1">
+      {mcp.held && (
+        <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-warning">
+          {t('mcpHeld', { from: mcp.held.from, to: mcp.held.to })}
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void confirm()}>{t('mcpConfirm')}</Button>
+        </p>
+      )}
+      {mcp.credentials.map((c) => (
+        <form
+          key={c.ref}
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = values[c.ref] ?? '';
+            // The field is emptied once the value is on its way: nothing here shows it again.
+            setValues((v) => ({ ...v, [c.ref]: '' }));
+            if (value) void save(c.ref, value);
+          }}
+        >
+          <span className="min-w-40 text-xs">
+            {c.label} <code className="text-muted-foreground">{c.ref}</code>
+            <span className={c.configured ? 'text-success' : 'text-warning'}> · {t(c.configured ? 'mcpSet' : 'mcpUnset')}</span>
+          </span>
+          <Input
+            type="password"
+            autoComplete="off"
+            className="max-w-xs"
+            aria-label={c.label}
+            placeholder={c.help || c.label}
+            value={values[c.ref] ?? ''}
+            onChange={(event) => setValues((v) => ({ ...v, [c.ref]: event.target.value }))}
+          />
+          <Button type="submit" size="sm" disabled={busy || !values[c.ref]}>{t('mcpSave')}</Button>
+          {c.configured && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void save(c.ref, '')}>{t('mcpDelete')}</Button>}
+        </form>
+      ))}
+    </div>
   );
 }
 

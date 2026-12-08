@@ -405,7 +405,7 @@ describe('a computer\'s sessions over any link', () => {
         if (method === 'teamwork/catalogue') return [
           { id: 'p1', kind: 'preset', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
           { id: 'g1', kind: 'plugin', name: 'lint', description: 'lint@1.0.0', version: 1, author: 'Ana', users: 0, recommended: 0, withdrawn: true },
-          { id: 'x1', kind: 'mcp', name: 'Later', description: '', version: 1, author: '', users: 0, recommended: 0, withdrawn: false },
+          { id: 'x1', kind: 'agent', name: 'Later', description: '', version: 1, author: '', users: 0, recommended: 0, withdrawn: false },
         ];
         if (method === 'teamwork/install') return bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/install_refused' } } });
         return null;

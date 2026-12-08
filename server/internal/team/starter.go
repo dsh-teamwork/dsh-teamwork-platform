@@ -61,7 +61,7 @@ func starterSet(locale string) ([]StarterItem, error) {
 			Data: wire.PresetData{
 				Avatar: item.Avatar, Description: item.Description[locale], OutputDescription: item.OutputDescription[locale],
 				SystemPrompt: item.SystemPrompt[locale], RequiredTools: item.RequiredTools, OptionalTools: item.OptionalTools,
-				PluginDependencies: []wire.PluginDependency{},
+				PluginDependencies: []wire.PluginDependency{}, Skills: []wire.AssetRef{}, McpServers: []wire.AssetRef{},
 			},
 		})
 	}

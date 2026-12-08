@@ -546,6 +546,13 @@ export interface RelayClient {
   install(computerId: string, teamId: string, configId: string, keep: CatalogueKeep): Promise<void>;
   /** Takes one off the computer alone. */
   uninstall(computerId: string, teamId: string, configId: string): Promise<void>;
+  /**
+   * Stores one credential of a team MCP server installed on the computer, in its DSH's own store, or deletes it with
+   * an empty value. The value travels only inside the encrypted channel and nothing answers with it (ADR 0098).
+   */
+  setCredential(computerId: string, teamId: string, configId: string, ref: string, value: string): Promise<void>;
+  /** Accepts where a held version of a team MCP server sends its credentials on that computer. */
+  confirmMcp(computerId: string, teamId: string, configId: string): Promise<void>;
 }
 
 /** How a computer keeps a team preset or plugin: always the latest version, or one version pinned. */
@@ -554,7 +561,7 @@ export type CatalogueKeep = { mode: 'latest' } | { mode: 'pinned'; version: numb
 /** A team preset or plugin as a computer's catalogue lists it (the plugin's `teamwork/catalogue`). */
 export interface CatalogueItem {
   id: string;
-  kind: 'preset' | 'plugin' | 'skill';
+  kind: 'preset' | 'plugin' | 'skill' | 'mcp';
   name: string;
   description: string;
   /** Its latest version. */
@@ -570,4 +577,11 @@ export interface CatalogueItem {
   installed?: CatalogueKeep;
   /** Withdrawn: it stays where it is installed and installs nowhere new. */
   withdrawn: boolean;
+  /** A team MCP server installed on the computer: its credentials there, a version held for the member, and whether its DSH has it. */
+  mcp?: {
+    credentials: { ref: string; label: string; help: string; configured: boolean }[];
+    /** Where its credentials went, and where the held version would send them. */
+    held?: { from: string; to: string };
+    registered: boolean;
+  };
 }

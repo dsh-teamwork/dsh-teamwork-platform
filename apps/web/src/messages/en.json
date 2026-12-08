@@ -552,7 +552,7 @@
       "inviteActionPasswords": "Add a member",
       "connectMessage": "Join {team} on DSH Teamwork: install the Teamwork plugin in DSH ({server}/docs/install), then sign in from its Teamwork panel. If the panel names another server, change it to {server} first.",
       "copyMessage": "Copy instructions",
-      "openLibrary": "Open presets, plugins and skills",
+      "openLibrary": "Open presets, plugins, skills and MCP servers",
       "start": {
         "title": "Start work",
         "note": "A session on your DSH with one of the team’s presets",
@@ -698,13 +698,13 @@
       "myDsh": "My DSH",
       "artifacts": "Artifacts",
       "knowledge": "Knowledge",
-      "library": "Presets, plugins and skills",
-      "assets": "Presets, plugins and skills",
+      "library": "Presets, plugins, skills and MCP servers",
+      "assets": "Presets, plugins, skills and MCP servers",
       "settings": "Team settings"
     },
     "library": {
-      "title": "Presets, plugins and skills",
-      "description": "Presets, plugins and skills your team shares. Each of your computers has only what you install on it; the team's recommendations are marked.",
+      "title": "Presets, plugins, skills and MCP servers",
+      "description": "Presets, plugins, skills and MCP servers your team shares. Each of your computers has only what you install on it; the team's recommendations are marked.",
       "presets": "Presets",
       "plugins": "Plugins",
       "newPreset": "New preset",
@@ -761,7 +761,12 @@
         "notAdded": "on no computer",
         "skillName": "Folder",
         "files": "Files",
-        "fileCount": "{count, plural, one {# file} other {# files}}"
+        "fileCount": "{count, plural, one {# file} other {# files}}",
+        "skills": "Skills",
+        "mcpServers": "MCP servers",
+        "serverName": "Server",
+        "url": "Address",
+        "credentials": "Credentials"
       },
       "author": {
         "title": "Shared by you",
@@ -784,7 +789,7 @@
         "importPreset": "Import a preset",
         "uploadPlugin": "Upload a plugin",
         "uploadVersion": "Upload a new version",
-        "publicationHint": "Once checked it is in Presets, plugins and skills. Publishing from DSH installs it on that computer; install it anywhere else from the computer's settings in My DSH.",
+        "publicationHint": "Once checked it is in Presets, plugins, skills and MCP servers. Publishing from DSH installs it on that computer; install it anywhere else from the computer's settings in My DSH.",
         "importHint": "Inspect the file, then review, adjust and publish it in the complete editor.",
         "publish": "Share with the team",
         "published": "Published. Install it from a computer's settings in My DSH or its Teamwork panel; nothing installs by itself.",
@@ -821,7 +826,24 @@
         "skillHint": "A skill is a folder with SKILL.md at its top. Share it here as a .tgz archive, or run `teamwork skill publish <folder>`, which packs it for you. Nothing installs by itself.",
         "dropSkill": "Drop a skill archive here, or click to choose one",
         "skillLimit": "A .tgz with SKILL.md at its root: up to 5 MiB compressed, 20 MiB expanded and 200 files.",
-        "newSkill": "A new skill"
+        "newSkill": "A new skill",
+        "publishMcp": "Share an MCP server",
+        "mcpHint": "A remote MCP server, as a template: its address and headers, with every secret named as {example}. Each member enters their own value on their own computer; no secret is sent to the team.",
+        "mcpPaste": "Fill from a configuration",
+        "mcpPasteHint": "Paste a server’s entry from DSH, Claude Code, Cursor or OpenCode. Secrets in it are taken out here, in your browser.",
+        "mcpFill": "Fill the form",
+        "mcpPasteInvalid": "That is not a remote MCP server’s configuration in JSON.",
+        "mcpSecretsRemoved": "{count, plural, one {# secret was taken out and replaced by a credential} other {# secrets were taken out and replaced by credentials}}. Each member enters their own.",
+        "mcpServerName": "Server name in DSH and OpenCode",
+        "mcpUrl": "Address (Streamable HTTP)",
+        "mcpDescription": "Description",
+        "mcpHeaders": "Headers, one per line",
+        "mcpHeadersHint": "Write a secret as {example}. A header holding anything else, apart from Accept, Content-Type, MCP-Protocol-Version and User-Agent, is turned into a credential.",
+        "mcpCredentials": "Credentials each member enters",
+        "mcpCredentialsHint": "Say what each one is and where a member gets it.",
+        "mcpCredentialLabel": "What {ref} is",
+        "mcpCredentialHelp": "Where to get {ref} (optional)",
+        "mcpInvalid": "Check these fields:"
       },
       "computers": {
         "title": "Your computers",
@@ -841,11 +863,13 @@
       "install": "Install",
       "recommendedNotice": "The team recommends v{version}. A recommendation installs nothing by itself.",
       "skills": "Skills",
-      "publishSkill": "Publish a skill"
+      "publishSkill": "Publish a skill",
+      "mcp": "MCP servers",
+      "publishMcp": "Share an MCP server"
     },
     "assets": {
-      "title": "Presets, plugins and skills",
-      "description": "What the team offers its members' DSH: the team's own presets, plugins and skills, the members', and which the team recommends. A recommendation is a label; it installs nothing.",
+      "title": "Presets, plugins, skills and MCP servers",
+      "description": "What the team offers its members' DSH: the team's own presets, plugins, skills and MCP servers, the members', and which the team recommends. A recommendation is a label; it installs nothing.",
       "history": "Version history",
       "newPreset": "New team preset",
       "importPreset": "Import a preset",
@@ -1071,7 +1095,12 @@
       "save": "Save",
       "create": "Add to team",
       "saved": "Saved. Members get it at their next sync.",
-      "added": "Added “{name}”."
+      "added": "Added “{name}”.",
+      "skills": "Team skills it brings",
+      "mcpServers": "Team MCP servers it brings",
+      "noSkills": "Your team shares no skills yet.",
+      "noMcpServers": "Your team shares no MCP servers yet.",
+      "bringHint": "Each is brought at its current version, and installed with the preset on a computer that does not have it yet."
     },
     "plugins": {
       "pin": "Pin a plugin",
@@ -1130,7 +1159,8 @@
         "direct": "Published",
         "approved": "Approved submission"
       },
-      "restored": "Team configuration restored."
+      "restored": "Team configuration restored.",
+      "mcp": "MCP servers"
     },
     "diff": {
       "field": "Field",
@@ -1634,7 +1664,7 @@
       "webHelp": "Opens this computer's own DSH Web in a new tab, through Teamwork.",
       "webOff": "Turn on Native DSH Web in the computer's Teamwork panel, while the computer is online.",
       "devicesTitle": "Paired devices",
-      "catalogueTitle": "Presets, plugins and skills from {team}",
+      "catalogueTitle": "Presets, plugins, skills and MCP servers from {team}",
       "catalogueHelp": "What this computer installs from the team. Installing here changes this computer only; a plugin still asks for your approval in DSH before it runs.",
       "catalogueClosed": "Pair this browser with the computer and unlock it to install from the team here, or use the Teamwork panel in DSH.",
       "catalogueEmpty": "The team has no presets or plugins yet.",
@@ -1647,7 +1677,16 @@
       "catalogueInstall": "Install",
       "catalogueFollow": "Follow latest",
       "catalogueRemove": "Remove",
-      "catalogueChanged": "Saved. The computer applies it now."
+      "catalogueChanged": "Saved. The computer applies it now.",
+      "mcpHeld": "This version sends the credentials to {to} instead of {from}. It stays off on this computer until you confirm.",
+      "mcpConfirm": "Confirm",
+      "mcpConfirmed": "Confirmed on this computer.",
+      "mcpSet": "set on this computer",
+      "mcpUnset": "not set",
+      "mcpSave": "Save",
+      "mcpSaved": "Saved in this computer’s DSH. It is not sent to the team.",
+      "mcpDelete": "Delete",
+      "mcpDeleted": "Deleted from this computer."
     },
     "tasks": {
       "title": "Automation tasks",
@@ -2519,7 +2558,8 @@
     "unsafe_skill": "Unsafe skill archive: it holds a link, a path outside its folder or a private file. Remove it and try again.",
     "invalid_skill": "Not a skill archive: it needs SKILL.md at its root, with a lowercase hyphenated name not starting with teamwork, and a description, within the size limits.",
     "skill_not_found": "That skill archive is unavailable.",
-    "skill_mismatch": "The skill does not match its archive. Upload it again."
+    "skill_mismatch": "The skill does not match its archive. Upload it again.",
+    "reference_invalid": "A skill or MCP server the preset brings is not in this team at that version."
   },
   "docs": {
     "title": "Docs",

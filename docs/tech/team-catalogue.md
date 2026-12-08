@@ -1,6 +1,6 @@
 # Team catalogue
 
-> **Status:** Plan — per-computer installs, the starter set and team skills shipped (M3 to M5 in [harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-08
+> **Status:** Plan — per-computer installs, the starter set, team skills and team MCP servers shipped (M3 to M6 in [harness access](harness-access.md), "Execution plan") · **Updated:** 2026-12-08
 
 How a team's presets, plugins, skills and remote MCP servers are published,
 imported, recommended and installed: one rule for all four kinds, the two
@@ -157,12 +157,20 @@ server.
 
 ### Presets become thin
 
-- `PresetData` gains `skills` and `mcpServers`, each a list of
-  `{configId, version}`, beside `pluginDependencies`.
-- Installing a preset lists what it references that the computer lacks and
-  installs those with it after one confirmation; choosing an installed preset
-  whose references are missing offers the same instead of refusing.
-- A preset's skills are registered in that preset's scope alone.
+- `PresetData` gains `skills` and `mcpServers` (shipped), each a list of
+  `{configId, version}`, beside `pluginDependencies`; the preset editor pins
+  each at its current version. The server checks that each names an item of
+  that kind and team with that version (`reference_invalid`).
+- Installing a preset on a computer installs what it references that the
+  computer lacks, pinned at the version it names, in the same request
+  (`installReferences` in `internal/team/asset_installs.go`); what the computer
+  already has stays as the member chose, and a withdrawn or deleted item is
+  skipped. There is no separate confirmation: installing the preset is the
+  member's choice, and each item still asks on the computer for what it
+  needs (a plugin's approval, a server's credentials).
+- A preset's skills are registered for every session on the computer, as an
+  installed skill is; scoping them to the preset's sessions waits until DSH's
+  preset mounts can take a skill registered later.
 - **A preset may start its sessions read-only.** `requiredTools` and
   `optionalTools` are only checked for presence (`checkPlugins` and
   `requirements` in the plugin's `src/index.ts`); a team preset composes the
@@ -185,7 +193,7 @@ server.
 
 | Change | Migration |
 | --- | --- |
-| `team_configs.kind` and `config_revisions.kind` gain `skill` (shipped), then `mcp` | `skill_archives`, then M6's |
+| `team_configs.kind` and `config_revisions.kind` gain `skill`, then `mcp` (both shipped) | `skill_archives`, then `mcp_servers` (MySQL's enum; the others store text) |
 | `asset_installs` (team, member, item, host, mode `latest`/`pinned`, version) replaces `asset_selections` and `asset_exclusions`; unique on team, member, item and host | `asset_installs`: one row for each item each member's known computer receives today, recommendations and team-owned items included; then the two old tables are dropped |
 | A recommendation, today an `asset_selections` row with an empty member, becomes `team_configs.recommended_version` (0 for none) | the same migration |
 | `skill_archives` (team, author, archive id, digest, files, size, published): an uploaded skill's bytes are not an npm package, so they get their own table beside `plugin_packages`, and their objects live under `teams/{teamId}/skills/{archiveId}` in `internal/artifactstore`, deleted with the team | `skill_archives` |
@@ -193,9 +201,11 @@ server.
 `SkillData`: `name` (lowercase, hyphenated, at most 64) and `description`
 (at most 1,024) from the front matter, `archiveId`, `sha256`, and `files`,
 which the server writes from the archive. `McpData`: `serverName`, `transport`
-(`streamable-http`), `url` (`https://`, or `http://` to loopback), `headers`,
-and `credentials` (`{ref, label, help}` for every reference the headers use).
-`PresetData` gains `skills` and `mcpServers`.
+(`streamable-http`), `url` (`https://`, or `http://` to loopback; no user,
+password, fragment or query parameter named like a secret), `headers` (at
+most 20), `credentials` (`{ref, label, help}` for every reference the headers
+use, at most 10) and `description` (ADR 0098). `PresetData` gains `skills`
+and `mcpServers`.
 
 ### Validation (`internal/wire`, `internal/team`)
 
@@ -214,8 +224,12 @@ and `credentials` (`{ref, label, help}` for every reference the headers use).
   `MCP-Protocol-Version`, `User-Agent`). Every listed reference is used.
   `REF` follows DSH's credential grammar.
 - **Import**: each source is parsed into the same `ConfigData` a publish
-  sends and goes through the same validation; an `mcpServers` paste reports
-  each server it skipped and why.
+  sends and goes through the same validation. A pasted `mcpServers` (DSH,
+  Claude Code, Cursor) or OpenCode `mcp` entry fills the console's form with
+  its first remote server; a literal secret in it is replaced by a reference
+  in the browser and never sent (`apps/web/src/lib/mcp-template.ts`). The
+  CLI reads OpenCode's entry, `{env:NAME}` becoming `${credential:NAME}`, and
+  refuses a literal secret.
 
 ### Routes (`api/openapi.yaml`)
 
@@ -241,15 +255,20 @@ them; it sends the plugin a relay frame, and the plugin calls them.
   and register it with the `skills` service as `src/bundled-skills.ts` does;
   every other folder there is removed at the next sync. A preset's skills in
   the preset's scope wait for presets to reference them.
-- **MCP servers**: `ctx.mcpManager.register(name, {transport:
-  'streamable-http', url, headers, expandTemplates: true})`, the call the
-  plugin already makes for a cloud computer's servers. References resolve
-  through `ctx.credentials`, namespaced `TEAMWORK_<team>_<REF>`. The plugin
-  stores, per reference, the origin and header names the value was entered
-  for, and holds a version that changes them.
+- **MCP servers** (shipped, `src/team-mcp.ts`): each installed server whose
+  credentials are all set is registered with
+  `ctx.mcpManager.register(serverName, {transport: 'streamable-http', url,
+  headers})`, each reference rewritten to `TEAMWORK_<TEAM>_MCP_<REF>`, which
+  DSH resolves from `ctx.credentials` at each connection. The plugin keeps,
+  per installed server, the origin and the names of the headers that carry a
+  credential for the version the member accepted (`teamwork-mcp.json` beside
+  the cache), and holds a version that changes either until the member
+  confirms it; entering a credential for a held version confirms it. A
+  second installed server of the same name is not registered.
 - **Relay frames** for the settings page: `catalogue.list`,
   `catalogue.install`, `catalogue.update`, `catalogue.remove` and
-  `credential.set`, each added to the plugin's allow-list
+  `credential.set`, shipped as `teamwork/catalogue`, `teamwork/install`,
+  `teamwork/uninstall`, `teamwork/credential` and `teamwork/confirmMcp`, each added to the plugin's allow-list
   (`docs/tech/relay.md`, "The allow-list"). `credential.set` carries a value
   only inside the encrypted channel, and its reply never echoes it.
 - **Panel**: a Catalogue tab replacing the Presets and Plugins tabs' choice

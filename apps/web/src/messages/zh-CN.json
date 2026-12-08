@@ -552,7 +552,7 @@
       "inviteActionPasswords": "添加成员",
       "connectMessage": "加入 DSH Teamwork 上的 {team}：在 DSH 中安装 Teamwork 插件（{server}/docs/install），然后在 Teamwork 面板中登录。如果面板显示的服务器不是 {server}，先改成它。",
       "copyMessage": "复制说明",
-      "openLibrary": "打开预设、插件和技能",
+      "openLibrary": "打开预设、插件、技能和 MCP 服务器",
       "start": {
         "title": "开始工作",
         "note": "用团队预设在你的 DSH 上新建会话",
@@ -698,13 +698,13 @@
       "myDsh": "我的 DSH",
       "artifacts": "共享页面",
       "knowledge": "知识库",
-      "library": "预设、插件和技能",
-      "assets": "预设、插件和技能",
+      "library": "预设、插件、技能和 MCP 服务器",
+      "assets": "预设、插件、技能和 MCP 服务器",
       "settings": "团队设置"
     },
     "library": {
-      "title": "预设、插件和技能",
-      "description": "团队共享的预设、插件和技能。每台电脑只有你在上面安装的内容；团队推荐的会有标记。",
+      "title": "预设、插件、技能和 MCP 服务器",
+      "description": "团队共享的预设、插件、技能和 MCP 服务器。每台电脑只有你在上面安装的内容；团队推荐的会有标记。",
       "presets": "预设",
       "plugins": "插件",
       "newPreset": "新建预设",
@@ -761,7 +761,12 @@
         "notAdded": "没有电脑安装",
         "skillName": "文件夹",
         "files": "文件",
-        "fileCount": "{count} 个文件"
+        "fileCount": "{count} 个文件",
+        "skills": "技能",
+        "mcpServers": "MCP 服务器",
+        "serverName": "服务器",
+        "url": "地址",
+        "credentials": "凭据"
       },
       "author": {
         "title": "我分享的",
@@ -784,7 +789,7 @@
         "importPreset": "导入预设",
         "uploadPlugin": "上传插件",
         "uploadVersion": "上传新版本",
-        "publicationHint": "检查通过后会出现在「预设、插件和技能」中。从 DSH 发布会安装到那台电脑；要装到其他电脑，请在「我的 DSH」中打开该电脑的设置。",
+        "publicationHint": "检查通过后会出现在「预设、插件、技能和 MCP 服务器」中。从 DSH 发布会安装到那台电脑；要装到其他电脑，请在「我的 DSH」中打开该电脑的设置。",
         "importHint": "先检查文件内容，再在完整编辑器里确认、修改并发布。",
         "publish": "分享给团队",
         "published": "已发布。可在「我的 DSH」中电脑的设置或它的 Teamwork 面板中安装；不会自动安装。",
@@ -821,7 +826,24 @@
         "skillHint": "技能是一个顶层带 SKILL.md 的文件夹。可以在这里上传它的 .tgz 压缩包，或运行 `teamwork skill publish <文件夹>` 自动打包发布。不会自动安装到任何电脑。",
         "dropSkill": "把技能压缩包拖到这里，或点击选择",
         "skillLimit": "根目录含 SKILL.md 的 .tgz：压缩后不超过 5 MiB，解压后不超过 20 MiB，最多 200 个文件。",
-        "newSkill": "新技能"
+        "newSkill": "新技能",
+        "publishMcp": "分享 MCP 服务器",
+        "mcpHint": "远程 MCP 服务器以模板形式分享：地址和请求头，其中每个密钥都写成 {example}。每位成员在自己的电脑上填自己的值，密钥不会发给团队。",
+        "mcpPaste": "从配置填写",
+        "mcpPasteHint": "粘贴 DSH、Claude Code、Cursor 或 OpenCode 里某个服务器的配置。其中的密钥会在你的浏览器里被去掉。",
+        "mcpFill": "填入表单",
+        "mcpPasteInvalid": "这不是远程 MCP 服务器的 JSON 配置。",
+        "mcpSecretsRemoved": "已去掉 {count} 个密钥，换成了凭据，由每位成员自己填写。",
+        "mcpServerName": "在 DSH 和 OpenCode 里的服务器名",
+        "mcpUrl": "地址（Streamable HTTP）",
+        "mcpDescription": "说明",
+        "mcpHeaders": "请求头，每行一个",
+        "mcpHeadersHint": "密钥写成 {example}。除 Accept、Content-Type、MCP-Protocol-Version 和 User-Agent 外，其他请求头里的值都会被换成凭据。",
+        "mcpCredentials": "每位成员要填的凭据",
+        "mcpCredentialsHint": "写清每个凭据是什么、成员从哪里拿到。",
+        "mcpCredentialLabel": "{ref} 是什么",
+        "mcpCredentialHelp": "从哪里拿到 {ref}（可选）",
+        "mcpInvalid": "请检查这些字段："
       },
       "computers": {
         "title": "你的电脑",
@@ -841,11 +863,13 @@
       "install": "安装",
       "recommendedNotice": "团队推荐 v{version}。推荐本身不会安装任何东西。",
       "skills": "技能",
-      "publishSkill": "发布技能"
+      "publishSkill": "发布技能",
+      "mcp": "MCP 服务器",
+      "publishMcp": "分享 MCP 服务器"
     },
     "assets": {
-      "title": "预设、插件和技能",
-      "description": "团队为成员的 DSH 提供的内容：团队自己的预设、插件和技能、成员共享的，以及团队推荐哪些。推荐只是标记，不会安装任何东西。",
+      "title": "预设、插件、技能和 MCP 服务器",
+      "description": "团队为成员的 DSH 提供的内容：团队自己的预设、插件、技能和 MCP 服务器、成员共享的，以及团队推荐哪些。推荐只是标记，不会安装任何东西。",
       "history": "版本记录",
       "newPreset": "新建团队预设",
       "importPreset": "导入预设",
@@ -1071,7 +1095,12 @@
       "save": "保存",
       "create": "添加到团队",
       "saved": "已保存，成员下次同步后生效。",
-      "added": "已添加「{name}」。"
+      "added": "已添加「{name}」。",
+      "skills": "它带上的团队技能",
+      "mcpServers": "它带上的团队 MCP 服务器",
+      "noSkills": "团队还没有分享技能。",
+      "noMcpServers": "团队还没有分享 MCP 服务器。",
+      "bringHint": "每一项按当前版本带上；在还没有它的电脑上安装预设时会一起装上。"
     },
     "plugins": {
       "pin": "固定插件",
@@ -1130,7 +1159,8 @@
         "direct": "直接发布",
         "approved": "审批发布"
       },
-      "restored": "团队配置已恢复。"
+      "restored": "团队配置已恢复。",
+      "mcp": "MCP 服务器"
     },
     "diff": {
       "field": "字段",
@@ -1634,7 +1664,7 @@
       "webHelp": "通过 Teamwork 在新标签页中打开这台电脑自己的 DSH Web。",
       "webOff": "电脑在线时，在它的 Teamwork 面板中打开「原生 DSH Web」开关。",
       "devicesTitle": "已配对设备",
-      "catalogueTitle": "来自 {team} 的预设、插件和技能",
+      "catalogueTitle": "来自 {team} 的预设、插件、技能和 MCP 服务器",
       "catalogueHelp": "这台电脑从团队安装的内容。在这里安装只影响这台电脑；插件运行前仍会在 DSH 中请你确认。",
       "catalogueClosed": "将此浏览器与这台电脑配对并解锁后，即可在这里从团队安装；也可以使用 DSH 中的 Teamwork 面板。",
       "catalogueEmpty": "团队还没有预设或插件。",
@@ -1647,7 +1677,16 @@
       "catalogueInstall": "安装",
       "catalogueFollow": "跟随最新版",
       "catalogueRemove": "移除",
-      "catalogueChanged": "已保存，电脑正在应用。"
+      "catalogueChanged": "已保存，电脑正在应用。",
+      "mcpHeld": "这个版本会把凭据发到 {to}，而不是 {from}。确认之前它在这台电脑上不会启用。",
+      "mcpConfirm": "确认",
+      "mcpConfirmed": "已在这台电脑上确认。",
+      "mcpSet": "已在这台电脑上设置",
+      "mcpUnset": "未设置",
+      "mcpSave": "保存",
+      "mcpSaved": "已保存在这台电脑的 DSH 里，不会发给团队。",
+      "mcpDelete": "删除",
+      "mcpDeleted": "已从这台电脑删除。"
     },
     "tasks": {
       "title": "自动化任务",
@@ -2519,7 +2558,8 @@
     "unsafe_skill": "技能压缩包不安全：包含链接、越出文件夹的路径或私密文件。移除后重试。",
     "invalid_skill": "不是有效的技能压缩包：根目录需要 SKILL.md，含不以 teamwork 开头的小写连字符名称和描述，且不超出大小限制。",
     "skill_not_found": "该技能压缩包不可用。",
-    "skill_mismatch": "技能与其压缩包不一致，请重新上传。"
+    "skill_mismatch": "技能与其压缩包不一致，请重新上传。",
+    "reference_invalid": "预设带上的某个技能或 MCP 服务器不在这个团队里，或没有那个版本。"
   },
   "docs": {
     "title": "文档",

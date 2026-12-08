@@ -3,7 +3,8 @@
 // loopback, connects OpenCode in a home of its own, OpenCode calls a team
 // model with a member's gateway key (docs/adr/0094-gateway-keys.md) and sees
 // the Teamwork skill, and the CLI does what the skill tells an agent to: read
-// a document, propose a lesson, publish an artifact, and share and install a team skill. Run by opencode_test.go,
+// a document, propose a lesson, publish an artifact, and share and install a team skill and a team MCP server
+// (docs/adr/0098-team-mcp-servers-are-templates.md). Run by opencode_test.go,
 // which starts the server; $OPENCODE is the pinned binary and $TEAMWORK_CLI
 // the CLI's build in the plugin's checkout.
 import assert from 'node:assert/strict';
@@ -34,6 +35,28 @@ const provider = http.createServer((req, res) => {
 });
 await new Promise((resolve) => provider.listen(0, '127.0.0.1', resolve));
 const providerURL = `http://127.0.0.1:${provider.address().port}`;
+
+// A remote MCP server over Streamable HTTP that answers only its own bearer, and offers one tool.
+const mcpSeen = [];
+const mcp = http.createServer((req, res) => {
+  let body = '';
+  req.on('data', (d) => (body += d));
+  req.on('end', () => {
+    mcpSeen.push(req.headers.authorization);
+    if (req.headers.authorization !== 'Bearer mcp-secret') return res.writeHead(401).end();
+    if (req.method !== 'POST') return res.writeHead(405).end();
+    const message = JSON.parse(body);
+    if (message.id === undefined) return res.writeHead(202).end();
+    const result = message.method === 'initialize'
+      ? { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'stub-docs', version: '1.0.0' } }
+      : message.method === 'tools/list'
+        ? { tools: [{ name: 'lookup_runbook', description: 'Look up the team runbook.', inputSchema: { type: 'object', properties: {} } }] }
+        : {};
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
+  });
+});
+await new Promise((resolve) => mcp.listen(0, '127.0.0.1', resolve));
+const mcpURL = `http://127.0.0.1:${mcp.address().port}/mcp`;
 
 const cookies = new Map();
 async function browser(path, body, method = body === undefined ? 'GET' : 'POST') {
@@ -161,7 +184,25 @@ const before = seen.length;
 await exec(OPENCODE, ['run', '-m', `teamwork-${team.id}/${model.modelId}`, 'Say pong.'], { cwd: work, extraEnv: { [variable]: key.secret } });
 assert.ok(seen.slice(before).some((s) => JSON.stringify(s.request).includes('Write release notes from merged pull requests')), 'OpenCode offered the team skill');
 
-// Undo: OpenCode's settings file, which the CLI created, and the skill go.
+// A team MCP server: the member publishes their own remote server from OpenCode's settings as a template, whose
+// secret stays in an environment variable (ADR 0098); installed from the team, OpenCode reads the credential from
+// the variable the CLI names, and offers the server's tool to the model.
+const settingsFile = join(env.XDG_CONFIG_HOME, 'opencode', 'opencode.json');
+const withOwn = JSON.parse(readFileSync(settingsFile, 'utf8'));
+writeFileSync(settingsFile, JSON.stringify({ ...withOwn, mcp: { docs: { type: 'remote', url: mcpURL, headers: { Authorization: 'Bearer {env:DOCS_TOKEN}' }, oauth: false } } }));
+const server = await teamwork('mcp', 'publish', 'docs', '--team', team.id, '--description', 'The team runbook');
+assert.deepEqual(server.data.headers, { Authorization: 'Bearer ${credential:DOCS_TOKEN}' });
+assert.ok(!JSON.stringify(server).includes('mcp-secret'));
+writeFileSync(settingsFile, JSON.stringify(withOwn));
+const mcpInstalled = await teamwork('mcp', 'install', 'docs', '--team', team.id, '--target', 'opencode');
+assert.deepEqual(mcpInstalled.variables, [`TEAMWORK_${team.id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_MCP_DOCS_TOKEN`]);
+assert.ok(!readFileSync(settingsFile, 'utf8').includes('mcp-secret'));
+const beforeMcp = seen.length;
+await exec(OPENCODE, ['run', '-m', `teamwork-${team.id}/${model.modelId}`, 'Say pong.'], { cwd: work, extraEnv: { [variable]: key.secret, [mcpInstalled.variables[0]]: 'mcp-secret' } });
+assert.ok(mcpSeen.includes('Bearer mcp-secret'), `the MCP server saw the member's credential: ${JSON.stringify(mcpSeen)}`);
+assert.ok(seen.slice(beforeMcp).some((s) => JSON.stringify(s.request).includes('lookup_runbook')), 'OpenCode offered the team MCP server\'s tool');
+
+// Undo: OpenCode's settings file, which the CLI created, the skill and the MCP server go.
 await teamwork('disconnect', '--target', 'opencode', '--yes');
 assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'opencode.json')));
 assert.ok(!existsSync(join(env.XDG_CONFIG_HOME, 'opencode', 'skills', 'teamwork')));
@@ -189,4 +230,5 @@ await new Promise((resolve, reject) => {
 });
 assert.equal((await teamwork('status')).signedIn, true);
 provider.close();
-console.log(`opencode e2e ok: the CLI signed in on loopback and by paste, connected OpenCode, ${seen.length} calls on one key, a proposal, an artifact and a team skill`);
+mcp.close();
+console.log(`opencode e2e ok: the CLI signed in on loopback and by paste, connected OpenCode, ${seen.length} calls on one key, a proposal, an artifact, a team skill and a team MCP server`);

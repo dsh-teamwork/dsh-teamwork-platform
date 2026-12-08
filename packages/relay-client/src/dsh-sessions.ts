@@ -94,6 +94,8 @@ export type DshSessions = Pick<
   | 'listCatalogue'
   | 'install'
   | 'uninstall'
+  | 'setCredential'
+  | 'confirmMcp'
 > & {
   /** One computer's streams ended (its channel closed, or it went offline): its follows close, and retry when `reason` passes. */
   ended(computerId: string, reason: RelayErrorCode): void;
@@ -116,7 +118,7 @@ const KeepSchema = z.union([
 
 const CatalogueItemSchema = z.object({
   id: z.string(),
-  kind: z.enum(['preset', 'plugin', 'skill']),
+  kind: z.enum(['preset', 'plugin', 'skill', 'mcp']),
   name: z.string(),
   description: z.string(),
   version: z.number(),
@@ -126,6 +128,11 @@ const CatalogueItemSchema = z.object({
   recommended: z.number(),
   installed: KeepSchema.optional(),
   withdrawn: z.boolean(),
+  mcp: z.object({
+    credentials: z.object({ ref: z.string(), label: z.string(), help: z.string(), configured: z.boolean() }).array(),
+    held: z.object({ from: z.string(), to: z.string() }).optional(),
+    registered: z.boolean(),
+  }).optional(),
 });
 
 /** A computer's catalogue; an item the plugin writes in a shape this client does not know is left out. */
@@ -134,8 +141,8 @@ function catalogueOf(value: unknown): CatalogueItem[] {
   return value.flatMap((item) => {
     const read = CatalogueItemSchema.safeParse(item);
     if (!read.success) return [];
-    const { avatar, installed, ...rest } = read.data;
-    return [{ ...rest, ...(avatar ? { avatar } : {}), ...(installed ? { installed } : {}) }];
+    const { avatar, installed, mcp, ...rest } = read.data;
+    return [{ ...rest, ...(avatar ? { avatar } : {}), ...(installed ? { installed } : {}), ...(mcp ? { mcp: { ...mcp, ...(mcp.held ? { held: mcp.held } : {}) } } : {}) }];
   });
 }
 
@@ -907,6 +914,12 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       await call(computerId, 'teamwork/install', { request: { teamId, configId, keep } });
     },
 
+    async setCredential(computerId, teamId, configId, ref, value) {
+      await call(computerId, 'teamwork/credential', { request: { teamId, configId, ref, value } });
+    },
+    async confirmMcp(computerId, teamId, configId) {
+      await call(computerId, 'teamwork/confirmMcp', { request: { teamId, configId } });
+    },
     async uninstall(computerId, teamId, configId) {
       await call(computerId, 'teamwork/uninstall', { request: { teamId, configId } });
     },

@@ -5282,7 +5282,7 @@ export interface paths {
             parameters: {
                 query?: {
                     configId?: string;
-                    kind?: "model" | "preset" | "plugin" | "skill";
+                    kind?: "model" | "preset" | "plugin" | "skill" | "mcp";
                     authorId?: string;
                     from?: string;
                     to?: string;
@@ -6725,9 +6725,34 @@ export interface components {
                 pluginConfigId: string;
                 version: string;
             }[];
+            /** @description Team skills the preset brings, each at one version; installing the preset installs those the computer lacks. */
+            skills?: components["schemas"]["AssetRef"][];
+            /** @description Team MCP servers the preset brings, each at one version, installed with it as its skills are. */
+            mcpServers?: components["schemas"]["AssetRef"][];
             requiredTools?: string[];
             optionalTools?: string[];
             systemPrompt?: string;
+        };
+        AssetRef: {
+            configId: string;
+            version: number;
+        };
+        /** @description A team MCP server as a template (ADR 0098): remote, over Streamable HTTP. A header holds no secret: its value names ${credential:REF} references to values each member keeps on their own computer, unless the header is Accept, Content-Type, MCP-Protocol-Version or User-Agent. */
+        McpData: {
+            serverName: string;
+            /** @enum {string} */
+            transport?: "streamable-http";
+            /** @description https, or http to localhost; no user, password or secret-looking query */
+            url: string;
+            headers?: {
+                [key: string]: string;
+            };
+            credentials?: {
+                ref: string;
+                label: string;
+                help?: string;
+            }[];
+            description?: string;
         };
         PluginData: {
             packageId?: string;
@@ -6797,11 +6822,11 @@ export interface components {
             /** @description Create a member-owned asset in the team directory. */
             memberAsset?: boolean;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill";
+            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
             name: string;
             /** @description A model's id in DSH and on the gateway, unique in the team (ADR 0080); only for a model. Left out, a new model's is derived from data.model and an edited one keeps its own; another model holding it is 409 model_id_taken. */
             modelId?: string;
-            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"];
+            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"] | components["schemas"]["McpData"];
         };
         Config: {
             assetArchived?: boolean;
@@ -6813,11 +6838,11 @@ export interface components {
             owner?: string;
             id: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill";
+            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
             name: string;
             /** @description A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model. */
             modelId?: string;
-            /** @description The kind's data (ModelData, PresetData, PluginData or SkillData) as stored. */
+            /** @description The kind's data (ModelData, PresetData, PluginData, SkillData or McpData) as stored. */
             data: {
                 [key: string]: unknown;
             };
@@ -6944,7 +6969,7 @@ export interface components {
             id: string;
             configId: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill";
+            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
             name: string;
             data: {
                 [key: string]: unknown;

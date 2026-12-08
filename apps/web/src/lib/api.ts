@@ -79,7 +79,8 @@ export type Invite = Schemas['Invite'];
 /**
  * A configuration with its kind's data, as the server stores it: it fills a
  * preset's and a plugin's lists and texts, so they are never absent here
- * though a writer may leave them out.
+ * though a writer may leave them out. A preset's skills and MCP servers are
+ * the exception: one saved before presets brought them has neither.
  */
 type ConfigData = {
   model: Schemas['ModelData'];
@@ -87,9 +88,10 @@ type ConfigData = {
     Required<Pick<Schemas['PresetData'], 'description' | 'instructions' | 'outputDescription' | 'pluginDependencies' | 'requiredTools' | 'optionalTools' | 'systemPrompt'>>;
   plugin: Schemas['PluginData'] & Required<Pick<Schemas['PluginData'], 'providesTools' | 'description'>>;
   skill: Schemas['SkillData'] & Required<Pick<Schemas['SkillData'], 'files'>>;
+  mcp: Required<Schemas['McpData']>;
 };
 export type ConfigOf<K extends keyof ConfigData> = Omit<Schemas['Config'], 'kind' | 'data'> & { kind: K; data: ConfigData[K] };
-export type TeamConfig = ConfigOf<'model'> | ConfigOf<'preset'> | ConfigOf<'plugin'> | ConfigOf<'skill'>;
+export type TeamConfig = ConfigOf<'model'> | ConfigOf<'preset'> | ConfigOf<'plugin'> | ConfigOf<'skill'> | ConfigOf<'mcp'>;
 
 /** Raw private plugin package upload; the server derives the package identity and digest. */
 export async function uploadPackage<T>(teamId:string,file:File):Promise<T>{

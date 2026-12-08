@@ -64,7 +64,7 @@ func (TeamConfig) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} }
 func (TeamConfig) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32),
-		field.Enum("kind").Values("model", "preset", "plugin", "skill"),
+		field.Enum("kind").Values("model", "preset", "plugin", "skill", "mcp"),
 		field.String("name").MaxLen(runes(120)),
 		// A model's id in DSH and on the gateway's wire, unique in its team (ADR 0080).
 		field.String("model_id").MaxLen(runes(64)).Optional().Nillable(),

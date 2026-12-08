@@ -21,7 +21,7 @@ func (s *Service) History(ctx context.Context, userID, teamID, configID, kind, a
 		q.Where(configrevision.ConfigID(configID))
 	}
 	if kind != "" {
-		if kind != "preset" && kind != "plugin" && kind != "skill" && kind != "model" {
+		if kind != "preset" && kind != "plugin" && kind != "skill" && kind != "mcp" && kind != "model" {
 			return nil, wire.E(400, "invalid_request")
 		}
 		q.Where(configrevision.KindEQ(configrevision.Kind(kind)))

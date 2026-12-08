@@ -1,5 +1,5 @@
 /**
- * Presets, plugins and skills (`/teams/{teamId}/presets`, `?tab=plugins` or `?tab=skills`): everything the team shares for DSH,
+ * Presets, plugins, skills and MCP servers (`/teams/{teamId}/presets`, `?tab=plugins`, `?tab=skills` or `?tab=mcp`): everything the team shares for DSH,
  * in one list for every member (docs/tech/team-assistant.md, "Member-owned assets"). A row says on how many of the
  * reader's computers the item is, and opens its details beside the list. Nothing is installed from here: a computer
  * has only what was installed on it (ADR 0096), from that computer's settings in My DSH (./my-dsh.tsx) or its Teamwork
@@ -11,7 +11,7 @@
  */
 
 import { installedVersion, installsOf, isOutdated, isRecommended } from '@dsh-teamwork/shared';
-import { ArrowRight, Check, Download, FileText, Laptop, Plus, Puzzle, Upload } from 'lucide-react';
+import { ArrowRight, Check, Download, FileText, Laptop, Plus, Puzzle, Server, Upload } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
@@ -29,7 +29,7 @@ import { diffResource } from '@/lib/config-diff';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
-import { downloadPreset, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
+import { downloadPreset, McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { useOwnDsh } from './connect-dsh';
 import { useTeam } from './layout';
 import { blankDraft, presetDraft, PresetEditor, Tools, type Draft } from './presets';
@@ -37,12 +37,14 @@ import { blankDraft, presetDraft, PresetEditor, Tools, type Draft } from './pres
 export type Preset = ConfigOf<'preset'>;
 export type Plugin = ConfigOf<'plugin'>;
 export type Skill = ConfigOf<'skill'>;
-export type Item = Preset | Plugin | Skill;
+export type Mcp = ConfigOf<'mcp'>;
+export type Item = Preset | Plugin | Skill | Mcp;
 /** Each kind's tab and the `?tab=` that names it; presets are the page without one. */
-export const TABS: { kind: Item['kind']; tab: string | null; label: 'presets' | 'plugins' | 'skills' }[] = [
+export const TABS: { kind: Item['kind']; tab: string | null; label: 'presets' | 'plugins' | 'skills' | 'mcp' }[] = [
   { kind: 'preset', tab: null, label: 'presets' },
   { kind: 'plugin', tab: 'plugins', label: 'plugins' },
   { kind: 'skill', tab: 'skills', label: 'skills' },
+  { kind: 'mcp', tab: 'mcp', label: 'mcp' },
 ];
 export const kindOf = (tab: string | null): Item['kind'] => TABS.find((k) => k.tab === tab)?.kind ?? 'preset';
 export const tabOf = (kind: Item['kind']) => TABS.find((k) => k.kind === kind)?.tab ?? null;
@@ -82,6 +84,7 @@ export function TeamLibraryPage() {
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
+  const brought = live.filter((i): i is Skill | Mcp => (i.kind === 'skill' || i.kind === 'mcp') && !i.assetArchived);
   const base = `/teams/${team.id}`;
 
   const author = (item: Item) => authorOf(item, team, me, t);
@@ -148,7 +151,7 @@ export function TeamLibraryPage() {
             ) : (
               <Button onClick={() => setUploading({ kind })}>
                 <Upload />
-                {t(kind === 'plugin' ? 'uploadPlugin' : 'publishSkill')}
+                {t(kind === 'plugin' ? 'uploadPlugin' : kind === 'skill' ? 'publishSkill' : 'publishMcp')}
               </Button>
             )}
           </div>
@@ -269,6 +272,7 @@ export function TeamLibraryPage() {
           template={editing.template}
           imported={editing.imported}
           plugins={plugins}
+          brought={brought}
           onClose={() => setEditing(null)}
         />
       )}
@@ -283,6 +287,16 @@ export function TeamLibraryPage() {
       )}
       {uploading?.kind === 'skill' && (
         <SkillDialog
+          teamId={team.id}
+          configs={live.filter((i) => i.assetOwnerId === me)}
+          initialTarget={uploading.target?.id}
+          memberAsset
+          reload={reload}
+          onClose={() => setUploading(null)}
+        />
+      )}
+      {uploading?.kind === 'mcp' && (
+        <McpDialog
           teamId={team.id}
           configs={live.filter((i) => i.assetOwnerId === me)}
           initialTarget={uploading.target?.id}
@@ -333,7 +347,7 @@ export function Group({ title, hint, children }: { title: string; hint: string; 
 }
 
 export function ItemIcon({ item, className }: { item: Item; className?: string }) {
-  const Icon = item.kind === 'skill' ? FileText : Puzzle;
+  const Icon = item.kind === 'skill' ? FileText : item.kind === 'mcp' ? Server : Puzzle;
   return item.kind === 'preset' ? (
     <PresetAvatar avatar={item.data.avatar} name={item.name} className={className ?? 'size-9'} />
   ) : (
@@ -355,10 +369,11 @@ export function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommen
   );
 }
 
-/** What a plugin or skill is under its team name: the npm package, or the folder DSH and OpenCode know the skill by. */
+/** What a plugin, skill or MCP server is under its team name: the npm package, the folder DSH and OpenCode know the skill by, or the server's name and address. */
 export function Identity({ item }: { item: Item }) {
   if (item.kind === 'preset') return null;
-  return <span className="truncate font-mono text-xs text-muted-foreground">{item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : item.data.name}</span>;
+  const identity = item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : item.kind === 'skill' ? item.data.name : `${item.data.serverName} · ${item.data.url}`;
+  return <span className="truncate font-mono text-xs text-muted-foreground">{identity}</span>;
 }
 
 /** One preset, plugin or skill: what it is, who shares it and how many use it, and on the right, on how many of the reader's computers it is. */
@@ -543,6 +558,18 @@ export function Needs({ item, items, installs }: { item: Item; items: Item[]; in
   const rows: [string, ReactNode][] = [];
   if (item.kind === 'preset') {
     rows.push([t('tools'), item.data.requiredTools.length || item.data.optionalTools.length ? <Tools required={item.data.requiredTools} optional={item.data.optionalTools} /> : t('none')]);
+    const brings = (refs: { configId: string; version: number }[]) =>
+      refs.length
+        ? refs.map((ref) => {
+            const brought = items.find((i) => i.id === ref.configId);
+            return (
+              <span key={ref.configId} className="mr-3 inline-flex items-center gap-1.5">
+                {brought?.name ?? t('pluginMissing')}
+                <span className="text-xs text-muted-foreground tabular-nums">v{ref.version}</span>
+              </span>
+            );
+          })
+        : t('none');
     rows.push([
       t('plugins'),
       item.data.pluginDependencies.length
@@ -556,6 +583,21 @@ export function Needs({ item, items, installs }: { item: Item; items: Item[]; in
               </span>
             );
           })
+        : t('none'),
+    ]);
+    if (item.data.skills?.length) rows.push([t('skills'), brings(item.data.skills)]);
+    if (item.data.mcpServers?.length) rows.push([t('mcpServers'), brings(item.data.mcpServers)]);
+  } else if (item.kind === 'mcp') {
+    rows.push([t('serverName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.serverName}</span>]);
+    rows.push([t('url'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.url}</span>]);
+    rows.push([
+      t('credentials'),
+      item.data.credentials.length
+        ? item.data.credentials.map((c) => (
+            <span key={c.ref} className="block">
+              {c.label} <code className="text-xs text-muted-foreground">{c.ref}</code>
+            </span>
+          ))
         : t('none'),
     ]);
   } else if (item.kind === 'skill') {

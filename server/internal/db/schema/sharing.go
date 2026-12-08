@@ -33,7 +33,7 @@ func (ConfigRevision) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32).Immutable(), field.String("config_id").MaxLen(32).Immutable(),
 		field.Int("version").Immutable(),
-		field.String("builtin").MaxLen(40).Default("").Immutable(), field.Enum("kind").Values("model", "preset", "plugin", "skill").Immutable(),
+		field.String("builtin").MaxLen(40).Default("").Immutable(), field.Enum("kind").Values("model", "preset", "plugin", "skill", "mcp").Immutable(),
 		field.String("name").MaxLen(runes(120)).Immutable(), field.JSON("data", json.RawMessage{}).Immutable(),
 		field.String("author_id").MaxLen(32).Default("").Immutable(), field.String("reviewer_id").MaxLen(32).Default("").Immutable(),
 		field.String("note").MaxLen(runes(2000)).Default("").Immutable(),

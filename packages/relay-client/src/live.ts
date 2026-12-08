@@ -580,6 +580,8 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
     listCatalogue: sessions.listCatalogue,
     install: sessions.install,
     uninstall: sessions.uninstall,
+    setCredential: sessions.setCredential,
+    confirmMcp: sessions.confirmMcp,
     listSessions: sessions.listSessions,
     watchSessions: sessions.watchSessions,
     searchSessions: sessions.searchSessions,

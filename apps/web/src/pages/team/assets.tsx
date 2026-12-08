@@ -1,5 +1,5 @@
 /**
- * Team management's presets, plugins and skills (`/teams/{teamId}/assets`, `?tab=plugins` or `?tab=skills`), the admin's alone
+ * Team management's presets, plugins, skills and MCP servers (`/teams/{teamId}/assets`, `?tab=plugins`, `?tab=skills` or `?tab=mcp`), the admin's alone
  * (ADR 0077): what the team offers its members' DSH. Each row says whether the team recommends an item (and whether
  * the recommendation is behind its latest version) or it is withdrawn; opened, it is recommended, moved to a newer
  * version, stopped, withdrawn, or, for the team's own, edited and deleted. A recommendation is a label naming a
@@ -28,8 +28,8 @@ import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
 
 import { useTeam } from './layout';
-import { authorOf, Confirm, Group, Identity, ItemIcon, kindOf, matches, Needs, Panel, TABS, Tags, type Catalogue, type Item, type Plugin, type Preset } from './library';
-import { PluginDialog, PresetDialog, SkillDialog } from './library-upload';
+import { authorOf, Confirm, Group, Identity, ItemIcon, kindOf, matches, Needs, Panel, TABS, Tags, type Catalogue, type Item, type Mcp, type Plugin, type Preset, type Skill } from './library';
+import { McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
 
@@ -67,6 +67,7 @@ export function TeamAssetsPage() {
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
+  const brought = live.filter((i): i is Skill | Mcp => (i.kind === 'skill' || i.kind === 'mcp') && !i.assetArchived);
   const author = (item: Item) => authorOf(item, team, me, tl);
 
   const passes = (item: Item, f: Filter) => {
@@ -120,9 +121,9 @@ export function TeamAssetsPage() {
                 {t('addNpm')}
               </Button>
             ) : (
-              <Button onClick={() => setUploading({ kind: 'skill' })}>
+              <Button onClick={() => setUploading({ kind })}>
                 <Upload />
-                {tl('publishSkill')}
+                {tl(kind === 'skill' ? 'publishSkill' : 'publishMcp')}
               </Button>
             )}
           </div>
@@ -183,7 +184,7 @@ export function TeamAssetsPage() {
           close={() => setParam('item', null)}
           edit={() => {
             if (open.kind === 'preset') setEditing({ draft: presetDraft(open), preset: open });
-            else if (open.kind === 'skill') setUploading({ kind: 'skill', target: open });
+            else if (open.kind === 'skill' || open.kind === 'mcp') setUploading({ kind: open.kind, target: open });
             else if (open.data.packageId) setUploading({ kind: 'plugin', target: open });
             else setNpm(open);
           }}
@@ -198,6 +199,7 @@ export function TeamAssetsPage() {
           preset={editing.preset}
           imported={editing.imported}
           plugins={plugins}
+          brought={brought}
           onClose={() => setEditing(null)}
         />
       )}
@@ -206,6 +208,16 @@ export function TeamAssetsPage() {
       )}
       {uploading?.kind === 'skill' && (
         <SkillDialog
+          teamId={team.id}
+          configs={live.filter((i) => !i.assetOwnerId)}
+          initialTarget={uploading.target?.id}
+          memberAsset={false}
+          reload={reload}
+          onClose={() => setUploading(null)}
+        />
+      )}
+      {uploading?.kind === 'mcp' && (
+        <McpDialog
           teamId={team.id}
           configs={live.filter((i) => !i.assetOwnerId)}
           initialTarget={uploading.target?.id}

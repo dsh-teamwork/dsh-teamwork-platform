@@ -151,6 +151,31 @@ try {
  console.log('team skill e2e ok: packed, published, downloaded, unpacked and registered, then removed');
 } finally {await rm(skillSpace,{recursive:true,force:true});}
 
+// A team MCP server (ADR 0098): published from the browser as a template, read by the plugin's own snapshot schema,
+// and registered with DSH's MCP manager once the member's credential is in DSH's store, under the team's own name.
+// A literal secret in a header is refused before it is stored.
+const mcpSpace=mkdtempSync(join(tmpdir(),'teamwork-mcp-e2e-'));
+try {
+ const {snapshotSchema}=await import(pathToFileURL(join(PLUGIN,'lib/client.js')).href);
+ const {TeamMcp,credentialName}=await import(pathToFileURL(join(PLUGIN,'lib/team-mcp.js')).href);
+ const template={serverName:'team-docs',url:'https://mcp.example.com/mcp',headers:{Authorization:'Bearer ${credential:DOCS_TOKEN}'},credentials:[{ref:'DOCS_TOKEN',label:'Docs token'}]};
+ await assert.rejects(browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Leaky',memberAsset:true,data:{...template,headers:{Authorization:'Bearer sk-live'},credentials:[]}}),/400/);
+ const server=await browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Team docs',memberAsset:true,data:template});
+ const snapshot=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[server]}]});
+ const store=new Map(),registered=new Map();
+ const mcp=new TeamMcp(join(mcpSpace,'teamwork-mcp.json'),message=>assert.fail(message));
+ await mcp.attach({register:(name,entry)=>{registered.set(name,entry);return()=>registered.delete(name);},list:()=>[]},
+  {describe:async ref=>({configured:store.has(ref)}),set:async(ref,value)=>{store.set(ref,value);},unset:async ref=>{store.delete(ref);}});
+ await mcp.apply(snapshot);
+ assert.equal(registered.size,0);
+ await mcp.setCredential(team.id,server.id,'DOCS_TOKEN','mcp-secret');
+ const name=credentialName(team.id,'DOCS_TOKEN');
+ assert.equal(store.get(name),'mcp-secret');
+ assert.deepEqual(registered.get('team-docs').headers,{Authorization:`Bearer \${credential:${name}}`});
+ assert.ok(!JSON.stringify(await browser(`teams/${team.id}/configs`)).includes('mcp-secret'));
+ console.log('team MCP e2e ok: a template published, a literal secret refused, registered once its credential was set');
+} finally {await rm(mcpSpace,{recursive:true,force:true});}
+
 // An artifact, as the plugin's teamwork_artifact tool publishes one (docs/tech/artifacts.md): its own file collection and upload,
 // then the browser opens both versions through view addresses, and finds the first unchanged.
 const artifactSpace=mkdtempSync(join(tmpdir(),'teamwork-artifact-e2e-'));

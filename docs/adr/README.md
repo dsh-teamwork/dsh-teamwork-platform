@@ -87,6 +87,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0095 — What the CLI opens](0095-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway or an edition.
 - [0096 — Installs are per computer](0096-installs-are-per-computer.md) — only models and the assistant arrive unasked; a computer has what was installed on it.
 - [0097 — The CLI publishes and installs skills](0097-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
+- [0098 — Team MCP servers are templates](0098-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits.
 
 The template:
 

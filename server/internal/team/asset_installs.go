@@ -38,7 +38,7 @@ type Install struct {
 // installable is a preset or plugin of the team that a member installs; the
 // team assistant is already on every DSH.
 func (s *Service) installable(ctx context.Context, teamID, configID string) (*ent.TeamConfig, error) {
-	config, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ID(configID), teamconfig.KindIn(teamconfig.KindPreset, teamconfig.KindPlugin, teamconfig.KindSkill)).Only(ctx)
+	config, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ID(configID), teamconfig.KindIn(teamconfig.KindPreset, teamconfig.KindPlugin, teamconfig.KindSkill, teamconfig.KindMcp)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, wire.E(http.StatusNotFound, "config_not_found")
 	}
@@ -95,7 +95,50 @@ func (s *Service) InstallOn(ctx context.Context, userID, teamID, configID, host 
 	if err := local.saveInstall(ctx, teamID, userID, configID, host, mode, in.Version); err != nil {
 		return err
 	}
+	if config.Kind == teamconfig.KindPreset {
+		if err := local.installReferences(ctx, teamID, userID, config, host, mode, in.Version); err != nil {
+			return err
+		}
+	}
 	return tx.Commit()
+}
+
+// installReferences installs on the computer the skills and MCP servers a
+// preset brings that it does not have yet, each pinned at the version the
+// preset names; what the computer already has stays as it is.
+func (s *Service) installReferences(ctx context.Context, teamID, userID string, preset *ent.TeamConfig, host string, mode assetinstall.Mode, version int) error {
+	data := preset.Data
+	if mode == assetinstall.ModePinned {
+		revision, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(teamID), configrevision.ConfigID(preset.ID), configrevision.Version(version)).Only(ctx)
+		if err != nil {
+			return err
+		}
+		data = revision.Data
+	}
+	var p wire.PresetData
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	for _, ref := range append(append([]wire.AssetRef{}, p.Skills...), p.McpServers...) {
+		has, err := s.DB.AssetInstall.Query().Where(assetinstall.TeamID(teamID), assetinstall.UserID(userID), assetinstall.ConfigID(ref.ConfigID), assetinstall.HostID(host)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if has {
+			continue // The member's own choice for that item stands.
+		}
+		item, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ID(ref.ConfigID)).Only(ctx)
+		if ent.IsNotFound(err) || err == nil && item.AssetArchived {
+			continue // Gone or withdrawn: it goes nowhere new, and the preset says what it misses.
+		}
+		if err != nil {
+			return err
+		}
+		if err := s.saveInstall(ctx, teamID, userID, ref.ConfigID, host, assetinstall.ModePinned, ref.Version); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) saveInstall(ctx context.Context, teamID, userID, configID, host string, mode assetinstall.Mode, version int) error {

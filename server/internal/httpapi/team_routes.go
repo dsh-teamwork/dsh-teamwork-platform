@@ -60,8 +60,8 @@ func (s *Server) createConfig(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	// The CLI publishes skills alone (docs/adr/0097-the-cli-publishes-and-installs-skills.md).
-	if c.cli && in.Kind != "skill" {
+	// The CLI publishes skills and MCP servers alone (docs/adr/0097-the-cli-publishes-and-installs-skills.md, docs/adr/0098-team-mcp-servers-are-templates.md).
+	if c.cli && in.Kind != "skill" && in.Kind != "mcp" {
 		return wire.E(http.StatusForbidden, "cli_forbidden")
 	}
 	host, err := s.Team.HostOfGrant(r.Context(), c.user.ID, c.grant)

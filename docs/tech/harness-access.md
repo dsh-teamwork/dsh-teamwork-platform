@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Plan — M1 (gateway keys), M2 (the CLI), M3 (per-computer installs), M4 (the starter set) and M5 (team skills) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
+> **Status:** Plan — M1 (gateway keys), M2 (the CLI), M3 (per-computer installs), M4 (the starter set), M5 (team skills) and M6 (team MCP servers) shipped; OpenCode is the first harness · **Updated:** 2026-12-08
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -103,12 +103,10 @@ teamwork skill list [--team <id>]                       the team's skills, and w
 teamwork skill install <skill> --team <id> --target opencode
 teamwork skill uninstall <skill> --target opencode
 teamwork skill publish <folder> --team <id> [--name <n>] [--update <id>]
-```
-
-Planned with M6:
-
-```
-teamwork mcp list | install | uninstall | publish …
+teamwork mcp list [--team <id>]                         the team's MCP servers, and which are installed into OpenCode
+teamwork mcp install <server> --team <id> --target opencode
+teamwork mcp uninstall <server> --target opencode
+teamwork mcp publish <name> --team <id> [--description <text>] [--update <id>]
 ```
 
 - **Sign-in** is the plugin's loopback PKCE flow through `/plugin` with
@@ -218,7 +216,8 @@ then replaying its request through the gateway:
   document and adding one, and listing, reading, creating and versioning the
   caller's own artifacts; since M5, a team's configurations, publishing a
   skill (a CLI's write of any other kind is refused) and a skill's archive
-  (ADR 0097). MCP routes join the list with M6. The gateway refuses it, and
+  (ADR 0097); since M6, publishing an MCP server, the one other kind a CLI
+  writes (ADR 0098). The gateway refuses it, and
   `BearerIdentity` reads it as nobody, so no edition route or relay opens.
   `TestCLIToken` walks every OpenAPI route.
 - It is an agent's token under the knowledge rules (ADR 0084), and its
@@ -386,6 +385,20 @@ Kind and migration, template validation, publish from the console, the panel
 credentials in the panel and through `credential.set` on the settings page;
 the origin hold; preset references for skills and servers; `teamwork install` for
 OpenCode. End-to-end against a stub MCP server that checks the bearer.
+
+Shipped with these differences: a server is published from the console (a
+form, which a pasted configuration fills) and from the CLI (`teamwork mcp
+publish` reads OpenCode's entry), not yet from the panel, which installs it,
+takes its credentials and confirms a held version; OpenCode installs it
+through `teamwork mcp install`, as M5's skills install through `teamwork skill
+install`, rather than a general `teamwork install`; the frames are
+`teamwork/credential` and `teamwork/confirmMcp` (ADR 0098). Credentials are
+named `TEAMWORK_<TEAM>_MCP_<REF>` in DSH's store and OpenCode's environment
+alike, apart from the gateway key's variable. End to end, OpenCode installed
+through the CLI calls the stub server with the member's credential and offers
+its tool to the model (`opencode.mjs`); the plugin's own code reads a
+published server and registers it once its credential is set
+(`plugin.mjs`). No DSH session runs in these tests.
 
 ### M7: built-in presets
 

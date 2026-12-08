@@ -94,9 +94,9 @@ To manage picture input, edit a BYOK model and set **Image understanding**.
 **Fill from public catalogue** looks up the current model.
 
 
-## 3. Add presets, plugins and skills
+## 3. Add presets, plugins, skills and MCP servers
 
-Presets, plugins and skills live in **Presets, plugins and skills** under Team management. What you add there
+Presets, plugins, skills and MCP servers live in **Presets, plugins, skills and MCP servers** under Team management. What you add there
 is the team's own; each member installs it on the computers they want it on. (The
 Workspace page of the same name is your own, as it is for every member: what
 you share from there is yours, not the team's.)
@@ -122,6 +122,10 @@ you share from there is yours, not the team's.)
   choose **Publish a skill** and upload the folder packed as a `.tgz`; the
   server checks it first (see "Team skills" in the member guide). Skills
   members share are here too, to recommend or withdraw.
+- **MCP servers** are remote servers shared as templates: on the MCP servers
+  tab choose **Share an MCP server**. A secret goes in a credential each
+  member enters on their own computer, never in the template (see "Team MCP
+  servers" in the member guide).
 
 Every change is published to members at their next sync and kept as a version
 under **Version history**, linked from the top of Team management's Presets
@@ -181,7 +185,7 @@ cannot make a key for someone else or see a secret.
 
 ## 6. Recommend what members share
 
-Open a preset or plugin in Team management's **Presets, plugins and skills** and choose
+Open a preset or plugin in Team management's **Presets, plugins, skills and MCP servers** and choose
 **Recommend to the team**: members see it marked at that version, first in
 their list. A recommendation installs nothing; each member installs it where
 they want it. When a newer version is published, the row says the

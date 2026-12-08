@@ -2107,7 +2107,7 @@ paths:
       summary: Immutable publication history for team members, newest first
       parameters:
         - { name: configId, in: query, schema: { type: string } }
-        - { name: kind, in: query, schema: { type: string, enum: [model, preset, plugin, skill] } }
+        - { name: kind, in: query, schema: { type: string, enum: [model, preset, plugin, skill, mcp] } }
         - { name: authorId, in: query, schema: { type: string } }
         - { name: from, in: query, schema: { type: string, format: date-time } }
         - { name: to, in: query, schema: { type: string, format: date-time } }
@@ -3231,9 +3231,48 @@ components:
             properties:
               pluginConfigId: { type: string }
               version: { type: string }
+        skills:
+          type: array
+          description: Team skills the preset brings, each at one version; installing the preset installs those the computer lacks.
+          items: { $ref: '#/components/schemas/AssetRef' }
+        mcpServers:
+          type: array
+          description: Team MCP servers the preset brings, each at one version, installed with it as its skills are.
+          items: { $ref: '#/components/schemas/AssetRef' }
         requiredTools: { type: array, items: { type: string } }
         optionalTools: { type: array, items: { type: string } }
         systemPrompt: { type: string }
+    AssetRef:
+      type: object
+      required: [configId, version]
+      additionalProperties: false
+      properties:
+        configId: { type: string }
+        version: { type: integer, minimum: 1 }
+    McpData:
+      type: object
+      description: >-
+        A team MCP server as a template (ADR 0098): remote, over Streamable HTTP. A header holds no secret: its value
+        names ${credential:REF} references to values each member keeps on their own computer, unless the header is
+        Accept, Content-Type, MCP-Protocol-Version or User-Agent.
+      required: [serverName, url]
+      additionalProperties: false
+      properties:
+        serverName: { type: string, pattern: '^[a-z0-9]+([-_][a-z0-9]+)*$', maxLength: 64 }
+        transport: { type: string, enum: [streamable-http] }
+        url: { type: string, description: 'https, or http to localhost; no user, password or secret-looking query' }
+        headers: { type: object, additionalProperties: { type: string } }
+        credentials:
+          type: array
+          items:
+            type: object
+            required: [ref, label]
+            additionalProperties: false
+            properties:
+              ref: { type: string, pattern: '^[A-Za-z_][A-Za-z0-9_]{0,63}$' }
+              label: { type: string }
+              help: { type: string }
+        description: { type: string }
     PluginData:
       type: object
       required: [package, version]
@@ -3304,7 +3343,7 @@ components:
       required: [kind, name, data]
       properties:
         memberAsset: { type: boolean, description: Create a member-owned asset in the team directory. }
-        kind: { type: string, enum: [model, preset, plugin, skill] }
+        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
         name: { type: string, minLength: 1, maxLength: 120 }
         modelId:
           type: string
@@ -3316,6 +3355,7 @@ components:
             - { $ref: '#/components/schemas/PresetData' }
             - { $ref: '#/components/schemas/PluginData' }
             - { $ref: '#/components/schemas/SkillData' }
+            - { $ref: '#/components/schemas/McpData' }
     Config:
       type: object
       required: [id, kind, name, data, version, updatedAt]
@@ -3325,13 +3365,13 @@ components:
         builtin: { type: string, enum: [team-assistant] }
         owner: { type: string, description: Protected route owner; absent for ordinary BYOK configurations. }
         id: { type: string }
-        kind: { type: string, enum: [model, preset, plugin, skill] }
+        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
         name: { type: string }
         modelId: { type: string, description: "A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model." }
         data:
           type: object
           additionalProperties: true
-          description: The kind's data (ModelData, PresetData, PluginData or SkillData) as stored.
+          description: The kind's data (ModelData, PresetData, PluginData, SkillData or McpData) as stored.
         version: { type: integer, minimum: 1 }
         updatedAt: { type: string, format: date-time }
         recommendedVersion: { type: integer, minimum: 1, description: The version an administrator recommends; absent for none. }
@@ -3454,7 +3494,7 @@ components:
       properties:
         id: { type: string }
         configId: { type: string }
-        kind: { type: string, enum: [model, preset, plugin, skill] }
+        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
         name: { type: string }
         data: { type: object, additionalProperties: true }
         version: { type: integer, minimum: 1 }

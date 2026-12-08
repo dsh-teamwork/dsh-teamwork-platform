@@ -12,7 +12,7 @@ anything does (a budget near its limit, knowledge proposals to review,
 documents that mentioned you this week), then the team's presets, each starting a session on your DSH
 with it chosen; the knowledge changed lately, with a search; and the artifacts
 you made or were shared. Beside these are your calls, points and budget for the
-last 30 days, your DSH and what the team published lately. **Presets, plugins and skills**
+last 30 days, your DSH and what the team published lately. **Presets, plugins, skills and MCP servers**
 lists what the team shares: the team's recommendations first, then the rest,
 most used first. **Installed** shows what is on one of your computers and
 **Shared by me** what you share.
@@ -77,8 +77,8 @@ plugins from the team** list what is not on that computer yet: **Install here** 
 computer, following its latest version, and **Follow latest** updates one held
 at an older version. In the console, open a computer's settings under **My
 DSH** to do the same from the browser, once the browser is paired with that
-computer and it is online and unlocked; remove an item there too. **Presets, plugins
-and skills** shows, for each item, what it needs and which of your computers
+computer and it is online and unlocked; remove an item there too. **Presets, plugins,
+skills and MCP servers** shows, for each item, what it needs and which of your computers
 have it, with a link to each computer's settings. DSH still asks before
 installing plugin code.
 
@@ -87,7 +87,7 @@ installing plugin code.
 Choose **New preset** or **Import a preset**, or on the Plugins tab **Upload a
 plugin**. A preset's details export portable JSON; importing opens the complete
 editor so you can review and correct every field before publishing. Once checked,
-it is in Presets, plugins and skills for everyone; published from DSH, it is also
+it is in Presets, plugins, skills and MCP servers for everyone; published from DSH, it is also
 installed on that computer. Open it to see how
 many people use it, publish a new version, or withdraw it; whoever already uses a
 withdrawn item keeps it. What you keep for yourself can stay local.
@@ -115,8 +115,8 @@ their conversion diagnostic.
 
 A skill is a folder with a `SKILL.md` at its top: a name, a description and
 instructions a coding agent reads when the description fits the task, with any
-scripts or notes beside it. On the **Skills** tab of **Presets, plugins and
-skills**, **Publish a skill** takes the folder packed as a `.tgz` (for example
+scripts or notes beside it. On the **Skills** tab of **Presets, plugins, skills and MCP
+servers**, **Publish a skill** takes the folder packed as a `.tgz` (for example
 `tar -czf release-notes.tgz --exclude=.git -C release-notes .`). The server reads it first and
 refuses links, paths outside the folder and private files such as `.env` or a
 key; its name and description come from `SKILL.md`, a lowercase hyphenated
@@ -126,6 +126,29 @@ Install a skill as you install a preset: from the Teamwork panel's **Skills**
 tab and **More skills from the team** in DSH, or from a computer's settings
 under **My DSH**. Every session on that computer can then use it; removing it
 deletes the copy from that computer.
+
+## Team MCP servers
+
+A team MCP server is a remote server your agents reach over Streamable HTTP,
+shared as a template: its address and headers, with every secret written as
+`${credential:NAME}`. Each member enters their own value on their own
+computer, and no secret is ever sent to the team. On the **MCP servers** tab,
+**Share an MCP server** takes the address and the headers, or fills them from a
+server's entry pasted from DSH, Claude Code, Cursor or OpenCode; a secret in
+what you paste is taken out in your browser and replaced by a credential, and
+the server refuses a header that holds one literally.
+
+Install a server as you install a skill. In DSH, the Teamwork panel's **MCP
+servers** tab lists each one on that computer with the credentials it needs:
+enter each once and every session there can use its tools. A computer's
+settings under **My DSH** do the same from the browser, through the
+encrypted channel. The value stays in that computer's DSH. If a new version of
+a server would send your credentials to a different address, that computer
+keeps it off until you confirm the new address there.
+
+A preset can bring team skills and MCP servers: choose them on its **Tools**
+tab. Installing the preset on a computer installs those it brings that the
+computer does not have yet, at the version the preset names.
 
 ## Ask the team assistant
 
