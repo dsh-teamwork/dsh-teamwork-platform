@@ -155,10 +155,11 @@ recommendations included. In DSH, the Teamwork panel gives **Presets**,
 **Plugins**, **Skills** and **MCP servers** a page each. Each lists what is on
 that computer, then the rest of the team's, recommended items first:
 **Install here** puts one on that computer, following its latest version, and
-**Follow latest** updates one held at an older version. In the console, open a
-computer's settings under **My DSH** to do the same from the browser, once the
-browser is paired with that computer and it is online and unlocked; remove an
-item there too. DSH still asks before installing plugin code.
+**Follow latest** updates one held at an older version; remove one there too.
+In the console, a computer's settings under **My DSH** show what it has
+installed, once the browser is paired with that computer and it is online and
+unlocked; installing and removing stay in DSH. DSH still asks before installing
+plugin code.
 
 ## Share your own
 
@@ -200,8 +201,7 @@ name of at most 64 characters that does not start with `teamwork`. Sharing the
 same skill again publishes a new version of yours.
 
 Install a skill as you install a preset: from the Teamwork panel's **Skills**
-page in DSH, or from a computer's settings
-under **My DSH**. Every session on that computer can then use it; removing it
+page in DSH. Every session on that computer can then use it; removing it
 deletes the copy from that computer.
 
 ## Team MCP servers

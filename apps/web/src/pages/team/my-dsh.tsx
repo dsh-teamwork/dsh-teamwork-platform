@@ -27,7 +27,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { HOST_OS_NAMES, normalizePairingCode, PAIRING_CODE_LENGTH, RelayError, type CatalogueItem, type CatalogueKeep, type Pairing } from '@dsh-teamwork/relay-client';
+import { HOST_OS_NAMES, normalizePairingCode, PAIRING_CODE_LENGTH, RelayError, type CatalogueItem, type Pairing } from '@dsh-teamwork/relay-client';
 import { confirmAction } from '@/components/confirm';
 import { twinOf } from '@/components/team/console-shell';
 import { Button } from '@/components/ui/button';
@@ -457,11 +457,11 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
 }
 
 /**
- * The open team's presets, plugins, skills and MCP servers as this computer has them (ADR 0098), read and changed
- * through the computer's own plugin, as its Teamwork panel does: installing here installs on this computer alone. An
- * installed MCP server's credentials are entered here into that computer's DSH, through the encrypted channel, and
- * never reach the team's server (ADR 0100). `computerId` is empty until this browser reaches the computer, paired
- * and unlocked.
+ * The open team's presets, plugins, skills and MCP servers installed on this computer (ADR 0098), read through the
+ * computer's own plugin. The browser only shows them: installing, following and removing are done in the computer's
+ * Teamwork panel in DSH (ADR 0102). An installed MCP server's credentials are still entered here into that computer's
+ * DSH, through the encrypted channel, and never reach the team's server (ADR 0100). `computerId` is empty until this
+ * browser reaches the computer, paired and unlocked.
  */
 function TeamCatalogue({ computerId }: { computerId: string }) {
   const { team, me } = useTeam();
@@ -506,19 +506,7 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
     }
   }
 
-  async function place(item: CatalogueItem, keep: CatalogueKeep | null) {
-    setBusy(item.id);
-    try {
-      if (keep) await relayFor(me).install(computerId, team.id, item.id, keep);
-      else await relayFor(me).uninstall(computerId, team.id, item.id);
-      toast.success(t('catalogueChanged'));
-    } catch (error) {
-      toast.error(word(error));
-    } finally {
-      setBusy('');
-      void load();
-    }
-  }
+  const installed = items?.filter((item) => item.installed);
 
   return (
     <section className="flex flex-col gap-2 border-t pt-4">
@@ -526,10 +514,10 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
       <p className="text-muted-foreground">{computerId ? t('catalogueHelp') : t('catalogueClosed')}</p>
       {failed && <p role="alert" className="text-destructive">{failed}</p>}
       {computerId && !failed && items === null && <Loader className="size-4 animate-spin text-muted-foreground" aria-hidden />}
-      {items?.length === 0 && <p className="text-muted-foreground">{t('catalogueEmpty')}</p>}
+      {installed?.length === 0 && <p className="text-muted-foreground">{t('catalogueEmpty')}</p>}
       {/* One list per kind, in the order the console and the DSH panel give each its own page. */}
       {KIND_ORDER.map((kind) => {
-        const ofKind = items?.filter((item) => item.kind === kind) ?? [];
+        const ofKind = installed?.filter((item) => item.kind === kind) ?? [];
         return ofKind.length === 0 ? null : (
           <div key={kind} className="flex flex-col gap-1.5">
             <h4 className="text-sm font-medium text-muted-foreground">{tn(KIND_LABEL[kind])}</h4>
@@ -544,21 +532,12 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
                         {[
                           item.author || null,
                           item.recommended > 0 ? t('catalogueRecommended', { version: item.recommended }) : null,
-                          pinned ? t('cataloguePinned', { version: pinned }) : item.installed ? t('catalogueLatest') : null,
+                          pinned ? t('cataloguePinned', { version: pinned }) : t('catalogueLatest'),
                           item.withdrawn ? t('catalogueWithdrawn') : null,
                           t('catalogueUsers', { count: item.users }),
                         ].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    {!item.installed && !item.withdrawn && (
-                      <Button size="sm" disabled={busy !== ''} onClick={() => void place(item, { mode: 'latest' })}>{t('catalogueInstall')}</Button>
-                    )}
-                    {pinned > 0 && pinned < item.version && !item.withdrawn && (
-                      <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => void place(item, { mode: 'latest' })}>{t('catalogueFollow')}</Button>
-                    )}
-                    {item.installed && (
-                      <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => void place(item, null)}>{t('catalogueRemove')}</Button>
-                    )}
                     {item.mcp && (
                       <McpCredentials
                         item={item}

@@ -13,7 +13,7 @@ history backs both.
 ## Ownership and provisioning
 
 The community server owns authorization, submissions, publication history and
-private packages. Members share from DSH's Teamwork panel or the Teamwork CLI and install on each computer from the panel or from that computer's settings in My DSH; the console has no member catalogue (ADR 0102). Team management's four catalogue pages (`apps/web/src/pages/team/assets.tsx`, one per kind) are where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
+private packages. Members share from DSH's Teamwork panel or the Teamwork CLI and install on each computer from its panel (a computer's settings in My DSH only show what it has); the console has no member catalogue (ADR 0102). Team management's four catalogue pages (`apps/web/src/pages/team/assets.tsx`, one per kind) are where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
 The DSH plugin owns local inspection, package preparation, authenticated
 package download and host-approved assistant tools. Its panel's Plugins tab
 also lists readable profile-installed bundles and offers Share to Teamwork:
@@ -123,10 +123,9 @@ the account and the team.
 `PUT /installs/{id}` with `{mode, version}` and `DELETE /installs/{id}` name
 no computer: the server takes the caller's from its plugin sign-in, and
 answers 409 `host_unknown` from a browser or before that computer has
-connected. So only the computer installs: its DSH panel's "More from the
-team", and the console's computer settings in My DSH, which reach the
-computer's plugin through the relay (`teamwork/catalogue`, `teamwork/install`,
-`teamwork/uninstall`). A withdrawn item installs nowhere new and stays where
+connected. So only the computer installs, from its DSH panel's "More from the
+team"; the console's computer settings in My DSH read what it has through the
+relay (`teamwork/catalogue`) and install nothing. A withdrawn item installs nowhere new and stays where
 it is. `GET /catalogue` answers the caller's installs on every computer, how
 many members have each item on a computer, the withdrawn items the caller may
 still see, and, for a plugin, which computer is asking.

@@ -18,10 +18,11 @@ was built, with harness access, in the order of the execution plan in
   ([ADR 0102](../adr/0102-the-catalogue-is-used-in-dsh.md)). Skills and MCP servers join presets
   and plugins as two more kinds and follow the same rules.
 - **Nothing is installed until a member installs it, on one computer.** In
-  DSH, installing happens only in the plugin's panel or on the web console's
-  settings page for one of the member's computers
-  (`/teams/{teamId}/my-dsh/{hostId}/settings`), which reaches it through the
-  relay. In another harness, the Teamwork CLI is the one place (`teamwork
+  DSH, installing, updating and removing happen only in the plugin's panel;
+  the web console's settings page for one of the member's computers
+  (`/teams/{teamId}/my-dsh/{hostId}/settings`) reads what it has installed
+  through the relay and changes nothing but an MCP server's credentials
+  ([ADR 0102](../adr/0102-the-catalogue-is-used-in-dsh.md)). In another harness, the Teamwork CLI is the one place (`teamwork
   skill install`, `teamwork mcp install`), because that harness has no panel. Team management's catalogue pages
   browse, publish, import and recommend; they never install, and the console
   has no member catalogue.
@@ -313,8 +314,9 @@ them; it sends the plugin a relay frame, and the plugin calls them.
 - Each page imports from the *Starter set* (presets), and opens the version
   history filtered to its kind; the preset editor brings skills and MCP
   servers at their current versions and may start sessions read-only.
-- `my-dsh` settings lists the computer's catalogue by kind, installs and
-  removes through the relay, and takes an MCP server's credentials there.
+- `my-dsh` settings lists what the computer has installed, by kind, read
+  through the relay, and takes an MCP server's credentials there; it installs
+  and removes nothing.
 - `/docs` (both languages) describes it in the members' and admins' pages.
 
 ## How it is tested

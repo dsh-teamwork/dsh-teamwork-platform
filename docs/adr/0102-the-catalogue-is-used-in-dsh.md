@@ -19,9 +19,10 @@ had one page with the same four tabs.
 management.**
 
 - **The console has no member catalogue.** The Workspace page
-  (`/teams/{teamId}/presets`) is gone. A member installs on a computer from
-  its Teamwork panel or from that computer's settings in My DSH, and shares
-  from the panel or the Teamwork CLI.
+  (`/teams/{teamId}/presets`) is gone. A member installs, updates and
+  removes on a computer from its Teamwork panel, and shares from the panel or
+  the Teamwork CLI. A computer's settings in My DSH show what it has installed
+  and take an MCP server's credentials, but install and remove nothing.
 - **Each kind is its own page**, in this order: DSH presets, DSH plugins,
   skills, MCP servers. In Team management they are routed at `presets`,
   `plugins`, `skills` and `mcp`, and each lists every item of its kind, the
