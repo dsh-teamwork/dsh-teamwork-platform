@@ -5,7 +5,7 @@
  * A team the person is not in is not found, as one that does not exist.
  */
 
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useParams } from 'react-router';
 import { useTranslations } from 'use-intl';
 
@@ -110,14 +110,20 @@ export function waitsOn(a: Schemas['TeamAttention']): boolean {
 /**
  * Marks an area seen while `active`, through the newest change the reader's dots were read with, so looking here
  * clears its dot on every client of theirs (docs/tech/architecture.md, "Attention"); a change after that read stays new.
+ * Returns where new started as the page opened (the server's `seen`, null when the reader never looked; undefined
+ * until read), held while the page stays open though looking moves the mark at once.
  */
-export function useSeen(area: 'artifacts' | 'knowledge', active = true) {
+export function useSeen(area: 'artifacts' | 'knowledge', active = true): string | null | undefined {
   const { team, attention, reloadAttention } = useTeam();
-  const through = active ? attention?.[area].through : null;
+  const fresh = attention?.[area];
+  const [before, setBefore] = useState<string | null | undefined>(undefined);
+  if (fresh && before === undefined) setBefore(fresh.seen);
+  const through = active ? fresh?.through : null;
   useEffect(() => {
     if (!through) return;
     api(`teams/${encodeURIComponent(team.id)}/seen`, { body: { area, through } }).then(() => reloadAttention(), () => undefined);
   }, [team.id, area, through, reloadAttention]);
+  return before;
 }
 
 /** `/teams/{teamId}` itself: everyone, an admin included, enters on the workspace's home (ADR 0078). */

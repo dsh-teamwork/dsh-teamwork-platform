@@ -336,7 +336,10 @@ part (`loops.Waiting`, `knowledge.Attention`, `artifacts.Fresh`,
 web console reads it every 20 seconds while visible and on focus. It draws
 the dot on the entry of each area and on the team switcher for the other
 teams, and it marks an area seen when the reader opens it: Knowledge, or the
-shared tab of Artifacts. A DSH session waiting for an answer is not part of
+shared tab of Artifacts. Knowledge's tree marks a document by the same rules
+(`pages/team/knowledge/attention.ts`): a proposal the reader may decide and
+did not write, and a mention newer than the mark the page opened with, until
+that document is opened. A DSH session waiting for an answer is not part of
 it; that dot stays in the session lists, over the encrypted channel.
 
 ## Deployment
