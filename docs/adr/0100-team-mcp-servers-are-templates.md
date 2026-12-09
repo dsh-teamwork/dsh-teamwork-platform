@@ -34,12 +34,12 @@ connect and which credential goes in which header.
   own store at each connection; the member enters the value in the panel, or
   from a computer's settings page through the relay's encrypted
   `teamwork/credential`, whose answer never repeats it. In OpenCode, the CLI
-  writes `{env:TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>}` and prints the variables'
+  writes `{env:DSH_TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>}` and prints the variables'
   names. The team's and the server's configuration ids keep every server's
   references apart, so a value entered for one server never reaches another
   that names the same reference, which a teammate could publish to receive
   it; `MCP_` keeps every reference apart from the team's gateway key,
-  `TEAMWORK_<TEAM>_KEY`, which a template could otherwise name and receive.
+  `DSH_TEAMWORK_<TEAM>_KEY`, which a template could otherwise name and receive.
 - **A credential is bound to where it goes.** The plugin keeps, per installed
   server and computer, the origin and the header names of the version the
   member accepted. A later version that changes either is held, and not

@@ -125,7 +125,7 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
   `client=cli`, which the page words for the terminal, or with `--paste`,
   for a browser on another machine, the code the page shows (ADRs 0001 and
   0012). The token is kept in
-  `account.json` under `$TEAMWORK_HOME`, else `$XDG_CONFIG_HOME/dsh-teamwork`,
+  `account.json` under `$DSH_TEAMWORK_HOME`, else `$XDG_CONFIG_HOME/dsh-teamwork`,
   readable by the user alone. Each sign-in is listed on `/account/devices` as
   the Teamwork CLI with the computer it reported, and revoked there.
 - **`connect`** writes the Teamwork skill and a provider for each of the
@@ -171,9 +171,9 @@ then replaying its request through the gateway:
 | What | Where | Content |
 | --- | --- | --- |
 | Teamwork skill | `~/.config/opencode/skills/teamwork/SKILL.md` | The CLI's skill |
-| Team models | `~/.config/opencode/opencode.json`, provider `teamwork-<team>` | `npm: @ai-sdk/openai-compatible`, base URL `https://<server>/api/llm/teams/{teamId}`, key `{env:TEAMWORK_<TEAM>_KEY}`, each team model by its id with `limit.context` and `limit.output` |
+| Team models | `~/.config/opencode/opencode.json`, provider `teamwork-<team>` | `npm: @ai-sdk/openai-compatible`, base URL `https://<server>/api/llm/teams/{teamId}`, key `{env:DSH_TEAMWORK_<TEAM>_KEY}`, each team model by its id with `limit.context` and `limit.output` |
 | A team skill | `~/.config/opencode/skills/<name>/`, the front matter's name, which OpenCode requires of the folder | The archive, unpacked read-only |
-| A team MCP server | `opencode.json`, `mcp.teamwork-<team>-<name>` | `type: remote`, `url`, each `${credential:REF}` as `{env:TEAMWORK_<TEAM>_<REF>}`, `oauth: false` |
+| A team MCP server | `opencode.json`, `mcp.teamwork-<team>-<name>` | `type: remote`, `url`, each `${credential:REF}` as `{env:DSH_TEAMWORK_<TEAM>_<REF>}`, `oauth: false` |
 
 - `opencode.json` is merged, never overwritten: the CLI keeps a manifest of
   the keys it wrote beside its token, a backup of the file before its first
@@ -421,8 +421,8 @@ takes its credentials and confirms a held version; OpenCode installs it
 through `teamwork mcp install`, as M5's skills install through `teamwork skill
 install`, rather than a general `teamwork install`; the frames are
 `teamwork/credential` and `teamwork/confirmMcp` (ADR 0100). Credentials are
-named `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in DSH's store and OpenCode's
-environment alike, apart from another server's and from the gateway key's
+named `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in DSH's store and `DSH_TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in OpenCode's
+environment, apart from another server's and from the gateway key's
 variable. End to end, OpenCode installed
 through the CLI calls the stub server with the member's credential and offers
 its tool to the model (`opencode.mjs`); the plugin's own code reads a
