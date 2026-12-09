@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { ArchiveToolbar } from '@/components/archive-toolbar';
 import { Avatar } from '@/components/account';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
@@ -51,8 +52,8 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
   const t = useTranslations('team.knowledge.deleted');
   const format = useFormatter();
   const word = useTeamError();
+  const archive = useTranslations('team');
   const base = `teams/${encodeURIComponent(team.id)}/knowledge/deleted`;
-  const search = useTranslations('team');
   const [query, setQuery] = useState('');
   const matches = data?.documents.filter(row => row.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) ?? [];
   const [destinations, setDestinations] = useState<Record<string, string>>({});
@@ -75,17 +76,18 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
   }
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold tracking-tight">{t('title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('note')}</p>
-      </div>
-      <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={search('archiveSearch')} aria-label={search('archiveSearch')} className="rounded-md border bg-background px-3 py-2 text-sm" />
+      <ArchiveToolbar query={query} onChange={setQuery}>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('note')}</p>
+        </div>
+      </ArchiveToolbar>
       {error ? <p role="alert" className="text-sm text-destructive">{word(error)}</p> : null}
-      {data && matches.length === 0 && <p className="text-sm text-muted-foreground">{t('none')}</p>}
+      {data && matches.length === 0 && <p className="text-sm text-muted-foreground">{query.trim() ? archive('archiveNoMatch') : t('none')}</p>}
       {data && matches.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <ul className="@container divide-y rounded-lg border bg-card">
           {matches.map((d) => (
-            <li key={d.id} id={`knowledge-deleted-${d.id}`} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <li key={d.id} id={`knowledge-deleted-${d.id}`} className="grid min-w-0 gap-x-4 gap-y-3 px-4 py-4 @min-[34rem]:grid-cols-[minmax(0,1fr)_auto] @min-[34rem]:items-center">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
                   <span className="font-medium [overflow-wrap:anywhere]">{d.title}</span>
@@ -94,24 +96,33 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
                 <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   <Avatar id={d.deletedBy.id} name={d.deletedBy.name} email={d.deletedBy.handle} image={d.deletedBy.image} size="xs" />
                   {personName(d.deletedBy)}
+                  <span aria-hidden>·</span>
+                  <time dateTime={d.deletedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(d.deletedAt), new Date())}</time>
                 </span>
               </span>
-              {d.folderId && !folder(d) && <label className="text-sm">{t('destination')}
-                <select value={destinations[d.id] ?? '-'} onChange={e => setDestinations(old => ({...old, [d.id]: e.target.value}))}>
-                  <option value="-" disabled>{t('destination')}</option><option value="">{spaces.get(d.spaceId)?.name}</option>
-                  {spaces.get(d.spaceId)?.folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-                </select><small>{t(spaces.get(d.spaceId)?.reading === 'team' ? 'teamAccess' : 'memberAccess')}</small></label>}
-              <span className="flex gap-1">
+              <span className="flex flex-wrap items-center gap-1">
                 <Button size="sm" variant="outline" disabled={busy !== '' || !!d.folderId && !folder(d) && destinations[d.id] === undefined} onClick={() => void act(d, false)}>
                   <RotateCcw className="size-4" aria-hidden />
                   {t('restore')}
                 </Button>
-                <Button size="sm" variant="ghost" disabled={busy !== ''} onClick={() => void act(d, true)}>
+                <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={busy !== ''} onClick={() => void act(d, true)}>
                   <Trash2 className="size-4" aria-hidden />
                   {t('purge')}
                 </Button>
-                <time dateTime={d.deletedAt} className="shrink-0 text-xs text-muted-foreground">{format.relativeTime(new Date(d.deletedAt), new Date())}</time>
               </span>
+              {d.folderId && !folder(d) && (
+                <div className="grid gap-1.5 rounded-md bg-muted/60 p-3 @min-[34rem]:col-span-2">
+                  <label htmlFor={`restore-folder-${d.id}`} className="text-sm font-medium">{t('destination')}</label>
+                  <select id={`restore-folder-${d.id}`} aria-describedby={`restore-access-${d.id}`} value={destinations[d.id] ?? '-'}
+                    onChange={e => setDestinations(old => ({ ...old, [d.id]: e.target.value }))}
+                    className="h-9 w-full rounded-md border bg-background px-2 text-sm sm:max-w-xs">
+                    <option value="-" disabled>—</option>
+                    <option value="">{spaces.get(d.spaceId)?.name}</option>
+                    {spaces.get(d.spaceId)?.folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  </select>
+                  <p id={`restore-access-${d.id}`} className="text-xs text-muted-foreground">{t(spaces.get(d.spaceId)?.reading === 'team' ? 'teamAccess' : 'memberAccess')}</p>
+                </div>
+              )}
             </li>
           ))}
         </ul>

@@ -2739,6 +2739,7 @@
       "acknowledge": "Got it",
       "accepted": "Invitation accepted."
     },
+    "archiveNoMatch": "No archived items match your search.",
     "archiveSearch": "Search archived items"
   },
   "usage": {
