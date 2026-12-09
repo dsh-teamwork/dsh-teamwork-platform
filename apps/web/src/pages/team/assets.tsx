@@ -11,7 +11,7 @@
  */
 
 import { isBehind, isRecommended } from '@dsh-teamwork/shared';
-import { Download, History, MoreHorizontal, Package, Plus, Upload } from 'lucide-react';
+import { ChevronDown, Download, History, MoreHorizontal, Package, Plus, Upload } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useLayoutEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -94,7 +94,7 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
         title={t(`kinds.${kind}.title`)}
         description={t(`kinds.${kind}.description`)}
         action={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Button asChild variant="ghost">
               <Link to={`/teams/${team.id}/history?kind=${kind}`}>
                 <History />
@@ -102,20 +102,32 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
               </Link>
             </Button>
             {kind === 'preset' ? (
-              <>
-                <Button variant="outline" onClick={() => setStarter(true)}>
-                  <Package />
-                  {t('starter.open')}
-                </Button>
-                <Button variant="outline" onClick={() => setUploading({ kind: 'preset' })}>
-                  <Upload />
-                  {t('importPreset')}
-                </Button>
-                <Button onClick={() => setEditing({ draft: blankDraft() })}>
+              // One split button keeps the header on the title's line: a new preset, and the two other ways to add one.
+              <div className="flex">
+                <Button className="rounded-r-none" onClick={() => setEditing({ draft: blankDraft() })}>
                   <Plus />
                   {t('newPreset')}
                 </Button>
-              </>
+                <DropdownMenu.Root modal={false}>
+                  <DropdownMenu.Trigger asChild>
+                    <Button className="rounded-l-none border-l border-l-primary-foreground/20 px-2" aria-label={t('addMore')} title={t('addMore')}>
+                      <ChevronDown />
+                    </Button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-40 rounded-lg border bg-card p-1 text-sm text-card-foreground shadow-lg">
+                      <DropdownMenu.Item onSelect={() => setStarter(true)} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent">
+                        <Package className="size-4" aria-hidden />
+                        {t('starter.open')}
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item onSelect={() => setUploading({ kind: 'preset' })} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent">
+                        <Upload className="size-4" aria-hidden />
+                        {t('importPreset')}
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
+              </div>
             ) : kind === 'plugin' ? (
               <Button onClick={() => setNpm(true)}>
                 <Plus />

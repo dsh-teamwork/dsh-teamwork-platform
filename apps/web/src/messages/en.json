@@ -877,6 +877,7 @@
         }
       },
       "history": "Version history",
+      "addMore": "More ways to add",
       "newPreset": "New team preset",
       "importPreset": "Import a preset",
       "addNpm": "Add from npm",

@@ -877,6 +877,7 @@
         }
       },
       "history": "版本记录",
+      "addMore": "更多添加方式",
       "newPreset": "新建团队预设",
       "importPreset": "导入预设",
       "addNpm": "按 npm 包添加",
