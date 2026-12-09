@@ -11,8 +11,9 @@
  */
 
 import { isBehind, isRecommended } from '@dsh-teamwork/shared';
-import { Download, History, Package, Plus, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { Download, History, MoreHorizontal, Package, Plus, Upload } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
+import { useLayoutEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
 
@@ -25,10 +26,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { api, type Schemas, type TeamConfig } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
-import { authorOf, Confirm, Group, Identity, ItemIcon, matches, Needs, Panel, Tags, Versions, type Catalogue, type Item, type Mcp, type Plugin, type Preset, type Skill } from './catalogue';
+import { authorOf, Confirm, Group, identityOf, ItemIcon, matches, Needs, Panel, Tags, Versions, type Catalogue, type Item, type Mcp, type Plugin, type Preset, type Skill } from './catalogue';
 import { downloadPreset, McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
@@ -147,7 +149,19 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
       ) : (
         <Group title={t(`filters.${filter}`)} hint={t('hint')}>
           {sorted.map((item) => (
-            <Row key={item.id} item={item} users={c.users[item.id] ?? 0} onOpen={() => setParam('item', item.id)} />
+            <Row
+              key={item.id}
+              item={item}
+              users={c.users[item.id] ?? 0}
+              pending={pending}
+              onOpen={() => setParam('item', item.id)}
+              recommend={() =>
+                void run(
+                  () => api(`teams/${team.id}/recommendations/${item.id}`, { method: 'PUT', body: { version: item.version } }),
+                  t('manage.recommendedToast', { version: item.version }),
+                )
+              }
+            />
           ))}
         </Group>
       )}
@@ -283,51 +297,61 @@ function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; p
   );
 }
 
-/** One item as the team has it: what it is, who shares it and how many use it, and what the team does with it. */
-function Row({ item, users, onOpen }: { item: Item; users: number; onOpen: () => void }) {
+/**
+ * One item as the team has it, on two lines: its name and labels, then who shares it, its version, how many use it,
+ * when it changed and what it is. The row opens the item; its recommendation, the one action an admin takes from the
+ * list, sits at its right.
+ */
+function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: number; pending: boolean; onOpen: () => void; recommend: () => void }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.assets');
   const tl = useTranslations('team.library');
   const format = useFormatter();
   const now = useNow();
-  const description = item.data.description;
+  const about = item.data.description || identityOf(item);
   return (
-    <li className="border-t first:border-t-0">
-      <button type="button" onClick={onOpen} className="flex w-full flex-col gap-2 px-4 py-3 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-row sm:items-center sm:gap-4">
-        <span className="flex min-w-0 flex-1 items-center gap-3">
-          <ItemIcon item={item} />
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-              {item.name}
-              <Tags mine={false} recommended={isRecommended(item)} withdrawn={!!item.assetArchived} />
-            </span>
-            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+    <li className="flex items-center gap-3 border-t pr-4 first:border-t-0 hover:bg-accent">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+        <ItemIcon item={item} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+            <span className="truncate">{item.name}</span>
+            <Tags mine={false} recommended={isRecommended(item)} withdrawn={!!item.assetArchived} />
+          </span>
+          <span className="flex min-w-0 items-center gap-x-1.5 text-xs whitespace-nowrap text-muted-foreground">
+            <span className="shrink-0">
               <AssetAuthor item={item} team={team} me={me} />
-              <span aria-hidden>·</span><span className="tabular-nums">v{item.version}</span>
-              <span aria-hidden>·</span><span>{tl('users', { count: users })}</span>
             </span>
-            <Identity item={item} />
-            {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
+            <span aria-hidden>·</span>
+            <span className="tabular-nums">v{item.version}</span>
+            <span aria-hidden>·</span>
+            <span>{tl('users', { count: users })}</span>
+            <span aria-hidden>·</span>
+            <time dateTime={item.updatedAt}>{format.relativeTime(new Date(item.updatedAt), now)}</time>
+            {about && (
+              <>
+                <span aria-hidden>·</span>
+                <span className="min-w-0 truncate">{about}</span>
+              </>
+            )}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-2 pl-12 text-xs sm:pl-0">
-          {isBehind(item) ? (
-            <>
-              <span className="size-1.5 rounded-full bg-signal" aria-hidden />
-              <span>{t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}</span>
-            </>
-          ) : (
-            <span className="text-muted-foreground">
-              {item.assetArchived
-                ? tl('tags.withdrawn')
-                : isRecommended(item)
-                  ? t('state.recommended', { version: item.recommendedVersion ?? 0 })
-                  : t('state.notRecommended')}
-            </span>
-          )}
-          <time dateTime={item.updatedAt} className="shrink-0 text-muted-foreground">{format.relativeTime(new Date(item.updatedAt), now)}</time>
-        </span>
       </button>
+      <span className="flex shrink-0 items-center gap-2 text-xs">
+        {item.assetArchived ? null : isBehind(item) ? (
+          // Amber, as a dot: this recommendation waits on the admin (docs/design.md, "Component rules").
+          <Button size="sm" variant="outline" disabled={pending} onClick={recommend} title={t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}>
+            <span className="size-1.5 rounded-full bg-signal" aria-hidden />
+            {t('manage.recommendVersion', { version: item.version })}
+          </Button>
+        ) : isRecommended(item) ? (
+          <span className="text-muted-foreground">{t('state.recommended', { version: item.recommendedVersion ?? 0 })}</span>
+        ) : (
+          <Button size="sm" variant="outline" disabled={pending} onClick={recommend}>
+            {t('manage.recommend')}
+          </Button>
+        )}
+      </span>
     </li>
   );
 }
@@ -353,18 +377,69 @@ function Details(props: {
   const path = `teams/${props.teamId}`;
   const recommend = (version: number, message: string) =>
     props.run(() => api(`${path}/recommendations/${item.id}`, { method: 'PUT', body: { version } }), message);
+  const gutter = useGutter();
+
+  // The one thing an admin most likely came to do is a button; the rest wait in the menu beside it.
+  const primary =
+    !item.assetArchived && (!recommended || isBehind(item))
+      ? {
+          label: recommended ? t('manage.recommendVersion', { version: item.version }) : t('manage.recommend'),
+          run: () => void recommend(item.version, t('manage.recommendedToast', { version: item.version })),
+        }
+      : !item.assetOwnerId
+        ? { label: t('manage.edit'), run: props.edit }
+        : null;
+  const more: { label: string; run: () => void; destructive?: boolean }[] = [
+    ...(!item.assetArchived && recommended ? [{ label: t('manage.unrecommend'), run: () => void recommend(0, t('manage.unrecommendedToast')) }] : []),
+    ...(!item.assetOwnerId && primary?.label !== t('manage.edit') ? [{ label: t('manage.edit'), run: props.edit }] : []),
+    ...(item.kind === 'preset' ? [{ label: tl('export'), run: () => downloadPreset(item) }] : []),
+    ...(item.assetOwnerId && !item.assetArchived ? [{ label: tl('withdraw'), run: () => setConfirm('withdraw'), destructive: true }] : []),
+    ...(!item.assetOwnerId ? [{ label: t('manage.delete'), run: () => setConfirm('delete'), destructive: true }] : []),
+  ];
 
   return (
     <Dialog open onOpenChange={(next) => !next && !pending && props.close()}>
-      {/* Focus starts on the panel itself, so no action looks chosen before the reader picks one; Tab reaches them all. */}
+      {/* Focus starts on the panel itself, so no action looks chosen before the reader picks one; Tab reaches them all.
+          It meets the window's edge: see useGutter. */}
       <DialogContent
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
         }}
+        style={{ right: -gutter }}
         className="top-0 right-0 left-auto h-dvh max-h-dvh w-full max-w-md translate-x-0 translate-y-0 gap-5 rounded-none border-y-0 border-r-0 outline-none sm:rounded-l-xl"
       >
-        <DialogHeader>
+        <div className="-mt-2 flex min-h-8 items-center justify-end gap-2 pr-8">
+          {primary && (
+            <Button size="sm" disabled={pending} onClick={primary.run}>
+              {primary.label}
+            </Button>
+          )}
+          {more.length > 0 && (
+            <DropdownMenu.Root modal={false}>
+              <DropdownMenu.Trigger asChild>
+                <Button size="sm" variant="ghost" disabled={pending} aria-label={t('manage.more')} title={t('manage.more')}>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-36 rounded-lg border bg-card p-1 text-sm text-card-foreground shadow-lg">
+                  {more.map((m) => (
+                    <DropdownMenu.Item
+                      key={m.label}
+                      onSelect={m.run}
+                      className={cn('flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent', m.destructive && 'text-destructive')}
+                    >
+                      {m.label === tl('export') && <Download className="size-4" aria-hidden />}
+                      {m.label}
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          )}
+        </div>
+        <DialogHeader className="pr-0">
           <DialogTitle className="flex items-start gap-3">
             <ItemIcon item={item} className="size-11" />
             <span className="flex min-w-0 flex-col gap-1">
@@ -381,50 +456,15 @@ function Details(props: {
         </DialogHeader>
 
         <Panel title={t('manage.title')} team>
-          {item.assetArchived ? (
-            <p className="text-sm text-muted-foreground">{tl('withdrawnNotice')}</p>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {recommended ? t('manage.recommended', { version: recommended }) : t('manage.notRecommended')}
-              </p>
-              {isBehind(item) && (
-                // Amber, as a line: this recommendation waits on the admin (docs/design.md, "Component rules").
-                <p className="border-l-[3px] border-signal bg-muted px-3 py-2 text-sm">
-                  {t('manage.behind', { author: props.author, latest: item.version, version: recommended })}
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {(!recommended || isBehind(item)) && (
-                  <Button size="sm" disabled={pending} onClick={() => void recommend(item.version, t('manage.recommendedToast', { version: item.version }))}>
-                    {recommended ? t('manage.recommendVersion', { version: item.version }) : t('manage.recommend')}
-                  </Button>
-                )}
-                {!!recommended && (
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => void recommend(0, t('manage.unrecommendedToast'))}>
-                    {t('manage.unrecommend')}
-                  </Button>
-                )}
-                {item.assetOwnerId && (
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirm('withdraw')}>
-                    {tl('withdraw')}
-                  </Button>
-                )}
-              </div>
-            </>
-          )}
-          {!item.assetOwnerId && (
-            <>
-              <p className="text-sm text-muted-foreground">{t('manage.teamOwned')}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" disabled={pending} onClick={props.edit}>
-                  {t('manage.edit')}
-                </Button>
-                <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm('delete')}>
-                  {t('manage.delete')}
-                </Button>
-              </div>
-            </>
+          <p className="text-sm text-muted-foreground">
+            {item.assetArchived ? tl('withdrawnNotice') : recommended ? t('manage.recommended', { version: recommended }) : t('manage.notRecommended')}
+            {!item.assetOwnerId && ` ${t('manage.teamOwned')}`}
+          </p>
+          {!item.assetArchived && isBehind(item) && (
+            // Amber, as a line: this recommendation waits on the admin (docs/design.md, "Component rules").
+            <p className="border-l-[3px] border-signal bg-muted px-3 py-2 text-sm">
+              {t('manage.behind', { author: props.author, latest: item.version, version: recommended })}
+            </p>
           )}
         </Panel>
 
@@ -440,16 +480,29 @@ function Details(props: {
           />
         )}
 
-        {item.kind === 'preset' && (
-          <Button variant="ghost" size="sm" className="self-start" onClick={() => downloadPreset(item)}>
-            <Download />
-            {tl('export')}
-          </Button>
-        )}
-
         <Needs item={item} items={props.items} installs={catalogue.installs} />
         <Versions item={item} names={new Map(props.items.map((i) => [i.id, i.name]))} teamId={props.teamId} />
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * How far a panel fixed to the right must move out to meet the window's edge. A page of content keeps a stable
+ * scrollbar gutter (globals.css), and a fixed element's box, `100vw` included, stops short of it; with no scrollbar
+ * in it the gutter is an empty strip. While the page does scroll, the panel stays beside its scrollbar (0).
+ */
+function useGutter(): number {
+  const [gutter, setGutter] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const root = document.documentElement;
+      const scrolls = root.scrollHeight > window.innerHeight;
+      setGutter(scrolls ? 0 : Math.max(0, window.innerWidth - root.getBoundingClientRect().width));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  return gutter;
 }

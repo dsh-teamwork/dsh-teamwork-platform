@@ -75,11 +75,10 @@ export function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommen
   );
 }
 
-/** What a plugin, skill or MCP server is under its team name: the npm package, the folder DSH and OpenCode know the skill by, or the server's name and address. */
-export function Identity({ item }: { item: Item }) {
-  if (item.kind === 'preset') return null;
-  const identity = item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : item.kind === 'skill' ? item.data.name : `${item.data.serverName} · ${item.data.url}`;
-  return <span className="truncate font-mono text-xs text-muted-foreground">{identity}</span>;
+/** What a plugin, skill or MCP server is under its team name: the npm package, the folder DSH and OpenCode know the skill by, or the server's name and address; empty for a preset. */
+export function identityOf(item: Item): string {
+  if (item.kind === 'preset') return '';
+  return item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : item.kind === 'skill' ? item.data.name : `${item.data.serverName} · ${item.data.url}`;
 }
 
 /** Asks before an item leaves the list: what will happen, and the action, in the destructive colour. */

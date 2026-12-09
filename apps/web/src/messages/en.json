@@ -896,6 +896,7 @@
       "hint": "What waits on you first, then what the team recommends, then by how many have it",
       "waiting": "{count, plural, one {# recommendation} other {# recommendations}} behind the latest version",
       "manage": {
+        "more": "More actions",
         "title": "For the team",
         "teamOwned": "The team's own: you edit and delete it here.",
         "edit": "Edit",
