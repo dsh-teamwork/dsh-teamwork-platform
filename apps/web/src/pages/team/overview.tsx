@@ -1,8 +1,7 @@
 /**
  * The two summaries of a team (ADR 0049). The workspace's home
  * (`/teams/{teamId}/home`) is everyone's own, an admin's included, and is
- * where they work from: what waits on them, shown only when
- * something does (limits, knowledge to review or that names them), their open loops and work to finish, the knowledge
+ * where they work from: their open loops and work to finish, the knowledge
  * and artifacts changed lately, and beside them their last 30 days, their DSH
  * and what the team published. The
  * team overview (`/teams/{teamId}/overview`, Team management) is the admin's,
@@ -20,7 +19,7 @@
 import { formatPoints } from '@dsh-teamwork/shared';
 import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
-import { ArrowRight, AtSign, Bot, CircleCheck, FileText, Gauge, GitPullRequestArrow, MailWarning, Repeat, Tag } from 'lucide-react';
+import { ArrowRight, Bot, CircleCheck, CircleDashed, CircleX, Clock, FileCheck, FileText, Gauge, MailWarning, Repeat, Tag } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -52,49 +51,24 @@ type Scope = 'me' | 'team';
 
 /**
  * The workspace's home: the reader's own, whatever their role, and a place to work from rather than a list of what the
- * team configured. What waits on them comes first; then their own loops and work to finish, the knowledge
+ * team configured. Their own loops and work to finish come first, then the knowledge
  * changed lately with a search over it, and the artifacts they made or were shared; beside these, their last 30 days,
  * their DSH and what the team published lately.
  */
 export function TeamHomePage() {
-  const { team, me, waitingLoops } = useTeam();
+  const { team } = useTeam();
   const t = useTranslations('team.overview');
   const word = useTeamError();
   const configs = useApi<TeamConfig[]>(`teams/${team.id}/configs`);
   const summary = useApi<Summary>(`teams/${team.id}/summary`);
-  const knowledge = `teams/${encodeURIComponent(team.id)}/knowledge`;
-  const proposals = useApi<{ proposals: Schemas['KnowledgeProposal'][] }>(`${knowledge}/proposals?state=pending`);
-  const mentions = useApi<{ documents: Schemas['KnowledgeFound'][] }>(`${knowledge}/mentions`);
   const dsh = useOwnDsh();
-  const now = useNow();
   const base = `/teams/${team.id}`;
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
-
-  // The knowledge that waits on the reader: proposals to decide, and documents that named them lately (a mention
-  // stays in the text, so an old one is no longer news). Their own pending proposals wait on someone else, not them.
-  const pending = proposals.data?.proposals ?? [];
-  const toDecide = pending.filter((p) => p.canDecide && p.author.id !== me).length;
-  const recently = now.getTime() - MENTIONED_FOR;
-  const named = (mentions.data?.documents ?? []).filter((d) => Date.parse(d.updatedAt) > recently).slice(0, 3);
-  // Loops that wait on the reader: to answer, or as their owner to close (docs/tech/loops.md); the first few by name.
-  const loops = waitingLoops ?? [];
-  const extra: Item[] = [
-    ...loops.slice(0, 3).map((l) => ({
-      key: `loop-${l.id}`,
-      icon: <Repeat className="size-4" aria-hidden />,
-      text: t(l.owner.id === me ? 'waiting.loopAnswered' : 'waiting.loopAsked', { title: l.title, owner: personName(l.owner) }),
-      href: `${base}/loops/${l.id}`,
-    })),
-    ...(loops.length > 3 ? [{ key: 'loops', icon: <Repeat className="size-4" aria-hidden />, text: t('waiting.loopsMore', { count: loops.length - 3 }), href: `${base}/loops` }] : []),
-    ...(toDecide > 0 ? [{ key: 'decide', icon: <GitPullRequestArrow className="size-4" aria-hidden />, text: t('waiting.proposals', { count: toDecide }), href: `${base}/knowledge/proposals` }] : []),
-    ...named.map((d) => ({ key: `mention-${d.id}`, icon: <AtSign className="size-4" aria-hidden />, text: t('waiting.mentioned', { title: d.title }), href: `${base}/knowledge/${d.id}` })),
-  ];
 
   return (
     <>
       <PageHeader title={t('title', { team: team.name })} description={t('description')} />
       <ConnectDsh dsh={dsh} base={base} />
-      <Waiting scope="me" summary={summary.data && proposals.data && mentions.data && waitingLoops ? summary.data : undefined} base={base} extra={extra} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-8">
           <StartWork base={base} assistant={configs.data.find((c): c is Extract<TeamConfig, { kind: 'preset' }> => c.kind === 'preset' && c.builtin === 'team-assistant' && !c.assetArchived)} dsh={dsh} />
@@ -117,9 +91,6 @@ export function TeamHomePage() {
     </>
   );
 }
-
-/** How long a document that names the reader stays among what waits on them. */
-const MENTIONED_FOR = 7 * 86_400_000;
 
 /** A section of the home: its heading, what it holds at a glance, and where the whole of it is. */
 function Section({ title, note, more, action, children }: { title: string; note?: ReactNode; more?: { to: string; label: string }; action?: ReactNode; children: ReactNode }) {
@@ -159,17 +130,18 @@ function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract
   const drafts = useApi<{ drafts: Schemas['LoopDraft'][] }>(`${path}/loop-drafts`);
   const error = mine.error || waiting.error || drafts.error;
   const loaded = !!mine.data && !!waiting.data && !!drafts.data;
-  type Row = { id: string; title: string; href: string; status: string; updatedAt: string; mine: boolean; waiting: boolean; draft: boolean };
+  const statusIcons = { pending: Clock, in_progress: CircleDashed, awaiting: FileCheck, done: CircleCheck, declined: CircleX } satisfies Record<Schemas['LoopSummary']['state'], typeof Clock>;
+  type Row = { id: string; title: string; href: string; status: string; StatusIcon: typeof Clock; active?: boolean; updatedAt: string; mine: boolean; waiting: boolean; draft: boolean };
   const rows = new Map<string, Row>();
   for (const box of ['mine', 'waiting'] as const) {
     for (const l of (box === 'mine' ? mine : waiting).data?.loops ?? []) {
       const id = `loop-${l.id}`, old = rows.get(id);
-      rows.set(id, { id, title: l.title, href: `${base}/loops/${encodeURIComponent(l.id)}`, status: tl(`state.${l.state}`), updatedAt: l.updatedAt, mine: box === 'mine' || !!old?.mine, waiting: box === 'waiting' || !!old?.waiting, draft: false });
+      rows.set(id, { id, title: l.title, href: `${base}/loops/${encodeURIComponent(l.id)}`, status: tl(`state.${l.state}`), StatusIcon: statusIcons[l.state], active: l.state === 'in_progress', updatedAt: l.updatedAt, mine: box === 'mine' || !!old?.mine, waiting: box === 'waiting' || !!old?.waiting, draft: false });
     }
   }
   for (const d of drafts.data?.drafts ?? []) {
     const id = d.loop ? `loop-${d.loop.id}` : `draft-${d.id}`, old = rows.get(id);
-    rows.set(id, { id, title: d.loop?.title || d.title, href: `${base}/loops/drafts/${encodeURIComponent(d.id)}`, status: tl(d.actor === 'agent' ? 'draft.byAgent' : 'draft.byYou'), updatedAt: d.updatedAt, mine: !!old?.mine, waiting: true, draft: true });
+    rows.set(id, { id, title: d.loop?.title || d.title, href: `${base}/loops/drafts/${encodeURIComponent(d.id)}`, status: tl(d.actor === 'agent' ? 'draft.byAgent' : 'draft.byYou'), StatusIcon: FileText, updatedAt: d.updatedAt, mine: !!old?.mine, waiting: true, draft: true });
   }
   const shown = [...rows.values()].sort((a, b) => Number(b.waiting) - Number(a.waiting) || Number(b.draft) - Number(a.draft) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 10);
   return <Section title={t('title')} note={t('note')} action={assistant ? <Link to={assistantPath} className="text-sm leading-5 text-brand hover:underline"><PresetAvatar avatar={assistant.data.avatar} name={assistant.name} className="mr-2 inline-block size-5 align-middle" /><span className="relative top-0.5">{t('askAssistant')}</span></Link> : <Button size="sm" variant="ghost" disabled title={t('quick.noAssistant')}>{t('askAssistant')}</Button>}>
@@ -188,7 +160,11 @@ function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract
           {shown.map(row => <tr key={row.id} className="hover:bg-accent/50">
             <td className="w-full max-w-0 px-4 py-3"><Link to={row.href} className="flex items-center gap-2 hover:underline">{row.draft ? <Bot className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : <Repeat className="size-4 shrink-0 text-muted-foreground" aria-hidden />}<span className="truncate font-medium">{row.title}</span></Link></td>
             <td className="px-4 py-3 text-xs text-muted-foreground"><span className="flex flex-wrap gap-x-2 gap-y-1">{row.mine && <span className="whitespace-nowrap">{t('mine')}</span>}{row.waiting && <span className="whitespace-nowrap">{t('waiting')}</span>}</span></td>
-            <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{row.status}</td>
+            <td className="whitespace-nowrap px-4 py-3">
+              <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium', row.active ? 'bg-brand/10 text-brand' : 'bg-muted text-muted-foreground')}>
+                <row.StatusIcon className="size-3 shrink-0" aria-hidden />{row.status}
+              </span>
+            </td>
             <td className="whitespace-nowrap px-4 py-3 text-right text-xs text-muted-foreground"><time dateTime={row.updatedAt}>{format.relativeTime(new Date(row.updatedAt), now)}</time></td>
           </tr>)}
           {!loaded && !error && <tr><td colSpan={4} className="px-4 py-6 text-muted-foreground"><span role="status">{t('loading')}</span></td></tr>}
@@ -400,7 +376,7 @@ export function TeamOverviewPage() {
     <>
       <PageHeader title={t('nav.overview')} description={t('overview.descriptionTeam')} />
       <ConnectDsh dsh={dsh} base={base} />
-      <Waiting scope="team" summary={teamSummary} base={base} />
+      <Waiting summary={teamSummary} base={base} />
       <Figures
         scope="team"
         summary={teamSummary}
@@ -425,21 +401,14 @@ interface Item {
   key: string;
   icon: ReactNode;
   text: string;
-  href?: string;
+  href: string;
 }
 
-/**
- * What waits, each with the page that deals with it. The team's says so in one line when nothing does; the reader's
- * own is then not shown at all. The team's is the
- * admin's to act on; the reader's own is the limits that apply to them, and what the home adds (`extra`). A
- * member cannot open the budgets page, so a limit is said, with whom to ask, rather than linked.
- */
-function Waiting({ scope, summary, base, extra = [] }: { scope: Scope; summary?: Summary; base: string; extra?: Item[] }) {
+/** What needs the team administrator's attention, with links to the relevant settings. */
+function Waiting({ summary, base }: { summary?: Summary; base: string }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.overview.waiting');
-  const admin = team.role === 'admin';
-  // The reader's own shows only when something waits: an empty line on every visit reads as a queue to clear.
-  if (!summary) return scope === 'team' ? <section aria-busy="true" className="h-14 rounded-lg border" /> : null;
+  if (!summary) return <section aria-busy="true" className="h-14 rounded-lg border" />;
 
   const who = (limit: Summary['nearLimit'][number]) => {
     if (limit.scope === 'team') return t('scope.team');
@@ -458,16 +427,14 @@ function Waiting({ scope, summary, base, extra = [] }: { scope: Scope; summary?:
       key: `limit-${limit.scope}-${limit.subjectId}-${limit.period}`,
       icon: <Gauge className="size-4" aria-hidden />,
       text: t(limit.threshold >= 100 ? 'limitReached' : 'limitNear', { who: who(limit), threshold: limit.threshold, period: limit.period }),
-      href: admin ? `${base}/budgets` : undefined,
+      href: `${base}/budgets`,
     });
   }
   if (summary.failedNotices > 0) {
     items.push({ key: 'notices', icon: <MailWarning className="size-4" aria-hidden />, text: t('notices', { count: summary.failedNotices }), href: `${base}/budgets` });
   }
-  items.push(...extra);
 
   if (items.length === 0) {
-    if (scope === 'me') return null;
     return (
       <p className="flex items-center gap-2 rounded-lg border px-4 py-3 text-sm text-muted-foreground">
         <CircleCheck className="size-4 shrink-0" aria-hidden />
@@ -481,28 +448,20 @@ function Waiting({ scope, summary, base, extra = [] }: { scope: Scope; summary?:
       <h2 id="waiting" className="flex items-center gap-2 border-b bg-muted px-4 py-2.5 text-sm font-semibold">
         {/* The page's one amber mark: something here waits on the reader (docs/design.md). */}
         <span aria-hidden className="size-1.5 rounded-full bg-signal" />
-        {t(scope === 'team' ? 'title' : 'titleMember')}
+        {t('title')}
         <span className="font-normal text-muted-foreground tabular-nums">{items.length}</span>
       </h2>
       <ul>
         {items.map((item) => (
           <li key={item.key} className="border-t first:border-t-0">
-            {item.href ? (
-              <Link to={item.href} className={cn(row, 'hover:bg-accent')}>
-                <span className="text-muted-foreground">{item.icon}</span>
-                <span className="min-w-0 flex-1">{item.text}</span>
-                <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              </Link>
-            ) : (
-              <div className={row}>
-                <span className="text-muted-foreground">{item.icon}</span>
-                <span className="min-w-0 flex-1">{item.text}</span>
-              </div>
-            )}
+            <Link to={item.href} className={cn(row, 'hover:bg-accent')}>
+              <span className="text-muted-foreground">{item.icon}</span>
+              <span className="min-w-0 flex-1">{item.text}</span>
+              <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
           </li>
         ))}
       </ul>
-      {!admin && summary.nearLimit.length > 0 && <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">{t('askAdmin')}</p>}
     </section>
   );
 }

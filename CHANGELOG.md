@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Make workspace home statuses easier to scan
+
+- **What:** Start work uses labeled status badges with icons, and connected DSH hosts have online or offline indicators.
+- **Why:** Make work and connection states distinguishable at a glance without relying on color alone.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/connect-dsh.tsx`.
+
 ## 2026-12-08 — A plugin's icon is read from its package
 
 - **What:** Publishing a plugin reads its icon as DSH does (`package.json` `icon`, else the `./icon` export; SVG, PNG, JPEG or WebP up to 64 KiB) from the uploaded archive or, for an npm pin, the registry's tarball of that version, and stores it as `data.icon`, a data URL the server alone writes. The console and the DSH panel draw it; skills and MCP servers keep their kind's mark.

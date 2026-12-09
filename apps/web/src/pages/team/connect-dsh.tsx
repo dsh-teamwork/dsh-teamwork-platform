@@ -177,7 +177,10 @@ export function DshConnected({ dsh, base }: { dsh: OwnDsh; base: string }) {
             <Link to={`${base}/my-dsh/${encodeURIComponent(host.id)}`} className="flex items-center gap-2 px-6 py-3 hover:bg-muted/50 focus-visible:outline-offset-[-2px]">
               <Laptop className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="min-w-0 flex-1 truncate" title={host.name}>{host.name}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{t(host.online ? 'online' : 'offline')}</span>
+              <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium', host.online ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground')}>
+                <span className={cn('size-1.5 rounded-full', host.online ? 'bg-success' : 'bg-muted-foreground/50')} aria-hidden />
+                {t(host.online ? 'online' : 'offline')}
+              </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </Link>
           </td></tr>)}

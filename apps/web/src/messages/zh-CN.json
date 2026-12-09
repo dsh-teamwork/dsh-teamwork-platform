@@ -495,14 +495,7 @@
           "you": "你的预算",
           "member": "{name} 的预算",
           "provider": "提供商 {name} 的预算"
-        },
-        "titleMember": "需要留意",
-        "askAdmin": "需要更多额度，请联系团队管理员调整上限。",
-        "proposals": "有 {count} 条知识修改建议等你审阅",
-        "mentioned": "《{title}》提到了你",
-        "loopAsked": "{owner} 发来事项：{title}",
-        "loopAnswered": "已回复，等你确认：{title}",
-        "loopsMore": "还有 {count} 条事项等你处理"
+        }
       },
       "figures": {
         "calls": "团队调用",

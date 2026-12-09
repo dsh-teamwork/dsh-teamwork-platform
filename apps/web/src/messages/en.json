@@ -495,14 +495,7 @@
           "you": "Your budget",
           "member": "{name}'s budget",
           "provider": "The {name} provider budget"
-        },
-        "titleMember": "Worth knowing",
-        "askAdmin": "Need more? Ask your team’s admin to raise the limit.",
-        "proposals": "{count, plural, one {# knowledge proposal waits} other {# knowledge proposals wait}} for your review",
-        "mentioned": "“{title}” mentions you",
-        "loopAsked": "{owner} asks: {title}",
-        "loopAnswered": "Replied, for you to close: {title}",
-        "loopsMore": "{count, plural, one {# more loop waits} other {# more loops wait}} on you"
+        }
       },
       "figures": {
         "calls": "Team calls",
