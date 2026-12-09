@@ -109,7 +109,7 @@ function Footer({ email }: { email: string }) {
 /** Fixed rail on md+ screens. */
 export function Sidebar({ email }: { email: string }) {
   return (
-    <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-muted/40 md:flex dark:bg-card">
+    <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-border bg-muted/40 md:flex dark:bg-card">
       <div className="border-b border-border p-4">
         <Brand />
       </div>

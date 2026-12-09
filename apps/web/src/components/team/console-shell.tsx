@@ -377,7 +377,7 @@ export function ConsoleShell({
   }, [team.role, managing, managementHref, navigate]);
 
   return (
-    <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", managing ? "md:h-dvh md:overflow-hidden md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
+    <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", managing ? "md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
       {/* Its dividers run edge to edge, so the sidebar's parts pad themselves rather than the sidebar padding them. */}
       <aside data-collapsed={collapsed} className={cn("hidden min-w-0 flex-col border-r bg-muted md:sticky md:top-0 md:h-dvh", managing ? "lg:flex" : "md:flex")}>
         <div className="group/team-header relative mb-4 flex h-[4.25rem] w-full shrink-0 items-center hover:bg-accent focus-within:bg-accent">
@@ -441,7 +441,7 @@ export function ConsoleShell({
       </Dialog.Root>
 
       {managing && <>
-        <aside ref={navigation} aria-label={t('nav.groups.manage')} className="hidden min-h-0 flex-col border-r bg-secondary md:flex">
+        <aside ref={navigation} aria-label={t('nav.groups.manage')} className="hidden min-h-0 flex-col border-r bg-secondary md:sticky md:top-[calc(3.25rem+1px)] md:flex md:h-[calc(100dvh-3.25rem-1px)] lg:top-0 lg:h-dvh">
           <h2 className="px-5 pt-6 pb-4 text-sm font-semibold">{t('nav.groups.manage')}</h2>
           <Navigation team={team} section={section} waiting={waiting} managementOnly />
         </aside>
@@ -463,7 +463,7 @@ export function ConsoleShell({
         </Dialog.Root>
       </>}
       <NewKnowledgeSpaceDialog key={team.id} teamId={team.id} />
-      <main className={cn(fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN, managing && 'md:min-h-0 md:overflow-y-auto')}>{children}</main>
+      <main className={fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN}>{children}</main>
     </div>
   );
 }

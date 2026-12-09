@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Use browser scrolling on management pages
+
+- **What:** Team management (including Team Usage) and instance management pages use the browser scrollbar instead of a separate content scrollbar.
+- **Why:** Let pages scroll naturally while keeping their navigation in view.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web and management apps.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `apps/manage/src/app.tsx`.
+
 ## 2026-12-08 — Match the web workspace picker to mobile
 
 - **What:** The new-session composer lists team workspaces first and other folders below without repeating team paths. A selected team workspace shows its team icon and name; directory paths stay in the menu.
