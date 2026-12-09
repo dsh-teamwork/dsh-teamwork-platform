@@ -1,7 +1,7 @@
 import { t } from '../lib/copy';
 import { Dialog } from 'radix-ui';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 
 import {
@@ -11,10 +11,14 @@ import {
   EmptyState,
   ErrorBanner,
   PageHeader,
+  Panel,
+  SectionHeading,
+  StatCard,
   PaginationBar,
   TableShell,
 } from '../components/console';
-import type { AdminUsersPage } from '../lib/types';
+import { MetricTrend, UsageDates } from '../components/metrics';
+import type { AdminUserDetail, AdminUsersPage } from '../lib/types';
 import { api } from '../lib/api-client';
 import { useTitle } from '../lib/session';
 import { useApi } from '../lib/use-api';
@@ -89,7 +93,7 @@ export function UsersPage() {
               <tbody>
                 {data.users.map((user) => (
                   <tr key={user.id} className="border-t border-border">
-                    <td className="px-4 py-2">{user.email}</td>
+                    <td className="px-4 py-2"><Link className="underline underline-offset-2" to={`/users/${encodeURIComponent(user.id)}`}>{user.email || user.name || user.id}</Link></td>
                     <td className="px-4 py-2">
                       {user.name ?? (
                         <span className="text-muted-foreground">—</span>
@@ -136,6 +140,60 @@ export function UsersPage() {
       )}
     </div>
   );
+}
+
+export function UserPage() {
+  const { id = '' } = useParams();
+  return <UserDetail key={id} id={id} />;
+}
+
+function UserDetail({ id }: { id: string }) {
+  const { data, error, loading } = useApi<AdminUserDetail>(`/api/admin/users/${encodeURIComponent(id)}`);
+  const title = data?.user.name || data?.user.email || t('users');
+  useTitle(title);
+  return <div className="flex flex-col gap-5">
+    <PageHeader title={title} description={data?.user.email} back={{ href: '/users', label: t('users') }} className="mb-0" />
+    <ErrorBanner error={error} />
+    {loading && <EmptyState loading message="" />}
+    {data && <>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard label={t('teams')} value={data.teams.length} />
+        <StatCard label={t('opsRegisteredNow')} value={data.dsh.registered} sub={`${t('opsOnlineNow')}: ${data.dsh.online}`} />
+        <StatCard label={t('adminMobileSignIns')} value={data.mobile.signIns}
+          sub={`${t('adminLastMobileUse')}: ${data.mobile.lastUsedAt ? new Date(data.mobile.lastUsedAt).toLocaleString() : '—'}`} />
+      </div>
+      <section>
+        <SectionHeading>{t('adminRecentModelUsage')}</SectionHeading>
+        <UsageDates usage={data.usage} />
+        <MetricTrend title={t('opsModelReliability')} empty={t('opsNoModelActivity')} series={[
+          { key: 'admitted', label: t('opsAdmitted'), className: 'text-info', points: data.usage.days.map(day => ({ date: day.date, value: day.totals.admitted })) },
+          { key: 'success', label: t('opsSucceeded'), className: 'text-success', points: data.usage.days.map(day => ({ date: day.date, value: day.totals.succeeded })) },
+        ]} />
+      </section>
+      <div className="grid gap-4 xl:grid-cols-[1fr_2fr]">
+        <Panel>
+          <SectionHeading>{t('teams')}</SectionHeading>
+          {data.teams.length ? <ul className="divide-y divide-border text-sm">
+            {data.teams.map(team => <li key={team.id} className="flex items-center justify-between gap-3 py-2">
+              <Link className="underline underline-offset-2" to={`/teams/${encodeURIComponent(team.id)}`}>{team.name}</Link>
+              <span className="text-muted-foreground">{team.role === 'admin' ? t('adminTeamAdmin') : t('adminTeamMember')}</span>
+            </li>)}
+          </ul> : <EmptyState message={t('adminNoTeams')} />}
+        </Panel>
+        <Panel className="min-w-0">
+          <SectionHeading>{t('adminDshDevices')}</SectionHeading>
+          {data.devices.length ? <TableShell><table className="w-full whitespace-nowrap text-left text-sm">
+            <thead><tr>{[t('opsOperatingSystem'), t('opsDshVersion'), t('opsPluginVersion'), t('adminLastDshConnection'), t('adminDeviceStatus')].map(label => <th key={label} className="p-2 font-medium">{label}</th>)}</tr></thead>
+            <tbody>{data.devices.map((device, index) => <tr key={index} className="border-t border-border">
+              <td className="p-2">{device.os || '—'}</td><td className="p-2">{device.dshVersion || '—'}</td><td className="p-2">{device.pluginVersion || '—'}</td>
+              <td className="p-2">{new Date(device.lastSeenAt).toLocaleString()}</td><td className="p-2">{t(device.online ? 'adminOnline' : 'adminOffline')}</td>
+            </tr>)}</tbody>
+          </table></TableShell> : <EmptyState message={t('adminNoDshDevices')} />}
+          {data.devices.length < data.dsh.registered && <p className="mt-2 text-xs text-muted-foreground">{t('adminDshListLimit')}</p>}
+        </Panel>
+      </div>
+    </>}
+  </div>;
 }
 
 /** A user's display name, changed in place of the browser's prompt; an empty name clears it. */

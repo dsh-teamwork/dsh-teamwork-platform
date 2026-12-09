@@ -9,6 +9,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 )
 
@@ -74,7 +75,7 @@ func finishTokens(t *edition.TokenTotals) error {
 	return nil
 }
 
-func tokenReport(ctx context.Context, db *ent.Client, window edition.ActivityWindow, filter edition.TokenReportFilter) (edition.TokenActivityReport, error) {
+func tokenReport(ctx context.Context, db *ent.Client, window edition.ActivityWindow, filter edition.TokenReportFilter, scope ...predicate.UsageRequest) (edition.TokenActivityReport, error) {
 	if filter.Route != "" && filter.Route != "byok" && filter.Route != "hosted" && filter.Route != "other" {
 		return edition.TokenActivityReport{}, errors.New("invalid token route")
 	}
@@ -104,7 +105,7 @@ func tokenReport(ctx context.Context, db *ent.Client, window edition.ActivityWin
 		query := db.UsageRequest.Query().Where(
 			usagerequest.IDGT(cursor), usagerequest.MeterEQ(""),
 			usagerequest.CreatedAtGTE(window.Start), usagerequest.CreatedAtLT(window.End),
-		)
+		).Where(scope...)
 		switch filter.Route {
 		case "":
 		case "byok":

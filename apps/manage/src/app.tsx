@@ -20,7 +20,7 @@ import { applyTheme } from './lib/theme';
 import { DashboardPage } from './pages/dashboard';
 import { DeniedPage } from './pages/denied';
 import { LoginPage } from './pages/login';
-import { UsersPage } from './pages/users';
+import { UserPage, UsersPage } from './pages/users';
 
 applyTheme();
 
@@ -67,6 +67,7 @@ export function mountAdmin({
             children: [
               { path: '/', element: <DashboardPage /> },
               { path: '/users', element: <UsersPage /> },
+              { path: '/users/:id', element: <UserPage /> },
               { path: '/teams', element: <TeamsPage actions={teamActions} /> },
               { path: '/teams/:id', element: <TeamPage actions={teamActions} /> },
               { path: '/system', element: <SystemPage /> },

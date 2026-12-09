@@ -1,26 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { METRIC_DAYS, metricWindow, numberValue, percentage, standardMetricDays, trendGeometry } from '../metrics';
+import { METRIC_DAYS, metricBarHeight, metricWindow, numberValue, percentage, standardMetricDays } from '../metrics';
 
 describe('operator metric presentation', () => {
-  it('keeps missing history as gaps rather than zero', () => {
-    const geometry = trendGeometry([
-      { date: '2026-11-26', value: 4 },
-      { date: '2026-11-27', value: null },
-      { date: '2026-11-28', value: 0 },
-      { date: '2026-11-29', value: 8 },
-    ], 8);
-    expect(geometry.paths).toHaveLength(2);
-    expect(geometry.paths[0]).toBe('M12.00 82.00');
-    expect(geometry.paths[1]).toBe('M476.00 152.00 L708.00 12.00');
-    expect(geometry.dots.map(dot => dot.date)).toEqual(['2026-11-26', '2026-11-28', '2026-11-29']);
+  it('omits missing bars without hiding observed zeros', () => {
+    expect(metricBarHeight(null, 8, 140)).toBeNull();
+    expect(metricBarHeight(undefined, 8, 140)).toBeNull();
+    expect(metricBarHeight(0, 8, 140)).toBe(1);
   });
 
-  it('handles one day, zero and entirely uncollected ranges', () => {
-    const one = trendGeometry([{ date: '2026-11-29', value: 0 }], 0);
-    expect(one.paths).toEqual(['M360.00 152.00']);
-    expect(one.dots).toHaveLength(1);
-    expect(trendGeometry([{ date: '2026-11-29', value: null }], 0).paths).toEqual([]);
-    expect(trendGeometry([], 0).dots).toEqual([]);
+  it('scales positive bars against the shared axis maximum', () => {
+    expect(metricBarHeight(4, 8, 140)).toBe(70);
+    expect(metricBarHeight(8, 8, 140)).toBe(140);
   });
 
   it('computes only inclusive standard UTC ranges across month boundaries', () => {

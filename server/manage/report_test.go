@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"math"
 	"strings"
 	"testing"
@@ -13,6 +14,8 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition/editiontest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/manage"
 )
@@ -38,6 +41,72 @@ func usageRow(t *testing.T, ctx context.Context, db *ent.Client, id string, at t
 }
 
 func intPointer(value int64) *int64 { return &value }
+
+func TestActivityInsightsDailyMembersAndBudgetScope(t *testing.T) {
+	reportEach(t, func(t *testing.T, _ *editiontest.Instance, db *ent.Client) {
+		ctx := t.Context()
+		day := time.Date(2026, 1, 11, 0, 0, 0, 0, time.UTC)
+		end := day.AddDate(0, 0, 1)
+		usageRow(t, ctx, db, "member-today", day.Add(time.Hour), "", "p", "m", usagerequest.StateSettled, "", nil, nil)
+		usageRow(t, ctx, db, "member-yesterday", day.Add(-time.Hour), "", "p", "m", usagerequest.StateSettled, "", nil, nil)
+		db.UsageRequest.Create().SetID("gateway").SetCreatedAt(day.Add(time.Hour)).SetTeamID("team-private").SetUserID("").
+			SetGatewayKeyID("key-private").SetConfigID("").SetProvider("p").SetModel("m").SetStream(false).SetState(usagerequest.StateSettled).ExecX(ctx)
+		usageRow(t, ctx, db, "limit-today", day.Add(time.Hour), "", "p", "m", usagerequest.StateSettled, "usage_bound_exceeded", nil, nil)
+		usageRow(t, ctx, db, "limit-today-same-route", day.Add(2*time.Hour), "", "p", "m", usagerequest.StateSettled, "usage_bound_exceeded", nil, nil)
+		usageRow(t, ctx, db, "limit-yesterday", day.Add(-time.Hour), "", "p", "older", usagerequest.StateSettled, "usage_bound_exceeded", nil, nil)
+
+		got, err := manage.ActivityInsights(db)(ctx, edition.ActivityWindow{Start: day, End: end, AsOf: end})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := got.Collaboration
+		if c["activeUsers"] != 1 || c["activeTeams"] != 1 || c["collaboratingTeams"] != 0 || c["trailing7d"].(map[string]int)["activeUsers"] != 1 {
+			t.Fatalf("gateway keys must not count as people; trailing users must be deduplicated: %v", c)
+		}
+		days := c["days"].([]map[string]any)
+		if len(days) != 7 || days[0]["activeUsers"] != 0 || days[5]["activeUsers"] != 1 || days[6]["activeUsers"] != 1 || days[6]["date"] != "2026-01-11" {
+			t.Fatalf("unexpected UTC daily buckets: %v", days)
+		}
+		if got.BudgetOverruns != 1 {
+			t.Fatalf("expected one distinct affected route on the selected day, got %d", got.BudgetOverruns)
+		}
+	})
+}
+
+func TestWorkspaceActivityCountsRetainedWritesAndLiveInventory(t *testing.T) {
+	reportEach(t, func(t *testing.T, _ *editiontest.Instance, db *ent.Client) {
+		ctx := t.Context()
+		day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		end := day.AddDate(0, 0, 1)
+		live := db.KnowledgeDocument.Create().SetTeamID("team").SetSpaceID("space").SetTitle("Live").SetCurrentVersion(2).SaveX(ctx)
+		db.KnowledgeDocument.Create().SetTeamID("team").SetSpaceID("space").SetTitle("Deleted").SetCurrentVersion(1).SetDeletedAt(end).ExecX(ctx)
+		for i, at := range []time.Time{day, end.Add(-time.Minute), end} {
+			db.KnowledgeVersion.Create().SetDocumentID(live.ID).SetNumber(i + 1).SetAuthorID("member").SetText("Private content").SetCreatedAt(at).ExecX(ctx)
+		}
+		for _, kind := range []loopevent.Type{loopevent.TypeOpened, loopevent.TypeCompleted, loopevent.TypeReplied, loopevent.TypeReplied, loopevent.TypeDeclined} {
+			db.LoopEvent.Create().SetTeamID("team").SetLoopID("loop").SetUserID("member").SetType(kind).SetBody("Private reply").SetCreatedAt(day).ExecX(ctx)
+		}
+		db.LoopEvent.Create().SetTeamID("team").SetLoopID("loop").SetUserID("member").SetType(loopevent.TypeReplied).SetBody("Earlier reply").SetCreatedAt(day.Add(-time.Minute)).ExecX(ctx)
+		private := db.Artifact.Create().SetTeamID("team").SetOwnerID("member").SetKind(artifact.KindHTML).SetTitle("Private").SetCurrentVersion(2).SaveX(ctx)
+		db.Artifact.Create().SetTeamID("team").SetOwnerID("member").SetKind(artifact.KindHTML).SetSharing(artifact.SharingMembers).SetTitle("Shared").SetCurrentVersion(1).ExecX(ctx)
+		db.Artifact.Create().SetTeamID("team").SetOwnerID("member").SetKind(artifact.KindHTML).SetSharing(artifact.SharingTeam).SetTitle("Deleted").SetCurrentVersion(1).SetDeletedAt(end).ExecX(ctx)
+		for i := 1; i <= 2; i++ {
+			db.ArtifactVersion.Create().SetArtifactID(private.ID).SetNumber(i).SetAuthorID("member").SetSize(1).SetCreatedAt(day).ExecX(ctx)
+		}
+		got, err := manage.ActivityInsights(db)(ctx, edition.ActivityWindow{Start: day, End: end, AsOf: end})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := map[string]int{
+			"knowledgeDocuments": 1, "knowledgeCreated": 1, "knowledgeUpdates": 1,
+			"loopsOpened": 1, "loopsCompleted": 1, "loopReplies": 2,
+			"pagesShared": 1, "pagesPublished": 1, "pageUpdates": 1,
+		}
+		if counts, ok := got.Collaboration["workspaceUsage"].(map[string]int); !ok || !maps.Equal(counts, want) {
+			t.Fatalf("workspace counts = %v, want %v", counts, want)
+		}
+	})
+}
 
 func TestTokenReportDailyModelsAndCoverage(t *testing.T) {
 	reportEach(t, func(t *testing.T, in *editiontest.Instance, db *ent.Client) {

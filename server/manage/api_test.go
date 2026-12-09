@@ -202,8 +202,8 @@ func TestIndex(t *testing.T) {
 			t.Fatalf("index: %d", s)
 		}
 		listed := b["routes"].([]any)
-		if len(listed) != 12 {
-			t.Fatalf("listed %d of %d", len(listed), 12)
+		if len(listed) != 14 {
+			t.Fatalf("listed %d of %d", len(listed), 14)
 		}
 		seen := map[string]bool{}
 		for _, r := range listed {

@@ -39,6 +39,7 @@ export type MobileReport = {
 export type DailyReport = {
   partial: boolean;
   activity: {
+    to: string;
     asOf: string;
     accounts: { users: number; newUsers: number; teams: number; newTeams: number };
     models: { admitted: number; succeeded: number; unresolved: number; estimated: number; errored: number };
@@ -50,6 +51,12 @@ export type DailyReport = {
   collaboration: {
     collaboratingTeams: number | null; activeTeams: number; activeUsers: number; consumingTeams?: number;
     trailing7d: { activeTeams: number; activeUsers: number };
+    days: { date: string; activeTeams: number; activeUsers: number }[];
+    workspaceUsage: {
+      knowledgeDocuments: number; knowledgeCreated: number; knowledgeUpdates: number;
+      loopsOpened: number; loopsCompleted: number; loopReplies: number;
+      pagesShared: number; pagesPublished: number; pageUpdates: number;
+    };
     activation: { teams: number; activated: number }; retention: { priorActive: number; retained: number };
   };
   reliability: {
@@ -97,34 +104,10 @@ export function cny(value: string) {
   return `¥${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction.replace(/0+$/, '').padEnd(2, '0')}`;
 }
 
-export type TrendPoint = { date: string; value: number | null };
-export type TrendGeometry = { paths: string[]; dots: { x: number; y: number; date: string }[] };
-
-/** Consecutive non-null points form paths; isolated and single-day points get dots. Nulls never become zero. */
-export function trendGeometry(points: TrendPoint[], max: number, width = 720, height = 180): TrendGeometry {
-  const pad = { x: 12, top: 12, bottom: 28 };
-  const usableX = width - pad.x * 2;
-  const usableY = height - pad.top - pad.bottom;
-  const position = (index: number, value: number) => ({
-    x: pad.x + (points.length <= 1 ? usableX / 2 : index * usableX / (points.length - 1)),
-    y: pad.top + usableY - value / Math.max(1, max) * usableY,
-  });
-  const paths: string[] = [];
-  const dots: TrendGeometry['dots'] = [];
-  let path: string[] = [];
-  const finish = () => {
-    if (path.length) paths.push(path.join(' '));
-    path = [];
-  };
-  points.forEach((point, index) => {
-    if (point.value === null) {
-      finish();
-      return;
-    }
-    const { x, y } = position(index, point.value);
-    path.push(`${path.length ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`);
-    dots.push({ x, y, date: point.date });
-  });
-  finish();
-  return { paths, dots };
+export type TrendPoint = { date: string; value: number | null; displayValue?: string };
+/** Keep missing observations blank and give observed zeros a thin baseline mark. */
+export function metricBarHeight(value: number | null | undefined, max: number, plotHeight: number): number | null {
+  if (value == null) return null;
+  if (value === 0) return 1;
+  return value / max * plotHeight;
 }

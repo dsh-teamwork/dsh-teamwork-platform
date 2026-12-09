@@ -5,6 +5,22 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Add customer usage to instance management
+
+- **What:** User detail links memberships with DSH and mobile sign-in metadata and recent model activity. Team detail shows member DSH counts and 30-day Token, knowledge, request, and page metrics alongside membership.
+- **Why:** Let operators assess adoption without reading member or team content.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and management app together.
+- **Refs:** `docs/tech/system-management.md`, `server/manage/customer_usage.go`.
+
+## 2026-12-08 — Add workspace usage to the operations overview
+
+- **What:** The UTC day picker includes two days ago. The overview shows document creation and updates, request activity, page publishing and current sharing totals.
+- **Why:** Show how teams use collaboration features beyond model calls.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and management app together.
+- **Refs:** `docs/tech/system-management.md`, `server/manage/activity_insights.go`.
+
 ## 2026-12-08 — Make workspace home statuses easier to scan
 
 - **What:** Start work uses labeled status badges with icons, and connected DSH hosts have online or offline indicators.
@@ -36,6 +52,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** Links to `/teams/{teamId}/presets` and `/teams/{teamId}/assets?tab=…` no longer resolve. A member can no longer write a preset in the console's editor or publish a skill archive or an MCP form there; they share from DSH or the CLI. `teamwork_share_preset` no longer returns a console link.
 - **Upgrade:** Rebuild the web app; update the DSH plugin for the four panel pages and skill and MCP sharing.
 - **Refs:** `docs/adr/0102-the-catalogue-is-used-in-dsh.md`, `docs/tech/team-catalogue.md`, `apps/web/src/pages/team/assets.tsx`.
+
+## 2026-12-08 — Streamline operations metrics
+
+- **What:** Operations metrics put range presets and refresh in the header, omit the range selector on the daily overview, and show chart scales and daily values. DSH activity and day-start inventory have separate scales.
+- **Why:** Reduce header space and make changes in daily activity easier to see.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the management app.
+- **Refs:** `apps/manage/src/pages/metrics.tsx`, `apps/manage/src/components/metrics.tsx`.
 
 ## 2026-12-08 — Use browser scrolling on management pages
 

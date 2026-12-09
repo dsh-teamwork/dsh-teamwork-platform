@@ -1,16 +1,22 @@
 import type { ReactNode } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { BUTTON_SM, EmptyState, ErrorBanner, Panel, SectionHeading } from './console';
 import { t } from '../lib/copy';
-import { numberValue, trendGeometry, type Breakdown, type TrendPoint } from '../lib/metrics';
+import type { ModelUsageReport, WorkspaceUsageReport } from '../lib/types';
+import { metricBarHeight, numberValue, type Breakdown, type TrendPoint } from '../lib/metrics';
 
-export function MetricState({ error, loading, ready, refreshing, refresh, children }: {
-  error?: Error; loading: boolean; ready: boolean; refreshing: boolean; refresh: () => void; children: ReactNode;
+export type MetricHeader = (refresh?: ReactNode) => ReactNode;
+
+export function MetricState({ header, controls, error, loading, ready, refreshing, refresh, children }: {
+  header?: MetricHeader; controls?: ReactNode; error?: Error; loading: boolean; ready: boolean; refreshing: boolean; refresh: () => void; children: ReactNode;
 }) {
-  return <div className="space-y-5">
-    <div className="flex min-h-8 items-start justify-between gap-3">
-      <div className="min-w-0 flex-1"><ErrorBanner error={error} /></div>
-      <button type="button" className={`${BUTTON_SM} shrink-0`} disabled={refreshing} onClick={refresh}>{t('opsRefresh')}</button>
-    </div>
+  const button = <button type="button" className={`${BUTTON_SM} inline-flex shrink-0 items-center gap-1.5`} disabled={loading || refreshing} onClick={refresh}>
+    <RefreshCw aria-hidden="true" className={`size-3.5 ${refreshing ? 'motion-safe:animate-spin' : ''}`} />{t('opsRefresh')}
+  </button>;
+  return <div className="space-y-4">
+    {header ? header(button) : <div className="flex justify-end">{button}</div>}
+    {controls}
+    <ErrorBanner error={error} />
     {loading && !ready ? <EmptyState loading message="" /> : ready ? children : null}
   </div>;
 }
@@ -21,37 +27,60 @@ export function CoverageNote({ children }: { children: ReactNode }) {
 
 export type MetricSeries = { key: string; label: string; className: string; points: TrendPoint[] };
 
-/** A small token-drawn SVG chart shared by the operational trend views. */
+/** A grouped daily bar chart shared by the operational trend views. */
 export function MetricTrend({ title, series, empty }: { title: string; series: MetricSeries[]; empty: string }) {
   const dates = series[0]?.points ?? [];
   const hasData = series.some(line => line.points.some(point => point.value !== null));
-  const max = Math.max(1, ...series.flatMap(line => line.points.map(point => point.value ?? 0)));
-  const geometries = series.map(line => ({ ...line, geometry: trendGeometry(line.points, max) }));
-  const labels = dates.length ? [...new Set([0, Math.floor((dates.length - 1) / 2), dates.length - 1])] : [];
-  return <Panel>
-    <SectionHeading aside={<span className="normal-case tabular-nums">{t('opsMetricMax')}: {numberValue(max, true)}</span>}>{title}</SectionHeading>
-    {!hasData ? <EmptyState message={empty} /> : <>
-      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+  const peak = Math.max(0, ...series.flatMap(line => line.points.map(point => point.value ?? 0))) || 1;
+  const magnitude = 10 ** Math.floor(Math.log10(peak < 1 ? peak / 3 : Math.max(1, peak / 3)));
+  const step = Math.ceil(peak / (3 * magnitude)) * magnitude;
+  const intervals = Math.ceil(peak / step);
+  const max = intervals * step;
+  const ticks = Array.from({ length: intervals + 1 }, (_, index) => (intervals - index) * step);
+  const fractionalTick = peak < 1 ? new Intl.NumberFormat(undefined, { maximumSignificantDigits: 2 }) : undefined;
+  const labels = [...new Set([0, Math.floor((dates.length - 1) / 2), dates.length - 1])];
+  const dayWidth = 720 / Math.max(1, dates.length);
+  const groupWidth = Math.min(dayWidth * 0.82, 144);
+  const slotWidth = groupWidth / Math.max(1, series.length);
+  const barWidth = slotWidth * 0.88;
+  const y = (value: number) => 152 - value / max * 140;
+  return <Panel className="min-w-0">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      {hasData && series.length > 1 && <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {series.map(line => <span key={line.key} className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className={`h-0.5 w-4 ${line.className}`} style={{ backgroundColor: 'currentColor' }} />{line.label}
+          <span aria-hidden="true" className={`size-2 rounded-full bg-current ${line.className}`} />{line.label}
         </span>)}
+      </div>}
+    </div>
+    {!hasData ? <EmptyState message={empty} /> : <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2" role="img" aria-label={title}>
+      <div aria-hidden="true" className="grid text-right text-xs tabular-nums text-muted-foreground">
+        {ticks.map(tick => <div key={tick} className="relative col-start-1 row-start-1 self-start -translate-y-1/2 leading-none"
+          style={{ top: `${100 * y(tick) / 164}%` }}>{fractionalTick?.format(tick) ?? numberValue(tick, true)}</div>)}
       </div>
-      <div className="overflow-x-auto">
-        <svg viewBox="0 0 720 180" className="h-52 min-w-[540px] w-full" role="img" aria-label={title}>
-          {[0, 0.5, 1].map(fraction => <line key={fraction} x1="12" x2="708" y1={12 + (1 - fraction) * 140} y2={12 + (1 - fraction) * 140}
-            className="stroke-border" strokeWidth="1" />)}
-          {geometries.map(line => <g key={line.key} className={line.className}>
-            {line.geometry.paths.map((path, index) => <path key={index} d={path} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />)}
-            {dates.length <= 31 && line.geometry.dots.map(dot => <circle key={dot.date} cx={dot.x} cy={dot.y} r="2.5" fill="currentColor">
-              <title>{dot.date}</title>
-            </circle>)}
-          </g>)}
-          {labels.map(index => <text key={index} x={12 + (dates.length <= 1 ? 348 : index * 696 / (dates.length - 1))} y="174"
-            textAnchor={dates.length === 1 ? 'middle' : index === 0 ? 'start' : index === dates.length - 1 ? 'end' : 'middle'}
-            className="fill-muted-foreground text-[10px]">{dates[index]?.date}</text>)}
-        </svg>
+      <svg viewBox="0 0 720 164" preserveAspectRatio="none" className="block h-44 w-full sm:h-52" aria-hidden="true">
+        {ticks.map(tick => <line key={tick} x1="0" x2="720" y1={y(tick)} y2={y(tick)} className="stroke-border" vectorEffect="non-scaling-stroke" />)}
+        {dates.map(({ date }, index) => {
+          const left = index * dayWidth;
+          const groupLeft = left + (dayWidth - groupWidth) / 2;
+          const points = series.map(({ key, label, className, points }) => ({ key, label, className, point: points[index] }));
+          return <g key={date} className="group">
+            <title>{[date, ...points.map(line => `${line.label}: ${line.point?.displayValue ?? numberValue(line.point?.value)}`)].join(' · ')}</title>
+            <rect x={left} width={dayWidth} y="0" height="164" className="fill-transparent group-hover:fill-muted-foreground/10" />
+            {points.map((line, seriesIndex) => {
+              const height = metricBarHeight(line.point?.value, max, 140);
+              return height === null ? null : <rect key={line.key}
+                x={groupLeft + seriesIndex * slotWidth + (slotWidth - barWidth) / 2} y={y(0) - height}
+                width={barWidth} height={height} rx={Math.min(2, height / 2, barWidth / 4)}
+                className={`pointer-events-none fill-current opacity-80 group-hover:opacity-100 ${line.className}`} />;
+            })}
+          </g>;
+        })}
+      </svg>
+      <div aria-hidden="true" className="col-start-2 flex justify-between gap-1 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+        {labels.map(index => <span key={index} className={dates.length === 1 ? 'mx-auto' : undefined}>{dates[index]?.date}</span>)}
       </div>
-    </>}
+    </div>}
   </Panel>;
 }
 
@@ -70,4 +99,33 @@ export function BreakdownList({ title, rows, total, empty }: { title: string; ro
       </div>)}
     </div>}
   </Panel>;
+}
+
+export function UsageDates({ usage }: { usage: ModelUsageReport }) {
+  return <p className="mb-3 text-sm text-muted-foreground">
+    {usage.from} — {usage.to} · UTC{usage.to === usage.asOf.slice(0, 10) ? ` · ${t('opsPartialDay')}` : ''}
+  </p>;
+}
+
+export function WorkspaceUsage({ usage, basis }: { usage: WorkspaceUsageReport; basis: string }) {
+  const groups = [
+    { title: t('opsKnowledge'), metrics: [[t('opsKnowledgeCreated'), usage.knowledgeCreated], [t('opsKnowledgeUpdates'), usage.knowledgeUpdates], [t('opsKnowledgeDocuments'), usage.knowledgeDocuments]] },
+    { title: t('opsLoops'), metrics: [[t('opsLoopsOpened'), usage.loopsOpened], [t('opsLoopsCompleted'), usage.loopsCompleted], [t('opsLoopReplies'), usage.loopReplies]] },
+    { title: t('opsSharedPages'), metrics: [[t('opsPagesPublished'), usage.pagesPublished], [t('opsPageUpdates'), usage.pageUpdates], [t('opsPagesShared'), usage.pagesShared]] },
+  ] as const;
+  return <section>
+    <SectionHeading>{t('opsWorkspaceUsage')}</SectionHeading>
+    <div className="grid gap-4 lg:grid-cols-3">
+      {groups.map(({ title, metrics }) => <Panel key={title}>
+        <h3 className="mb-3 text-sm font-semibold">{title}</h3>
+        <dl className="space-y-2 text-sm">
+          {metrics.map(([label, value]) => <div key={label} className="flex items-baseline justify-between gap-3">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-semibold tabular-nums">{numberValue(value)}</dd>
+          </div>)}
+        </dl>
+      </Panel>)}
+    </div>
+    <p className="mt-3 text-xs text-muted-foreground">{basis}</p>
+  </section>;
 }
