@@ -1449,9 +1449,9 @@ paths:
               schema: { $ref: '#/components/schemas/ArtifactPublished' }
         default: { $ref: '#/components/responses/Error' }
     get:
-      summary: The caller's own artifacts (mine), artifacts shared with them (shared), or every artifact of the team for an admin (all); newest version first, 50 at a time
+      summary: The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version first, 50 at a time
       parameters:
-        - { name: list, in: query, schema: { type: string, enum: [mine, shared, all] } }
+        - { name: list, in: query, schema: { type: string, enum: [mine, shared] } }
         - { name: before, in: query, schema: { type: string } }
       responses:
         '200':
@@ -1482,7 +1482,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: Archived artifacts the caller can manage, their own or every one for the team's admin, the newest 200 (ADR 0102)
+      summary: Archived artifacts the caller owns, the newest 200 (ADR 0102, ADR 0106)
       responses:
         '200':
           description: The deleted artifacts
@@ -2191,8 +2191,8 @@ paths:
       parameters:
         - name: box
           in: query
-          description: "waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; all: every loop of the team, for an admin"
-          schema: { type: string, enum: [waiting, mine, done, all, archived] }
+          description: "waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; archived: archived by the caller. An admin's lists are a member's (ADR 0106)"
+          schema: { type: string, enum: [waiting, mine, done, archived] }
       responses:
         '200':
           description: The loops
@@ -2207,12 +2207,11 @@ paths:
                     type: object
                     required: [waiting, mine, done]
                     additionalProperties: false
-                    description: "Full totals using the same visibility and box filters, without the 100-row limit. Waiting includes private drafts and snoozed loops. All is present only for an admin."
+                    description: "Full totals using the same visibility and box filters, without the 100-row limit. Waiting includes private drafts and snoozed loops."
                     properties:
                       waiting: { type: integer, minimum: 0 }
                       mine: { type: integer, minimum: 0 }
                       done: { type: integer, minimum: 0 }
-                      all: { type: integer, minimum: 0 }
                   loops: { type: array, items: { $ref: '#/components/schemas/LoopSummary' } }
                   assist: { type: boolean, description: "Whether the platform's model is on: a sentence may be read into a loop, and loops get briefs and digests (ADR 0094)" }
         default: { $ref: '#/components/responses/Error' }
@@ -3284,14 +3283,13 @@ components:
         artifacts: { type: array, items: { $ref: '#/components/schemas/ArtifactSummary' } }
         next: { type: string, nullable: true }
         counts:
-          description: How many artifacts each list holds; all is null for a member who is not the team's admin
+          description: How many artifacts each list holds
           type: object
-          required: [mine, shared, all]
+          required: [mine, shared]
           additionalProperties: false
           properties:
             mine: { type: integer }
             shared: { type: integer }
-            all: { type: integer, nullable: true }
     ArtifactDetail:
       type: object
       required: [revision, archived, id, title, kind, sharing, owner, currentVersion, updatedAt, updatedBy, via, access, members, versions]

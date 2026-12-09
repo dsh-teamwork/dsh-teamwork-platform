@@ -2,7 +2,6 @@ package artifacts
 
 import (
 	"context"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -11,10 +10,8 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
 // Person is someone an artifact names: its owner or a version's author.
@@ -40,7 +37,7 @@ type Summary struct {
 	UpdatedAt      time.Time `json:"updatedAt"`
 	UpdatedBy      Person    `json:"updatedBy"`
 	// Via is how an artifact shared with the reader reached them: "you" by name,
-	// "team" with everyone; null on their own and on an admin's All.
+	// "team" with everyone; null on their own.
 	Via *string `json:"via"`
 }
 
@@ -76,37 +73,29 @@ type List struct {
 	Counts    Counts    `json:"counts"`
 }
 
-// Counts is how many artifacts each list holds; All is null for a member who is
-// not the team's admin.
+// Counts is how many artifacts each list holds.
 type Counts struct {
-	Mine   int  `json:"mine"`
-	Shared int  `json:"shared"`
-	All    *int `json:"all"`
+	Mine   int `json:"mine"`
+	Shared int `json:"shared"`
 }
 
 const listSize = 50
 
 // List is a list of the team's artifacts, newest version first, 50 at a time from
-// before (a previous answer's next): the member's own ("mine"), those shared
-// with them by name or with the team ("shared"), or, for an admin, every artifact
-// of the team ("all").
+// before (a previous answer's next): the member's own ("mine") or those shared
+// with them by name or with the team ("shared"). An admin's lists are a member's
+// too (ADR 0106).
 func (s *Service) List(ctx context.Context, c Caller, teamID, which, before string) (List, error) {
-	m, err := s.member(ctx, c, teamID)
-	if err != nil {
+	if _, err := s.member(ctx, c, teamID); err != nil {
 		return List{}, err
 	}
 	if which == "" {
 		which = "mine"
 	}
-	admin := m.Role == membership.RoleAdmin
 	switch which {
 	case "mine", "shared":
-	case "all":
-		if !admin {
-			return List{}, wire.E(http.StatusForbidden, wire.AdminRequired)
-		}
 	default:
-		return List{}, invalid("mine, shared or all", "list")
+		return List{}, invalid("mine or shared", "list")
 	}
 	named, err := s.DB.ArtifactMember.Query().Where(artifactmember.UserID(c.UserID)).Select(artifactmember.FieldArtifactID).Strings(ctx)
 	if err != nil {
@@ -114,14 +103,11 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	}
 	query := func(which string) *ent.ArtifactQuery {
 		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtIsNil())
-		switch which {
-		case "mine":
+		if which == "mine" {
 			return q.Where(artifact.OwnerID(c.UserID))
-		case "shared":
-			return q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
-				artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
 		}
-		return q
+		return q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
+			artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
 	}
 	out := List{Artifacts: []Summary{}}
 	if out.Counts.Mine, err = query("mine").Count(ctx); err != nil {
@@ -129,13 +115,6 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	}
 	if out.Counts.Shared, err = query("shared").Count(ctx); err != nil {
 		return List{}, err
-	}
-	if admin {
-		all, err := query("all").Count(ctx)
-		if err != nil {
-			return List{}, err
-		}
-		out.Counts.All = &all
 	}
 	q := query(which)
 	if before != "" {

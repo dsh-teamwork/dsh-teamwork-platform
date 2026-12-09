@@ -1,7 +1,7 @@
 /**
- * Artifacts (`/teams/{teamId}/artifacts[/{artifactId}][?list=shared|all|deleted]`, docs/tech/artifacts.md, "The clients"): what agents
- * published, in Workspace for everyone. The list is the reader's own, those shared with them by name or with the team,
- * or, for the team's admin, every artifact of the team, 50 at a time
+ * Artifacts (`/teams/{teamId}/artifacts[/{artifactId}][?list=shared|deleted]`, docs/tech/artifacts.md, "The clients"): what agents
+ * published, in Workspace for everyone. The list is the reader's own or those shared with them by name or with the team,
+ * an admin's included (ADR 0106), 50 at a time
  * with more on request, filtered by title, as rows or as a grid of previews; each list's tab carries how many it holds, and Recently deleted follows them (./artifacts-deleted.tsx). One artifact opens on a stage of its own (./artifact-stage.tsx). A reader with
  * no artifact of their own is shown how to have an agent make one, with a sample to open.
  */
@@ -32,7 +32,7 @@ export function ArtifactsPage() {
   const { artifactId = '' } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const lists = team.role === 'admin' ? (['mine', 'shared', 'all'] as const) : (['mine', 'shared'] as const);
+  const lists = ['mine', 'shared'] as const;
   // Recently deleted is a list of its own, read apart from the others (./artifacts-deleted.tsx).
   const deleted = params.get('list') === 'deleted';
   const list = lists.find((l) => l === params.get('list')) ?? 'mine';
@@ -94,8 +94,8 @@ function useArtifactList(teamId: string, list: string) {
 }
 
 function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
-  lists: readonly ('mine' | 'shared' | 'all')[];
-  list: 'mine' | 'shared' | 'all';
+  lists: readonly ('mine' | 'shared')[];
+  list: 'mine' | 'shared';
   /** Whether Recently deleted is open in place of a list. */
   deleted: boolean;
   teamId: string;

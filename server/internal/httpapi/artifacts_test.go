@@ -85,8 +85,9 @@ func TestArtifactsArePrivateToTheirOwner(t *testing.T) {
 		}
 
 		// Its owner lists and reads it; a teammate neither lists, reads, views
-		// nor adds to it. The team's admin reads it (ADR 0082) under All, not
-		// among their own, and their agent adds no version to it.
+		// nor adds to it. The team's admin reads it by its link (ADR 0082) but
+		// lists only what a member would (ADR 0106), and their agent adds no
+		// version to it.
 		mine := must(t, a.get(base), 200)["artifacts"].([]any)
 		if len(mine) != 1 || mine[0].(map[string]any)["sharing"] != "private" {
 			t.Fatalf("mine %v", mine)
@@ -331,13 +332,13 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 		counts := func(who *browser) map[string]any {
 			return must(t, who.get(base+"?list=mine"), 200)["counts"].(map[string]any)
 		}
-		if got := counts(b); got["mine"] != 0.0 || got["shared"] != 1.0 || got["all"] != nil {
+		if got := counts(b); got["mine"] != 0.0 || got["shared"] != 1.0 || len(got) != 2 {
 			t.Fatalf("b's counts %v", got)
 		}
 		if got := counts(c); got["shared"] != 0.0 {
 			t.Fatalf("c's counts %v", got)
 		}
-		if got := counts(admin); got["all"] != 1.0 || got["shared"] != 0.0 {
+		if got := counts(admin); got["mine"] != 0.0 || got["shared"] != 0.0 || len(got) != 2 {
 			t.Fatalf("admin's counts %v", got)
 		}
 		refused(t, "c views", c.post(artifact+"/versions/1/view", nil), 404, "artifact_not_found")
@@ -349,10 +350,7 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 			t.Fatalf("admin's view %v", gov)
 		}
 		must(t, admin.post(artifact+"/versions/1/view", nil), 200)
-		if got := listed(t, admin, base+"?list=all"); len(got) != 1 {
-			t.Fatalf("all %v", got)
-		}
-		refused(t, "a member lists all", b.get(base+"?list=all"), 403, "admin_required")
+		refused(t, "an admin lists the whole team", admin.get(base+"?list=all"), 400, "invalid_request")
 		refused(t, "admin widens to the team", share(admin, "team"), 403, "artifact_sharing_widened")
 		refused(t, "admin adds a member", share(admin, "members", bID, cID), 403, "artifact_sharing_widened")
 
@@ -424,8 +422,10 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 		if len(gone) != 1 || gone[0].(map[string]any)["id"] != id || gone[0].(map[string]any)["title"] != "Plan B" {
 			t.Fatalf("a's recently deleted %v", gone)
 		}
-		if got := must(t, b.get(base+"/deleted"), 200)["artifacts"].([]any); len(got) != 0 {
-			t.Fatalf("b's recently deleted %v", got)
+		for who, c := range map[string]*browser{"b": b, "admin": admin} {
+			if got := must(t, c.get(base+"/deleted"), 200)["artifacts"].([]any); len(got) != 0 {
+				t.Fatalf("%s's archive %v", who, got)
+			}
 		}
 		refused(t, "b restores", b.post(base+"/deleted/"+id+"/restore", nil), 404, "artifact_not_found")
 		must(t, a.post(base+"/deleted/"+id+"/restore", nil), 204)

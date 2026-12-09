@@ -410,8 +410,10 @@ owner you can also rename an artifact, restore an earlier version, archive it
 or delete it for good. An archived artifact leaves the lists for the
 **Archive** tab, and whoever could read it still opens its link, read-only,
 until it is restored; nothing in the archive expires on its own.
-Each tab shows how many artifacts it holds, and the switch at their right shows them as a list or as a grid of previews. The team's admin sees and opens every artifact under **Whole team**, private ones
-included, and can narrow who reads one, archive it or delete it. Artifacts run in
+Each tab shows how many artifacts it holds, and the switch at their right shows them as a list or as a grid of previews. The lists show only your own artifacts and those shared with you, for the
+team's admin too. The admin can still open any artifact of the team from its
+link, private ones included, and can narrow who reads one, archive it or
+delete it. Artifacts run in
 a sandbox on their own address, so an artifact cannot act as you in Teamwork. An artifact
 may still go full screen and save a file it makes, such as a deck's PDF or
 PowerPoint export; your browser shows each download.
@@ -600,7 +602,8 @@ loaded on the page discard the old advice. The model reads the loop's record,
 not linked documents or unsent drafts. Advice may be wrong, and no gaps found
 is not proof that everything is answered. You can always continue without AI.
 
-Everyone in a loop sees all of it, and the team's admins can read every loop.
+Everyone in a loop sees all of it, and the team's admins can open any loop from
+its link; their lists show only their own loops, like anyone's.
 A loop gives no one access to what it links: when someone cannot read a linked
 document, the loop says so. Your agent never answers a loop by itself.
 

@@ -1,7 +1,7 @@
 /**
  * An artifact's afterlife and record (ADR 0090, docs/tech/artifacts.md, "Recently deleted"): the reader's Recently
- * deleted, `/teams/{teamId}/artifacts?list=deleted`, which holds for 30 days the artifacts they own and those they
- * deleted as the team's admin, each restored as it was or deleted for good; and an artifact's activity, its renames,
+ * deleted, `/teams/{teamId}/artifacts?list=deleted`, which holds the archived artifacts they own (ADR 0106), each
+ * restored as it was or deleted for good; and an artifact's activity, its renames,
  * sharing and deletions with who made each, a person or their agent, and from where, which the stage's rail lists.
  */
 
