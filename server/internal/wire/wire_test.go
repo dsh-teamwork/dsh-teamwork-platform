@@ -72,7 +72,7 @@ func TestConfigInputRefusesUndeclaredFields(t *testing.T) {
 	for _, body := range []string{
 		`{"kind":"model","name":"m","data":{"provider":"p","model":"m","apiKey":"k"}}`,
 		`{"kind":"plugin","name":"p","data":{"package":"x","version":"1.0.0","url":"https://x"}}`,
-		// A preset depends on no plugin, skill or MCP server (ADR 0104).
+		// A preset depends on no plugin, skill or MCP server (ADR 0105).
 		`{"kind":"preset","name":"p","data":{"pluginDependencies":[{"pluginConfigId":"p1","version":"1.0.0"}]}}`,
 		`{"kind":"preset","name":"p","data":{"skills":[{"configId":"s1","version":1}]}}`,
 		`{"kind":"preset","name":"p","data":{"mcpServers":[{"configId":"m1","version":1}]}}`,

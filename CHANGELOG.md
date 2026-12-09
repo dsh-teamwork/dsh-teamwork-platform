@@ -5,6 +5,30 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Permanent deletion requires its revision
+
+- **What:** `DELETE` on `…/artifacts/permanent/{id}`, `…/artifacts/deleted/{id}`, `…/knowledge/documents/{id}/permanent`, `…/knowledge/deleted/{id}` and `…/loops/{id}` now refuses a request without `revision` as `invalid_request`; an older one stays `resource_changed` (loops: `loop_state_changed`).
+- **Why:** A deletion that cannot be undone is only taken against the state the person confirmed; an omitted revision used to skip that check.
+- **Breaking:** A client that deleted for good without `revision` is refused; the console, the plugin and the app already send it.
+- **Upgrade:** Rebuild the server.
+- **Refs:** ADR 0102, `api/openapi.yaml`.
+
+## 2026-12-09 — Archive and permanently delete team content
+
+- **What:** Shared pages, knowledge documents and loops can be archived, restored and deleted for good, in the console, the plugin and the phone app. Archiving hides an item from lists, search and inboxes but its links still open, read-only; permanent deletion names the `revision` the person confirmed and queues stored objects in `object_cleanups`. `DELETE` on an item's own path now archives. Recently deleted and its 30-day collector are gone; open pages refresh every 20 seconds and on focus.
+- **Why:** Putting something away and removing it are different needs; a timer that deletes on its own lost what people only meant to tidy.
+- **Breaking:** Items in Recently deleted become archived and their links open again to their readers. Clients that called `DELETE` to remove an item for good now archive it; they call the permanent route instead.
+- **Upgrade:** The server applies `content_archive` (`loops.archived_at`, `object_cleanups`) at start. Update the plugin and the app with the server.
+- **Refs:** ADR 0102, `docs/tech/artifacts.md`, `docs/tech/knowledge.md`, `docs/tech/loops.md`.
+
+## 2026-12-09 — Prefix Teamwork environment variables with DSH_TEAMWORK_
+
+- **What:** The gateway key variable the console and the Teamwork CLI write into OpenCode's configuration is `DSH_TEAMWORK_<TEAM>_KEY` (was `TEAMWORK_<TEAM>_KEY`), and a team MCP server's credential in OpenCode is `DSH_TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>`. The CLI reads `DSH_TEAMWORK_HOME` and `DSH_TEAMWORK_SERVER`. DSH's own credential store keeps its `TEAMWORK_…` names, so values members already entered there stay.
+- **Why:** One prefix for everything Teamwork reads from the environment, apart from other tools' variables.
+- **Breaking:** Members who connected OpenCode run `teamwork connect` (and `teamwork mcp install` for each MCP server) again and rename the variables in their shell; `TEAMWORK_HOME` and `TEAMWORK_SERVER` are no longer read.
+- **Upgrade:** Nothing on the server; update the plugin's CLI together with the console.
+- **Refs:** dsh-teamwork/dsh-teamwork#148, `docs/tech/harness-access.md`.
+
 ## 2026-12-09 — Sort Team management's resource pages
 
 - **What:** The four resource pages in Team management sort by recently updated (the default), most installed, name or recommended first, chosen beside the list's title, instead of one fixed order (waiting first, then recommended, then by installs). Each row puts its description on a line of its own above its facts.
@@ -28,6 +52,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Rebuild the web app and plugin.
 - **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-08 — Remember the language at registration
+
+- **What:** Accounts created by email code, Google or first-instance setup store the browser's chosen or matched language in the profile, so the console follows the account rather than each browser until the person picks another language. An unsupported language leaves the preference empty; accounts an admin creates start empty.
+- **Why:** Account mail can use the language the member registered in, and the console matches it.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server.
+- **Refs:** `server/internal/web/locale.go`, `server/internal/auth/accounts.go`.
 
 ## 2026-12-08 — Confirm replies, follow-ups and conclusions in a dialog
 
@@ -72,7 +104,7 @@ are in `CLAUDE.md`, "The changelog".
 ## 2026-12-08 — Install hints say where installing happens
 
 - **What:** The console no longer tells a member to install from a computer's settings in My DSH: publishing and the home page's recent updates say members install from their own DSH's Teamwork panel. The team assistant's row and details say it is on every member's DSH instead of offering a recommendation and counting nobody. The members guide describes the panel's new **Stay on vN**.
-- **Why:** The settings page only reads what a computer has (ADR 0102), and the assistant is on every DSH without asking.
+- **Why:** The settings page only reads what a computer has (ADR 0103), and the assistant is on every DSH without asking.
 - **Breaking:** None.
 - **Upgrade:** Rebuild the web app.
 - **Refs:** `docs/tech/team-catalogue.md`, `apps/web/src/pages/team/assets.tsx`.
@@ -99,7 +131,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** Shared presets are prompts; plugins, skills and MCP servers are each installed on a computer by its member (ADR 0098), so references only added rules.
 - **Breaking:** A phone app built before this requires `dependencies` in a computer's preset list, so it refuses the list of a plugin from this change on; the closed edition's app takes the change at its next merge. A plugin older than this reads presets without dependencies and works. A stored preset that still holds one of the fields is read without it.
 - **Upgrade:** Nothing.
-- **Refs:** `docs/adr/0104-team-presets-depend-on-nothing.md`, `docs/tech/team-catalogue.md`.
+- **Refs:** `docs/adr/0105-team-presets-depend-on-nothing.md`, `docs/tech/team-catalogue.md`.
 
 ## 2026-12-08 — Connect loop events in a timeline
 
@@ -155,7 +187,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** A team's items all looked alike; DSH already shows each package's own icon.
 - **Breaking:** None. `PluginData`, `SkillData` and `McpData` gain an optional `icon`; a value a caller sends is replaced.
 - **Upgrade:** The server must reach `registry.npmjs.org` for npm pins' icons, and each MCP server and its site for theirs; without them items save without one. Update the DSH plugin to draw them.
-- **Refs:** `docs/adr/0103-an-items-icon-is-read-from-its-source.md`, `server/internal/team/icons.go`.
+- **Refs:** `docs/adr/0104-an-items-icon-is-read-from-its-source.md`, `server/internal/team/icons.go`.
 
 ## 2026-12-08 — Restore the saved view in DSH session previews
 
@@ -171,7 +203,7 @@ are in `CLAUDE.md`, "The changelog".
 - **Why:** A member could only act on a computer, so the catalogue belongs where they work; an admin manages each kind without tabs.
 - **Breaking:** Links to `/teams/{teamId}/presets` and `/teams/{teamId}/assets?tab=…` no longer resolve. A member can no longer write a preset in the console's editor or publish a skill archive or an MCP form there; they share from DSH or the CLI. `teamwork_share_preset` no longer returns a console link.
 - **Upgrade:** Rebuild the web app; update the DSH plugin for the four panel pages and skill and MCP sharing.
-- **Refs:** `docs/adr/0102-the-catalogue-is-used-in-dsh.md`, `docs/tech/team-catalogue.md`, `apps/web/src/pages/team/assets.tsx`.
+- **Refs:** `docs/adr/0103-the-catalogue-is-used-in-dsh.md`, `docs/tech/team-catalogue.md`, `apps/web/src/pages/team/assets.tsx`.
 
 ## 2026-12-08 — Streamline operations metrics
 

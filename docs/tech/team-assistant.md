@@ -13,7 +13,7 @@ history backs both.
 ## Ownership and provisioning
 
 The community server owns authorization, submissions, publication history and
-private packages. Members share from DSH's Teamwork panel or the Teamwork CLI and install on each computer from its panel (a computer's settings in My DSH only show what it has); the console has no member catalogue (ADR 0102). Team management's four catalogue pages (`apps/web/src/pages/team/assets.tsx`, one per kind) are where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
+private packages. Members share from DSH's Teamwork panel or the Teamwork CLI and install on each computer from its panel (a computer's settings in My DSH only show what it has); the console has no member catalogue (ADR 0103). Team management's four catalogue pages (`apps/web/src/pages/team/assets.tsx`, one per kind) are where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
 The DSH plugin owns local inspection, package preparation, authenticated
 package download and host-approved assistant tools. Its panel's Plugins tab
 also lists readable profile-installed bundles and offers Share to Teamwork:
@@ -116,7 +116,7 @@ team's models, the team assistant (how a member reaches Teamwork from DSH, on
 every computer) and the presets and plugins installed there. A computer not
 known yet (one that has not connected to the relay, a browser, a cloud
 computer's token) gets models and the assistant alone. A preset depends on no
-plugin (ADR 0104), so installing one installs nothing else. The rows go with the computer, the member's membership, the item,
+plugin (ADR 0105), so installing one installs nothing else. The rows go with the computer, the member's membership, the item,
 the account and the team.
 
 `PUT /installs/{id}` with `{mode, version}` and `DELETE /installs/{id}` name

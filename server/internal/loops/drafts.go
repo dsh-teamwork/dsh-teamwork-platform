@@ -2,6 +2,7 @@ package loops
 
 import (
 	"context"
+	"entgo.io/ent/dialect/sql"
 	"net/http"
 	"slices"
 
@@ -115,12 +116,19 @@ func (s *Service) DeleteDraft(ctx context.Context, c Caller, teamID, id string) 
 	return nil
 }
 
+func (s *Service) visibleDrafts(c Caller, teamID string) *ent.LoopDraftQuery {
+	return s.DB.LoopDraft.Query().Where(loopdraft.UserID(c.UserID), loopdraft.TeamID(teamID), func(selector *sql.Selector) {
+		table := sql.Table(loop.Table)
+		selector.Where(sql.NotIn(selector.C(loopdraft.FieldLoopID), sql.Select(table.C(loop.FieldID)).From(table).Where(sql.And(sql.EQ(table.C(loop.FieldTeamID), teamID), sql.NotNull(table.C(loop.FieldArchivedAt))))))
+	})
+}
+
 // ListDrafts is the caller's drafts in the team, most recently changed first.
 func (s *Service) ListDrafts(ctx context.Context, c Caller, teamID string) (Drafts, error) {
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return Drafts{}, err
 	}
-	rows, err := s.DB.LoopDraft.Query().Where(loopdraft.UserID(c.UserID), loopdraft.TeamID(teamID)).
+	rows, err := s.visibleDrafts(c, teamID).
 		Order(ent.Desc(loopdraft.FieldUpdatedAt), ent.Desc(loopdraft.FieldID)).All(ctx)
 	if err != nil {
 		return Drafts{}, err
@@ -219,7 +227,7 @@ func (s *Service) fill(ctx context.Context, c Caller, teamID string, in DraftInp
 		if !st.responder() {
 			return notYours()
 		}
-		if !slices.Contains(open, st.loop.State) {
+		if st.loop.ArchivedAt != nil || !slices.Contains(open, st.loop.State) {
 			return changed()
 		}
 		text, err := body(in.Body, true)

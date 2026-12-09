@@ -43,7 +43,7 @@ func svgURL() string {
 
 // A plugin's icon is read from its package as DSH reads it, by the server
 // alone: an uploaded archive's package.json `icon`, a pinned npm version's
-// tarball and its `./icon` export, and never what the caller sends (ADR 0103).
+// tarball and its `./icon` export, and never what the caller sends (ADR 0104).
 // Its description comes from the same package.json where the caller left it
 // empty, so pinning an npm version takes only its name and version.
 func TestPluginIconsComeFromThePackage(t *testing.T) {

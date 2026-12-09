@@ -17,6 +17,7 @@ import { PAGE_COLUMN } from '@/components/page';
 import { artifactPath, ARTIFACT_ICON, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
 import { Button } from '@/components/ui/button';
 import { api, type Schemas } from '@/lib/api';
+import { useResourceRefresh } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
 import { ArtifactStage } from './artifact-stage';
@@ -76,6 +77,7 @@ function useArtifactList(teamId: string, list: string) {
   useEffect(() => {
     void reload();
   }, [reload]);
+  useResourceRefresh(reload, !loading && (state?.items.length ?? 0) <= 50);
   const current = state?.path === path ? state : null;
   const shown = current ?? (state?.path.startsWith(`teams/${encodeURIComponent(teamId)}/`) ? state : null);
   const more = async () => {

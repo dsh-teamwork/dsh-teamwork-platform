@@ -2,7 +2,7 @@
  * The preset editor. A preset is a role the team shares, as DSH's own agent
  * presets are: the DSH tools it needs and the persona it works by, over the
  * member's own DSH. It depends on no plugin, skill or MCP server, which each
- * computer installs on its own (ADR 0104). It names no model; a session chooses that apart from its preset. It starts from a template (the server's starter set,
+ * computer installs on its own (ADR 0105). It names no model; a session chooses that apart from its preset. It starts from a template (the server's starter set,
  * `GET /teams/{teamId}/starter`, copied in the writer's language and theirs
  * from then on) or from nothing, in an editor with three
  * tabs; each has an avatar from the library the phone app shares
@@ -91,7 +91,7 @@ export function importedDraft(input: unknown): Draft {
   const name = typeof root.name === 'string' ? root.name : fail('name');
   const data = { ...object(root.data, 'data') };
   const fields = ['avatar', 'description', 'instructions', 'outputDescription', 'requiredTools', 'optionalTools', 'systemPrompt', 'sandbox'] as const;
-  // A file exported before presets depended on nothing (ADR 0104) lists none, as empty lists; one that lists any is refused.
+  // A file exported before presets depended on nothing (ADR 0105) lists none, as empty lists; one that lists any is refused.
   for (const key of ['pluginDependencies', 'skills', 'mcpServers']) {
     if (Array.isArray(data[key]) && (data[key] as unknown[]).length === 0) delete data[key];
   }

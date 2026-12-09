@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-08
+> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-09
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -8,6 +8,16 @@ record on the server, worked on by each person in their own DSH with their own
 agent, and never a chat ([ADR 0093](../adr/0093-loops-are-driven-by-people.md),
 [ADR 0094](../adr/0094-agents-draft-loops-and-the-platform-briefs-them.md)).
 The product calls it Loops; its Chinese name is in the console's messages.
+
+## Archive and permanent deletion
+
+Owners and team administrators archive and restore a loop
+(`POST …/loops/{id}/archive`, `…/restore`; [ADR 0102](../adr/0102-archive-instead-of-recently-deleted.md)).
+Archiving sets `archived_at` and leaves the loop's state alone: it and its
+reply drafts leave the inboxes and counts, nobody may act on it, and its
+participants still open it, read-only. `DELETE …/loops/{id}?revision=` deletes
+it for good, with its events, participants and reply drafts, in one
+transaction, refused as stale when it changed since the person confirmed.
 
 ## The route in one paragraph
 

@@ -1,4 +1,4 @@
-# 0103. An item's icon is read from its source
+# 0104. An item's icon is read from its source
 
 > **Status:** Accepted · **Date:** 2026-12-08
 

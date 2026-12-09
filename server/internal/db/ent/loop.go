@@ -39,6 +39,8 @@ type Loop struct {
 	SubjectID string `json:"subject_id,omitempty"`
 	// ClosedAt holds the value of the "closed_at" field.
 	ClosedAt *time.Time `json:"closed_at,omitempty"`
+	// ArchivedAt holds the value of the "archived_at" field.
+	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 	// DueAt holds the value of the "due_at" field.
 	DueAt *time.Time `json:"due_at,omitempty"`
 	// Brief holds the value of the "brief" field.
@@ -63,7 +65,7 @@ func (*Loop) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case loop.FieldID, loop.FieldTeamID, loop.FieldOwnerID, loop.FieldKind, loop.FieldTitle, loop.FieldAudience, loop.FieldState, loop.FieldSubjectType, loop.FieldSubjectID, loop.FieldBrief, loop.FieldDigest, loop.FieldActor, loop.FieldClient, loop.FieldComputer, loop.FieldSessionID:
 			values[i] = new(sql.NullString)
-		case loop.FieldCreatedAt, loop.FieldUpdatedAt, loop.FieldClosedAt, loop.FieldDueAt:
+		case loop.FieldCreatedAt, loop.FieldUpdatedAt, loop.FieldClosedAt, loop.FieldArchivedAt, loop.FieldDueAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -152,6 +154,13 @@ func (_m *Loop) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ClosedAt = new(time.Time)
 				*_m.ClosedAt = value.Time
+			}
+		case loop.FieldArchivedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field archived_at", values[i])
+			} else if value.Valid {
+				_m.ArchivedAt = new(time.Time)
+				*_m.ArchivedAt = value.Time
 			}
 		case loop.FieldDueAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -266,6 +275,11 @@ func (_m *Loop) String() string {
 	builder.WriteString(", ")
 	if v := _m.ClosedAt; v != nil {
 		builder.WriteString("closed_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.ArchivedAt; v != nil {
+		builder.WriteString("archived_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

@@ -698,3 +698,36 @@ func TestLoopTabCountsFollowVisibilityAndIgnoreTheListLimit(t *testing.T) {
 		}
 	})
 }
+
+func TestArchivingAndDeletingLoops(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, _, _, bID, _ := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		open := func() string {
+			return must(t, a.post(base, map[string]any{"kind": "ask", "title": "Review", "body": "Review?", "to": []string{bID}}), 201)["id"].(string)
+		}
+		id := open()
+		path := base + "/" + id
+		refused(t, "responder archives", b.post(path+"/archive", nil), 403, "loop_not_participant")
+		must(t, a.post(path+"/archive", nil), 204)
+		if len(loopIDs(t, b.get(base+"?box=waiting"))) != 0 || len(loopIDs(t, a.get(base+"?box=archived"))) != 1 {
+			t.Fatal("incorrect archive visibility")
+		}
+		refused(t, "reply after archive", b.post(path+"/reply", map[string]any{"body": "reply"}), 409, "loop_state_changed")
+		must(t, admin.post(path+"/restore", nil), 204)
+		if got := must(t, b.get(path), 200); got["state"] != "pending" || got["archived"] != false {
+			t.Fatalf("restored loop %v", got)
+		}
+		refused(t, "deleting for good without confirming", a.send("DELETE", path, nil), 400, "invalid_request")
+		must(t, a.send("DELETE", path+confirmed(t, a, path), nil), 204)
+		refused(t, "old link", a.get(path), 404, "loop_not_found")
+		id = open()
+		path = base + "/" + id
+		must(t, a.post(path+"/archive", nil), 204)
+		must(t, a.send("DELETE", path+confirmed(t, a, path), nil), 204)
+		if d.Client.LoopEvent.Query().CountX(t.Context()) != 0 || d.Client.LoopParticipant.Query().CountX(t.Context()) != 0 {
+			t.Fatal("loop dependencies survived")
+		}
+	})
+}

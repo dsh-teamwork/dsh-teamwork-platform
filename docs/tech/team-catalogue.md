@@ -15,7 +15,7 @@ was built, with harness access, in the order of the execution plan in
   from DSH's Teamwork panel or the Teamwork CLI; a team admin also
   **imports** common items in the team's name and **recommends** any item at
   one version, on Team management's four catalogue pages, one per kind
-  ([ADR 0102](../adr/0102-the-catalogue-is-used-in-dsh.md)). Skills and MCP servers join presets
+  ([ADR 0103](../adr/0103-the-catalogue-is-used-in-dsh.md)). Skills and MCP servers join presets
   and plugins as two more kinds and follow the same rules.
 - **Nothing is installed until a member installs it, on one computer.** In
   DSH, installing, updating and removing happen only in the plugin's panel;
@@ -23,7 +23,7 @@ was built, with harness access, in the order of the execution plan in
   (`/teams/{teamId}/my-dsh/{hostId}/settings`) reads what it has installed
   through the relay and changes nothing, an MCP server's credentials
   included, which are entered in that computer's panel
-  ([ADR 0102](../adr/0102-the-catalogue-is-used-in-dsh.md)). In another harness, the Teamwork CLI is the one place (`teamwork
+  ([ADR 0103](../adr/0103-the-catalogue-is-used-in-dsh.md)). In another harness, the Teamwork CLI is the one place (`teamwork
   skill install`, `teamwork mcp install`), because that harness has no panel. Team management's catalogue pages
   browse, publish, import and recommend; they never install, and the console
   has no member catalogue.
@@ -106,7 +106,7 @@ servers with them; and the same catalogue in another harness through the CLI.
   - **a plugin** by npm package and exact version, as team plugins are pinned
     today; its icon is read from the package as DSH reads it, from the
     uploaded archive or the registry's tarball of that version
-    ([ADR 0103](../adr/0103-an-items-icon-is-read-from-its-source.md)), and
+    ([ADR 0104](../adr/0104-an-items-icon-is-read-from-its-source.md)), and
     so is its description when the publisher leaves it empty;
   - **a skill** as an uploaded archive (`teamwork skill publish` packs a
     folder), its icon the one the folder declares: `SKILL.md`'s `icon`,
@@ -172,7 +172,7 @@ server; whether a registered server connects is DSH's to show.
 
 ### Presets depend on nothing
 
-- **A team preset is its prompt and the tools it asks for** (ADR 0104):
+- **A team preset is its prompt and the tools it asks for** (ADR 0105):
   `PresetData` has no plugin pins, skills or MCP servers, and the server
   refuses a write that names any (an unknown field is `invalid_request`).
   Plugins, skills and MCP servers are installed on their own pages, and

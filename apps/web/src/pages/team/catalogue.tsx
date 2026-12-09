@@ -53,7 +53,7 @@ export function Group({ title, action, children }: { title: string; action?: Rea
 
 /**
  * An item's mark: a preset's avatar; a plugin's, skill's or MCP server's own icon, which the server read from its
- * source (ADR 0103), drawn as an image so an SVG runs nothing; otherwise its kind's icon.
+ * source (ADR 0104), drawn as an image so an SVG runs nothing; otherwise its kind's icon.
  */
 export function ItemIcon({ item, className }: { item: Item; className?: string }) {
   const Icon = item.kind === 'skill' ? SkillIcon : item.kind === 'mcp' ? McpIcon : PluginIcon;

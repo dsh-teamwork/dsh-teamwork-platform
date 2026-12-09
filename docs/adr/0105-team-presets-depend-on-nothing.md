@@ -1,4 +1,4 @@
-# 0104. Team presets depend on nothing
+# 0105. Team presets depend on nothing
 
 > **Status:** Accepted · **Date:** 2026-12-08
 

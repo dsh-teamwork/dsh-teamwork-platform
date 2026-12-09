@@ -497,7 +497,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   (home, my usage, an edition's work pages); for the admin, *Team
   management* at the foot: the team overview, then *Team resources* (models,
   then a page each for DSH presets, DSH plugins, skills and MCP servers, ADR
-  0102), members, *Spend* (team usage, budgets) and team settings. Groups have
+  0103), members, *Spend* (team usage, budgets) and team settings. Groups have
   quiet labels in the management column. Each catalogue page marks the team's
   recommendations with a navy tag and a recommendation behind its latest
   version with an amber dot on its filter. A catalogue row is two lines (name

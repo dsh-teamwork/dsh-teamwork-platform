@@ -23,6 +23,13 @@ var traditional = regexp.MustCompile(`(?i)-(hant|tw|hk|mo)\b`)
 // falls through to the next preference rather than guess. A port of
 // matchLocale in packages/shared/src/locales.ts.
 func MatchLocale(tags []string) string {
+	if locale := matchedLocale(tags); locale != "" {
+		return locale
+	}
+	return defaultLocale
+}
+
+func matchedLocale(tags []string) string {
 	for _, tag := range tags {
 		for _, l := range wire.Locales {
 			if strings.EqualFold(l, tag) {
@@ -42,7 +49,7 @@ func MatchLocale(tags []string) string {
 			}
 		}
 	}
-	return defaultLocale
+	return ""
 }
 
 // AcceptLanguage is the header's tags in preference order: by q, highest
@@ -88,8 +95,16 @@ func ViewerLocale(r *http.Request, profile string) string {
 	if wire.IsLocale(profile) {
 		return profile
 	}
+	if locale := RegistrationLocale(r); locale != "" {
+		return locale
+	}
+	return defaultLocale
+}
+
+// RegistrationLocale keeps the browser choice or a supported language, leaving an unknown preference empty.
+func RegistrationLocale(r *http.Request) string {
 	if c, err := r.Cookie(LocaleCookie); err == nil && wire.IsLocale(c.Value) {
 		return c.Value
 	}
-	return MatchLocale(AcceptLanguage(r.Header.Get("Accept-Language")))
+	return matchedLocale(AcceptLanguage(r.Header.Get("Accept-Language")))
 }

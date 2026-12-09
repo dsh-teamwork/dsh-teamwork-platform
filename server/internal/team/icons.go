@@ -30,7 +30,7 @@ import (
 )
 
 // An item's icon is read from where the item comes from, by the server alone
-// (ADR 0103), and stored in its data as a data URL:
+// (ADR 0104), and stored in its data as a data URL:
 //
 //   - a plugin's from its package, as native DSH reads it
 //     (@deepseek-ai/dsh-app-boot, readPluginMeta): package.json's `icon`, a
@@ -212,7 +212,7 @@ func iconPath(manifest []byte) string {
 }
 
 // pluginFacts sets what a plugin's data takes from its package on
-// publication: the icon, which replaces whatever the caller sent (ADR 0103),
+// publication: the icon, which replaces whatever the caller sent (ADR 0104),
 // and the description where the caller left it empty, so an admin pinning an
 // npm version need type no more than its name. An edit that keeps the package
 // and version keeps what it has, so renaming fetches nothing; otherwise, and

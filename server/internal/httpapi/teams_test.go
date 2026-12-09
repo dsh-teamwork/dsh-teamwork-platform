@@ -245,7 +245,7 @@ func TestInvitationRaceAdmitsOneAndRevokedAdmitsNone(t *testing.T) {
 	})
 }
 
-// A preset depends on no plugin, skill or MCP server (ADR 0104): one that
+// A preset depends on no plugin, skill or MCP server (ADR 0105): one that
 // names any is refused, and a plugin is deleted whatever presets there are.
 func TestPresetsDependOnNothing(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {

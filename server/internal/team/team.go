@@ -44,10 +44,10 @@ type Service struct {
 	// provisioning never trigger the rule.
 	AutoLeaveTeam string
 	// NpmRegistry is where a pinned npm plugin's tarball is read for its icon
-	// (ADR 0103); empty reads none.
+	// (ADR 0104); empty reads none.
 	NpmRegistry string
 	// McpIcons asks a team MCP server, and its site, for its icon when it is
-	// published (ADR 0103); off, none is read.
+	// published (ADR 0104); off, none is read.
 	McpIcons bool
 }
 

@@ -1842,8 +1842,8 @@
       "share": "共享",
       "restrict": "限制",
       "restore": "恢复版本 {n}",
-      "delete": "删除页面",
-      "deleteConfirm": "把“{title}”移到最近删除？30 天内可以恢复，之后会被彻底删除。",
+      "delete": "永久删除",
+      "deleteConfirm": "永久删除“{title}”？此操作无法撤销。",
       "actionFailed": "操作没有成功，请重试。",
       "shareDialog": {
         "title": "共享“{title}”",
@@ -1946,27 +1946,29 @@
       "rename": "重命名",
       "renameTitle": "重命名“{title}”",
       "deleted": {
-        "title": "最近删除",
-        "note": "最近 30 天里你拥有的、或你作为团队管理员删除的页面。恢复后连同版本和共享设置一起回来；超过 30 天会被彻底删除。",
-        "none": "最近没有删除过页面。",
-        "by": "{name} 于{when}删除",
+        "title": "已归档",
+        "note": "归档内容可随时恢复。",
+        "none": "暂无归档内容",
+        "by": "{name} 于{when}归档",
         "owner": "所有者 {name}",
-        "purgedOn": "{date} 彻底删除",
         "restore": "恢复",
         "restored": "已恢复 {title}",
-        "purge": "彻底删除",
-        "purgeConfirm": "彻底删除“{title}”及其所有版本？此操作无法撤销。",
-        "purged": "已彻底删除 {title}",
+        "purge": "永久删除",
+        "purgeConfirm": "永久删除“{title}”及其所有版本？此操作无法撤销。",
+        "purged": "已永久删除 {title}",
         "failed": "操作失败，请重试。"
       },
       "activity": {
         "title": "动态",
         "renamed": "由“{before}”改名",
         "sharing": "共享变更：{before} → {after}",
-        "deleted": "移到了最近删除",
-        "restored": "从最近删除恢复",
+        "deleted": "归档了",
+        "restored": "从归档中恢复了",
         "other": "有改动（{action}）"
-      }
+      },
+      "archive": "归档",
+      "archived": "已归档 {title}",
+      "undo": "撤销"
     },
     "knowledge": {
       "title": "知识库",
@@ -2105,9 +2107,9 @@
         "moveNote": "文档只能在所在空间内移动；指向它的链接按标题查找，所以不受影响。",
         "moveTo": "文件夹",
         "spaceRoot": "空间根目录（不放进文件夹）",
-        "delete": "删除文档",
-        "deleteConfirm": "把「{title}」移到最近删除？30 天内空间的编辑者可以恢复，之后会被彻底删除。",
-        "deleted": "已把 {title} 移到最近删除",
+        "delete": "永久删除",
+        "deleteConfirm": "永久删除“{title}”？此操作无法撤销。",
+        "deleted": "已永久删除 {title}",
         "readerEditing": "你能阅读这个空间但不能编辑，所以保存时会变成一条修改建议，由编辑者接受或拒绝。",
         "proposeTitle": "提交这项修改",
         "proposeNote": "此空间的编辑者会看到差异，并决定接受还是拒绝。",
@@ -2157,7 +2159,10 @@
         "previewLine": "版本 {n} · {at}",
         "previewEmpty": "还没有内容。",
         "discardMine": "放弃我的修改",
-        "discardMineConfirm": "放弃你未保存的修改，打开最新版本？放弃后无法找回。"
+        "discardMineConfirm": "放弃你未保存的修改，打开最新版本？放弃后无法找回。",
+        "archive": "归档",
+        "archived": "已归档 {title}",
+        "undo": "撤销"
       },
       "proposals": {
         "title": "修改建议",
@@ -2296,24 +2301,26 @@
       "loading": "加载中……",
       "clearFind": "清除",
       "deleted": {
-        "title": "最近删除",
-        "note": "你能编辑的空间里最近 30 天删除的文档。恢复后回到原来的位置；超过 30 天会被彻底删除。",
-        "none": "最近没有删除过文档。",
-        "by": "{name} 于{when}删除",
-        "purgedOn": "{date} 彻底删除",
+        "title": "已归档",
+        "note": "归档内容可随时恢复。",
+        "none": "暂无归档内容",
+        "by": "{name} 于{when}归档",
         "restore": "恢复",
         "restored": "已恢复 {title}",
-        "purge": "彻底删除",
-        "purgeConfirm": "彻底删除「{title}」及其所有版本、修改建议、评论和附件？此操作无法撤销。",
-        "purged": "已彻底删除 {title}"
+        "purge": "永久删除",
+        "purgeConfirm": "永久删除“{title}”及其所有版本、修改建议、评论和附件？此操作无法撤销。",
+        "purged": "已永久删除 {title}",
+        "destination": "选择恢复位置",
+        "teamAccess": "团队成员可见",
+        "memberAccess": "仅对有空间访问权限的成员可见"
       },
       "activity": {
         "root": "空间根目录",
         "document_renamed": "由「{before}」改名",
         "document_moved": "从 {before} 移到 {after}",
-        "document_deleted": "移到了最近删除",
-        "document_restored": "从最近删除恢复",
-        "document_purged": "被彻底删除",
+        "document_deleted": "归档了",
+        "document_restored": "从归档中恢复了",
+        "document_purged": "永久删除了",
         "folder_renamed": "文件夹由「{before}」改名",
         "folder_deleted": "删除了文件夹",
         "space_renamed": "空间由「{before}」改名",
@@ -2486,12 +2493,14 @@
       "box": {
         "waiting": "待我处理",
         "mine": "我发起的",
-        "done": "已完成"
+        "done": "已完成",
+        "archived": "已归档"
       },
       "empty": {
         "waiting": "目前没有需要你处理的事项。",
         "mine": "你没有进行中的事项。",
-        "done": "还没有已完成的事项。"
+        "done": "还没有已完成的事项。",
+        "archived": "暂无归档内容"
       },
       "line": "{owner} 发起的{kind}",
       "progress": "已回复 {replied}/{total}",
@@ -2620,7 +2629,12 @@
         "lead": "提问、请人帮忙、审阅或交接，都可以在这里展开。请求、回复和结论放在一起，同事也能带着自己的 Agent 一起协作；发送与完成始终由人确认。",
         "start": "先邀请一位一起协作的同事",
         "invite": "团队目前只有你一个人。直接在这里邀请同事，加入后就可以向对方发起协作事项。"
-      }
+      },
+      "archive": "归档",
+      "restore": "恢复",
+      "remove": "永久删除",
+      "removeConfirm": "永久删除“{title}”？此操作无法撤销。",
+      "undo": "撤销"
     },
     "invitation": {
       "action": "邀请同事",
@@ -2651,7 +2665,14 @@
       "refresh": "刷新状态",
       "acknowledge": "知道了",
       "accepted": "已确认邀请。"
-    }
+    },
+    "archivedBadge": "已归档",
+    "archivedNotice": "已归档，只读。恢复后才能修改。",
+    "archivedNoticeReader": "已归档，只读。",
+    "archivedRestore": "恢复",
+    "archivedDelete": "永久删除",
+    "archiveNoMatch": "没有找到匹配的归档内容。",
+    "archiveSearch": "搜索归档内容"
   },
   "usage": {
     "export": "导出 CSV",
@@ -2920,7 +2941,8 @@
     "invite_not_found": "该邀请已失效，或不属于你。",
     "join_request_pending": "已有待审核申请，请在我的入队申请中查看。",
     "join_request_not_found": "该入队申请已不存在。",
-    "join_request_decided": "该申请已被处理，请刷新列表。"
+    "join_request_decided": "该申请已被处理，请刷新列表。",
+    "resource_changed": "内容在确认期间发生了变化，请刷新后重新确认。"
   },
   "docs": {
     "title": "文档",

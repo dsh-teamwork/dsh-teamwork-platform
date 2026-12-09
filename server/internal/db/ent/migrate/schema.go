@@ -741,6 +741,7 @@ var (
 		{Name: "subject_type", Type: field.TypeEnum, Enums: []string{"none", "document", "artifact"}, Default: "none"},
 		{Name: "subject_id", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "closed_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "archived_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "due_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "brief", Type: field.TypeString, Nullable: true, Size: 800},
 		{Name: "digest", Type: field.TypeString, Nullable: true, Size: 2147483647},
@@ -934,6 +935,20 @@ var (
 				Columns: []*schema.Column{ModelRatesColumns[2], ModelRatesColumns[3], ModelRatesColumns[6]},
 			},
 		},
+	}
+	// ObjectCleanupsColumns holds the columns for the "object_cleanups" table.
+	ObjectCleanupsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+		{Name: "kind", Type: field.TypeString, Size: 32},
+		{Name: "digests", Type: field.TypeJSON},
+	}
+	// ObjectCleanupsTable holds the schema information for the "object_cleanups" table.
+	ObjectCleanupsTable = &schema.Table{
+		Name:       "object_cleanups",
+		Columns:    ObjectCleanupsColumns,
+		PrimaryKey: []*schema.Column{ObjectCleanupsColumns[0]},
 	}
 	// PasswordsColumns holds the columns for the "passwords" table.
 	PasswordsColumns = []*schema.Column{
@@ -1541,6 +1556,7 @@ var (
 		LoopParticipantsTable,
 		MembershipsTable,
 		ModelRatesTable,
+		ObjectCleanupsTable,
 		PasswordsTable,
 		PluginGrantsTable,
 		PluginPackagesTable,
@@ -1682,6 +1698,10 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	ModelRatesTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	ObjectCleanupsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

@@ -184,7 +184,7 @@ func (m *ModelData) validate(is *Issues) {
 // PresetData is what a preset composes over the member's own DSH: its
 // prompt and the tools it asks for. It names no model, as DSH's own agent
 // presets do not, and depends on no plugin, skill or MCP server: those are
-// installed on their own (ADR 0104). A tool name is not checked against a
+// installed on their own (ADR 0105). A tool name is not checked against a
 // list; a session whose DSH lacks a required one does not start.
 type PresetData struct {
 	Avatar            string   `json:"avatar,omitempty"`
@@ -257,7 +257,7 @@ type McpData struct {
 	Credentials []McpCredential   `json:"credentials"`
 	Description string            `json:"description"`
 	// Icon is the server's own icon as a data URL, written by the server alone
-	// (ADR 0103); what a caller sends is replaced.
+	// (ADR 0104); what a caller sends is replaced.
 	Icon string `json:"icon,omitempty"`
 }
 
@@ -372,7 +372,7 @@ type SkillData struct {
 	Description string   `json:"description"`
 	Files       []string `json:"files"`
 	// Icon is the one the skill's folder declares, as a data URL, written by
-	// the server alone from the archive (ADR 0103).
+	// the server alone from the archive (ADR 0104).
 	Icon string `json:"icon,omitempty"`
 }
 
@@ -407,7 +407,7 @@ type PluginData struct {
 	ProvidesTools []string `json:"providesTools"`
 	Description   string   `json:"description"`
 	// Icon is the package's own icon as a data URL, written by the server
-	// alone from the package (ADR 0103); what a caller sends is replaced.
+	// alone from the package (ADR 0104); what a caller sends is replaced.
 	Icon string `json:"icon,omitempty"`
 }
 

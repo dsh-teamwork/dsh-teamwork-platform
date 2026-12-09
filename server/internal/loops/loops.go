@@ -129,6 +129,8 @@ type Progress struct {
 
 // Summary is a loop as a list shows it.
 type Summary struct {
+	Revision string   `json:"revision"`
+	Archived bool     `json:"archived"`
 	ID       string   `json:"id"`
 	Kind     string   `json:"kind"`
 	Title    string   `json:"title"`
@@ -492,6 +494,61 @@ func (s *Service) see(ctx context.Context, c Caller, teamID, loopID string) (sta
 	return standing{m: m, loop: l, part: p}, nil
 }
 
+// Manage changes a loop's lifecycle independently of its business state.
+func (s *Service) Manage(ctx context.Context, c Caller, teamID, id, action, expected string) error {
+	if c.Origin.IsAgent() {
+		return needsPerson()
+	}
+	st, err := s.see(ctx, c, teamID, id)
+	if err != nil {
+		return err
+	}
+	if st.loop.OwnerID != c.UserID && st.m.Role != membership.RoleAdmin {
+		return notYours()
+	}
+	return s.tx(ctx, func(tx *ent.Tx) error {
+		update := tx.Loop.Update().Where(loop.ID(id), loop.TeamID(teamID)).SetUpdatedAt(s.now())
+		switch action {
+		case "archive":
+			update.Where(loop.ArchivedAtIsNil()).SetArchivedAt(s.now())
+		case "restore":
+			update.Where(loop.ArchivedAtNotNil()).ClearArchivedAt()
+		case "delete":
+			if expected == "" {
+				return invalid("Name the revision you confirmed", "revision")
+			}
+			if expected != st.loop.UpdatedAt.UTC().Format(time.RFC3339Nano) {
+				return changed()
+			}
+			n, err := tx.Loop.Delete().Where(loop.ID(id), loop.UpdatedAtEQ(st.loop.UpdatedAt)).Exec(ctx)
+			if err == nil && n != 1 {
+				return changed()
+			}
+			if err != nil {
+				return err
+			}
+			if _, err := tx.LoopParticipant.Delete().Where(loopparticipant.LoopID(id)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.LoopEvent.Delete().Where(loopevent.LoopID(id)).Exec(ctx); err != nil {
+				return err
+			}
+			_, err = tx.LoopDraft.Delete().Where(loopdraft.LoopID(id)).Exec(ctx)
+			return err
+		default:
+			return changed()
+		}
+		n, err := update.Save(ctx)
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return changed()
+		}
+		return nil
+	})
+}
+
 // Act takes one step on a loop. Every step is its member's: an agent drafts a
 // reply instead (ADR 0094). Each step moves the state it requires to the next
 // in one conditional update, so of two steps at once only one wins and the
@@ -511,7 +568,7 @@ func (s *Service) act(ctx context.Context, c Caller, teamID, loopID, action stri
 		return Detail{}, err
 	}
 	l, now := st.loop, s.now()
-	if !slices.Contains(open, l.State) {
+	if l.ArchivedAt != nil || !slices.Contains(open, l.State) {
 		return Detail{}, changed()
 	}
 	owner := l.OwnerID == c.UserID
@@ -692,8 +749,25 @@ func (s *Service) act(ctx context.Context, c Caller, teamID, loopID, action stri
 	}
 	step := run
 	run = func(tx *ent.Tx) error {
+		// Hold the loop's write lock until the step commits, so archive and
+		// delete cannot interleave with it. The step itself updates the timestamp.
+		current := loop.And(loop.ID(l.ID), loop.ArchivedAtIsNil(), loop.UpdatedAtEQ(l.UpdatedAt))
+		n, err := tx.Loop.Update().Where(current).SetUpdatedAt(l.UpdatedAt).Save(ctx)
+		if err != nil {
+			return err
+		}
 		if err := spendDraft(ctx, tx, c, teamID, draft); err != nil {
 			return err
+		}
+		if n == 0 {
+			// MySQL counts changed rows. An unchanged row can still be locked.
+			matched, err := tx.Loop.Query().Where(current).Exist(ctx)
+			if err != nil {
+				return err
+			}
+			if !matched {
+				return changed()
+			}
 		}
 		if err := step(tx); err != nil {
 			return err
@@ -733,7 +807,7 @@ func (s *Service) mine(ctx context.Context, tx *ent.Tx, st standing, now time.Ti
 // move sets the loop's state from one of from to to, or only marks it changed
 // where to is empty, or is loop_state_changed.
 func move(ctx context.Context, tx *ent.Tx, loopID string, now time.Time, from []loop.State, to loop.State) error {
-	u := tx.Loop.Update().Where(loop.ID(loopID), loop.StateIn(from...)).SetUpdatedAt(now)
+	u := tx.Loop.Update().Where(loop.ID(loopID), loop.ArchivedAtIsNil(), loop.StateIn(from...)).SetUpdatedAt(now)
 	if to != "" {
 		u.SetState(to)
 	}
@@ -947,6 +1021,13 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 	// limited to the first page or computed from another member's visibility.
 	query := func(box string) (*ent.LoopQuery, error) {
 		q := s.DB.Loop.Query().Where(loop.TeamID(teamID))
+		if box == "archived" {
+			if m.Role != membership.RoleAdmin {
+				q = q.Where(loop.OwnerID(c.UserID))
+			}
+			return q.Where(loop.ArchivedAtNotNil()), nil
+		}
+		q = q.Where(loop.ArchivedAtIsNil())
 		switch box {
 		case BoxWaiting, "":
 			asked, err := mineIDs(loopparticipant.RoleEQ(loopparticipant.RoleResponder),
@@ -1003,13 +1084,13 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 		counts[key] = n
 	}
 	// Drafts are visible items in Waiting, and private to their author.
-	drafts, err := s.DB.LoopDraft.Query().Where(loopdraft.TeamID(teamID), loopdraft.UserID(c.UserID)).Count(ctx)
+	drafts, err := s.visibleDrafts(c, teamID).Count(ctx)
 	if err != nil {
 		return List{}, err
 	}
 	counts[BoxWaiting] += drafts
 
-	rows, err := q.Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).Limit(listSize).All(ctx)
+	rows, err := q.Limit(listSize).Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).All(ctx)
 	if err != nil {
 		return List{}, err
 	}
@@ -1079,7 +1160,7 @@ func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]
 		}
 	}
 	for _, l := range rows {
-		v := Summary{ID: l.ID, Kind: string(l.Kind), Title: l.Title, Audience: string(l.Audience), State: string(l.State),
+		v := Summary{Revision: l.UpdatedAt.UTC().Format(time.RFC3339Nano), Archived: l.ArchivedAt != nil, ID: l.ID, Kind: string(l.Kind), Title: l.Title, Audience: string(l.Audience), State: string(l.State),
 			Owner: people[l.OwnerID], CreatedAt: l.CreatedAt.UTC().Format(time.RFC3339Nano), UpdatedAt: l.UpdatedAt.UTC().Format(time.RFC3339Nano)}
 		if l.SubjectType != loop.SubjectTypeNone {
 			v.Subject = &Subject{Type: string(l.SubjectType), ID: l.SubjectID}

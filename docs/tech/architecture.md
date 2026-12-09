@@ -123,7 +123,7 @@ Instance administration is shared by all editions: [system management](system-ma
 
 A preset names no model, as DSH's own agent presets do (ADR 0079): a
 session chooses its model apart from its preset. It depends on no plugin,
-skill or MCP server (ADR 0104): it is a prompt and the tools it asks for.
+skill or MCP server (ADR 0105): it is a prompt and the tools it asks for.
 
 
 Resource sharing adds `resource_submissions` (frozen proposals and decisions),
@@ -208,7 +208,14 @@ chat-completions route.
 An edition may verify a primary member credential in process and pass the existing account to `Host.AuthenticateMember`, which issues the ordinary session after origin and management-role checks (ADR 0091). `EditionSecurity.signIn` composes that door into the shared page. The phone's PKCE confirmation uses the normal session; a local app lock is not a server sign-in.
 
 Every built-in door is a route under `/api/auth/` and ends in a session cookie, a JWE
-under a key derived from `AUTH_SECRET`.
+under a key derived from `AUTH_SECRET`. An account a door creates for its own
+person (email code, Google, first-instance setup) stores the browser's language
+in its profile: the locale cookie, else the first supported language in
+`Accept-Language`, which Google carries through its sealed state. From then on
+the console and account mail use that language on every browser until the
+person picks another; an unsupported preference leaves it empty, so the
+browser decides as before. Later sign-ins and identity links never change it,
+and an account an admin creates starts empty.
 
 - **Google**, where `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set. `GET /api/auth/google?next=…`
   redirects to Google, which returns to `/api/auth/callback/google` and lands

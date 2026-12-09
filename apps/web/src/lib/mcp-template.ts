@@ -7,7 +7,7 @@
 
 import type { Schemas } from './api';
 
-/** What the form edits: everything but the icon, which the server alone writes (ADR 0103). */
+/** What the form edits: everything but the icon, which the server alone writes (ADR 0104). */
 export type McpTemplate = Required<Omit<Schemas['McpData'], 'icon'>>;
 
 /** Headers that carry no secret and may keep a literal value; the server holds the same list (internal/wire/team.go). */

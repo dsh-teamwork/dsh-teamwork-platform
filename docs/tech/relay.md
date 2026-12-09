@@ -452,7 +452,7 @@ use, so DSH sees each phone as a separate client.
     the plugin answers itself through its own sign-in
     ([ADR 0098](../adr/0098-installs-are-per-computer.md); installing and an
     MCP server's credentials stay in the panel,
-    [ADR 0102](../adr/0102-the-catalogue-is-used-in-dsh.md));
+    [ADR 0103](../adr/0103-the-catalogue-is-used-in-dsh.md));
   - streams: `session/follow`, `workspace/follow`, `$events`.
 - **Tests:** `tests/bridge.test.ts` in the plugin holds the list, and drives
   the bridge with a method off it, a stream off it, and frames for a stream

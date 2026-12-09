@@ -397,12 +397,26 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 			t.Fatalf("restored artifact %q", body)
 		}
 
-		// Deleting keeps everything for 30 days under Recently deleted, for
-		// its owner and the admin who deleted it; deleting it for good keeps
+		// Archiving keeps the page readable through its links, and refuses every change.
+		must(t, a.post(artifact+"/archive", nil), 204)
+		archived := must(t, a.get(artifact), 200)
+		if archived["archived"] != true || archived["access"] != "owner" {
+			t.Fatalf("archive detail %v", archived)
+		}
+		if res, _ := fetch(t, address, "", nil); res.StatusCode != 200 {
+			t.Fatalf("archived view %d", res.StatusCode)
+		}
+		refused(t, "rename archived", a.send("PATCH", artifact, map[string]string{"title": "wrong"}), 404, "artifact_not_found")
+		must(t, admin.post(base+"/deleted/"+id+"/restore", nil), 204)
+
+		// DELETE archives too: the page leaves the lists, keeps its versions
+		// for its owner and the team's admin, and deleting it for good keeps
 		// a file another artifact still names.
 		other := must(t, publish(t, pa, base, map[string]any{"title": "Other", "kind": "svg"}, map[string]string{"index.svg": "<svg/>"}), 201)["id"].(string)
 		must(t, admin.send("DELETE", artifact, nil), 204)
-		refused(t, "a deleted artifact", a.get(artifact), 404, "artifact_not_found")
+		if got := must(t, a.get(artifact), 200); got["archived"] != true {
+			t.Fatalf("an archived artifact %v", got)
+		}
 		if objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "pages", "*")); len(objects) != 3 {
 			t.Fatalf("%d objects kept while deleted, want 3", len(objects))
 		}
@@ -424,11 +438,14 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 			t.Fatalf("the artifact's activity %v", trail)
 		}
 		must(t, admin.send("DELETE", artifact, nil), 204)
-		must(t, admin.send("DELETE", base+"/deleted/"+id, nil), 204)
+		refused(t, "deleting for good without confirming", admin.send("DELETE", base+"/deleted/"+id, nil), 400, "invalid_request")
+		must(t, admin.send("DELETE", base+"/deleted/"+id+confirmed(t, admin, artifact), nil), 204)
 		objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "pages", "*"))
 		if len(objects) != 1 {
 			t.Fatalf("%d objects left, want the one artifact %s still names", len(objects), other)
 		}
+		must(t, admin.send("DELETE", base+"/permanent/"+other+confirmed(t, admin, base+"/"+other), nil), 204)
+		refused(t, "permanent delete invalidates link", a.get(base+"/"+other), 404, "artifact_not_found")
 	})
 }
 

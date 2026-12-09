@@ -127,7 +127,7 @@ describe('preset import and export', () => {
   });
 
   it('reads a file from before presets depended on nothing, and refuses one that depends on anything', () => {
-    // ADR 0104: empty lists are what an older export holds; a plugin, skill or MCP server listed is refused.
+    // ADR 0105: empty lists are what an older export holds; a plugin, skill or MCP server listed is refused.
     const old = { kind: 'preset', name: 'Reviewer', data: { ...preset.data, pluginDependencies: [], skills: [], mcpServers: [] } };
     expect(importedDraft(old)).toMatchObject({ name: 'Reviewer', required: ['read'] });
     const pinned = { kind: 'preset', name: 'Reviewer', data: { ...preset.data, skills: [{ configId: 's1', version: 1 }] } };

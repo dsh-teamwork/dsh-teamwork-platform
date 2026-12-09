@@ -34,6 +34,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/objectcleanup"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
@@ -1417,17 +1418,17 @@ func init() {
 	// loop.SubjectIDValidator is a validator for the "subject_id" field. It is called by the builders before save.
 	loop.SubjectIDValidator = loopDescSubjectID.Validators[0].(func(string) error)
 	// loopDescBrief is the schema descriptor for brief field.
-	loopDescBrief := loopFields[10].Descriptor()
+	loopDescBrief := loopFields[11].Descriptor()
 	// loop.BriefValidator is a validator for the "brief" field. It is called by the builders before save.
 	loop.BriefValidator = loopDescBrief.Validators[0].(func(string) error)
 	// loopDescComputer is the schema descriptor for computer field.
-	loopDescComputer := loopFields[14].Descriptor()
+	loopDescComputer := loopFields[15].Descriptor()
 	// loop.DefaultComputer holds the default value on creation for the computer field.
 	loop.DefaultComputer = loopDescComputer.Default.(string)
 	// loop.ComputerValidator is a validator for the "computer" field. It is called by the builders before save.
 	loop.ComputerValidator = loopDescComputer.Validators[0].(func(string) error)
 	// loopDescSessionID is the schema descriptor for session_id field.
-	loopDescSessionID := loopFields[15].Descriptor()
+	loopDescSessionID := loopFields[16].Descriptor()
 	// loop.DefaultSessionID holds the default value on creation for the session_id field.
 	loop.DefaultSessionID = loopDescSessionID.Default.(string)
 	// loop.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
@@ -1732,6 +1733,43 @@ func init() {
 	// modelrate.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	modelrate.IDValidator = func() func(string) error {
 		validators := modelrateDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	objectcleanupMixin := schema.ObjectCleanup{}.Mixin()
+	objectcleanupMixinFields0 := objectcleanupMixin[0].Fields()
+	_ = objectcleanupMixinFields0
+	objectcleanupFields := schema.ObjectCleanup{}.Fields()
+	_ = objectcleanupFields
+	// objectcleanupDescCreatedAt is the schema descriptor for created_at field.
+	objectcleanupDescCreatedAt := objectcleanupMixinFields0[1].Descriptor()
+	// objectcleanup.DefaultCreatedAt holds the default value on creation for the created_at field.
+	objectcleanup.DefaultCreatedAt = objectcleanupDescCreatedAt.Default.(func() time.Time)
+	// objectcleanupDescTeamID is the schema descriptor for team_id field.
+	objectcleanupDescTeamID := objectcleanupFields[0].Descriptor()
+	// objectcleanup.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	objectcleanup.TeamIDValidator = objectcleanupDescTeamID.Validators[0].(func(string) error)
+	// objectcleanupDescKind is the schema descriptor for kind field.
+	objectcleanupDescKind := objectcleanupFields[1].Descriptor()
+	// objectcleanup.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	objectcleanup.KindValidator = objectcleanupDescKind.Validators[0].(func(string) error)
+	// objectcleanupDescID is the schema descriptor for id field.
+	objectcleanupDescID := objectcleanupMixinFields0[0].Descriptor()
+	// objectcleanup.DefaultID holds the default value on creation for the id field.
+	objectcleanup.DefaultID = objectcleanupDescID.Default.(func() string)
+	// objectcleanup.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	objectcleanup.IDValidator = func() func(string) error {
+		validators := objectcleanupDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

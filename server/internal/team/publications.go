@@ -148,7 +148,7 @@ func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, confi
 		return ConfigView{}, err
 	}
 	// An icon is read before the transaction, since it may wait on the npm
-	// registry or an MCP server, and replaces whatever the caller sent (ADR 0103).
+	// registry or an MCP server, and replaces whatever the caller sent (ADR 0104).
 	switch {
 	case in.Plugin != nil:
 		s.pluginFacts(ctx, teamID, configID, in.Plugin)
