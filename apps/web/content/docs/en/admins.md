@@ -152,7 +152,7 @@ withdraw.
   site's. Members still
   confirm each installation in their own DSH.
 - **Skills** are folders with a `SKILL.md` at the top: on **Skills**, choose
-  **Publish a skill** and upload the folder packed as a `.tgz`; the server
+  **Publish a skill** and upload the folder itself, or a `.zip` or `.tgz` of it; the server
   checks it first (see "Team skills" in the member guide).
 - **MCP servers** are remote servers shared as templates: on **MCP servers**
   choose **Share an MCP server**, then type its address or paste its

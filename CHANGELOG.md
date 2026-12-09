@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Skills in more shapes, and refusals that name the field
+
+- **What:** A skill's `name` and `description` may be folded (`>`) or literal (`|`) blocks or run on over indented lines, read alike by the server and the plugin. The console's **Publish a skill** takes the folder itself or a `.zip`, packed into the `.tgz` the server takes in the browser. A refused archive answers `invalid_skill_format`, `invalid_skill_name` or `invalid_skill_description` instead of one `invalid_skill`, and a file that is not a gzipped tar is no longer called unsafe.
+- **Why:** Skills written for other harnesses commonly fold their description, and a refusal did not say which field to fix.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and the web app.
+- **Refs:** `docs/tech/team-catalogue.md`, `server/internal/team/skills.go`, `apps/web/src/lib/skill-archive.ts`.
+
 ## 2026-12-08 — Install hints say where installing happens
 
 - **What:** The console no longer tells a member to install from a computer's settings in My DSH: publishing and the home page's recent updates say members install from their own DSH's Teamwork panel. The team assistant's row and details say it is on every member's DSH instead of offering a recommendation and counting nobody. The members guide describes the panel's new **Stay on vN**.

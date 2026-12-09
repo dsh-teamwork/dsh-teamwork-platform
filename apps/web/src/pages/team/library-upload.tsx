@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { api, ApiError, uploadPackage, uploadSkillArchive, type ApiIssue, type Schemas, type TeamConfig } from '@/lib/api';
 import { credentialsFor, headerLines, parseHeaderLines, parsePasted, serverNameFrom, withoutSecrets, type McpTemplate } from '@/lib/mcp-template';
 import { inspectPluginArchive, PluginArchiveError, type PluginPreview } from '@/lib/plugin-archive';
+import { droppedFolder, folderFiles, skillArchive, SkillPackError, type SkillFile } from '@/lib/skill-archive';
 import { cn } from '@/lib/utils';
 import { importedDraft, PresetImportError, type Draft } from './presets';
 
@@ -42,8 +43,8 @@ export function downloadPreset(preset: Extract<TeamConfig, { kind: 'preset' }>) 
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** A file picked by click or dropped on the box. */
-function DropZone({ accept, label, hint, pick, children }: { accept: string; label: string; hint: string; pick: (file: File) => void; children?: ReactNode }) {
+/** A file picked by click or dropped on the box; a dropped folder, where `folder` takes one. */
+function DropZone({ accept, label, hint, pick, folder, children }: { accept: string; label: string; hint: string; pick: (file: File) => void; folder?: (entry: FileSystemDirectoryEntry) => void; children?: ReactNode }) {
   const [over, setOver] = useState(false);
   return (
     <label
@@ -55,6 +56,8 @@ function DropZone({ accept, label, hint, pick, children }: { accept: string; lab
       onDrop={(e) => {
         e.preventDefault();
         setOver(false);
+        const entry = e.dataTransfer.items[0]?.webkitGetAsEntry?.();
+        if (folder && entry?.isDirectory) return folder(entry as FileSystemDirectoryEntry);
         const file = e.dataTransfer.files[0];
         if (file) pick(file);
       }}
@@ -276,6 +279,20 @@ export function SkillDialog({ teamId, configs, initialTarget, memberAsset, reloa
   const existing = skills.find((c) => c.id === target);
   const targetMissing = !!initialTarget && !initial;
   const busy = pending || stage !== null;
+  // A .tgz goes up as it is; a .zip or a folder is packed into one here first (lib/skill-archive.ts).
+  const upload = async (pick: File | Promise<SkillFile[]>) => {
+    setStage('uploading');
+    setFailure(null);
+    try {
+      const uploaded = await uploadSkillArchive(teamId, await skillArchive(pick instanceof File ? pick : await pick));
+      setArchive(uploaded);
+      if (!existing) setName(uploaded.name);
+    } catch (error) {
+      setFailure(error instanceof SkillPackError ? new ApiError(400, error.problem === 'too_large' ? 'payload_too_large' : error.problem === 'unsafe_zip' ? 'unsafe_skill' : 'invalid_skill_format') : error);
+    } finally {
+      setStage(null);
+    }
+  };
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
@@ -285,24 +302,30 @@ export function SkillDialog({ teamId, configs, initialTarget, memberAsset, reloa
           <DialogDescription>{t('skillHint')}</DialogDescription>
         </DialogHeader>
         {!archive ? (
-          <DropZone
-            accept=".tgz,.gz"
-            label={t(stage === 'uploading' ? 'uploading' : 'dropSkill')}
-            hint={t('skillLimit')}
-            pick={async (file) => {
-              setStage('uploading');
-              setFailure(null);
-              try {
-                const uploaded = await uploadSkillArchive(teamId, file);
-                setArchive(uploaded);
-                if (!existing) setName(uploaded.name);
-              } catch (error) {
-                setFailure(error);
-              } finally {
-                setStage(null);
-              }
-            }}
-          />
+          <div className="flex flex-col gap-2">
+            <DropZone
+              accept=".tgz,.gz,.zip"
+              label={t(stage === 'uploading' ? 'uploading' : 'dropSkill')}
+              hint={t('skillLimit')}
+              pick={(file) => void upload(file)}
+              folder={(entry) => void upload(droppedFolder(entry))}
+            />
+            <label className={cn('self-center text-xs text-brand hover:underline', busy ? 'pointer-events-none opacity-50' : 'cursor-pointer')}>
+              {t('pickSkillFolder')}
+              <input
+                type="file"
+                className="sr-only"
+                disabled={busy}
+                // webkitdirectory picks a folder in every browser the console supports; React does not type it.
+                {...{ webkitdirectory: '' }}
+                onChange={(e) => {
+                  const files = e.target.files;
+                  if (files?.length) void upload(folderFiles(files));
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             <div className="rounded-lg border p-3 text-sm">

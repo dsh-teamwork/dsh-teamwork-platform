@@ -99,7 +99,7 @@ export async function uploadPackage<T>(teamId:string,file:File):Promise<T>{
 }
 
 /** Uploads a skill's archive, a gzipped tar with SKILL.md at its root, which the server reads (`POST …/skill-archives`). */
-export async function uploadSkillArchive(teamId: string, file: File): Promise<Schemas['SkillArchive']> {
+export async function uploadSkillArchive(teamId: string, file: Blob): Promise<Schemas['SkillArchive']> {
   const response = await fetch(`/api/teams/${encodeURIComponent(teamId)}/skill-archives`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
   await checkResponse(response);
   return (await response.json()) as Schemas['SkillArchive'];

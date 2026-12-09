@@ -229,8 +229,13 @@ and `mcpServers`.
 - **Skill archive**: at most 5 MiB packed, 200 files and 20 MiB unpacked; no
   links, device files or paths outside the root; a `SKILL.md` at the root
   whose front matter has a name (not `teamwork` or `teamwork-…`, the
-  plugin's and the CLI's own) and a description; no private file (the
-  plugin archive's list). Read without extraction as it is uploaded
+  plugin's and the CLI's own) and a description, each a plain or quoted
+  value or a folded or literal block, read alike by the server and the
+  plugin; no private file (the plugin archive's list). A refusal's code names
+  what is wrong (`invalid_skill_format`, `_name`, `_description`,
+  `unsafe_skill`). The archive is always a gzipped tar: the console packs a
+  `.zip` or a folder into one in the browser before it uploads
+  (`apps/web/src/lib/skill-archive.ts`). Read without extraction as it is uploaded
   (`InspectSkill` in `internal/team/skills.go`); a publication names an
   archive of the team that is published or the author's own, and repeats its
   digest, name and description. An unpublished archive downloads for its
