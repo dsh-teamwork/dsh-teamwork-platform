@@ -59,7 +59,13 @@ func TestHomeAndTheLocale(t *testing.T) {
 		})
 
 		t.Run("signed in: the profile, over the cookie, on the signed-in page", func(t *testing.T) {
-			b := e.admin("a@x.io")
+			b := e.browser()
+			must(t, do(t, b.client, "POST", e.url+"/api/auth/setup",
+				map[string]string{"email": "a@x.io", "password": "correct horse battery"},
+				map[string]string{"Origin": b.origin, "Accept-Language": "en-GB"}), 204)
+			if profile := must(t, b.get("/api/profile"), 200); profile["locale"] != "en" {
+				t.Fatalf("setup locale = %v", profile["locale"])
+			}
 			if got := b.home("en"); got != "home.en.signed-in" {
 				t.Fatalf("%s", got)
 			}
