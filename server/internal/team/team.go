@@ -52,7 +52,7 @@ type Service struct {
 }
 
 func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.TeamChange) error {
-	if err := s.autoLeave(ctx, db, change); err != nil {
+	if err := s.autoLeave(ctx, db, &change); err != nil {
 		return err
 	}
 	if s.Changed == nil {
@@ -61,8 +61,8 @@ func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.Te
 	return s.Changed(ctx, db, change)
 }
 
-func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change edition.TeamChange) error {
-	if s.AutoLeaveTeam == "" || change.TeamID == s.AutoLeaveTeam {
+func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change *edition.TeamChange) error {
+	if s.AutoLeaveTeam == "" {
 		return nil
 	}
 	if change.Kind != edition.TeamCreated && change.Kind != edition.MemberJoined {
@@ -71,7 +71,72 @@ func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change edition.
 	if change.Kind == edition.TeamCreated && change.System {
 		return nil
 	}
+	if err := db.User.UpdateOneID(change.UserID).SetUpdatedAt(s.now()).Exec(ctx); err != nil {
+		return err
+	}
+	if change.TeamID == s.AutoLeaveTeam {
+		allowed, err := s.CanJoinTrial(ctx, db, change.UserID)
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			return wire.E(http.StatusForbidden, "demo_formal_member")
+		}
+		return nil
+	}
+	admin, err := s.IsPlatformAdmin(ctx, db, change.UserID)
+	if err != nil || admin {
+		change.TrialAccessRetained = admin
+		return err
+	}
 	return s.removeMembershipInTx(ctx, db, change.UserID, s.AutoLeaveTeam)
+}
+
+// IsPlatformAdmin checks the same allowlist as the management console against a verified mailbox.
+func (s *Service) IsPlatformAdmin(ctx context.Context, db *ent.Client, userID string) (bool, error) {
+	if s.ProtectedAccount == nil {
+		return false, nil
+	}
+	u, err := db.User.Get(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	return u.VerifiedEmail != nil && s.ProtectedAccount(*u.VerifiedEmail), nil
+}
+
+// CanJoinTrial rejects ordinary members of another team.
+func (s *Service) CanJoinTrial(ctx context.Context, db *ent.Client, userID string) (bool, error) {
+	admin, err := s.IsPlatformAdmin(ctx, db, userID)
+	if err != nil || admin {
+		return admin, err
+	}
+	exists, err := db.Membership.Query().Where(membership.UserID(userID), membership.TeamIDNEQ(s.AutoLeaveTeam)).Exist(ctx)
+	return !exists, err
+}
+
+// ReconcileTrial removes ordinary members whose formal membership predates the policy.
+func (s *Service) ReconcileTrial(ctx context.Context) error {
+	tx, err := s.DB.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	users, err := tx.Membership.Query().Where(membership.TeamID(s.AutoLeaveTeam), membership.RoleEQ(membership.RoleMember)).Select(membership.FieldUserID).Strings(ctx)
+	if err != nil {
+		return err
+	}
+	for _, id := range users {
+		allowed, err := s.CanJoinTrial(ctx, tx.Client(), id)
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			if err := s.removeMembershipInTx(ctx, tx.Client(), id, s.AutoLeaveTeam); err != nil {
+				return err
+			}
+		}
+	}
+	return tx.Commit()
 }
 
 func (s *Service) now() time.Time {

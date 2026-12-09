@@ -178,7 +178,14 @@ type Host struct {
 	// invitation, who edits every knowledge space of the team: a trial team's
 	// visitor tries reviewing, not only reading. It is idempotent and reports
 	// whether a membership was added.
-	JoinMember func(context.Context, string, string) (bool, error)
+	JoinMember      func(context.Context, string, string) (bool, error)
+	IsPlatformAdmin func(context.Context, string) (bool, error)
+	CanJoinTrial    func(context.Context, string) (bool, error)
+	ReconcileTrial  func(context.Context) error
+	// SubscribeAccounts records newly created accounts inside the account transaction.
+	SubscribeAccounts func(func(context.Context, SQLExecutor, User) error) error
+	// CreateTrialFeedback creates the account's private request idempotently.
+	CreateTrialFeedback func(context.Context, string, string, string, map[string]TrialFeedbackMessage) (string, error)
 	// ResetTeamContent replaces member content with the edition's seed while
 	// preserving the team, its members, models, budgets and usage history;
 	// every ordinary member edits the seeded spaces, as after JoinMember.
@@ -209,6 +216,9 @@ type Host struct {
 	SubscribeTeams func(TeamChangeHandler) error
 }
 
+// TrialFeedbackMessage is the localized title and opening message.
+type TrialFeedbackMessage struct{ Title, Body string }
+
 // TeamChange identifies a real committed transition, never a browser claim.
 // Creation includes the creator's initial membership; it emits no separate join.
 // Deleting an account emits TeamDeleted for each team it was alone in, then
@@ -224,6 +234,8 @@ type TeamChange struct {
 	// System marks provisioning by an edition rather than a person's own team
 	// creation or an ordinary invitation join.
 	System bool
+	// TrialAccessRetained means the formal admission keeps trial eligibility.
+	TrialAccessRetained bool
 	// ConfigID is the removed configuration, for ModelRemoved only.
 	ConfigID string
 }

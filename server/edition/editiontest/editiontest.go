@@ -108,6 +108,18 @@ func (in *Instance) Account(email string) string {
 	return u.ID
 }
 
+// RegisterAccount creates or signs in a verified account through the real account transaction.
+func (in *Instance) RegisterAccount(email string) string {
+	in.t.Helper()
+	proof := auth.EmailProof(email)
+	proof.MailboxVerified = true
+	u, _, err := auth.Account(in.t.Context(), in.srv.Auth.DB, proof)
+	if err != nil {
+		in.t.Fatal(err)
+	}
+	return u.ID
+}
+
 // Team creates a team with the account as its admin, and returns its id.
 func (in *Instance) Team(userID string) string {
 	in.t.Helper()

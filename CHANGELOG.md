@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing.
 - **Refs:** `apps/web/content/docs/`, `apps/web/scripts/docs-shots/README.md`.
 
+## 2026-12-09 — Edition-managed trial enrollment and feedback
+
+- **What:** Editions can subscribe to account creation, enforce exclusive trial membership for ordinary accounts, and open private feedback items in the collaboration inbox.
+- **Why:** Keep onboarding and feedback in the team's existing membership and collaboration flows.
+- **Breaking:** Trial enrollment refuses ordinary members of other teams.
+- **Upgrade:** Nothing for the community edition.
+- **Refs:** None.
+
 ## 2026-12-09 — Workspace lists are a member's view, an admin's too
 
 - **What:** The team-wide lists are gone: `GET …/artifacts?list=all` and `GET …/loops?box=all` answer `invalid_request`, artifacts' `counts.all` and loops' `all` count are dropped, and an admin's artifact archive and `box=archived` hold only what they own. The console, the plugin and the phone app show no **Whole team** tab. Admins still open, narrow, archive and delete any artifact or loop from its link.

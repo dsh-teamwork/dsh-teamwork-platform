@@ -73,6 +73,20 @@ func (s *Service) JoinMember(ctx context.Context, userID, teamID string) (bool, 
 		return false, err
 	}
 	defer tx.Rollback()
+	if teamID == s.AutoLeaveTeam {
+		// The same account row is written by formal membership changes to
+		// serialize simultaneous joins across application processes.
+		if err := tx.User.UpdateOneID(userID).SetUpdatedAt(s.now()).Exec(ctx); err != nil {
+			return false, err
+		}
+		ok, err := s.CanJoinTrial(ctx, tx.Client(), userID)
+		if err != nil {
+			return false, err
+		}
+		if !ok {
+			return false, wire.E(403, "demo_formal_member")
+		}
+	}
 	exists, err := tx.Membership.Query().Where(membership.UserID(userID), membership.TeamID(teamID)).Exist(ctx)
 	if err != nil || exists {
 		return false, err

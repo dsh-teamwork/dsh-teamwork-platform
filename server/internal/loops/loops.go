@@ -12,8 +12,11 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"entgo.io/ent/dialect/sql"
 	"unicode/utf8"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
@@ -488,6 +491,16 @@ func (s *Service) see(ctx context.Context, c Caller, teamID, loopID string) (sta
 	if err != nil && !ent.IsNotFound(err) {
 		return standing{}, err
 	}
+	if s.trialFeedback(l) && p == nil {
+		admin, err := s.Team.IsPlatformAdmin(ctx, s.DB, c.UserID)
+		if err != nil {
+			return standing{}, err
+		}
+		if !admin {
+			return standing{}, notFound()
+		}
+		return standing{m: m, loop: l, part: &ent.LoopParticipant{Role: loopparticipant.RoleOwner}}, nil
+	}
 	if p == nil && l.Audience != loop.AudienceEveryone && m.Role != membership.RoleAdmin {
 		return standing{}, notFound()
 	}
@@ -571,7 +584,7 @@ func (s *Service) act(ctx context.Context, c Caller, teamID, loopID, action stri
 	if l.ArchivedAt != nil || !slices.Contains(open, l.State) {
 		return Detail{}, changed()
 	}
-	owner := l.OwnerID == c.UserID
+	owner := l.OwnerID == c.UserID || s.trialFeedback(l) && st.part != nil && st.part.Role == loopparticipant.RoleOwner
 	var run func(*ent.Tx) error
 	switch action {
 	case Claim:
@@ -632,6 +645,9 @@ func (s *Service) act(ctx context.Context, c Caller, teamID, loopID, action stri
 			return event(ctx, tx, l.ID, teamID, c, loopevent.TypeFollowedUp, text, "", nil, now)
 		}
 	case Forward:
+		if s.trialFeedback(l) {
+			return Detail{}, notYours()
+		}
 		if l.Audience == loop.AudienceEveryone {
 			return Detail{}, invalid("A loop to everyone already asks every member", "to")
 		}
@@ -902,6 +918,10 @@ func (s *Service) detail(ctx context.Context, c Caller, teamID, loopID string, l
 	if err != nil {
 		return Detail{}, err
 	}
+	if s.trialFeedback(st.loop) && st.part != nil && st.part.Role == loopparticipant.RoleOwner {
+		role := string(loopparticipant.RoleOwner)
+		sums[0].Role = &role
+	}
 	out := Detail{Assist: s.Assist != nil, Summary: sums[0], Participants: []Participant{}, Events: []Event{}}
 	for _, p := range parts {
 		out.Participants = append(out.Participants, Participant{Person: people[p.UserID], Role: string(p.Role), State: string(p.State)})
@@ -1011,6 +1031,14 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return List{}, err
 	}
+	trialOperator := false
+	if teamID == s.Team.AutoLeaveTeam {
+		var err error
+		trialOperator, err = s.Team.IsPlatformAdmin(ctx, s.DB, c.UserID)
+		if err != nil {
+			return List{}, err
+		}
+	}
 	mineIDs := func(where ...predicate.LoopParticipant) ([]string, error) {
 		return s.DB.LoopParticipant.Query().Where(append(where, loopparticipant.UserID(c.UserID), loopparticipant.TeamID(teamID))...).
 			Select(loopparticipant.FieldLoopID).Strings(ctx)
@@ -1036,19 +1064,31 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 			if err != nil {
 				return nil, err
 			}
-			q = q.Where(loop.StateIn(open...), loop.Or(
+			waiting := []predicate.Loop{
 				loop.IDIn(asked...),
 				loop.And(loop.AudienceEQ(loop.AudienceEveryone), loop.OwnerIDNEQ(c.UserID), loop.IDNotIn(answered...)),
 				loop.And(loop.OwnerID(c.UserID), loop.StateEQ(loop.StateAwaiting)),
-			))
+			}
+			if trialOperator {
+				waiting = append(waiting, loop.And(predicate.Loop(sql.FieldHasPrefix(loop.FieldID, "feedback-")), loop.StateEQ(loop.StateAwaiting)))
+			}
+			q = q.Where(loop.StateIn(open...), loop.Or(waiting...))
 		case BoxMine:
-			q = q.Where(loop.OwnerID(c.UserID), loop.StateIn(open...))
+			owned := loop.OwnerID(c.UserID)
+			if trialOperator {
+				owned = loop.Or(owned, predicate.Loop(sql.FieldHasPrefix(loop.FieldID, "feedback-")))
+			}
+			q = q.Where(owned, loop.StateIn(open...))
 		case BoxDone:
 			ids, err := mineIDs()
 			if err != nil {
 				return nil, err
 			}
-			q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), loop.IDIn(ids...))
+			visible := loop.IDIn(ids...)
+			if trialOperator {
+				visible = loop.Or(visible, predicate.Loop(sql.FieldHasPrefix(loop.FieldID, "feedback-")))
+			}
+			q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), visible)
 		default:
 			return nil, invalid("waiting, mine, done or archived", "box")
 		}
@@ -1215,4 +1255,50 @@ func (s *Service) people(ctx context.Context, ids map[string]bool) (map[string]P
 		out[u.ID] = p
 	}
 	return out, nil
+}
+
+// CreateTrialFeedback opens one private request from the system account.
+func (s *Service) CreateTrialFeedback(ctx context.Context, teamID, ownerID, userID string, messages map[string]edition.TrialFeedbackMessage) (string, error) {
+	id := edition.TrialFeedbackID(teamID, userID)
+	err := s.tx(ctx, func(tx *ent.Tx) error {
+		if err := tx.User.UpdateOneID(userID).SetUpdatedAt(s.now()).Exec(ctx); err != nil {
+			return err
+		}
+		member, err := tx.Membership.Query().Where(membership.TeamID(teamID), membership.UserID(userID)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if !member {
+			return wire.E(http.StatusNotFound, wire.TeamNotFound)
+		}
+		exists, err := tx.Loop.Query().Where(loop.ID(id)).Exist(ctx)
+		if err != nil || exists {
+			return err
+		}
+		u, err := tx.User.Get(ctx, userID)
+		if err != nil {
+			return err
+		}
+		message := messages["en"]
+		if u.Locale != nil {
+			if localized, ok := messages[*u.Locale]; ok {
+				message = localized
+			}
+		}
+		now := s.now()
+		if err := tx.Loop.Create().SetID(id).SetTeamID(teamID).SetOwnerID(ownerID).SetKind(loop.KindAsk).
+			SetTitle(message.Title).SetAudience(loop.AudienceMembers).SetActor(loop.ActorPerson).SetClient(loop.ClientConsole).Exec(ctx); err != nil {
+			return err
+		}
+		if err := tx.LoopParticipant.Create().SetLoopID(id).SetTeamID(teamID).SetUserID(userID).
+			SetRole(loopparticipant.RoleResponder).Exec(ctx); err != nil {
+			return err
+		}
+		return event(ctx, tx, id, teamID, Caller{UserID: ownerID, Origin: origin.FromConsole()}, loopevent.TypeOpened, message.Body, "", nil, now)
+	})
+	return id, err
+}
+
+func (s *Service) trialFeedback(l *ent.Loop) bool {
+	return l.TeamID == s.Team.AutoLeaveTeam && strings.HasPrefix(l.ID, "feedback-")
 }

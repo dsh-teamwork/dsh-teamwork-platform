@@ -261,6 +261,26 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		}
 		return nil
 	}
+	var accountHandlers []func(context.Context, *ent.Client, edition.User) error
+	client.User.Use(func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			value, err := next.Mutate(ctx, m)
+			created, ok := m.(*ent.UserMutation)
+			u, userOK := value.(*ent.User)
+			if err != nil || !ok || !userOK || m.Op() != ent.OpCreate {
+				return value, err
+			}
+			if _, err := created.Tx(); err != nil {
+				return value, nil
+			}
+			for _, handler := range accountHandlers {
+				if err := handler(ctx, created.Client(), edition.User{ID: u.ID, Name: u.Name, Locale: u.Locale, CreatedAt: u.CreatedAt}); err != nil {
+					return nil, err
+				}
+			}
+			return value, nil
+		})
+	})
 	var push edition.SendPush
 	console := edition.AdminConsole{Base: "/manage"}
 	var webFiles fs.FS
@@ -338,6 +358,12 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		},
 		CreateSystemTeam: teams.CreateSystemTeam,
 		JoinMember:       teams.JoinMember,
+		IsPlatformAdmin:  func(ctx context.Context, id string) (bool, error) { return teams.IsPlatformAdmin(ctx, client, id) },
+		CanJoinTrial:     func(ctx context.Context, userID string) (bool, error) { return teams.CanJoinTrial(ctx, client, userID) },
+		ReconcileTrial:   teams.ReconcileTrial,
+		CreateTrialFeedback: func(ctx context.Context, teamID, ownerID, userID string, messages map[string]edition.TrialFeedbackMessage) (string, error) {
+			return srv.Loops.CreateTrialFeedback(ctx, teamID, ownerID, userID, messages)
+		},
 		ResetTeamContent: teams.ResetTeamContent,
 		EnsureTeamBudget: func(ctx context.Context, teamID, actorID string, in edition.TeamBudgetPolicy) error {
 			return meter.EnsurePolicy(ctx, teamID, actorID, usage.PolicyInput{Scope: in.Scope, Period: in.Period, Timezone: in.Timezone, Points: &in.Points, Enabled: true, Notify: "none"})
@@ -359,6 +385,18 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		host.Unseal = func(name, sealed string) (string, error) { return keys.Open("edition:"+e.Name, name, sealed) }
 		host.RegisterMeters = func(m []edition.Meter, f edition.MeterFunding) (edition.MeterHost, error) {
 			return meter.RegisterMeters(e.Name, m, f)
+		}
+		owner := e.Name
+		accountSubscribed := false
+		host.SubscribeAccounts = func(handle func(context.Context, edition.SQLExecutor, edition.User) error) error {
+			if handle == nil || accountSubscribed {
+				return errors.New("invalid or duplicate account subscription")
+			}
+			accountSubscribed = true
+			accountHandlers = append(accountHandlers, func(ctx context.Context, db *ent.Client, user edition.User) error {
+				return usage.Participate(db, "", owner, func(tx edition.SQLExecutor) error { return handle(ctx, tx, user) })
+			})
+			return nil
 		}
 		subscribed := false
 		host.SubscribeTeams = func(handle edition.TeamChangeHandler) error {

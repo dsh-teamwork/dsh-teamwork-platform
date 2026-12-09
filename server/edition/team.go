@@ -1,6 +1,16 @@
 package edition
 
-import "encoding/json"
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+)
+
+// TrialFeedbackID is the stable ID shared by enrollment and its status endpoint.
+func TrialFeedbackID(teamID, userID string) string {
+	digest := sha256.Sum256([]byte(teamID + ":" + userID))
+	return fmt.Sprintf("feedback-%x", digest[:11])
+}
 
 // SystemTeamInput describes a team owned by an account that cannot sign in.
 // OwnerID is chosen by the edition and is reused when the team is provisioned
@@ -28,10 +38,12 @@ type SystemTeam struct {
 // seed that gives one fewer versions than before raises Version by at least
 // as many.
 type TeamSeed struct {
-	Version   int
-	Configs   []TeamConfigSeed
-	Spaces    []KnowledgeSpaceSeed
-	Artifacts []ArtifactSeed
+	Version int
+	// PreservePublishedContent keeps artifacts and the knowledge library, including their discussions and files.
+	PreservePublishedContent bool
+	Configs                  []TeamConfigSeed
+	Spaces                   []KnowledgeSpaceSeed
+	Artifacts                []ArtifactSeed
 }
 
 // TeamConfigSeed is a team-owned preset or plugin. Built-in configurations,

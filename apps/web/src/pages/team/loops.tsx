@@ -66,7 +66,7 @@ export function tiers(loops: Summary[], now: number) {
 /** Whether the reader is asked in a loop and has yet to answer it. */
 function answering(l: Summary, me: string) {
   const responder = l.role === 'responder' || (l.role === null && l.audience === 'everyone' && l.owner.id !== me);
-  return responder && (l.myState === null || l.myState === 'pending' || l.myState === 'in_progress');
+  return responder && (l.myState === null || l.myState === 'pending' || l.myState === 'in_progress' || (l.id.startsWith('feedback-') && l.myState === 'awaiting'));
 }
 
 const teamPath = (teamId: string) => `teams/${encodeURIComponent(teamId)}`;
@@ -831,7 +831,7 @@ function handlePrompt(t: T, l: Loop, url: string, suggestion: Schemas['LoopSugge
 }
 
 function canActOnLoop(l: Summary, me: string) {
-  return (l.state === 'pending' || l.state === 'in_progress' || l.state === 'awaiting') && (l.owner.id === me || answering(l, me));
+  return (l.state === 'pending' || l.state === 'in_progress' || l.state === 'awaiting') && (l.owner.id === me || l.role === 'owner' || answering(l, me));
 }
 
 type LoopIntent = 'reply' | 'follow-up' | 'complete' | 'forward' | 'decline';
@@ -842,8 +842,9 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
   const t = useTranslations('team.loops');
   const handle = useHandle();
   const { pending, run } = useMutation(() => Promise.all([reload(), reloadWaitingLoops()]));
-  const owner = l.owner.id === me;
-  const [intent, setIntent] = useState<LoopIntent>(owner ? 'complete' : 'reply');
+  const owner = l.owner.id === me || l.role === 'owner';
+  const feedback = l.id.startsWith('feedback-');
+  const [intent, setIntent] = useState<LoopIntent>(owner ? (feedback && l.state === 'awaiting' ? 'follow-up' : 'complete') : 'reply');
   const [texts, setTexts] = useState<Record<LoopIntent, string>>({ reply: draft?.body ?? '', 'follow-up': '', complete: '', forward: '', decline: '' });
   const lastEvent = l.events.at(-1)?.id ?? '';
   const [reviewedAt, setReviewedAt] = useState<string | null>(null);
@@ -883,7 +884,7 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
       </div>
       <div role="group" aria-label={t('lifecycle.next')} className="flex flex-wrap gap-2">
         {(owner ? (l.state === 'awaiting' ? ['complete', 'follow-up'] as const : ['complete'] as const)
-          : l.audience === 'members' ? ['reply', 'forward', 'decline'] as const : ['reply', 'decline'] as const).map((mode) => (
+          : feedback ? ['reply'] as const : l.audience === 'members' ? ['reply', 'forward', 'decline'] as const : ['reply', 'decline'] as const).map((mode) => (
           <button key={mode} type="button" aria-pressed={intent === mode} disabled={pending || discarding} onClick={() => select(mode)}
             className={cn('min-h-9 rounded-md border px-2.5 text-sm', intent === mode ? 'border-brand/25 bg-brand/10 font-medium text-brand' : 'border-transparent text-muted-foreground hover:bg-accent')}>
             {t(`lifecycle.mode.${mode}`)}
