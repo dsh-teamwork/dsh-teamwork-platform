@@ -223,12 +223,11 @@ shared as a template: its address and headers, with every secret written as
 `${credential:NAME}`. Each member enters their own value on their own
 computer, and no secret is ever sent to the team. On the Teamwork panel's
 **MCP servers** page, **Local MCP servers** lists the servers in your DSH's
-own MCP settings and shares a remote one from its row; **Share an MCP
-server** reads a server's entry pasted from Claude Code, Cursor or OpenCode.
-Either way you check its name, address, headers and how each credential is
-labelled before it is sent; a secret is taken out in the panel and replaced
-by a credential, and the server refuses a header that holds one literally. A
-local (stdio) server runs a command on your computer, so it is never shared. Another coding agent shares one
+own MCP settings and shares a remote one from its row, after you check its
+name, address, headers and how each credential is labelled; a secret is taken
+out in the panel and replaced by a credential, and the server refuses a header
+that holds one literally. A local (stdio) server runs a command on your
+computer, so it is never shared. Another coding agent shares one
 with `teamwork mcp publish`.
 
 Install a server as you install a skill. In DSH, the Teamwork panel's **MCP
