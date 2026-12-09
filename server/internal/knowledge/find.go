@@ -12,6 +12,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge/frontmatter"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
@@ -108,7 +109,7 @@ func (s *Service) Mentions(ctx context.Context, c Caller, teamID string) ([]Foun
 	if err != nil {
 		return nil, err
 	}
-	mention := regexp.MustCompile(`@\[[^\]\n]*\]\(` + regexp.QuoteMeta(c.UserID) + `\)`)
+	mention := mentionOf(c.UserID)
 	for _, r := range rows {
 		d, ok := docs[r.DocumentID]
 		if !ok {
@@ -189,39 +190,105 @@ type Attention struct {
 }
 
 func (s *Service) Attention(ctx context.Context, c Caller, teamID string, seen time.Time) (Attention, error) {
+	// Every client asks this every few seconds, so it reads only what it counts: the team's spaces and the caller's
+	// standing in each, then the few proposals, mentions and versions that can count, never the whole tree.
 	var out Attention
-	pending, err := s.Proposals(ctx, c, teamID, string(knowledgeproposal.StatePending))
+	m, err := s.member(ctx, c, teamID)
 	if err != nil {
 		return out, err
 	}
-	for _, p := range pending.Proposals {
-		if p.CanDecide && p.Author.ID != c.UserID {
+	spaces, err := s.DB.KnowledgeSpace.Query().Where(knowledgespace.TeamID(teamID)).All(ctx)
+	if err != nil || len(spaces) == 0 {
+		return out, err
+	}
+	stand, err := s.standings(ctx, m, spaces)
+	if err != nil {
+		return out, err
+	}
+	var read, told []any
+	for _, sp := range spaces {
+		if !stand[sp.ID].read {
+			continue
+		}
+		read = append(read, sp.ID)
+		if sp.OwnerID == c.UserID && sp.Edits == knowledgespace.EditsDirect {
+			told = append(told, sp.ID)
+		}
+	}
+
+	// Proposals someone else made that the caller may decide, as Proposals marks them, on documents not archived.
+	pending, err := s.DB.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(teamID), knowledgeproposal.StateEQ(knowledgeproposal.StatePending),
+		knowledgeproposal.AuthorIDNEQ(c.UserID)).Select(knowledgeproposal.FieldSpaceID, knowledgeproposal.FieldDocumentID).All(ctx)
+	if err != nil {
+		return out, err
+	}
+	var onDocs []string
+	for _, p := range pending {
+		if p.DocumentID != "" {
+			onDocs = append(onDocs, p.DocumentID)
+		}
+	}
+	docs, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.IDIn(onDocs...)).
+		Select(knowledgedocument.FieldSpaceID, knowledgedocument.FieldDeletedAt).All(ctx)
+	if err != nil {
+		return out, err
+	}
+	live := map[string]string{}
+	for _, d := range docs {
+		if d.DeletedAt == nil {
+			live[d.ID] = d.SpaceID
+		}
+	}
+	for _, p := range pending {
+		spaceID := p.SpaceID
+		if p.DocumentID != "" {
+			var ok bool
+			if spaceID, ok = live[p.DocumentID]; !ok {
+				continue
+			}
+		}
+		if a, ok := stand[spaceID]; ok && a.editor(c) == nil {
 			out.ToDecide++
 		}
 	}
-	mentions, err := s.Mentions(ctx, c, teamID)
+	if len(read) == 0 {
+		return out, nil
+	}
+
+	// The documents whose current version mentions the caller, new by their last change, as Mentions lists them.
+	rows, err := s.DB.KnowledgeVersion.Query().Where(currentIn(read), knowledgeversion.TextContains("]("+c.UserID+")")).
+		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldText).All(ctx)
 	if err != nil {
 		return out, err
 	}
-	for _, m := range mentions {
-		out.New.Add(m.UpdatedAt, seen)
+	mention := mentionOf(c.UserID)
+	var mentioned []string
+	for _, r := range rows {
+		if mention.MatchString(r.Text) {
+			mentioned = append(mentioned, r.DocumentID)
+		}
 	}
-	tree, err := s.Tree(ctx, c, teamID)
-	if err != nil {
-		return out, err
+	if len(mentioned) > 0 {
+		changed, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.IDIn(mentioned...)).Select(knowledgedocument.FieldUpdatedAt).All(ctx)
+		if err != nil {
+			return out, err
+		}
+		for _, d := range changed {
+			out.New.Add(team.Time(d.UpdatedAt), seen)
+		}
 	}
-	owned := map[string]bool{}
-	for _, sp := range tree.Spaces {
-		owned[sp.ID] = sp.OwnerID == c.UserID && sp.Edits == "direct"
-	}
-	changes, err := s.Changes(ctx, c, teamID)
-	if err != nil {
-		return out, err
-	}
-	for _, ch := range changes {
-		// A document's first version is its creation, which nobody is told of.
-		if ch.Actor == "agent" && ch.Author.ID != c.UserID && owned[ch.SpaceID] && ch.Number > 1 {
-			out.New.Add(ch.CreatedAt, seen)
+
+	// Versions another member's agent saved straight into a space the caller owns, after its first (ADR 0090).
+	if len(told) > 0 {
+		versions, err := s.DB.KnowledgeVersion.Query().Where(inSpaces(told), knowledgeversion.ActorEQ(knowledgeversion.ActorAgent),
+			knowledgeversion.AuthorIDNEQ(c.UserID), knowledgeversion.NumberGT(1),
+			knowledgeversion.CreatedAtGTE(seen.Truncate(time.Millisecond).Add(time.Millisecond))).
+			Select(knowledgeversion.FieldCreatedAt).All(ctx)
+		if err != nil {
+			return out, err
+		}
+		for _, v := range versions {
+			out.New.Add(team.Time(v.CreatedAt), seen)
 		}
 	}
 	return out, nil
@@ -357,4 +424,9 @@ func around(text string, at int) (string, string) {
 		out += "…"
 	}
 	return heading, out
+}
+
+// mentionOf matches a mention of userID in a document's text.
+func mentionOf(userID string) *regexp.Regexp {
+	return regexp.MustCompile(`@\[[^\]\n]*\]\(` + regexp.QuoteMeta(userID) + `\)`)
 }
