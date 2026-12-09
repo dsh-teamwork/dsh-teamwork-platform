@@ -5,7 +5,9 @@ import { api, ApiError } from './api';
 /** Revalidate visible team content when another device may have changed it. */
 export function useResourceRefresh(reload: () => void, enabled = true) {
   const latest = useRef(reload);
-  latest.current = reload;
+  useEffect(() => {
+    latest.current = reload;
+  }, [reload]);
   useEffect(() => {
     if (!enabled) return;
     const refresh = () => { if (document.visibilityState === 'visible') latest.current(); };
