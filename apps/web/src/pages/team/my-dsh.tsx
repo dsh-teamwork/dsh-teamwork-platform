@@ -105,7 +105,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   // computer is online, since nothing on the other side could answer otherwise.
   const paired = host?.pairings.find((p) => p.current && p.status === 'confirmed')?.id ?? '';
   const computerId = host?.online ? paired : '';
-  const { sessions, preview, cacheScope, completionUnread, pin, failed: unreachable, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
+  const { sessions, preview, cachedWorkspaces, cacheScope, completionUnread, pin, failed: unreachable, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
   // The relay saying the computer cannot be reached is news the list may not have yet: read it again now.
   useEffect(() => {
     if (unreachable) void load();
@@ -152,7 +152,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
       header={host ? <ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} /> : <h1 className="truncate text-lg font-semibold tracking-tight">{t('title')}</h1>}
       list={(onPick) =>
         host ? (
-          <SessionList preview={preview} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
+          <SessionList preview={preview} cachedWorkspaces={cachedWorkspaces} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
         ) : null
       }
     >

@@ -73,7 +73,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { dshNavigationStart, dshTiming } from '@/lib/dsh-timing';
-import { listPreviewRows, readPreview, recentMessages, savePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
+import { listPreviewRows, readPreview, recentMessages, savePreview, workspacePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
 import { usePreview } from '@/lib/use-preview';
 import { relayFor } from '@/lib/relay';
 import { cn } from '@/lib/utils';
@@ -284,8 +284,12 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
   }), [relay, scope, computerId]);
   const locked = !!computerId && pinPrompt(pin, false) !== null;
   const authorized = grant === scope && !locked && !failed;
-  const previewReader = useMemo(() => authorized && !sessions ? () => readPreview(scope) : null, [authorized, sessions, scope]);
-  const preview = usePreview(previewReader);
+  const previewReader = useMemo(() => authorized ? async () => {
+    const [rows, workspaces] = await Promise.all([readPreview(scope), readPreview(scope, workspacePreview)]);
+    if (!rows && !workspaces) return null;
+    return { value: { rows: rows?.value ?? null, workspaces: workspaces?.value ?? null }, expires: Math.min(rows?.expires ?? Infinity, workspaces?.expires ?? Infinity) };
+  } : null, [authorized, scope]);
+  const cached = usePreview(previewReader);
 
   useEffect(() => {
     if (openSessionId) setCompletionUnread(unread => acknowledgeCompletion(unread, openSessionId));
@@ -332,7 +336,7 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
     };
   }, [relay, computerId, scope, reads]);
 
-  return { sessions, preview, cacheScope: authorized ? scope : null, completionUnread, pin, failed, reload: reads.refresh, locked };
+  return { sessions, preview: sessions ? null : cached?.rows ?? null, cachedWorkspaces: cached?.workspaces ?? null, cacheScope: authorized ? scope : null, completionUnread, pin, failed, reload: reads.refresh, locked };
 }
 
 /**
@@ -342,7 +346,7 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
  * content hits and reveals its target after opening. A live `workspace/follow` projection includes empty Workspaces;
  * older plugins fall back to `session/list` marks and local search. `unavailable` explains why no list can be read.
  */
-type SessionListProps = { preview?: PreviewRow[] | null; startedAt?: number; computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
+type SessionListProps = { preview?: PreviewRow[] | null; cachedWorkspaces?: WorkspaceProjection | null; cacheScope?: PreviewScope | null; startedAt?: number; computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
 export function SessionList(props: SessionListProps) {
   const { me } = useTeam();
   const storageKey = 'dsh.session-view:' + JSON.stringify([me, props.base, props.computerId]);
@@ -377,7 +381,7 @@ function sanitizeSearchQuery(value: string): string {
   return clean.slice(0, last >= 0xD800 && last <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF ? 499 : 500);
 }
 
-function ComputerSessionList({ preview, startedAt, computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
+function ComputerSessionList({ preview, cachedWorkspaces, cacheScope, startedAt, computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
   const t = useTranslations('team.dsh');
   const relay = useSessionClient();
   const { open, searchRequest } = useContext(SessionColumnContext);
@@ -389,7 +393,11 @@ function ComputerSessionList({ preview, startedAt, computerId, base, unavailable
     first.current[source] = true;
     dshTiming(preview ? 'list-preview-visible' : 'list-live-visible', performance.now() - startedAt, { rows: shown.length });
   }, [shown, preview, unavailable, startedAt]);
-  const workspaceProjection = useWorkspaceProjection(computerId);
+  const liveWorkspaces = useWorkspaceProjection(computerId);
+  const workspaceProjection = liveWorkspaces ?? cachedWorkspaces;
+  useEffect(() => {
+    if (cacheScope && liveWorkspaces) savePreview(cacheScope, liveWorkspaces, workspacePreview);
+  }, [cacheScope, liveWorkspaces]);
   const [view, setView] = useState(() => {
     try { return readSessionView(localStorage.getItem(storageKey)); } catch { return readSessionView(null); }
   });
@@ -599,10 +607,7 @@ function ComputerSessionList({ preview, startedAt, computerId, base, unavailable
           )}
         </div>
         <nav aria-label={t('sessions')} className="scrollbar-quiet -mx-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-4">
-          {!unavailable && preview && !sessions ? <>
-            {listed.filter(row => !normalizedQuery || row.title.toLowerCase().includes(normalizedQuery.toLowerCase())).map(row =>
-              <Link key={row.id} className="truncate rounded px-3 py-1.5 text-sm hover:bg-accent" to={base + '/' + encodeURIComponent(row.id)} onClick={onPick}>{row.title || t('untitled')}</Link>)}
-          </> : unavailable ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p> : found ? (
+          {unavailable ? <p className="px-2.5 py-1.5 text-xs text-muted-foreground">{unavailable}</p> : found ? (
             <>
               {found.items.map((result) => <SearchResultRow key={result.session.id} computerId={computerId} base={base} result={result} open={result.session.id === sessionId} completed={completionUnread.has(result.session.id)} onOpen={() => openSearchResult(result.session)} />)}
               {searchPending && <SearchSkeleton count={found.items.length ? 1 : 2} />}

@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EMPTY_SESSION, configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
-import { listPreviewRows, savePreview } from '@/lib/session-preview';
+import { listPreviewRows, savePreview, workspacePreview } from '@/lib/session-preview';
 import messages from '@/messages/en.json';
 import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, useComputer, type SessionClient } from './dsh-session';
 
@@ -92,6 +92,31 @@ describe('the native-shaped Web session list', () => {
     await show('b');
     await act(async () => { waiting.get('b')!([summary('live-b')]); waiting.get('a')!([summary('late-a')]); });
     expect(container.textContent).toBe('live-b');
+  });
+
+  it('renders cached sessions using the saved workspace grouping and desktop order before either live result', async () => {
+    const scope = ['member', 'team', 'paired', 'computer'] as const;
+    let pin!: Parameters<SessionClient['watchPin']>[1];
+    relay.watchPin = (_, receive) => { pin = receive; return () => {}; };
+    relay.watchSessions = () => () => {};
+    relay.listSessions = () => new Promise(() => {});
+    savePreview(scope, listPreviewRows([summary('s1', 'w', 0), summary('s2', 'w', 1)].map(row => ({ ...row, marks: null }))));
+    savePreview(scope, {
+      items: [{ id: 'w', title: 'Cached workspace', path: '/work', sessionIds: ['s1', 's2'], createdAt: '', updatedAt: '' }],
+      pinned: [], archived: [],
+    }, workspacePreview);
+    const key = 'dsh.session-view:' + JSON.stringify(['member', '/base', 'computer']);
+    localStorage.setItem(key, JSON.stringify({ revision: 2, grouping: 'workspaceTree', filter: 'hide', sort: 'desktop' }));
+    function Probe() {
+      const { sessions, preview, cachedWorkspaces, cacheScope } = useComputer('computer');
+      return <SessionList computerId="computer" base="/base" sessions={sessions} preview={preview} cachedWorkspaces={cachedWorkspaces} cacheScope={cacheScope} completionUnread={new Set()} sessionId="s1" onPick={() => {}} />;
+    }
+    await act(async () => root.render(<IntlProvider locale="en" timeZone="UTC" messages={messages}><MemoryRouter>
+      <SessionClientContext.Provider value={relay}><Probe /></SessionClientContext.Provider>
+    </MemoryRouter></IntlProvider>));
+    await act(async () => pin({ kind: 'unlocked' }));
+    expect(group('Cached workspace').getAttribute('aria-expanded')).toBe('true');
+    expect(sessionLinks().map(link => link.getAttribute('href'))).toEqual(['/base/s1', '/base/s2']);
   });
 
   it('keeps the rows while a dropped channel reconnects, then reads them again once it unlocks', async () => {

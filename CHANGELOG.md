@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Restore the saved view in DSH session previews
+
+- **What:** Cached Web sessions use the same saved grouping and sort as live sessions, with the workspace registry kept in the encrypted preview cache.
+- **Why:** Avoid showing a flat list briefly when reopening a computer with a grouped view.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/lib/session-preview.ts`.
+
 ## 2026-12-08 — One catalogue page per kind; members use it in DSH
 
 - **What:** Team management gives DSH presets, DSH plugins, skills and MCP servers a page each (`presets`, `plugins`, `skills`, `mcp`), every member's items beside the team's own, to recommend or withdraw. The console's Workspace catalogue page is gone: members install from DSH's Teamwork panel, which also gives each kind its own page, or from a computer's settings in My DSH, and share from the panel or the Teamwork CLI. The panel now shares a skill from DSH's skills folder and a pasted remote MCP server with its secrets taken out. My DSH settings group a computer's catalogue by kind.
