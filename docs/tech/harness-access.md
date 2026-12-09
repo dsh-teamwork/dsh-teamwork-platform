@@ -173,7 +173,7 @@ then replaying its request through the gateway:
 | Teamwork skill | `~/.config/opencode/skills/teamwork/SKILL.md` | The CLI's skill |
 | Team models | `~/.config/opencode/opencode.json`, provider `teamwork-<team>` | `npm: @ai-sdk/openai-compatible`, base URL `https://<server>/api/llm/teams/{teamId}`, key `{env:DSH_TEAMWORK_<TEAM>_KEY}`, each team model by its id with `limit.context` and `limit.output` |
 | A team skill | `~/.config/opencode/skills/<name>/`, the front matter's name, which OpenCode requires of the folder | The archive, unpacked read-only |
-| A team MCP server | `opencode.json`, `mcp.teamwork-<team>-<name>` | `type: remote`, `url`, each `${credential:REF}` as `{env:DSH_TEAMWORK_<TEAM>_<REF>}`, `oauth: false` |
+| A team MCP server | `opencode.json`, `mcp.teamwork-<team>-<name>` | `type: remote`, `url`, each `${credential:REF}` as `{env:DSH_TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>}`, `oauth: false` |
 
 - `opencode.json` is merged, never overwritten: the CLI keeps a manifest of
   the keys it wrote beside its token, a backup of the file before its first

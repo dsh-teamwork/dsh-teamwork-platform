@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Prefix Teamwork environment variables with DSH_TEAMWORK_
+
+- **What:** The gateway key variable the console and the Teamwork CLI write into OpenCode's configuration is `DSH_TEAMWORK_<TEAM>_KEY` (was `TEAMWORK_<TEAM>_KEY`), and a team MCP server's credential in OpenCode is `DSH_TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>`. The CLI reads `DSH_TEAMWORK_HOME` and `DSH_TEAMWORK_SERVER`. DSH's own credential store keeps its `TEAMWORK_…` names, so values members already entered there stay.
+- **Why:** One prefix for everything Teamwork reads from the environment, apart from other tools' variables.
+- **Breaking:** Members who connected OpenCode run `teamwork connect` (and `teamwork mcp install` for each MCP server) again and rename the variables in their shell; `TEAMWORK_HOME` and `TEAMWORK_SERVER` are no longer read.
+- **Upgrade:** Nothing on the server; update the plugin's CLI together with the console.
+- **Refs:** dsh-teamwork/dsh-teamwork#148, `docs/tech/harness-access.md`.
+
 ## 2026-12-08 — Match the web workspace picker to mobile
 
 - **What:** The new-session composer lists team workspaces first and other folders below without repeating team paths. A selected team workspace shows its team icon and name; directory paths stay in the menu.
