@@ -54,24 +54,18 @@ type Deleted struct {
 	DeletedAt time.Time `json:"deletedAt"`
 }
 
-// DeletedList is the archived artifacts the caller may restore: those of
-// teamID they own, or every one for the team's admin, the newest first.
+// DeletedList is the archived artifacts of teamID the caller owns, the newest
+// first; an admin's list is a member's too (ADR 0106).
 type DeletedList struct {
 	Artifacts []Deleted `json:"artifacts"`
 }
 
-// Deleted lists the archived artifacts of teamID that deleted() lets the
-// caller act on.
+// Deleted lists the archived artifacts of teamID the caller owns.
 func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (DeletedList, error) {
-	m, err := s.member(ctx, c, teamID)
-	if err != nil {
+	if _, err := s.member(ctx, c, teamID); err != nil {
 		return DeletedList{}, err
 	}
-	whose := artifact.OwnerID(c.UserID)
-	if m.Role == membership.RoleAdmin {
-		whose = artifact.TeamID(teamID)
-	}
-	rows, err := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtNotNil(), whose).
+	rows, err := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtNotNil(), artifact.OwnerID(c.UserID)).
 		Order(ent.Desc(artifact.FieldDeletedAt)).Limit(ArchiveListSize).All(ctx)
 	if err != nil {
 		return DeletedList{}, err

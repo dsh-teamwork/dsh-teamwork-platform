@@ -1001,16 +1001,14 @@ const (
 	BoxWaiting = "waiting"
 	BoxMine    = "mine"
 	BoxDone    = "done"
-	BoxAll     = "all"
 )
 
 // List is one of the caller's lists, most recently changed first: what waits
 // for them (to answer, or as its owner to close), what they opened that is
-// still open, what is closed that they took part in, and for an admin every
-// loop of the team.
+// still open, what is closed that they took part in, and what they archived.
+// An admin's lists are a member's too (ADR 0106).
 func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List, error) {
-	m, err := s.member(ctx, c, teamID)
-	if err != nil {
+	if _, err := s.member(ctx, c, teamID); err != nil {
 		return List{}, err
 	}
 	mineIDs := func(where ...predicate.LoopParticipant) ([]string, error) {
@@ -1022,10 +1020,7 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 	query := func(box string) (*ent.LoopQuery, error) {
 		q := s.DB.Loop.Query().Where(loop.TeamID(teamID))
 		if box == "archived" {
-			if m.Role != membership.RoleAdmin {
-				q = q.Where(loop.OwnerID(c.UserID))
-			}
-			return q.Where(loop.ArchivedAtNotNil()), nil
+			return q.Where(loop.OwnerID(c.UserID), loop.ArchivedAtNotNil()), nil
 		}
 		q = q.Where(loop.ArchivedAtIsNil())
 		switch box {
@@ -1054,12 +1049,8 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 				return nil, err
 			}
 			q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), loop.IDIn(ids...))
-		case BoxAll:
-			if m.Role != membership.RoleAdmin {
-				return nil, wire.E(http.StatusForbidden, wire.AdminRequired)
-			}
 		default:
-			return nil, invalid("waiting, mine, done or all", "box")
+			return nil, invalid("waiting, mine, done or archived", "box")
 		}
 		return q, nil
 	}
@@ -1068,11 +1059,7 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 		return List{}, err
 	}
 	counts := map[string]int{}
-	boxes := []string{BoxWaiting, BoxMine, BoxDone}
-	if m.Role == membership.RoleAdmin {
-		boxes = append(boxes, BoxAll)
-	}
-	for _, key := range boxes {
+	for _, key := range []string{BoxWaiting, BoxMine, BoxDone} {
 		countQuery, err := query(key)
 		if err != nil {
 			return List{}, err

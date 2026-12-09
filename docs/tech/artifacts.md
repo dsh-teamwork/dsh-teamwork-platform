@@ -210,7 +210,7 @@ a 403, so its existence is not told.
 | --- | --- | --- |
 | `POST /api/teams/{teamId}/artifacts` | plugin or computer token | Creates an artifact at version 1, `private` |
 | `POST /api/teams/{teamId}/artifacts/{id}/versions` | the same | Adds a version on top of `baseVersion`, if the author may read the artifact |
-| `GET /api/teams/{teamId}/artifacts?list=mine\|shared\|all&before=` | session or Bearer | The reader's own, those shared with them, or (admins) every artifact of the team; 50 at a time, newest version first |
+| `GET /api/teams/{teamId}/artifacts?list=mine\|shared&before=` | session or Bearer | The reader's own or those shared with them, an admin's too ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)); 50 at a time, newest version first |
 | `GET /api/teams/{teamId}/artifacts/{id}` | session or Bearer | For a reader or the team's admin: the artifact, its versions (author, time, note, where made), and its members |
 | `PATCH /api/teams/{teamId}/artifacts/{id}` | owner | `{ title }` |
 | `PUT /api/teams/{teamId}/artifacts/{id}/sharing` | owner, or an admin narrowing | `{ mode, members? }`, the whole list at once |
@@ -218,7 +218,7 @@ a 403, so its existence is not told.
 | `POST /api/teams/{teamId}/artifacts/{id}/archive`, `DELETE /api/teams/{teamId}/artifacts/{id}` | owner or admin | Moves the artifact to the archive; it stays readable, read-only |
 | `DELETE /api/teams/{teamId}/artifacts/permanent/{id}?revision=` | owner or admin | Deletes it for good, live or archived |
 | `GET /api/teams/{teamId}/artifacts/{id}/activity` | a reader or the team's admin | Its recorded changes, newest first, at most 50 |
-| `GET /api/teams/{teamId}/artifacts/deleted` | member | The archive: the caller's own archived pages, or (admins) the team's; the newest 200 |
+| `GET /api/teams/{teamId}/artifacts/deleted` | member | The archive: the caller's own archived pages, an admin's too; the newest 200 |
 | `POST …/artifacts/deleted/{id}/restore`, `DELETE …/artifacts/deleted/{id}?revision=` | owner or admin | Restores it as it was, or deletes it for good and queues its objects |
 | `POST /api/teams/{teamId}/artifacts/{id}/versions/{n}/view` | session, Bearer, or plugin tokens | `{ url, files, expiresAt }`: a view address and the version's file list |
 | `GET <CONTENT_URL>/a/{token}/{path}` | whoever holds the address | One file, re-checked and sandboxed |
@@ -245,8 +245,8 @@ a 403, so its existence is not told.
   already admitted).
 - **The lists**: **Mine** is `owner_id = caller`; **Shared with me** is
   `owner_id ≠ caller AND (sharing = team OR (sharing = members AND a
-  artifact_members row names the caller))`; **Whole team**, for an admin alone, is every
-  artifact of the team. Each is
+  artifact_members row names the caller))`. An admin's lists are these two,
+  never the whole team's ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)). Each is
   within the team and paged by `(updated_at, id)`. Each row: id, title, kind, sharing, member count (for
   the owner), owner, current version, its author and time, and how the reader
   got it (`you` or `team`). Every page also counts each list the caller may
@@ -363,8 +363,8 @@ In the plugin repository, beside the other `teamwork_*` tools
 - **Artifacts in the sidebar**: `GROUPS`' `work` group in
   `apps/web/src/components/team/console-shell.tsx`, after Team resources, for
   everyone in every team, always listed; `/teams/{teamId}/artifacts` (**Mine**),
-  `?list=shared` (**Shared with me**), `?list=all` (**Whole team**, a third tab an
-  admin alone sees; on an artifact they do not own they find **Restrict**
+  `?list=shared` (**Shared with me**), the same two for an admin (on an
+  artifact they do not own, opened by its link, they find **Restrict**
   instead of **Share**), in `apps/web/src/pages/team/artifacts.tsx`: rows divided by
   hairlines or, by a switch at the tabs' right kept in the browser, a grid of
   cards whose preview is the current version drawn at 1280 pixels and scaled
@@ -514,12 +514,11 @@ rather than parsing text. What each spike set out to check:
 
 ### Step 4 — sharing (L; platform and plugin)
 
-- Server: `PUT …/sharing`, `artifact_members`, **Shared with me**, **Whole team** for
-  admins, readers adding
+- Server: `PUT …/sharing`, `artifact_members`, **Shared with me**, readers adding
   versions, `PATCH`, restore, delete and collection, the owner's and admins'
   rights (an admin narrows, never widens).
 - Plugin: `open` (a view address, then each file into `directory`).
-- Console: Share, **Shared with me**, **Whole team**, version picker, Restore, Delete.
+- Console: Share, **Shared with me**, version picker, Restore, Delete.
 - Done when the Goal's four steps pass by hand with two accounts on a
   self-hosted server, and on the hosted one with `artifacts.dshteam.work`.
 
@@ -550,8 +549,8 @@ step 0 ─┬─▶ step 1 ─▶ step 2 ─▶ step 3 ─▶ step 4 ─▶ step
 
 - **Go tests on every dialect** (`internal/artifacts`, `internal/httpapi`):
   - a teammate cannot read a private artifact (view address and content 404);
-    the team's admin reads it under **Whole team**, which a member cannot
-    list, can make it narrower or delete it, and their agent adds no version to it;
+    the team's admin reads it by its link but lists only what a member
+    would, can make it narrower or delete it, and their agent adds no version to it;
   - an admin's change that would admit anyone new (to `team`, to `members`
     from `private`, or adding a member) is `artifact_sharing_widened`, and leaves
     the artifact as it was; under `members` a

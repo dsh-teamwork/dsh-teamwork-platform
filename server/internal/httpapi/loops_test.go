@@ -71,9 +71,10 @@ func TestALoopIsAnsweredByItsResponderAndClosedByItsOwner(t *testing.T) {
 		if got := loopIDs(t, a.get(base+"?box=mine")); len(got) != 1 {
 			t.Fatalf("a's own %v", got)
 		}
-		refused(t, "a member lists all", a.get(base+"?box=all"), 403, "admin_required")
-		if got := loopIDs(t, admin.get(base+"?box=all")); len(got) != 1 {
-			t.Fatalf("the admin's all %v", got)
+		// An admin lists only what a member would (ADR 0106).
+		refused(t, "an admin lists the whole team", admin.get(base+"?box=all"), 400, "invalid_request")
+		if got := loopIDs(t, admin.get(base+"?box=waiting")); len(got) != 0 {
+			t.Fatalf("the admin waits on %v", got)
 		}
 
 		// Only the responder claims and replies; only the owner completes.
@@ -687,7 +688,7 @@ func TestLoopTabCountsFollowVisibilityAndIgnoreTheListLimit(t *testing.T) {
 		must(t, a.post(base+"/"+id+"/complete", nil), 200)
 		check(a, "done", map[string]int{"waiting": 1, "mine": 0, "done": 1})
 		check(b, "done", map[string]int{"waiting": 0, "mine": 0, "done": 1})
-		check(admin, "waiting", map[string]int{"waiting": 1, "mine": 0, "done": 0, "all": 2})
+		check(admin, "waiting", map[string]int{"waiting": 1, "mine": 0, "done": 0})
 		// Seed more than a page without going through the opening rate limit.
 		for range 101 {
 			e.db.Client.Loop.Create().SetTeamID(teamID).SetOwnerID(aID).SetKind("ask").SetTitle("Counted beyond the page").SetAudience("everyone").ExecX(context.Background())
@@ -711,7 +712,8 @@ func TestArchivingAndDeletingLoops(t *testing.T) {
 		path := base + "/" + id
 		refused(t, "responder archives", b.post(path+"/archive", nil), 403, "loop_not_participant")
 		must(t, a.post(path+"/archive", nil), 204)
-		if len(loopIDs(t, b.get(base+"?box=waiting"))) != 0 || len(loopIDs(t, a.get(base+"?box=archived"))) != 1 {
+		if len(loopIDs(t, b.get(base+"?box=waiting"))) != 0 || len(loopIDs(t, a.get(base+"?box=archived"))) != 1 ||
+			len(loopIDs(t, admin.get(base+"?box=archived"))) != 0 {
 			t.Fatal("incorrect archive visibility")
 		}
 		refused(t, "reply after archive", b.post(path+"/reply", map[string]any{"body": "reply"}), 409, "loop_state_changed")
