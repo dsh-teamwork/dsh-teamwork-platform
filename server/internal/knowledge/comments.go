@@ -73,7 +73,7 @@ func (s *Service) Comments(ctx context.Context, c Caller, teamID, documentID str
 	out := make([]Comment, 0, len(rows))
 	for _, r := range rows {
 		v := commentView(r, people, c, a)
-		if d.Archived {
+		if d.DeletedAt != nil {
 			v.CanResolve = false
 			v.CanDelete = false
 		}

@@ -44,3 +44,27 @@ func TestObjectDeletionSurvivesStorageFailure(t *testing.T) {
 		}
 	})
 }
+
+// Without an object store nothing waits to be released, so a queued job goes
+// instead of staying queued for ever.
+func TestCleanupWithoutAStoreLeavesNoJob(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		ctx := t.Context()
+		tx, err := d.Client.Tx(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := objectstore.QueueCleanup(ctx, tx, "team", "knowledge", []string{"digest"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatal(err)
+		}
+		if err := objectstore.RetryCleanup(ctx, d.Client, nil); err != nil {
+			t.Fatal(err)
+		}
+		if n := d.Client.ObjectCleanup.Query().CountX(ctx); n != 0 {
+			t.Fatalf("jobs without a store %d", n)
+		}
+	})
+}

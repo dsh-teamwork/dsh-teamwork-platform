@@ -86,9 +86,11 @@ func (KnowledgeDocument) Fields() []ent.Field {
 		// current_version moves by a conditional update, never a lock.
 		field.Int("current_version"),
 		field.Time("updated_at").SchemaType(mysqlTime).Default(now),
-		// deleted_at and deleted_by retain the archive time and actor for existing clients.
-		// archived allows read-only access through original links. Legacy deletions stay hidden.
-		field.Bool("archived").Default(false),
+		// deleted_at is when it was archived, and nil while it is live; it is
+		// kept with its versions, proposals, comments and attachments until
+		// restored or deleted for good (ADR 0102). deleted_by is who archived
+		// it; deleted_id is its own id once archived and empty while live, so
+		// its title is free for a new document meanwhile.
 		field.Time("deleted_at").SchemaType(mysqlTime).Optional().Nillable(),
 		field.String("deleted_by").MaxLen(32).Default(""),
 		field.String("deleted_id").MaxLen(32).Default(""),

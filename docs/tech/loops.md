@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-08
+> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-09
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -11,7 +11,13 @@ The product calls it Loops; its Chinese name is in the console's messages.
 
 ## Archive and permanent deletion
 
-Owners and team administrators can archive and restore a loop. The archive is independent of its business state. Archived loops and their reply drafts leave the normal inboxes and counts. Participants retain read access through existing links. Permanent deletion removes the loop, its events, participants and reply drafts in one transaction.
+Owners and team administrators archive and restore a loop
+(`POST …/loops/{id}/archive`, `…/restore`; [ADR 0102](../adr/0102-archive-instead-of-recently-deleted.md)).
+Archiving sets `archived_at` and leaves the loop's state alone: it and its
+reply drafts leave the inboxes and counts, nobody may act on it, and its
+participants still open it, read-only. `DELETE …/loops/{id}?revision=` deletes
+it for good, with its events, participants and reply drafts, in one
+transaction, refused as stale when it changed since the person confirmed.
 
 ## The route in one paragraph
 

@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-08
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-09
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -192,7 +192,13 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 
   A team's deletion removes all of it (`internal/team/account.go`); an
   account's removes the member's places in spaces.
-- **Document lifecycle.** Archived documents stay out of the live tree and search. Their existing readers can open the original link, versions and attachments. Editors can restore them or permanently delete them. If the original folder is gone, the editor chooses a folder in the same space. Space access still applies. A live title collision returns `knowledge_name_taken`. Older recoverable deletions keep their links hidden until restoration.
+- **Document lifecycle** ([ADR 0102](../adr/0102-archive-instead-of-recently-deleted.md)).
+  Archiving sets `deleted_at`: the document leaves the tree and search, and its
+  readers still open its link, versions and attachments, read-only, with
+  comments closed. An editor of its space restores it or deletes it for good
+  (naming the `revision` they confirmed); nothing expires on its own. When its
+  folder is gone, the restore must name a folder in the same space. Space
+  access still applies, and a live title collision is `knowledge_name_taken`.
 - **Routes** (`internal/httpapi/knowledge_routes.go`, all in
   `api/openapi.yaml`, JSON bodies). Each takes the browser's cookie, the
   app's token, the plugin's token and a computer token; "editor" below is
@@ -208,8 +214,9 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `POST …/knowledge/documents` | editor | A new document and its version 1 |
   | `GET …/knowledge/documents/{id}?version=` | reader | The document, its versions, the text of one (the current one by default), and its backlinks: the documents the caller reads whose current text links to it, resolved by title as the console resolves a link (`internal/knowledge/links.go`) |
   | `POST …/knowledge/documents/{id}/versions` | editor | A new version on `baseVersion`; a stale one is `knowledge_stale` |
-  | `PATCH`, `DELETE …/knowledge/documents/{id}` | editor | Rename, move within its space, delete to the archive |
-  | `GET …/knowledge/deleted`; `POST …/deleted/{id}/restore`, `DELETE …/deleted/{id}` | editor | the archive in the spaces the caller edits, newest first; restore one, or delete it for good |
+  | `PATCH …/knowledge/documents/{id}`; `POST …/documents/{id}/archive` or `DELETE …/documents/{id}` | editor | Rename or move within its space; archive it |
+  | `DELETE …/knowledge/documents/{id}/permanent?revision=` | editor | Delete it for good, live or archived |
+  | `GET …/knowledge/deleted`; `POST …/deleted/{id}/restore`, `DELETE …/deleted/{id}?revision=` | editor | The archive in the spaces the caller edits, the newest 200; restore one (into `folderId` when its folder is gone), or delete it for good |
   | `GET …/knowledge/activity?spaceId=` | member | The recorded changes in the spaces the caller reads, or in one, newest first, at most 50, each with who made it and from where |
   | `POST …/knowledge/documents/{id}/versions/{n}/restore` | editor | A new version copying `n` |
   | `POST …/knowledge/documents/{id}/proposals` | reader | A proposal on `baseVersion`; an editor's agent's in a `direct` space is accepted as it is made |
@@ -276,7 +283,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   Proposals, Mentions and the space's settings as buttons beside it; **New
   document**; then a view bar whose menu filters Documents or the archive
   and holds the space's actions. Documents keep the folder tree and title/text
-  find. The archive retains the last space, lists its deleted documents
+  find. The archive keeps the last space chosen, lists its archived documents
   with title filtering, and one choice scrolls to the shared page's matching
   card; restore or purge refreshes both views. An empty space offers its editors a first document
   in one of four shapes (common questions, a team handbook, a decision
@@ -487,8 +494,8 @@ tables. Cheap: the limits, the console's screens, the editor library.
    knowledge yet; its search comes with it.
 5. **A member's agent acts as they do (built 2026-12-03, ADR 0090)**: the
    origin on every write, told by the credential and the plugin's headers;
-   an agent's change in a `direct` space as its editor's; the archive
-   and the team's activity, in the console's Knowledge home and its own
+   an agent's change in a `direct` space as its editor's; deletion
+   (since replaced by the archive, ADR 0102) and the team's activity, in the console's Knowledge home and its own
    page. The plugin's own views of knowledge come next.
 
 **After these, each designed when its turn comes**, not scheduled:

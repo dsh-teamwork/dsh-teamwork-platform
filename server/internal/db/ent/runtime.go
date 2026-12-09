@@ -86,12 +86,8 @@ func init() {
 	artifactDescUpdatedAt := artifactFields[6].Descriptor()
 	// artifact.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	artifact.DefaultUpdatedAt = artifactDescUpdatedAt.Default.(func() time.Time)
-	// artifactDescArchived is the schema descriptor for archived field.
-	artifactDescArchived := artifactFields[7].Descriptor()
-	// artifact.DefaultArchived holds the default value on creation for the archived field.
-	artifact.DefaultArchived = artifactDescArchived.Default.(bool)
 	// artifactDescDeletedBy is the schema descriptor for deleted_by field.
-	artifactDescDeletedBy := artifactFields[9].Descriptor()
+	artifactDescDeletedBy := artifactFields[8].Descriptor()
 	// artifact.DefaultDeletedBy holds the default value on creation for the deleted_by field.
 	artifact.DefaultDeletedBy = artifactDescDeletedBy.Default.(string)
 	// artifact.DeletedByValidator is a validator for the "deleted_by" field. It is called by the builders before save.
@@ -1061,18 +1057,14 @@ func init() {
 	knowledgedocumentDescUpdatedAt := knowledgedocumentFields[6].Descriptor()
 	// knowledgedocument.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	knowledgedocument.DefaultUpdatedAt = knowledgedocumentDescUpdatedAt.Default.(func() time.Time)
-	// knowledgedocumentDescArchived is the schema descriptor for archived field.
-	knowledgedocumentDescArchived := knowledgedocumentFields[7].Descriptor()
-	// knowledgedocument.DefaultArchived holds the default value on creation for the archived field.
-	knowledgedocument.DefaultArchived = knowledgedocumentDescArchived.Default.(bool)
 	// knowledgedocumentDescDeletedBy is the schema descriptor for deleted_by field.
-	knowledgedocumentDescDeletedBy := knowledgedocumentFields[9].Descriptor()
+	knowledgedocumentDescDeletedBy := knowledgedocumentFields[8].Descriptor()
 	// knowledgedocument.DefaultDeletedBy holds the default value on creation for the deleted_by field.
 	knowledgedocument.DefaultDeletedBy = knowledgedocumentDescDeletedBy.Default.(string)
 	// knowledgedocument.DeletedByValidator is a validator for the "deleted_by" field. It is called by the builders before save.
 	knowledgedocument.DeletedByValidator = knowledgedocumentDescDeletedBy.Validators[0].(func(string) error)
 	// knowledgedocumentDescDeletedID is the schema descriptor for deleted_id field.
-	knowledgedocumentDescDeletedID := knowledgedocumentFields[10].Descriptor()
+	knowledgedocumentDescDeletedID := knowledgedocumentFields[9].Descriptor()
 	// knowledgedocument.DefaultDeletedID holds the default value on creation for the deleted_id field.
 	knowledgedocument.DefaultDeletedID = knowledgedocumentDescDeletedID.Default.(string)
 	// knowledgedocument.DeletedIDValidator is a validator for the "deleted_id" field. It is called by the builders before save.

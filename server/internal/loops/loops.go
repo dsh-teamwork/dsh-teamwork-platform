@@ -1102,10 +1102,7 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 	}
 	counts[BoxWaiting] += drafts
 
-	if box != "archived" {
-		q.Limit(listSize)
-	}
-	rows, err := q.Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).All(ctx)
+	rows, err := q.Limit(listSize).Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).All(ctx)
 	if err != nil {
 		return List{}, err
 	}

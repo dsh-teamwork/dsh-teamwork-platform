@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { ArchiveToolbar } from '@/components/archive-toolbar';
+import { ArchiveToolbar } from '@/components/archive';
 import { Avatar } from '@/components/account';
 import { confirmAction } from '@/components/confirm';
 import { Button } from '@/components/ui/button';
@@ -64,7 +64,7 @@ export function DeletedView({ team, tree, data, error, onChanged }: {
     if (purge && !(await confirmAction(t('purgeConfirm', { title: d.title }), { destructive: true, action: t('purge') }))) return;
     setBusy(d.id);
     try {
-      if (purge) await api(`${base}/${encodeURIComponent(d.id)}?revision=${encodeURIComponent(d.revision ?? '')}`, { method: 'DELETE' });
+      if (purge) await api(`${base}/${encodeURIComponent(d.id)}?revision=${encodeURIComponent(d.revision)}`, { method: 'DELETE' });
       else await api(`${base}/${encodeURIComponent(d.id)}/restore`, { method: 'POST', body: destinations[d.id] === undefined ? undefined : {folderId: destinations[d.id]} });
       toast.success(t(purge ? 'purged' : 'restored', { title: d.title }));
       await onChanged();

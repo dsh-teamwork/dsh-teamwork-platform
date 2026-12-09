@@ -29,8 +29,6 @@ const (
 	FieldCurrentVersion = "current_version"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldArchived holds the string denoting the archived field in the database.
-	FieldArchived = "archived"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
 	// FieldDeletedBy holds the string denoting the deleted_by field in the database.
@@ -52,7 +50,6 @@ var Columns = []string{
 	FieldIcon,
 	FieldCurrentVersion,
 	FieldUpdatedAt,
-	FieldArchived,
 	FieldDeletedAt,
 	FieldDeletedBy,
 	FieldDeletedID,
@@ -87,8 +84,6 @@ var (
 	IconValidator func(string) error
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
-	// DefaultArchived holds the default value on creation for the "archived" field.
-	DefaultArchived bool
 	// DefaultDeletedBy holds the default value on creation for the "deleted_by" field.
 	DefaultDeletedBy string
 	// DeletedByValidator is a validator for the "deleted_by" field. It is called by the builders before save.
@@ -149,11 +144,6 @@ func ByCurrentVersion(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
-}
-
-// ByArchived orders the results by the archived field.
-func ByArchived(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldArchived, opts...).ToFunc()
 }
 
 // ByDeletedAt orders the results by the deleted_at field.

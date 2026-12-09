@@ -12,9 +12,11 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { ArchivedBadge, ArchivedNotice } from '@/components/archive';
 import { confirmAction } from '@/components/confirm';
 import { ShareDialog } from '@/components/artifact-share';
 import { ArtifactFrame, artifactPath, SharingBadge, useArtifactView } from '@/components/artifact-viewer';
+import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { api, ApiError, type Schemas } from '@/lib/api';
 import { useSessionLink } from '@/lib/session-link';
@@ -47,6 +49,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const view = useArtifactView(base, shown);
   const version = artifact?.versions.find((v) => v.number === shown);
   const session = useSessionLink(team.id, me, version);
+  const word = useTeamError();
 
   async function act(run: () => Promise<unknown>, deleted = false) {
     setActing(true);
@@ -54,8 +57,8 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
       await run();
       if (!deleted) await reload();
       onChanged(deleted);
-    } catch {
-      toast.error(t('actionFailed'));
+    } catch (error) {
+      toast.error(word(error));
     } finally {
       setActing(false);
     }
@@ -79,6 +82,12 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   if (!artifact || !shown) return <p className="px-4 py-6 text-sm text-muted-foreground md:px-8">{t('loading')}</p>;
 
   const page = `${window.location.origin}/teams/${team.id}/artifacts/${artifactId}`;
+  // An archived artifact is read-only to everyone; its owner and the admins may only restore it or delete it for good.
+  const live = !artifact.archived;
+  const manages = artifact.access !== 'reader';
+  const archived = `teams/${encodeURIComponent(team.id)}/artifacts/deleted/${encodeURIComponent(artifactId)}`;
+  const confirmPermanent = async (path: string) => (await confirmAction(t('deleteConfirm', { title: artifact.title }), { destructive: true, action: t('delete') }))
+    && void act(() => api(`${path}?revision=${encodeURIComponent(artifact.revision)}`, { method: 'DELETE' }), true);
   const SharingIcon = artifact.sharing === 'private' ? Lock : artifact.sharing === 'members' ? Users : UsersRound;
   const sharingNow = artifact.sharing === 'members' && artifact.members.length > 0
     ? `${t('shareDialog.members.label')} · ${artifact.members.length}`
@@ -88,19 +97,20 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 md:px-4">
         {backLink}
         <span className="h-5 w-px bg-border" aria-hidden />
-        {artifact.access === 'owner' ? (
+        {live && artifact.access === 'owner' ? (
           <TitleEditor
             title={artifact.title}
             onSave={(title) => act(() => api(base, { method: 'PATCH', body: { title } }))}
           />
         ) : (
-          <h1 className="min-w-0 truncate px-1 text-base font-semibold">{artifact.title}{artifact.archived && <small> · {t('deleted.title')}</small>}</h1>
+          <h1 className="min-w-0 truncate px-1 text-base font-semibold">{artifact.title}</h1>
         )}
+        {!live && <ArchivedBadge />}
         <span className="text-sm text-muted-foreground">
           {shown === artifact.currentVersion ? t('latest', { n: shown }) : t('versionN', { n: shown })}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {artifact.access !== 'reader' && (
+          {live && manages && (
             // The button says who reads it now; clicking it changes that (an admin only narrows it).
             <Button
               size="sm"
@@ -126,6 +136,15 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
           </Button>
         </div>
       </header>
+      {!live && (
+        <div className="px-4 pt-3 md:px-6">
+          <ArchivedNotice
+            busy={acting}
+            onRestore={manages ? () => void act(() => api(`${archived}/restore`, { method: 'POST' })) : undefined}
+            onDelete={manages ? () => void confirmPermanent(archived) : undefined}
+          />
+        </div>
+      )}
       <div className="flex min-h-0 flex-1 flex-wrap">
         {/* One version sits edge to edge, as the page it is: it brings its own background and margins. Set side by side,
             two versions are framed on a muted ground so the line between them is clear. */}
@@ -183,7 +202,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
                     current={v.number === artifact.currentVersion}
                     shown={v.number === shown}
                     onShow={() => setChosen(v.number)}
-                    onRestore={artifact.access === 'owner' && v.number !== artifact.currentVersion
+                    onRestore={live && artifact.access === 'owner' && v.number !== artifact.currentVersion
                       ? () => void act(() => api(`${base}/versions/${v.number}/restore`, { method: 'POST' }).then(() => setChosen(undefined)))
                       : undefined}
                     acting={acting}
@@ -203,18 +222,18 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
               <p className="text-xs leading-relaxed text-muted-foreground">{t('readersNote')}</p>
             </section>
             <ArtifactActivity key={`${artifact.title}/${artifact.sharing}/${artifact.members.length}/${artifact.currentVersion}`} base={base} />
-            {artifact.access !== 'reader' && (
+            {live && manages && (
               <div className="mt-auto">
                 <Button size="sm" variant="ghost" disabled={acting} onClick={() => void act(async () => {
                   await api(`${base}/archive`, { method: 'POST' });
-                  toast.success(t('deleted.title'), { action: { label: t('undo'), onClick: () => void api(`teams/${encodeURIComponent(team.id)}/artifacts/deleted/${encodeURIComponent(artifactId)}/restore`, { method: 'POST' }).then(() => onChanged(false), () => toast.error(t('actionFailed'))) } });
+                  toast.success(t('archived', { title: artifact.title }), { action: { label: t('undo'), onClick: () => void api(`${archived}/restore`, { method: 'POST' }).then(() => onChanged(false), (error) => toast.error(word(error))) } });
                 }, true)}>{t('archive')}</Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   className="text-destructive"
                   disabled={acting}
-                  onClick={async () => (await confirmAction(t('deleteConfirm', { title: artifact.title }), { destructive: true, action: t('delete') })) && void act(() => api(`teams/${encodeURIComponent(team.id)}/artifacts/permanent/${encodeURIComponent(artifactId)}?revision=${encodeURIComponent(artifact.revision ?? '')}`, { method: 'DELETE' }), true)}
+                  onClick={() => void confirmPermanent(`teams/${encodeURIComponent(team.id)}/artifacts/permanent/${encodeURIComponent(artifactId)}`)}
                 >
                   <Trash2 className="size-4" aria-hidden />
                   {t('delete')}

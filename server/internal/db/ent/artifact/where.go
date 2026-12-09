@@ -94,11 +94,6 @@ func UpdatedAt(v time.Time) predicate.Artifact {
 	return predicate.Artifact(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// Archived applies equality check predicate on the "archived" field. It's identical to ArchivedEQ.
-func Archived(v bool) predicate.Artifact {
-	return predicate.Artifact(sql.FieldEQ(FieldArchived, v))
-}
-
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.Artifact {
 	return predicate.Artifact(sql.FieldEQ(FieldDeletedAt, v))
@@ -462,16 +457,6 @@ func UpdatedAtLT(v time.Time) predicate.Artifact {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Artifact {
 	return predicate.Artifact(sql.FieldLTE(FieldUpdatedAt, v))
-}
-
-// ArchivedEQ applies the EQ predicate on the "archived" field.
-func ArchivedEQ(v bool) predicate.Artifact {
-	return predicate.Artifact(sql.FieldEQ(FieldArchived, v))
-}
-
-// ArchivedNEQ applies the NEQ predicate on the "archived" field.
-func ArchivedNEQ(v bool) predicate.Artifact {
-	return predicate.Artifact(sql.FieldNEQ(FieldArchived, v))
 }
 
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.

@@ -190,10 +190,7 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) 
 	}
 	d := Detail{Summary: sums[0], Access: map[role]string{owner: "owner", admin: "admin", other: "reader"}[r], Members: []Person{}, Versions: []VersionView{}}
 	d.Revision = revision(p)
-	d.Archived = p.Archived
-	if p.Archived {
-		d.Access = "reader"
-	}
+	d.Archived = p.DeletedAt != nil
 	named, err := s.DB.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).Select(artifactmember.FieldUserID).Strings(ctx)
 	if err != nil {
 		return Detail{}, err

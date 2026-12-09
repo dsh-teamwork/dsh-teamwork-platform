@@ -193,11 +193,11 @@ func (s *Server) Handler() http.Handler {
 			write("PATCH", "/api/teams/{teamId}/artifacts/{id}", s.renameArtifact)
 			write("PUT", "/api/teams/{teamId}/artifacts/{id}/sharing", s.shareArtifact)
 			post("/api/teams/{teamId}/artifacts/{id}/versions/{n}/restore", s.restoreArtifact)
-			post("/api/teams/{teamId}/artifacts/{id}/archive", s.deleteArtifact)
+			post("/api/teams/{teamId}/artifacts/{id}/archive", s.archiveArtifact)
 			write("DELETE", "/api/teams/{teamId}/artifacts/permanent/{id}", s.artifactRoute(204, func(r *http.Request, c artifacts.Caller) (any, error) {
 				return nil, s.Artifacts.DeletePermanent(r.Context(), c, r.PathValue("teamId"), r.PathValue("id"), r.URL.Query().Get("revision"))
 			}))
-			write("DELETE", "/api/teams/{teamId}/artifacts/{id}", s.deleteArtifact)
+			write("DELETE", "/api/teams/{teamId}/artifacts/{id}", s.archiveArtifact)
 			get("/api/teams/{teamId}/artifacts/{id}/activity", s.artifactRoute(200, func(r *http.Request, c artifacts.Caller) (any, error) {
 				return s.Artifacts.Activity(r.Context(), c, r.PathValue("teamId"), r.PathValue("id"))
 			}))

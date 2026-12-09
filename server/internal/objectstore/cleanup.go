@@ -21,12 +21,17 @@ func QueueCleanup(ctx context.Context, tx *ent.Tx, team, kind string, digests []
 	return tx.ObjectCleanup.Create().SetTeamID(team).SetKind(kind).SetDigests(digests).Save(ctx)
 }
 
-// Release checks current references again on every attempt. Failed work stays in the database.
+// Release deletes job's objects that nothing names any longer, then job. It
+// checks the references again on every attempt; a failure leaves job queued.
+// Without a store there is nothing to release, so job only goes.
 func Release(ctx context.Context, db *ent.Client, store Store, job *ent.ObjectCleanup) error {
-	if job == nil || store == nil {
+	if job == nil {
 		return nil
 	}
 	for _, digest := range job.Digests {
+		if store == nil {
+			break
+		}
 		var named bool
 		var err error
 		switch job.Kind {
@@ -62,10 +67,9 @@ func TryRelease(ctx context.Context, db *ent.Client, store Store, job *ent.Objec
 	}
 }
 
+// RetryCleanup releases every queued job, a hundred at a time; the hourly
+// maintenance in app.go calls it.
 func RetryCleanup(ctx context.Context, db *ent.Client, store Store) error {
-	if store == nil {
-		return nil
-	}
 	var failures []error
 	after := ""
 	for {

@@ -397,10 +397,10 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 			t.Fatalf("restored artifact %q", body)
 		}
 
-		// Explicit archive keeps the original view readable but blocks updates.
+		// Archiving keeps the page readable through its links, and refuses every change.
 		must(t, a.post(artifact+"/archive", nil), 204)
 		archived := must(t, a.get(artifact), 200)
-		if archived["archived"] != true || archived["access"] != "reader" {
+		if archived["archived"] != true || archived["access"] != "owner" {
 			t.Fatalf("archive detail %v", archived)
 		}
 		if res, _ := fetch(t, address, "", nil); res.StatusCode != 200 {
@@ -409,12 +409,14 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 		refused(t, "rename archived", a.send("PATCH", artifact, map[string]string{"title": "wrong"}), 404, "artifact_not_found")
 		must(t, admin.post(base+"/deleted/"+id+"/restore", nil), 204)
 
-		// Legacy recoverable deletion hides the page and keeps its versions for
-		// its owner and the admin who deleted it; deleting it for good keeps
+		// DELETE archives too: the page leaves the lists, keeps its versions
+		// for its owner and the team's admin, and deleting it for good keeps
 		// a file another artifact still names.
 		other := must(t, publish(t, pa, base, map[string]any{"title": "Other", "kind": "svg"}, map[string]string{"index.svg": "<svg/>"}), 201)["id"].(string)
 		must(t, admin.send("DELETE", artifact, nil), 204)
-		refused(t, "a deleted artifact", a.get(artifact), 404, "artifact_not_found")
+		if got := must(t, a.get(artifact), 200); got["archived"] != true {
+			t.Fatalf("an archived artifact %v", got)
+		}
 		if objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "pages", "*")); len(objects) != 3 {
 			t.Fatalf("%d objects kept while deleted, want 3", len(objects))
 		}

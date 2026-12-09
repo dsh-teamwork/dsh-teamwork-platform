@@ -46,9 +46,7 @@ func (s *Service) governedAccess(ctx context.Context, c Caller, teamID, artifact
 		return nil, other, err
 	}
 	query := s.DB.Artifact.Query().Where(artifact.ID(artifactID), artifact.TeamID(teamID))
-	if includeArchived {
-		query.Where(artifact.Or(artifact.DeletedAtIsNil(), artifact.Archived(true)))
-	} else {
+	if !includeArchived {
 		query.Where(artifact.DeletedAtIsNil())
 	}
 	p, err := query.Only(ctx)
@@ -254,10 +252,11 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 
 func restoredNote(n int) string { return "Restored version " + strconv.Itoa(n) }
 
-// Delete deletes an artifact, its versions, files and members, then each of its
-// Delete moves an artifact to Recently deleted, where it is kept with its
-// versions and objects for Kept (ADR 0090); its owner's or an admin's.
-func (s *Service) Archive(ctx context.Context, c Caller, teamID, artifactID string, preserveLinks bool) error {
+// Archive moves an artifact to the archive (ADR 0102): it leaves every list,
+// takes no new version, sharing or title, and is kept with its versions and
+// objects until restored or deleted for good, while those who read it still
+// read it through its links; its owner's or an admin's.
+func (s *Service) Archive(ctx context.Context, c Caller, teamID, artifactID string) error {
 	p, r, err := s.governed(ctx, c, teamID, artifactID)
 	if err != nil {
 		return err
@@ -266,7 +265,7 @@ func (s *Service) Archive(ctx context.Context, c Caller, teamID, artifactID stri
 		return notOwner()
 	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtIsNil()).SetArchived(preserveLinks).SetDeletedAt(s.now()).SetDeletedBy(c.UserID).Save(ctx)
+		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtIsNil()).SetDeletedAt(s.now()).SetDeletedBy(c.UserID).Save(ctx)
 		if err != nil {
 			return err
 		}

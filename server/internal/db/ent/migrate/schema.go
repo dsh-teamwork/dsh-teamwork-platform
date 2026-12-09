@@ -20,7 +20,6 @@ var (
 		{Name: "sharing", Type: field.TypeEnum, Enums: []string{"private", "members", "team"}, Default: "private"},
 		{Name: "current_version", Type: field.TypeInt},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "archived", Type: field.TypeBool, Default: false},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "deleted_by", Type: field.TypeString, Size: 32, Default: ""},
 	}
@@ -43,7 +42,7 @@ var (
 			{
 				Name:    "artifact_deleted_at",
 				Unique:  false,
-				Columns: []*schema.Column{ArtifactsColumns[10]},
+				Columns: []*schema.Column{ArtifactsColumns[9]},
 			},
 		},
 	}
@@ -557,7 +556,6 @@ var (
 		{Name: "icon", Type: field.TypeString, Size: 128, Default: ""},
 		{Name: "current_version", Type: field.TypeInt},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "archived", Type: field.TypeBool, Default: false},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "deleted_by", Type: field.TypeString, Size: 32, Default: ""},
 		{Name: "deleted_id", Type: field.TypeString, Size: 32, Default: ""},
@@ -571,7 +569,7 @@ var (
 			{
 				Name:    "knowledgedocument_space_id_folder_id_title_deleted_id",
 				Unique:  true,
-				Columns: []*schema.Column{KnowledgeDocumentsColumns[3], KnowledgeDocumentsColumns[4], KnowledgeDocumentsColumns[5], KnowledgeDocumentsColumns[12]},
+				Columns: []*schema.Column{KnowledgeDocumentsColumns[3], KnowledgeDocumentsColumns[4], KnowledgeDocumentsColumns[5], KnowledgeDocumentsColumns[11]},
 			},
 			{
 				Name:    "knowledgedocument_team_id_updated_at",
@@ -581,7 +579,7 @@ var (
 			{
 				Name:    "knowledgedocument_deleted_at",
 				Unique:  false,
-				Columns: []*schema.Column{KnowledgeDocumentsColumns[10]},
+				Columns: []*schema.Column{KnowledgeDocumentsColumns[9]},
 			},
 		},
 	}

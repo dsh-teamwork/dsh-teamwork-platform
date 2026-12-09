@@ -139,7 +139,6 @@ type ArtifactMutation struct {
 	current_version    *int
 	addcurrent_version *int
 	updated_at         *time.Time
-	archived           *bool
 	deleted_at         *time.Time
 	deleted_by         *string
 	clearedFields      map[string]struct{}
@@ -560,42 +559,6 @@ func (m *ArtifactMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
-// SetArchived sets the "archived" field.
-func (m *ArtifactMutation) SetArchived(b bool) {
-	m.archived = &b
-}
-
-// Archived returns the value of the "archived" field in the mutation.
-func (m *ArtifactMutation) Archived() (r bool, exists bool) {
-	v := m.archived
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldArchived returns the old "archived" field's value of the Artifact entity.
-// If the Artifact object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ArtifactMutation) OldArchived(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldArchived is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldArchived requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldArchived: %w", err)
-	}
-	return oldValue.Archived, nil
-}
-
-// ResetArchived resets all changes to the "archived" field.
-func (m *ArtifactMutation) ResetArchived() {
-	m.archived = nil
-}
-
 // SetDeletedAt sets the "deleted_at" field.
 func (m *ArtifactMutation) SetDeletedAt(t time.Time) {
 	m.deleted_at = &t
@@ -715,7 +678,7 @@ func (m *ArtifactMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ArtifactMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, artifact.FieldCreatedAt)
 	}
@@ -739,9 +702,6 @@ func (m *ArtifactMutation) Fields() []string {
 	}
 	if m.updated_at != nil {
 		fields = append(fields, artifact.FieldUpdatedAt)
-	}
-	if m.archived != nil {
-		fields = append(fields, artifact.FieldArchived)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, artifact.FieldDeletedAt)
@@ -773,8 +733,6 @@ func (m *ArtifactMutation) Field(name string) (ent.Value, bool) {
 		return m.CurrentVersion()
 	case artifact.FieldUpdatedAt:
 		return m.UpdatedAt()
-	case artifact.FieldArchived:
-		return m.Archived()
 	case artifact.FieldDeletedAt:
 		return m.DeletedAt()
 	case artifact.FieldDeletedBy:
@@ -804,8 +762,6 @@ func (m *ArtifactMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldCurrentVersion(ctx)
 	case artifact.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
-	case artifact.FieldArchived:
-		return m.OldArchived(ctx)
 	case artifact.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case artifact.FieldDeletedBy:
@@ -874,13 +830,6 @@ func (m *ArtifactMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
-		return nil
-	case artifact.FieldArchived:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetArchived(v)
 		return nil
 	case artifact.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -992,9 +941,6 @@ func (m *ArtifactMutation) ResetField(name string) error {
 		return nil
 	case artifact.FieldUpdatedAt:
 		m.ResetUpdatedAt()
-		return nil
-	case artifact.FieldArchived:
-		m.ResetArchived()
 		return nil
 	case artifact.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -14960,7 +14906,6 @@ type KnowledgeDocumentMutation struct {
 	current_version    *int
 	addcurrent_version *int
 	updated_at         *time.Time
-	archived           *bool
 	deleted_at         *time.Time
 	deleted_by         *string
 	deleted_id         *string
@@ -15382,42 +15327,6 @@ func (m *KnowledgeDocumentMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
-// SetArchived sets the "archived" field.
-func (m *KnowledgeDocumentMutation) SetArchived(b bool) {
-	m.archived = &b
-}
-
-// Archived returns the value of the "archived" field in the mutation.
-func (m *KnowledgeDocumentMutation) Archived() (r bool, exists bool) {
-	v := m.archived
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldArchived returns the old "archived" field's value of the KnowledgeDocument entity.
-// If the KnowledgeDocument object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KnowledgeDocumentMutation) OldArchived(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldArchived is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldArchived requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldArchived: %w", err)
-	}
-	return oldValue.Archived, nil
-}
-
-// ResetArchived resets all changes to the "archived" field.
-func (m *KnowledgeDocumentMutation) ResetArchived() {
-	m.archived = nil
-}
-
 // SetDeletedAt sets the "deleted_at" field.
 func (m *KnowledgeDocumentMutation) SetDeletedAt(t time.Time) {
 	m.deleted_at = &t
@@ -15573,7 +15482,7 @@ func (m *KnowledgeDocumentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KnowledgeDocumentMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, knowledgedocument.FieldCreatedAt)
 	}
@@ -15597,9 +15506,6 @@ func (m *KnowledgeDocumentMutation) Fields() []string {
 	}
 	if m.updated_at != nil {
 		fields = append(fields, knowledgedocument.FieldUpdatedAt)
-	}
-	if m.archived != nil {
-		fields = append(fields, knowledgedocument.FieldArchived)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, knowledgedocument.FieldDeletedAt)
@@ -15634,8 +15540,6 @@ func (m *KnowledgeDocumentMutation) Field(name string) (ent.Value, bool) {
 		return m.CurrentVersion()
 	case knowledgedocument.FieldUpdatedAt:
 		return m.UpdatedAt()
-	case knowledgedocument.FieldArchived:
-		return m.Archived()
 	case knowledgedocument.FieldDeletedAt:
 		return m.DeletedAt()
 	case knowledgedocument.FieldDeletedBy:
@@ -15667,8 +15571,6 @@ func (m *KnowledgeDocumentMutation) OldField(ctx context.Context, name string) (
 		return m.OldCurrentVersion(ctx)
 	case knowledgedocument.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
-	case knowledgedocument.FieldArchived:
-		return m.OldArchived(ctx)
 	case knowledgedocument.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case knowledgedocument.FieldDeletedBy:
@@ -15739,13 +15641,6 @@ func (m *KnowledgeDocumentMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
-		return nil
-	case knowledgedocument.FieldArchived:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetArchived(v)
 		return nil
 	case knowledgedocument.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -15864,9 +15759,6 @@ func (m *KnowledgeDocumentMutation) ResetField(name string) error {
 		return nil
 	case knowledgedocument.FieldUpdatedAt:
 		m.ResetUpdatedAt()
-		return nil
-	case knowledgedocument.FieldArchived:
-		m.ResetArchived()
 		return nil
 	case knowledgedocument.FieldDeletedAt:
 		m.ResetDeletedAt()

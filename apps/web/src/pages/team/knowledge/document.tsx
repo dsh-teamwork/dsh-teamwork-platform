@@ -33,6 +33,7 @@ import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { PAGE_COLUMN } from '@/components/page';
+import { ArchivedBadge, ArchivedNotice } from '@/components/archive';
 import { confirmAction } from '@/components/confirm';
 import { coverLook, headingsOf, KnowledgeDiff, KnowledgeEditor, Outline, PageTop, PropertiesForm, PropertiesRow, type AttachmentResolver, type KnowledgeEditorHandle, type Linkable, type MemberResolver, type Quote } from '@dsh-teamwork/knowledge-ui';
 import { Field } from '@/components/team/field';
@@ -99,7 +100,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   mention?: Schemas['KnowledgeFound'];
   onTreeChanged: () => Promise<unknown>;
 }) {
-  const archivedLabel = useTranslations('team.knowledge.deleted');
+  const archiveWords = useTranslations('team.knowledge.deleted');
   const t = useTranslations('team.knowledge.document');
   const format = useFormatter();
   const word = useTeamError();
@@ -570,12 +571,35 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   async function remove(archive = false) {
     if (!doc || !archive && !(await confirmAction(t('deleteConfirm', { title: doc.title }), { destructive: true, action: t('delete') }))) return;
     await act(async () => {
-      await api(`${path}/${archive ? 'archive' : 'permanent'}${archive ? '' : '?revision=' + encodeURIComponent(doc.revision ?? '')}`, { method: archive ? 'POST' : 'DELETE' });
+      await api(`${path}/${archive ? 'archive' : 'permanent'}${archive ? '' : '?revision=' + encodeURIComponent(doc.revision)}`, { method: archive ? 'POST' : 'DELETE' });
       await onTreeChanged();
       void navigate(page);
     }, t(archive ? 'archived' : 'deleted', { title: doc.title }), archive ? async () => {
       await api(`${teamPath}/deleted/${encodeURIComponent(doc.id)}/restore`, { method: 'POST' }); await onTreeChanged();
     } : undefined);
+  }
+
+  // An archived document whose folder is gone goes back where its editor chooses, in the archive's list.
+  async function restoreArchived() {
+    if (!doc) return;
+    const home = tree.spaces.find((s) => s.id === doc.spaceId);
+    if (doc.folderId && !home?.folders.some((f) => f.id === doc.folderId)) {
+      void navigate(`${page}/deleted#knowledge-deleted-${doc.id}`);
+      return;
+    }
+    await act(async () => {
+      await api(`${teamPath}/deleted/${encodeURIComponent(doc.id)}/restore`, { method: 'POST' });
+      await Promise.all([reload(), onTreeChanged()]);
+    }, archiveWords('restored', { title: doc.title }));
+  }
+
+  async function deleteArchived() {
+    if (!doc || !(await confirmAction(archiveWords('purgeConfirm', { title: doc.title }), { destructive: true, action: archiveWords('purge') }))) return;
+    await act(async () => {
+      await api(`${teamPath}/deleted/${encodeURIComponent(doc.id)}?revision=${encodeURIComponent(doc.revision)}`, { method: 'DELETE' });
+      await onTreeChanged();
+      void navigate(page);
+    }, archiveWords('purged', { title: doc.title }));
   }
 
   if (error) {
@@ -619,7 +643,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
               <ChevronRight className="size-3.5" aria-hidden />
             </span>
           ))}
-          <span className="min-w-0 truncate font-semibold">{doc.title}</span>{doc.archived && <span>{archivedLabel('title')}</span>}
+          <span className="min-w-0 truncate font-semibold">{doc.title}</span>{doc.archived && <ArchivedBadge />}
         </h1>
         {latest && (
           <span className="flex min-w-0 items-center gap-2 truncate text-sm text-muted-foreground">
@@ -737,6 +761,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
         </PageTop>
       )}
       {/* PageTop's cover extends into the column's top padding; keep notices below it. */}
+      {doc.archived && <ArchivedNotice busy={busy}
+        onRestore={doc.canRestore ? () => void restoreArchived() : undefined}
+        onDelete={doc.canRestore ? () => void deleteArchived() : undefined} />}
       {!showHistory && !compare && pending.length > 0 && <PendingNotice page={page} me={me} pending={pending} />}
       {!showHistory && !compare && mention && <MentionNotice mention={mention} />}
       {!editing && !showHistory && !compare && properties && <PropertiesRow members={team.members} properties={properties} />}

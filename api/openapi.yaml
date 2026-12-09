@@ -1482,7 +1482,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: Archived artifacts the caller can manage, newest first (ADR 0090)
+      summary: Archived artifacts the caller can manage, their own or every one for the team's admin, the newest 200 (ADR 0102)
       responses:
         '200':
           description: The deleted artifacts
@@ -1502,7 +1502,7 @@ paths:
     delete:
       parameters:
         - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
-      summary: Delete an artifact in the archive at once, with its versions and objects; its owner's, or the admin's who deleted it
+      summary: Delete an archived artifact for good, with its versions and objects; its owner's or the team's admin's
       responses:
         '204': { description: Deleted for good }
         default: { $ref: '#/components/responses/Error' }
@@ -1511,7 +1511,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     post:
-      summary: Bring an artifact back from the archive as it was; its owner's, or the admin's who deleted it
+      summary: Bring an artifact back from the archive as it was; its owner's or the team's admin's
       responses:
         '204': { description: Restored }
         default: { $ref: '#/components/responses/Error' }
@@ -1544,7 +1544,7 @@ paths:
         '204': { description: Renamed }
         default: { $ref: '#/components/responses/Error' }
     delete:
-      summary: Move an artifact to the archive, retaining every version (ADR 0090); its owner or the team's admin
+      summary: Archive an artifact, as POST …/archive does (ADR 0102); its owner or the team's admin
       responses:
         '204': { description: Deleted }
         default: { $ref: '#/components/responses/Error' }
@@ -1812,7 +1812,7 @@ paths:
               schema: { $ref: '#/components/schemas/KnowledgeDocument' }
         default: { $ref: '#/components/responses/Error' }
     delete:
-      summary: Move a document to the archive, retaining everything it holds and its title freed (ADR 0090); an editor's
+      summary: Archive a document, as POST …/archive does (ADR 0102); an editor's
       responses:
         '204': { description: Deleted }
         default: { $ref: '#/components/responses/Error' }
@@ -2081,7 +2081,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: Archived documents from the spaces the caller edits, newest first (ADR 0090)
+      summary: Archived documents from the spaces the caller edits, the newest 200 (ADR 0102)
       responses:
         '200':
           description: The deleted documents
@@ -2117,7 +2117,7 @@ paths:
             schema:
               type: object
               properties:
-                folderId: { type: string, description: Target folder in the original space. An empty string selects its root. }
+                folderId: { type: string, description: "A folder of its space, or an empty string for the space's root; required when its own folder is gone" }
       responses:
         '200':
           description: The document
@@ -2130,7 +2130,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     post:
-      summary: Archive the page
+      summary: Archive the page, keeping its versions and objects and its links readable to those who read it, until restored or deleted for good (ADR 0102); its owner's or the team's admin's
       responses:
         '204': { description: Completed }
         default: { $ref: '#/components/responses/Error' }
@@ -2141,7 +2141,7 @@ paths:
     delete:
       parameters:
         - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
-      summary: Permanently delete an active page
+      summary: Delete a live page for good without archiving it first, with its versions and objects; its owner's or the team's admin's
       responses:
         '204': { description: Completed }
         default: { $ref: '#/components/responses/Error' }
@@ -2150,7 +2150,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     post:
-      summary: Archive the document
+      summary: Archive the document, keeping everything it holds and its link readable to its readers, its title freed, until restored or deleted for good (ADR 0102); an editor's
       responses:
         '204': { description: Completed }
         default: { $ref: '#/components/responses/Error' }
@@ -2161,7 +2161,7 @@ paths:
     delete:
       parameters:
         - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
-      summary: Permanently delete an active document
+      summary: Delete a live document for good without archiving it first, with everything it holds; an editor's
       responses:
         '204': { description: Completed }
         default: { $ref: '#/components/responses/Error' }
@@ -2170,7 +2170,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     post:
-      summary: Archive the loop
+      summary: Archive a loop, whatever its state; it leaves every inbox and takes no step until restored, while its participants still read it (ADR 0102); its owner's or the team's admin's
       responses:
         '204': { description: Completed }
         default: { $ref: '#/components/responses/Error' }
@@ -2179,7 +2179,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     post:
-      summary: Restore the loop
+      summary: Bring an archived loop back in the state it had; its owner's or the team's admin's
       responses:
         '204': { description: Completed }
         default: { $ref: '#/components/responses/Error' }
@@ -2830,10 +2830,10 @@ components:
         updatedAt: { type: string, format: date-time }
     LoopSummary:
       type: object
-      required: [id, kind, title, audience, state, owner, subject, role, myState, snoozedUntil, dueAt, brief, progress, createdAt, updatedAt, closedAt]
+      required: [revision, archived, id, kind, title, audience, state, owner, subject, role, myState, snoozedUntil, dueAt, brief, progress, createdAt, updatedAt, closedAt]
       properties:
         revision: { type: string, description: Snapshot used to confirm permanent deletion }
-        archived: { type: boolean }
+        archived: { type: boolean, description: "Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102)" }
         id: { type: string }
         kind: { $ref: '#/components/schemas/LoopKind' }
         title: { type: string }
@@ -2923,7 +2923,7 @@ components:
         createdAt: { type: string, format: date-time }
     KnowledgeDeleted:
       type: object
-      required: [id, title, spaceId, folderId, deletedBy, deletedAt]
+      required: [revision, id, title, spaceId, folderId, deletedBy, deletedAt]
       additionalProperties: false
       properties:
         revision: { type: string, description: Snapshot used to confirm permanent deletion }
@@ -3023,11 +3023,11 @@ components:
         createdAt: { type: string, format: date-time }
     KnowledgeDocument:
       type: object
-      required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy, spaceId, canEdit, version, text, versions, attachments, backlinks]
+      required: [revision, id, folderId, title, icon, currentVersion, updatedAt, updatedBy, spaceId, archived, canEdit, canRestore, version, text, versions, attachments, backlinks]
       additionalProperties: false
       properties:
         revision: { type: string, description: Snapshot used to confirm permanent deletion }
-        archived: { type: boolean }
+        archived: { type: boolean, description: "Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102)" }
         id: { type: string }
         folderId: { type: string }
         title: { type: string }
@@ -3036,7 +3036,8 @@ components:
         updatedAt: { type: string, format: date-time }
         updatedBy: { $ref: '#/components/schemas/KnowledgePerson' }
         spaceId: { type: string }
-        canEdit: { type: boolean }
+        canEdit: { type: boolean, description: Whether the caller may change it now; false while it is archived }
+        canRestore: { type: boolean, description: "Whether it is archived and the caller, an editor of its space, may restore it or delete it for good" }
         version: { type: integer, description: The version whose text this is }
         text: { type: string }
         versions: { type: array, items: { $ref: '#/components/schemas/KnowledgeVersion' } }
@@ -3241,7 +3242,7 @@ components:
         createdAt: { type: string, format: date-time }
     ArtifactDeleted:
       type: object
-      required: [id, title, kind, owner, deletedBy, deletedAt]
+      required: [revision, id, title, kind, owner, deletedBy, deletedAt]
       additionalProperties: false
       properties:
         revision: { type: string, description: Snapshot used to confirm permanent deletion }
@@ -3293,11 +3294,11 @@ components:
             all: { type: integer, nullable: true }
     ArtifactDetail:
       type: object
-      required: [id, title, kind, sharing, owner, currentVersion, updatedAt, updatedBy, via, access, members, versions]
+      required: [revision, archived, id, title, kind, sharing, owner, currentVersion, updatedAt, updatedBy, via, access, members, versions]
       additionalProperties: false
       properties:
         revision: { type: string, description: Snapshot used to confirm permanent deletion }
-        archived: { type: boolean }
+        archived: { type: boolean, description: "Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102)" }
         id: { type: string }
         title: { type: string }
         kind: { type: string, enum: [html, svg] }

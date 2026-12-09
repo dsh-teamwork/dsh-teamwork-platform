@@ -222,7 +222,7 @@ func (s *Server) restoreArtifact(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *Server) deleteArtifact(w http.ResponseWriter, r *http.Request) error {
+func (s *Server) archiveArtifact(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requirePlugin(r)
 	if err != nil {
 		return err
@@ -231,7 +231,7 @@ func (s *Server) deleteArtifact(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err := s.Artifacts.Archive(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id"), r.Method == http.MethodPost); err != nil {
+	if err := s.Artifacts.Archive(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id")); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

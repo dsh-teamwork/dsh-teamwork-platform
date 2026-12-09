@@ -752,9 +752,10 @@ func TestAnAgentActsForItsPerson(t *testing.T) {
 	})
 }
 
-// A deleted document is kept 30 days under Recently deleted, its title free
-// meanwhile, and every rename, move, deletion and restoration is recorded
-// with who made it and from where (ADR 0090).
+// An archived document is kept until restored or deleted for good, readable
+// through its link and its title free meanwhile, and every rename, move,
+// archive and restoration is recorded with who made it and from where (ADRs
+// 0090 and 0102).
 func TestADeletedDocumentCanBeRestored(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
@@ -770,14 +771,16 @@ func TestADeletedDocumentCanBeRestored(t *testing.T) {
 		// The editor's agent renames, moves and deletes it.
 		must(t, agent.send("PATCH", doc, map[string]any{"title": "Deploy steps", "folderId": ""}), 200)
 		must(t, agent.send("DELETE", doc, nil), 204)
-		refused(t, "a deleted document", b.get(doc), 404, "knowledge_not_found")
+		if got := must(t, b.get(doc), 200); got["archived"] != true || got["canEdit"] != false {
+			t.Fatalf("an archived document %v", got)
+		}
 		for _, sp := range must(t, b.get(base), 200)["spaces"].([]any) {
 			if docs := sp.(map[string]any)["documents"].([]any); len(docs) != 0 {
 				t.Fatalf("the tree lists a deleted document: %v", docs)
 			}
 		}
 
-		// Its editors see it under Recently deleted; a reader does not.
+		// Its editors see it under the archive; a reader does not.
 		gone := must(t, admin.get(base+"/deleted"), 200)["documents"].([]any)
 		if len(gone) != 1 || gone[0].(map[string]any)["id"] != docID || gone[0].(map[string]any)["deletedBy"].(map[string]any)["id"] != aID {
 			t.Fatalf("recently deleted %v", gone)

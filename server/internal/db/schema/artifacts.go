@@ -23,9 +23,9 @@ func (Artifact) Fields() []ent.Field {
 		field.Int("current_version"),
 		// updated_at is the newest version's time, which the lists sort by.
 		field.Time("updated_at").SchemaType(mysqlTime).Default(now),
-		// deleted_at and deleted_by retain the archive time and actor for existing clients.
-		// archived allows read-only access through original links. Legacy deletions stay hidden.
-		field.Bool("archived").Default(false),
+		// deleted_at is when it was archived, and nil while it is live; it is
+		// kept with its versions and objects until restored or deleted for good
+		// (ADR 0102). deleted_by is who archived it.
 		field.Time("deleted_at").SchemaType(mysqlTime).Optional().Nillable(),
 		field.String("deleted_by").MaxLen(32).Default(""),
 	}

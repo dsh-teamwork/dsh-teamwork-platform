@@ -82,10 +82,10 @@ func (s *Service) member(ctx context.Context, c Caller, teamID string) (*ent.Mem
 // 0082); adding a version asks without it, so that stays with whom the sharing
 // admits.
 func (s *Service) readable(ctx context.Context, userID, teamID, artifactID string, admins bool) (*ent.Artifact, error) {
+	// Reading reaches an archived artifact too, through the links it had;
+	// adding a version (without admins) does not.
 	query := s.DB.Artifact.Query().Where(artifact.ID(artifactID), artifact.TeamID(teamID))
-	if admins {
-		query.Where(artifact.Or(artifact.DeletedAtIsNil(), artifact.Archived(true)))
-	} else {
+	if !admins {
 		query.Where(artifact.DeletedAtIsNil())
 	}
 	p, err := query.Only(ctx)

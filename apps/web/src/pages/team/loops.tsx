@@ -9,7 +9,7 @@
  */
 
 import { confirmAction } from '@/components/confirm';
-import { ArchiveToolbar } from '@/components/archive-toolbar';
+import { ArchivedBadge, ArchivedNotice, ArchiveToolbar } from '@/components/archive';
 import { Archive, ArrowLeft, ArrowRight, Bot, CheckCheck, ChevronRight, CircleAlert, Clock, HelpCircle, Inbox, Laptop, MessageSquare, Plus, Search, Send, Sparkles, Trash2, Users } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
@@ -632,6 +632,32 @@ function BackLink({ to }: { to: string }) {
   );
 }
 
+/** Above an archived loop: it is read-only; its owner and the admins restore it or delete it for good. */
+function LoopArchived({ l, path, back, manages, reload }: { l: Loop; path: string; back: string; manages: boolean; reload: () => Promise<unknown> }) {
+  const t = useTranslations('team.loops');
+  const word = useTeamError();
+  const navigate = useNavigate();
+  const { reloadWaitingLoops } = useTeam();
+  const [busy, setBusy] = useState(false);
+  async function run(step: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      await step();
+      void reloadWaitingLoops();
+    } catch (error) {
+      toast.error(word(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <ArchivedNotice busy={busy}
+    onRestore={manages ? () => void run(async () => { await api(`${path}/restore`, { method: 'POST' }); await reload(); }) : undefined}
+    onDelete={manages ? () => void (async () => {
+      if (!(await confirmAction(t('removeConfirm', { title: l.title }), { destructive: true, action: t('remove') }))) return;
+      await run(async () => { await api(`${path}?revision=${encodeURIComponent(l.revision)}`, { method: 'DELETE' }); void navigate(back); });
+    })() : undefined} />;
+}
+
 /** One loop: what it asks, every step in order, who is in it, and what the reader may do now. */
 function LoopView({ id }: { id: string }) {
   const { team, me } = useTeam();
@@ -649,7 +675,7 @@ function LoopView({ id }: { id: string }) {
       <BackLink to={base} />
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{l.title}</h1>{l.archived && <span>{t('box.archived')}</span>}
+          <h1 className="text-2xl font-semibold tracking-tight">{l.title}</h1>{l.archived && <ArchivedBadge />}
           <StateBadge state={l.state} />
           {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
         </div>
@@ -659,6 +685,7 @@ function LoopView({ id }: { id: string }) {
         </p>
         {l.brief && <AiNote label={t('briefLabel')}>{l.brief}</AiNote>}
       </header>
+      {l.archived && <LoopArchived l={l} path={path} back={base} manages={l.owner.id === me || team.role === 'admin'} reload={loop.reload} />}
       <Unreadable list={l.unreadable ?? []} />
       <div className="flex w-full max-w-2xl flex-col gap-7 self-start">
         {l.state === 'done' && <section className="flex flex-col gap-2 border-l-2 pl-4" aria-label={t('lifecycle.result')}>

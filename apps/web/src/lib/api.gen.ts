@@ -3643,7 +3643,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Archived artifacts the caller can manage, newest first (ADR 0090) */
+        /** Archived artifacts the caller can manage, their own or every one for the team's admin, the newest 200 (ADR 0102) */
         get: {
             parameters: {
                 query?: never;
@@ -3690,7 +3690,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an artifact in the archive at once, with its versions and objects; its owner's, or the admin's who deleted it */
+        /** Delete an archived artifact for good, with its versions and objects; its owner's or the team's admin's */
         delete: {
             parameters: {
                 query?: {
@@ -3733,7 +3733,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bring an artifact back from the archive as it was; its owner's, or the admin's who deleted it */
+        /** Bring an artifact back from the archive as it was; its owner's or the team's admin's */
         post: {
             parameters: {
                 query?: never;
@@ -3799,7 +3799,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Move an artifact to the archive, retaining every version (ADR 0090); its owner or the team's admin */
+        /** Archive an artifact, as POST …/archive does (ADR 0102); its owner or the team's admin */
         delete: {
             parameters: {
                 query?: never;
@@ -4523,7 +4523,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Move a document to the archive, retaining everything it holds and its title freed (ADR 0090); an editor's */
+        /** Archive a document, as POST …/archive does (ADR 0102); an editor's */
         delete: {
             parameters: {
                 query?: never;
@@ -5227,7 +5227,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Archived documents from the spaces the caller edits, newest first (ADR 0090) */
+        /** Archived documents from the spaces the caller edits, the newest 200 (ADR 0102) */
         get: {
             parameters: {
                 query?: never;
@@ -5331,7 +5331,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        /** @description Target folder in the original space. An empty string selects its root. */
+                        /** @description A folder of its space, or an empty string for the space's root; required when its own folder is gone */
                         folderId?: string;
                     };
                 };
@@ -5367,7 +5367,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Archive the page */
+        /** Archive the page, keeping its versions and objects and its links readable to those who read it, until restored or deleted for good (ADR 0102); its owner's or the team's admin's */
         post: {
             parameters: {
                 query?: never;
@@ -5409,7 +5409,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Permanently delete an active page */
+        /** Delete a live page for good without archiving it first, with its versions and objects; its owner's or the team's admin's */
         delete: {
             parameters: {
                 query?: {
@@ -5452,7 +5452,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Archive the document */
+        /** Archive the document, keeping everything it holds and its link readable to its readers, its title freed, until restored or deleted for good (ADR 0102); an editor's */
         post: {
             parameters: {
                 query?: never;
@@ -5494,7 +5494,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Permanently delete an active document */
+        /** Delete a live document for good without archiving it first, with everything it holds; an editor's */
         delete: {
             parameters: {
                 query?: {
@@ -5537,7 +5537,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Archive the loop */
+        /** Archive a loop, whatever its state; it leaves every inbox and takes no step until restored, while its participants still read it (ADR 0102); its owner's or the team's admin's */
         post: {
             parameters: {
                 query?: never;
@@ -5578,7 +5578,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Restore the loop */
+        /** Bring an archived loop back in the state it had; its owner's or the team's admin's */
         post: {
             parameters: {
                 query?: never;
@@ -6978,8 +6978,9 @@ export interface components {
         };
         LoopSummary: {
             /** @description Snapshot used to confirm permanent deletion */
-            revision?: string;
-            archived?: boolean;
+            revision: string;
+            /** @description Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102) */
+            archived: boolean;
             id: string;
             kind: components["schemas"]["LoopKind"];
             title: string;
@@ -7080,7 +7081,7 @@ export interface components {
         };
         KnowledgeDeleted: {
             /** @description Snapshot used to confirm permanent deletion */
-            revision?: string;
+            revision: string;
             id: string;
             title: string;
             spaceId: string;
@@ -7186,8 +7187,9 @@ export interface components {
         };
         KnowledgeDocument: {
             /** @description Snapshot used to confirm permanent deletion */
-            revision?: string;
-            archived?: boolean;
+            revision: string;
+            /** @description Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102) */
+            archived: boolean;
             id: string;
             folderId: string;
             title: string;
@@ -7198,7 +7200,10 @@ export interface components {
             updatedAt: string;
             updatedBy: components["schemas"]["KnowledgePerson"];
             spaceId: string;
+            /** @description Whether the caller may change it now; false while it is archived */
             canEdit: boolean;
+            /** @description Whether it is archived and the caller, an editor of its space, may restore it or delete it for good */
+            canRestore: boolean;
             /** @description The version whose text this is */
             version: number;
             text: string;
@@ -7419,7 +7424,7 @@ export interface components {
         };
         ArtifactDeleted: {
             /** @description Snapshot used to confirm permanent deletion */
-            revision?: string;
+            revision: string;
             id: string;
             title: string;
             /** @enum {string} */
@@ -7465,8 +7470,9 @@ export interface components {
         };
         ArtifactDetail: {
             /** @description Snapshot used to confirm permanent deletion */
-            revision?: string;
-            archived?: boolean;
+            revision: string;
+            /** @description Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102) */
+            archived: boolean;
             id: string;
             title: string;
             /** @enum {string} */

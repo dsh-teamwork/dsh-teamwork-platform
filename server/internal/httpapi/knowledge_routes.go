@@ -149,15 +149,14 @@ func (s *Server) knowledgeRoutes(get, post func(string, handler), write func(str
 		}
 		return k.Patch(r.Context(), c, team(r), id(r), in)
 	})(s))
-	post("/api/teams/{teamId}/knowledge/documents/{id}/archive", knowledgeRoute(plugin, 204, func(r *http.Request, c knowledge.Caller) (any, error) {
-		return nil, k.Archive(r.Context(), c, team(r), id(r), r.Method == http.MethodPost)
-	})(s))
+	archive := knowledgeRoute(plugin, 204, func(r *http.Request, c knowledge.Caller) (any, error) {
+		return nil, k.Archive(r.Context(), c, team(r), id(r))
+	})(s)
+	post("/api/teams/{teamId}/knowledge/documents/{id}/archive", archive)
 	write("DELETE", "/api/teams/{teamId}/knowledge/documents/{id}/permanent", knowledgeRoute(plugin, 204, func(r *http.Request, c knowledge.Caller) (any, error) {
 		return nil, k.DeletePermanent(r.Context(), c, team(r), id(r), r.URL.Query().Get("revision"))
 	})(s))
-	write("DELETE", "/api/teams/{teamId}/knowledge/documents/{id}", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
-		return nil, k.Archive(r.Context(), c, team(r), id(r), r.Method == http.MethodPost)
-	})(s))
+	write("DELETE", "/api/teams/{teamId}/knowledge/documents/{id}", archive)
 	post("/api/teams/{teamId}/knowledge/documents/{id}/versions", knowledgeRoute(plugin, 201, func(r *http.Request, c knowledge.Caller) (any, error) {
 		var in knowledge.VersionInput
 		if err := decodeText(r, &in); err != nil {

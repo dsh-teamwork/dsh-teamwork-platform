@@ -51,12 +51,15 @@ func versionOrigin(v *ent.KnowledgeVersion) origin.Origin {
 type Document struct {
 	Revision string `json:"revision"`
 	DocumentSummary
-	SpaceID  string        `json:"spaceId"`
-	Archived bool          `json:"archived"`
-	CanEdit  bool          `json:"canEdit"`
-	Version  int           `json:"version"`
-	Text     string        `json:"text"`
-	Versions []VersionView `json:"versions"`
+	SpaceID string `json:"spaceId"`
+	// Archived is whether it is in the archive, read-only (ADR 0102); an
+	// editor of its space may then restore it (CanRestore), not edit it.
+	Archived   bool          `json:"archived"`
+	CanEdit    bool          `json:"canEdit"`
+	CanRestore bool          `json:"canRestore"`
+	Version    int           `json:"version"`
+	Text       string        `json:"text"`
+	Versions   []VersionView `json:"versions"`
 	// Attachments are the files the document may name, every version alike.
 	Attachments []Attachment `json:"attachments"`
 	// Backlinks are the documents the caller reads whose current text links
@@ -94,9 +97,7 @@ func (s *Service) document(ctx context.Context, c Caller, teamID, documentID str
 
 func (s *Service) documentAccess(ctx context.Context, c Caller, teamID, documentID string, includeArchived bool) (*ent.KnowledgeDocument, access, error) {
 	query := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.ID(documentID), knowledgedocument.TeamID(teamID))
-	if includeArchived {
-		query.Where(knowledgedocument.Or(knowledgedocument.DeletedAtIsNil(), knowledgedocument.Archived(true)))
-	} else {
+	if !includeArchived {
 		query.Where(knowledgedocument.DeletedAtIsNil())
 	}
 	d, err := query.Only(ctx)
@@ -205,7 +206,7 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, documentID string, 
 			by = people[r.AuthorID]
 		}
 	}
-	out := Document{Revision: revision(d), DocumentSummary: summary(d, by), SpaceID: d.SpaceID, Archived: d.Archived, CanEdit: !d.Archived && a.editor(c) == nil, Version: n, Versions: make([]VersionView, 0, len(rows))}
+	out := Document{Revision: revision(d), DocumentSummary: summary(d, by), SpaceID: d.SpaceID, Archived: d.DeletedAt != nil, CanEdit: d.DeletedAt == nil && a.editor(c) == nil, CanRestore: d.DeletedAt != nil && a.editor(c) == nil, Version: n, Versions: make([]VersionView, 0, len(rows))}
 	for _, r := range rows {
 		out.Versions = append(out.Versions, VersionView{Number: r.Number, Author: people[r.AuthorID], Origin: versionOrigin(r), Note: r.Note, CreatedAt: team.Time(r.CreatedAt)})
 	}
@@ -391,10 +392,11 @@ func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string
 	return s.Get(ctx, c, teamID, d.ID, 0)
 }
 
-// Delete moves a document to Recently deleted, where it is kept with
-// everything it holds for Kept, and its title is free meanwhile; an
-// editor's.
-func (s *Service) Archive(ctx context.Context, c Caller, teamID, documentID string, preserveLinks bool) error {
+// Archive moves a document to the archive (ADR 0102): it leaves the tree,
+// search and proposals, takes no change, and is kept with everything it holds
+// until restored or deleted for good, while its readers still open it through
+// its links; its title is free meanwhile. An editor's.
+func (s *Service) Archive(ctx context.Context, c Caller, teamID, documentID string) error {
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return err
@@ -404,7 +406,7 @@ func (s *Service) Archive(ctx context.Context, c Caller, teamID, documentID stri
 	}
 	return s.inTx(ctx, func(tx *ent.Tx) error {
 		n, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.DeletedAtIsNil()).
-			SetArchived(preserveLinks).SetDeletedAt(s.now()).SetDeletedBy(c.UserID).SetDeletedID(d.ID).Save(ctx)
+			SetDeletedAt(s.now()).SetDeletedBy(c.UserID).SetDeletedID(d.ID).Save(ctx)
 		if err != nil {
 			return err
 		}

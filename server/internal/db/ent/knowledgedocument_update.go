@@ -120,20 +120,6 @@ func (_u *KnowledgeDocumentUpdate) SetNillableUpdatedAt(v *time.Time) *Knowledge
 	return _u
 }
 
-// SetArchived sets the "archived" field.
-func (_u *KnowledgeDocumentUpdate) SetArchived(v bool) *KnowledgeDocumentUpdate {
-	_u.mutation.SetArchived(v)
-	return _u
-}
-
-// SetNillableArchived sets the "archived" field if the given value is not nil.
-func (_u *KnowledgeDocumentUpdate) SetNillableArchived(v *bool) *KnowledgeDocumentUpdate {
-	if v != nil {
-		_u.SetArchived(*v)
-	}
-	return _u
-}
-
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *KnowledgeDocumentUpdate) SetDeletedAt(v time.Time) *KnowledgeDocumentUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -288,9 +274,6 @@ func (_u *KnowledgeDocumentUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(knowledgedocument.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Archived(); ok {
-		_spec.SetField(knowledgedocument.FieldArchived, field.TypeBool, value)
-	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(knowledgedocument.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -412,20 +395,6 @@ func (_u *KnowledgeDocumentUpdateOne) SetUpdatedAt(v time.Time) *KnowledgeDocume
 func (_u *KnowledgeDocumentUpdateOne) SetNillableUpdatedAt(v *time.Time) *KnowledgeDocumentUpdateOne {
 	if v != nil {
 		_u.SetUpdatedAt(*v)
-	}
-	return _u
-}
-
-// SetArchived sets the "archived" field.
-func (_u *KnowledgeDocumentUpdateOne) SetArchived(v bool) *KnowledgeDocumentUpdateOne {
-	_u.mutation.SetArchived(v)
-	return _u
-}
-
-// SetNillableArchived sets the "archived" field if the given value is not nil.
-func (_u *KnowledgeDocumentUpdateOne) SetNillableArchived(v *bool) *KnowledgeDocumentUpdateOne {
-	if v != nil {
-		_u.SetArchived(*v)
 	}
 	return _u
 }
@@ -613,9 +582,6 @@ func (_u *KnowledgeDocumentUpdateOne) sqlSave(ctx context.Context) (_node *Knowl
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(knowledgedocument.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.Archived(); ok {
-		_spec.SetField(knowledgedocument.FieldArchived, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(knowledgedocument.FieldDeletedAt, field.TypeTime, value)

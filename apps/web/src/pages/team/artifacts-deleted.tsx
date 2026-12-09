@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { ArchiveToolbar } from '@/components/archive-toolbar';
+import { ArchiveToolbar } from '@/components/archive';
 import { Avatar } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
 import { confirmAction } from '@/components/confirm';
@@ -34,7 +34,7 @@ export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChan
     if (purge && !(await confirmAction(t('purgeConfirm', { title: p.title }), { destructive: true, action: t('purge') }))) return;
     setBusy(p.id);
     try {
-      if (purge) await api(`${base}/${encodeURIComponent(p.id)}?revision=${encodeURIComponent(p.revision ?? '')}`, { method: 'DELETE' });
+      if (purge) await api(`${base}/${encodeURIComponent(p.id)}?revision=${encodeURIComponent(p.revision)}`, { method: 'DELETE' });
       else await api(`${base}/${encodeURIComponent(p.id)}/restore`, { method: 'POST' });
       toast.success(t(purge ? 'purged' : 'restored', { title: p.title }));
       await reload();

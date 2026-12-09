@@ -7,10 +7,11 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-09 — Archive and permanently delete team content
 
-- **What:** Shared pages, loops and knowledge documents support archive, restore and permanent deletion across clients.
-- **Why:** Members can keep inactive content for later or explicitly remove it with its history.
-- **Upgrade:** Apply the bundled migrations and update every server replica before enabling the new clients. Older replicas run the former expiry job. Previously recoverable deletions stay in the archive and their links stay hidden until restoration.
-- **Refs:** `api/openapi.yaml`, `docs/tech/loops.md`, `docs/tech/artifacts.md`, `docs/tech/knowledge.md`.
+- **What:** Shared pages, knowledge documents and loops can be archived, restored and deleted for good, in the console, the plugin and the phone app. Archiving hides an item from lists, search and inboxes but its links still open, read-only; permanent deletion names the `revision` the person confirmed and queues stored objects in `object_cleanups`. `DELETE` on an item's own path now archives. Recently deleted and its 30-day collector are gone; open pages refresh every 20 seconds and on focus.
+- **Why:** Putting something away and removing it are different needs; a timer that deletes on its own lost what people only meant to tidy.
+- **Breaking:** Items in Recently deleted become archived and their links open again to their readers. Clients that called `DELETE` to remove an item for good now archive it; they call the permanent route instead.
+- **Upgrade:** The server applies `content_archive` (`loops.archived_at`, `object_cleanups`) at start. Update the plugin and the app with the server.
+- **Refs:** ADR 0102, `docs/tech/artifacts.md`, `docs/tech/knowledge.md`, `docs/tech/loops.md`.
 
 ## 2026-12-09 — Prefix Teamwork environment variables with DSH_TEAMWORK_
 

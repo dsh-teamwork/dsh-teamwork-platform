@@ -18,11 +18,16 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 )
 
-// Deleted is a document under the archive, as its space's editors see it.
+// ArchiveListSize is the most archived documents a list returns, the newest first.
+const ArchiveListSize = 200
+
+// revision names the state an editor saw before confirming a permanent
+// deletion; any change since makes the deletion resource_changed.
 func revision(d *ent.KnowledgeDocument) string {
 	return wire.Revision(d.ID, d.Title, d.FolderID, strconv.Itoa(d.CurrentVersion), d.UpdatedAt.UTC().String(), fmt.Sprint(d.DeletedAt))
 }
 
+// Deleted is an archived document, as its space's editors see it.
 type Deleted struct {
 	Revision  string `json:"revision"`
 	ID        string `json:"id"`
@@ -33,7 +38,7 @@ type Deleted struct {
 	DeletedAt string `json:"deletedAt"`
 }
 
-// DeletedList is a team's the archive.
+// DeletedList is a team's archived documents.
 type DeletedList struct {
 	Documents []Deleted `json:"documents"`
 }
@@ -44,8 +49,8 @@ func (s *Service) record(ctx context.Context, db *ent.Client, c Caller, teamID s
 	return activity.Record(ctx, db, teamID, c.UserID, c.Origin, s.now(), e)
 }
 
-// Deleted is the documents archived from the spaces of
-// teamID the caller edits, the newest first.
+// Deleted is the archived documents of the spaces of teamID the caller
+// edits, the newest first.
 func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (DeletedList, error) {
 	tree, err := s.Tree(ctx, c, teamID)
 	if err != nil {
@@ -61,7 +66,7 @@ func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (Deleted
 	if len(spaces) == 0 {
 		return out, nil
 	}
-	rows, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.SpaceIDIn(spaces...), knowledgedocument.DeletedAtNotNil()).Order(ent.Desc(knowledgedocument.FieldDeletedAt)).All(ctx)
+	rows, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.SpaceIDIn(spaces...), knowledgedocument.DeletedAtNotNil()).Order(ent.Desc(knowledgedocument.FieldDeletedAt)).Limit(ArchiveListSize).All(ctx)
 	if err != nil {
 		return DeletedList{}, err
 	}
@@ -80,7 +85,7 @@ func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (Deleted
 	return out, nil
 }
 
-// deleted is a deleted document of teamID in a space the caller edits.
+// deleted is an archived document of teamID in a space the caller edits.
 func (s *Service) deleted(ctx context.Context, c Caller, teamID, documentID string) (*ent.KnowledgeDocument, error) {
 	d, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.ID(documentID), knowledgedocument.TeamID(teamID),
 		knowledgedocument.DeletedAtNotNil()).Only(ctx)
@@ -99,9 +104,10 @@ func (s *Service) deleted(ctx context.Context, c Caller, teamID, documentID stri
 	return d, nil
 }
 
-// Undelete puts a deleted document back where it was, or at its space's
-// root when its folder is gone; an editor's. A live document of its title
-// there since is knowledge_name_taken.
+// Undelete puts an archived document back where it was, or in destination
+// (a folder of its space, or "" for its root); when its folder is gone the
+// editor must choose one. A live document of its title there since is
+// knowledge_name_taken.
 func (s *Service) Undelete(ctx context.Context, c Caller, teamID, documentID string, destination *string) (Document, error) {
 	d, err := s.deleted(ctx, c, teamID, documentID)
 	if err != nil {
@@ -117,15 +123,12 @@ func (s *Service) Undelete(ctx context.Context, c Caller, teamID, documentID str
 			return Document{}, err
 		}
 		if !ok {
-			if d.Archived || destination != nil {
-				return Document{}, invalid("Choose a folder in the original space", "folderId")
-			}
-			folder = ""
+			return Document{}, invalid("Choose a folder in the original space", "folderId")
 		}
 	}
 	err = s.inTx(ctx, func(tx *ent.Tx) error {
 		n, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.DeletedAtNotNil()).
-			SetArchived(false).ClearDeletedAt().SetDeletedBy("").SetDeletedID("").SetFolderID(folder).Save(ctx)
+			ClearDeletedAt().SetDeletedBy("").SetDeletedID("").SetFolderID(folder).Save(ctx)
 		if err != nil {
 			return err
 		}
@@ -144,7 +147,7 @@ func (s *Service) Undelete(ctx context.Context, c Caller, teamID, documentID str
 	return s.Get(ctx, c, teamID, d.ID, 0)
 }
 
-// Purge deletes a deleted document at once, with everything it holds; an
+// Purge deletes an archived document for good, with everything it holds; an
 // editor's.
 func (s *Service) Purge(ctx context.Context, c Caller, teamID, documentID string, expected string) error {
 	d, err := s.deleted(ctx, c, teamID, documentID)
@@ -154,6 +157,8 @@ func (s *Service) Purge(ctx context.Context, c Caller, teamID, documentID string
 	return s.purgeOne(ctx, c, teamID, d, expected)
 }
 
+// DeletePermanent deletes a live document for good without archiving it
+// first, with everything it holds; an editor's.
 func (s *Service) DeletePermanent(ctx context.Context, c Caller, teamID, id string, expected string) error {
 	d, access, err := s.document(ctx, c, teamID, id)
 	if err != nil {
@@ -165,6 +170,8 @@ func (s *Service) DeletePermanent(ctx context.Context, c Caller, teamID, id stri
 	return s.purgeOne(ctx, c, teamID, d, expected)
 }
 
+// purgeOne deletes d with everything it holds in one transaction that also
+// queues its unnamed attachments for release (objectstore.QueueCleanup).
 func (s *Service) purgeOne(ctx context.Context, c Caller, teamID string, d *ent.KnowledgeDocument, expected string) error {
 	if expected != "" && expected != revision(d) {
 		return wire.E(409, "resource_changed")

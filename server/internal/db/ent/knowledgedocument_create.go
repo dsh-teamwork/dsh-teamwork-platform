@@ -103,20 +103,6 @@ func (_c *KnowledgeDocumentCreate) SetNillableUpdatedAt(v *time.Time) *Knowledge
 	return _c
 }
 
-// SetArchived sets the "archived" field.
-func (_c *KnowledgeDocumentCreate) SetArchived(v bool) *KnowledgeDocumentCreate {
-	_c.mutation.SetArchived(v)
-	return _c
-}
-
-// SetNillableArchived sets the "archived" field if the given value is not nil.
-func (_c *KnowledgeDocumentCreate) SetNillableArchived(v *bool) *KnowledgeDocumentCreate {
-	if v != nil {
-		_c.SetArchived(*v)
-	}
-	return _c
-}
-
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *KnowledgeDocumentCreate) SetDeletedAt(v time.Time) *KnowledgeDocumentCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -224,10 +210,6 @@ func (_c *KnowledgeDocumentCreate) defaults() {
 		v := knowledgedocument.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Archived(); !ok {
-		v := knowledgedocument.DefaultArchived
-		_c.mutation.SetArchived(v)
-	}
 	if _, ok := _c.mutation.DeletedBy(); !ok {
 		v := knowledgedocument.DefaultDeletedBy
 		_c.mutation.SetDeletedBy(v)
@@ -292,9 +274,6 @@ func (_c *KnowledgeDocumentCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "KnowledgeDocument.updated_at"`)}
-	}
-	if _, ok := _c.mutation.Archived(); !ok {
-		return &ValidationError{Name: "archived", err: errors.New(`ent: missing required field "KnowledgeDocument.archived"`)}
 	}
 	if _, ok := _c.mutation.DeletedBy(); !ok {
 		return &ValidationError{Name: "deleted_by", err: errors.New(`ent: missing required field "KnowledgeDocument.deleted_by"`)}
@@ -384,10 +363,6 @@ func (_c *KnowledgeDocumentCreate) createSpec() (*KnowledgeDocument, *sqlgraph.C
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(knowledgedocument.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
-	}
-	if value, ok := _c.mutation.Archived(); ok {
-		_spec.SetField(knowledgedocument.FieldArchived, field.TypeBool, value)
-		_node.Archived = value
 	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(knowledgedocument.FieldDeletedAt, field.TypeTime, value)
@@ -528,18 +503,6 @@ func (u *KnowledgeDocumentUpsert) SetUpdatedAt(v time.Time) *KnowledgeDocumentUp
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *KnowledgeDocumentUpsert) UpdateUpdatedAt() *KnowledgeDocumentUpsert {
 	u.SetExcluded(knowledgedocument.FieldUpdatedAt)
-	return u
-}
-
-// SetArchived sets the "archived" field.
-func (u *KnowledgeDocumentUpsert) SetArchived(v bool) *KnowledgeDocumentUpsert {
-	u.Set(knowledgedocument.FieldArchived, v)
-	return u
-}
-
-// UpdateArchived sets the "archived" field to the value that was provided on create.
-func (u *KnowledgeDocumentUpsert) UpdateArchived() *KnowledgeDocumentUpsert {
-	u.SetExcluded(knowledgedocument.FieldArchived)
 	return u
 }
 
@@ -727,20 +690,6 @@ func (u *KnowledgeDocumentUpsertOne) SetUpdatedAt(v time.Time) *KnowledgeDocumen
 func (u *KnowledgeDocumentUpsertOne) UpdateUpdatedAt() *KnowledgeDocumentUpsertOne {
 	return u.Update(func(s *KnowledgeDocumentUpsert) {
 		s.UpdateUpdatedAt()
-	})
-}
-
-// SetArchived sets the "archived" field.
-func (u *KnowledgeDocumentUpsertOne) SetArchived(v bool) *KnowledgeDocumentUpsertOne {
-	return u.Update(func(s *KnowledgeDocumentUpsert) {
-		s.SetArchived(v)
-	})
-}
-
-// UpdateArchived sets the "archived" field to the value that was provided on create.
-func (u *KnowledgeDocumentUpsertOne) UpdateArchived() *KnowledgeDocumentUpsertOne {
-	return u.Update(func(s *KnowledgeDocumentUpsert) {
-		s.UpdateArchived()
 	})
 }
 
@@ -1102,20 +1051,6 @@ func (u *KnowledgeDocumentUpsertBulk) SetUpdatedAt(v time.Time) *KnowledgeDocume
 func (u *KnowledgeDocumentUpsertBulk) UpdateUpdatedAt() *KnowledgeDocumentUpsertBulk {
 	return u.Update(func(s *KnowledgeDocumentUpsert) {
 		s.UpdateUpdatedAt()
-	})
-}
-
-// SetArchived sets the "archived" field.
-func (u *KnowledgeDocumentUpsertBulk) SetArchived(v bool) *KnowledgeDocumentUpsertBulk {
-	return u.Update(func(s *KnowledgeDocumentUpsert) {
-		s.SetArchived(v)
-	})
-}
-
-// UpdateArchived sets the "archived" field to the value that was provided on create.
-func (u *KnowledgeDocumentUpsertBulk) UpdateArchived() *KnowledgeDocumentUpsertBulk {
-	return u.Update(func(s *KnowledgeDocumentUpsert) {
-		s.UpdateArchived()
 	})
 }
 

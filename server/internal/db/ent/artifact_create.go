@@ -95,20 +95,6 @@ func (_c *ArtifactCreate) SetNillableUpdatedAt(v *time.Time) *ArtifactCreate {
 	return _c
 }
 
-// SetArchived sets the "archived" field.
-func (_c *ArtifactCreate) SetArchived(v bool) *ArtifactCreate {
-	_c.mutation.SetArchived(v)
-	return _c
-}
-
-// SetNillableArchived sets the "archived" field if the given value is not nil.
-func (_c *ArtifactCreate) SetNillableArchived(v *bool) *ArtifactCreate {
-	if v != nil {
-		_c.SetArchived(*v)
-	}
-	return _c
-}
-
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *ArtifactCreate) SetDeletedAt(v time.Time) *ArtifactCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -198,10 +184,6 @@ func (_c *ArtifactCreate) defaults() {
 		v := artifact.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Archived(); !ok {
-		v := artifact.DefaultArchived
-		_c.mutation.SetArchived(v)
-	}
 	if _, ok := _c.mutation.DeletedBy(); !ok {
 		v := artifact.DefaultDeletedBy
 		_c.mutation.SetDeletedBy(v)
@@ -262,9 +244,6 @@ func (_c *ArtifactCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Artifact.updated_at"`)}
-	}
-	if _, ok := _c.mutation.Archived(); !ok {
-		return &ValidationError{Name: "archived", err: errors.New(`ent: missing required field "Artifact.archived"`)}
 	}
 	if _, ok := _c.mutation.DeletedBy(); !ok {
 		return &ValidationError{Name: "deleted_by", err: errors.New(`ent: missing required field "Artifact.deleted_by"`)}
@@ -346,10 +325,6 @@ func (_c *ArtifactCreate) createSpec() (*Artifact, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(artifact.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
-	}
-	if value, ok := _c.mutation.Archived(); ok {
-		_spec.SetField(artifact.FieldArchived, field.TypeBool, value)
-		_node.Archived = value
 	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(artifact.FieldDeletedAt, field.TypeTime, value)
@@ -462,18 +437,6 @@ func (u *ArtifactUpsert) SetUpdatedAt(v time.Time) *ArtifactUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *ArtifactUpsert) UpdateUpdatedAt() *ArtifactUpsert {
 	u.SetExcluded(artifact.FieldUpdatedAt)
-	return u
-}
-
-// SetArchived sets the "archived" field.
-func (u *ArtifactUpsert) SetArchived(v bool) *ArtifactUpsert {
-	u.Set(artifact.FieldArchived, v)
-	return u
-}
-
-// UpdateArchived sets the "archived" field to the value that was provided on create.
-func (u *ArtifactUpsert) UpdateArchived() *ArtifactUpsert {
-	u.SetExcluded(artifact.FieldArchived)
 	return u
 }
 
@@ -627,20 +590,6 @@ func (u *ArtifactUpsertOne) SetUpdatedAt(v time.Time) *ArtifactUpsertOne {
 func (u *ArtifactUpsertOne) UpdateUpdatedAt() *ArtifactUpsertOne {
 	return u.Update(func(s *ArtifactUpsert) {
 		s.UpdateUpdatedAt()
-	})
-}
-
-// SetArchived sets the "archived" field.
-func (u *ArtifactUpsertOne) SetArchived(v bool) *ArtifactUpsertOne {
-	return u.Update(func(s *ArtifactUpsert) {
-		s.SetArchived(v)
-	})
-}
-
-// UpdateArchived sets the "archived" field to the value that was provided on create.
-func (u *ArtifactUpsertOne) UpdateArchived() *ArtifactUpsertOne {
-	return u.Update(func(s *ArtifactUpsert) {
-		s.UpdateArchived()
 	})
 }
 
@@ -966,20 +915,6 @@ func (u *ArtifactUpsertBulk) SetUpdatedAt(v time.Time) *ArtifactUpsertBulk {
 func (u *ArtifactUpsertBulk) UpdateUpdatedAt() *ArtifactUpsertBulk {
 	return u.Update(func(s *ArtifactUpsert) {
 		s.UpdateUpdatedAt()
-	})
-}
-
-// SetArchived sets the "archived" field.
-func (u *ArtifactUpsertBulk) SetArchived(v bool) *ArtifactUpsertBulk {
-	return u.Update(func(s *ArtifactUpsert) {
-		s.SetArchived(v)
-	})
-}
-
-// UpdateArchived sets the "archived" field to the value that was provided on create.
-func (u *ArtifactUpsertBulk) UpdateArchived() *ArtifactUpsertBulk {
-	return u.Update(func(s *ArtifactUpsert) {
-		s.UpdateArchived()
 	})
 }
 

@@ -34,11 +34,16 @@ func (s *Service) reach(ctx context.Context, p *ent.Artifact) (string, error) {
 	return "members: " + strconv.Itoa(n), err
 }
 
-// Deleted is an artifact under the archive.
+// ArchiveListSize is the most archived artifacts a list returns, the newest first.
+const ArchiveListSize = 200
+
+// revision names the state a member saw before confirming a permanent
+// deletion; any change since makes the deletion resource_changed.
 func revision(p *ent.Artifact) string {
 	return wire.Revision(p.ID, p.Title, string(p.Sharing), strconv.Itoa(p.CurrentVersion), p.UpdatedAt.UTC().String(), fmt.Sprint(p.DeletedAt))
 }
 
+// Deleted is an archived artifact.
 type Deleted struct {
 	Revision  string    `json:"revision"`
 	ID        string    `json:"id"`
@@ -49,14 +54,14 @@ type Deleted struct {
 	DeletedAt time.Time `json:"deletedAt"`
 }
 
-// DeletedList is what the caller may restore: the artifacts of teamID they
-// own or manage, the newest first.
+// DeletedList is the archived artifacts the caller may restore: those of
+// teamID they own, or every one for the team's admin, the newest first.
 type DeletedList struct {
 	Artifacts []Deleted `json:"artifacts"`
 }
 
-// Deleted lists the caller's the archive in teamID: what deleted() lets
-// them act on.
+// Deleted lists the archived artifacts of teamID that deleted() lets the
+// caller act on.
 func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (DeletedList, error) {
 	m, err := s.member(ctx, c, teamID)
 	if err != nil {
@@ -64,10 +69,10 @@ func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (Deleted
 	}
 	whose := artifact.OwnerID(c.UserID)
 	if m.Role == membership.RoleAdmin {
-		whose = artifact.Or(whose, artifact.DeletedBy(c.UserID), artifact.Archived(true))
+		whose = artifact.TeamID(teamID)
 	}
 	rows, err := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtNotNil(), whose).
-		Order(ent.Desc(artifact.FieldDeletedAt)).All(ctx)
+		Order(ent.Desc(artifact.FieldDeletedAt)).Limit(ArchiveListSize).All(ctx)
 	if err != nil {
 		return DeletedList{}, err
 	}
@@ -89,8 +94,8 @@ func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (Deleted
 	return out, nil
 }
 
-// deleted is an artifact of teamID under the archive that the caller may
-// restore: its owner, or the team's admin who deleted it.
+// deleted is an archived artifact of teamID that the caller may restore or
+// delete for good: its owner's, or any for the team's admin.
 func (s *Service) deleted(ctx context.Context, c Caller, teamID, artifactID string) (*ent.Artifact, error) {
 	m, err := s.member(ctx, c, teamID)
 	if err != nil {
@@ -103,7 +108,7 @@ func (s *Service) deleted(ctx context.Context, c Caller, teamID, artifactID stri
 	if err != nil {
 		return nil, err
 	}
-	if p.OwnerID != c.UserID && !(m.Role == membership.RoleAdmin && (p.Archived || p.DeletedBy == c.UserID)) {
+	if p.OwnerID != c.UserID && m.Role != membership.RoleAdmin {
 		return nil, notFound()
 	}
 	return p, nil
@@ -116,7 +121,7 @@ func (s *Service) Undelete(ctx context.Context, c Caller, teamID, artifactID str
 		return err
 	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtNotNil()).SetArchived(false).ClearDeletedAt().SetDeletedBy("").Save(ctx)
+		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtNotNil()).ClearDeletedAt().SetDeletedBy("").Save(ctx)
 		if err != nil {
 			return err
 		}
@@ -127,7 +132,7 @@ func (s *Service) Undelete(ctx context.Context, c Caller, teamID, artifactID str
 	})
 }
 
-// Purge deletes an artifact under the archive at once.
+// Purge deletes an archived artifact for good.
 func (s *Service) Purge(ctx context.Context, c Caller, teamID, artifactID string, expected string) error {
 	p, err := s.deleted(ctx, c, teamID, artifactID)
 	if err != nil {
@@ -136,6 +141,8 @@ func (s *Service) Purge(ctx context.Context, c Caller, teamID, artifactID string
 	return s.purgeOne(ctx, c, teamID, p, expected)
 }
 
+// DeletePermanent deletes a live artifact for good without archiving it
+// first; its owner's or an admin's.
 func (s *Service) DeletePermanent(ctx context.Context, c Caller, teamID, id string, expected string) error {
 	p, role, err := s.governed(ctx, c, teamID, id)
 	if err != nil {
@@ -147,6 +154,8 @@ func (s *Service) DeletePermanent(ctx context.Context, c Caller, teamID, id stri
 	return s.purgeOne(ctx, c, teamID, p, expected)
 }
 
+// purgeOne deletes p, its versions, files and members in one transaction
+// that also queues its unnamed objects for release (objectstore.QueueCleanup).
 func (s *Service) purgeOne(ctx context.Context, c Caller, teamID string, p *ent.Artifact, expected string) error {
 	if expected != "" && expected != revision(p) {
 		return wire.E(409, "resource_changed")
