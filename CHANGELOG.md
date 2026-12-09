@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Knowledge's tree marks only what is new or the reader's to decide
+
+- **What:** A document in the web console's Knowledge tree and on a space's home carries the amber dot for a pending proposal the reader may decide and did not write, and for a mention newer than their seen mark as the page opened, until they open it. Before, every document that ever mentioned them and every pending proposal, their own included, kept the dot for good.
+- **Why:** A dot that looking cannot clear says nothing.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console.
+- **Refs:** `docs/tech/architecture.md` ("Attention"), `apps/web/src/pages/team/knowledge/attention.ts`.
+
 ## 2026-12-09 — One attention read lights every amber dot, and seen syncs across devices
 
 - **What:** `GET /api/attention` says, for every team of the caller, what waits on them until it is dealt with (loops, proposals to decide, budget windows near their limit, and for an admin applications to join and the overview's problems) and what is new since they looked (shared artifacts, mentions, agents' changes in their spaces), with when they last looked so a list can mark each new row. `POST /api/teams/{teamId}/seen` marks an area seen in a new `seen_marks` table. The web console draws a dot on Loops, Artifacts, Knowledge, My usage, Members, Overview, the management entry and the team switcher, read every 20 seconds and on focus. Opening Knowledge or Artifacts' shared tab marks them seen.

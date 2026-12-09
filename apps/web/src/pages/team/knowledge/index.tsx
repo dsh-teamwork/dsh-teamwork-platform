@@ -12,7 +12,7 @@
  * out of the console's main bundle.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLocale, useTranslations } from 'use-intl';
 
@@ -25,6 +25,7 @@ import { findDocument, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge
 import { useApi } from '@/lib/use-api';
 
 import { useSeen, useTeam } from '../layout';
+import { documentDots } from './attention';
 import { DeletedView } from './deleted';
 import { DocumentView } from './document';
 import { MentionsView } from './mentions';
@@ -36,9 +37,11 @@ import { KnowledgeTreePanel } from './tree';
 export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'deleted' | 'space' | 'spaceSettings' }) {
   const { team, me, reloadAttention } = useTeam();
   const { documentId = '', proposalId = '', spaceId = '' } = useParams();
-  // Opening knowledge is looking at what is new there: its mentions and what agents did in the reader's spaces stay
-  // marked in the tree and on the space's home, and the sidebar's dot goes.
-  useSeen('knowledge');
+  // Opening knowledge is looking at what is new there: the sidebar's dot goes, and the mentions new since the mark
+  // the page opened with stay marked in the tree and on the space's home until each is opened.
+  const seen = useSeen('knowledge');
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  if (documentId && !opened.has(documentId)) setOpened(new Set([...opened, documentId]));
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const t = useTranslations('team.knowledge');
@@ -50,10 +53,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
   const mentions = useApi<{ documents: Schemas['KnowledgeFound'][] }>(`${base}/mentions`);
   const deleted = useApi<{ documents: Schemas['KnowledgeDeleted'][] }>(view === 'deleted' ? `${base}/deleted` : null);
   const changed = () => Promise.all([tree.reload(), waiting.reload(), mentions.reload(), deleted.reload(), reloadAttention()]);
-  const attention = new Set<string>([
-    ...(waiting.data?.proposals.map(p => p.documentId) ?? []),
-    ...(mentions.data?.documents.map(d => d.id) ?? []),
-  ]);
+  const attention = documentDots(me, waiting.data?.proposals ?? [], mentions.data?.documents ?? [], seen, opened);
 
   // The space open: the one chosen, or the one holding the open document.
   const openDocument = !view && documentId && tree.data ? findDocument(tree.data, documentId) : null;
