@@ -175,7 +175,8 @@ for yourself can stay local.
   compositions show their conversion diagnostic.
 - **Plugins.** **Team plugins** shows every plugin the team shares, marked
   where this DSH has it, with **Install here** and **Uninstall** (which removes
-  the package from this DSH only); one you shared says **Shared by you** and
+  the package from this DSH only), or **Use team version** where this DSH has
+  another version of it; one you shared says **Shared by you** and
   can be **withdrawn**. **Local plugins** lists every plugin in this profile and
   whether it is in the team, with a switch to turn it on or off: choose **Share to team**, **Update in team** when
   your local version is newer, or **Share again** after a withdrawal. Preparation
