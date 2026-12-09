@@ -2,7 +2,6 @@ package team
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -95,50 +94,7 @@ func (s *Service) InstallOn(ctx context.Context, userID, teamID, configID, host 
 	if err := local.saveInstall(ctx, teamID, userID, configID, host, mode, in.Version); err != nil {
 		return err
 	}
-	if config.Kind == teamconfig.KindPreset {
-		if err := local.installReferences(ctx, teamID, userID, config, host, mode, in.Version); err != nil {
-			return err
-		}
-	}
 	return tx.Commit()
-}
-
-// installReferences installs on the computer the skills and MCP servers a
-// preset brings that it does not have yet, each pinned at the version the
-// preset names; what the computer already has stays as it is.
-func (s *Service) installReferences(ctx context.Context, teamID, userID string, preset *ent.TeamConfig, host string, mode assetinstall.Mode, version int) error {
-	data := preset.Data
-	if mode == assetinstall.ModePinned {
-		revision, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(teamID), configrevision.ConfigID(preset.ID), configrevision.Version(version)).Only(ctx)
-		if err != nil {
-			return err
-		}
-		data = revision.Data
-	}
-	var p wire.PresetData
-	if err := json.Unmarshal(data, &p); err != nil {
-		return err
-	}
-	for _, ref := range append(append([]wire.AssetRef{}, p.Skills...), p.McpServers...) {
-		has, err := s.DB.AssetInstall.Query().Where(assetinstall.TeamID(teamID), assetinstall.UserID(userID), assetinstall.ConfigID(ref.ConfigID), assetinstall.HostID(host)).Exist(ctx)
-		if err != nil {
-			return err
-		}
-		if has {
-			continue // The member's own choice for that item stands.
-		}
-		item, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ID(ref.ConfigID)).Only(ctx)
-		if ent.IsNotFound(err) || err == nil && item.AssetArchived {
-			continue // Gone or withdrawn: it goes nowhere new, and the preset says what it misses.
-		}
-		if err != nil {
-			return err
-		}
-		if err := s.saveInstall(ctx, teamID, userID, ref.ConfigID, host, assetinstall.ModePinned, ref.Version); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func (s *Service) saveInstall(ctx context.Context, teamID, userID, configID, host string, mode assetinstall.Mode, version int) error {
@@ -329,35 +285,4 @@ func (s *Service) effectiveConfigs(ctx context.Context, team *ent.Team, userID, 
 		configs = append(configs, &pinned)
 	}
 	return configs, nil
-}
-
-// pinnedPresetData includes old revisions a computer still pins, which may
-// pin a team plugin the catalogue head no longer names.
-func (s *Service) pinnedPresetData(ctx context.Context, teamID string) ([]json.RawMessage, error) {
-	pins, err := s.DB.AssetInstall.Query().Where(assetinstall.TeamID(teamID), assetinstall.ModeEQ(assetinstall.ModePinned)).All(ctx)
-	if err != nil || len(pins) == 0 {
-		return nil, err
-	}
-	versions := make(map[string]map[int]bool)
-	for _, pin := range pins {
-		if versions[pin.ConfigID] == nil {
-			versions[pin.ConfigID] = map[int]bool{}
-		}
-		versions[pin.ConfigID][pin.Version] = true
-	}
-	ids := make([]string, 0, len(versions))
-	for id := range versions {
-		ids = append(ids, id)
-	}
-	rows, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(teamID), configrevision.KindEQ(configrevision.KindPreset), configrevision.ConfigIDIn(ids...)).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var data []json.RawMessage
-	for _, row := range rows {
-		if versions[row.ConfigID][row.Version] {
-			data = append(data, row.Data)
-		}
-	}
-	return data, nil
 }

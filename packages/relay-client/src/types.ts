@@ -336,7 +336,6 @@ export type RelayErrorCode =
   | 'model_unavailable'
   | 'not_authenticated'
   | 'missing_tools'
-  | 'missing_plugins'
   | 'preset_changed'
   | 'preset_unavailable'
   | 'invalid_request'

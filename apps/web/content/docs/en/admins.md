@@ -120,7 +120,8 @@ withdraw.
 
 - **Presets** are roles the team shares: the tools a preset needs and the way
   it works. As in DSH, a preset names no model; members choose that in the
-  session. Import one from **Starter set** (writer, data analyst,
+  session. A preset depends on no plugin, skill or MCP server: members install
+  those on their own pages. Import one from **Starter set** (writer, data analyst,
   research analyst, presentation master, progress report, experience capture
   or team knowledge Q&A), in your language, optionally
   recommending it in the same step, or start from a blank preset, and give it an
@@ -233,7 +234,7 @@ plugins**, **Skills** or **MCP servers**) and choose
 their list. A recommendation installs nothing; each member installs it where
 they want it. When a newer version is published, the row says the
 recommendation is behind and the **Recommendation behind** filter collects
-them; an item's details also name the presets that bring it; read the change, then choose **Recommend v…** to move it. **Stop
+them; read the change, then choose **Recommend v…** to move it. **Stop
 recommending** leaves it where it is installed; **Withdraw** takes a member's
 item out of the list for everyone, though the computers that have it keep it.
 

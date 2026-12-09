@@ -36,7 +36,6 @@ const PresetSchema = z.object({
   version: z.number().optional(),
   blocked: z.string().nullable(),
   tools: z.array(z.object({ name: z.string(), required: z.boolean(), state: z.string() })),
-  dependencies: z.array(z.object({ name: z.string(), version: z.string(), state: z.string() })),
 });
 const ModelSchema = z.object({
   id: z.string(),

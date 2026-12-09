@@ -245,42 +245,24 @@ func TestInvitationRaceAdmitsOneAndRevokedAdmitsNone(t *testing.T) {
 	})
 }
 
-func TestPresetReferencesMustBeThisTeamsAtThatVersion(t *testing.T) {
+// A preset depends on no plugin, skill or MCP server (ADR 0104): one that
+// names any is refused, and a plugin is deleted whatever presets there are.
+func TestPresetsDependOnNothing(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
 		admin := e.admin("admin@x.io")
 		teamID := newTeam(t, admin, "Test team")
-		addProvider(t, admin, teamID)
 		configs := "/api/teams/" + teamID + "/configs"
 		plugin := must(t, admin.post(configs, map[string]any{"kind": "plugin", "name": "Tool", "data": map[string]any{"package": "@a/tool", "version": "1.0.0"}}), 201)["id"].(string)
-		preset := func(deps ...map[string]any) map[string]any {
-			return map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"pluginDependencies": deps}}
+		for field, value := range map[string]any{
+			"pluginDependencies": []any{map[string]any{"pluginConfigId": plugin, "version": "1.0.0"}},
+			"skills":             []any{map[string]any{"configId": plugin, "version": 1}},
+			"mcpServers":         []any{map[string]any{"configId": plugin, "version": 1}},
+		} {
+			refused(t, field, admin.post(configs, map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{field: value}}), 400, "invalid_request")
 		}
-		pin := func(id, version string) map[string]any {
-			return map[string]any{"pluginConfigId": id, "version": version}
-		}
-
-		refused(t, "a pin at the wrong version", admin.post(configs, preset(pin(plugin, "2.0.0"))), 400, "plugin_dependency_invalid")
-
-		// Another team's plugin is not this team's, whatever its id.
-		other, _ := e.person("other@x.io")
-		elsewhere := newTeam(t, other, "Other team")
-		addProvider(t, other, elsewhere)
-		theirPlugin := must(t, other.post("/api/teams/"+elsewhere+"/configs", map[string]any{"kind": "plugin", "name": "Tool", "data": map[string]any{"package": "@a/tool", "version": "1.0.0"}}), 201)["id"].(string)
-		refused(t, "another team's plugin", admin.post(configs, preset(pin(theirPlugin, "1.0.0"))), 400, "plugin_dependency_invalid")
-
-		ok := must(t, admin.post(configs, preset(pin(plugin, "1.0.0"))), 201)
-		if ok["kind"] != "preset" {
-			t.Fatalf("preset: %v", ok)
-		}
-		// What a preset uses stays until the preset changes.
-		refused(t, "a plugin a preset pins", admin.send("DELETE", configs+"/"+plugin, nil), 409, "plugin_in_use")
-		for _, id := range []string{ok["id"].(string), plugin} {
-			must(t, admin.send("DELETE", configs+"/"+id, nil), 204)
-		}
-		if rows := jsonArray(t, admin.get(configs)); len(rows) != 1 || rows[0].(map[string]any)["builtin"] != "team-assistant" {
-			t.Fatalf("left after deleting: %v", rows)
-		}
+		must(t, admin.post(configs, map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"systemPrompt": "Review it.", "requiredTools": []string{"read"}}}), 201)
+		must(t, admin.send("DELETE", configs+"/"+plugin, nil), 204)
 	})
 }
 

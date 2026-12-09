@@ -80,30 +80,6 @@ func (s *Service) deleteConfig(ctx context.Context, userID, teamID, configID str
 	if admin.Role != membership.RoleAdmin {
 		return wire.E(http.StatusForbidden, "admin_required")
 	}
-	if target != nil && target.Kind == teamconfig.KindPlugin {
-		presets, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(admin.TeamID), teamconfig.KindEQ(teamconfig.KindPreset), teamconfig.AssetArchived(false)).All(ctx)
-		if err != nil {
-			return err
-		}
-		selected, err := s.pinnedPresetData(ctx, teamID)
-		if err != nil {
-			return err
-		}
-		for _, preset := range presets {
-			selected = append(selected, preset.Data)
-		}
-		for _, raw := range selected {
-			var data wire.PresetData
-			if json.Unmarshal(raw, &data) != nil {
-				continue
-			}
-			for _, d := range data.PluginDependencies {
-				if target.Kind == teamconfig.KindPlugin && d.PluginConfigID == configID {
-					return wire.E(http.StatusConflict, "plugin_in_use")
-				}
-			}
-		}
-	}
 	if target != nil {
 		exists, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(teamID), configrevision.ConfigID(configID), configrevision.Version(target.Version)).Exist(ctx)
 		if err != nil {

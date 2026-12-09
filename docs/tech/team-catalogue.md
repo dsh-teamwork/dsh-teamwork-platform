@@ -168,25 +168,17 @@ server; whether a registered server connects is DSH's to show.
   until the member deletes them; while a server is installed, the panel and
   the settings page delete one with a button.
 
-### Presets become thin
+### Presets depend on nothing
 
-- `PresetData` gains `skills` and `mcpServers` (shipped), each a list of
-  `{configId, version}`, beside `pluginDependencies`; the preset editor pins
-  each at its current version. The server checks that each names an item of
-  that kind and team with that version (`reference_invalid`).
-- Installing a preset on a computer installs what it references that the
-  computer lacks, pinned at the version it names, in the same request
-  (`installReferences` in `internal/team/asset_installs.go`); what the computer
-  already has stays as the member chose, and a withdrawn or deleted item is
-  skipped. There is no separate confirmation: installing the preset is the
-  member's choice, and each item still asks on the computer for what it
-  needs (a plugin's approval, a server's credentials).
-- A preset's skills are registered for every session on the computer, as an
-  installed skill is; scoping them to the preset's sessions waits until DSH's
-  preset mounts can take a skill registered later.
+- **A team preset is its prompt and the tools it asks for** (ADR 0104):
+  `PresetData` has no plugin pins, skills or MCP servers, and the server
+  refuses a write that names any (an unknown field is `invalid_request`).
+  Plugins, skills and MCP servers are installed on their own pages, and
+  installing a preset installs nothing else. A tool name is not checked
+  against a list; a session whose DSH lacks a required one does not start.
 - **A preset may start its sessions read-only.** `requiredTools` and
-  `optionalTools` are only checked for presence (`checkPlugins` and
-  `requirements` in the plugin's `src/index.ts`); a team preset composes the
+  `optionalTools` are only checked for presence (`requirements` in the
+  plugin's `src/index.ts`); a team preset composes the
   host's whole plugin set. What narrows a session is DSH's sandbox, whose
   `read-only` mode its shell executor enforces (spike S3). `PresetData` has
   `sandbox` (`read-only` or absent; the server refuses any other), and the
@@ -277,8 +269,7 @@ them; it sends the plugin a relay frame, and the plugin calls them.
   computer, download, verify the digest, unpack read-only into
   `teamwork-skills/<team>/<configId>@<version>/` beside the plugin's cache,
   and register it with the `skills` service as `src/bundled-skills.ts` does;
-  every other folder there is removed at the next sync. A skill a preset
-  brings is installed as any other, for every session on the computer.
+  every other folder there is removed at the next sync.
 - **MCP servers** (shipped, `src/team-mcp.ts`): each installed server whose
   credentials are all set is registered with
   `ctx.mcpManager.register(serverName, {transport: 'streamable-http', url,
@@ -315,12 +306,11 @@ them; it sends the plugin a relay frame, and the plugin calls them.
   `presets`, `plugins`, `skills` and `mcp`): every item of that kind, the
   team's own and every member's; browse, filter, recommend a version, withdraw,
   and the team's own made, edited and deleted (a skill's archive, an MCP
-  server's form). An item's details show what it needs, the presets that bring
-  it and its versions. Nothing installs from them, and members have no
+  server's form). An item's details show what it needs and its versions. Nothing installs from them, and members have no
   catalogue page in the console.
 - Each page imports from the *Starter set* (presets), and opens the version
-  history filtered to its kind; the preset editor brings skills and MCP
-  servers at their current versions and may start sessions read-only.
+  history filtered to its kind; the preset editor sets a preset's tools and
+  may start its sessions read-only.
 - `my-dsh` settings lists what the computer has installed, by kind, read
   through the relay, and takes an MCP server's credentials there; it installs
   and removes nothing.

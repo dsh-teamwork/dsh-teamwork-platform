@@ -17,7 +17,7 @@ description: 所有 /teamwork 命令，在 DSH 的命令输入框中使用。
 | `/teamwork new <id>` | 用预设新建会话。 |
 | `/teamwork use <id>` | 在尚未开始的会话中使用团队资源。 |
 | `/teamwork tools` | 查看 DSH 可见的工具名称。 |
-| `/teamwork plugins [presetId]` | 检查预设依赖的插件。 |
+| `/teamwork plugins` | 检查团队插件在这台 DSH 上的状态。 |
 | `/teamwork install <id>[@<version>]` | 预览插件安装；加上 `confirm` 再次运行即安装。 |
 | `/teamwork session [check]` | 查看会话状态；`check` 重新核对团队权限。 |
 | `/teamwork continue <instruction>` | 通过就绪检查后发送后续指令。 |

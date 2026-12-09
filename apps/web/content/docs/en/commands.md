@@ -18,7 +18,7 @@ Type these in DSH's command input, not in your shell. Ids come from
 | `/teamwork new <id>` | Start a session from a preset. |
 | `/teamwork use <id>` | Use a team resource in a session that has not started. |
 | `/teamwork tools` | Show the tool names DSH can see. |
-| `/teamwork plugins [presetId]` | Check the plugins presets depend on. |
+| `/teamwork plugins` | Check how the team's plugins stand on this DSH. |
 | `/teamwork install <id>[@<version>]` | Preview a plugin installation; repeat with `confirm` to install. |
 | `/teamwork session [check]` | Show the session's state; `check` re-checks team access. |
 | `/teamwork continue <instruction>` | Send a follow-up after the readiness checks. |

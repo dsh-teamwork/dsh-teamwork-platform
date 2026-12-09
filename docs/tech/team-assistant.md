@@ -115,9 +115,8 @@ relay host whose `grant_id` is the plugin token's sign-in, and delivers the
 team's models, the team assistant (how a member reaches Teamwork from DSH, on
 every computer) and the presets and plugins installed there. A computer not
 known yet (one that has not connected to the relay, a browser, a cloud
-computer's token) gets models and the assistant alone. A preset still carries
-the plugins it pins, so a plugin it needs asks to be installed where the
-preset is. The rows go with the computer, the member's membership, the item,
+computer's token) gets models and the assistant alone. A preset depends on no
+plugin (ADR 0104), so installing one installs nothing else. The rows go with the computer, the member's membership, the item,
 the account and the team.
 
 `PUT /installs/{id}` with `{mode, version}` and `DELETE /installs/{id}` name
@@ -177,7 +176,7 @@ Downloads and exports verify the exact bytes they serve against the database.
 Keep flat source objects and a consistent database/store backup until all old
 processes have stopped and recovery has been checked. Team prefixes support
 inventory and eventual cleanup, but are not an authorization or retention rule:
-pending uploads and historical pins can still reference objects. This release
+pending uploads and historical revisions can still reference objects. This release
 does not add automatic cleanup. Unreferenced flat objects are left untouched.
 
 | Variable | Meaning |
@@ -244,11 +243,9 @@ checks before activation. Account/config changes during download invalidate
 installation confirmation. Temporary preparation directories are discarded;
 installed archives remain available for subsequent package-manager operations.
 
-Preset dependencies pin exact published plugin versions. A catalog update does
-not rewrite these pins. Sync includes the referenced historical plugin metadata
-so the host can check and explicitly install the older published version.
-`/teamwork install <configId>@<version>` selects an explicit retained pin;
-without `@version` it selects the current catalog entry.
+`/teamwork install <configId>@<version>` installs a team plugin only while
+the team still pins that version, so a sync that moved the pin after the
+member read it is refused; without `@version` it selects the current entry.
 
 ## History, export and restoration
 
@@ -260,10 +257,10 @@ range stays UTC instants with an exclusive end; the console turns a chosen
 last day into the start of the next.
 
 Administrators export an individual historical resource as `manifest.json`
-plus its referenced private plugin archives in a gzip tar backup. The manifest
-includes the historical content, exact plugin dependencies, package metadata
-and digests. External npm dependencies remain versioned references, not mirrored
-registry contents. Provider keys, login credentials and whole local profiles
+plus, for an uploaded plugin, its private archive in a gzip tar backup. The
+manifest includes the historical content, package metadata and digests. A
+plugin pinned from npm remains a versioned reference, not mirrored registry
+contents. Provider keys, login credentials and whole local profiles
 are not included.
 
 An administrator can restore a historical team configuration against its
@@ -304,7 +301,7 @@ it. The plugin also validates synced current and pinned historical data.
 | `GET /packages/{id}`, `GET /packages/{id}/download` | Authorized metadata and immutable bytes |
 | `GET /history` | Filtered immutable publication history |
 | `POST /history/{id}/restore` | Administrator restores a historical team configuration |
-| `GET /history/{id}/export` | Administrator exports a resource and retained private dependencies |
+| `GET /history/{id}/export` | Administrator exports a resource and its private plugin archive |
 
 Tests cover team boundaries, direct publication, transaction rollback, version
 pinning, legacy history, archive access, restoration, and exact plugin package

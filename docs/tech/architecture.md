@@ -112,7 +112,7 @@ Instance administration is shared by all editions: [system management](system-ma
 | `identities` | Each door that reached an account: `provider`, `subject` | `(provider, subject)` unique; an account is joined by email only on an email the door verified |
 | `teams` | A name, its icon (`tw:{id}` for a drawn background, an uploaded picture's address, or none; ADR 0086) and `content_generation`, incremented by a seeded reset | A write admitted at an older generation cannot commit after the reset |
 | `memberships` | Who is in which team, as `admin` or `member` | `(user_id, team_id)` is the key: a person may be in several teams, once in each (ADR 0013) |
-| `team_configs` | `kind` (`model`, `preset`, `plugin`), `name`, `model_id` (a model's id in DSH and on the gateway), `data`, `version` | Unique per team, kind and name, and per team and `model_id` (ADR 0080); `data` validated by `wire.ConfigInput` on every write; an edit names its `version`; a plugin a preset pins cannot be removed (`plugin_in_use`) |
+| `team_configs` | `kind` (`model`, `preset`, `plugin`), `name`, `model_id` (a model's id in DSH and on the gateway), `data`, `version` | Unique per team, kind and name, and per team and `model_id` (ADR 0080); `data` validated by `wire.ConfigInput` on every write; an edit names its `version` |
 | `invites` | A single-use token hash, issuer, expiry and use | Never stores the token; redemption is an application, not admission (ADR 0096) |
 | `team_join_requests` | Latest application per team and user, inviter, invitation, submission and decision | `(team_id, user_id)` unique; only a conditional pending-to-approved decision creates membership |
 | `verification_codes` | Emailed codes, as an HMAC under `AUTH_SECRET` | Ten minutes, at most five checks |
@@ -122,9 +122,8 @@ Instance administration is shared by all editions: [system management](system-ma
 | `schema_migrations` | Every migration applied, with its checksum | Append-only; a changed checksum stops the start |
 
 A preset names no model, as DSH's own agent presets do (ADR 0079): a
-session chooses its model apart from its preset. Its `pluginDependencies` pin
-plugin entries of the same team at their exact version, checked when the
-preset is written.
+session chooses its model apart from its preset. It depends on no plugin,
+skill or MCP server (ADR 0104): it is a prompt and the tools it asks for.
 
 
 Resource sharing adds `resource_submissions` (frozen proposals and decisions),
@@ -132,7 +131,7 @@ Resource sharing adds `resource_submissions` (frozen proposals and decisions),
 (private archive metadata). Package bytes live under the persistent data
 directory. Config writes, approval and history commit together; history is
 retained after deletion. The [team assistant reference](team-assistant.md)
-describes exact dependency pins, access checks, export and restoration.
+describes access checks, export and restoration.
 
 An account is deleted by its owner (ADR 0039): refused while it administers a
 team with others in it, until the role is handed over; a team it is alone in

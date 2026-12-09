@@ -79,13 +79,12 @@ export type Invite = Schemas['Invite'];
 /**
  * A configuration with its kind's data, as the server stores it: it fills a
  * preset's and a plugin's lists and texts, so they are never absent here
- * though a writer may leave them out. A preset's skills and MCP servers are
- * the exception: one saved before presets brought them has neither.
+ * though a writer may leave them out.
  */
 type ConfigData = {
   model: Schemas['ModelData'];
   preset: Schemas['PresetData'] &
-    Required<Pick<Schemas['PresetData'], 'description' | 'instructions' | 'outputDescription' | 'pluginDependencies' | 'requiredTools' | 'optionalTools' | 'systemPrompt'>>;
+    Required<Pick<Schemas['PresetData'], 'description' | 'instructions' | 'outputDescription' | 'requiredTools' | 'optionalTools' | 'systemPrompt'>>;
   plugin: Schemas['PluginData'] & Required<Pick<Schemas['PluginData'], 'providesTools' | 'description'>>;
   skill: Schemas['SkillData'] & Required<Pick<Schemas['SkillData'], 'files'>>;
   mcp: Required<Schemas['McpData']>;

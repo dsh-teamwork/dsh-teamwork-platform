@@ -65,10 +65,6 @@ func TestConfigInputRefusesDuplicates(t *testing.T) {
 	if config(t, presetWith(`["Read"]`, "")) == nil {
 		t.Fatal("accepted a tool listed as both required and optional")
 	}
-	dep := `{"pluginConfigId":"p1","version":"1.0.0"}`
-	if config(t, presetWith(`["Shell"]`, `,"pluginDependencies":[`+dep+`,`+dep+`]`)) == nil {
-		t.Fatal("accepted a plugin listed twice")
-	}
 }
 
 // No URL or key can ride along in a field the kind does not declare.
@@ -76,6 +72,10 @@ func TestConfigInputRefusesUndeclaredFields(t *testing.T) {
 	for _, body := range []string{
 		`{"kind":"model","name":"m","data":{"provider":"p","model":"m","apiKey":"k"}}`,
 		`{"kind":"plugin","name":"p","data":{"package":"x","version":"1.0.0","url":"https://x"}}`,
+		// A preset depends on no plugin, skill or MCP server (ADR 0104).
+		`{"kind":"preset","name":"p","data":{"pluginDependencies":[{"pluginConfigId":"p1","version":"1.0.0"}]}}`,
+		`{"kind":"preset","name":"p","data":{"skills":[{"configId":"s1","version":1}]}}`,
+		`{"kind":"preset","name":"p","data":{"mcpServers":[{"configId":"m1","version":1}]}}`,
 	} {
 		if config(t, body) == nil {
 			t.Errorf("accepted %s", body)

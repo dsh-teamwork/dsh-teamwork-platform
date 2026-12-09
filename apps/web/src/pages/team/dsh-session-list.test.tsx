@@ -386,7 +386,7 @@ describe('the native-shaped Web session list', () => {
       { items: [] },
       { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
       {
-        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null, tools: [], dependencies: [] }],
+        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null, tools: [] }],
         directories: [], teamDirectories: {}, permissions: null, files: false,
         current: { sessionId: 's1', cwd: '/work/project', agentPreset: 'standard', model: null, started: true, running: false },
       },
@@ -467,7 +467,7 @@ describe('the native-shaped Web session list', () => {
       { items: [] },
       { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
       {
-        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null, tools: [], dependencies: [] }],
+        presets: [{ id: 'standard', name: 'standard', description: '', isDefault: true, blocked: null, tools: [] }],
         directories: ['/work/project'], teamDirectories: {}, permissions: null, files: false, current: null,
       },
     );

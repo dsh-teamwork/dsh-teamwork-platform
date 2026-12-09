@@ -113,7 +113,7 @@ describe('preset import and export', () => {
     id: 'preset-id', kind: 'preset', name: 'Reviewer', version: 3, updatedAt: '2026-11-30T00:00:00Z',
     data: {
       avatar: 'researcher', description: 'Review work', instructions: 'Start a session', outputDescription: 'Findings',
-      systemPrompt: 'Inspect carefully', requiredTools: ['read'], optionalTools: ['bash'], pluginDependencies: [], skills: [], mcpServers: [],
+      systemPrompt: 'Inspect carefully', requiredTools: ['read'], optionalTools: ['bash'],
     },
   } as Extract<TeamConfig, { kind: 'preset' }>;
 
@@ -124,6 +124,14 @@ describe('preset import and export', () => {
     expect(importedDraft(exported)).toMatchObject({
       name: 'Reviewer', description: 'Review work', systemPrompt: 'Inspect carefully', required: ['read'], optional: ['bash'],
     });
+  });
+
+  it('reads a file from before presets depended on nothing, and refuses one that depends on anything', () => {
+    // ADR 0104: empty lists are what an older export holds; a plugin, skill or MCP server listed is refused.
+    const old = { kind: 'preset', name: 'Reviewer', data: { ...preset.data, pluginDependencies: [], skills: [], mcpServers: [] } };
+    expect(importedDraft(old)).toMatchObject({ name: 'Reviewer', required: ['read'] });
+    const pinned = { kind: 'preset', name: 'Reviewer', data: { ...preset.data, skills: [{ configId: 's1', version: 1 }] } };
+    expect(() => importedDraft(pinned)).toThrow('data.skills');
   });
 
   it('hands a valid file to the editor without publishing it directly', async () => {

@@ -218,7 +218,7 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 	})
 }
 
-func TestResetTeamContentRollsBackInvalidReferences(t *testing.T) {
+func TestResetTeamContentRollsBackInvalidContent(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		ctx := context.Background()
 		store := objectstore.Local{Dir: t.TempDir()}
@@ -232,9 +232,9 @@ func TestResetTeamContentRollsBackInvalidReferences(t *testing.T) {
 			t.Fatal(err)
 		}
 		invalid := testSeed()
-		invalid.Configs[0].Data = json.RawMessage(`{"pluginDependencies":[{"pluginConfigId":"missing-plugin","version":"1.0.0"}]}`)
+		invalid.Configs[0].Data = json.RawMessage(`{"sandbox":"no-network"}`)
 		if _, err := s.ResetTeamContent(ctx, demo.ID, demo.OwnerID, invalid); err == nil {
-			t.Fatal("invalid plugin reference was accepted")
+			t.Fatal("an invalid preset was accepted")
 		}
 		document, err := d.Client.KnowledgeDocument.Get(ctx, seed.Spaces[0].Documents[0].ID)
 		if err != nil || document.Title != seed.Spaces[0].Documents[0].Title {

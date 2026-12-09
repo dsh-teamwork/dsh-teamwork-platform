@@ -28,9 +28,9 @@ describe('a resource change, field by field', () => {
     expect(changes.map((c) => c.key)).toEqual(['version', 'zeta']);
   });
 
-  it('reads ids as names and plugin dependencies as name@version', () => {
+  it('reads ids as names', () => {
     expect(readValue('model-1', names)).toBe('Coder');
-    expect(readValue([{ pluginConfigId: 'plugin-1', version: '2.3.1' }, { pluginConfigId: 'gone' }], names)).toBe('@acme/lint@2.3.1, gone');
+    expect(readValue(['model-1', 'gone'], names)).toBe('Coder, gone');
     expect(readValue(null, names)).toBe('');
   });
 });

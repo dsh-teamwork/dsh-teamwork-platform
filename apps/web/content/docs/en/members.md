@@ -61,9 +61,9 @@ creating or joining another team leaves the demo automatically.
 ## Start from a team preset
 
 Choose **New session** with a team preset, or run `/teamwork new <id>`. A preset
-brings its required tools and pinned plugins; as with DSH's own presets, the
-session keeps the model you chose. If something it needs is missing, DSH tells
-you before you start. A preset the team set to start read-only, such as team
+is a prompt and the tools it asks for, over your own DSH: it brings no plugin,
+skill or MCP server, and as with DSH's own presets, the session keeps the model
+you chose. If a tool it requires is missing, DSH tells you before you start. A preset the team set to start read-only, such as team
 knowledge Q&A, starts its session in DSH's read-only sandbox; relax it with
 `/permission` when you mean to change files.
 
@@ -143,8 +143,8 @@ Then run `teamwork status` and show me my teams.
 
 ## Install a pinned plugin
 
-Run `/teamwork plugins` to see which pinned plugins your presets need, then
-`/teamwork install <id>` to preview the exact version. Nothing is installed until
+Run `/teamwork plugins` to see the team's plugins and how each stands on this
+DSH, then `/teamwork install <id>` to preview the exact version. Nothing is installed until
 you confirm.
 
 ## Install presets, plugins, skills and MCP servers
@@ -224,10 +224,6 @@ in that computer's DSH; a computer's settings under **My DSH** only mark a
 server still waiting for one. If a new version of
 a server would send your credentials to a different address, that computer
 keeps it off until you confirm the new address there.
-
-A team preset can bring team skills and MCP servers, which an admin chooses
-on its **Tools** tab. Installing the preset on a computer installs those it brings that the
-computer does not have yet, at the version the preset names.
 
 ## Ask the team assistant
 

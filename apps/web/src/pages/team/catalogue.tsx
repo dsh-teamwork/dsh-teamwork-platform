@@ -5,7 +5,6 @@
  * panel in DSH or its settings in My DSH (./my-dsh.tsx).
  */
 
-import { installsOf } from '@dsh-teamwork/shared';
 import { FileText, Puzzle, Server } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -114,52 +113,12 @@ export function Panel({ title, team = false, children }: { title: string; team?:
   );
 }
 
-/**
- * The live presets that bring an item, by name, so an admin sees what withdrawing or moving it touches. Empty when
- * none does.
- */
-function broughtBy(item: Item, items: Item[], refs: (preset: Preset) => { configId: string }[] | undefined, separator: string): string {
-  return items
-    .filter((i): i is Preset => i.kind === 'preset' && !i.assetArchived && !!refs(i)?.some((r) => r.configId === item.id))
-    .map((p) => p.name)
-    .join(separator);
-}
-
-/** What the item asks of the reader's DSH: its tools, and the plugins it depends on and whether they have them. */
-export function Needs({ item, items, installs }: { item: Item; items: Item[]; installs: Schemas['Install'][] }) {
+/** What the item asks of the reader's DSH: a preset's tools and sandbox, a server's address, a skill's files, a plugin's package. */
+export function Needs({ item }: { item: Item }) {
   const t = useTranslations('team.library.needs');
   const rows: [string, ReactNode][] = [];
   if (item.kind === 'preset') {
     rows.push([t('tools'), item.data.requiredTools.length || item.data.optionalTools.length ? <Tools required={item.data.requiredTools} optional={item.data.optionalTools} /> : t('none')]);
-    const brings = (refs: { configId: string; version: number }[]) =>
-      refs.length
-        ? refs.map((ref) => {
-            const brought = items.find((i) => i.id === ref.configId);
-            return (
-              <span key={ref.configId} className="mr-3 inline-flex items-center gap-1.5">
-                {brought?.name ?? t('pluginMissing')}
-                <span className="text-xs text-muted-foreground tabular-nums">v{ref.version}</span>
-              </span>
-            );
-          })
-        : t('none');
-    rows.push([
-      t('plugins'),
-      item.data.pluginDependencies.length
-        ? item.data.pluginDependencies.map((dependency) => {
-            const plugin = items.find((i): i is Plugin => i.id === dependency.pluginConfigId && i.kind === 'plugin');
-            const on = plugin && installsOf(plugin, installs).length > 0;
-            return (
-              <span key={dependency.pluginConfigId} className="mr-3 inline-flex items-center gap-1.5">
-                {plugin?.name ?? t('pluginMissing')}
-                <span className={cn('text-xs', on ? 'text-success' : 'text-warning')}>{t(on ? 'added' : 'notAdded')}</span>
-              </span>
-            );
-          })
-        : t('none'),
-    ]);
-    if (item.data.skills?.length) rows.push([t('skills'), brings(item.data.skills)]);
-    if (item.data.mcpServers?.length) rows.push([t('mcpServers'), brings(item.data.mcpServers)]);
     if (item.data.sandbox === 'read-only') rows.push([t('sandbox'), t('readOnly')]);
   } else if (item.kind === 'mcp') {
     rows.push([t('serverName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.serverName}</span>]);
@@ -174,7 +133,6 @@ export function Needs({ item, items, installs }: { item: Item; items: Item[]; in
           ))
         : t('none'),
     ]);
-    rows.push([t('usedBy'), broughtBy(item, items, (p) => p.data.mcpServers, t('separator')) || t('unused')]);
   } else if (item.kind === 'skill') {
     rows.push([t('skillName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.name}</span>]);
     rows.push([
@@ -184,11 +142,9 @@ export function Needs({ item, items, installs }: { item: Item; items: Item[]; in
         <pre className="mt-1 max-h-40 overflow-auto rounded bg-muted p-2 font-mono text-xs">{item.data.files.join('\n')}</pre>
       </details>,
     ]);
-    rows.push([t('usedBy'), broughtBy(item, items, (p) => p.data.skills, t('separator')) || t('unused')]);
   } else {
     rows.push([t('package'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{`${item.data.package}@${item.data.version}`}</span>]);
     rows.push([t('provides'), item.data.providesTools.length ? <Tools required={item.data.providesTools} optional={[]} /> : t('none')]);
-    rows.push([t('usedBy'), broughtBy(item, items, (p) => p.data.pluginDependencies.map((d) => ({ configId: d.pluginConfigId })), t('separator')) || t('unused')]);
   }
   return (
     <Panel title={t('title')}>

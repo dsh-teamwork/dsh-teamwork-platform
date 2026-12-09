@@ -1,6 +1,6 @@
 # Reviewed resources and immutable publication history
 
-> **Status:** Accepted · **Date:** 2026-11-15
+> **Status:** Accepted — its retention of a preset's dependency pins superseded by [0104](0104-team-presets-depend-on-nothing.md) · **Date:** 2026-11-15
 
 ## Context
 

@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
-import { authorOf, Confirm, Group, identityOf, ItemIcon, matches, Needs, Panel, Tags, Versions, type Catalogue, type Item, type Mcp, type Plugin, type Preset, type Skill } from './catalogue';
+import { authorOf, Confirm, Group, identityOf, ItemIcon, matches, Needs, Panel, Tags, Versions, type Catalogue, type Item, type Plugin, type Preset } from './catalogue';
 import { downloadPreset, McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
@@ -67,8 +67,6 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
   const c = catalogue.data;
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
-  const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
-  const brought = live.filter((i): i is Skill | Mcp => (i.kind === 'skill' || i.kind === 'mcp') && !i.assetArchived);
   const author = (item: Item) => authorOf(item, team, me, tl);
 
   const passes = (item: Item, f: Filter) => {
@@ -205,8 +203,6 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
           initial={editing.draft}
           preset={editing.preset}
           imported={editing.imported}
-          plugins={plugins}
-          brought={brought}
           onClose={() => setEditing(null)}
         />
       )}
@@ -492,7 +488,7 @@ function Details(props: {
           />
         )}
 
-        <Needs item={item} items={props.items} installs={catalogue.installs} />
+        <Needs item={item} />
         <Versions item={item} names={new Map(props.items.map((i) => [i.id, i.name]))} teamId={props.teamId} />
       </DialogContent>
     </Dialog>

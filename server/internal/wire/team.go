@@ -26,7 +26,6 @@ const (
 	IconInvalid             = "icon_invalid"
 	FaceInvalid             = "face_invalid"
 	ModelNotFound           = "model_not_found"
-	PluginDependencyInvalid = "plugin_dependency_invalid"
 	MaxTokensExceedsContext = "max_tokens_exceeds_context"
 	ModelForbidden          = "model_forbidden"
 	ProviderNotConfigured   = "provider_not_configured"
@@ -182,28 +181,19 @@ func (m *ModelData) validate(is *Issues) {
 	}
 }
 
-// PluginDependency pins a team plugin at one version.
-type PluginDependency struct {
-	PluginConfigID string `json:"pluginConfigId"`
-	Version        string `json:"version"`
-}
-
-// PresetData is what a preset composes, as DSH's own agent presets do: its
-// prompt, tools and plugins. It names no model; a session chooses its model
-// apart from its preset.
+// PresetData is what a preset composes over the member's own DSH: its
+// prompt and the tools it asks for. It names no model, as DSH's own agent
+// presets do not, and depends on no plugin, skill or MCP server: those are
+// installed on their own (ADR 0104). A tool name is not checked against a
+// list; a session whose DSH lacks a required one does not start.
 type PresetData struct {
-	Avatar             string             `json:"avatar,omitempty"`
-	Description        string             `json:"description"`
-	Instructions       string             `json:"instructions"`
-	OutputDescription  string             `json:"outputDescription"`
-	PluginDependencies []PluginDependency `json:"pluginDependencies"`
-	// Skills and McpServers are the team skills and MCP servers the preset
-	// brings, each at one version, installed with it (docs/tech/team-catalogue.md).
-	Skills        []AssetRef `json:"skills"`
-	McpServers    []AssetRef `json:"mcpServers"`
-	RequiredTools []string   `json:"requiredTools"`
-	OptionalTools []string   `json:"optionalTools"`
-	SystemPrompt  string     `json:"systemPrompt"`
+	Avatar            string   `json:"avatar,omitempty"`
+	Description       string   `json:"description"`
+	Instructions      string   `json:"instructions"`
+	OutputDescription string   `json:"outputDescription"`
+	RequiredTools     []string `json:"requiredTools"`
+	OptionalTools     []string `json:"optionalTools"`
+	SystemPrompt      string   `json:"systemPrompt"`
 	// Sandbox is the mode a session on the preset starts in: "read-only",
 	// which DSH's sandbox enforces and the member may relax, or "" for the
 	// session's own (docs/tech/team-catalogue.md).
@@ -233,30 +223,9 @@ func (p *PresetData) validate(is *Issues) {
 	maxLen(is, p.Instructions, 4000, "data", "instructions")
 	maxLen(is, p.OutputDescription, 2000, "data", "outputDescription")
 	maxLen(is, p.SystemPrompt, 20_000, "data", "systemPrompt")
-	if p.PluginDependencies == nil {
-		p.PluginDependencies = []PluginDependency{}
-	}
-	if len(p.PluginDependencies) > 30 {
-		is.Add("At most 30", "data", "pluginDependencies")
-	}
-	seen := map[string]bool{}
-	for i, d := range p.PluginDependencies {
-		if length(d.PluginConfigID) < 1 || length(d.PluginConfigID) > 100 {
-			is.Add("Between 1 and 100 characters", "data", "pluginDependencies", i, "pluginConfigId")
-		}
-		if !semver.MatchString(d.Version) {
-			is.Add("A semantic version", "data", "pluginDependencies", i, "version")
-		}
-		if seen[d.PluginConfigID] {
-			is.Add("A plugin is listed twice.", "data", "pluginDependencies")
-		}
-		seen[d.PluginConfigID] = true
-	}
 	if p.Sandbox != "" && p.Sandbox != "read-only" {
 		is.Add("read-only, or none", "data", "sandbox")
 	}
-	p.Skills = assetRefs(is, p.Skills, "skills")
-	p.McpServers = assetRefs(is, p.McpServers, "mcpServers")
 	p.RequiredTools = toolList(is, p.RequiredTools, "requiredTools")
 	p.OptionalTools = toolList(is, p.OptionalTools, "optionalTools")
 	tools := map[string]bool{}
@@ -267,32 +236,6 @@ func (p *PresetData) validate(is *Issues) {
 		}
 		tools[t] = true
 	}
-}
-
-// AssetRef names one of the team's items at one version.
-type AssetRef struct {
-	ConfigID string `json:"configId"`
-	Version  int    `json:"version"`
-}
-
-func assetRefs(is *Issues, list []AssetRef, field string) []AssetRef {
-	if list == nil {
-		return []AssetRef{}
-	}
-	if len(list) > 30 {
-		is.Add("At most 30", "data", field)
-	}
-	seen := map[string]bool{}
-	for i, ref := range list {
-		if length(ref.ConfigID) < 1 || length(ref.ConfigID) > 100 || ref.Version < 1 {
-			is.Add("An item of the team and one of its versions", "data", field, i)
-		}
-		if seen[ref.ConfigID] {
-			is.Add("An item is listed twice.", "data", field)
-		}
-		seen[ref.ConfigID] = true
-	}
-	return list
 }
 
 // McpCredential is one value a member supplies for a team MCP server on
