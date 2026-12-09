@@ -501,20 +501,23 @@ function Details(props: {
 
 /**
  * How far a panel fixed to the right must move out to meet the window's edge. A page of content keeps a stable
- * scrollbar gutter (globals.css), and a fixed element's box, `100vw` included, stops short of it; with no scrollbar
- * in it the gutter is an empty strip. While the page does scroll, the panel stays beside its scrollbar (0).
+ * scrollbar gutter (globals.css), and a fixed element's box, `100vw` included, stops short of it. The panel covers
+ * that strip, scrollbar or not: the page behind it is locked while it is open. Measured again whenever the window
+ * or the page changes size.
  */
 function useGutter(): number {
   const [gutter, setGutter] = useState(0);
   useLayoutEffect(() => {
-    const measure = () => {
-      const root = document.documentElement;
-      const scrolls = root.scrollHeight > window.innerHeight;
-      setGutter(scrolls ? 0 : Math.max(0, window.innerWidth - root.getBoundingClientRect().width));
-    };
+    const root = document.documentElement;
+    const measure = () => setGutter(Math.max(0, window.innerWidth - root.getBoundingClientRect().width));
     measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, []);
   return gutter;
 }

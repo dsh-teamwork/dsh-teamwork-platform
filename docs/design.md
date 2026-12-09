@@ -479,7 +479,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   and tags; then author, version, users, age and what it is) with its
   recommendation at its right; the item's side panel keeps its actions at the
   top right, the likeliest one as a button and the rest in a menu, and meets
-  the window's edge when the page has no scrollbar.
+  the window's edge, over the scrollbar gutter.
   Team management is a route, not a folding panel: its full-width entry shares
   the second column's `--secondary` ground while a management page is open.
   The primary sidebar uses `--muted`; the neutral 14rem management column uses
