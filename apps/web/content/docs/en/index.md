@@ -1,29 +1,36 @@
 ---
 title: Overview
-description: What DSH Teamwork is, how its parts fit together, and where to start.
+description: What DSH Teamwork is, how its parts fit together, and which page to read first.
 ---
 
-DSH Teamwork is the team edition of DeepSeek Harness (DSH). A team admin
-publishes models, presets and plugins once in the web console; every member's
-DSH picks them up through the Teamwork plugin, calls team models through this
-server, and never holds a provider key.
+DSH Teamwork is the team edition of DeepSeek Harness (DSH). An admin connects
+the team's models once, in the web console. Every member's DSH then calls them
+through this server, which keeps the keys. The team also shares presets,
+plugins, skills and MCP servers, a knowledge base, the pages its agents publish
+and the requests people send each other.
+
+![The console's Home: work waiting on you, the team's models, recent knowledge and your DSH](/docs-media/en/home.webp)
 
 ## Where to start
 
-- **Everyone:** [Install the plugin](/docs/install) in your DSH, then sign in.
-- **Team admins:** [Set up a team](/docs/admins): connect a provider, publish
-  models and presets, bring people in and set budgets.
-- **Members:** [Work with your team](/docs/members): pick a preset, share what
-  works, ask the team assistant.
-- **Operators:** [Run your own server](/docs/self-hosting) with the open-source
-  community edition.
+- **Joining a team:** [install the plugin and sign in](/docs/install), then
+  [use your team in DSH](/docs/use-in-dsh).
+- **Setting up a team:** [connect models and set budgets](/docs/models), then
+  [share presets and plugins](/docs/team-resources) and
+  [bring people in](/docs/members).
+- **Working with the team:** [knowledge](/docs/knowledge),
+  [loops](/docs/loops) and [artifacts](/docs/artifacts).
+- **Away from your computer:** [use your DSH from a browser or the phone
+  app](/docs/my-dsh).
+- **Running your own server:** [self-hosting](/docs/self-hosting).
 
 ## The parts
 
 | Part | Where it runs | What it does |
 | --- | --- | --- |
 | Teamwork plugin | Each member's DSH | Signs in, syncs the team's resources, sends team-model calls to the server |
-| Team console | This website | Models, presets, plugins, recommendations, history, usage, budgets and members |
+| Console | This website | The team's knowledge, loops and artifacts; your DSH from a browser; and, for the admin, models, resources, members and budgets |
+| Phone app | iOS and Android | Your DSH, loops and artifacts on the go |
 | Server | The hosted service, or your own | Keeps provider keys, checks membership on every call, records usage |
 
 ## What stays where
@@ -31,6 +38,18 @@ server, and never holds a provider key.
 - **Provider keys** are encrypted on the server. They cannot be read back and
   never reach a member's computer.
 - **Conversations** stay in each member's DSH. The server forwards team-model
-  calls and records their token counts, never the prompt or the reply.
+  calls and records their token counts, never the prompt or the reply. A
+  browser or phone paired with your DSH talks to it end to end encrypted.
 - **Your own setup** stays yours. Team resources sit next to it and overwrite
-  nothing.
+  nothing; nothing the team shares is installed until you install it.
+
+## Words used in these pages
+
+| Word | Meaning |
+| --- | --- |
+| Team model | A model the admin published; members call it without a key |
+| Points | The team's measure of model cost: CNY 1 is 1,000 points at reference rates |
+| Preset | A role the team shares: a prompt and the tools it needs |
+| Knowledge | Documents in spaces, readable by people and by their agents |
+| Loop | A request to a teammate, tracked until its owner closes it |
+| Artifact | A page an agent published: a report, a deck, a dashboard |

@@ -203,6 +203,7 @@ if the table and the script disagree, the script is right.
 | An app's store listings in seed's layout, `assets/{ios,android}/…/listings/zh*/`, `assets/store-captions.json` and the screenshots' demonstration content `assets/screenshots/**/*.json`, at the root or one tree down | The stores show them verbatim to a user who reads that language. |
 | `apps/web/content/docs/zh-CN/*.md` | The published `/docs` site's Chinese pages, beside the English ones in `content/docs/en/`. |
 | Root `README.zh-CN.md`, and the language-switch link in `README.md` | User-facing Chinese getting-started documentation explicitly requested for the public product. Other documentation remains English. |
+| `apps/web/scripts/docs-shots/content/*.json` | The demonstration team drawn into the `/docs` screenshots, and the words on the screens the script presses, in the language each set shows. |
 
 Exemption covers the **data**, never the file: keys, comments and test names are
 English. A new entry goes into `ALLOWED` in the script **with a `why`**; an
@@ -769,7 +770,10 @@ mark is drawn edge to edge on its plate, so here the logos keep the plate
 for its users in both languages (`src/public/docs.tsx` lists its pages); it is
 product content, not part of `docs/`, and follows neither the header nor the
 index rule above. A change a user would notice in the plugin, the console or
-self-hosting fixes the page that describes it in the same commit.
+self-hosting fixes the page that describes it in the same commit. Its
+screenshots and GIFs, in `apps/web/public/docs-media/{locale}/`, are drawn by
+`apps/web/scripts/docs-shots/make.mjs` (its README says what it needs); a
+change to a screen they show runs it again.
 
 The published legal pages belong to the hosted service: where they live, their
 one format and the test that holds them are in `premium/CLAUDE.md`, where that

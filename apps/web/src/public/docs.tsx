@@ -1,7 +1,8 @@
 /**
  * The product's published documentation at `/docs`, written for its users:
- * installing the plugin, setting up a team, working in one, and running a
- * server. Each page is a Markdown file in `content/docs/{locale}/{slug}.md`
+ * installing the plugin, working in a team, setting one up, and running a
+ * server. Screenshots and recorded flows sit in `public/docs-media/{locale}/`,
+ * drawn by `scripts/docs-shots/make.mjs`. Each page is a Markdown file in `content/docs/{locale}/{slug}.md`
  * with a `title` and `description` in its front matter; `SECTIONS` is the
  * sidebar's order. Prerendered with the other public pages (render.tsx), one
  * file per page and locale; the Go server picks the viewer's language, as it
@@ -29,7 +30,9 @@ import { LocaleMenu, ThemeButton } from './controls';
 /** The sidebar: each section's pages, by slug. `index` is `/docs` itself. */
 export const SECTIONS = [
   { key: 'start', pages: ['index', 'install'] },
-  { key: 'teams', pages: ['admins', 'members', 'commands'] },
+  { key: 'use', pages: ['use-in-dsh', 'my-dsh', 'knowledge', 'loops', 'artifacts'] },
+  { key: 'admin', pages: ['models', 'team-resources', 'members'] },
+  { key: 'reference', pages: ['commands'] },
   { key: 'run', pages: ['self-hosting'] },
 ] as const;
 
@@ -197,6 +200,7 @@ export function DocsPage({ locale, slug, legal }: { locale: Locale; slug: Slug; 
                 h3: ({ children }) => <Heading level={3}>{children}</Heading>,
                 pre: ({ children }) => <CodeBlock label={t('copy')}>{children}</CodeBlock>,
                 a: DocLink,
+                img: ({ src, alt }) => <img src={src} alt={alt} loading="lazy" className="my-5 w-full rounded-lg border" />,
               }}
             >
               {doc.body}

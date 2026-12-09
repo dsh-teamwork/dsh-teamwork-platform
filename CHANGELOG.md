@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — The /docs site rewritten around tasks, with screenshots
+
+- **What:** `/docs` is twelve pages in five groups: Overview and Install and sign in; Use your team in DSH, My DSH and the phone app, Knowledge, Loops, Artifacts; Models and budgets, Team resources, Members and settings; Commands and CLI; Self-hosting. Each page is numbered steps with screenshots and recorded GIFs, in both languages, under `apps/web/public/docs-media/`. `/docs/admins` is gone (its content is in the three admin pages); `/docs/members` is now Members and settings. `apps/web/scripts/docs-shots/make.mjs` draws the pictures from a real server and DSH.
+- **Why:** The two long pages described every feature in prose and had fallen behind the screens; people look for a task, not a feature list.
+- **Breaking:** Links to `/docs/admins` now 404; the console and the footer link the new pages.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/content/docs/`, `apps/web/scripts/docs-shots/README.md`.
+
 ## 2026-12-09 — Permanent deletion requires its revision
 
 - **What:** `DELETE` on `…/artifacts/permanent/{id}`, `…/artifacts/deleted/{id}`, `…/knowledge/documents/{id}/permanent`, `…/knowledge/deleted/{id}` and `…/loops/{id}` now refuses a request without `revision` as `invalid_request`; an older one stays `resource_changed` (loops: `loop_state_changed`).

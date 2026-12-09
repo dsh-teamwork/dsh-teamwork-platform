@@ -39,7 +39,7 @@ Compose 默认设置 `ALLOW_PRIVATE_PROVIDERS=true`，管理员可以把团队�
 
 ## 连接成员
 
-在每位成员的 DSH 中，把 Teamwork 登录界面上的服务器改为你的 `APP_URL`，然后登录。参见[安装插件](/docs/install)。
+在每位成员的 DSH 中，把 Teamwork 登录界面上的服务器改为你的 `APP_URL`，然后登录。参见[安装与登录](/docs/install#登录)。
 
 ## 备份与升级
 

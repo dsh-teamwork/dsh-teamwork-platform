@@ -1,0 +1,292 @@
+{
+  "team": "鲸鱼工作室",
+  "admin": {
+    "email": "mei@whale.studio",
+    "name": "林梅",
+    "handle": "mei"
+  },
+  "members": [
+    {
+      "key": "bo",
+      "email": "bo@whale.studio",
+      "name": "陈博",
+      "handle": "bo"
+    },
+    {
+      "key": "ana",
+      "email": "ana@whale.studio",
+      "name": "周安",
+      "handle": "ana"
+    },
+    {
+      "key": "kai",
+      "email": "kai@whale.studio",
+      "name": "王凯",
+      "handle": "kai"
+    },
+    {
+      "key": "rui",
+      "email": "rui@whale.studio",
+      "name": "张睿",
+      "handle": "rui"
+    }
+  ],
+  "applicant": {
+    "email": "lena@northwind.dev",
+    "name": "李娜",
+    "handle": "lena"
+  },
+  "computer": "林梅的工作站",
+  "spaces": [
+    {
+      "name": "产品手册",
+      "folders": [
+        "指南",
+        "模板"
+      ],
+      "docs": [
+        {
+          "folder": "指南",
+          "title": "退款政策",
+          "text": "# 退款政策\n\n客户在购买后 **14 天**内可以申请全额退款。\n\n## 谁来审批\n\n- 500 积分以下：客服直接通过。\n- 超过的：由账户负责人确认。\n\n## 如何回复\n\n1. 感谢客户，复述他的请求。\n2. 确认订单号和日期。\n3. 告诉他钱什么时候到账：3 到 5 个工作日。\n\n> [!tip]\n> 写长回复之前，先看看 [[客服语气指南]]。\n"
+        },
+        {
+          "folder": "指南",
+          "title": "客服语气指南",
+          "text": "# 客服语气指南\n\n像一个想把问题解决的同事那样写。\n\n## 要\n\n- 先给答案。\n- 用客户自己的说法。\n- 说清接下来会发生什么、什么时候。\n\n## 不要\n\n- 连着道歉三次。\n- 用内部的功能代号。\n"
+        },
+        {
+          "folder": "指南",
+          "title": "发版检查清单",
+          "text": "# 发版检查清单\n\n- [x] 更新变更记录\n- [x] 在生产数据副本上测试迁移\n- [ ] 向客服说明改动\n- [ ] 安排发布公告\n"
+        },
+        {
+          "folder": "模板",
+          "title": "会议纪要",
+          "text": "# {{title}}\n\n**日期：** {{date}}\n\n## 决定\n\n## 待办\n\n- [ ] \n"
+        },
+        {
+          "title": "术语表",
+          "text": "# 术语表\n\n| 术语 | 含义 |\n| --- | --- |\n| 积分 | 团队衡量模型费用的单位：1 元等于 1000 积分 |\n| 预设 | 团队共享的角色：提示词和它需要的工具 |\n| 协作事项 | 发给同事的请求，跟踪到关闭为止 |\n"
+        }
+      ]
+    },
+    {
+      "name": "工程手册",
+      "folders": [
+        "值班"
+      ],
+      "docs": [
+        {
+          "folder": "值班",
+          "title": "数据库故障切换",
+          "text": "# 数据库故障切换\n\n主库超过两分钟无响应时使用。\n\n## 步骤\n\n1. 在看板上检查副本延迟。\n2. 提升副本为主库。\n3. 把应用指向新主库。\n4. 给团队发一个协作事项，说明发生了什么。\n"
+        },
+        {
+          "folder": "值班",
+          "title": "轮换 API 密钥",
+          "text": "# 轮换 API 密钥\n\n在团队管理的“模型”里轮换提供商密钥。成员从不持有密钥，所以谁的电脑上都不用改。\n"
+        },
+        {
+          "title": "本地开发环境",
+          "text": "# 本地开发环境\n\n```sh\npnpm install\npnpm dev\n```\n\n打开 http://localhost:3800。\n"
+        }
+      ]
+    }
+  ],
+  "edit": {
+    "doc": "退款政策",
+    "text": "\n## 例外\n\n使用优惠码购买的订单退为余额，不退现金。\n",
+    "note": "补充优惠码例外"
+  },
+  "proposal": {
+    "doc": "客服语气指南",
+    "text": "\n## 示例\n\n- “您的退款已经发出，预计周五前到账。”\n",
+    "note": "补充一条回复示例"
+  },
+  "loops": [
+    {
+      "key": "review",
+      "kind": "review",
+      "from": "admin",
+      "to": [
+        "bo"
+      ],
+      "title": "检查退款页面文案",
+      "body": "能帮忙看一下新的退款页面文案吗？哪里不清楚告诉我。内容要和 14 天退款政策一致。",
+      "doc": "退款政策",
+      "dueDays": 2,
+      "steps": [
+        {
+          "who": "bo",
+          "action": "claim"
+        },
+        {
+          "who": "bo",
+          "action": "reply",
+          "body": "看过了，两点：缺了优惠码的例外；第一段里“工作日”要写清楚。"
+        },
+        {
+          "who": "admin",
+          "action": "follow-up",
+          "body": "谢谢，例外已经补上了。第一段能再帮忙看一眼吗？"
+        }
+      ]
+    },
+    {
+      "key": "launch",
+      "kind": "ask",
+      "from": "ana",
+      "to": [
+        "admin"
+      ],
+      "title": "发布周的预算怎么定？",
+      "body": "发布周预计流量是平时的三倍。是提高团队预算，还是单独给提供商设上限？",
+      "dueDays": 1
+    },
+    {
+      "key": "handoff",
+      "kind": "handoff",
+      "from": "kai",
+      "to": [
+        "admin"
+      ],
+      "title": "交接值班",
+      "body": "我下周不在。进行中的故障记录在数据库故障切换手册里，副本目前正常。",
+      "dueDays": 3
+    },
+    {
+      "key": "everyone",
+      "kind": "do",
+      "from": "admin",
+      "everyone": true,
+      "title": "安装发版检查技能",
+      "body": "周四发版前，请在 Teamwork 面板里安装发版检查技能。",
+      "dueDays": 4
+    },
+    {
+      "key": "copy",
+      "kind": "do",
+      "from": "rui",
+      "to": [
+        "bo"
+      ],
+      "title": "翻译发版说明",
+      "body": "发版说明需要在周一前出英文版。",
+      "dueDays": 5
+    }
+  ],
+  "artifact": {
+    "title": "本周进展周报",
+    "note1": "根据本周合并的 PR 生成初稿",
+    "note2": "补充客服数据和下周风险",
+    "v1": {
+      "title": "本周进展周报",
+      "cards": [
+        [
+          "18",
+          "合并的 PR"
+        ],
+        [
+          "3",
+          "发布"
+        ],
+        [
+          "96%",
+          "检查通过率"
+        ]
+      ]
+    },
+    "v2": {
+      "title": "本周进展周报",
+      "cards": [
+        [
+          "18",
+          "合并的 PR"
+        ],
+        [
+          "3",
+          "发布"
+        ],
+        [
+          "41",
+          "关闭的工单"
+        ]
+      ],
+      "extra": "<h2>下周</h2><ul><li>发布周：预计流量是平时的三倍。</li><li>值班从王凯交接给林梅。</li></ul>"
+    }
+  },
+  "artifacts": [
+    {
+      "title": "发布周流量预测",
+      "cards": [
+        [
+          "3 倍",
+          "峰值"
+        ],
+        [
+          "12",
+          "天"
+        ],
+        [
+          "2",
+          "风险"
+        ]
+      ]
+    },
+    {
+      "title": "每月退款申请",
+      "cards": [
+        [
+          "3 倍",
+          "峰值"
+        ],
+        [
+          "12",
+          "天"
+        ],
+        [
+          "2",
+          "风险"
+        ]
+      ]
+    }
+  ],
+  "gatewayKey": "CI 流水线",
+  "starter": [
+    "writer",
+    "analyst",
+    "researcher",
+    "presenter",
+    "progress-report",
+    "knowledge-qa"
+  ],
+  "labels": {
+    "continue": "继续",
+    "change": "更改",
+    "continueInBrowser": "在浏览器中继续",
+    "authorize": "授权",
+    "remoteAccess": "远程访问",
+    "pairDevice": "配对新设备",
+    "theyMatch": "一致",
+    "pair": "确认配对",
+    "presetMenu": "默认",
+    "assistant": "助理",
+    "defaultModel": "默认模型",
+    "sessionPrompt": "这周团队有什么变化？有哪些事在等我处理？",
+    "presetsTab": "DSH 预设",
+    "byok": "BYOK 模型服务",
+    "newLoop": "新建事项",
+    "loopRequest": "请陈博周五前检查退款页面文案",
+    "loopWho": "想找谁？",
+    "loopDetails": "完善事项",
+    "loopPreview": "预览发送",
+    "approve": "通过并加入",
+    "callout": "标注",
+    "calloutText": "发公告之前先告诉客服。",
+    "checklistDoc": "发版检查清单",
+    "checklistLast": "安排发布公告",
+    "loopRecipient": "陈博"
+  },
+  "project": "whale-site"
+}

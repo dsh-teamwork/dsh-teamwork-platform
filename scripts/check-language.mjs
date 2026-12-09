@@ -59,6 +59,10 @@ const ALLOWED = [
     why: 'Store listings, screenshot captions and the content drawn into the screenshots: the stores show them verbatim to a user who reads that language.',
   },
   {
+    match: (f) => /^apps\/web\/scripts\/docs-shots\/content\/[^/]+\.json$/.test(f),
+    why: 'The demonstration team drawn into the /docs screenshots, and the words on the screens the script clicks, in the language each set of screenshots shows.',
+  },
+  {
     match: (f) => /^(?:[^/]+\/)?server\/(?:[^/]+\/)*messages\/[^/]+\.json$/.test(f),
     why: 'Locale files the Go server embeds, such as what a notification says: the same data as the apps\' messages, beside the package that sends it.',
   },

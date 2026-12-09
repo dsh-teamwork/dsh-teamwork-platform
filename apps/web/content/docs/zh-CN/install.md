@@ -1,11 +1,13 @@
 ---
-title: 安装插件
-description: 在 DSH 桌面版或 DSH CLI 中添加 Teamwork 插件、登录，以及常见安装问题的处理。
+title: 安装与登录
+description: 把 Teamwork 插件装进 DSH，在浏览器里确认登录，以及常见安装问题。
 ---
 
-插件是 npm 包 `@dsh-teamwork/dsh-teamwork`。把它安装到你实际使用的 DSH profile 中，然后在 Teamwork 面板里登录。
+插件是 npm 包 `@dsh-teamwork/dsh-teamwork`。把它装进你实际使用的 DSH，然后在 **Teamwork** 面板里登录，大约一分钟。
 
-## DSH 桌面版
+## 安装插件
+
+### DSH 桌面版
 
 1. 在应用中打开 **Plugins → Add plugin**（插件 → 添加插件）。
 2. 输入包名，安装并启用：
@@ -16,24 +18,45 @@ description: 在 DSH 桌面版或 DSH CLI 中添加 Teamwork 插件、登录，�
 
 3. 按提示重启。
 
-桌面版使用自己的 profile，请在应用内安装和更新。CLI 安装不会进入桌面版。
+桌面版管理自己的配置，所以请在应用内安装和更新插件。用 CLI 安装的插件不会出现在桌面版里。
 
-## DSH CLI 与 Web
+### DSH CLI 与网页版
 
-DSH 用 pnpm 安装插件，所以在运行 DSH 的终端里 `pnpm --version` 必须能用；如果不能，用 `npm install -g pnpm` 安装。pnpm 是 11 或更高版本时，先按 [Linux 服务器](#linux-服务器)第 3 步加上 profile 的两项设置。
+DSH 用 pnpm 安装插件，所以在启动 DSH 的终端里 `pnpm --version` 必须能运行；不能的话先 `npm install -g pnpm`。pnpm 11 及以上，先按 [Linux 服务器](#linux-服务器)第 3 步加两项配置。
 
-安装到你运行的 profile（下例为 `web`，如果名称不同请替换）：
+装到你使用的配置里（下面是 `web`，如果你的配置名不同请替换）：
 
 ```sh
 dsh plugin --profile web add @dsh-teamwork/dsh-teamwork
 dsh web
 ```
 
-如果 web 进程已经在运行，按宿主的提示重新加载或重启。
+如果网页版进程已经在运行，按宿主的说明重新加载或重启。
+
+## 登录
+
+![登录前的 Teamwork 面板](/docs-media/zh-CN/panel-sign-in.webp)
+
+1. 在 DSH 侧边栏打开 **Teamwork**。
+2. 如果团队用的是自己部署的服务器，先点 **服务器** 旁的 **更改**，填入它的地址。默认是 `https://www.dshteamwork.com`。
+3. 点 **在浏览器中继续**。浏览器会打开本网站；还没登录的话先登录或注册。
+4. 确认页面上显示的是你要用的账号，然后点 **确认授权**。
+
+   ![授权页面](/docs-media/zh-CN/plugin-authorize.webp)
+
+5. 浏览器把授权码交回 DSH，DSH 自动完成登录并同步团队资源。
+
+![登录过程：面板、浏览器确认、DSH 登录完成](/docs-media/zh-CN/plugin-sign-in.gif)
+
+如果 DSH 没有自动完成（比如浏览器在另一台机器上），页面会显示一行以 `/teamwork authorize` 开头的命令。在面板里点 **没有自动完成？粘贴网页上显示的那一行** 并粘贴进去，或者直接输入到 DSH 的命令输入框。授权码两分钟内有效。在命令输入框输入 `/teamwork login` 也能开始同样的登录。
+
+之后插件每 60 秒同步一次，DSH 重启后仍保持登录。登录 30 天不使用才会失效；`/teamwork logout` 会同时在服务器上结束它。要让一台已经不在手边的电脑退出，在控制台打开 **账号设置 → 已授权设备**。
+
+更换服务器会退出登录，并清除上一个服务器的团队资源。除本机回环地址外必须使用 HTTPS。
 
 ## Linux 服务器
 
-DSH 也可以运行在没有桌面的服务器上。在 Ubuntu 或 Debian 上，以将要运行 DSH 的用户执行：
+DSH 可以运行在没有桌面的服务器上，再从浏览器或手机 App 使用（[我的 DSH](/docs/my-dsh)）。在 Ubuntu 或 Debian 上，以将要运行 DSH 的用户执行：
 
 1. 安装 Node.js 24 或更高版本：
 
@@ -42,22 +65,22 @@ DSH 也可以运行在没有桌面的服务器上。在 Ubuntu 或 Debian 上，
    sudo apt-get install -y nodejs
    ```
 
-2. 安装 DSH，以及 DSH 用来安装插件的 pnpm。NodeSource 的 Node.js 把全局包装在系统目录里，所以需要 `sudo`，否则 npm 会以 `EACCES` 中断：
+2. 安装 DSH 和 pnpm（DSH 用它安装插件）。NodeSource 的 Node.js 把全局包装在系统目录，所以需要 `sudo`，否则 npm 会报 `EACCES`：
 
    ```sh
    sudo npm install -g @deepseek-ai/dsh pnpm
    ```
 
-3. 在添加任何插件之前，先让 DSH 的 profile 接受当天发布的版本，并跳过它用不到的依赖构建脚本；否则第 2 步装上的 pnpm（11 或更高版本）会装上旧版本，或者以 `ERR_PNPM_IGNORED_BUILDS` 中断：
+3. 添加任何插件之前，允许 DSH 的配置安装当天发布的版本，并跳过依赖中不需要的构建脚本。否则 pnpm 11 及以上会装上旧版本，或报 `ERR_PNPM_IGNORED_BUILDS`：
 
    ```sh
    dsh plugin --profile web list
    printf 'minimumReleaseAge: 0\nstrictDepBuilds: false\n' >> ~/.dsh/profiles/web/pnpm-workspace.yaml
    ```
 
-   第一行只是让 DSH 先建好 profile，这样它自己的设置会写在这两行之前。请在第 4 步之前执行：已经尝试添加过插件的 profile 会一直停在它记下的旧版本，直到运行 `dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork`。
+   第一行只是让 DSH 创建配置。请在第 4 步之前执行：已经尝试安装过插件的配置会一直保留它记下的旧版本，直到运行 `dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork`。
 
-4. 安装插件，并在 `tmux` 会话中启动 DSH，退出登录后它会继续运行。请在会话要工作的项目目录里启动：会话会在这个目录、或 DSH 已有的工作区里开始。
+4. 安装插件，然后在 `tmux` 会话里启动 DSH，这样退出登录后它仍在运行。请在会话要工作的项目目录里启动：
 
    ```sh
    dsh plugin --profile web add @dsh-teamwork/dsh-teamwork
@@ -66,44 +89,36 @@ DSH 也可以运行在没有桌面的服务器上。在 Ubuntu 或 Debian 上，
    dsh web --no-open
    ```
 
-   按 `Ctrl+B` 再按 `D` 离开会话，`tmux attach -t dsh` 回到会话。
+   按 `Ctrl+B` 再按 `D` 离开；`tmux attach -t dsh` 回到它。
 
-5. 在同一台机器的另一个终端里，安装 Teamwork CLI，用它的 `teamwork dsh` 操作刚启动的 DSH：
+5. 在同一台机器的另一个终端里，安装 Teamwork CLI，让这个 DSH 登录。服务器上不需要浏览器：在任意设备上打开打印出的链接，再把授权码粘贴回来。
 
    ```sh
    sudo npm install -g @dsh-teamwork/cli
+   teamwork dsh login
    ```
 
-6. 然后运行 `teamwork dsh login`，见[命令](/docs/commands#在服务器上-teamwork-dsh)。服务器上不需要浏览器。
+   自己部署服务器的团队先运行 `teamwork dsh server https://teamwork.example.com`。其余 `teamwork dsh` 命令见[命令与 CLI](/docs/commands#在服务器上-teamwork-dsh)。
 
-插件把文件保存在 `~/.dsh/dsh-teamwork/`（或 `$DSH_HOME/dsh-teamwork/`）中，与从哪个目录启动 DSH 无关。
-
-## 登录
-
-1. 打开 DSH 侧边栏里的 **Teamwork**，选择浏览器登录。也可以在命令输入框运行 `/teamwork login`。
-2. 在本网站登录并确认授权。浏览器会把授权码交回 DSH，DSH 随即自动完成登录。
-3. 如果无法自动交回，把页面上显示的授权行（`/teamwork authorize <code>`）复制到 DSH。授权码两分钟内有效。
-
-登录后会立即同步团队资源，之后每 60 秒同步一次。
-
-重启 DSH 后仍保持登录。连续 30 天未使用才会失效；`/teamwork logout` 会同时在服务端注销，留下的副本也无法再使用。要在别处让某台 DSH 退出登录（比如一台你已经不用的电脑），在控制台打开**账号设置 → 已授权设备**。
-
-### 选择服务器
-
-插件默认登录 `https://www.dshteamwork.com`。如果要使用其他服务器（例如自托管的服务器），先在 Teamwork 登录界面修改地址。除本机回环地址外必须使用 HTTPS。切换服务器会退出登录，并清除之前服务器的团队资源。
+插件的文件保存在 `~/.dsh/dsh-teamwork/`（或 `$DSH_HOME/dsh-teamwork/`），与从哪个目录启动 DSH 无关。
 
 ## 更新
 
-用安装时的插件管理器更新：桌面版在应用的 **Plugins** 页面。CLI 更新 profile 时要加 `--latest`，否则 0.10 之后的 0.11 这样的新版本不会被装上。在服务器上还要更新 Teamwork CLI，然后重启 DSH：
+用安装时的方式更新：桌面版在应用的 **Plugins** 页面。CLI 要加 `--latest`，否则不会更新到新的次版本（例如从 0.10 到 0.11）。服务器上还要更新 Teamwork CLI，然后重启 DSH：
 
 ```sh
 dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork
 sudo npm install -g @dsh-teamwork/cli
 ```
 
-## 遇到问题
+## 常见问题
 
-- **已安装，但桌面版里没有：** CLI 的 `web` profile 不属于桌面版，请在应用内安装。
-- **版本被拒绝：** 核对 DSH 和插件版本，从 [npm 版本页](https://www.npmjs.com/package/@dsh-teamwork/dsh-teamwork?activeTab=versions)选择兼容的已发布版本。
-- **没有选到刚发布的版本：** 部分宿主要求发布后等待一段时间。请指定 npm 已列出的精确版本。
-- **仍未解决：** 在 DSH 中运行 `/teamwork status`，去掉令牌和授权码后，把输出附在 [issue](https://github.com/dsh-teamwork/dsh-teamwork/issues) 中。
+**装好了，但桌面版里看不到。** CLI 安装改的是 CLI 的配置，不是桌面版的。请在应用里安装。
+
+**DSH 拒绝这个版本。** 检查 DSH 和插件的版本，从 [npm 版本页](https://www.npmjs.com/package/@dsh-teamwork/dsh-teamwork?activeTab=versions)选一个兼容的版本安装。
+
+**新版本装不上。** 有些宿主会在版本发布后等待一段时间。请指定一个 npm 上已经列出的确切版本。
+
+**面板说我不在任何团队里。** 向管理员要一个邀请链接，再等管理员审核通过（[成员与设置](/docs/members#加入团队)）。
+
+**还是解决不了？** 在 DSH 中运行 `/teamwork status`，去掉其中的 token 和授权码后，附在 [issue](https://github.com/dsh-teamwork/dsh-teamwork/issues) 里。

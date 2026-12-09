@@ -1,6 +1,6 @@
 ---
-title: Commands
-description: Every /teamwork command, typed into DSH's command input.
+title: Commands and CLI
+description: Every /teamwork command in DSH, and the teamwork dsh commands for a DSH on a server.
 ---
 
 Type these in DSH's command input, not in your shell. Ids come from

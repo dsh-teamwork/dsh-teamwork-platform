@@ -1,12 +1,15 @@
 ---
-title: Install the plugin
-description: Add the Teamwork plugin to DSH Desktop or the DSH CLI, sign in, and fix common install problems.
+title: Install and sign in
+description: Add the Teamwork plugin to DSH, sign in through the browser, and fix common install problems.
 ---
 
 The plugin is the npm package `@dsh-teamwork/dsh-teamwork`. Install it into the
-DSH profile you actually run, then sign in from its Teamwork panel.
+DSH you actually run, then sign in from its **Teamwork** panel. It takes about a
+minute.
 
-## DSH Desktop
+## Install the plugin
+
+### DSH Desktop
 
 1. Open **Plugins → Add plugin** in the app.
 2. Enter the package name, install it and enable it:
@@ -17,14 +20,14 @@ DSH profile you actually run, then sign in from its Teamwork panel.
 
 3. Follow any restart prompt.
 
-Desktop manages its own profile, so install and update it from the app. A CLI
-install does not reach Desktop.
+Desktop manages its own profile, so install and update the plugin from the
+app. A CLI install does not reach Desktop.
 
-## DSH CLI and web
+### DSH CLI and web
 
 DSH installs plugins with pnpm, so `pnpm --version` must work in the shell you
-run DSH from; if it does not, install it with `npm install -g pnpm`. With
-pnpm 11 or later, first add the two profile settings in step 3 of
+run DSH from; if it does not, install it with `npm install -g pnpm`. With pnpm
+11 or later, first add the two profile settings in step 3 of
 [A Linux server](#a-linux-server).
 
 Install into the profile you run (`web` below; use your own profile name if it
@@ -35,13 +38,46 @@ dsh plugin --profile web add @dsh-teamwork/dsh-teamwork
 dsh web
 ```
 
-For a web process that is already running, follow the host's reload or
-restart instructions.
+For a web process that is already running, follow the host's reload or restart
+instructions.
+
+## Sign in
+
+![The Teamwork panel in DSH before signing in](/docs-media/en/panel-sign-in.webp)
+
+1. Open **Teamwork** in the DSH sidebar.
+2. If your team runs its own server, choose **Change** beside **Server** first
+   and enter its address. The default is `https://www.dshteamwork.com`.
+3. Choose **Continue in your browser**. The browser opens this website; sign
+   in, or create an account, if you have not yet.
+4. Check that the page names the account you expect, then choose **Authorize**.
+
+   ![The authorization page](/docs-media/en/plugin-authorize.webp)
+
+5. The browser hands the code back to DSH, which finishes signing in by itself
+   and syncs the team's resources.
+
+![Signing in: the panel, the browser's confirmation, and DSH signed in](/docs-media/en/plugin-sign-in.gif)
+
+If DSH does not finish by itself, for example because the browser runs on
+another machine, the page shows a line starting `/teamwork authorize`. Choose
+**Did not finish by itself? Paste the line shown on the page** in the panel and
+paste it there, or type it into DSH's command input. The code works for two
+minutes. `/teamwork login` in the command input starts the same sign-in.
+
+After that the plugin syncs every 60 seconds and stays signed in when DSH
+restarts. A sign-in lapses after 30 days unused; `/teamwork logout` ends it on
+the server too. To sign out a computer you no longer have, open **Account
+settings → Devices** in the console.
+
+Changing the server signs you out and clears the previous server's team
+resources. HTTPS is required except on loopback.
 
 ## A Linux server
 
-A DSH can run on a server with no desktop. On Ubuntu or Debian, as
-the user DSH will run as:
+A DSH can run on a server with no desktop, and be used from a browser or the
+phone app ([My DSH](/docs/my-dsh)). On Ubuntu or Debian, as the user DSH will
+run as:
 
 1. Install Node.js 24 or later:
 
@@ -59,8 +95,8 @@ the user DSH will run as:
    ```
 
 3. Before adding any plugin, let DSH's profile take a release from today and
-   skip dependencies' build scripts it does not need. pnpm 11 and later, which
-   step 2 installs, otherwise installs an older version, or stops with
+   skip dependencies' build scripts it does not need. pnpm 11 and later
+   otherwise installs an older version, or stops with
    `ERR_PNPM_IGNORED_BUILDS`:
 
    ```sh
@@ -68,14 +104,13 @@ the user DSH will run as:
    printf 'minimumReleaseAge: 0\nstrictDepBuilds: false\n' >> ~/.dsh/profiles/web/pnpm-workspace.yaml
    ```
 
-   The first line only makes DSH create the profile, so its own settings are
-   written before these two. Run them before step 4: a profile that already
-   tried to add the plugin keeps the older version it recorded, until
+   The first line only makes DSH create the profile. Run these before step 4:
+   a profile that already tried to add the plugin keeps the older version it
+   recorded until
    `dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork`.
 
-4. Install the plugin, then start DSH in a `tmux` session, so it keeps running
+4. Install the plugin, then start DSH in a `tmux` session so it keeps running
    after you log out. Start it in the project folder sessions should work in:
-   sessions start there, or in a workspace DSH already has.
 
    ```sh
    dsh plugin --profile web add @dsh-teamwork/dsh-teamwork
@@ -86,64 +121,48 @@ the user DSH will run as:
 
    Detach with `Ctrl+B` then `D`; `tmux attach -t dsh` returns to it.
 
-5. In another shell on the same machine, install the Teamwork CLI, whose
-   `teamwork dsh` drives the DSH you just started:
+5. In another shell on the same machine, install the Teamwork CLI and sign that
+   DSH in. No browser is needed on the server: open the printed link anywhere
+   and paste back the code.
 
    ```sh
    sudo npm install -g @dsh-teamwork/cli
+   teamwork dsh login
    ```
 
-6. Then run `teamwork dsh login`. See
-   [Commands](/docs/commands#on-a-server-teamwork-dsh). No browser is needed on
-   the server.
+   A self-hosted team runs `teamwork dsh server https://teamwork.example.com`
+   first. The rest of `teamwork dsh` is in [Commands](/docs/commands#on-a-server-teamwork-dsh).
 
-The plugin keeps its files in `~/.dsh/dsh-teamwork/` (or `$DSH_HOME/dsh-teamwork/`),
-whichever directory DSH is started from.
-
-## Sign in
-
-1. Open **Teamwork** in the DSH sidebar and choose the browser sign-in action.
-   From the command input, `/teamwork login` does the same.
-2. Sign in on this website and confirm. The browser hands the code back to DSH,
-   which finishes signing in by itself.
-3. If the hand-back cannot complete, copy the authorization line the page shows
-   (`/teamwork authorize <code>`) into DSH. The code works for two minutes.
-
-Signing in syncs the team's resources at once, then every 60 seconds.
-
-DSH stays signed in when it restarts. The sign-in lapses only after 30 days
-unused; `/teamwork logout` ends it on the server too, so a copy of it opens
-nothing. To sign a DSH out from elsewhere, say a computer you no longer have,
-open **Account settings → Devices** in the console.
-
-### Choose the server
-
-The plugin signs in to `https://www.dshteamwork.com` by default. To use another
-server, such as a self-hosted one, change the address on Teamwork's sign-in
-screen first. HTTPS is required except on loopback. Changing servers signs you
-out and clears the previous server's team resources.
+The plugin keeps its files in `~/.dsh/dsh-teamwork/` (or
+`$DSH_HOME/dsh-teamwork/`), whichever directory DSH is started from.
 
 ## Update
 
 Update with the same plugin manager you installed with: the app's **Plugins**
-page on Desktop. On the CLI, update the profile with `--latest`; without it, a
-new minor version such as 0.11 after 0.10 is not picked up. On a server, also
-update the Teamwork CLI, then restart DSH:
+page on Desktop. On the CLI, update with `--latest`; without it a new minor
+version, such as 0.11 after 0.10, is not picked up. On a server, also update
+the Teamwork CLI, then restart DSH:
 
 ```sh
 dsh plugin --profile web update --latest @dsh-teamwork/dsh-teamwork
 sudo npm install -g @dsh-teamwork/cli
 ```
 
-## If something goes wrong
+## Common questions
 
-- **Installed, but missing in Desktop:** a CLI `web` install does not change
-  Desktop's profile. Install it from the app.
-- **Version rejected:** check the DSH and plugin versions, and install a
-  compatible published version from the
-  [npm versions page](https://www.npmjs.com/package/@dsh-teamwork/dsh-teamwork?activeTab=versions).
-- **A new release is not picked up:** some hosts wait a minimum time after a
-  release. Choose an exact version that npm already lists.
-- **Still stuck:** run `/teamwork status` in DSH and include its output, with
-  tokens and codes removed, in an
-  [issue](https://github.com/dsh-teamwork/dsh-teamwork/issues).
+**I installed it, but Desktop does not show it.** A CLI install changes the CLI
+profile, not Desktop's. Install it from the app.
+
+**DSH rejects the version.** Check the DSH and plugin versions, and install a
+compatible version from the
+[npm versions page](https://www.npmjs.com/package/@dsh-teamwork/dsh-teamwork?activeTab=versions).
+
+**A new release is not picked up.** Some hosts wait a minimum time after a
+release. Choose an exact version npm already lists.
+
+**The panel says I am in no team.** Ask your admin for an invitation, then
+wait for them to approve it ([Members](/docs/members#join-a-team)).
+
+**Still stuck?** Run `/teamwork status` in DSH and include its output, with
+tokens and codes removed, in an
+[issue](https://github.com/dsh-teamwork/dsh-teamwork/issues).

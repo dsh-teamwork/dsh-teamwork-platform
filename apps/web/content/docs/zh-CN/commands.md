@@ -1,6 +1,6 @@
 ---
-title: 命令
-description: 所有 /teamwork 命令，在 DSH 的命令输入框中使用。
+title: 命令与 CLI
+description: DSH 中所有 /teamwork 命令，以及服务器上 DSH 使用的 teamwork dsh 命令。
 ---
 
 在 DSH 的命令输入框中输入，而不是在系统终端里。ID 可以通过 `/teamwork list` 查看。
