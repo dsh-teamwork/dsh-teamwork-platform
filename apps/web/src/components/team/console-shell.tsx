@@ -11,31 +11,34 @@
  */
 
 import {
-  Boxes,
   ChartColumn,
   ChartNoAxesCombined,
   Check,
   ChevronsUpDown,
   Cpu,
+  FileText,
   Gauge,
   House,
   KeyRound,
   Laptop,
-  LibraryBig,
-  Lock,
-  Plus,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Repeat,
+  Layers,
   LayoutDashboard,
   LayoutGrid,
+  LibraryBig,
+  Lock,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Puzzle,
+  Repeat,
+  Server,
   Settings,
   ShieldCheck,
+  type LucideIcon,
   Users,
   X,
-  type LucideIcon,
 } from 'lucide-react';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
@@ -57,7 +60,7 @@ import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/session';
 import { myComputers, useComputersChanged } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
+type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'mcp' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
 /** Where the sidebar shows an amber dot: something waits on the admin there (overview), or on the reader (loops). */
 export interface Waiting {
@@ -237,13 +240,16 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
   },
   // The team overview heads Team management on its own; the toggle below it names the part.
   { key: 'manage', sections: [{ path: 'overview', key: 'overview', icon: LayoutDashboard }] },
-  // What reaches members' DSHs. Presets and plugins are in both parts: the Workspace page is the reader's own use,
-  // this one what reaches everyone (ADR 0077); their version history opens from here.
+  // What reaches members' DSHs: the models, then one page per kind of the catalogue, whose version history opens
+  // from each (ADR 0077). Members install from DSH; the console never installs.
   {
     key: 'resources',
     sections: [
       { path: 'models', key: 'models', icon: Cpu },
-      { path: 'assets', key: 'assets', icon: Boxes },
+      { path: 'presets', key: 'presets', icon: Layers },
+      { path: 'plugins', key: 'plugins', icon: Puzzle },
+      { path: 'skills', key: 'skills', icon: FileText },
+      { path: 'mcp', key: 'mcp', icon: Server },
     ],
   },
   { key: 'members', sections: [{ path: 'members', key: 'members', icon: Users }] },
@@ -462,6 +468,9 @@ export function ConsoleShell({
   );
 }
 
+/** The catalogue page whose kind the version history shows (`history?kind=`). */
+const HISTORY_PAGE: Record<string, string> = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' };
+
 /** Workspace navigation and the route-driven management column share the same page registry. */
 function Navigation({ team, section, waiting, managementHref, managing = false, managementOnly = false, collapsed = false, onNavigate }: {
   team: Team;
@@ -476,8 +485,9 @@ function Navigation({ team, section, waiting, managementHref, managing = false, 
   const t = useTranslations('team');
   const locale = useLocale();
   const lang = locale === 'zh-CN' ? 'zh-CN' : 'en';
-  // History belongs to the resources page and has no separate navigation entry.
-  if (managementOnly && section === 'history') section = 'assets';
+  const kindParam = useSearchParams()[0].get('kind');
+  // History belongs to the catalogue page of the kind it shows and has no navigation entry of its own.
+  if (managementOnly && section === 'history') section = HISTORY_PAGE[kindParam ?? ''] ?? 'presets';
   const computer = computerOf(useLocation().pathname, team.id);
   const pages = useTeamPages(team);
   const admin = team.role === 'admin';

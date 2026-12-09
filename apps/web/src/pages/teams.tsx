@@ -7,7 +7,7 @@
  * dialog filled in.
  */
 
-import { ChartColumn, Cpu, House, LayoutDashboard, Layers, LogIn, Plus, Users } from 'lucide-react';
+import { ChartColumn, Cpu, House, Laptop, LayoutDashboard, LogIn, Plus, Users } from 'lucide-react';
 import { createElement, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslations } from 'use-intl';
@@ -130,7 +130,7 @@ function TeamCard({ team }: { team: TeamSummary }) {
         ] as const)
       : ([
           { path: '/home', key: 'home', icon: House },
-          { path: '/presets', key: 'library', icon: Layers },
+          { path: '/my-dsh', key: 'myDsh', icon: Laptop },
           { path: '/my-usage', key: 'myUsage', icon: ChartColumn },
         ] as const);
   return (

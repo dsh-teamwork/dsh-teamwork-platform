@@ -1,16 +1,17 @@
 /**
- * Team management's presets, plugins, skills and MCP servers (`/teams/{teamId}/assets`, `?tab=plugins`, `?tab=skills` or `?tab=mcp`), the admin's alone
- * (ADR 0077): what the team offers its members' DSH. Each row says whether the team recommends an item (and whether
- * the recommendation is behind its latest version) or it is withdrawn; opened, it is recommended, moved to a newer
+ * Team management's catalogue, one page per kind in this order: presets (`/teams/{teamId}/presets`), plugins
+ * (`…/plugins`), skills (`…/skills`) and MCP servers (`…/mcp`), the admin's alone (ADR 0077). Each lists every item of
+ * its kind, the team's own and every member's, and says whether the team recommends it (and whether the
+ * recommendation is behind its latest version) or it is withdrawn; opened, an item is recommended, moved to a newer
  * version, stopped, withdrawn, or, for the team's own, edited and deleted. A recommendation is a label naming a
- * version: it installs nothing, since a computer has only what was installed on it (ADR 0098). The team's own presets
- * are made here, imported from a file or the starter set the server ships, its plugins pinned from npm and its skills
- * published from an archive; every publication is in the version history. What the reader has on
- * their own computers is the Workspace page (./library.tsx).
+ * version: it installs nothing, since a computer has only what its member installed on it from DSH (ADR 0098). The
+ * team's own presets are made here, imported from a file or the starter set the server ships, its plugins pinned from
+ * npm, its skills published from an archive and its MCP servers from a form; every publication is in the version
+ * history. Members share theirs from DSH's Teamwork panel or the Teamwork CLI.
  */
 
 import { isBehind, isRecommended } from '@dsh-teamwork/shared';
-import { History, Package, Plus, Upload } from 'lucide-react';
+import { Download, History, Package, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
@@ -25,18 +26,17 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { api, type Schemas, type TeamConfig } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
-import { cn } from '@/lib/utils';
 
 import { useTeam } from './layout';
-import { authorOf, Confirm, Group, Identity, ItemIcon, kindOf, matches, Needs, Panel, TABS, Tags, type Catalogue, type Item, type Mcp, type Plugin, type Preset, type Skill } from './library';
-import { McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
+import { authorOf, Confirm, Group, Identity, ItemIcon, matches, Needs, Panel, Tags, Versions, type Catalogue, type Item, type Mcp, type Plugin, type Preset, type Skill } from './catalogue';
+import { downloadPreset, McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
 
 type Filter = 'all' | 'behind' | 'team' | 'recommended' | 'shared' | 'withdrawn';
 const FILTERS: Filter[] = ['all', 'behind', 'team', 'recommended', 'shared', 'withdrawn'];
 
-export function TeamAssetsPage() {
+export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.assets');
   const tl = useTranslations('team.library');
@@ -63,7 +63,6 @@ export function TeamAssetsPage() {
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
   if (!catalogue.data) return catalogue.error ? <Failure message={word(catalogue.error)} /> : null;
   const c = catalogue.data;
-  const kind = kindOf(params.get('tab'));
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
   const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
@@ -90,12 +89,12 @@ export function TeamAssetsPage() {
   return (
     <>
       <PageHeader
-        title={t('title')}
-        description={t('description')}
+        title={t(`kinds.${kind}.title`)}
+        description={t(`kinds.${kind}.description`)}
         action={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="ghost">
-              <Link to={`/teams/${team.id}/history`}>
+              <Link to={`/teams/${team.id}/history?kind=${kind}`}>
                 <History />
                 {t('history')}
               </Link>
@@ -129,24 +128,6 @@ export function TeamAssetsPage() {
           </div>
         }
       />
-
-      <div role="tablist" aria-label={t('title')} className="flex gap-5 border-b">
-        {TABS.map((k) => (
-          <button
-            key={k.kind}
-            type="button"
-            role="tab"
-            aria-selected={kind === k.kind}
-            onClick={() => {
-              setFilter('all');
-              setParam('tab', k.tab);
-            }}
-            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k.kind ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
-          >
-            {tl(k.label)}
-          </button>
-        ))}
-      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Input className="max-w-xs" aria-label={tl('search')} placeholder={tl('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -302,7 +283,7 @@ function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; p
   );
 }
 
-/** One preset or plugin as the team has it: what it is, who shares it and how many use it, and what the team does with it. */
+/** One item as the team has it: what it is, who shares it and how many use it, and what the team does with it. */
 function Row({ item, users, onOpen }: { item: Item; users: number; onOpen: () => void }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.assets');
@@ -459,7 +440,15 @@ function Details(props: {
           />
         )}
 
+        {item.kind === 'preset' && (
+          <Button variant="ghost" size="sm" className="self-start" onClick={() => downloadPreset(item)}>
+            <Download />
+            {tl('export')}
+          </Button>
+        )}
+
         <Needs item={item} items={props.items} installs={catalogue.installs} />
+        <Versions item={item} names={new Map(props.items.map((i) => [i.id, i.name]))} teamId={props.teamId} />
       </DialogContent>
     </Dialog>
   );

@@ -554,13 +554,18 @@
       "inviteActionPasswords": "添加成员",
       "connectMessage": "加入 DSH Teamwork 上的 {team}：在 DSH 中安装 Teamwork 插件（{server}/docs/install），然后在 Teamwork 面板中登录。如果面板显示的服务器不是 {server}，先改成它。",
       "copyMessage": "复制说明",
-      "openLibrary": "打开预设、插件、技能和 MCP 服务器",
+      "openLibrary": "到我的 DSH 里安装",
       "start": {
         "title": "开始工作",
         "note": "继续推进事项，或和团队助理开始新工作",
         "mine": "我的事项",
         "waiting": "待完成事项",
-        "columns": { "title": "事项", "category": "分类", "status": "状态", "updated": "更新时间" },
+        "columns": {
+          "title": "事项",
+          "category": "分类",
+          "status": "状态",
+          "updated": "更新时间"
+        },
         "askAssistant": "找团队助理",
         "quick": {
           "title": "暂无进行中的事项，从这里开始工作",
@@ -730,32 +735,15 @@
       "myDsh": "我的 DSH",
       "artifacts": "共享页面",
       "knowledge": "知识文档",
-      "library": "预设、插件、技能和 MCP 服务器",
-      "assets": "预设、插件、技能和 MCP 服务器",
+      "presets": "DSH 预设",
+      "plugins": "DSH 插件",
+      "skills": "Skill",
+      "mcp": "MCP",
       "settings": "团队设置"
     },
     "library": {
-      "title": "预设、插件、技能和 MCP 服务器",
-      "description": "团队共享的预设、插件、技能和 MCP 服务器。每台电脑只有你在上面安装的内容；团队推荐的会有标记。",
-      "presets": "预设",
-      "plugins": "插件",
-      "newPreset": "新建预设",
-      "importPreset": "导入预设",
-      "uploadPlugin": "上传插件",
-      "connect": "这些内容装在你自己的电脑上。你还没有连接电脑：首页有步骤。",
       "search": "搜索名称、用途或作者",
       "filter": "显示",
-      "filters": {
-        "all": "全部",
-        "onDsh": "已安装",
-        "mine": "我分享的"
-      },
-      "groups": {
-        "recommended": "团队推荐",
-        "recommendedHint": "由管理员挑选；装到你需要的电脑上",
-        "shared": "团队中的更多内容",
-        "sharedHint": "按使用人数排序"
-      },
       "empty": "这里还没有东西。",
       "noResults": "没有匹配的结果。",
       "tags": {
@@ -767,13 +755,8 @@
       "me": "我",
       "formerMember": "已离开的成员",
       "users": "{count, plural, =0 {还没有人安装} other {# 人已安装}}",
-      "state": {
-        "update": "v{version} 可用",
-        "onSome": "已装在 {all} 台电脑中的 {on} 台"
-      },
       "export": "导出 JSON",
       "withdrawnNotice": "已撤回。已安装它的电脑会保留，不能再安装到新的电脑。",
-      "pluginInstall": "DSH 会在安装插件前请你确认。",
       "withdraw": "下架",
       "withdrawConfirm": "下架「{name}」？它会从列表里消失，已在用的人保留。",
       "withdrawn": "已下架。",
@@ -801,14 +784,6 @@
         "credentials": "凭据",
         "sandbox": "沙箱",
         "readOnly": "以只读模式开始"
-      },
-      "author": {
-        "title": "我分享的",
-        "body": "{count, plural, =0 {还没有人安装。} other {# 人已安装。}}跟随最新版的电脑会收到每个新版本。",
-        "recommended": "{count, plural, other {# 人已安装}}；团队推荐 v{version}。跟随最新版的电脑会收到每个新版本。",
-        "edit": "编辑并发布",
-        "import": "导入新版本",
-        "upload": "上传新版本"
       },
       "versions": {
         "title": "版本",
@@ -879,31 +854,28 @@
         "mcpCredentialHelp": "从哪里拿到 {ref}（可选）",
         "mcpInvalid": "请检查这些字段："
       },
-      "computers": {
-        "title": "你的电脑",
-        "hint": "每台电脑只有安装在它上面的内容。可在这里打开电脑的设置安装或移除，也可以使用它的 DSH 中的 Teamwork 面板；插件安装前仍会在那里请你确认。",
-        "online": "在线",
-        "offline": "离线",
-        "none": "你还没有连接电脑：首页有步骤。",
-        "latest": "跟随最新版",
-        "pinned": "固定在 v{version}",
-        "pinnedBehind": "固定在 v{version}；v{latest} 已发布",
-        "notInstalled": "未安装",
-        "install": "安装",
-        "manage": "管理"
-      },
-      "manageHint": "推荐、下架、团队自有项和它们的版本历史都在团队管理里。",
-      "manageLink": "去那里处理",
-      "install": "安装",
-      "recommendedNotice": "团队推荐 v{version}。推荐本身不会安装任何东西。",
-      "skills": "技能",
       "publishSkill": "发布技能",
-      "mcp": "MCP 服务器",
       "publishMcp": "分享 MCP 服务器"
     },
     "assets": {
-      "title": "预设、插件、技能和 MCP 服务器",
-      "description": "团队为成员的 DSH 提供的内容：团队自己的预设、插件、技能和 MCP 服务器、成员共享的，以及团队推荐哪些。推荐只是标记，不会安装任何东西。",
+      "kinds": {
+        "preset": {
+          "title": "DSH 预设",
+          "description": "团队共享的 DSH 角色预设：团队自有的和每位成员分享的。推荐会把它排到每个人列表的最前面，但不会安装；成员在自己的 DSH 里手动安装。"
+        },
+        "plugin": {
+          "title": "DSH 插件",
+          "description": "按固定版本提供的 DSH 插件：团队自有的和每位成员分享的。推荐不会安装；成员在自己的 DSH 里安装并确认。"
+        },
+        "skill": {
+          "title": "Skill",
+          "description": "团队和成员分享的 Skill，每个是一个带 SKILL.md 的文件夹。推荐不会安装；成员在自己的 DSH 或 Teamwork CLI 里手动安装。"
+        },
+        "mcp": {
+          "title": "MCP",
+          "description": "团队和成员分享的远程 MCP 服务器，只是模板，不含任何凭证。推荐不会安装；成员在自己的 DSH 里安装，并在那里填写自己的凭证。"
+        }
+      },
       "history": "版本记录",
       "newPreset": "新建团队预设",
       "importPreset": "导入预设",

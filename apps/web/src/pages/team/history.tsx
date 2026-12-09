@@ -4,11 +4,12 @@
  * resource, author, time range). Each version opens to show what restoring it
  * would change, field by field (components/team/config-diff.tsx); an admin can
  * export it with what it depends on, or restore a team configuration as a new
- * version. Presets and plugins (library.tsx) links here; it has no sidebar entry.
+ * version. Each catalogue page (assets.tsx) links here with its kind; it has no sidebar entry.
  */
 
 import { ChevronRight, Download, History as HistoryIcon, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
 
 import { Failure } from '@/components/page';
@@ -39,7 +40,10 @@ export function TeamHistoryPage() {
 function History({ team }: { team: Team }) {
   const t = useTranslations('team.history');
   const word = useTeamError();
-  const [kind, setKind] = useState('');
+  // The kind is in the address, so each catalogue page's link opens its own history and the navigation follows it.
+  const [search, setSearch] = useSearchParams();
+  const kind = search.get('kind') ?? '';
+  const setKind = (next: string) => setSearch(next ? { kind: next } : {}, { replace: true });
   const [configId, setConfigId] = useState('');
   const [author, setAuthor] = useState('');
   const [range, setRange] = useState<Range>('any');

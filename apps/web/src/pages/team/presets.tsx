@@ -6,7 +6,7 @@
  * `GET /teams/{teamId}/starter`, copied in the writer's language and theirs
  * from then on) or from nothing, in an editor with three
  * tabs; each has an avatar from the library the phone app shares
- * (`@dsh-teamwork/shared`). Presets and plugins (library.tsx) opens it: an
+ * (`@dsh-teamwork/shared`). Team management's presets page (assets.tsx) opens it: an
  * admin's new preset is the team's own, a member's is theirs to share.
  */
 

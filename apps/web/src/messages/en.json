@@ -554,13 +554,18 @@
       "inviteActionPasswords": "Add a member",
       "connectMessage": "Join {team} on DSH Teamwork: install the Teamwork plugin in DSH ({server}/docs/install), then sign in from its Teamwork panel. If the panel names another server, change it to {server} first.",
       "copyMessage": "Copy instructions",
-      "openLibrary": "Open presets, plugins, skills and MCP servers",
+      "openLibrary": "Install them from My DSH",
       "start": {
         "title": "Start work",
         "note": "Pick up your work or start with the team assistant",
         "mine": "My loops",
         "waiting": "Loops to finish",
-        "columns": { "title": "Request", "category": "Category", "status": "Status", "updated": "Updated" },
+        "columns": {
+          "title": "Request",
+          "category": "Category",
+          "status": "Status",
+          "updated": "Updated"
+        },
         "askAssistant": "Find team assistant",
         "quick": {
           "title": "No open loops? Pick a starting point.",
@@ -730,32 +735,15 @@
       "myDsh": "My DSH",
       "artifacts": "Artifacts",
       "knowledge": "Knowledge",
-      "library": "Presets, plugins, skills and MCP servers",
-      "assets": "Presets, plugins, skills and MCP servers",
+      "presets": "DSH presets",
+      "plugins": "DSH plugins",
+      "skills": "Skills",
+      "mcp": "MCP servers",
       "settings": "Team settings"
     },
     "library": {
-      "title": "Presets, plugins, skills and MCP servers",
-      "description": "Presets, plugins, skills and MCP servers your team shares. Each of your computers has only what you install on it; the team's recommendations are marked.",
-      "presets": "Presets",
-      "plugins": "Plugins",
-      "newPreset": "New preset",
-      "importPreset": "Import a preset",
-      "uploadPlugin": "Upload a plugin",
-      "connect": "You install these on your own computers. None is connected yet: Home has the steps.",
       "search": "Search by name, purpose or author",
       "filter": "Show",
-      "filters": {
-        "all": "All",
-        "onDsh": "Installed",
-        "mine": "Shared by me"
-      },
-      "groups": {
-        "recommended": "Recommended by the team",
-        "recommendedHint": "Picked by an admin; install them where you want them",
-        "shared": "More from the team",
-        "sharedHint": "Most used first"
-      },
       "empty": "Nothing here yet.",
       "noResults": "Nothing matches.",
       "tags": {
@@ -767,13 +755,8 @@
       "me": "Me",
       "formerMember": "Former member",
       "users": "{count, plural, =0 {No one has it yet} one {# person has it} other {# people have it}}",
-      "state": {
-        "update": "v{version} available",
-        "onSome": "On {on} of {all} computers"
-      },
       "export": "Export JSON",
       "withdrawnNotice": "Withdrawn. It stays on the computers that have it and installs nowhere new.",
-      "pluginInstall": "DSH asks you to confirm before installing a plugin.",
       "withdraw": "Withdraw",
       "withdrawConfirm": "Withdraw “{name}”? It leaves the list; whoever uses it keeps it.",
       "withdrawn": "Withdrawn.",
@@ -801,14 +784,6 @@
         "credentials": "Credentials",
         "sandbox": "Sandbox",
         "readOnly": "Starts read-only"
-      },
-      "author": {
-        "title": "Shared by you",
-        "body": "{count, plural, =0 {No one has it yet.} one {# person has it.} other {# people have it.}} Every computer that follows the latest version gets each new one.",
-        "recommended": "{count, plural, one {# person has it} other {# people have it}}; the team recommends v{version}. Every computer that follows the latest version gets each new one.",
-        "edit": "Edit and publish",
-        "import": "Import a new version",
-        "upload": "Upload a new version"
       },
       "versions": {
         "title": "Versions",
@@ -879,31 +854,28 @@
         "mcpCredentialHelp": "Where to get {ref} (optional)",
         "mcpInvalid": "Check these fields:"
       },
-      "computers": {
-        "title": "Your computers",
-        "hint": "Each computer has only what is installed on it. Install or remove it from the computer's settings here, or from the Teamwork panel in its DSH; plugins still ask there before they install.",
-        "online": "Online",
-        "offline": "Offline",
-        "none": "None of your computers is connected yet: Home has the steps.",
-        "latest": "Follows the latest version",
-        "pinned": "Pinned at v{version}",
-        "pinnedBehind": "Pinned at v{version}; v{latest} is out",
-        "notInstalled": "Not installed",
-        "install": "Install",
-        "manage": "Manage"
-      },
-      "manageHint": "Recommending, withdrawing, the team's own items and their version history are in Team management.",
-      "manageLink": "Open them there",
-      "install": "Install",
-      "recommendedNotice": "The team recommends v{version}. A recommendation installs nothing by itself.",
-      "skills": "Skills",
       "publishSkill": "Publish a skill",
-      "mcp": "MCP servers",
       "publishMcp": "Share an MCP server"
     },
     "assets": {
-      "title": "Presets, plugins, skills and MCP servers",
-      "description": "What the team offers its members' DSH: the team's own presets, plugins, skills and MCP servers, the members', and which the team recommends. A recommendation is a label; it installs nothing.",
+      "kinds": {
+        "preset": {
+          "title": "DSH presets",
+          "description": "Roles the team shares for DSH: the team's own and every member's. A recommendation puts one at the top of everyone's list and installs nothing; each member installs a preset in their own DSH."
+        },
+        "plugin": {
+          "title": "DSH plugins",
+          "description": "DSH plugins pinned at one version: the team's own and every member's. A recommendation installs nothing; each member installs a plugin in their own DSH and confirms it there."
+        },
+        "skill": {
+          "title": "Skills",
+          "description": "Skills the team and its members share, each a folder with a SKILL.md. A recommendation installs nothing; each member installs a skill in their own DSH or with the Teamwork CLI."
+        },
+        "mcp": {
+          "title": "MCP servers",
+          "description": "Remote MCP servers the team and its members share, as templates that hold no credential. A recommendation installs nothing; each member installs a server in their own DSH and enters their own credentials there."
+        }
+      },
       "history": "Version history",
       "newPreset": "New team preset",
       "importPreset": "Import a preset",
