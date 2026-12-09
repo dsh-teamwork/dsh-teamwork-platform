@@ -11,6 +11,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/netip"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -207,6 +208,12 @@ func (p *plugin) post(path string, body any) response {
 
 func (p *plugin) get(path string) response {
 	return do(p.e.t, http.DefaultClient, "GET", p.e.url+path, nil, p.headers())
+}
+
+// confirmed is the query a permanent deletion sends: the revision the item's own page shows, as a client confirms it.
+func confirmed(t *testing.T, b *browser, detail string) string {
+	t.Helper()
+	return "?revision=" + url.QueryEscape(must(t, b.get(detail), 200)["revision"].(string))
 }
 
 func must(t *testing.T, r response, status int) map[string]any {

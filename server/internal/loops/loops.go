@@ -526,7 +526,10 @@ func (s *Service) Manage(ctx context.Context, c Caller, teamID, id, action, expe
 		case "restore":
 			update.Where(loop.ArchivedAtNotNil()).ClearArchivedAt()
 		case "delete":
-			if expected != "" && expected != st.loop.UpdatedAt.UTC().Format(time.RFC3339Nano) {
+			if expected == "" {
+				return invalid("Name the revision you confirmed", "revision")
+			}
+			if expected != st.loop.UpdatedAt.UTC().Format(time.RFC3339Nano) {
 				return changed()
 			}
 			n, err := tx.Loop.Delete().Where(loop.ID(id), loop.UpdatedAtEQ(st.loop.UpdatedAt)).Exec(ctx)

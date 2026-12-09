@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Permanent deletion requires its revision
+
+- **What:** `DELETE` on `…/artifacts/permanent/{id}`, `…/artifacts/deleted/{id}`, `…/knowledge/documents/{id}/permanent`, `…/knowledge/deleted/{id}` and `…/loops/{id}` now refuses a request without `revision` as `invalid_request`; an older one stays `resource_changed` (loops: `loop_state_changed`).
+- **Why:** A deletion that cannot be undone is only taken against the state the person confirmed; an omitted revision used to skip that check.
+- **Breaking:** A client that deleted for good without `revision` is refused; the console, the plugin and the app already send it.
+- **Upgrade:** Rebuild the server.
+- **Refs:** ADR 0102, `api/openapi.yaml`.
+
 ## 2026-12-09 — Archive and permanently delete team content
 
 - **What:** Shared pages, knowledge documents and loops can be archived, restored and deleted for good, in the console, the plugin and the phone app. Archiving hides an item from lists, search and inboxes but its links still open, read-only; permanent deletion names the `revision` the person confirmed and queues stored objects in `object_cleanups`. `DELETE` on an item's own path now archives. Recently deleted and its 30-day collector are gone; open pages refresh every 20 seconds and on focus.

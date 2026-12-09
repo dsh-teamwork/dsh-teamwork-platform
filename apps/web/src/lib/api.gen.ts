@@ -3693,9 +3693,9 @@ export interface paths {
         /** Delete an archived artifact for good, with its versions and objects; its owner's or the team's admin's */
         delete: {
             parameters: {
-                query?: {
-                    /** @description Reject changes since confirmation */
-                    revision?: string;
+                query: {
+                    /** @description The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed */
+                    revision: string;
                 };
                 header?: never;
                 path: {
@@ -5277,9 +5277,9 @@ export interface paths {
         /** Delete a document in the archive at once, with everything it holds; an editor's */
         delete: {
             parameters: {
-                query?: {
-                    /** @description Reject changes since confirmation */
-                    revision?: string;
+                query: {
+                    /** @description The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed */
+                    revision: string;
                 };
                 header?: never;
                 path: {
@@ -5412,9 +5412,9 @@ export interface paths {
         /** Delete a live page for good without archiving it first, with its versions and objects; its owner's or the team's admin's */
         delete: {
             parameters: {
-                query?: {
-                    /** @description Reject changes since confirmation */
-                    revision?: string;
+                query: {
+                    /** @description The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed */
+                    revision: string;
                 };
                 header?: never;
                 path: {
@@ -5497,9 +5497,9 @@ export interface paths {
         /** Delete a live document for good without archiving it first, with everything it holds; an editor's */
         delete: {
             parameters: {
-                query?: {
-                    /** @description Reject changes since confirmation */
-                    revision?: string;
+                query: {
+                    /** @description The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed */
+                    revision: string;
                 };
                 header?: never;
                 path: {
@@ -5778,9 +5778,9 @@ export interface paths {
         /** Permanently delete a loop and its events, participants and drafts */
         delete: {
             parameters: {
-                query?: {
-                    /** @description Reject changes since confirmation */
-                    revision?: string;
+                query: {
+                    /** @description The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed */
+                    revision: string;
                 };
                 header?: never;
                 path: {

@@ -725,12 +725,13 @@ func TestArchivingAndDeletingLoops(t *testing.T) {
 		if got := must(t, b.get(path), 200); got["state"] != "pending" || got["archived"] != false {
 			t.Fatalf("restored loop %v", got)
 		}
-		must(t, a.send("DELETE", path, nil), 204)
+		refused(t, "deleting for good without confirming", a.send("DELETE", path, nil), 400, "invalid_request")
+		must(t, a.send("DELETE", path+confirmed(t, a, path), nil), 204)
 		refused(t, "old link", a.get(path), 404, "loop_not_found")
 		id = open()
 		path = base + "/" + id
 		must(t, a.post(path+"/archive", nil), 204)
-		must(t, a.send("DELETE", path, nil), 204)
+		must(t, a.send("DELETE", path+confirmed(t, a, path), nil), 204)
 		if d.Client.LoopEvent.Query().CountX(t.Context()) != 0 || d.Client.LoopParticipant.Query().CountX(t.Context()) != 0 {
 			t.Fatal("loop dependencies survived")
 		}
