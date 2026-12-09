@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-09 — One attention read lights every amber dot, and seen syncs across devices
 
-- **What:** `GET /api/attention` says, for every team of the caller, what waits on them until it is dealt with (loops, proposals to decide, budget windows near their limit, and for an admin applications to join and the overview's problems) and what is new since they looked (shared artifacts, mentions, agents' changes in their spaces). `POST /api/teams/{teamId}/seen` marks an area seen in a new `seen_marks` table. The web console draws a dot on Loops, Artifacts, Knowledge, My usage, Members, Overview, the management entry and the team switcher, read every 20 seconds and on focus. Opening Knowledge or Artifacts' shared tab marks them seen.
+- **What:** `GET /api/attention` says, for every team of the caller, what waits on them until it is dealt with (loops, proposals to decide, budget windows near their limit, and for an admin applications to join and the overview's problems) and what is new since they looked (shared artifacts, mentions, agents' changes in their spaces), with when they last looked so a list can mark each new row. `POST /api/teams/{teamId}/seen` marks an area seen in a new `seen_marks` table. The web console draws a dot on Loops, Artifacts, Knowledge, My usage, Members, Overview, the management entry and the team switcher, read every 20 seconds and on focus. Opening Knowledge or Artifacts' shared tab marks them seen.
 - **Why:** Each client kept its own rules and its own read state, so a dot cleared on the phone stayed in the browser, and applications to join had no dot.
 - **Breaking:** None.
 - **Upgrade:** The server applies `seen_marks` at start. Rebuild the web console.

@@ -68,12 +68,13 @@ func (s *Server) attention(w http.ResponseWriter, r *http.Request) error {
 			if err != nil {
 				return err
 			}
-			a.Proposals, a.Knowledge = k.ToDecide, k.New
+			a.Proposals, a.Knowledge = k.ToDecide, k.New.Since(seen["knowledge"])
 		}
 		if s.Artifacts != nil {
 			if a.Artifacts, err = s.Artifacts.Fresh(ctx, artifacts.Caller{UserID: c.user.ID, Origin: person}, t.ID, seen["artifacts"]); err != nil {
 				return err
 			}
+			a.Artifacts = a.Artifacts.Since(seen["artifacts"])
 		}
 		alerts, err := s.Usage.Alerts(ctx, t.ID, c.user.ID, admin)
 		if err != nil {

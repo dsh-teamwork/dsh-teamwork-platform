@@ -8170,6 +8170,11 @@ export interface components {
             count: number;
             /**
              * Format: date-time
+             * @description When the caller last marked the area seen, null if never; a row changed after it is new
+             */
+            seen: string | null;
+            /**
+             * Format: date-time
              * @description The newest fresh item's time, to mark the area seen through; null when nothing is fresh
              */
             through: string | null;

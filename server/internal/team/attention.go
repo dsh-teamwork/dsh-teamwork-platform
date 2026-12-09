@@ -12,11 +12,22 @@ import (
 )
 
 // Fresh is what is new to a person in one area of a team since they last
-// looked there (docs/tech/architecture.md, "Attention"): how many things, and
-// the newest one's time, which marking the area seen takes as its through.
+// looked there (docs/tech/architecture.md, "Attention"): how many things, the
+// newest one's time, which marking the area seen takes as its through, and
+// the time they last looked, null if never, so a list can mark each new row.
 type Fresh struct {
 	Count   int     `json:"count"`
 	Through *string `json:"through"`
+	Seen    *string `json:"seen"`
+}
+
+// Since is f with the time it counts from.
+func (f Fresh) Since(seen time.Time) Fresh {
+	if !seen.IsZero() {
+		at := Time(seen)
+		f.Seen = &at
+	}
+	return f
 }
 
 // Add counts at, a time as Time writes it, when it is newer than seen; every

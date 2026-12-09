@@ -32,7 +32,7 @@ function LocationProbe() {
   const location = useLocation();
   return <output data-testid="location">{location.pathname}{location.search}</output>;
 }
-const none = { count: 0, through: null };
+const none = { count: 0, through: null, seen: null };
 const calm = { teamId: 't1', loops: 0, proposals: 0, usage: 0, joinRequests: 0, overview: 0, artifacts: none, knowledge: none };
 async function render(path: string, role: Team['role'] = 'admin', attention = { ...calm, overview: 1 }) {
   await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter initialEntries={[`/teams/t1/${path}`]}>
@@ -139,7 +139,7 @@ it('creates a space from a global dialog and only then navigates to it', async (
 });
 
 it('puts the dot on the entry where something waits or is new to the reader', () => {
-  const fresh = { count: 2, through: '2026-12-09T00:00:00.000Z' };
+  const fresh = { count: 2, through: '2026-12-09T00:00:00.000Z', seen: null };
   expect(dotOn('loops', { ...calm, loops: 1 })).toBe(true);
   expect(dotOn('knowledge', { ...calm, proposals: 1 })).toBe(true);
   expect(dotOn('knowledge', { ...calm, knowledge: fresh })).toBe(true);

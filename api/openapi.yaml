@@ -3982,10 +3982,11 @@ components:
         requestId: { type: string }
     Fresh:
       type: object
-      required: [count, through]
+      required: [count, through, seen]
       additionalProperties: false
       properties:
         count: { type: integer, minimum: 0 }
+        seen: { type: string, format: date-time, nullable: true, description: "When the caller last marked the area seen, null if never; a row changed after it is new" }
         through: { type: string, format: date-time, nullable: true, description: "The newest fresh item's time, to mark the area seen through; null when nothing is fresh" }
     TeamAttention:
       type: object

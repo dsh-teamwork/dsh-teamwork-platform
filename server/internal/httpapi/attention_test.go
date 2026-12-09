@@ -71,8 +71,8 @@ func TestAttentionWaitsUntilDealtWithAndIsFreshUntilSeen(t *testing.T) {
 			t.Fatalf("b's new knowledge %d through %v", n, through)
 		}
 		must(t, pb.post("/api/teams/"+teamID+"/seen", map[string]any{"area": "knowledge", "through": through}), 204)
-		if n, _ := fresh(of(b), "knowledge"); n != 0 {
-			t.Fatalf("a mention seen on the plugin is still new on the browser: %d", n)
+		if got := of(b)["knowledge"].(map[string]any); got["count"].(float64) != 0 || got["seen"] != through {
+			t.Fatalf("a mention seen on the plugin is still new on the browser: %v", got)
 		}
 		// A mark never moves back.
 		must(t, b.post("/api/teams/"+teamID+"/seen", map[string]any{"area": "knowledge", "through": "2020-01-01T00:00:00.000Z"}), 204)
