@@ -276,6 +276,23 @@ func TestCrawlerFiles(t *testing.T) {
 	})
 }
 
+func TestRegistrationLocale(t *testing.T) {
+	for _, tc := range []struct{ cookie, header, want string }{
+		{"", "", ""},
+		{"", "fr, zh-Hant, *", ""},
+		{"invalid", "fr, en-US;q=0.5", "en"},
+		{"", "zh-SG, en;q=0.5", "zh-CN"},
+		{"en", "zh-SG", "en"},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("Accept-Language", tc.header)
+		r.AddCookie(&http.Cookie{Name: LocaleCookie, Value: tc.cookie})
+		if got := RegistrationLocale(r); got != tc.want {
+			t.Errorf("cookie %q, header %q: got %q, want %q", tc.cookie, tc.header, got, tc.want)
+		}
+	}
+}
+
 func TestMatchLocale(t *testing.T) {
 	cases := map[string]string{
 		"":                       "en",

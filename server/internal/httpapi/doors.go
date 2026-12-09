@@ -77,11 +77,10 @@ func (s *Server) verifyCode(w http.ResponseWriter, r *http.Request) error {
 	}
 	proof := auth.EmailProof(email)
 	proof.MailboxVerified = !s.Auth.IsReview(email)
-	user, created, err := auth.Account(r.Context(), s.Auth.DB, proof)
+	proof.RegistrationLocale = web.RegistrationLocale(r)
+	user, _, err := auth.Account(r.Context(), s.Auth.DB, proof)
 	if err != nil {
 		return err
-	}
-	if created {
 	}
 	if err := s.startSession(w, r, user, "email"); err != nil {
 		return err
@@ -116,7 +115,7 @@ func (s *Server) startGoogle(w http.ResponseWriter, r *http.Request) error {
 	}
 	state := base64.RawURLEncoding.EncodeToString(raw)
 	next := wire.ReturnPath(r.URL.Query().Get("next"), "/teams")
-	sealed, _, err := s.Auth.Sealer.Seal(auth.OAuthState, auth.Claims{Sub: state, Next: next}, oauthTTL)
+	sealed, _, err := s.Auth.Sealer.Seal(auth.OAuthState, auth.Claims{Sub: state, Next: next, Locale: web.RegistrationLocale(r)}, oauthTTL)
 	if err != nil {
 		return err
 	}
@@ -157,6 +156,7 @@ func (s *Server) googleCallback(w http.ResponseWriter, r *http.Request) error {
 		return s.signInFailed(w, r, wire.Unavailable)
 	}
 	// A browser is on this page: a failure goes back to the form, worded there.
+	proof.RegistrationLocale = claims.Locale
 	user, created, err := auth.Account(r.Context(), s.Auth.DB, proof)
 	// A management process keeps no objects, so an account it makes starts
 	// without a picture; its owner can upload one.

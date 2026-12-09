@@ -59,6 +59,7 @@ type Claims struct {
 	Via       string `json:"via,omitempty"`       // the door: password, email, google, feishu
 	Challenge string `json:"challenge,omitempty"` // a hand-off code's PKCE challenge
 	Next      string `json:"next,omitempty"`      // an OAuth round trip's return path
+	Locale    string `json:"locale,omitempty"`    // an OAuth round trip's browser language, for an account it creates
 	Team      string `json:"team,omitempty"`      // a computer token's one team
 	Host      string `json:"host,omitempty"`      // a computer token's computer or session, for the record
 	Artifact  string `json:"artifact,omitempty"`  // a view address's artifact
