@@ -459,9 +459,8 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
 /**
  * The open team's presets, plugins, skills and MCP servers installed on this computer (ADR 0098), read through the
  * computer's own plugin. The browser only shows them: installing, following and removing are done in the computer's
- * Teamwork panel in DSH (ADR 0102). An installed MCP server's credentials are still entered here into that computer's
- * DSH, through the encrypted channel, and never reach the team's server (ADR 0100). `computerId` is empty until this
- * browser reaches the computer, paired and unlocked.
+ * Teamwork panel in DSH (ADR 0102), and so is entering an installed MCP server's credentials, which never leave that
+ * computer (ADR 0100). `computerId` is empty until this browser reaches the computer, paired and unlocked.
  */
 function TeamCatalogue({ computerId }: { computerId: string }) {
   const { team, me } = useTeam();
@@ -470,7 +469,6 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
   const word = useRelayError();
   const [items, setItems] = useState<CatalogueItem[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [busy, setBusy] = useState('');
 
   const load = useCallback(async () => {
     if (!computerId) return;
@@ -490,22 +488,6 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
     void load();
   }, [load]);
 
-  // A credential's value or a confirmation goes to the computer alone; the list is read again for its new state.
-  async function change(item: CatalogueItem, action: () => Promise<void>, done: string) {
-    setBusy(item.id);
-    try {
-      await action();
-      toast.success(done);
-      return true;
-    } catch (error) {
-      toast.error(word(error));
-      return false;
-    } finally {
-      setBusy('');
-      void load();
-    }
-  }
-
   const installed = items?.filter((item) => item.installed);
 
   return (
@@ -524,6 +506,8 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
             <ul className="flex flex-col rounded-lg border px-4">
               {ofKind.map((item) => {
                 const pinned = item.installed?.mode === 'pinned' ? item.installed.version : 0;
+                // An MCP server that will not run until the member acts in DSH: a credential unset, or a version held.
+                const waiting = !!item.mcp && (!!item.mcp.held || item.mcp.credentials.some((c) => !c.configured));
                 return (
                   <li key={item.id} className="flex flex-wrap items-center gap-3 border-b py-2 last:border-b-0">
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -538,14 +522,7 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
                         ].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    {item.mcp && (
-                      <McpCredentials
-                        item={item}
-                        busy={busy !== ''}
-                        save={(ref, value) => change(item, () => relayFor(me).setCredential(computerId, team.id, item.id, ref, value), t(value ? 'mcpSaved' : 'mcpDeleted'))}
-                        confirm={() => change(item, () => relayFor(me).confirmMcp(computerId, team.id, item.id), t('mcpConfirmed'))}
-                      />
-                    )}
+                    {waiting && <span className="shrink-0 text-xs text-warning">{t('mcpWaiting')}</span>}
                   </li>
                 );
               })}
@@ -559,51 +536,6 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
 
 const KIND_ORDER = ['preset', 'plugin', 'skill', 'mcp'] as const;
 const KIND_LABEL = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' } as const;
-
-/** An installed MCP server on the computer: a version waiting for the member, and each credential, set or not, with a field to set it. */
-function McpCredentials({ item, busy, save, confirm }: { item: CatalogueItem; busy: boolean; save: (ref: string, value: string) => Promise<boolean>; confirm: () => Promise<boolean> }) {
-  const t = useTranslations('team.myDsh');
-  const [values, setValues] = useState<Record<string, string>>({});
-  const mcp = item.mcp!;
-  return (
-    <div className="flex w-full flex-col gap-2 pb-1">
-      {mcp.held && (
-        <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-warning">
-          {t('mcpHeld', { from: mcp.held.from, to: mcp.held.to })}
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => void confirm()}>{t('mcpConfirm')}</Button>
-        </p>
-      )}
-      {mcp.credentials.map((c) => (
-        <form
-          key={c.ref}
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const value = values[c.ref] ?? '';
-            // The field is emptied once the computer has the value, and keeps it to try again when that failed.
-            if (value) void save(c.ref, value).then((saved) => saved && setValues((v) => ({ ...v, [c.ref]: '' })));
-          }}
-        >
-          <span className="min-w-40 text-xs">
-            {c.label} <code className="text-muted-foreground">{c.ref}</code>
-            <span className={c.configured ? 'text-success' : 'text-warning'}> · {t(c.configured ? 'mcpSet' : 'mcpUnset')}</span>
-          </span>
-          <Input
-            type="password"
-            autoComplete="off"
-            className="max-w-xs"
-            aria-label={c.label}
-            placeholder={c.help || c.label}
-            value={values[c.ref] ?? ''}
-            onChange={(event) => setValues((v) => ({ ...v, [c.ref]: event.target.value }))}
-          />
-          <Button type="submit" size="sm" disabled={busy || !values[c.ref]}>{t('mcpSave')}</Button>
-          {c.configured && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void save(c.ref, '')}>{t('mcpDelete')}</Button>}
-        </form>
-      ))}
-    </div>
-  );
-}
 
 /** The computer's name, as the console, the phones and native DSH Web's bar show it; it holds when it reconnects. */
 function Rename({ host, renamed }: { host: MyComputer; renamed: () => void }) {

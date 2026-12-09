@@ -79,7 +79,7 @@ servers with them; and the same catalogue in another harness through the CLI.
 | Review | No | No | No | No | No | No |
 | Seen by | Every member | Every member | Every member | same | same | same |
 | On a member's DSH without asking | **Yes** | **Yes** | No | No | No | No |
-| Installed in | — | — | The DSH panel, a computer's settings page, or `connect` for another harness | same | same | same |
+| Installed in | — | — | The DSH panel, or `connect` for another harness | same | same | same |
 | An install is | — | — | Per computer: follow latest, or pin a version | same | same | same |
 | Admin recommends | — | — | Any item, at one version | same | same | same |
 | Withdrawn by | An admin | — | Its author or an admin | same | same | same |
@@ -286,11 +286,11 @@ them; it sends the plugin a relay frame, and the plugin calls them.
   the cache), and holds a version that changes either until the member
   confirms it; entering a credential for a held version confirms it. A
   second installed server of the same name is not registered.
-- **Relay frames** for the settings page: `teamwork/catalogue`,
-  `teamwork/install`, `teamwork/uninstall`, `teamwork/credential` and
-  `teamwork/confirmMcp`, each on the plugin's allow-list
-  (`docs/tech/relay.md`, "The allow-list"). `teamwork/credential` carries a
-  value only inside the encrypted channel, and its reply never echoes it.
+- **One relay frame** for the settings page, `teamwork/catalogue`, on the
+  plugin's allow-list (`docs/tech/relay.md`, "The allow-list"): a paired
+  browser reads what the computer has installed, and marks an MCP server
+  that waits for a credential or a confirmation. Nothing over the relay
+  installs, removes, or sets or confirms a credential.
 - **Panel**: each kind is its own page, in the console's order (presets,
   plugins, skills, MCP servers), listing the team's items with this
   computer's state; "More from the team" installs one here following its

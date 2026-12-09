@@ -219,9 +219,9 @@ with `teamwork mcp publish`.
 
 Install a server as you install a skill. In DSH, the Teamwork panel's **MCP
 servers** page lists each one on that computer with the credentials it needs:
-enter each once and every session there can use its tools. A computer's
-settings under **My DSH** do the same from the browser, through the
-encrypted channel. The value stays in that computer's DSH. If a new version of
+enter each once and every session there can use its tools. The value stays
+in that computer's DSH; a computer's settings under **My DSH** only mark a
+server still waiting for one. If a new version of
 a server would send your credentials to a different address, that computer
 keeps it off until you confirm the new address there.
 

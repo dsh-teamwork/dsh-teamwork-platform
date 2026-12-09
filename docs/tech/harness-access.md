@@ -420,7 +420,8 @@ publish` reads OpenCode's entry), not yet from the panel, which installs it,
 takes its credentials and confirms a held version; OpenCode installs it
 through `teamwork mcp install`, as M5's skills install through `teamwork skill
 install`, rather than a general `teamwork install`; the frames are
-`teamwork/credential` and `teamwork/confirmMcp` (ADR 0100). Credentials are
+`teamwork/credential` and `teamwork/confirmMcp` (ADR 0100), since withdrawn
+from the relay with the settings page's install controls (ADR 0102). Credentials are
 named `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in DSH's store and OpenCode's
 environment alike, apart from another server's and from the gateway key's
 variable. End to end, OpenCode installed

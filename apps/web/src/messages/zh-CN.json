@@ -1692,7 +1692,7 @@
       "webOff": "电脑在线时，在它的 Teamwork 面板中打开「原生 DSH Web」开关。",
       "devicesTitle": "已配对设备",
       "catalogueTitle": "来自 {team} 的预设、插件、技能和 MCP 服务器",
-      "catalogueHelp": "这台电脑从团队安装的内容。安装、更新或移除请在这台电脑 DSH 的 Teamwork 面板里操作。",
+      "catalogueHelp": "这台电脑从团队安装的内容。安装、更新、移除，以及填写 MCP 服务器的凭据，都请在这台电脑 DSH 的 Teamwork 面板里操作。",
       "catalogueClosed": "将此浏览器与这台电脑配对并解锁后，即可查看它从团队安装的内容。",
       "catalogueEmpty": "这台电脑还没有安装团队的内容，可以在 DSH 的 Teamwork 面板里安装。",
       "catalogueTooOld": "请更新这台电脑上的 DSH Teamwork，才能在这里查看它从团队安装的内容。",
@@ -1701,15 +1701,7 @@
       "catalogueLatest": "跟随最新版",
       "catalogueWithdrawn": "已撤回",
       "catalogueUsers": "{count} 位成员在用",
-      "mcpHeld": "这个版本会把凭据发到 {to}，而不是 {from}。确认之前它在这台电脑上不会启用。",
-      "mcpConfirm": "确认",
-      "mcpConfirmed": "已在这台电脑上确认。",
-      "mcpSet": "已在这台电脑上设置",
-      "mcpUnset": "未设置",
-      "mcpSave": "保存",
-      "mcpSaved": "已保存在这台电脑的 DSH 里，不会发给团队。",
-      "mcpDelete": "删除",
-      "mcpDeleted": "已从这台电脑删除。"
+      "mcpWaiting": "待在 DSH 中处理"
     },
     "tasks": {
       "title": "自动化任务",
@@ -3058,7 +3050,6 @@
     "schedule_conflict": "这个任务已在别处被修改，请重新打开后再试。",
     "schedule_ended": "这个任务已经结束。",
     "schedule_invalid": "电脑拒绝了这个任务，请检查名称、指令和时间。",
-    "target_archived": "它的会话已归档。请恢复该会话，或改选其他会话。",
-    "install_refused": "团队服务器拒绝了此操作。它可能已被撤回，或你已不在该团队中。"
+    "target_archived": "它的会话已归档。请恢复该会话，或改选其他会话。"
   }
 }

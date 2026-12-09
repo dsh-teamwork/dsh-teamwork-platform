@@ -22,7 +22,9 @@ management.**
   (`/teams/{teamId}/presets`) is gone. A member installs, updates and
   removes on a computer from its Teamwork panel, and shares from the panel or
   the Teamwork CLI. A computer's settings in My DSH show what it has installed
-  and take an MCP server's credentials, but install and remove nothing.
+  and nothing more: a credential is entered in the panel too, so the relay
+  carries only `teamwork/catalogue`, and the install, removal and credential
+  frames ADR 0098 and ADR 0100 added are gone.
 - **Each kind is its own page**, in this order: DSH presets, DSH plugins,
   skills, MCP servers. In Team management they are routed at `presets`,
   `plugins`, `skills` and `mcp`, and each lists every item of its kind, the
@@ -48,6 +50,9 @@ reaches other people stands. The API is unchanged.
   or publish a skill archive or an MCP form there. They share a native DSH
   preset, a session's preset through `teamwork_share_preset`, or what the panel
   and the CLI read; the editor, the starter set and imports are an admin's.
+- A paired browser or phone can no longer change what a computer runs, nor
+  write a secret into its DSH: an MCP server's credential is entered at that
+  computer, and the settings page only marks a server still waiting for one.
 - A member without a connected DSH sees no catalogue at all, which is what
   they could use of it anyway.
 - Links to `/teams/{teamId}/presets?item=…` and `assets?tab=…` stop working;

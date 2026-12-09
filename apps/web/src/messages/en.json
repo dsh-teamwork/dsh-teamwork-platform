@@ -1692,7 +1692,7 @@
       "webOff": "Turn on Native DSH Web in the computer's Teamwork panel, while the computer is online.",
       "devicesTitle": "Paired devices",
       "catalogueTitle": "Presets, plugins, skills and MCP servers from {team}",
-      "catalogueHelp": "What this computer has installed from the team. Install, update or remove them in the computer's Teamwork panel in DSH.",
+      "catalogueHelp": "What this computer has installed from the team. Install, update or remove them, and enter an MCP server's credentials, in the computer's Teamwork panel in DSH.",
       "catalogueClosed": "Pair this browser with the computer and unlock it to see what it has installed from the team.",
       "catalogueEmpty": "Nothing from the team is installed on this computer yet. Install it from the Teamwork panel in DSH.",
       "catalogueTooOld": "Update DSH Teamwork on this computer to see what it has installed from the team here.",
@@ -1701,15 +1701,7 @@
       "catalogueLatest": "Following latest",
       "catalogueWithdrawn": "Withdrawn",
       "catalogueUsers": "{count, plural, one {# member} other {# members}}",
-      "mcpHeld": "This version sends the credentials to {to} instead of {from}. It stays off on this computer until you confirm.",
-      "mcpConfirm": "Confirm",
-      "mcpConfirmed": "Confirmed on this computer.",
-      "mcpSet": "set on this computer",
-      "mcpUnset": "not set",
-      "mcpSave": "Save",
-      "mcpSaved": "Saved in this computer’s DSH. It is not sent to the team.",
-      "mcpDelete": "Delete",
-      "mcpDeleted": "Deleted from this computer."
+      "mcpWaiting": "Waiting in DSH"
     },
     "tasks": {
       "title": "Automation tasks",
@@ -3058,7 +3050,6 @@
     "schedule_conflict": "This task was changed elsewhere. Open it again and retry.",
     "schedule_ended": "This task has ended.",
     "schedule_invalid": "The computer refused this task. Check its name, instruction and time.",
-    "target_archived": "Its session is archived. Restore the session or pick another.",
-    "install_refused": "The team's server refused this. It may have been withdrawn, or you are no longer in the team."
+    "target_archived": "Its session is archived. Restore the session or pick another."
   }
 }

@@ -94,10 +94,6 @@ export type DshSessions = Pick<
   | 'runTask'
   | 'taskHistory'
   | 'listCatalogue'
-  | 'install'
-  | 'uninstall'
-  | 'setCredential'
-  | 'confirmMcp'
 > & {
   /** One computer's streams ended (its channel closed, or it went offline): its follows close, and retry when `reason` passes. */
   ended(computerId: string, reason: RelayErrorCode): void;
@@ -240,7 +236,6 @@ const DSH_ERRORS: Record<string, RelayErrorCode> = {
   'GOAL_ALREADY_EXISTS': 'invalid_request', 'GOAL_INVALID_OBJECTIVE': 'invalid_request', 'GOAL_INVALID_MAX_ROUNDS': 'invalid_request',
   'GOAL_INVALID_BLOCK_REASON': 'invalid_request', 'GOAL_INVALID_EDIT': 'invalid_request', 'GOAL_INVALID_TRANSITION': 'invalid_request',
   'schedule/input-invalid': 'schedule_invalid', 'schedule/target-archived': 'target_archived',
-  'teamwork/install_refused': 'install_refused',
 };
 
 /**
@@ -954,20 +949,6 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
 
     async listCatalogue(computerId, teamId) {
       return catalogueOf(await call(computerId, 'teamwork/catalogue', { request: { teamId } }));
-    },
-
-    async install(computerId, teamId, configId, keep) {
-      await call(computerId, 'teamwork/install', { request: { teamId, configId, keep } });
-    },
-
-    async setCredential(computerId, teamId, configId, ref, value) {
-      await call(computerId, 'teamwork/credential', { request: { teamId, configId, ref, value } });
-    },
-    async confirmMcp(computerId, teamId, configId) {
-      await call(computerId, 'teamwork/confirmMcp', { request: { teamId, configId } });
-    },
-    async uninstall(computerId, teamId, configId) {
-      await call(computerId, 'teamwork/uninstall', { request: { teamId, configId } });
     },
 
     async prompt(computerId, sessionId, text, attachments, mode: PromptMode = 'queue') {
