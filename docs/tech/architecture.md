@@ -209,7 +209,11 @@ chat-completions route.
 An edition may verify a primary member credential in process and pass the existing account to `Host.AuthenticateMember`, which issues the ordinary session after origin and management-role checks (ADR 0091). `EditionSecurity.signIn` composes that door into the shared page. The phone's PKCE confirmation uses the normal session; a local app lock is not a server sign-in.
 
 Every built-in door is a route under `/api/auth/` and ends in a session cookie, a JWE
-under a key derived from `AUTH_SECRET`.
+under a key derived from `AUTH_SECRET`. When a person opens their own account,
+the account stores the language from their locale cookie or the first supported
+language in their browser preferences. Google carries that choice through its
+sealed round trip. An unknown preference stays empty. Later sign-ins and identity
+links preserve the profile, including an explicit return to automatic language.
 
 - **Google**, where `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set. `GET /api/auth/google?next=…`
   redirects to Google, which returns to `/api/auth/callback/google` and lands

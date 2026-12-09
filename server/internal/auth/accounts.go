@@ -11,12 +11,13 @@ import (
 // Proof is what a door proved about the person: the provider and the subject
 // it vouches for, and an email it verified, if any (ADR 0014).
 type Proof struct {
-	Provider        string  // "email", "google"
-	Subject         string  // the lower-cased email for "email"; Google's id
-	Email           *string // address used to find or provision the account
-	MailboxVerified bool    // this sign-in actually verified control of Email
-	Name            *string
-	Image           *string // a picture the door's provider holds; never stored as it is (ADR 0087)
+	RegistrationLocale string  // optional preference from the initiating browser, applied only at creation
+	Provider           string  // "email", "google"
+	Subject            string  // the lower-cased email for "email"; Google's id
+	Email              *string // address used to find or provision the account
+	MailboxVerified    bool    // this sign-in actually verified control of Email
+	Name               *string
+	Image              *string // a picture the door's provider holds; never stored as it is (ADR 0087)
 }
 
 // Account is the account a proof signs in to, and whether it was just made.
@@ -75,7 +76,11 @@ func account(ctx context.Context, c *ent.Client, p Proof) (*ent.User, bool, erro
 	}
 	created := false
 	if u == nil {
-		if u, err = c.User.Create().SetNillableEmail(p.Email).SetNillableName(fit(p.Name, 80)).Save(ctx); err != nil {
+		create := c.User.Create().SetNillableEmail(p.Email).SetNillableName(fit(p.Name, 80))
+		if p.RegistrationLocale != "" {
+			create.SetLocale(p.RegistrationLocale)
+		}
+		if u, err = create.Save(ctx); err != nil {
 			return nil, false, err
 		}
 		created = true

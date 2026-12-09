@@ -212,7 +212,7 @@ const firstAccountKey = "setup:first-account"
 // password exists (ADR 0070). The claim is a unique row written in the same
 // transaction as the account, so two people racing get one account between
 // them, on every dialect, and setup is closed once used.
-func (s *Service) ClaimFirstAccount(ctx context.Context, email, pw string) (*ent.User, error) {
+func (s *Service) ClaimFirstAccount(ctx context.Context, email, pw, locale string) (*ent.User, error) {
 	addr, ok := wire.Email(email)
 	if !ok {
 		return nil, refuse(wire.InvalidEmail)
@@ -241,7 +241,9 @@ func (s *Service) ClaimFirstAccount(ctx context.Context, email, pw string) (*ent
 		}
 		return nil, err
 	}
-	user, _, err := EnsureEmailUser(ctx, tx, addr)
+	proof := EmailProof(addr)
+	proof.RegistrationLocale = locale
+	user, _, err := AccountInTx(ctx, tx, proof)
 	if err != nil {
 		if ent.IsConstraintError(err) {
 			return nil, refuse(wire.SetupClosed)
