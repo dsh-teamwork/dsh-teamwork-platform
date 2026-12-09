@@ -758,15 +758,25 @@ func (s *Service) act(ctx context.Context, c Caller, teamID, loopID, action stri
 	}
 	step := run
 	run = func(tx *ent.Tx) error {
-		n, err := tx.Loop.Update().Where(loop.ID(l.ID), loop.ArchivedAtIsNil(), loop.UpdatedAtEQ(l.UpdatedAt)).SetUpdatedAt(now).Save(ctx)
+		// Hold the loop's write lock until the step commits, so archive and
+		// delete cannot interleave with it. The step itself updates the timestamp.
+		current := loop.And(loop.ID(l.ID), loop.ArchivedAtIsNil(), loop.UpdatedAtEQ(l.UpdatedAt))
+		n, err := tx.Loop.Update().Where(current).SetUpdatedAt(l.UpdatedAt).Save(ctx)
 		if err != nil {
 			return err
 		}
-		if n != 1 {
-			return changed()
-		}
 		if err := spendDraft(ctx, tx, c, teamID, draft); err != nil {
 			return err
+		}
+		if n == 0 {
+			// MySQL counts changed rows. An unchanged row can still be locked.
+			matched, err := tx.Loop.Query().Where(current).Exist(ctx)
+			if err != nil {
+				return err
+			}
+			if !matched {
+				return changed()
+			}
 		}
 		if err := step(tx); err != nil {
 			return err
