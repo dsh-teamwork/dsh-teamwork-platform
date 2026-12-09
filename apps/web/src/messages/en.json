@@ -409,6 +409,8 @@
     "emailHint": "Your account is known by how you sign in, not by this address, which cannot be changed here.",
     "noEmail": "This account signs in without an email.",
     "devicesHint": "Every DSH plugin, Teamwork CLI and phone app signed in to your account. Each stops working after 30 days unused, and after a year at most.",
+    "allDevices": "All",
+    "noDevicesOfType": "No signed-in devices in this category: {client}.",
     "noDevices": "No DSH plugin, Teamwork CLI or phone app is signed in to your account.",
     "clients": {
       "plugin": "DSH plugin",

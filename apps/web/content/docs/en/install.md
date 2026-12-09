@@ -68,7 +68,7 @@ minutes. `/teamwork login` in the command input starts the same sign-in.
 After that the plugin syncs every 60 seconds and stays signed in when DSH
 restarts. A sign-in lapses after 30 days unused; `/teamwork logout` ends it on
 the server too. To sign out a computer you no longer have, open **Account
-settings → Devices** in the console.
+settings → Devices** in the console and select the **DSH plugin** tab.
 
 Changing the server signs you out and clears the previous server's team
 resources. HTTPS is required except on loopback.

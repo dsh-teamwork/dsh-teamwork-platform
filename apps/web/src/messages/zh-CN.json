@@ -409,6 +409,8 @@
     "emailHint": "账号以登录方式识别，不以这个邮箱识别；邮箱无法在此修改。",
     "noEmail": "这个账号不使用邮箱登录。",
     "devicesHint": "登录了你账号的每一个 DSH 插件、Teamwork CLI 和手机 App。连续 30 天未使用会自动失效，最长一年。",
+    "allDevices": "全部",
+    "noDevicesOfType": "暂无已登录的{client}。",
     "noDevices": "目前没有 DSH 插件、Teamwork CLI 或手机 App 登录你的账号。",
     "clients": {
       "plugin": "DSH 插件",
