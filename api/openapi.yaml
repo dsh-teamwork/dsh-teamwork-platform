@@ -2845,7 +2845,7 @@ components:
         myState: { allOf: [{ $ref: '#/components/schemas/LoopState' }], nullable: true }
         snoozedUntil: { type: string, format: date-time, nullable: true, description: "When the caller's snooze ends; null when none is running" }
         dueAt: { type: string, format: date-time, nullable: true }
-        brief: { type: string, nullable: true, description: "The platform model's one line on what is asked; null while it is off or has not answered" }
+        brief: { type: string, nullable: true, description: "Retired; always null" }
         progress:
           type: object
           required: [replied, total]
@@ -2863,7 +2863,7 @@ components:
           required: [assist, participants, events, digest, unreadable]
           properties:
             assist: { type: boolean, description: "Whether platform AI guidance is available" }
-            digest: { type: string, nullable: true, description: "The platform model's account of the replies so far, for the owner to close on; null until there is one" }
+            digest: { type: string, nullable: true, description: "Retired; always null" }
             participants:
               type: array
               items:
@@ -3762,7 +3762,7 @@ components:
     PresetData:
       type: object
       additionalProperties: false
-      description: What a preset composes, as DSH's own agent presets do. It names no model; a session chooses its model apart from its preset (ADR 0079).
+      description: What a preset composes over the member's own DSH, its prompt and the tools it asks for. It names no model; a session chooses its model apart from its preset (ADR 0079). It depends on no plugin, skill or MCP server, which are installed on their own (ADR 0105).
       properties:
         avatar:
           type: string
@@ -3771,36 +3771,13 @@ components:
         description: { type: string }
         instructions: { type: string }
         outputDescription: { type: string }
-        pluginDependencies:
-          type: array
-          items:
-            type: object
-            required: [pluginConfigId, version]
-            properties:
-              pluginConfigId: { type: string }
-              version: { type: string }
-        skills:
-          type: array
-          description: Team skills the preset brings, each at one version; installing the preset installs those the computer lacks.
-          items: { $ref: '#/components/schemas/AssetRef' }
-        mcpServers:
-          type: array
-          description: Team MCP servers the preset brings, each at one version, installed with it as its skills are.
-          items: { $ref: '#/components/schemas/AssetRef' }
-        requiredTools: { type: array, items: { type: string } }
+        requiredTools: { type: array, items: { type: string }, description: "Tools a session on the preset needs, by DSH's name; not checked against a list, and a session whose DSH lacks one does not start" }
         optionalTools: { type: array, items: { type: string } }
         systemPrompt: { type: string }
         sandbox:
           type: string
           enum: [read-only]
           description: The sandbox mode a session on the preset starts in; DSH enforces it and the member may relax it. Absent for the session's own.
-    AssetRef:
-      type: object
-      required: [configId, version]
-      additionalProperties: false
-      properties:
-        configId: { type: string }
-        version: { type: integer, minimum: 1 }
     McpData:
       type: object
       description: >-
@@ -3825,6 +3802,7 @@ components:
               label: { type: string }
               help: { type: string }
         description: { type: string }
+        icon: { type: string, description: "The server's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server when it is published, with no credential: the first its initialize answer lists, else its site's /favicon.ico, then its registrable domain's; absent when none is found. The server writes it: a value sent is replaced (ADR 0104)." }
     PluginData:
       type: object
       required: [package, version]
@@ -3835,7 +3813,8 @@ components:
         package: { type: string }
         version: { type: string }
         providesTools: { type: array, items: { type: string } }
-        description: { type: string }
+        description: { type: string, description: "What the plugin does; left empty, the server writes the package.json `description` of the same archive or tarball the icon is read from." }
+        icon: { type: string, description: "The package's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server from the uploaded archive or the npm registry's tarball, as DSH reads it (package.json `icon`, else the `./icon` export); absent when it has none. The server writes it: a value sent is replaced (ADR 0104)." }
     SkillData:
       type: object
       description: A skill published from an uploaded archive; its name, description and digest must be the archive's.
@@ -3847,6 +3826,7 @@ components:
         name: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 64 }
         description: { type: string, minLength: 1, maxLength: 1024 }
         files: { type: array, items: { type: string }, description: "The archive's files; the server writes the archive's own" }
+        icon: { type: string, description: "The folder's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server from the archive: SKILL.md's `icon`, else agents/openai.yaml's icon_small or icon_large, else an icon file beside SKILL.md; absent when it has none. The server writes it: a value sent is replaced (ADR 0104)." }
     SkillArchive:
       type: object
       required: [id, name, description, sha256, size, files]
@@ -3941,15 +3921,6 @@ components:
               teamName: { type: string }
               role: { type: string, enum: [admin, member] }
               configs: { type: array, items: { $ref: '#/components/schemas/Config' } }
-              pluginVersions:
-                type: array
-                items:
-                  type: object
-                  required: [configId, name, data]
-                  properties:
-                    configId: { type: string }
-                    name: { type: string }
-                    data: { $ref: '#/components/schemas/PluginData' }
     Team:
       type: object
       required: [id, name, icon, role, members]

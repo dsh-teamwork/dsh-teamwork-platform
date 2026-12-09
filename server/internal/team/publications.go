@@ -141,10 +141,24 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 
 // publishDirect writes a configuration. A member's new item published from one
 // of their computers (host, "" from a browser) is installed there, following
-// its latest version: that computer already runs what it shared.
-func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, configID string, base int, in wire.ConfigInput) (ConfigView, error) {
+// its latest version: that computer already runs what it shared. asMember
+// treats an admin as any member: their own item, never the team's.
+func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, configID string, base int, in wire.ConfigInput, asMember bool) (ConfigView, error) {
 	if err := in.Validate(); err != nil {
 		return ConfigView{}, err
+	}
+	// An icon is read before the transaction, since it may wait on the npm
+	// registry or an MCP server, and replaces whatever the caller sent (ADR 0104).
+	switch {
+	case in.Plugin != nil:
+		s.pluginFacts(ctx, teamID, configID, in.Plugin)
+		in.Data = in.Canonical()
+	case in.Skill != nil:
+		in.Skill.Icon = s.skillIcon(ctx, teamID, configID, in.Skill)
+		in.Data = in.Canonical()
+	case in.Mcp != nil:
+		in.Mcp.Icon = s.mcpIcon(ctx, teamID, configID, in.Mcp)
+		in.Data = in.Canonical()
 	}
 	tx, err := s.DB.Tx(ctx)
 	if err != nil {
@@ -157,7 +171,7 @@ func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, confi
 	if err != nil {
 		return ConfigView{}, err
 	}
-	admin := member.Role == membership.RoleAdmin
+	admin := member.Role == membership.RoleAdmin && !asMember
 	var owner string
 	switch {
 	case configID != "":

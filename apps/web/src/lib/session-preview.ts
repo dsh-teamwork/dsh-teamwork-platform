@@ -1,4 +1,4 @@
-import type { ConversationItem, SessionSummary } from '@dsh-teamwork/relay-client';
+import type { ConversationItem, SessionSummary, WorkspaceProjection } from '@dsh-teamwork/relay-client';
 
 const TTL = 15 * 60_000;
 const LIMIT = 256 * 1024;
@@ -7,11 +7,14 @@ const encoder = new TextEncoder();
 export type PreviewScope = readonly [account: string, team: string, route: 'paired' | 'cloud', computer: string];
 export type PreviewRow = Pick<SessionSummary, 'id' | 'title' | 'directory' | 'updatedAt' | 'marks'>;
 export type PreviewMessage = { kind: 'user' | 'assistant'; id: string; text: string };
-type Data = PreviewRow[] | PreviewMessage[];
+export const workspacePreview = Symbol('workspace preview');
+type PreviewTarget = string | typeof workspacePreview;
+type Data = PreviewRow[] | PreviewMessage[] | WorkspaceProjection;
 type Entry = { saved: number; value: Data };
 type Disk = { saved: number; iv: Uint8Array<ArrayBuffer>; ciphertext: ArrayBuffer };
 const memory = new Map<string, Entry>();
-const idFor = (scope: PreviewScope, session?: string) => JSON.stringify([...scope, session ?? null]);
+const idFor = (scope: PreviewScope, target?: PreviewTarget) =>
+  JSON.stringify([...scope, target === workspacePreview ? ['workspaces'] : target ?? null]);
 let signedOut = false;
 const inventories = new Map<string, ReadonlySet<string>>();
 const inventoryId = ([account, team, route]: PreviewScope) => JSON.stringify([account, route === 'paired' ? null : team, route]);
@@ -71,7 +74,7 @@ export function recentMessages(items: ConversationItem[]) {
   return messages.reverse();
 }
 
-export function savePreview(scope: PreviewScope, value: Data, session?: string) {
+export function savePreview(scope: PreviewScope, value: Data, session?: PreviewTarget) {
   const id = idFor(scope, session);
   if (!allowed(scope)) return;
   const saved = Date.now();
@@ -115,7 +118,8 @@ export function savePreview(scope: PreviewScope, value: Data, session?: string) 
 
 export function readPreview(scope: PreviewScope): Promise<{ value: PreviewRow[]; expires: number } | null>;
 export function readPreview(scope: PreviewScope, session: string): Promise<{ value: PreviewMessage[]; expires: number } | null>;
-export async function readPreview(scope: PreviewScope, session?: string) {
+export function readPreview(scope: PreviewScope, target: typeof workspacePreview): Promise<{ value: WorkspaceProjection; expires: number } | null>;
+export async function readPreview(scope: PreviewScope, session?: PreviewTarget) {
   const id = idFor(scope, session);
   const fresh = (entry?: Entry) => entry && entry.saved + TTL > Date.now() ? { value: entry.value, expires: entry.saved + TTL } : null;
   if (!allowed(scope)) return null;

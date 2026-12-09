@@ -79,13 +79,12 @@ export type Invite = Schemas['Invite'];
 /**
  * A configuration with its kind's data, as the server stores it: it fills a
  * preset's and a plugin's lists and texts, so they are never absent here
- * though a writer may leave them out. A preset's skills and MCP servers are
- * the exception: one saved before presets brought them has neither.
+ * though a writer may leave them out.
  */
 type ConfigData = {
   model: Schemas['ModelData'];
   preset: Schemas['PresetData'] &
-    Required<Pick<Schemas['PresetData'], 'description' | 'instructions' | 'outputDescription' | 'pluginDependencies' | 'requiredTools' | 'optionalTools' | 'systemPrompt'>>;
+    Required<Pick<Schemas['PresetData'], 'description' | 'instructions' | 'outputDescription' | 'requiredTools' | 'optionalTools' | 'systemPrompt'>>;
   plugin: Schemas['PluginData'] & Required<Pick<Schemas['PluginData'], 'providesTools' | 'description'>>;
   skill: Schemas['SkillData'] & Required<Pick<Schemas['SkillData'], 'files'>>;
   mcp: Required<Schemas['McpData']>;
@@ -100,7 +99,7 @@ export async function uploadPackage<T>(teamId:string,file:File):Promise<T>{
 }
 
 /** Uploads a skill's archive, a gzipped tar with SKILL.md at its root, which the server reads (`POST …/skill-archives`). */
-export async function uploadSkillArchive(teamId: string, file: File): Promise<Schemas['SkillArchive']> {
+export async function uploadSkillArchive(teamId: string, file: Blob): Promise<Schemas['SkillArchive']> {
   const response = await fetch(`/api/teams/${encodeURIComponent(teamId)}/skill-archives`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
   await checkResponse(response);
   return (await response.json()) as Schemas['SkillArchive'];

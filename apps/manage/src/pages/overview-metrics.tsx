@@ -1,30 +1,29 @@
 import { Link } from 'react-router';
-import { Panel, SectionHeading, StatCard, TableShell } from '../components/console';
+import { Panel, SectionHeading, StatCard } from '../components/console';
 import { useApi } from '../lib/use-api';
 import { t } from '../lib/copy';
-import { CoverageNote, MetricState } from '../components/metrics';
+import { CoverageNote, MetricState, MetricTrend, WorkspaceUsage, type MetricHeader } from '../components/metrics';
 import { cny, numberValue, percentage, type DailyReport } from '../lib/metrics';
 
-export function OverviewMetrics({ date, endpoint = '/api/admin/activity/overview' }: { date: string; endpoint?: string }) {
+export function OverviewMetrics({ date, endpoint = '/api/admin/activity/overview', header }: { date: string; endpoint?: string; header: MetricHeader }) {
   const state = useApi<DailyReport>(`${endpoint}?date=${encodeURIComponent(date)}`);
   const data = state.data;
-  return <MetricState error={state.error} loading={state.loading} refreshing={state.refreshing} refresh={state.refetch} ready={!!data}>
+  const reportDate = data?.activity.to;
+  return <MetricState header={header} error={state.error} loading={state.loading} refreshing={state.refreshing} refresh={state.refetch} ready={!!data}>
     {data && <>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-        <span>{date} · UTC · {t('opsAsOf')}: {new Date(data.activity.asOf).toLocaleString()}</span>
+        <span>{reportDate} · UTC · {t('opsAsOf')}: {new Date(data.activity.asOf).toLocaleString(undefined, { timeZone: 'UTC' })}</span>
         {data.partial && <span>{t('opsPartialDay')}</span>}
       </div>
-      <section>
-        <SectionHeading aside={t('opsNorthStarHelp')}>{t('opsGrowthQuality')}</SectionHeading>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <StatCard label={t('opsCollaboratingTeams')} value={numberValue(data.collaboration.collaboratingTeams)} sub={data.collaboration.collaboratingTeams === null ? t('opsWeekIncomplete') : undefined} />
-          <StatCard label={t('opsActiveUsers')} value={data.collaboration.activeUsers} sub={`${t('opsTrailing7d')}: ${numberValue(data.collaboration.trailing7d.activeUsers)}`} />
-          <StatCard label={t('opsActiveTeams')} value={data.collaboration.activeTeams} sub={`${t('opsTrailing7d')}: ${numberValue(data.collaboration.trailing7d.activeTeams)}`} />
-          <StatCard label={t('opsActivation')} value={percentage(data.collaboration.activation.activated, data.collaboration.activation.teams)} sub={`${numberValue(data.collaboration.activation.activated)} / ${numberValue(data.collaboration.activation.teams)}`} />
-          <StatCard label={t('opsRetention')} value={percentage(data.collaboration.retention.retained, data.collaboration.retention.priorActive)} sub={`${numberValue(data.collaboration.retention.retained)} / ${numberValue(data.collaboration.retention.priorActive)}`} />
-          {data.commercial && data.collaboration.consumingTeams != null && <StatCard label={t('opsConsumingTeams')} value={data.collaboration.consumingTeams} sub={`${t('opsPaidTeams')}: ${numberValue(data.commercial.paidTeams)}`} />}
-        </div>
-      </section>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <StatCard label={t('opsModelActiveUsers')} value={data.collaboration.activeUsers} sub={`${t('opsTrailing7d')}: ${numberValue(data.collaboration.trailing7d.activeUsers)}`} />
+        <StatCard label={t('opsModelActiveTeams')} value={data.collaboration.activeTeams} sub={`${t('opsTrailing7d')}: ${numberValue(data.collaboration.trailing7d.activeTeams)}`} />
+      </div>
+      <MetricTrend title={t('opsDailyModelActivity')} empty={t('opsNoModelActivity')} series={[
+        { key: 'users', label: t('opsModelActiveUsers'), className: 'text-info', points: data.collaboration.days.map(day => ({ date: day.date, value: day.activeUsers })) },
+        { key: 'teams', label: t('opsModelActiveTeams'), className: 'text-success', points: data.collaboration.days.map(day => ({ date: day.date, value: day.activeTeams })) },
+      ]} />
+      <WorkspaceUsage usage={data.collaboration.workspaceUsage} basis={t('opsWorkspaceUsageBasis')} />
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel>
           <SectionHeading>{t('opsAccountsAndTeams')}</SectionHeading>
@@ -42,15 +41,18 @@ export function OverviewMetrics({ date, endpoint = '/api/admin/activity/overview
           </div>
           <p className="mt-4 text-xs text-muted-foreground">{t('opsEstimatedRequests')}: {numberValue(data.activity.models.estimated)} · {t('opsServerSpan')}: p50 {numberValue(data.reliability.serverSpanMs.p50)} ms / p95 {numberValue(data.reliability.serverSpanMs.p95)} ms</p>
           <p className="mt-1 text-xs text-muted-foreground">{t('opsServerSpanBasis')}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{t('opsBudgetOverruns')}: {numberValue(data.budgets.budgetOverruns)}</p>
         </Panel>
       </div>
-      <Panel>
-        <SectionHeading aside={`${t('opsBudgetOverruns')}: ${numberValue(data.budgets.budgetOverruns)}`}>{t('opsErrorsByCode')}</SectionHeading>
-        {data.reliability.errors.byCode.length === 0 ? <p className="text-sm text-muted-foreground">{t('opsNoErrors')}</p> : <TableShell><table className="w-full text-left text-sm"><tbody>
-          {data.reliability.errors.byCode.map(row => <tr key={row.code} className="border-t first:border-t-0"><td className="p-3 font-mono text-xs">{row.code}</td><td className="w-24 p-3 text-right tabular-nums">{numberValue(row.count)}</td></tr>)}
-          {data.reliability.errors.other > 0 && <tr className="border-t"><td className="p-3 text-muted-foreground">{t('opsOther')}</td><td className="p-3 text-right tabular-nums">{numberValue(data.reliability.errors.other)}</td></tr>}
-        </tbody></table></TableShell>}
-      </Panel>
+      <section>
+        <SectionHeading aside={t('opsNorthStarHelp')}>{t('opsGrowthQuality')}</SectionHeading>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <StatCard label={t('opsCollaboratingTeams')} value={numberValue(data.collaboration.collaboratingTeams)} sub={data.collaboration.collaboratingTeams === null ? t('opsWeekIncomplete') : undefined} />
+          <StatCard label={t('opsActivation')} value={percentage(data.collaboration.activation.activated, data.collaboration.activation.teams)} sub={`${numberValue(data.collaboration.activation.activated)} / ${numberValue(data.collaboration.activation.teams)}`} />
+          <StatCard label={t('opsRetention')} value={percentage(data.collaboration.retention.retained, data.collaboration.retention.priorActive)} sub={`${numberValue(data.collaboration.retention.retained)} / ${numberValue(data.collaboration.retention.priorActive)}`} />
+          {data.commercial && data.collaboration.consumingTeams != null && <StatCard label={t('opsConsumingTeams')} value={data.collaboration.consumingTeams} sub={`${t('opsPaidTeams')}: ${numberValue(data.commercial.paidTeams)}`} />}
+        </div>
+      </section>
       {(data.cloud || data.search || data.commercial) && <div className="grid gap-5 lg:grid-cols-3">
         {data.cloud && <Panel>
           <SectionHeading>{t('cloudTitle')}</SectionHeading>
@@ -68,7 +70,7 @@ export function OverviewMetrics({ date, endpoint = '/api/admin/activity/overview
           <SectionHeading>{t('opsCommercialSummary')}</SectionHeading>
           <p className="text-2xl font-semibold tabular-nums">{cny(data.commercial.topUpsCny)}</p>
           <p className="mt-2 text-sm text-muted-foreground">{t('opsSpread')}: {data.commercial.spreadCny === null ? t('opsIncomplete') : cny(data.commercial.spreadCny)}</p>
-          <Link className="mt-4 inline-block text-sm underline" to={`/metrics?view=commercial&from=${date}&to=${date}`}>{t('opsOpenCommercial')}</Link>
+          <Link className="mt-4 inline-block text-sm underline" to="/metrics?view=commercial">{t('opsOpenCommercial')}</Link>
         </Panel>}
       </div>}
       <CoverageNote>{data.commercial ? t('opsOverviewBasis') : t('opsOverviewCommunityBasis')}</CoverageNote>

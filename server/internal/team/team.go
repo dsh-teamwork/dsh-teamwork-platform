@@ -17,7 +17,6 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/contentfence"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamprovider"
@@ -44,6 +43,12 @@ type Service struct {
 	// any other team leaves it in the same transaction. Joining it and system
 	// provisioning never trigger the rule.
 	AutoLeaveTeam string
+	// NpmRegistry is where a pinned npm plugin's tarball is read for its icon
+	// (ADR 0104); empty reads none.
+	NpmRegistry string
+	// McpIcons asks a team MCP server, and its site, for its icon when it is
+	// published (ADR 0104); off, none is read.
+	McpIcons bool
 }
 
 func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.TeamChange) error {
@@ -214,19 +219,12 @@ func sortConfigs(cs []*ent.TeamConfig) {
 	})
 }
 
-type PluginVersionView struct {
-	ConfigID string          `json:"configId"`
-	Name     string          `json:"name"`
-	Data     wire.PluginData `json:"data"`
-}
-
 // TeamSnapshot is one team in the plugin's snapshot.
 type TeamSnapshot struct {
-	TeamID         string              `json:"teamId"`
-	TeamName       string              `json:"teamName"`
-	Role           string              `json:"role"`
-	Configs        []ConfigView        `json:"configs"`
-	PluginVersions []PluginVersionView `json:"pluginVersions"`
+	TeamID   string       `json:"teamId"`
+	TeamName string       `json:"teamName"`
+	Role     string       `json:"role"`
+	Configs  []ConfigView `json:"configs"`
 }
 
 // Snapshot is GET /api/configs: every team the caller is in, the ones they
@@ -276,36 +274,12 @@ func (s *Service) teamSnapshot(ctx context.Context, t *ent.Team, userID, host, r
 		}
 		views = append(views, view)
 	}
-	pins := []PluginVersionView{}
-	seen := map[string]bool{}
-	for _, c := range configs {
-		if c.Kind != teamconfig.KindPreset {
-			continue
-		}
-		var preset wire.PresetData
-		if json.Unmarshal(c.Data, &preset) != nil {
-			continue
-		}
-		for _, pin := range preset.PluginDependencies {
-			key := pin.PluginConfigID + "@" + pin.Version
-			if seen[key] {
-				continue
-			}
-			seen[key] = true
-			data, name, err := s.resolvePlugin(ctx, t.ID, pin.PluginConfigID, pin.Version)
-			if err != nil {
-				return TeamSnapshot{}, err
-			}
-			pins = append(pins, PluginVersionView{ConfigID: pin.PluginConfigID, Name: name, Data: *data})
-		}
-	}
-	return TeamSnapshot{TeamID: t.ID, TeamName: t.Name, Role: role, Configs: views, PluginVersions: pins}, nil
+	return TeamSnapshot{TeamID: t.ID, TeamName: t.Name, Role: role, Configs: views}, nil
 }
 
 // checkReferences holds what a configuration names to the team: the
-// provider a model calls, the plugins, skills and MCP servers a preset pins
-// at their versions, the archive a skill publishes (author's own until
-// published, "" for none).
+// provider a model calls, the package a plugin publishes, the archive a
+// skill publishes (author's own until published, "" for none).
 func (s *Service) checkReferences(ctx context.Context, teamID, author string, in *wire.ConfigInput) error {
 	switch {
 	case in.Skill != nil:
@@ -323,41 +297,12 @@ func (s *Service) checkReferences(ctx context.Context, teamID, author string, in
 		if !ok {
 			return wire.E(http.StatusBadRequest, wire.ProviderNotConfigured)
 		}
-	case in.Preset != nil:
-		for _, d := range in.Preset.PluginDependencies {
-			if _, _, err := s.resolvePlugin(ctx, teamID, d.PluginConfigID, d.Version); err != nil {
-				return err
-			}
-		}
-		for _, ref := range in.Preset.Skills {
-			if err := s.checkAssetRef(ctx, teamID, configrevision.KindSkill, ref); err != nil {
-				return err
-			}
-		}
-		for _, ref := range in.Preset.McpServers {
-			if err := s.checkAssetRef(ctx, teamID, configrevision.KindMcp, ref); err != nil {
-				return err
-			}
-		}
 	}
 	return nil
 }
 
-// checkAssetRef holds a preset's reference to a version the team published
-// of an item of that kind.
-func (s *Service) checkAssetRef(ctx context.Context, teamID string, kind configrevision.Kind, ref wire.AssetRef) error {
-	ok, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(teamID), configrevision.ConfigID(ref.ConfigID),
-		configrevision.Version(ref.Version), configrevision.KindEQ(kind)).Exist(ctx)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return wire.E(http.StatusBadRequest, "reference_invalid")
-	}
-	return nil
-}
-
-// CreateConfig publishes a configuration.
-func (s *Service) CreateConfig(ctx context.Context, userID, teamID, host string, in wire.ConfigInput) (ConfigView, error) {
-	return s.publishDirect(ctx, userID, teamID, host, "", 0, in)
+// CreateConfig publishes a configuration. asMember writes as a member whatever
+// the caller's role: the Teamwork CLI has no admin's powers (ADR 0099).
+func (s *Service) CreateConfig(ctx context.Context, userID, teamID, host string, in wire.ConfigInput, asMember bool) (ConfigView, error) {
+	return s.publishDirect(ctx, userID, teamID, host, "", 0, in, asMember)
 }

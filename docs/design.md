@@ -172,7 +172,32 @@ borrows it. Each token is exposed to Tailwind as `--color-*` in the file's
 
 Lucide (`lucide-react`) on web and console, sized and coloured through
 `className` from tokens (e.g. `text-muted-foreground`). There is no product
-icon set.
+icon set beyond the concepts' glyphs below.
+
+**Each of Teamwork's concepts has one glyph, and the console, the phone app and
+the DSH plugin's panel draw it wherever the concept is named**: in navigation,
+tabs, list rows, cards, menus and empty states, at any size. A concept never
+borrows another's glyph, and a glyph never stands for a second idea.
+
+| Concept | Glyph | Where it comes from |
+| --- | --- | --- |
+| Loops | A person with a check and an AI spark | `loops`, drawn for Teamwork |
+| Knowledge | `LibraryBig` for the module and a space; `FileText` for a document without an icon of its own | lucide |
+| Artifacts | `Shapes` | lucide |
+| Presets | DSH's `agent-preset` | DSH, so a member sees the mark DSH shows |
+| Plugins | DSH's `plugin-pinwheel` | DSH |
+| Skills | DSH's `skill` | DSH |
+| MCP servers | A plug | `mcp`, drawn on DSH's grid, since DSH has none |
+
+The glyphs no library has live in `packages/shared/src/concept-icons.ts`; the
+console draws them through `apps/web/src/components/concept-icon.tsx`, which
+takes a lucide icon's props and strokes a DSH glyph as heavily as lucide's
+line beside it, and the plugin keeps a byte-for-byte copy that the end-to-end
+suite holds equal. The glyphs these replaced keep one meaning each:
+`RefreshCw` is syncing, `Server` is the server a client connects to, `Users`
+is members and a team as a whole, and `Layers` is the phone's library of
+everything a team shares; `Repeat`, `Puzzle` and `BookOpen` name none of these
+concepts.
 
 **Model providers are shown by their makers' marks, in their own colours.**
 `PROVIDER_MARKS` in `packages/shared/src/providers.ts` holds them, copied from
@@ -469,13 +494,17 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   (`apps/web/src/public/docs.tsx`).
 - **The console's sidebar is work first** (ADR 0043, 0049, 0077): *Workspace*
   at the top, the reader's own and the same for an admin as for a member
-  (home, presets and plugins, my usage, an edition's work pages); for the
-  admin, *Team management* at the foot: the team overview, then *Team
-  resources* (models, presets and plugins), members, *Spend* (team usage,
-  budgets) and team settings. Groups have quiet labels in the management column.
-  Team management's Presets and plugins marks the team's recommendations
-  with a navy tag and a recommendation behind its latest version with an
-  amber dot on its filter.
+  (home, my usage, an edition's work pages); for the admin, *Team
+  management* at the foot: the team overview, then *Team resources* (models,
+  then a page each for DSH presets, DSH plugins, skills and MCP servers, ADR
+  0103), members, *Spend* (team usage, budgets) and team settings. Groups have
+  quiet labels in the management column. Each catalogue page marks the team's
+  recommendations with a navy tag and a recommendation behind its latest
+  version with an amber dot on its filter. A catalogue row is two lines (name
+  and tags; then author, version, users, age and what it is) with its
+  recommendation at its right; the item's side panel keeps its actions at the
+  top right, the likeliest one as a button and the rest in a menu, and meets
+  the window's edge, over the scrollbar gutter.
   Team management is a route, not a folding panel: its full-width entry shares
   the second column's `--secondary` ground while a management page is open.
   The primary sidebar uses `--muted`; the neutral 14rem management column uses

@@ -5,9 +5,13 @@ import { isLocale, LOCALES, LOCALE_NAMES, type Locale } from '@dsh-teamwork/shar
 import { currentLocale, t } from '../lib/copy';
 import { api } from '../lib/api-client';
 import { Link, useParams } from 'react-router';
+import { MetricTrend, UsageDates, WorkspaceUsage } from '../components/metrics';
+import { numberValue, percentage } from '../lib/metrics';
+import type { AdminTeamUsage } from '../lib/types';
 import { useApi } from '../lib/use-api';
 import { useQueryParams } from '../lib/use-query-params';
 import {
+  EmptyState,
   ErrorBanner,
   PageHeader,
   CONTROL,
@@ -16,6 +20,7 @@ import {
   TableShell,
   Panel,
   SectionHeading,
+  StatCard,
 } from '../components/console';
 import { Select } from '../components/ui/select';
 
@@ -85,14 +90,17 @@ export function TeamsPage({ actions }: TeamActions) {
   );
 }
 export function TeamPage({ actions }: TeamActions) {
-  useTitle(t('team'));
-  const { id } = useParams();
+  const { id = '' } = useParams();
+  return <TeamDetail key={id} id={id} actions={actions} />;
+}
+
+function TeamDetail({ id, actions }: TeamActions & { id: string }) {
   const { params, href } = useQueryParams<{ page?: string }>();
   const { data, error } = useApi<
     Team & {
       members: {
         id: string;
-        email: string;
+        email: string | null;
         name: string | null;
         role: string;
       }[];
@@ -100,13 +108,16 @@ export function TeamPage({ actions }: TeamActions) {
       page: number;
       totalPages: number;
     }
-  >('/api/admin/teams/' + encodeURIComponent(id ?? ''), params);
+  >('/api/admin/teams/' + encodeURIComponent(id), params);
+  useTitle(data?.name ?? t('team'));
   return (
     <div>
-      <PageHeader title={data?.name ?? t('team')} description={id ?? ''} actions={data && actions?.(data)} />
+      <PageHeader title={data?.name ?? t('team')} description={id} actions={data && actions?.(data)} back={{ href: '/teams', label: t('teams') }} />
       <ErrorBanner error={error} />
       {data && (
         <>
+          <TeamUsage id={id} members={data.total} />
+          <SectionHeading aside={numberValue(data.total)}>{t('adminTeamMembers')}</SectionHeading>
           <TableShell>
             <table className="w-full text-sm">
               <thead>
@@ -119,9 +130,9 @@ export function TeamPage({ actions }: TeamActions) {
               <tbody>
                 {data.members.map((m) => (
                   <tr key={m.id} className="border-t">
-                    <td className="p-3">{m.email}</td>
+                    <td className="p-3"><Link className="underline underline-offset-2" to={`/users/${encodeURIComponent(m.id)}`}>{m.email || m.name || m.id}</Link></td>
                     <td className="p-3">{m.name}</td>
-                    <td className="p-3">{m.role}</td>
+                    <td className="p-3">{t(m.role === 'admin' ? 'adminTeamAdmin' : 'adminTeamMember')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -144,6 +155,31 @@ export function TeamPage({ actions }: TeamActions) {
     </div>
   );
 }
+function TeamUsage({ id, members }: { id: string; members: number }) {
+  const { data, error, loading } = useApi<AdminTeamUsage>(`/api/admin/teams/${encodeURIComponent(id)}/usage`);
+  if (!data) return <><ErrorBanner error={error} />{loading && <EmptyState loading message="" />}</>;
+  const { usage, dsh, workspaceUsage } = data;
+  const totals = usage.totals;
+  return <div className="mb-6 space-y-5">
+    <section>
+      <SectionHeading>{t('adminRecentTeamUsage')}</SectionHeading>
+      <UsageDates usage={usage} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label={t('adminTeamMembers')} value={members} />
+        <StatCard label={t('adminMemberDsh')} value={dsh.registered} sub={`${t('opsOnlineNow')}: ${numberValue(dsh.online)}`} />
+        <StatCard label={t('opsTotalTokens')} value={numberValue(totals.totalTokens)} sub={`${t('opsTokenCoverage')}: ${percentage(totals.callsWithTokens, totals.admitted)}`} />
+        <StatCard label={t('opsAdmittedCalls')} value={totals.admitted} sub={`${t('opsSucceeded')}: ${numberValue(totals.succeeded)}`} />
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">{t('adminMemberDshBasis')}</p>
+    </section>
+    <MetricTrend title={t('opsTokenDailyTrend')} empty={t('opsNoTokenActivity')} series={[
+      { key: 'input', label: t('opsInputTokens'), className: 'text-info', points: usage.days.map(day => ({ date: day.date, value: day.totals.inputTokens })) },
+      { key: 'output', label: t('opsOutputTokens'), className: 'text-success', points: usage.days.map(day => ({ date: day.date, value: day.totals.outputTokens })) },
+    ]} />
+    <WorkspaceUsage usage={workspaceUsage} basis={t('adminTeamWorkspaceBasis')} />
+  </div>;
+}
+
 function LanguageSetting() {
   const [locale, setLocale] = useState<Locale>(currentLocale);
   const [pending, setPending] = useState(false);

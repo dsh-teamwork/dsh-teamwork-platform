@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react';
 import { ChartColumn, ChartNoAxesCombined, Monitor } from 'lucide-react';
 import { mountAdmin } from './app';
-import { PageSkeleton } from './components/console';
+import { EmptyState } from './components/console';
 import { t } from './lib/copy';
 
 const OperationsMetricsPage = lazy(() => import('./pages/metrics').then(module => ({ default: module.OperationsMetricsPage })));
-const operationsMetrics = <Suspense fallback={<PageSkeleton title={t('opsMetrics')} />}><OperationsMetricsPage /></Suspense>;
+const operationsMetrics = <Suspense fallback={<EmptyState loading message="" />}><OperationsMetricsPage /></Suspense>;
 const preserveDateRange = ['from', 'to'] as const;
 
 // Community operations are one complete group: adoption, DSH and model usage.

@@ -1,50 +1,69 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState } from 'react';
 import { BUTTON_SM, CONTROL, EmptyState, Panel, SectionHeading, StatCard, TableShell } from '../components/console';
+import { Button } from '../components/ui/button';
 import { Select } from '../components/ui/select';
 import { useApi } from '../lib/use-api';
 import { useQueryParams } from '../lib/use-query-params';
 import { t } from '../lib/copy';
-import { CoverageNote, MetricState, MetricTrend } from '../components/metrics';
+import { CoverageNote, MetricState, MetricTrend, type MetricHeader } from '../components/metrics';
 import { numberValue, percentage, type TokenReport } from '../lib/metrics';
 
 type TokenParams = { route?: string; provider?: string; model?: string };
 const routeLabels = () => ({ byok: t('opsByok'), hosted: t('opsHosted'), other: t('opsOther') });
 
-function RouteSelect({ initial }: { initial: string }) {
-  const [route, setRoute] = useState(initial);
+const emptyFilters = { route: '', provider: '', model: '' };
+
+function TokenFilters({ applied, apply }: { applied: typeof emptyFilters; apply: (filters: TokenParams) => void }) {
+  const routeId = useId();
+  const { route, provider, model } = applied;
+  const appliedKey = JSON.stringify([route, provider, model]);
+  const [state, setState] = useState(() => ({ key: appliedKey, draft: applied }));
+  const draft = state.key === appliedKey ? state.draft : applied;
+  if (state.key !== appliedKey) setState({ key: appliedKey, draft: applied });
+  const update = (patch: Partial<typeof emptyFilters>) => setState({ key: appliedKey, draft: { ...draft, ...patch } });
+  const next = { ...draft, provider: draft.provider.trim(), model: draft.model.trim() };
+  const changed = next.route !== route || next.provider !== provider || next.model !== model;
   const labels = routeLabels();
-  return <>
-    <Select label={t('opsRoute')} value={route} change={setRoute} className="min-w-36"
-      options={[{ value: '', label: t('opsAllRoutes') }, ...(['byok', 'hosted', 'other'] as const).map(value => ({ value, label: labels[value] }))]} />
-    <input type="hidden" name="route" value={route} />
-  </>;
+  return <form aria-label={t('opsTokenFilters')} className="@container rounded-lg border border-border bg-card p-3"
+    onSubmit={event => { event.preventDefault(); if (changed) apply(next); }}>
+    <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 @xl:grid-cols-[minmax(7rem,0.75fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]">
+      <div className="col-span-2 grid gap-1 @xl:col-span-1">
+        <label htmlFor={routeId} className="text-xs font-medium text-muted-foreground">{t('opsRoute')}</label>
+        <Select id={routeId} label={t('opsRoute')} value={draft.route} change={value => update({ route: value })}
+          options={[{ value: '', label: t('opsAllRoutes') }, ...Object.entries(labels).map(([value, label]) => ({ value, label }))]} />
+      </div>
+      {(['provider', 'model'] as const).map(field => <label key={field} className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">
+        {t(field)}
+        <input className={`${CONTROL} h-9 w-full min-w-0 font-normal text-foreground`} name={field} maxLength={100}
+          placeholder={t(field === 'provider' ? 'opsAllProviders' : 'opsAllModels')} value={draft[field]} onChange={event => update({ [field]: event.target.value })} />
+      </label>)}
+      <div className="col-span-2 flex gap-2 @xl:col-span-1">
+        <Button type="submit" disabled={!changed}>{t('opsApplyFilters')}</Button>
+        <Button type="button" variant="ghost" disabled={!(route || provider || model || draft.route || draft.provider || draft.model)}
+          onClick={() => { setState({ key: appliedKey, draft: emptyFilters }); if (route || provider || model) apply(emptyFilters); }}>
+          {t('opsClearFilters')}
+        </Button>
+      </div>
+    </div>
+  </form>;
 }
 
 function TokenNumber({ label, value, sub }: { label: string; value: number; sub?: string }) {
   return <StatCard label={label} value={numberValue(value, true)} sub={sub ?? numberValue(value)} />;
 }
 
-export function TokenMetrics({ from, to }: { from: string; to: string }) {
+export function TokenMetrics({ from, to, header }: { from: string; to: string; header: MetricHeader }) {
   const { params, set } = useQueryParams<TokenParams>();
   const state = useApi<TokenReport>('/api/admin/ops/tokens', { from, to, route: params.route, provider: params.provider, model: params.model });
   const data = state.data;
   const labels = routeLabels();
   const selected = params.route || params.provider || params.model;
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    set({ route: String(form.get('route')), provider: String(form.get('provider')).trim(), model: String(form.get('model')).trim() });
-  }
-  return <MetricState error={state.error} loading={state.loading} refreshing={state.refreshing} refresh={state.refetch} ready={!!data}>
+  const controls = <>
+    {data && <p className="text-sm text-muted-foreground">{data.from} — {data.to} · UTC · {t('opsAsOf')}: {new Date(data.asOf).toLocaleString()}{data.partial ? ` · ${t('opsPartialDay')}` : ''}</p>}
+    <TokenFilters applied={{ route: params.route ?? '', provider: params.provider ?? '', model: params.model ?? '' }} apply={set} />
+  </>;
+  return <MetricState header={header} controls={controls} error={state.error} loading={state.loading} refreshing={state.refreshing} refresh={state.refetch} ready={!!data}>
     {data && <>
-      <form className="flex flex-wrap items-end gap-2 rounded-lg border border-border p-3" onSubmit={submit}>
-        <RouteSelect key={params.route ?? ''} initial={params.route ?? ''} />
-        <label className="grid gap-1 text-xs text-muted-foreground">{t('provider')}<input key={params.provider ?? ''} className={CONTROL} name="provider" maxLength={100} defaultValue={params.provider ?? ''} /></label>
-        <label className="grid gap-1 text-xs text-muted-foreground">{t('model')}<input key={params.model ?? ''} className={CONTROL} name="model" maxLength={100} defaultValue={params.model ?? ''} /></label>
-        <button className={BUTTON_SM}>{t('lookup')}</button>
-        {selected && <button type="button" className={BUTTON_SM} onClick={() => set({ route: undefined, provider: undefined, model: undefined })}>{t('opsClearFilters')}</button>}
-      </form>
-      <p className="text-sm text-muted-foreground">{data.from} — {data.to} · UTC · {t('opsAsOf')}: {new Date(data.asOf).toLocaleString()}{data.partial ? ` · ${t('opsPartialDay')}` : ''}</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <TokenNumber label={t('opsTotalTokens')} value={data.totals.totalTokens} />
         <TokenNumber label={t('opsInputTokens')} value={data.totals.inputTokens} />

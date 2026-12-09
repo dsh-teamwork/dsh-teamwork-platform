@@ -29,6 +29,30 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing on the server; update the plugin's CLI together with the console.
 - **Refs:** dsh-teamwork/dsh-teamwork#148, `docs/tech/harness-access.md`.
 
+## 2026-12-09 — Sort Team management's resource pages
+
+- **What:** The four resource pages in Team management sort by recently updated (the default), most installed, name or recommended first, chosen beside the list's title, instead of one fixed order (waiting first, then recommended, then by installs). Each row puts its description on a line of its own above its facts.
+- **Why:** Admins asked to order a long list the way they are looking for something.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/assets.tsx`, `apps/web/content/docs/*/admins.md`.
+
+## 2026-12-09 — Keep workspace loops in the member view
+
+- **What:** Web and plugin workspaces show only personal loop tabs, including for team admins. Old team-wide workspace URLs open the waiting list.
+- **Why:** Keep the workspace focused on the member’s own work.
+- **Breaking:** None; API permissions are unchanged.
+- **Upgrade:** Rebuild the web app and plugin.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-09 — Confirm all loop sends in dialogs
+
+- **What:** The web console and plugin use confirmation dialogs for opening a loop, sending a draft, handing over or declining, as well as replying, following up and closing. The dialog shows the contents and applicable recipients or access warnings.
+- **Why:** Keep editing separate from the final action and make it clear when work will be sent.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and plugin.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
 ## 2026-12-08 — Remember the language at registration
 
 - **What:** Accounts created by email code, Google or first-instance setup store the browser's chosen or matched language in the profile, so the console follows the account rather than each browser until the person picks another language. An unsupported language leaves the preference empty; accounts an admin creates start empty.
@@ -36,6 +60,166 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Rebuild the server.
 - **Refs:** `server/internal/web/locale.go`, `server/internal/auth/accounts.go`.
+
+## 2026-12-08 — Confirm replies, follow-ups and conclusions in a dialog
+
+- **What:** The web console and plugin preview replies, follow-ups and conclusions in a confirmation dialog. Going back keeps the draft.
+- **Why:** Make it clear when a message is still being edited and when it will be sent.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-08 — One icon for each of Teamwork's concepts
+
+- **What:** Loops, knowledge, artifacts, presets, plugins, skills and MCP servers each have one glyph that the console, the phone app and the DSH plugin's panel draw wherever the concept appears. Loops show a person with a check and an AI spark instead of `Repeat`; presets, plugins and skills take DSH's own glyphs instead of `Layers`, `Puzzle` and `FileText`; MCP servers a plug instead of `Server`. The glyphs no library has are in `@dsh-teamwork/shared`'s `concept-icons`, which the plugin copies byte for byte and the end-to-end suite holds equal.
+- **Why:** One concept was drawn three ways across the clients, and one glyph meant two things: a skill looked like a knowledge document, an MCP server like the server a client connects to, and the plugin's loops like its sync button.
+- **Breaking:** None.
+- **Upgrade:** Copy `packages/shared/src/concept-icons.ts` to the plugin's `ui/src/`; rebuild the web app and the plugin.
+- **Refs:** `docs/design.md` ("Icons"), `packages/shared/src/concept-icons.ts`, `apps/web/src/components/concept-icon.tsx`, `server/e2e/avatars_test.go`.
+
+## 2026-12-08 — Remove automatic AI reply summaries
+
+- **What:** Loop detail no longer shows AI reply progress or offers to fill a conclusion from an AI digest. The server no longer generates digests after replies or declines. Original events, manual closure, and DSH handoffs remain.
+- **Why:** Let owners conclude work directly from teammates' replies.
+- **Breaking:** None; the retired `digest` response field is always null.
+- **Upgrade:** Rebuild the server and clients.
+- **Refs:** `docs/tech/loops.md`, `server/internal/loops/assist.go`.
+
+## 2026-12-08 — The console asks before revoking a key and names a package already pinned
+
+- **What:** Revoking a gateway key asks first. Pinning an npm package the team already has, as a member's shared or withdrawn item included, names those entries before it adds another card. A credential made from a pasted MCP header is labelled with the header's name instead of its reference, as the DSH panel does.
+- **Why:** A revocation cannot be undone and stops every harness at once, and a second card of one package was easy to make without noticing.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/gateway-keys.tsx`, `apps/web/src/pages/team/plugins.tsx`.
+
+## 2026-12-08 — Skills in more shapes, and refusals that name the field
+
+- **What:** A skill's `name` and `description` may be folded (`>`) or literal (`|`) blocks or run on over indented lines, read alike by the server and the plugin. The console's **Publish a skill** takes the folder itself or a `.zip`, packed into the `.tgz` the server takes in the browser. A refused archive answers `invalid_skill_format`, `invalid_skill_name` or `invalid_skill_description` instead of one `invalid_skill`, and a file that is not a gzipped tar is no longer called unsafe.
+- **Why:** Skills written for other harnesses commonly fold their description, and a refusal did not say which field to fix.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and the web app.
+- **Refs:** `docs/tech/team-catalogue.md`, `server/internal/team/skills.go`, `apps/web/src/lib/skill-archive.ts`.
+
+## 2026-12-08 — Install hints say where installing happens
+
+- **What:** The console no longer tells a member to install from a computer's settings in My DSH: publishing and the home page's recent updates say members install from their own DSH's Teamwork panel. The team assistant's row and details say it is on every member's DSH instead of offering a recommendation and counting nobody. The members guide describes the panel's new **Stay on vN**.
+- **Why:** The settings page only reads what a computer has (ADR 0103), and the assistant is on every DSH without asking.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/tech/team-catalogue.md`, `apps/web/src/pages/team/assets.tsx`.
+
+## 2026-12-08 — The Teamwork CLI writes the catalogue only as its member
+
+- **What:** A CLI token's skill or MCP server is always the signed-in person's own, even when they are a team admin, and the CLI can no longer edit the team's own items. Before, an admin's CLI published into the team's name and was installed nowhere.
+- **Why:** ADR 0099 gives the CLI a member's powers and no admin's; the code let an admin's role through.
+- **Breaking:** An admin who edited a team-owned skill or MCP server from the CLI does it in Team management instead.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/adr/0099-the-cli-publishes-and-installs-skills.md`, `server/internal/team/publications.go`.
+
+## 2026-12-08 — Pinning a plugin and sharing an MCP server ask for less
+
+- **What:** The console's **Add from npm** dialog takes one field, the package with its version (`@scope/name@1.0.0`); name, description and provided tools move under More options. A plugin saved with an empty description gets its `package.json` description, read from the same archive or npm tarball as its icon. The **Share an MCP server** dialog asks for an address, which also takes a pasted configuration, a name and optional headers; the server name is derived from the name or the address's host, and it and the credentials' wording move under More options.
+- **Why:** Both dialogs asked for fields the package or the address already answers.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/plugins.tsx`, `apps/web/src/pages/team/library-upload.tsx`, `server/internal/team/icons.go`.
+
+## 2026-12-08 — Team presets depend on no plugin, skill or MCP server
+
+- **What:** A team preset is its prompt and the tools it asks for. `PresetData` loses `pluginDependencies`, `skills` and `mcpServers`, the `AssetRef` schema goes, and `GET /api/configs` no longer sends `pluginVersions`; a write naming any of them is `invalid_request`. The server drops the reference checks (`plugin_dependency_invalid`, `reference_invalid`), the block on deleting a pinned plugin (`plugin_in_use`), installing a preset's skills and servers with it, and dependencies in a preset's export. The console's preset editor offers only tools and the read-only sandbox, an item's details no longer list the presets that use it, and the version diff no longer reads plugin pins. The relay client's phone presets lose `dependencies` and the `missing_plugins` code.
+- **Why:** Shared presets are prompts; plugins, skills and MCP servers are each installed on a computer by its member (ADR 0098), so references only added rules.
+- **Breaking:** A phone app built before this requires `dependencies` in a computer's preset list, so it refuses the list of a plugin from this change on; the closed edition's app takes the change at its next merge. A plugin older than this reads presets without dependencies and works. A stored preset that still holds one of the fields is read without it.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/adr/0105-team-presets-depend-on-nothing.md`, `docs/tech/team-catalogue.md`.
+
+## 2026-12-08 — Connect loop events in a timeline
+
+- **What:** The web loop detail connects the request and later events in a timeline, simplifies the reply editor, and explains what Work in DSH puts in the unsent draft.
+- **Why:** Make progress easier to follow and remove repeated instructions while composing a reply.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-08 — Prepare loop handoffs in DSH
+
+- **What:** Work in DSH replaces the responder's separate AI advice button. It prepares an evidence-backed starting plan when available and opens an unsent DSH draft with the original request, its ID, and relevant context.
+- **Why:** Give responders one place to start without requiring them to move suggestions by hand.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and server.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-08 — Add customer usage to instance management
+
+- **What:** User detail links memberships with DSH and mobile sign-in metadata and recent model activity. Team detail shows member DSH counts and 30-day Token, knowledge, request, and page metrics alongside membership.
+- **Why:** Let operators assess adoption without reading member or team content.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and management app together.
+- **Refs:** `docs/tech/system-management.md`, `server/manage/customer_usage.go`.
+
+## 2026-12-08 — Make loop requests and next actions clearer
+
+- **What:** The web loop detail separates the original request, progress, and role-specific actions. Reply, handover, and decline are directly visible, and DSH handling is labeled explicitly. Opening a loop no longer generates a one-line AI brief; on-demand guidance and reply digests remain.
+- **Why:** Make the original request and next step easy to find without an automatic paraphrase.
+- **Breaking:** None; the retired `brief` response field is always null.
+- **Upgrade:** Rebuild the web app and server.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-08 — Add workspace usage to the operations overview
+
+- **What:** The UTC day picker includes two days ago. The overview shows document creation and updates, request activity, page publishing and current sharing totals.
+- **Why:** Show how teams use collaboration features beyond model calls.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server and management app together.
+- **Refs:** `docs/tech/system-management.md`, `server/manage/activity_insights.go`.
+
+## 2026-12-08 — Make workspace home statuses easier to scan
+
+- **What:** Start work uses labeled status badges with icons, and connected DSH hosts have online or offline indicators.
+- **Why:** Make work and connection states distinguishable at a glance without relying on color alone.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/connect-dsh.tsx`.
+
+## 2026-12-08 — An item's icon is read from its source
+
+- **What:** Publishing a plugin, skill or MCP server reads its icon and stores it as `data.icon`, a data URL of an SVG, PNG, JPEG, WebP or ICO image up to 64 KiB, written by the server alone. A plugin's comes from its package as DSH reads it (`package.json` `icon`, else the `./icon` export), from the uploaded archive or, for an npm pin, the registry's tarball of that version; a skill's from its folder (`SKILL.md` `icon`, `agents/openai.yaml` as Codex reads it, or an `icon.*` beside `SKILL.md`); an MCP server's from its `initialize` answer, asked with no credential, else its site's `/favicon.ico`, then its registrable domain's. The console and the DSH panel draw them.
+- **Why:** A team's items all looked alike; DSH already shows each package's own icon.
+- **Breaking:** None. `PluginData`, `SkillData` and `McpData` gain an optional `icon`; a value a caller sends is replaced.
+- **Upgrade:** The server must reach `registry.npmjs.org` for npm pins' icons, and each MCP server and its site for theirs; without them items save without one. Update the DSH plugin to draw them.
+- **Refs:** `docs/adr/0104-an-items-icon-is-read-from-its-source.md`, `server/internal/team/icons.go`.
+
+## 2026-12-08 — Restore the saved view in DSH session previews
+
+- **What:** Cached Web sessions use the same saved grouping and sort as live sessions, with the workspace registry kept in the encrypted preview cache.
+- **Why:** Avoid showing a flat list briefly when reopening a computer with a grouped view.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`, `apps/web/src/lib/session-preview.ts`.
+
+## 2026-12-08 — One catalogue page per kind; members use it in DSH
+
+- **What:** Team management gives DSH presets, DSH plugins, skills and MCP servers a page each (`presets`, `plugins`, `skills`, `mcp`), every member's items beside the team's own, to recommend or withdraw. The console's Workspace catalogue page is gone: members install, update and remove from DSH's Teamwork panel, which also gives each kind its own page, and share from the panel or the Teamwork CLI. A computer's settings in My DSH list what it has installed, by kind, and no longer install, remove or take an MCP server's credentials; the relay carries only `teamwork/catalogue`, so a paired browser or phone cannot change what a computer runs. The panel now shares a skill from DSH's skills folder and a pasted remote MCP server with its secrets taken out.
+- **Why:** A member could only act on a computer, so the catalogue belongs where they work; an admin manages each kind without tabs.
+- **Breaking:** Links to `/teams/{teamId}/presets` and `/teams/{teamId}/assets?tab=…` no longer resolve. A member can no longer write a preset in the console's editor or publish a skill archive or an MCP form there; they share from DSH or the CLI. `teamwork_share_preset` no longer returns a console link.
+- **Upgrade:** Rebuild the web app; update the DSH plugin for the four panel pages and skill and MCP sharing.
+- **Refs:** `docs/adr/0103-the-catalogue-is-used-in-dsh.md`, `docs/tech/team-catalogue.md`, `apps/web/src/pages/team/assets.tsx`.
+
+## 2026-12-08 — Streamline operations metrics
+
+- **What:** Operations metrics put range presets and refresh in the header, omit the range selector on the daily overview, and show chart scales and daily values. DSH activity and day-start inventory have separate scales.
+- **Why:** Reduce header space and make changes in daily activity easier to see.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the management app.
+- **Refs:** `apps/manage/src/pages/metrics.tsx`, `apps/manage/src/components/metrics.tsx`.
+
+## 2026-12-08 — Use browser scrolling on management pages
+
+- **What:** Team management (including Team Usage) and instance management pages use the browser scrollbar instead of a separate content scrollbar.
+- **Why:** Let pages scroll naturally while keeping their navigation in view.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web and management apps.
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`, `apps/manage/src/app.tsx`.
 
 ## 2026-12-08 — Match the web workspace picker to mobile
 

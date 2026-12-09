@@ -11,7 +11,6 @@
  */
 
 import {
-  Boxes,
   ChartColumn,
   ChartNoAxesCombined,
   Check,
@@ -21,21 +20,20 @@ import {
   House,
   KeyRound,
   Laptop,
-  LibraryBig,
-  Lock,
-  Plus,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Repeat,
   LayoutDashboard,
   LayoutGrid,
+  LibraryBig,
+  Lock,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
   Settings,
   ShieldCheck,
+  type LucideIcon,
   Users,
   X,
-  type LucideIcon,
 } from 'lucide-react';
 import { Dialog, DropdownMenu } from 'radix-ui';
 import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
@@ -48,6 +46,7 @@ import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { AccountAvatarLink, AccountRow } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
+import { LoopsIcon, McpIcon, PluginIcon, PresetIcon, SkillIcon } from '@/components/concept-icon';
 import { TeamIcon } from '@/components/team-icon';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { api, type Schemas, type Team, type TeamSummary } from '@/lib/api';
@@ -57,7 +56,7 @@ import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/session';
 import { myComputers, useComputersChanged } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'library' | 'assets' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
+type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'mcp' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
 /** Where the sidebar shows an amber dot: something waits on the admin there (overview), or on the reader (loops). */
 export interface Waiting {
@@ -225,7 +224,7 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
       // Work first: shared pages and personal usage, then the DSHs to work in.
       { path: 'home', key: 'home', icon: House },
       // Requests that need an answer, each worked by a person with their own agent (docs/tech/loops.md).
-      { path: 'loops', key: 'loops', icon: Repeat },
+      { path: 'loops', key: 'loops', icon: LoopsIcon },
       // What agents published (docs/tech/artifacts.md); in every team, always listed.
       { path: 'artifacts', key: 'artifacts', icon: ARTIFACT_ICON, fill: true },
       // What the team knows, as documents people and agents keep (docs/tech/knowledge.md); its spaces stay expanded.
@@ -237,13 +236,16 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
   },
   // The team overview heads Team management on its own; the toggle below it names the part.
   { key: 'manage', sections: [{ path: 'overview', key: 'overview', icon: LayoutDashboard }] },
-  // What reaches members' DSHs. Presets and plugins are in both parts: the Workspace page is the reader's own use,
-  // this one what reaches everyone (ADR 0077); their version history opens from here.
+  // What reaches members' DSHs: the models, then one page per kind of the catalogue, whose version history opens
+  // from each (ADR 0077). Members install from DSH; the console never installs.
   {
     key: 'resources',
     sections: [
       { path: 'models', key: 'models', icon: Cpu },
-      { path: 'assets', key: 'assets', icon: Boxes },
+      { path: 'presets', key: 'presets', icon: PresetIcon },
+      { path: 'plugins', key: 'plugins', icon: PluginIcon },
+      { path: 'skills', key: 'skills', icon: SkillIcon },
+      { path: 'mcp', key: 'mcp', icon: McpIcon },
     ],
   },
   { key: 'members', sections: [{ path: 'members', key: 'members', icon: Users }] },
@@ -371,7 +373,7 @@ export function ConsoleShell({
   }, [team.role, managing, managementHref, navigate]);
 
   return (
-    <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", managing ? "md:h-dvh md:overflow-hidden md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
+    <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", managing ? "md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
       {/* Its dividers run edge to edge, so the sidebar's parts pad themselves rather than the sidebar padding them. */}
       <aside data-collapsed={collapsed} className={cn("hidden min-w-0 flex-col border-r bg-muted md:sticky md:top-0 md:h-dvh", managing ? "lg:flex" : "md:flex")}>
         <div className="group/team-header relative mb-4 flex h-[4.25rem] w-full shrink-0 items-center hover:bg-accent focus-within:bg-accent">
@@ -435,7 +437,7 @@ export function ConsoleShell({
       </Dialog.Root>
 
       {managing && <>
-        <aside ref={navigation} aria-label={t('nav.groups.manage')} className="hidden min-h-0 flex-col border-r bg-secondary md:flex">
+        <aside ref={navigation} aria-label={t('nav.groups.manage')} className="hidden min-h-0 flex-col border-r bg-secondary md:sticky md:top-[calc(3.25rem+1px)] md:flex md:h-[calc(100dvh-3.25rem-1px)] lg:top-0 lg:h-dvh">
           <h2 className="px-5 pt-6 pb-4 text-sm font-semibold">{t('nav.groups.manage')}</h2>
           <Navigation team={team} section={section} waiting={waiting} managementOnly />
         </aside>
@@ -457,10 +459,13 @@ export function ConsoleShell({
         </Dialog.Root>
       </>}
       <NewKnowledgeSpaceDialog key={team.id} teamId={team.id} />
-      <main className={cn(fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN, managing && 'md:min-h-0 md:overflow-y-auto')}>{children}</main>
+      <main className={fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN}>{children}</main>
     </div>
   );
 }
+
+/** The catalogue page whose kind the version history shows (`history?kind=`). */
+const HISTORY_PAGE: Record<string, string> = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' };
 
 /** Workspace navigation and the route-driven management column share the same page registry. */
 function Navigation({ team, section, waiting, managementHref, managing = false, managementOnly = false, collapsed = false, onNavigate }: {
@@ -476,8 +481,9 @@ function Navigation({ team, section, waiting, managementHref, managing = false, 
   const t = useTranslations('team');
   const locale = useLocale();
   const lang = locale === 'zh-CN' ? 'zh-CN' : 'en';
-  // History belongs to the resources page and has no separate navigation entry.
-  if (managementOnly && section === 'history') section = 'assets';
+  const kindParam = useSearchParams()[0].get('kind');
+  // History belongs to the catalogue page of the kind it shows and has no navigation entry of its own.
+  if (managementOnly && section === 'history') section = HISTORY_PAGE[kindParam ?? ''] ?? 'presets';
   const computer = computerOf(useLocation().pathname, team.id);
   const pages = useTeamPages(team);
   const admin = team.role === 'admin';

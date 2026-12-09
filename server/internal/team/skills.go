@@ -54,9 +54,10 @@ func skillArchiveView(r *ent.SkillArchive) SkillArchiveView {
 // front matter with a name and a description.
 func InspectSkill(input io.Reader) (name, description string, files []string, err error) {
 	unsafe := func() (string, string, []string, error) { return "", "", nil, wire.E(400, "unsafe_skill") }
+	// What is not a gzipped tar at all is the wrong format, worded apart from an unsafe archive.
 	gz, err := gzip.NewReader(input)
 	if err != nil {
-		return unsafe()
+		return "", "", nil, wire.E(400, "invalid_skill_format")
 	}
 	defer gz.Close()
 	limited := &io.LimitedReader{R: gz, N: MaxSkillExpanded + 1}
@@ -68,6 +69,10 @@ func InspectSkill(input io.Reader) (name, description string, files []string, er
 		h, err := tr.Next()
 		if err == io.EOF {
 			break
+		}
+		// Nothing readable as a tar's first entry: the wrong format, not an unsafe archive.
+		if err != nil && len(seen) == 0 {
+			return "", "", nil, wire.E(400, "invalid_skill_format")
 		}
 		if err != nil {
 			return unsafe()
@@ -104,42 +109,91 @@ func InspectSkill(input io.Reader) (name, description string, files []string, er
 	if err != nil || limited.N <= 0 || len(bytes.Trim(tail, "\x00")) > 0 {
 		return unsafe()
 	}
-	name, description, ok := skillFrontMatter(manifest)
-	if !ok {
-		return "", "", nil, wire.E(400, "invalid_skill")
+	name, description, problem := skillFrontMatter(manifest)
+	if problem != "" {
+		return "", "", nil, wire.E(400, problem)
 	}
 	return name, description, files, nil
 }
 
-// skillFrontMatter is a SKILL.md's name and description, each on one line of
-// its front matter, as the Teamwork plugin reads them (parseSkill in
-// src/bundled-skills.ts); a folded or quoted value is taken as written.
-func skillFrontMatter(text []byte) (string, string, bool) {
+// skillFrontMatter is a SKILL.md's name and description, or the error code
+// that says which one is wrong: invalid_skill without a SKILL.md at all.
+func skillFrontMatter(text []byte) (name, description, problem string) {
+	if text == nil {
+		return "", "", "invalid_skill"
+	}
+	name, description = frontMatterField(text, "name"), frontMatterField(text, "description")
+	// teamwork and teamwork-… are the Teamwork plugin's and CLI's own skills, which a team skill would shadow.
+	reserved := name == "teamwork" || strings.HasPrefix(name, "teamwork-")
+	switch {
+	case len(name) > 64 || !wire.SkillName.MatchString(name) || reserved:
+		return name, description, "invalid_skill_name"
+	case description == "" || utf8.RuneCountInString(description) > 1024:
+		return name, description, "invalid_skill_description"
+	}
+	return name, description, ""
+}
+
+// frontMatterField is a value in a SKILL.md's front matter, read as the
+// Teamwork plugin reads it (frontMatterField in src/bundled-skills.ts): a plain
+// or quoted scalar, which may run on over indented lines, or a folded (`>`) or
+// literal (`|`) block, the forms skills written for other harnesses use.
+func frontMatterField(text []byte, key string) string {
 	s := strings.ReplaceAll(string(text), "\r\n", "\n")
 	if !strings.HasPrefix(s, "---\n") {
-		return "", "", false
+		return ""
 	}
 	end := strings.Index(s[4:], "\n---")
 	if end < 0 {
-		return "", "", false
-	}
-	field := func(key string) string {
-		for _, line := range strings.Split(s[4:4+end], "\n") {
-			if v, ok := strings.CutPrefix(line, key+":"); ok {
-				v = strings.TrimSpace(v)
-				if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
-					v = v[1 : len(v)-1]
-				}
-				return v
-			}
-		}
 		return ""
 	}
-	name, description := field("name"), field("description")
-	// teamwork and teamwork-… are the Teamwork plugin's and CLI's own skills, which a team skill would shadow.
-	reserved := name == "teamwork" || strings.HasPrefix(name, "teamwork-")
-	ok := len(name) <= 64 && wire.SkillName.MatchString(name) && !reserved && description != "" && description != ">" && description != "|" && utf8.RuneCountInString(description) <= 1024
-	return name, description, ok
+	lines := strings.Split(s[4:4+end], "\n")
+	for i, line := range lines {
+		v, ok := strings.CutPrefix(line, key+":")
+		if !ok {
+			continue
+		}
+		v = strings.TrimSpace(v)
+		// The lines that continue the value: indented, or blank between indented ones.
+		var more []string
+		for _, next := range lines[i+1:] {
+			if strings.TrimSpace(next) != "" && next[0] != ' ' && next[0] != '\t' {
+				break
+			}
+			more = append(more, strings.TrimSpace(next))
+		}
+		for len(more) > 0 && more[len(more)-1] == "" {
+			more = more[:len(more)-1]
+		}
+		if v != "" && (v[0] == '>' || v[0] == '|') && strings.Trim(v[1:], "+-0123456789") == "" {
+			if v[0] == '|' {
+				return strings.Join(more, "\n")
+			}
+			return fold(more)
+		}
+		v = fold(append([]string{v}, more...))
+		if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
+			v = v[1 : len(v)-1]
+		}
+		return v
+	}
+	return ""
+}
+
+// fold joins a folded block's lines with spaces, a blank line keeping a break.
+func fold(lines []string) string {
+	var b strings.Builder
+	for i, line := range lines {
+		switch {
+		case line == "":
+			b.WriteString("\n")
+		case i > 0 && lines[i-1] != "":
+			b.WriteString(" " + line)
+		default:
+			b.WriteString(line)
+		}
+	}
+	return strings.TrimSpace(b.String())
 }
 
 // UploadSkill stores an archive a member uploads for a skill they publish.

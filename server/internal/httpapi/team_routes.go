@@ -60,7 +60,9 @@ func (s *Server) createConfig(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	// The CLI publishes skills and MCP servers alone (docs/adr/0099-the-cli-publishes-and-installs-skills.md, docs/adr/0100-team-mcp-servers-are-templates.md).
+	// The CLI publishes skills and MCP servers alone, and only as its member
+	// (docs/adr/0099-the-cli-publishes-and-installs-skills.md, docs/adr/0100-team-mcp-servers-are-templates.md):
+	// an admin's token publishes into their own name, never the team's.
 	if c.cli && in.Kind != "skill" && in.Kind != "mcp" {
 		return wire.E(http.StatusForbidden, "cli_forbidden")
 	}
@@ -68,7 +70,7 @@ func (s *Server) createConfig(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	view, err := s.Team.CreateConfig(r.Context(), c.user.ID, r.PathValue("teamId"), host, in)
+	view, err := s.Team.CreateConfig(r.Context(), c.user.ID, r.PathValue("teamId"), host, in, c.cli)
 	if err != nil {
 		return err
 	}

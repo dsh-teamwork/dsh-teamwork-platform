@@ -1,17 +1,19 @@
 /**
- * Team management's presets, plugins, skills and MCP servers (`/teams/{teamId}/assets`, `?tab=plugins`, `?tab=skills` or `?tab=mcp`), the admin's alone
- * (ADR 0077): what the team offers its members' DSH. Each row says whether the team recommends an item (and whether
- * the recommendation is behind its latest version) or it is withdrawn; opened, it is recommended, moved to a newer
+ * Team management's catalogue, one page per kind in this order: presets (`/teams/{teamId}/presets`), plugins
+ * (`…/plugins`), skills (`…/skills`) and MCP servers (`…/mcp`), the admin's alone (ADR 0077). Each lists every item of
+ * its kind, the team's own and every member's, and says whether the team recommends it (and whether the
+ * recommendation is behind its latest version) or it is withdrawn; opened, an item is recommended, moved to a newer
  * version, stopped, withdrawn, or, for the team's own, edited and deleted. A recommendation is a label naming a
- * version: it installs nothing, since a computer has only what was installed on it (ADR 0098). The team's own presets
- * are made here, imported from a file or the starter set the server ships, its plugins pinned from npm and its skills
- * published from an archive; every publication is in the version history. What the reader has on
- * their own computers is the Workspace page (./library.tsx).
+ * version: it installs nothing, since a computer has only what its member installed on it from DSH (ADR 0098). The
+ * team's own presets are made here, imported from a file or the starter set the server ships, its plugins pinned from
+ * npm, its skills published from an archive and its MCP servers from a form; every publication is in the version
+ * history. Members share theirs from DSH's Teamwork panel or the Teamwork CLI.
  */
 
 import { isBehind, isRecommended } from '@dsh-teamwork/shared';
-import { History, Package, Plus, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, Download, History, MoreHorizontal, Package, Plus, Upload } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
+import { useLayoutEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
 
@@ -24,19 +26,22 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { api, type Schemas, type TeamConfig } from '@/lib/api';
-import { useApi } from '@/lib/use-api';
 import { cn } from '@/lib/utils';
+import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
-import { authorOf, Confirm, Group, Identity, ItemIcon, kindOf, matches, Needs, Panel, TABS, Tags, type Catalogue, type Item, type Mcp, type Plugin, type Preset, type Skill } from './library';
-import { McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
+import { authorOf, Confirm, Group, identityOf, ItemIcon, matches, Needs, Panel, Tags, Versions, type Catalogue, type Item, type Plugin, type Preset } from './catalogue';
+import { downloadPreset, McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
 
 type Filter = 'all' | 'behind' | 'team' | 'recommended' | 'shared' | 'withdrawn';
 const FILTERS: Filter[] = ['all', 'behind', 'team', 'recommended', 'shared', 'withdrawn'];
+/** How the list is ordered, the admin's choice: most recently changed first unless they pick another. */
+type Sort = 'updated' | 'users' | 'name' | 'recommended';
+const SORTS: Sort[] = ['updated', 'users', 'name', 'recommended'];
 
-export function TeamAssetsPage() {
+export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.assets');
   const tl = useTranslations('team.library');
@@ -46,6 +51,7 @@ export function TeamAssetsPage() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [sort, setSort] = useState<Sort>('updated');
   const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; imported?: boolean } | null>(null);
   const [uploading, setUploading] = useState<{ kind: Item['kind']; target?: Item } | null>(null);
   const [npm, setNpm] = useState<Plugin | true | null>(null);
@@ -63,11 +69,8 @@ export function TeamAssetsPage() {
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
   if (!catalogue.data) return catalogue.error ? <Failure message={word(catalogue.error)} /> : null;
   const c = catalogue.data;
-  const kind = kindOf(params.get('tab'));
   const live = configs.data;
   const items = [...live, ...c.archived.filter((a) => !live.some((l) => l.id === a.id))].filter((i): i is Item => i.kind !== 'model');
-  const plugins = live.filter((i): i is Plugin => i.kind === 'plugin');
-  const brought = live.filter((i): i is Skill | Mcp => (i.kind === 'skill' || i.kind === 'mcp') && !i.assetArchived);
   const author = (item: Item) => authorOf(item, team, me, tl);
 
   const passes = (item: Item, f: Filter) => {
@@ -82,39 +85,57 @@ export function TeamAssetsPage() {
   const behind = ofKind.filter((i) => isBehind(i)).length;
   const q = query.trim().toLocaleLowerCase();
   const shown = ofKind.filter((item) => passes(item, filter) && matches(item, q, author(item)));
-  // What waits on the admin first, then what the team recommends, then the team's own, then the rest by how many use it.
-  const rank = (i: Item) => (isBehind(i) ? 0 : isRecommended(i) ? 1 : i.assetArchived ? 4 : !i.assetOwnerId ? 2 : 3);
-  const sorted = [...shown].sort((a, b) => rank(a) - rank(b) || (c.users[b.id] ?? 0) - (c.users[a.id] ?? 0));
+  const users = (i: Item) => c.users[i.id] ?? 0;
+  const byName = (a: Item, b: Item) => a.name.localeCompare(b.name);
+  const order: Record<Sort, (a: Item, b: Item) => number> = {
+    updated: (a, b) => b.updatedAt.localeCompare(a.updatedAt) || byName(a, b),
+    users: (a, b) => users(b) - users(a) || byName(a, b),
+    name: byName,
+    recommended: (a, b) => Number(isRecommended(b)) - Number(isRecommended(a)) || users(b) - users(a) || byName(a, b),
+  };
+  const sorted = [...shown].sort(order[sort]);
   const open = items.find((i) => i.id === params.get('item'));
 
   return (
     <>
       <PageHeader
-        title={t('title')}
-        description={t('description')}
+        title={t(`kinds.${kind}.title`)}
+        description={t(`kinds.${kind}.description`)}
         action={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Button asChild variant="ghost">
-              <Link to={`/teams/${team.id}/history`}>
+              <Link to={`/teams/${team.id}/history?kind=${kind}`}>
                 <History />
                 {t('history')}
               </Link>
             </Button>
             {kind === 'preset' ? (
-              <>
-                <Button variant="outline" onClick={() => setStarter(true)}>
-                  <Package />
-                  {t('starter.open')}
-                </Button>
-                <Button variant="outline" onClick={() => setUploading({ kind: 'preset' })}>
-                  <Upload />
-                  {t('importPreset')}
-                </Button>
-                <Button onClick={() => setEditing({ draft: blankDraft() })}>
+              // One split button keeps the header on the title's line: a new preset, and the two other ways to add one.
+              <div className="flex">
+                <Button className="rounded-r-none" onClick={() => setEditing({ draft: blankDraft() })}>
                   <Plus />
                   {t('newPreset')}
                 </Button>
-              </>
+                <DropdownMenu.Root modal={false}>
+                  <DropdownMenu.Trigger asChild>
+                    <Button className="rounded-l-none border-l border-l-primary-foreground/20 px-2" aria-label={t('addMore')} title={t('addMore')}>
+                      <ChevronDown />
+                    </Button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-40 rounded-lg border bg-card p-1 text-sm text-card-foreground shadow-lg">
+                      <DropdownMenu.Item onSelect={() => setStarter(true)} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent">
+                        <Package className="size-4" aria-hidden />
+                        {t('starter.open')}
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item onSelect={() => setUploading({ kind: 'preset' })} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent">
+                        <Upload className="size-4" aria-hidden />
+                        {t('importPreset')}
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
+              </div>
             ) : kind === 'plugin' ? (
               <Button onClick={() => setNpm(true)}>
                 <Plus />
@@ -129,24 +150,6 @@ export function TeamAssetsPage() {
           </div>
         }
       />
-
-      <div role="tablist" aria-label={t('title')} className="flex gap-5 border-b">
-        {TABS.map((k) => (
-          <button
-            key={k.kind}
-            type="button"
-            role="tab"
-            aria-selected={kind === k.kind}
-            onClick={() => {
-              setFilter('all');
-              setParam('tab', k.tab);
-            }}
-            className={cn('-mb-px border-b-2 py-2 text-sm', kind === k.kind ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}
-          >
-            {tl(k.label)}
-          </button>
-        ))}
-      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Input className="max-w-xs" aria-label={tl('search')} placeholder={tl('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -164,9 +167,41 @@ export function TeamAssetsPage() {
       {sorted.length === 0 ? (
         <p className="rounded-lg border px-4 py-8 text-center text-sm text-muted-foreground">{tl(q || filter !== 'all' ? 'noResults' : 'empty')}</p>
       ) : (
-        <Group title={t(`filters.${filter}`)} hint={t('hint')}>
+        <Group
+          title={t(`filters.${filter}`)}
+          action={
+            <div role="group" aria-label={t('sort.label')} className="flex items-center gap-1 text-xs">
+              {SORTS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={sort === value}
+                  onClick={() => setSort(value)}
+                  className={cn(
+                    'rounded-md px-2 py-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    sort === value ? 'bg-secondary font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {t(`sort.${value}`)}
+                </button>
+              ))}
+            </div>
+          }
+        >
           {sorted.map((item) => (
-            <Row key={item.id} item={item} users={c.users[item.id] ?? 0} onOpen={() => setParam('item', item.id)} />
+            <Row
+              key={item.id}
+              item={item}
+              users={c.users[item.id] ?? 0}
+              pending={pending}
+              onOpen={() => setParam('item', item.id)}
+              recommend={() =>
+                void run(
+                  () => api(`teams/${team.id}/recommendations/${item.id}`, { method: 'PUT', body: { version: item.version } }),
+                  t('manage.recommendedToast', { version: item.version }),
+                )
+              }
+            />
           ))}
         </Group>
       )}
@@ -198,8 +233,6 @@ export function TeamAssetsPage() {
           initial={editing.draft}
           preset={editing.preset}
           imported={editing.imported}
-          plugins={plugins}
-          brought={brought}
           onClose={() => setEditing(null)}
         />
       )}
@@ -236,7 +269,7 @@ export function TeamAssetsPage() {
         />
       )}
       {starter && <StarterDialog teamId={team.id} presets={live.filter((i): i is Preset => i.kind === 'preset')} reload={reload} onClose={() => setStarter(false)} />}
-      {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} onClose={() => setNpm(null)} />}
+      {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} others={items.filter((i): i is Plugin => i.kind === 'plugin')} onClose={() => setNpm(null)} />}
     </>
   );
 }
@@ -302,53 +335,66 @@ function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; p
   );
 }
 
-/** One preset or plugin as the team has it: what it is, who shares it and how many use it, and what the team does with it. */
-function Row({ item, users, onOpen }: { item: Item; users: number; onOpen: () => void }) {
+/**
+ * One item as the team has it, on two lines: its name and labels, then who shares it, its version, how many use it,
+ * when it changed and what it is. The row opens the item; its recommendation, the one action an admin takes from the
+ * list, sits at its right.
+ */
+function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: number; pending: boolean; onOpen: () => void; recommend: () => void }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.assets');
   const tl = useTranslations('team.library');
   const format = useFormatter();
   const now = useNow();
-  const description = item.data.description;
+  const about = item.data.description || identityOf(item);
+  // The team assistant is on every member's DSH without asking (docs/tech/team-catalogue.md), so nobody installs or
+  // is recommended it.
+  const everywhere = isEverywhere(item);
   return (
-    <li className="border-t first:border-t-0">
-      <button type="button" onClick={onOpen} className="flex w-full flex-col gap-2 px-4 py-3 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-row sm:items-center sm:gap-4">
-        <span className="flex min-w-0 flex-1 items-center gap-3">
-          <ItemIcon item={item} />
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-              {item.name}
-              <Tags mine={false} recommended={isRecommended(item)} withdrawn={!!item.assetArchived} />
-            </span>
-            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+    <li className="flex items-center gap-3 border-t pr-4 first:border-t-0 hover:bg-accent">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+        <ItemIcon item={item} className="size-10" />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+            <span className="truncate">{item.name}</span>
+            <Tags mine={false} recommended={isRecommended(item)} withdrawn={!!item.assetArchived} />
+          </span>
+          {about && <span className="truncate text-sm text-muted-foreground">{about}</span>}
+          <span className="flex min-w-0 items-center gap-x-1.5 text-xs whitespace-nowrap text-muted-foreground">
+            <span className="shrink-0">
               <AssetAuthor item={item} team={team} me={me} />
-              <span aria-hidden>·</span><span className="tabular-nums">v{item.version}</span>
-              <span aria-hidden>·</span><span>{tl('users', { count: users })}</span>
             </span>
-            <Identity item={item} />
-            {description && <span className="truncate text-xs text-muted-foreground">{description}</span>}
+            <span aria-hidden>·</span>
+            <span className="tabular-nums">v{item.version}</span>
+            <span aria-hidden>·</span>
+            <span>{everywhere ? t('state.everyDsh') : tl('users', { count: users })}</span>
+            <span aria-hidden>·</span>
+            <time dateTime={item.updatedAt}>{format.relativeTime(new Date(item.updatedAt), now)}</time>
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-2 pl-12 text-xs sm:pl-0">
-          {isBehind(item) ? (
-            <>
-              <span className="size-1.5 rounded-full bg-signal" aria-hidden />
-              <span>{t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}</span>
-            </>
-          ) : (
-            <span className="text-muted-foreground">
-              {item.assetArchived
-                ? tl('tags.withdrawn')
-                : isRecommended(item)
-                  ? t('state.recommended', { version: item.recommendedVersion ?? 0 })
-                  : t('state.notRecommended')}
-            </span>
-          )}
-          <time dateTime={item.updatedAt} className="shrink-0 text-muted-foreground">{format.relativeTime(new Date(item.updatedAt), now)}</time>
-        </span>
       </button>
+      <span className="flex w-32 shrink-0 items-center justify-end gap-2 text-xs">
+        {item.assetArchived || everywhere ? null : isBehind(item) ? (
+          // Amber, as a dot: this recommendation waits on the admin (docs/design.md, "Component rules").
+          <Button size="sm" variant="outline" disabled={pending} onClick={recommend} title={t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}>
+            <span className="size-1.5 rounded-full bg-signal" aria-hidden />
+            {t('manage.recommendVersion', { version: item.version })}
+          </Button>
+        ) : isRecommended(item) ? (
+          <span className="text-muted-foreground">{t('state.recommended', { version: item.recommendedVersion ?? 0 })}</span>
+        ) : (
+          <Button size="sm" variant="outline" disabled={pending} onClick={recommend}>
+            {t('manage.recommend')}
+          </Button>
+        )}
+      </span>
     </li>
   );
+}
+
+/** Whether the item is on every member's DSH without asking: the team assistant. */
+function isEverywhere(item: Item) {
+  return item.kind === 'preset' && item.builtin === 'team-assistant';
 }
 
 /** One item in full, beside the list: what it needs, and what the team does with it. */
@@ -372,18 +418,69 @@ function Details(props: {
   const path = `teams/${props.teamId}`;
   const recommend = (version: number, message: string) =>
     props.run(() => api(`${path}/recommendations/${item.id}`, { method: 'PUT', body: { version } }), message);
+  const gutter = useGutter();
+
+  // The one thing an admin most likely came to do is a button; the rest wait in the menu beside it.
+  const primary =
+    !item.assetArchived && !isEverywhere(item) && (!recommended || isBehind(item))
+      ? {
+          label: recommended ? t('manage.recommendVersion', { version: item.version }) : t('manage.recommend'),
+          run: () => void recommend(item.version, t('manage.recommendedToast', { version: item.version })),
+        }
+      : !item.assetOwnerId
+        ? { label: t('manage.edit'), run: props.edit }
+        : null;
+  const more: { label: string; run: () => void; destructive?: boolean }[] = [
+    ...(!item.assetArchived && recommended ? [{ label: t('manage.unrecommend'), run: () => void recommend(0, t('manage.unrecommendedToast')) }] : []),
+    ...(!item.assetOwnerId && primary?.label !== t('manage.edit') ? [{ label: t('manage.edit'), run: props.edit }] : []),
+    ...(item.kind === 'preset' ? [{ label: tl('export'), run: () => downloadPreset(item) }] : []),
+    ...(item.assetOwnerId && !item.assetArchived ? [{ label: tl('withdraw'), run: () => setConfirm('withdraw'), destructive: true }] : []),
+    ...(!item.assetOwnerId ? [{ label: t('manage.delete'), run: () => setConfirm('delete'), destructive: true }] : []),
+  ];
 
   return (
     <Dialog open onOpenChange={(next) => !next && !pending && props.close()}>
-      {/* Focus starts on the panel itself, so no action looks chosen before the reader picks one; Tab reaches them all. */}
+      {/* Focus starts on the panel itself, so no action looks chosen before the reader picks one; Tab reaches them all.
+          It meets the window's edge: see useGutter. */}
       <DialogContent
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
         }}
+        style={{ right: -gutter }}
         className="top-0 right-0 left-auto h-dvh max-h-dvh w-full max-w-md translate-x-0 translate-y-0 gap-5 rounded-none border-y-0 border-r-0 outline-none sm:rounded-l-xl"
       >
-        <DialogHeader>
+        <div className="-mt-2 flex min-h-8 items-center justify-end gap-2 pr-8">
+          {primary && (
+            <Button size="sm" disabled={pending} onClick={primary.run}>
+              {primary.label}
+            </Button>
+          )}
+          {more.length > 0 && (
+            <DropdownMenu.Root modal={false}>
+              <DropdownMenu.Trigger asChild>
+                <Button size="sm" variant="ghost" disabled={pending} aria-label={t('manage.more')} title={t('manage.more')}>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-36 rounded-lg border bg-card p-1 text-sm text-card-foreground shadow-lg">
+                  {more.map((m) => (
+                    <DropdownMenu.Item
+                      key={m.label}
+                      onSelect={m.run}
+                      className={cn('flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent', m.destructive && 'text-destructive')}
+                    >
+                      {m.label === tl('export') && <Download className="size-4" aria-hidden />}
+                      {m.label}
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          )}
+        </div>
+        <DialogHeader className="pr-0">
           <DialogTitle className="flex items-start gap-3">
             <ItemIcon item={item} className="size-11" />
             <span className="flex min-w-0 flex-col gap-1">
@@ -392,7 +489,7 @@ function Details(props: {
                 <Tags mine={false} recommended={recommended > 0} withdrawn={!!item.assetArchived} />
               </span>
               <span className="text-xs font-normal text-muted-foreground">
-                {props.author} · v{item.version} · {tl('users', { count: catalogue.users[item.id] ?? 0 })}
+                {props.author} · v{item.version} · {isEverywhere(item) ? t('state.everyDsh') : tl('users', { count: catalogue.users[item.id] ?? 0 })}
               </span>
             </span>
           </DialogTitle>
@@ -400,50 +497,15 @@ function Details(props: {
         </DialogHeader>
 
         <Panel title={t('manage.title')} team>
-          {item.assetArchived ? (
-            <p className="text-sm text-muted-foreground">{tl('withdrawnNotice')}</p>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {recommended ? t('manage.recommended', { version: recommended }) : t('manage.notRecommended')}
-              </p>
-              {isBehind(item) && (
-                // Amber, as a line: this recommendation waits on the admin (docs/design.md, "Component rules").
-                <p className="border-l-[3px] border-signal bg-muted px-3 py-2 text-sm">
-                  {t('manage.behind', { author: props.author, latest: item.version, version: recommended })}
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {(!recommended || isBehind(item)) && (
-                  <Button size="sm" disabled={pending} onClick={() => void recommend(item.version, t('manage.recommendedToast', { version: item.version }))}>
-                    {recommended ? t('manage.recommendVersion', { version: item.version }) : t('manage.recommend')}
-                  </Button>
-                )}
-                {!!recommended && (
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => void recommend(0, t('manage.unrecommendedToast'))}>
-                    {t('manage.unrecommend')}
-                  </Button>
-                )}
-                {item.assetOwnerId && (
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirm('withdraw')}>
-                    {tl('withdraw')}
-                  </Button>
-                )}
-              </div>
-            </>
-          )}
-          {!item.assetOwnerId && (
-            <>
-              <p className="text-sm text-muted-foreground">{t('manage.teamOwned')}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" disabled={pending} onClick={props.edit}>
-                  {t('manage.edit')}
-                </Button>
-                <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm('delete')}>
-                  {t('manage.delete')}
-                </Button>
-              </div>
-            </>
+          <p className="text-sm text-muted-foreground">
+            {item.assetArchived ? tl('withdrawnNotice') : recommended ? t('manage.recommended', { version: recommended }) : t('manage.notRecommended')}
+            {!item.assetOwnerId && ` ${t('manage.teamOwned')}`}
+          </p>
+          {!item.assetArchived && isBehind(item) && (
+            // Amber, as a line: this recommendation waits on the admin (docs/design.md, "Component rules").
+            <p className="border-l-[3px] border-signal bg-muted px-3 py-2 text-sm">
+              {t('manage.behind', { author: props.author, latest: item.version, version: recommended })}
+            </p>
           )}
         </Panel>
 
@@ -459,8 +521,32 @@ function Details(props: {
           />
         )}
 
-        <Needs item={item} items={props.items} installs={catalogue.installs} />
+        <Needs item={item} />
+        <Versions item={item} names={new Map(props.items.map((i) => [i.id, i.name]))} teamId={props.teamId} />
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * How far a panel fixed to the right must move out to meet the window's edge. A page of content keeps a stable
+ * scrollbar gutter (globals.css), and a fixed element's box, `100vw` included, stops short of it. The panel covers
+ * that strip, scrollbar or not: the page behind it is locked while it is open. Measured again whenever the window
+ * or the page changes size.
+ */
+function useGutter(): number {
+  const [gutter, setGutter] = useState(0);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const measure = () => setGutter(Math.max(0, window.innerWidth - root.getBoundingClientRect().width));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  return gutter;
 }

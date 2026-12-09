@@ -32,7 +32,6 @@ const ORDER = [
   'packageId',
   'requiredTools',
   'optionalTools',
-  'pluginDependencies',
   'tools',
   'outputDescription',
   'instructions',
@@ -43,8 +42,7 @@ const LONG = 80;
 
 /**
  * One value as a reader reads it: nothing as an empty string, a list as its
- * items, a team resource's id as its name where `names` knows it, and a plugin
- * dependency as `name@version`.
+ * items, and a team resource's id as its name where `names` knows it.
  */
 export function readValue(value: unknown, names: ReadonlyMap<string, string>): string {
   if (value === undefined || value === null || value === '') return '';
@@ -53,13 +51,7 @@ export function readValue(value: unknown, names: ReadonlyMap<string, string>): s
   if (typeof value === 'number') return String(value);
   if (Array.isArray(value)) {
     return value
-      .map((item) => {
-        if (item && typeof item === 'object' && 'pluginConfigId' in item) {
-          const dep = item as { pluginConfigId: string; version?: string };
-          return `${names.get(dep.pluginConfigId) ?? dep.pluginConfigId}${dep.version ? `@${dep.version}` : ''}`;
-        }
-        return readValue(item, names);
-      })
+      .map((item) => readValue(item, names))
       .filter(Boolean)
       .join(', ');
   }

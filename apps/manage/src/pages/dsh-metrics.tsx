@@ -3,17 +3,17 @@ import { useApi } from '../lib/use-api';
 import { Panel, SectionHeading, StatCard, TableShell } from '../components/console';
 import { useQueryParams } from '../lib/use-query-params';
 import { t } from '../lib/copy';
-import { BreakdownList, CoverageNote, MetricState, MetricTrend } from '../components/metrics';
+import { BreakdownList, CoverageNote, MetricState, MetricTrend, type MetricHeader } from '../components/metrics';
 import { numberValue, type DSHReport } from '../lib/metrics';
 
-export function DshMetrics({ from, to }: { from: string; to: string }) {
+export function DshMetrics({ from, to, header }: { from: string; to: string; header: MetricHeader }) {
   const { params, set } = useQueryParams<{ scope?: string; snapshot?: string }>();
   const state = useApi<DSHReport>('/api/admin/ops/dsh', { from, to });
   const data = state.data;
   const online = params.scope === 'online';
   const snapshotDay = data?.days.find(day => day.date === params.snapshot && day.registered != null);
   const hasInventoryHistory = data?.days.some(day => typeof day.registered === 'number') ?? false;
-  return <MetricState error={state.error} loading={state.loading} refreshing={state.refreshing} refresh={state.refetch} ready={!!data}>
+  return <MetricState header={header} error={state.error} loading={state.loading} refreshing={state.refreshing} refresh={state.refetch} ready={!!data}>
     {data && <>
       <p className="text-sm text-muted-foreground">{data.from} — {data.to} · UTC · {t('opsAsOf')}: {new Date(data.asOf).toLocaleString()}{data.partial ? ` · ${t('opsPartialDay')}` : ''}</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -22,10 +22,14 @@ export function DshMetrics({ from, to }: { from: string; to: string }) {
         <StatCard label={t('opsActiveOnLastDay')} value={numberValue(data.days[data.days.length - 1]?.active)} />
         <StatCard label={t('opsNewRegisteredPeriod')} value={data.days.reduce((sum, day) => sum + day.newRegistered, 0)} sub={t('opsSurvivingRecords')} />
       </div>
-      <MetricTrend title={hasInventoryHistory ? t('opsDshDailyTrend') : t('opsDshDailyActivity')} empty={t('opsNoDshActivity')} series={[
-        { key: 'active', label: t('opsDailyActive'), className: 'text-info', points: data.days.map(day => ({ date: day.date, value: day.active })) },
-        ...(hasInventoryHistory ? [{ key: 'registered', label: t('opsDayStartRegistered'), className: 'text-success', points: data.days.map(day => ({ date: day.date, value: day.registered ?? null })) }] : []),
-      ]} />
+      <div className={`grid gap-4 ${hasInventoryHistory ? 'xl:grid-cols-2' : ''}`}>
+        <MetricTrend title={t('opsDshDailyActivity')} empty={t('opsNoDshActivity')} series={[
+          { key: 'active', label: t('opsDailyActive'), className: 'text-info', points: data.days.map(day => ({ date: day.date, value: day.active })) },
+        ]} />
+        {hasInventoryHistory && <MetricTrend title={t('opsDayStartRegistered')} empty={t('opsNoDshActivity')} series={[
+          { key: 'registered', label: t('opsDayStartRegistered'), className: 'text-success', points: data.days.map(day => ({ date: day.date, value: day.registered ?? null })) },
+        ]} />}
+      </div>
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <SectionHeading>{t('opsCurrentDistributions')}</SectionHeading>

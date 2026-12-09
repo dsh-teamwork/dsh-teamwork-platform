@@ -175,18 +175,7 @@ func run(version string) error {
 	case <-ctx.Done():
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		err := server.Shutdown(shutdown)
-		if srv.Loops != nil {
-			// A brief or a digest a step started writes before the database closes,
-			// unless the model keeps it past the shutdown's time.
-			done := make(chan struct{})
-			go func() { srv.Loops.Wait(); close(done) }()
-			select {
-			case <-done:
-			case <-shutdown.Done():
-			}
-		}
-		return err
+		return server.Shutdown(shutdown)
 	}
 	return nil
 }
@@ -215,7 +204,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	if cfg.ReviewEmail != "" {
 		slog.Warn("REVIEW_SIGN_IN: this address signs in with a fixed code; unset it once store review is over", "email", cfg.ReviewEmail)
 	}
-	teams := &team.Service{DB: client, Keys: keys, Network: network, Auth: authn, Passwords: cfg.Passwords(), Content: contentfence.New(conn, dialect)}
+	teams := &team.Service{DB: client, Keys: keys, Network: network, Auth: authn, Passwords: cfg.Passwords(), Content: contentfence.New(conn, dialect), NpmRegistry: "https://registry.npmjs.org", McpIcons: true}
 	if cfg.ServiceRole != "manage" {
 		teams.Objects, err = objectstore.FromEnv(cfg.DataDir, env)
 		if err != nil {

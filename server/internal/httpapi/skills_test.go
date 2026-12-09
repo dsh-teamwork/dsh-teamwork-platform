@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"io"
 	"maps"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
 // skillArchive is a skill's folder as a client packs it: files at the root.
@@ -119,24 +121,64 @@ func TestSkillsArePublishedFromArchives(t *testing.T) {
 		if r := cli.get(base + "/skill-archives/" + id + "/download"); r.status != 200 {
 			t.Fatalf("the CLI downloads a published skill: %d", r.status)
 		}
+
+		// An admin's CLI is a member's: it publishes into the admin's own name,
+		// whatever it asks, and never edits the team's own skill.
+		adminCLI := e.cliFor(admin)
+		third := must(t, adminCLI.post(base+"/skill-archives", string(skillArchive(t, map[string]string{"SKILL.md": skillManifest}))), 201)
+		theirs := map[string]any{"archiveId": third["id"], "sha256": third["sha256"], "name": third["name"], "description": third["description"]}
+		published := must(t, adminCLI.post(base+"/configs", map[string]any{"kind": "skill", "name": "Admin's notes", "memberAsset": false, "data": theirs}), 201)
+		if published["assetOwnerId"] == nil || published["assetOwnerId"] == "" {
+			t.Fatalf("an admin's CLI published in the team's name: %v", published)
+		}
+		refused(t, "the team's skill from an admin's CLI", adminCLI.send("PATCH", base+"/configs/"+teamSkill["id"].(string),
+			map[string]any{"kind": "skill", "name": "Team release notes", "version": teamSkill["version"], "data": theirs}), 403, "config_owned")
 	})
 }
 
-func TestUnsafeSkillArchives(t *testing.T) {
-	cases := map[string]map[string]string{
-		"no SKILL.md":       {"README.md": "hello"},
-		"no front matter":   {"SKILL.md": "Just text"},
-		"a bad name":        {"SKILL.md": "---\nname: Release Notes\ndescription: x\n---\n"},
-		"no description":    {"SKILL.md": "---\nname: notes\n---\n"},
-		"a reserved name":   {"SKILL.md": "---\nname: teamwork-research\ndescription: x\n---\n"},
-		"a path outside":    {"SKILL.md": skillManifest, "../outside": "x"},
-		"an absolute path":  {"SKILL.md": skillManifest, "/etc/x": "x"},
-		"a credential file": {"SKILL.md": skillManifest, ".env": "TOKEN=x"},
-		"a private key":     {"SKILL.md": skillManifest, "notes.txt": "-----BEGIN PRIVATE KEY-----"},
+// errorCode is a refusal's code, or "" for none.
+func errorCode(err error) string {
+	var refusal *wire.Error
+	if errors.As(err, &refusal) {
+		return refusal.Code
 	}
-	for name, files := range cases {
-		if _, _, _, err := team.InspectSkill(bytes.NewReader(skillArchive(t, files))); err == nil {
-			t.Errorf("accepted an archive with %s", name)
+	return ""
+}
+
+func gzipped(t *testing.T, data []byte) []byte {
+	var b bytes.Buffer
+	gz := gzip.NewWriter(&b)
+	if _, err := gz.Write(data); err != nil {
+		t.Fatal(err)
+	}
+	gz.Close()
+	return b.Bytes()
+}
+
+func TestUnsafeSkillArchives(t *testing.T) {
+	// Each refusal's code says what is wrong, so a form can name the field.
+	cases := map[string]struct {
+		files map[string]string
+		code  string
+	}{
+		"no SKILL.md":       {map[string]string{"README.md": "hello"}, "invalid_skill"},
+		"no front matter":   {map[string]string{"SKILL.md": "Just text"}, "invalid_skill_name"},
+		"a bad name":        {map[string]string{"SKILL.md": "---\nname: Release Notes\ndescription: x\n---\n"}, "invalid_skill_name"},
+		"no description":    {map[string]string{"SKILL.md": "---\nname: notes\n---\n"}, "invalid_skill_description"},
+		"a reserved name":   {map[string]string{"SKILL.md": "---\nname: teamwork-research\ndescription: x\n---\n"}, "invalid_skill_name"},
+		"a path outside":    {map[string]string{"SKILL.md": skillManifest, "../outside": "x"}, "unsafe_skill"},
+		"an absolute path":  {map[string]string{"SKILL.md": skillManifest, "/etc/x": "x"}, "unsafe_skill"},
+		"a credential file": {map[string]string{"SKILL.md": skillManifest, ".env": "TOKEN=x"}, "unsafe_skill"},
+		"a private key":     {map[string]string{"SKILL.md": skillManifest, "notes.txt": "-----BEGIN PRIVATE KEY-----"}, "unsafe_skill"},
+	}
+	for name, c := range cases {
+		if _, _, _, err := team.InspectSkill(bytes.NewReader(skillArchive(t, c.files))); errorCode(err) != c.code {
+			t.Errorf("an archive with %s: %v, want %s", name, err, c.code)
+		}
+	}
+	for name, archive := range map[string][]byte{"a zip": []byte("PK\x03\x04 not gzip"), "gzip that is no tar": gzipped(t, []byte("plain text, not a tar header at all, but long enough"))} {
+		if _, _, _, err := team.InspectSkill(bytes.NewReader(archive)); errorCode(err) != "invalid_skill_format" {
+			t.Errorf("%s: %v", name, err)
 		}
 	}
 	var b bytes.Buffer

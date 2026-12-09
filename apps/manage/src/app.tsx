@@ -20,23 +20,19 @@ import { applyTheme } from './lib/theme';
 import { DashboardPage } from './pages/dashboard';
 import { DeniedPage } from './pages/denied';
 import { LoginPage } from './pages/login';
-import { UsersPage } from './pages/users';
+import { UserPage, UsersPage } from './pages/users';
 
 applyTheme();
 
-/**
- * The rail and the content column scroll independently: a long nav must not
- * drag the table out of view, nor a long table push sign-out off the bottom.
- */
 function Shell() {
   const { who } = useAdmin();
   const email = who.kind === 'admin' ? who.email : '';
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex min-h-dvh">
       <Sidebar email={email} />
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col">
         <MobileNav email={email} />
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8">
+        <main className="flex-1 p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
@@ -71,6 +67,7 @@ export function mountAdmin({
             children: [
               { path: '/', element: <DashboardPage /> },
               { path: '/users', element: <UsersPage /> },
+              { path: '/users/:id', element: <UserPage /> },
               { path: '/teams', element: <TeamsPage actions={teamActions} /> },
               { path: '/teams/:id', element: <TeamPage actions={teamActions} /> },
               { path: '/system', element: <SystemPage /> },

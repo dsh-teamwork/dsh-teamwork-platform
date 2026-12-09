@@ -8,7 +8,6 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -81,33 +80,10 @@ func (s *Service) RestoreRevision(ctx context.Context, userID, teamID, id string
 	return configView(config), nil
 }
 
-// resolvePlugin retains exact dependency versions even after the live catalog advances.
-func (s *Service) resolvePlugin(ctx context.Context, teamID, id, version string) (*wire.PluginData, string, error) {
-	current, err := s.DB.TeamConfig.Query().Where(teamconfig.ID(id), teamconfig.TeamID(teamID), teamconfig.KindEQ(teamconfig.KindPlugin)).Only(ctx)
-	if err != nil && !ent.IsNotFound(err) {
-		return nil, "", err
-	}
-	var data wire.PluginData
-	if current != nil && json.Unmarshal(current.Data, &data) == nil && data.Version == version {
-		return &data, current.Name, nil
-	}
-	rows, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(teamID), configrevision.ConfigID(id), configrevision.KindEQ(configrevision.KindPlugin)).Order(ent.Desc(configrevision.FieldVersion)).All(ctx)
-	if err != nil {
-		return nil, "", err
-	}
-	for _, row := range rows {
-		if json.Unmarshal(row.Data, &data) == nil && data.Version == version {
-			return &data, row.Name, nil
-		}
-	}
-	return nil, "", wire.E(400, wire.PluginDependencyInvalid)
-}
-
 type BackupManifest struct {
-	Format       int                 `json:"format"`
-	Resource     RevisionView        `json:"resource"`
-	Dependencies []PluginVersionView `json:"dependencies"`
-	Packages     []PackageView       `json:"packages"`
+	Format   int           `json:"format"`
+	Resource RevisionView  `json:"resource"`
+	Packages []PackageView `json:"packages"`
 	// Skill is a skill revision's archive, written beside the manifest as skills/{id}.tgz.
 	Skill *SkillArchiveView `json:"skill,omitempty"`
 }
@@ -118,9 +94,7 @@ func (s *Service) ExportRevision(ctx context.Context, userID, teamID, id string)
 		return BackupManifest{}, nil, err
 	}
 	packageIDs := []string{}
-	dependencies := []PluginVersionView{}
 	metadata := []PackageView{}
-	var preset wire.PresetData
 	var plugin wire.PluginData
 	if row.Kind == configrevision.KindPlugin {
 		if err := json.Unmarshal(row.Data, &plugin); err != nil {
@@ -128,21 +102,6 @@ func (s *Service) ExportRevision(ctx context.Context, userID, teamID, id string)
 		}
 		if plugin.PackageID != "" {
 			packageIDs = append(packageIDs, plugin.PackageID)
-		}
-	}
-	if row.Kind == configrevision.KindPreset {
-		if err := json.Unmarshal(row.Data, &preset); err != nil {
-			return BackupManifest{}, nil, err
-		}
-		for _, pin := range preset.PluginDependencies {
-			data, name, err := s.resolvePlugin(ctx, teamID, pin.PluginConfigID, pin.Version)
-			if err != nil {
-				return BackupManifest{}, nil, err
-			}
-			dependencies = append(dependencies, PluginVersionView{ConfigID: pin.PluginConfigID, Name: name, Data: *data})
-			if data.PackageID != "" {
-				packageIDs = append(packageIDs, data.PackageID)
-			}
 		}
 	}
 	var skill *SkillArchiveView
@@ -175,5 +134,5 @@ func (s *Service) ExportRevision(ctx context.Context, userID, teamID, id string)
 		metadata = append(metadata, packageView(pkg))
 		unique = append(unique, packageID)
 	}
-	return BackupManifest{Format: 1, Resource: revisionView(row), Dependencies: dependencies, Packages: metadata, Skill: skill}, unique, nil
+	return BackupManifest{Format: 1, Resource: revisionView(row), Packages: metadata, Skill: skill}, unique, nil
 }

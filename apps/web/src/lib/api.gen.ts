@@ -7002,7 +7002,7 @@ export interface components {
             snoozedUntil: string | null;
             /** Format: date-time */
             dueAt: string | null;
-            /** @description The platform model's one line on what is asked; null while it is off or has not answered */
+            /** @description Retired; always null */
             brief: string | null;
             progress: {
                 replied: number;
@@ -7019,7 +7019,7 @@ export interface components {
         LoopDetail: components["schemas"]["LoopSummary"] & {
             /** @description Whether platform AI guidance is available */
             assist: boolean;
-            /** @description The platform model's account of the replies so far, for the owner to close on; null until there is one */
+            /** @description Retired; always null */
             digest: string | null;
             participants: {
                 person: components["schemas"]["KnowledgePerson"];
@@ -7911,21 +7911,14 @@ export interface components {
             /** @description A hosted model its service has taken out of service; only that service sets it, and an admin's model is refused with it */
             offline?: boolean;
         };
-        /** @description What a preset composes, as DSH's own agent presets do. It names no model; a session chooses its model apart from its preset (ADR 0079). */
+        /** @description What a preset composes over the member's own DSH, its prompt and the tools it asks for. It names no model; a session chooses its model apart from its preset (ADR 0079). It depends on no plugin, skill or MCP server, which are installed on their own (ADR 0105). */
         PresetData: {
             /** @description A preset avatar's id from the clients' library (packages/shared); a client draws an id it does not know, or none, as one picked from the preset's id. */
             avatar?: string;
             description?: string;
             instructions?: string;
             outputDescription?: string;
-            pluginDependencies?: {
-                pluginConfigId: string;
-                version: string;
-            }[];
-            /** @description Team skills the preset brings, each at one version; installing the preset installs those the computer lacks. */
-            skills?: components["schemas"]["AssetRef"][];
-            /** @description Team MCP servers the preset brings, each at one version, installed with it as its skills are. */
-            mcpServers?: components["schemas"]["AssetRef"][];
+            /** @description Tools a session on the preset needs, by DSH's name; not checked against a list, and a session whose DSH lacks one does not start */
             requiredTools?: string[];
             optionalTools?: string[];
             systemPrompt?: string;
@@ -7934,10 +7927,6 @@ export interface components {
              * @enum {string}
              */
             sandbox?: "read-only";
-        };
-        AssetRef: {
-            configId: string;
-            version: number;
         };
         /** @description A team MCP server as a template (ADR 0100): remote, over Streamable HTTP. A header holds no secret: its value names ${credential:REF} references to values each member keeps on their own computer, unless the header is Accept, Content-Type, MCP-Protocol-Version or User-Agent. */
         McpData: {
@@ -7955,6 +7944,8 @@ export interface components {
                 help?: string;
             }[];
             description?: string;
+            /** @description The server's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server when it is published, with no credential: the first its initialize answer lists, else its site's /favicon.ico, then its registrable domain's; absent when none is found. The server writes it: a value sent is replaced (ADR 0104). */
+            icon?: string;
         };
         PluginData: {
             packageId?: string;
@@ -7962,7 +7953,10 @@ export interface components {
             package: string;
             version: string;
             providesTools?: string[];
+            /** @description What the plugin does; left empty, the server writes the package.json `description` of the same archive or tarball the icon is read from. */
             description?: string;
+            /** @description The package's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server from the uploaded archive or the npm registry's tarball, as DSH reads it (package.json `icon`, else the `./icon` export); absent when it has none. The server writes it: a value sent is replaced (ADR 0104). */
+            icon?: string;
         };
         /** @description A skill published from an uploaded archive; its name, description and digest must be the archive's. */
         SkillData: {
@@ -7972,6 +7966,8 @@ export interface components {
             description: string;
             /** @description The archive's files; the server writes the archive's own */
             files?: string[];
+            /** @description The folder's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server from the archive: SKILL.md's `icon`, else agents/openai.yaml's icon_small or icon_large, else an icon file beside SKILL.md; absent when it has none. The server writes it: a value sent is replaced (ADR 0104). */
+            icon?: string;
         };
         SkillArchive: {
             id: string;
@@ -8061,11 +8057,6 @@ export interface components {
                 /** @enum {string} */
                 role: "admin" | "member";
                 configs: components["schemas"]["Config"][];
-                pluginVersions?: {
-                    configId: string;
-                    name: string;
-                    data: components["schemas"]["PluginData"];
-                }[];
             }[];
         };
         Team: {

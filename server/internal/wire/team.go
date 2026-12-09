@@ -26,7 +26,6 @@ const (
 	IconInvalid             = "icon_invalid"
 	FaceInvalid             = "face_invalid"
 	ModelNotFound           = "model_not_found"
-	PluginDependencyInvalid = "plugin_dependency_invalid"
 	MaxTokensExceedsContext = "max_tokens_exceeds_context"
 	ModelForbidden          = "model_forbidden"
 	ProviderNotConfigured   = "provider_not_configured"
@@ -182,28 +181,19 @@ func (m *ModelData) validate(is *Issues) {
 	}
 }
 
-// PluginDependency pins a team plugin at one version.
-type PluginDependency struct {
-	PluginConfigID string `json:"pluginConfigId"`
-	Version        string `json:"version"`
-}
-
-// PresetData is what a preset composes, as DSH's own agent presets do: its
-// prompt, tools and plugins. It names no model; a session chooses its model
-// apart from its preset.
+// PresetData is what a preset composes over the member's own DSH: its
+// prompt and the tools it asks for. It names no model, as DSH's own agent
+// presets do not, and depends on no plugin, skill or MCP server: those are
+// installed on their own (ADR 0105). A tool name is not checked against a
+// list; a session whose DSH lacks a required one does not start.
 type PresetData struct {
-	Avatar             string             `json:"avatar,omitempty"`
-	Description        string             `json:"description"`
-	Instructions       string             `json:"instructions"`
-	OutputDescription  string             `json:"outputDescription"`
-	PluginDependencies []PluginDependency `json:"pluginDependencies"`
-	// Skills and McpServers are the team skills and MCP servers the preset
-	// brings, each at one version, installed with it (docs/tech/team-catalogue.md).
-	Skills        []AssetRef `json:"skills"`
-	McpServers    []AssetRef `json:"mcpServers"`
-	RequiredTools []string   `json:"requiredTools"`
-	OptionalTools []string   `json:"optionalTools"`
-	SystemPrompt  string     `json:"systemPrompt"`
+	Avatar            string   `json:"avatar,omitempty"`
+	Description       string   `json:"description"`
+	Instructions      string   `json:"instructions"`
+	OutputDescription string   `json:"outputDescription"`
+	RequiredTools     []string `json:"requiredTools"`
+	OptionalTools     []string `json:"optionalTools"`
+	SystemPrompt      string   `json:"systemPrompt"`
 	// Sandbox is the mode a session on the preset starts in: "read-only",
 	// which DSH's sandbox enforces and the member may relax, or "" for the
 	// session's own (docs/tech/team-catalogue.md).
@@ -233,30 +223,9 @@ func (p *PresetData) validate(is *Issues) {
 	maxLen(is, p.Instructions, 4000, "data", "instructions")
 	maxLen(is, p.OutputDescription, 2000, "data", "outputDescription")
 	maxLen(is, p.SystemPrompt, 20_000, "data", "systemPrompt")
-	if p.PluginDependencies == nil {
-		p.PluginDependencies = []PluginDependency{}
-	}
-	if len(p.PluginDependencies) > 30 {
-		is.Add("At most 30", "data", "pluginDependencies")
-	}
-	seen := map[string]bool{}
-	for i, d := range p.PluginDependencies {
-		if length(d.PluginConfigID) < 1 || length(d.PluginConfigID) > 100 {
-			is.Add("Between 1 and 100 characters", "data", "pluginDependencies", i, "pluginConfigId")
-		}
-		if !semver.MatchString(d.Version) {
-			is.Add("A semantic version", "data", "pluginDependencies", i, "version")
-		}
-		if seen[d.PluginConfigID] {
-			is.Add("A plugin is listed twice.", "data", "pluginDependencies")
-		}
-		seen[d.PluginConfigID] = true
-	}
 	if p.Sandbox != "" && p.Sandbox != "read-only" {
 		is.Add("read-only, or none", "data", "sandbox")
 	}
-	p.Skills = assetRefs(is, p.Skills, "skills")
-	p.McpServers = assetRefs(is, p.McpServers, "mcpServers")
 	p.RequiredTools = toolList(is, p.RequiredTools, "requiredTools")
 	p.OptionalTools = toolList(is, p.OptionalTools, "optionalTools")
 	tools := map[string]bool{}
@@ -267,32 +236,6 @@ func (p *PresetData) validate(is *Issues) {
 		}
 		tools[t] = true
 	}
-}
-
-// AssetRef names one of the team's items at one version.
-type AssetRef struct {
-	ConfigID string `json:"configId"`
-	Version  int    `json:"version"`
-}
-
-func assetRefs(is *Issues, list []AssetRef, field string) []AssetRef {
-	if list == nil {
-		return []AssetRef{}
-	}
-	if len(list) > 30 {
-		is.Add("At most 30", "data", field)
-	}
-	seen := map[string]bool{}
-	for i, ref := range list {
-		if length(ref.ConfigID) < 1 || length(ref.ConfigID) > 100 || ref.Version < 1 {
-			is.Add("An item of the team and one of its versions", "data", field, i)
-		}
-		if seen[ref.ConfigID] {
-			is.Add("An item is listed twice.", "data", field)
-		}
-		seen[ref.ConfigID] = true
-	}
-	return list
 }
 
 // McpCredential is one value a member supplies for a team MCP server on
@@ -313,6 +256,9 @@ type McpData struct {
 	Headers     map[string]string `json:"headers"`
 	Credentials []McpCredential   `json:"credentials"`
 	Description string            `json:"description"`
+	// Icon is the server's own icon as a data URL, written by the server alone
+	// (ADR 0104); what a caller sends is replaced.
+	Icon string `json:"icon,omitempty"`
 }
 
 var (
@@ -332,6 +278,7 @@ var (
 var literalHeaders = map[string]bool{"accept": true, "content-type": true, "mcp-protocol-version": true, "user-agent": true}
 
 func (d *McpData) validate(is *Issues) {
+	validIcon(d.Icon, is)
 	if len(d.ServerName) > 64 || !McpServerName.MatchString(d.ServerName) {
 		is.Add("A server name: lowercase letters and digits, single hyphens or underscores between them, at most 64", "data", "serverName")
 	}
@@ -424,6 +371,9 @@ type SkillData struct {
 	Name        string   `json:"name"`
 	Description string   `json:"description"`
 	Files       []string `json:"files"`
+	// Icon is the one the skill's folder declares, as a data URL, written by
+	// the server alone from the archive (ADR 0104).
+	Icon string `json:"icon,omitempty"`
 }
 
 // SkillName is a skill's name as the Agent Skills format and DSH take it:
@@ -431,6 +381,7 @@ type SkillData struct {
 var SkillName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
 func (d *SkillData) validate(is *Issues) {
+	validIcon(d.Icon, is)
 	if len(d.ArchiveID) < 1 || len(d.ArchiveID) > 32 || !sha256Hex.MatchString(d.SHA256) {
 		is.Add("An uploaded skill archive and its SHA-256 digest", "data", "archiveId")
 	}
@@ -455,9 +406,22 @@ type PluginData struct {
 	Version       string   `json:"version"`
 	ProvidesTools []string `json:"providesTools"`
 	Description   string   `json:"description"`
+	// Icon is the package's own icon as a data URL, written by the server
+	// alone from the package (ADR 0104); what a caller sends is replaced.
+	Icon string `json:"icon,omitempty"`
+}
+
+// itemIcon is an icon the server stored: an image data URL of at most 64 KiB.
+var itemIcon = regexp.MustCompile(`^data:image/(?:svg\+xml|png|jpeg|webp|x-icon);base64,[A-Za-z0-9+/]+={0,2}$`)
+
+func validIcon(icon string, is *Issues) {
+	if icon != "" && (len(icon) > 90000 || !itemIcon.MatchString(icon)) {
+		is.Add("An SVG, PNG, JPEG, WebP or ICO data URL", "data", "icon")
+	}
 }
 
 func (p *PluginData) validate(is *Issues) {
+	validIcon(p.Icon, is)
 	if (p.PackageID == "") != (p.SHA256 == "") || len(p.PackageID) > 32 || (p.SHA256 != "" && !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(p.SHA256)) {
 		is.Add("A package and its SHA-256 digest are required together", "data", "packageId")
 	}

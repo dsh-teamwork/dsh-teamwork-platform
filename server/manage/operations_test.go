@@ -5,7 +5,61 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	entsql "entgo.io/ent/dialect/sql"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 )
+
+func TestCustomerUsageScopeAndRedaction(t *testing.T) {
+	each(t, admins, func(t *testing.T, w world) {
+		ctx := t.Context()
+		member := w.in.Account("customer@example.test")
+		other := w.in.Account("other-customer@example.test")
+		team, otherTeam := w.in.Team(member), w.in.Team(other)
+		dialect := w.in.Dialect
+		if dialect == "sqlite" {
+			dialect = "sqlite3"
+		}
+		db := ent.NewClient(ent.Driver(entsql.OpenDB(dialect, w.in.SQL)))
+		now := time.Now().UTC()
+		secret := "private-content-never-returned"
+		for _, item := range []struct{ user, team string }{{member, team}, {other, otherTeam}} {
+			db.RelayHost.Create().SetUserID(item.user).SetName(secret).SetClientID(secret).SetDshVersion("1.2.3").
+				SetLastSeenAt(now).SetPresenceExpiresAt(now.Add(time.Hour)).ExecX(ctx)
+			db.PluginGrant.Create().SetUserID(item.user).SetClient("app").SetDevice(secret).SetVia("email").SetUsedAt(now).ExecX(ctx)
+			page := db.Artifact.Create().SetOwnerID(item.user).SetTeamID(item.team).SetKind(artifact.KindHTML).SetSharing(artifact.SharingTeam).
+				SetCurrentVersion(1).SetTitle(secret).SaveX(ctx)
+			db.ArtifactVersion.Create().SetArtifactID(page.ID).SetAuthorID(item.user).SetSize(10).SetNumber(1).SetCreatedAt(now).ExecX(ctx)
+			db.UsageRequest.Create().SetUserID(item.user).SetTeamID(item.team).SetConfigID("").SetProvider(secret).SetModel(secret).
+				SetState(usagerequest.StateSettled).SetStream(false).SetCreatedAt(now).SetInputTokens(10).SetOutputTokens(2).ExecX(ctx)
+		}
+		userPath, teamPath := "/api/admin/users/"+member, "/api/admin/teams/"+team+"/usage"
+		header := map[string]string{"x-api-key": key}
+		for _, path := range []string{userPath, teamPath} {
+			if status, _ := w.do(request{method: "GET", path: path}); status != 401 {
+				t.Fatalf("usage exposed without credentials: %d", status)
+			}
+			status, data := w.do(request{method: "GET", path: path, header: header})
+			if status != 200 || strings.Contains(fmt.Sprint(data), secret) {
+				t.Fatalf("expected only operational metadata: %d %v", status, data)
+			}
+			if data["dsh"].(map[string]any)["registered"] != float64(1) || data["dsh"].(map[string]any)["online"] != float64(1) ||
+				data["usage"].(map[string]any)["totals"].(map[string]any)["totalTokens"] != float64(12) {
+				t.Fatalf("expected usage scoped to the customer: %v", data)
+			}
+			if path == teamPath {
+				usage := data["workspaceUsage"].(map[string]any)
+				if usage["pagesPublished"] != float64(1) || usage["pagesShared"] != float64(1) {
+					t.Fatalf("expected only this team's pages: %v", usage)
+				}
+			} else if data["mobile"].(map[string]any)["signIns"] != float64(1) || len(data["teams"].([]any)) != 1 || len(data["devices"].([]any)) != 1 {
+				t.Fatalf("expected only this user's sign-ins, memberships and DSH computers: %v", data)
+			}
+		}
+	})
+}
 
 func TestCommunityOperationsReadOnlyAggregates(t *testing.T) {
 	each(t, admins, func(t *testing.T, w world) {

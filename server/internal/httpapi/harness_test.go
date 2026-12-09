@@ -60,6 +60,8 @@ type options struct {
 	signOuts      []func(context.Context, *edition.Identity) error
 	google        *auth.Google
 	assist        loops.Assistant // the platform's model, a fake: none when nil
+	npmRegistry   string          // a fake registry's address; none read when empty
+	mcpIcons      bool            // ask a published MCP server for its icon
 }
 
 func start(t *testing.T, d *testdb.DB, o options) *env {
@@ -73,6 +75,8 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 		ReviewEmail: o.review[0], ReviewCode: o.review[1]}
 	teams := &team.Service{DB: d.Client, Keys: keys, Network: network, Auth: authn, Passwords: o.smtp == ""}
 	teams.Objects = o.objects
+	teams.NpmRegistry = o.npmRegistry
+	teams.McpIcons = o.mcpIcons
 	if teams.Objects == nil {
 		teams.Objects = objectstore.Local{Dir: t.TempDir()}
 	}
@@ -94,8 +98,6 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	srv.Artifacts = &artifacts.Service{DB: d.Client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: contentURL}
 	srv.Knowledge = &knowledge.Service{DB: d.Client, Team: teams, Store: teams.Objects}
 	srv.Loops = &loops.Service{DB: d.Client, Team: teams, Knowledge: srv.Knowledge, Artifacts: srv.Artifacts, Assist: o.assist}
-	// The model's calls finish before the database they write to closes.
-	t.Cleanup(srv.Loops.Wait)
 	if o.gatewayClient != nil {
 		srv.Gateway.Client = o.gatewayClient
 	}

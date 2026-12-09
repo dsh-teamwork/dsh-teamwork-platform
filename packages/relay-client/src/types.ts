@@ -336,7 +336,6 @@ export type RelayErrorCode =
   | 'model_unavailable'
   | 'not_authenticated'
   | 'missing_tools'
-  | 'missing_plugins'
   | 'preset_changed'
   | 'preset_unavailable'
   | 'invalid_request'
@@ -366,9 +365,7 @@ export type RelayErrorCode =
   /** DSH refused a task's input; `RelayError.detail` is DSH's own reason (`invalid_rule`, `not_future`, …). */
   | 'schedule_invalid'
   /** A task's session is archived, so nothing is delivered to it. */
-  | 'target_archived'
-  /** The team's server refused to install or remove a preset or plugin on the computer. */
-  | 'install_refused';
+  | 'target_archived';
 
 /**
  * Where a computer's PIN lock stands (the server's `docs/tech/relay.md`, "The PIN"): open, asked for (or asked
@@ -558,17 +555,6 @@ export interface RelayClient {
   taskHistory(computerId: string, taskId: string, before?: string): Promise<TaskHistory>;
   /** A team's presets and plugins as the computer has them, recommended first (the server's ADR 0098). */
   listCatalogue(computerId: string, teamId: string): Promise<CatalogueItem[]>;
-  /** Installs one on the computer alone, following the latest version or pinned to one; `install_refused` when the team's server says no. */
-  install(computerId: string, teamId: string, configId: string, keep: CatalogueKeep): Promise<void>;
-  /** Takes one off the computer alone. */
-  uninstall(computerId: string, teamId: string, configId: string): Promise<void>;
-  /**
-   * Stores one credential of a team MCP server installed on the computer, in its DSH's own store, or deletes it with
-   * an empty value. The value travels only inside the encrypted channel and nothing answers with it (ADR 0100).
-   */
-  setCredential(computerId: string, teamId: string, configId: string, ref: string, value: string): Promise<void>;
-  /** Accepts where a held version of a team MCP server sends its credentials on that computer. */
-  confirmMcp(computerId: string, teamId: string, configId: string): Promise<void>;
 }
 
 /** How a computer keeps a team preset or plugin: always the latest version, or one version pinned. */

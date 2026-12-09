@@ -7,7 +7,8 @@
 
 import type { Schemas } from './api';
 
-export type McpTemplate = Required<Schemas['McpData']>;
+/** What the form edits: everything but the icon, which the server alone writes (ADR 0104). */
+export type McpTemplate = Required<Omit<Schemas['McpData'], 'icon'>>;
 
 /** Headers that carry no secret and may keep a literal value; the server holds the same list (internal/wire/team.go). */
 export const LITERAL_HEADERS = new Set(['accept', 'content-type', 'mcp-protocol-version', 'user-agent']);
@@ -49,10 +50,15 @@ export function withoutSecrets(headers: Record<string, string>): { headers: Reco
   return { headers: out, removed };
 }
 
-/** The credentials the headers name, keeping a label or help text already written for each. */
+/**
+ * The credentials the headers name, keeping a label or help text already written for each; a new one is labelled with
+ * the header that carries it, which reads better to a teammate than its reference (as the DSH plugin's panel does).
+ */
 export function credentialsFor(headers: Record<string, string>, previous: McpTemplate['credentials'] = []): McpTemplate['credentials'] {
   const refs = [...new Set(Object.values(headers).flatMap(referencesIn))];
-  return refs.map((ref) => previous.find((c) => c.ref === ref) ?? { ref, label: ref, help: '' });
+  return refs.map(
+    (ref) => previous.find((c) => c.ref === ref) ?? { ref, label: Object.entries(headers).find(([, value]) => referencesIn(value).includes(ref))?.[0] ?? ref, help: '' },
+  );
 }
 
 /** Header lines as a form edits them, `Name: value` one to a line, and back. */
@@ -107,6 +113,25 @@ export function serverName(name: string): string {
     .replace(/[-_]{2,}/g, '-')
     .replace(/^[-_]+|[-_]+$/g, '')
     .slice(0, 64);
+}
+
+/**
+ * The server name a template gets when the admin writes none: its display name in that form, or, for a name with no
+ * Latin letters, the address's own host without its generic labels (`https://mcp.notion.com/mcp` is `notion`).
+ */
+export function serverNameFrom(name: string, url: string): string {
+  const own = serverName(name);
+  if (own) return own;
+  let host = '';
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return '';
+  }
+  const labels = host.split('.').filter(Boolean);
+  if (labels.length > 1) labels.pop();
+  const kept = labels.filter((label) => !['www', 'mcp', 'api'].includes(label));
+  return serverName((kept.length ? kept : labels).join('-'));
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

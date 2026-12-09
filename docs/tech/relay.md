@@ -448,9 +448,11 @@ use, so DSH sees each phone as a separate client.
     and a computer's automation tasks, `schedule/catalog`, `schedule/history`,
     `schedule/create`, `schedule/edit` and `schedule/run`
     ([automation-tasks.md](automation-tasks.md), ADR 0066); and a team's
-    presets and plugins on the computer, `teamwork/catalogue`, `teamwork/install`
-    and `teamwork/uninstall`, which the plugin answers itself through its own
-    sign-in ([ADR 0098](../adr/0098-installs-are-per-computer.md));
+    catalogue as the computer has it, `teamwork/catalogue`, read only, which
+    the plugin answers itself through its own sign-in
+    ([ADR 0098](../adr/0098-installs-are-per-computer.md); installing and an
+    MCP server's credentials stay in the panel,
+    [ADR 0103](../adr/0103-the-catalogue-is-used-in-dsh.md));
   - streams: `session/follow`, `workspace/follow`, `$events`.
 - **Tests:** `tests/bridge.test.ts` in the plugin holds the list, and drives
   the bridge with a method off it, a stream off it, and frames for a stream

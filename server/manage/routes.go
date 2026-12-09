@@ -73,6 +73,8 @@ var routes = []route{
 	},
 	{Method: "GET", Path: "/api/admin/teams", Access: read, Description: "Search teams by name, id or member email.", Response: schema{"type": "object"}, handle: listTeams},
 	{Method: "GET", Path: "/api/admin/teams/{id}", Access: read, Description: "Team identity and paginated membership, without configuration secrets.", Response: schema{"type": "object"}, handle: getTeam},
+	{Method: "GET", Path: "/api/admin/teams/{id}/usage", Access: read, Description: "30 UTC dates of team model and workspace usage, with current member device counts; no content.", Response: schema{"type": "object"}, handle: getTeamUsage},
+	{Method: "GET", Path: "/api/admin/users/{id}", Access: read, Description: "Account, memberships, personal DSH metadata, mobile sign-in count and 30 UTC dates of model usage; no content or credentials.", Response: schema{"type": "object"}, handle: getUser},
 	{Method: "GET", Path: "/api/admin/system", Access: read, Description: "Non-secret instance configuration status.", Response: schema{"type": "object"}, handle: getSystem},
 	{
 		Method: "GET", Path: "/api/admin", Access: read,

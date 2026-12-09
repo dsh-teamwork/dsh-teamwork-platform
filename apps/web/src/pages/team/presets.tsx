@@ -1,12 +1,12 @@
 /**
  * The preset editor. A preset is a role the team shares, as DSH's own agent
- * presets are: the DSH tools it needs, the plugins it pins, the team skills and
- * MCP servers it brings (each at the version it was saved with; installing the
- * preset on a computer installs them too) and the persona it works by. It names no model; a session chooses that apart from its preset. It starts from a template (the server's starter set,
+ * presets are: the DSH tools it needs and the persona it works by, over the
+ * member's own DSH. It depends on no plugin, skill or MCP server, which each
+ * computer installs on its own (ADR 0105). It names no model; a session chooses that apart from its preset. It starts from a template (the server's starter set,
  * `GET /teams/{teamId}/starter`, copied in the writer's language and theirs
  * from then on) or from nothing, in an editor with three
  * tabs; each has an avatar from the library the phone app shares
- * (`@dsh-teamwork/shared`). Presets and plugins (library.tsx) opens it: an
+ * (`@dsh-teamwork/shared`). Team management's presets page (assets.tsx) opens it: an
  * admin's new preset is the team's own, a member's is theirs to share.
  */
 
@@ -26,9 +26,6 @@ import { DSH_TOOLS } from '@/lib/preset-tools';
 import { cn } from '@/lib/utils';
 
 type Preset = ConfigOf<'preset'>;
-type Plugin = ConfigOf<'plugin'>;
-/** A team skill or MCP server a preset may bring. */
-type Brought = ConfigOf<'skill'> | ConfigOf<'mcp'>;
 type Reload = () => Promise<unknown>;
 
 /** What the editor edits. */
@@ -42,10 +39,6 @@ export interface Draft {
   systemPrompt: string;
   required: string[];
   optional: string[];
-  plugins: string[];
-  /** Config ids of the team skills and MCP servers it brings. */
-  skills: string[];
-  mcpServers: string[];
   /** Its sessions start in DSH's read-only sandbox. */
   readOnly: boolean;
 }
@@ -61,9 +54,6 @@ export function blankDraft(): Draft {
     systemPrompt: '',
     required: [],
     optional: [],
-    plugins: [],
-    skills: [],
-    mcpServers: [],
     readOnly: false,
   };
 }
@@ -80,9 +70,6 @@ export function presetDraft(preset: Preset): Draft {
     systemPrompt: preset.data.systemPrompt,
     required: [...preset.data.requiredTools],
     optional: [...preset.data.optionalTools],
-    plugins: preset.data.pluginDependencies.map((d) => d.pluginConfigId),
-    skills: (preset.data.skills ?? []).map((r) => r.configId),
-    mcpServers: (preset.data.mcpServers ?? []).map((r) => r.configId),
     readOnly: preset.data.sandbox === 'read-only',
   };
 }
@@ -102,8 +89,12 @@ export function importedDraft(input: unknown): Draft {
   allowed(root, ['kind', 'name', 'memberAsset', 'data'], '');
   if (root.kind !== 'preset' || ('memberAsset' in root && typeof root.memberAsset !== 'boolean')) fail('');
   const name = typeof root.name === 'string' ? root.name : fail('name');
-  const data = object(root.data, 'data');
-  const fields = ['avatar', 'description', 'instructions', 'outputDescription', 'pluginDependencies', 'requiredTools', 'optionalTools', 'systemPrompt', 'skills', 'mcpServers', 'sandbox'] as const;
+  const data = { ...object(root.data, 'data') };
+  const fields = ['avatar', 'description', 'instructions', 'outputDescription', 'requiredTools', 'optionalTools', 'systemPrompt', 'sandbox'] as const;
+  // A file exported before presets depended on nothing (ADR 0105) lists none, as empty lists; one that lists any is refused.
+  for (const key of ['pluginDependencies', 'skills', 'mcpServers']) {
+    if (Array.isArray(data[key]) && (data[key] as unknown[]).length === 0) delete data[key];
+  }
   allowed(data, fields, 'data');
   const text = (key: typeof fields[number]) => {
     const value = data[key];
@@ -115,25 +106,6 @@ export function importedDraft(input: unknown): Draft {
     if (value !== undefined && (!Array.isArray(value) || value.some(item => typeof item !== 'string'))) fail(`data.${key}`);
     return Array.isArray(value) ? [...value] as string[] : [];
   };
-  const dependencies = data.pluginDependencies;
-  if (dependencies !== undefined && !Array.isArray(dependencies)) fail('data.pluginDependencies');
-  const pluginValues: unknown[] = Array.isArray(dependencies) ? dependencies : [];
-  const plugins = pluginValues.map((value: unknown, index: number) => {
-    const dependency = object(value, `data.pluginDependencies.${index}`);
-    allowed(dependency, ['pluginConfigId', 'version'], `data.pluginDependencies.${index}`);
-    if (typeof dependency.version !== 'string') fail(`data.pluginDependencies.${index}.version`);
-    return typeof dependency.pluginConfigId === 'string' ? dependency.pluginConfigId : fail(`data.pluginDependencies.${index}.pluginConfigId`);
-  });
-  const refs = (key: 'skills' | 'mcpServers') => {
-    const value = data[key];
-    if (value !== undefined && !Array.isArray(value)) fail(`data.${key}`);
-    return (Array.isArray(value) ? (value as unknown[]) : []).map((item, index) => {
-      const ref = object(item, `data.${key}.${index}`);
-      allowed(ref, ['configId', 'version'], `data.${key}.${index}`);
-      if (typeof ref.version !== 'number') fail(`data.${key}.${index}.version`);
-      return typeof ref.configId === 'string' ? ref.configId : fail(`data.${key}.${index}.configId`);
-    });
-  };
   return {
     name,
     avatar: presetAvatar(text('avatar') || undefined, name).id,
@@ -143,9 +115,6 @@ export function importedDraft(input: unknown): Draft {
     systemPrompt: text('systemPrompt'),
     required: tools('requiredTools'),
     optional: tools('optionalTools'),
-    plugins,
-    skills: refs('skills'),
-    mcpServers: refs('mcpServers'),
     readOnly: data.sandbox === undefined || data.sandbox === 'read-only' ? data.sandbox === 'read-only' : fail('data.sandbox'),
   };
 }
@@ -170,7 +139,7 @@ export function Tools({ required, optional }: { required: string[]; optional: st
 
 type Tab = 'basics' | 'tools' | 'persona';
 
-/** Publish or edit one preset; the server checks its plugin pins, skills and MCP servers belong to the team, at those versions. */
+/** Publish or edit one preset. */
 export function PresetEditor({
   teamId,
   memberAsset = false,
@@ -179,8 +148,6 @@ export function PresetEditor({
   preset,
   template,
   imported = false,
-  plugins,
-  brought = [],
   onClose,
 }: {
   teamId: string;
@@ -190,9 +157,6 @@ export function PresetEditor({
   preset?: Preset;
   template?: string;
   imported?: boolean;
-  plugins: Plugin[];
-  /** The team's skills and MCP servers the preset may bring; one it already brings that left the list is dropped on save. */
-  brought?: Brought[];
   onClose: () => void;
 }) {
   const t = useTranslations('team.presets');
@@ -225,37 +189,6 @@ export function PresetEditor({
     setExtra('');
   }
 
-  const refsOf = (ids: string[], kind: Brought['kind']) =>
-    ids.flatMap((id) => {
-      const item = brought.find((b) => b.id === id && b.kind === kind);
-      return item ? [{ configId: id, version: item.version }] : [];
-    });
-  const bringList = (kind: Brought['kind'], key: 'skills' | 'mcpServers') => {
-    const items = brought.filter((b) => b.kind === kind);
-    return (
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">{t(key)}</span>
-        {items.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{t(key === 'skills' ? 'noSkills' : 'noMcpServers')}</p>
-        ) : (
-          items.map((item) => (
-            <label key={item.id} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={draft[key].includes(item.id)}
-                onChange={(e) => set(key, e.target.checked ? [...draft[key], item.id] : draft[key].filter((id) => id !== item.id))}
-              />
-              {item.name}
-              <code className="text-xs text-muted-foreground">
-                {item.kind === 'skill' ? item.data.name : item.data.serverName} · v{item.version}
-              </code>
-            </label>
-          ))
-        )}
-      </div>
-    );
-  };
-
   async function save() {
     setIssues([]);
     const data = {
@@ -266,13 +199,6 @@ export function PresetEditor({
       systemPrompt: draft.systemPrompt,
       requiredTools: draft.required,
       optionalTools: draft.optional,
-      pluginDependencies: draft.plugins.flatMap((id) => {
-        const plugin = plugins.find((p) => p.id === id);
-        return plugin ? [{ pluginConfigId: id, version: plugin.data.version }] : [];
-      }),
-      // Each is brought at the version it has now; saving again moves it to the newest.
-      skills: refsOf(draft.skills, 'skill'),
-      mcpServers: refsOf(draft.mcpServers, 'mcp'),
       ...(draft.readOnly ? { sandbox: 'read-only' as const } : {}),
     };
     const body = { memberAsset, kind: 'preset', name: draft.name.trim(), data, ...(preset ? { version: preset.version } : {}) };
@@ -396,30 +322,6 @@ export function PresetEditor({
                   </Button>
                 </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium">{t('plugins')}</span>
-                {plugins.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">{t('noPlugins')}</p>
-                ) : (
-                  plugins.map((p) => (
-                    <label key={p.id} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={draft.plugins.includes(p.id)}
-                        onChange={(e) => set('plugins', e.target.checked ? [...draft.plugins, p.id] : draft.plugins.filter((id) => id !== p.id))}
-                      />
-                      {p.name}
-                      <code className="text-xs text-muted-foreground">
-                        {p.data.package}@{p.data.version}
-                      </code>
-                    </label>
-                  ))
-                )}
-                <p className="text-xs text-muted-foreground">{t('pluginsHint')}</p>
-              </div>
-              {bringList('skill', 'skills')}
-              {bringList('mcp', 'mcpServers')}
-              <p className="text-xs text-muted-foreground">{t('bringHint')}</p>
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-1" checked={draft.readOnly} onChange={(e) => set('readOnly', e.target.checked)} />
                 <span>

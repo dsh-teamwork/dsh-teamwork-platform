@@ -67,7 +67,6 @@ const TeamMyUsagePage = lazy(() => import('@/pages/team/my-usage').then((m) => (
 const TeamHomePage = lazy(() => import('@/pages/team/overview').then((m) => ({ default: m.TeamHomePage })));
 const TeamOverviewPage = lazy(() => import('@/pages/team/overview').then((m) => ({ default: m.TeamOverviewPage })));
 const TeamHistoryPage = lazy(() => import('@/pages/team/history').then((m) => ({ default: m.TeamHistoryPage })));
-const TeamLibraryPage = lazy(() => import('@/pages/team/library').then((m) => ({ default: m.TeamLibraryPage })));
 const TeamAssetsPage = lazy(() => import('@/pages/team/assets').then((m) => ({ default: m.TeamAssetsPage })));
 const AdminOnly = lazy(() => import('@/pages/team/layout').then((m) => ({ default: m.AdminOnly })));
 const TeamIndex = lazy(() => import('@/pages/team/layout').then((m) => ({ default: m.TeamIndex })));
@@ -159,7 +158,6 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
     [
       { index: true, element: <TeamIndex /> },
       { path: 'home', element: <TeamHomePage /> },
-      { path: 'presets', element: <TeamLibraryPage /> },
       { path: 'loops/:loopId?', element: <LoopsPage /> },
       { path: 'loops/drafts/:draftId', element: <LoopsPage /> },
       { path: 'my-usage', element: <TeamMyUsagePage /> },
@@ -180,7 +178,11 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
     [
       { path: 'overview', element: <TeamOverviewPage /> },
       { path: 'models', element: <TeamModelsPage /> },
-      { path: 'assets', element: <TeamAssetsPage /> },
+      // One page per kind, in this order; the key starts each one afresh.
+      { path: 'presets', element: <TeamAssetsPage key="preset" kind="preset" /> },
+      { path: 'plugins', element: <TeamAssetsPage key="plugin" kind="plugin" /> },
+      { path: 'skills', element: <TeamAssetsPage key="skill" kind="skill" /> },
+      { path: 'mcp', element: <TeamAssetsPage key="mcp" kind="mcp" /> },
       { path: 'history', element: <TeamHistoryPage /> },
       { path: 'members', element: <TeamMembersPage /> },
       { path: 'usage', element: <TeamUsagePage /> },

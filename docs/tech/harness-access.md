@@ -394,9 +394,9 @@ publishes, another installs on one computer, a session uses it; the same
 skill installed into OpenCode is listed by it.
 
 Shipped with these differences: a skill is published from the console (an
-archive, on the Skills tab of Workspace's and Team management's catalogue
-pages) and from the CLI (`teamwork skill publish` packs a folder), not yet
-from the panel, which installs and removes it; the CLI's commands are
+archive, by an admin on Team management's Skills page), from the panel (a
+folder of DSH's skills folder, ADR 0103) and from the CLI (`teamwork skill
+publish` packs a folder); the CLI's commands are
 `teamwork skill …`, and its token writes skills alone (ADR 0099); the plugin
 keeps skills beside its cache rather than in DSH's home. Preset references
 for skills move to M6, where `PresetData` gains them beside `mcpServers` in
@@ -420,7 +420,8 @@ publish` reads OpenCode's entry), not yet from the panel, which installs it,
 takes its credentials and confirms a held version; OpenCode installs it
 through `teamwork mcp install`, as M5's skills install through `teamwork skill
 install`, rather than a general `teamwork install`; the frames are
-`teamwork/credential` and `teamwork/confirmMcp` (ADR 0100). Credentials are
+`teamwork/credential` and `teamwork/confirmMcp` (ADR 0100), since withdrawn
+from the relay with the settings page's install controls (ADR 0103). Credentials are
 named `TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in DSH's store and `DSH_TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>` in OpenCode's
 environment, apart from another server's and from the gateway key's
 variable. End to end, OpenCode installed
