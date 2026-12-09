@@ -52,10 +52,16 @@ export function Group({ title, hint, children }: { title: string; hint: string; 
   );
 }
 
+/**
+ * An item's mark: a preset's avatar; a plugin's own icon, which the server read from its package (ADR 0103), drawn as
+ * an image so an SVG runs nothing; otherwise its kind's icon.
+ */
 export function ItemIcon({ item, className }: { item: Item; className?: string }) {
   const Icon = item.kind === 'skill' ? FileText : item.kind === 'mcp' ? Server : Puzzle;
   return item.kind === 'preset' ? (
     <PresetAvatar avatar={item.data.avatar} name={item.name} className={className ?? 'size-9'} />
+  ) : item.kind === 'plugin' && item.data.icon ? (
+    <img src={item.data.icon} alt="" className={cn('size-9 shrink-0 rounded-lg object-contain', className)} />
   ) : (
     <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground', className)}>
       <Icon className="size-4" aria-hidden />

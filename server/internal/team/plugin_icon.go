@@ -136,12 +136,13 @@ func iconPath(manifest []byte) string {
 
 // pluginIcon is the icon a plugin's data gets on publication. An edit that
 // keeps the package and version keeps the icon it has, so renaming fetches
-// nothing; otherwise it is read from the uploaded archive or the registry.
+// nothing; otherwise, and for an item saved before it had one, it is read
+// from the uploaded archive or the registry.
 func (s *Service) pluginIcon(ctx context.Context, teamID, configID string, p *wire.PluginData) string {
 	if configID != "" {
 		if current, err := s.DB.TeamConfig.Query().Where(teamconfig.ID(configID), teamconfig.TeamID(teamID)).Only(ctx); err == nil {
 			var old wire.PluginData
-			if json.Unmarshal(current.Data, &old) == nil && old.Package == p.Package && old.Version == p.Version && old.PackageID == p.PackageID {
+			if json.Unmarshal(current.Data, &old) == nil && old.Icon != "" && old.Package == p.Package && old.Version == p.Version && old.PackageID == p.PackageID {
 				return old.Icon
 			}
 		}
