@@ -46,7 +46,7 @@ func TestOpenCodeThroughTheCLI(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, "node", filepath.Join(here(), "opencode.mjs"))
-		cmd.Env = append(os.Environ(), "BASE="+base, "OPENCODE="+bin, "TEAMWORK_CLI="+cli)
+		cmd.Env = append(os.Environ(), "BASE="+base, "OPENCODE="+bin, "DSH_TEAMWORK_CLI="+cli)
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatalf("opencode e2e: %v\n%s", err, out)
