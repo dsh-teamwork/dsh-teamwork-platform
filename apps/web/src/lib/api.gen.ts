@@ -7664,6 +7664,8 @@ export interface components {
             version: string;
             providesTools?: string[];
             description?: string;
+            /** @description The package's own icon as an SVG, PNG, JPEG or WebP data URL, read by the server from the uploaded archive or the npm registry's tarball, as DSH reads it (package.json `icon`, else the `./icon` export); absent when it has none. The server writes it: a value sent is replaced (ADR 0103). */
+            icon?: string;
         };
         /** @description A skill published from an uploaded archive; its name, description and digest must be the archive's. */
         SkillData: {

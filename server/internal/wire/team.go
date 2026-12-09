@@ -455,9 +455,17 @@ type PluginData struct {
 	Version       string   `json:"version"`
 	ProvidesTools []string `json:"providesTools"`
 	Description   string   `json:"description"`
+	// Icon is the package's own icon as a data URL, written by the server
+	// alone from the package (ADR 0103); what a caller sends is replaced.
+	Icon string `json:"icon,omitempty"`
 }
 
+var pluginIcon = regexp.MustCompile(`^data:image/(?:svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$`)
+
 func (p *PluginData) validate(is *Issues) {
+	if p.Icon != "" && (len(p.Icon) > 90000 || !pluginIcon.MatchString(p.Icon)) {
+		is.Add("An SVG, PNG, JPEG or WebP data URL", "data", "icon")
+	}
 	if (p.PackageID == "") != (p.SHA256 == "") || len(p.PackageID) > 32 || (p.SHA256 != "" && !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(p.SHA256)) {
 		is.Add("A package and its SHA-256 digest are required together", "data", "packageId")
 	}

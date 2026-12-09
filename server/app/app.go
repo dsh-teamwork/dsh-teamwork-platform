@@ -215,7 +215,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	if cfg.ReviewEmail != "" {
 		slog.Warn("REVIEW_SIGN_IN: this address signs in with a fixed code; unset it once store review is over", "email", cfg.ReviewEmail)
 	}
-	teams := &team.Service{DB: client, Keys: keys, Network: network, Auth: authn, Passwords: cfg.Passwords(), Content: contentfence.New(conn, dialect)}
+	teams := &team.Service{DB: client, Keys: keys, Network: network, Auth: authn, Passwords: cfg.Passwords(), Content: contentfence.New(conn, dialect), NpmRegistry: "https://registry.npmjs.org"}
 	if cfg.ServiceRole != "manage" {
 		teams.Objects, err = objectstore.FromEnv(cfg.DataDir, env)
 		if err != nil {

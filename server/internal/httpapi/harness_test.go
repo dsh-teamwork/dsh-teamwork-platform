@@ -59,6 +59,7 @@ type options struct {
 	signOuts      []func(context.Context, *edition.Identity) error
 	google        *auth.Google
 	assist        loops.Assistant // the platform's model, a fake: none when nil
+	npmRegistry   string          // a fake registry's address; none read when empty
 }
 
 func start(t *testing.T, d *testdb.DB, o options) *env {
@@ -72,6 +73,7 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 		ReviewEmail: o.review[0], ReviewCode: o.review[1]}
 	teams := &team.Service{DB: d.Client, Keys: keys, Network: network, Auth: authn, Passwords: o.smtp == ""}
 	teams.Objects = o.objects
+	teams.NpmRegistry = o.npmRegistry
 	if teams.Objects == nil {
 		teams.Objects = objectstore.Local{Dir: t.TempDir()}
 	}

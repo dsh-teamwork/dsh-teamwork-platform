@@ -44,6 +44,9 @@ type Service struct {
 	// any other team leaves it in the same transaction. Joining it and system
 	// provisioning never trigger the rule.
 	AutoLeaveTeam string
+	// NpmRegistry is where a pinned npm plugin's tarball is read for its icon
+	// (ADR 0103); empty reads none.
+	NpmRegistry string
 }
 
 func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.TeamChange) error {

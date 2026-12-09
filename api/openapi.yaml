@@ -3753,6 +3753,7 @@ components:
         version: { type: string }
         providesTools: { type: array, items: { type: string } }
         description: { type: string }
+        icon: { type: string, description: "The package's own icon as an SVG, PNG, JPEG or WebP data URL, read by the server from the uploaded archive or the npm registry's tarball, as DSH reads it (package.json `icon`, else the `./icon` export); absent when it has none. The server writes it: a value sent is replaced (ADR 0103)." }
     SkillData:
       type: object
       description: A skill published from an uploaded archive; its name, description and digest must be the archive's.
