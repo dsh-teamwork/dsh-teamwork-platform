@@ -466,6 +466,7 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
 function TeamCatalogue({ computerId }: { computerId: string }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.myDsh');
+  const tn = useTranslations('team.nav');
   const word = useRelayError();
   const [items, setItems] = useState<CatalogueItem[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -526,47 +527,59 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
       {failed && <p role="alert" className="text-destructive">{failed}</p>}
       {computerId && !failed && items === null && <Loader className="size-4 animate-spin text-muted-foreground" aria-hidden />}
       {items?.length === 0 && <p className="text-muted-foreground">{t('catalogueEmpty')}</p>}
-      <ul className="flex flex-col rounded-lg border px-4 empty:hidden">
-        {items?.map((item) => {
-          const pinned = item.installed?.mode === 'pinned' ? item.installed.version : 0;
-          return (
-            <li key={item.id} className="flex flex-wrap items-center gap-3 border-b py-2 last:border-b-0">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate">{item.name}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {[
-                    item.author || null,
-                    item.recommended > 0 ? t('catalogueRecommended', { version: item.recommended }) : null,
-                    pinned ? t('cataloguePinned', { version: pinned }) : item.installed ? t('catalogueLatest') : null,
-                    item.withdrawn ? t('catalogueWithdrawn') : null,
-                    t('catalogueUsers', { count: item.users }),
-                  ].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              {!item.installed && !item.withdrawn && (
-                <Button size="sm" disabled={busy !== ''} onClick={() => void place(item, { mode: 'latest' })}>{t('catalogueInstall')}</Button>
-              )}
-              {pinned > 0 && pinned < item.version && !item.withdrawn && (
-                <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => void place(item, { mode: 'latest' })}>{t('catalogueFollow')}</Button>
-              )}
-              {item.installed && (
-                <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => void place(item, null)}>{t('catalogueRemove')}</Button>
-              )}
-              {item.mcp && (
-                <McpCredentials
-                  item={item}
-                  busy={busy !== ''}
-                  save={(ref, value) => change(item, () => relayFor(me).setCredential(computerId, team.id, item.id, ref, value), t(value ? 'mcpSaved' : 'mcpDeleted'))}
-                  confirm={() => change(item, () => relayFor(me).confirmMcp(computerId, team.id, item.id), t('mcpConfirmed'))}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {/* One list per kind, in the order the console and the DSH panel give each its own page. */}
+      {KIND_ORDER.map((kind) => {
+        const ofKind = items?.filter((item) => item.kind === kind) ?? [];
+        return ofKind.length === 0 ? null : (
+          <div key={kind} className="flex flex-col gap-1.5">
+            <h4 className="text-sm font-medium text-muted-foreground">{tn(KIND_LABEL[kind])}</h4>
+            <ul className="flex flex-col rounded-lg border px-4">
+              {ofKind.map((item) => {
+                const pinned = item.installed?.mode === 'pinned' ? item.installed.version : 0;
+                return (
+                  <li key={item.id} className="flex flex-wrap items-center gap-3 border-b py-2 last:border-b-0">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate">{item.name}</span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {[
+                          item.author || null,
+                          item.recommended > 0 ? t('catalogueRecommended', { version: item.recommended }) : null,
+                          pinned ? t('cataloguePinned', { version: pinned }) : item.installed ? t('catalogueLatest') : null,
+                          item.withdrawn ? t('catalogueWithdrawn') : null,
+                          t('catalogueUsers', { count: item.users }),
+                        ].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                    {!item.installed && !item.withdrawn && (
+                      <Button size="sm" disabled={busy !== ''} onClick={() => void place(item, { mode: 'latest' })}>{t('catalogueInstall')}</Button>
+                    )}
+                    {pinned > 0 && pinned < item.version && !item.withdrawn && (
+                      <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => void place(item, { mode: 'latest' })}>{t('catalogueFollow')}</Button>
+                    )}
+                    {item.installed && (
+                      <Button variant="outline" size="sm" disabled={busy !== ''} onClick={() => void place(item, null)}>{t('catalogueRemove')}</Button>
+                    )}
+                    {item.mcp && (
+                      <McpCredentials
+                        item={item}
+                        busy={busy !== ''}
+                        save={(ref, value) => change(item, () => relayFor(me).setCredential(computerId, team.id, item.id, ref, value), t(value ? 'mcpSaved' : 'mcpDeleted'))}
+                        confirm={() => change(item, () => relayFor(me).confirmMcp(computerId, team.id, item.id), t('mcpConfirmed'))}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </section>
   );
 }
+
+const KIND_ORDER = ['preset', 'plugin', 'skill', 'mcp'] as const;
+const KIND_LABEL = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' } as const;
 
 /** An installed MCP server on the computer: a version waiting for the member, and each credential, set or not, with a field to set it. */
 function McpCredentials({ item, busy, save, confirm }: { item: CatalogueItem; busy: boolean; save: (ref: string, value: string) => Promise<boolean>; confirm: () => Promise<boolean> }) {
