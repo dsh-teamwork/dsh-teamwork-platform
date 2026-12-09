@@ -55,11 +55,11 @@ const HandoffTTL = 2 * time.Minute
 
 // Claims is what a sealed value carries.
 type Claims struct {
-	Locale    string `json:"locale,omitempty"`    // the initiating browser’s preference on an OAuth round trip
 	Sub       string `json:"sub"`                 // the user id
 	Via       string `json:"via,omitempty"`       // the door: password, email, google, feishu
 	Challenge string `json:"challenge,omitempty"` // a hand-off code's PKCE challenge
 	Next      string `json:"next,omitempty"`      // an OAuth round trip's return path
+	Locale    string `json:"locale,omitempty"`    // an OAuth round trip's browser language, for an account it creates
 	Team      string `json:"team,omitempty"`      // a computer token's one team
 	Host      string `json:"host,omitempty"`      // a computer token's computer or session, for the record
 	Artifact  string `json:"artifact,omitempty"`  // a view address's artifact

@@ -7,8 +7,8 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-08 — Remember the language at registration
 
-- **What:** Accounts created by email code, Google or first-instance setup remember the browser's chosen or matched language. An unsupported language leaves the preference empty.
-- **Why:** Account mail can use the language the member registered in.
+- **What:** Accounts created by email code, Google or first-instance setup store the browser's chosen or matched language in the profile, so the console follows the account rather than each browser until the person picks another language. An unsupported language leaves the preference empty; accounts an admin creates start empty.
+- **Why:** Account mail can use the language the member registered in, and the console matches it.
 - **Breaking:** None.
 - **Upgrade:** Rebuild the server.
 - **Refs:** `server/internal/web/locale.go`, `server/internal/auth/accounts.go`.
