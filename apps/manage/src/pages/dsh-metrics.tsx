@@ -18,12 +18,14 @@ export function DshMetrics({ from, to, header }: { from: string; to: string; hea
       <p className="text-sm text-muted-foreground">{data.from} — {data.to} · UTC · {t('opsAsOf')}: {new Date(data.asOf).toLocaleString()}{data.partial ? ` · ${t('opsPartialDay')}` : ''}</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t('opsRegisteredNow')} value={data.registered} sub={t('opsPersonalDsh')} />
-        <StatCard label={t('opsOnlineNow')} value={data.online} sub={t('opsPresenceLease')} />
+        <StatCard label={t('opsPaired')} value={data.paired} sub={t('opsPairBasis')} />
+         <StatCard label={t('opsOnlineNow')} value={data.online} sub={t('opsPresenceLease')} />
         <StatCard label={t('opsActiveOnLastDay')} value={numberValue(data.days[data.days.length - 1]?.active)} />
         <StatCard label={t('opsNewRegisteredPeriod')} value={data.days.reduce((sum, day) => sum + day.newRegistered, 0)} sub={t('opsSurvivingRecords')} />
       </div>
       <div className={`grid gap-4 ${hasInventoryHistory ? 'xl:grid-cols-2' : ''}`}>
         <MetricTrend title={t('opsDshDailyActivity')} empty={t('opsNoDshActivity')} series={[
+          { key: 'paired', label: t('opsPaired'), className: 'text-success', points: data.days.map(day => ({ date: day.date, value: day.paired })) },
           { key: 'active', label: t('opsDailyActive'), className: 'text-info', points: data.days.map(day => ({ date: day.date, value: day.active })) },
         ]} />
         {hasInventoryHistory && <MetricTrend title={t('opsDayStartRegistered')} empty={t('opsNoDshActivity')} series={[

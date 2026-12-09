@@ -18,6 +18,8 @@ mountAdmin({
     items: [
       { href: '/metrics', label: t('opsOverview'), icon: ChartNoAxesCombined, preserveQuery: preserveDateRange },
       { href: '/metrics', label: t('opsDsh'), icon: Monitor, query: { view: 'dsh' }, preserveQuery: preserveDateRange },
+      { href: '/metrics', label: t('opsCollaboration'), icon: ChartColumn, query: { view: 'collaboration' }, preserveQuery: preserveDateRange },
+      { href: '/metrics', label: t('opsResources'), icon: ChartColumn, query: { view: 'resources' }, preserveQuery: preserveDateRange },
       { href: '/metrics', label: t('opsTokens'), icon: ChartColumn, query: { view: 'tokens' }, preserveQuery: preserveDateRange },
     ],
   }],

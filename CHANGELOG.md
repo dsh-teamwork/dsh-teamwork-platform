@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Management reports paired hosts, team collaboration and resources
+
+- **What:** Operations shows distinct paired personal DSH hosts and daily stock, plus current inventory and daily creations for three collaboration and four resource categories over 7–60 days.
+- **Why:** Operators can distinguish device adoption from team publishing without viewing individual activity or content.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `server/manage`, `apps/manage`.
+
 ## 2026-12-09 — Knowledge's tree marks only what is new or the reader's to decide
 
 - **What:** A document in the web console's Knowledge tree and on a space's home carries the amber dot for a pending proposal the reader may decide and did not write, and for a mention newer than their seen mark as the page opened, until they open it. Before, every document that ever mentioned them and every pending proposal, their own included, kept the dot for good.

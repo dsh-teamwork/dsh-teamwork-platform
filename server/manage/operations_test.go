@@ -92,6 +92,17 @@ func TestCommunityOperationsReadOnlyAggregates(t *testing.T) {
 				t.Fatalf("community overview unexpectedly has %s", field)
 			}
 		}
+		for view, count := range map[string]int{"resources": 4, "collaboration": 3} {
+			status, report := w.do(request{method: "GET", path: "/api/admin/ops/" + view, header: header})
+			if status != 200 || len(report["sections"].([]any)) != count {
+				t.Fatalf("%s: %d %v", view, status, report)
+			}
+			for _, row := range report["sections"].([]any) {
+				if len(row.(map[string]any)["days"].([]any)) != 30 {
+					t.Fatalf("missing UTC dates for %s", view)
+				}
+			}
+		}
 		status, tokens := w.do(request{method: "GET", path: "/api/admin/ops/tokens", header: header})
 		if status != 200 || tokens["totals"].(map[string]any)["totalTokens"] != float64(16) || len(tokens["days"].([]any)) != 30 {
 			t.Fatalf("tokens: %d %v", status, tokens)
@@ -108,7 +119,7 @@ func TestCommunityOperationsReadOnlyAggregates(t *testing.T) {
 				t.Fatalf("invalid operations query %s: %d", path, status)
 			}
 		}
-		for _, path := range []string{"/api/admin/activity/overview", "/api/admin/ops/tokens", "/api/admin/ops/dsh"} {
+		for _, path := range []string{"/api/admin/activity/overview", "/api/admin/ops/tokens", "/api/admin/ops/dsh", "/api/admin/ops/resources", "/api/admin/ops/collaboration"} {
 			if status, _ := w.do(request{method: "GET", path: path}); status != 401 {
 				t.Fatalf("unauthenticated operations route %s: %d", path, status)
 			}

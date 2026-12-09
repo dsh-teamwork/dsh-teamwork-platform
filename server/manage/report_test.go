@@ -183,8 +183,15 @@ func TestDSHReportPresenceDailyActivityAndHistory(t *testing.T) {
 		newHost("host-one", "user-private", "1.0.0", day.Add(time.Hour), &plugin, asOf.Add(time.Minute))
 		newHost("host-two", "user-private", "2.0.0", day.AddDate(0, 0, 1), nil, asOf.Add(-time.Minute))
 		window := edition.ActivityWindow{Start: day, End: day.AddDate(0, 0, 2), AsOf: asOf}
+		for _, host := range []string{"host-one", "host-one", "host-two"} {
+			q := db.RelayPairing.Create().SetUserID("user-private").SetHostID(host).SetDeviceName("phone").SetConfirmedAt(day.Add(time.Hour))
+			if host == "host-two" {
+				q.SetConfirmedAt(day.AddDate(0, 0, 1)).SetRevokedAt(asOf)
+			}
+			q.ExecX(ctx)
+		}
 		before, err := manage.DSHReport(db)(ctx, window)
-		if err != nil || before.Registered != 2 || before.Online != 1 || before.Days[0].Active != nil || before.Days[1].NewRegistered != 1 {
+		if err != nil || before.Paired != 1 || before.Days[0].Paired != 1 || before.Days[1].Paired != 2 || before.Registered != 2 || before.Online != 1 || before.Days[0].Active != nil || before.Days[1].NewRegistered != 1 {
 			t.Fatalf("before collection: %+v, %v", before, err)
 		}
 		db.RelayHostCollection.Create().SetID("current").SetCreatedAt(day.Add(12 * time.Hour)).ExecX(ctx)

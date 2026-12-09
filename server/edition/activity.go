@@ -105,6 +105,7 @@ type DeviceBreakdown struct {
 // DSHHostDay has no active count before collection existed. Coverage is
 // "collection_partial" on its first day and empty on complete later days.
 type DSHHostDay struct {
+	Paired          int64             `json:"paired"`
 	Date            string            `json:"date"`
 	NewRegistered   int64             `json:"newRegistered"`
 	Active          *int64            `json:"active"`
@@ -116,6 +117,7 @@ type DSHHostDay struct {
 
 // DSHActivityReport contains no account, host, or machine identity.
 type DSHActivityReport struct {
+	Paired                    int64             `json:"paired"`
 	Registered                int64             `json:"registered"`
 	Online                    int64             `json:"online"`
 	RegisteredDSHVersions     []DeviceBreakdown `json:"registeredDshVersions"`

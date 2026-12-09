@@ -1,6 +1,6 @@
 # System management
 
-> **Status:** Current · **Updated:** 2026-12-08
+> **Status:** Current · **Updated:** 2026-12-09
 
 Platform owns instance administration; editions extend its guarded API and shared console instead of maintaining a second user-management implementation.
 
@@ -25,6 +25,8 @@ The overview counts all users, seven-day registrations and teams. Users can be s
 `GET /api/admin/activity` returns read-time account and team totals, creations, and aggregate model usage for an inclusive range of 1–93 UTC dates ending no later than today. An omitted `to` defaults to today and an omitted `from` defaults to `to`. Model rows are grouped by routing and model, with metered resources excluded.
 
 `GET /api/admin/activity/overview` reports account creations, distinct affected budget routes, and model reliability for the selected UTC day, plus daily and deduplicated seven-day model activity. The console can select today, yesterday, or two days ago. The daily report also counts retained knowledge-document versions, request events, and page publications and updates, including private pages. Current document and shared-page inventory excludes deleted items and is measured at read time; page views are not tracked. Team gateway-key calls contribute to team activity but not to user activity or collaboration; account and team stock is measured at read time. `GET /api/admin/ops/tokens` adds daily/route/provider/model token reports with coverage; `GET /api/admin/ops/dsh` reports personal-DSH registration, lease presence, versions and daily activity. These responses contain no account, host or machine identity and no commercial, Cloud, search or mobile-installation fields. An edition may replace a shared operation at the same method/path to add aggregate fields; the common mount keeps one guarded route rather than registering a duplicate.
+
+The DSH report also counts distinct registered hosts with confirmed, unrevoked phone pairings, now and at each UTC day end, from surviving records. The collaboration and resources reports (`GET /api/admin/ops/collaboration` and `/api/admin/ops/resources`) provide current inventory and daily creations, version updates or loop completions. The console offers 7, 14, 30 and 60 days. Shared-page inventory counts non-private live pages; publication and update flow includes private pages. Resource inventory excludes archived and withdrawn items. Creations count surviving records, not page views or installs.
 
 `GET /api/admin` describes the registered route set. Reads and ordinary writes accept an allowlisted session or `MANAGE_API_KEY`; key writes require `x-agent-id`. A supplied invalid key never falls back to cookies. Cookie writes require same origin and JSON. Management permissions do not grant access to private conversation content or disclose team provider secrets. Ordinary account mutations are attributed in service logs; this is not a full audit-event store.
 

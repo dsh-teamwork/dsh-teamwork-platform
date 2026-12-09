@@ -12,7 +12,9 @@ import { TokenMetrics } from './token-metrics';
 
 const presetClass = 'rounded-md px-2.5 py-1 text-sm tabular-nums text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-sm';
 
-type View = 'overview' | 'dsh' | 'tokens' | 'mobile' | 'commercial';
+import { TeamMetrics } from './team-metrics';
+
+type View = 'collaboration' | 'resources' | 'overview' | 'dsh' | 'tokens' | 'mobile' | 'commercial';
 type Params = { view?: View; from?: string; to?: string; day?: string };
 type RangeViewProps = { from: string; to: string; header: MetricHeader };
 
@@ -24,7 +26,7 @@ export function OperationsMetricsPage({ overviewEndpoint = '/api/admin/activity/
 }) {
   const { params, set } = useQueryParams<Params>();
   const [today] = useState(() => new Date());
-  const requested = ['overview', 'dsh', 'tokens', 'mobile', 'commercial'].includes(params.view ?? '') ? params.view! : 'overview';
+  const requested = ['collaboration', 'resources', 'overview', 'dsh', 'tokens', 'mobile', 'commercial'].includes(params.view ?? '') ? params.view! : 'overview';
   const view = requested === 'mobile' && !Mobile || requested === 'commercial' && !Commercial ? 'overview' : requested;
   const nav = NAV_GROUPS.flatMap(group => group.items).find(item => item.href === '/metrics'
     && (item.query?.view ?? 'overview') === view);
@@ -53,6 +55,7 @@ export function OperationsMetricsPage({ overviewEndpoint = '/api/admin/activity/
       </div>}
       {refresh}
     </>} />;
+  if (view === 'collaboration' || view === 'resources') return <TeamMetrics key={view} view={view} from={from} to={to} header={header} />;
   if (view === 'dsh') return <DshMetrics from={from} to={to} header={header} />;
   if (view === 'tokens') return <TokenMetrics from={from} to={to} header={header} />;
   if (view === 'mobile' && Mobile) return <Mobile from={from} to={to} header={header} />;

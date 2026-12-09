@@ -2,6 +2,7 @@ package manage
 
 import (
 	"context"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"sort"
 	"time"
 
@@ -96,7 +97,7 @@ func dshReport(ctx context.Context, db *ent.Client, window edition.ActivityWindo
 	}
 
 	hosts, err := db.RelayHost.Query().Select(
-		relayhost.FieldCreatedAt, relayhost.FieldDshVersion, relayhost.FieldPluginVersion,
+		relayhost.FieldID, relayhost.FieldCreatedAt, relayhost.FieldDshVersion, relayhost.FieldPluginVersion,
 		relayhost.FieldOs, relayhost.FieldPresenceExpiresAt,
 	).All(ctx)
 	if err != nil {
@@ -137,6 +138,35 @@ func dshReport(ctx context.Context, db *ent.Client, window edition.ActivityWindo
 	out.OnlinePluginVersions = breakdown(onlinePlugin)
 	out.OnlineOperatingSystem = breakdown(onlineOS)
 
+	// Reconstruct end-of-day stock from surviving confirmed pairing intervals.
+	pairs, err := db.RelayPairing.Query().Where(relaypairing.ConfirmedAtNotNil(), relaypairing.Or(relaypairing.RevokedAtIsNil(), relaypairing.RevokedAtGTE(window.Start))).Select(relaypairing.FieldHostID, relaypairing.FieldConfirmedAt, relaypairing.FieldRevokedAt).All(ctx)
+	if err != nil {
+		return edition.DSHActivityReport{}, err
+	}
+	byHost := map[string][]*ent.RelayPairing{}
+	for _, p := range pairs {
+		byHost[p.HostID] = append(byHost[p.HostID], p)
+	}
+	countAt := func(at time.Time) int64 {
+		var n int64
+		for _, host := range hosts {
+			for _, p := range byHost[host.ID] {
+				if !p.ConfirmedAt.After(at) && (p.RevokedAt == nil || p.RevokedAt.After(at)) {
+					n++
+					break
+				}
+			}
+		}
+		return n
+	}
+	out.Paired = countAt(window.AsOf)
+	for i := range out.Days {
+		at := window.Start.AddDate(0, 0, i+1).Add(-time.Nanosecond)
+		if at.After(window.AsOf) {
+			at = window.AsOf
+		}
+		out.Days[i].Paired = countAt(at)
+	}
 	if collection == nil {
 		return out, nil
 	}

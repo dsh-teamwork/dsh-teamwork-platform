@@ -71,6 +71,8 @@ var routes = []route{
 		Query:       object([]string{}, schema{"from": schema{"type": "string", "format": "date"}, "to": schema{"type": "string", "format": "date"}}),
 		Response:    schema{"type": "object"}, handle: getDSH,
 	},
+	{Method: "GET", Path: "/api/admin/ops/collaboration", Access: read, Description: "Current inventory and daily creations by category (surviving records, UTC).", Query: object([]string{}, schema{"from": schema{"type": "string", "format": "date"}, "to": schema{"type": "string", "format": "date"}}), Response: schema{"type": "object"}, handle: teamMetrics("collaboration")},
+	{Method: "GET", Path: "/api/admin/ops/resources", Access: read, Description: "Current inventory and daily creations by category (surviving records, UTC).", Query: object([]string{}, schema{"from": schema{"type": "string", "format": "date"}, "to": schema{"type": "string", "format": "date"}}), Response: schema{"type": "object"}, handle: teamMetrics("resources")},
 	{Method: "GET", Path: "/api/admin/teams", Access: read, Description: "Search teams by name, id or member email.", Response: schema{"type": "object"}, handle: listTeams},
 	{Method: "GET", Path: "/api/admin/teams/{id}", Access: read, Description: "Team identity and paginated membership, without configuration secrets.", Response: schema{"type": "object"}, handle: getTeam},
 	{Method: "GET", Path: "/api/admin/teams/{id}/usage", Access: read, Description: "30 UTC dates of team model and workspace usage, with current member device counts; no content.", Response: schema{"type": "object"}, handle: getTeamUsage},

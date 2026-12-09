@@ -13,13 +13,13 @@ export type TokenReport = {
   coverage: Record<string, string>;
 };
 export type DSHDay = {
-  date: string; newRegistered: number; active: number | null; coverage?: string;
+  date: string; paired: number; newRegistered: number; active: number | null; coverage?: string;
   dshVersions: Breakdown[]; pluginVersions: Breakdown[]; operatingSystems: Breakdown[];
   registered?: number | null; capturedAt?: string | null; snapshotCoverage?: string;
   registeredDshVersions?: Breakdown[]; registeredPluginVersions?: Breakdown[]; registeredOperatingSystems?: Breakdown[];
 };
 export type DSHReport = {
-  from: string; to: string; asOf: string; partial: boolean; registered: number; online: number;
+  from: string; to: string; asOf: string; partial: boolean; registered: number; paired: number; online: number;
   registeredDshVersions: Breakdown[]; registeredPluginVersions: Breakdown[]; registeredOperatingSystems: Breakdown[];
   onlineDshVersions: Breakdown[]; onlinePluginVersions: Breakdown[]; onlineOperatingSystems: Breakdown[];
   days: DSHDay[]; collectionStartedAt: string | null;
