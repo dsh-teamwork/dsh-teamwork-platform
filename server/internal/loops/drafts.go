@@ -164,7 +164,7 @@ func (s *Service) SendDraft(ctx context.Context, c Caller, teamID, id string) (D
 	if row.SubjectType != loopdraft.SubjectTypeNone {
 		in.Subject = &Subject{Type: string(row.SubjectType), ID: row.SubjectID}
 	}
-	return s.open(ctx, sender, teamID, in, row.ID)
+	return s.open(ctx, sender, teamID, in, row.ID, true)
 }
 
 // own is one of the caller's drafts in the team.

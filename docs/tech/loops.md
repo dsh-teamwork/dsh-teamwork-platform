@@ -204,7 +204,8 @@ The rules each route keeps:
   answer to any other step leaves it null. A subject is something its owner reads, or the
   opening is refused.
 - **Limits**: a member opens at most 50 loops an hour (`loop_rate_limited`),
-  a conditional update on `rate_windows` like every other limit; a loop names
+  a conditional update on `rate_windows` like every other limit (an edition's
+  own openings through `edition.Host.OpenLoop` spend none of it); a loop names
   at most 50 responders and 10 links.
 - **The waiting list reads its knowledge from knowledge.** A client lists
   pending proposals it can decide (`canDecide`, not the caller's own) from

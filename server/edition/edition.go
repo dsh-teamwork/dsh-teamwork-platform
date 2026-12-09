@@ -179,6 +179,19 @@ type Host struct {
 	// visitor tries reviewing, not only reading. It is idempotent and reports
 	// whether a membership was added.
 	JoinMember func(context.Context, string, string) (bool, error)
+	// IsPlatformAdmin reports whether the account's verified email is on the
+	// instance's ADMIN_EMAILS allowlist: an operator, who may stay in the
+	// auto-leave team beside their own teams.
+	IsPlatformAdmin func(context.Context, string) (bool, error)
+	// CanJoinTrial reports whether the account may join the auto-leave team:
+	// an operator always, anyone else only while in no other team.
+	// JoinMember refuses the rest with demo_formal_member.
+	CanJoinTrial func(context.Context, string) (bool, error)
+	// OpenLoop opens an ask in a team as its owner, a member, to the members
+	// in To, from the console. It is the edition's own provisioning rather
+	// than the owner's click, so it spends none of the owner's hourly
+	// openings; every other rule of an opening holds. It answers the loop id.
+	OpenLoop func(context.Context, string, string, LoopInput) (string, error)
 	// ResetTeamContent replaces member content with the edition's seed while
 	// preserving the team, its members, models, budgets and usage history;
 	// every ordinary member edits the seeded spaces, as after JoinMember.
@@ -199,14 +212,24 @@ type Host struct {
 	// writes. The generation fence still applies after admission. Mount-only.
 	RegisterTeamWriteGuard func(func(context.Context, string) error) error
 	// RegisterAutoLeaveTeam marks an edition's trial team: creating or joining
-	// another team removes the person's membership of it in that transaction.
-	// Joining the trial team and system provisioning are excluded. Mount-only.
+	// another team removes the person's membership of it in that transaction,
+	// and a person in another team may not join it (CanJoinTrial). An operator
+	// (IsPlatformAdmin) is exempt from both, and system provisioning is
+	// excluded. Mount-only.
 	RegisterAutoLeaveTeam func(string) error
 	// SubscribeTeams runs inside a team creation, a member join, a team's
 	// deletion, an account's, or an admin removing an owned model (TeamChange). Handlers access only their own tables, perform no
 	// network I/O, and return errors to roll back the change and theirs.
 	// Mount-only.
 	SubscribeTeams func(TeamChangeHandler) error
+}
+
+// LoopInput is what OpenLoop opens: a title on one line, an opening body and
+// the members asked.
+type LoopInput struct {
+	Title string
+	Body  string
+	To    []string
 }
 
 // TeamChange identifies a real committed transition, never a browser claim.
@@ -224,6 +247,9 @@ type TeamChange struct {
 	// System marks provisioning by an edition rather than a person's own team
 	// creation or an ordinary invitation join.
 	System bool
+	// TrialAccessRetained marks a join or creation by an operator, who keeps
+	// their membership of the auto-leave team (IsPlatformAdmin).
+	TrialAccessRetained bool
 	// ConfigID is the removed configuration, for ModelRemoved only.
 	ConfigID string
 }

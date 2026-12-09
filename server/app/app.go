@@ -338,6 +338,11 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		},
 		CreateSystemTeam: teams.CreateSystemTeam,
 		JoinMember:       teams.JoinMember,
+		IsPlatformAdmin:  func(ctx context.Context, id string) (bool, error) { return teams.IsPlatformAdmin(ctx, client, id) },
+		CanJoinTrial:     func(ctx context.Context, userID string) (bool, error) { return teams.CanJoinTrial(ctx, client, userID) },
+		OpenLoop: func(ctx context.Context, teamID, ownerID string, in edition.LoopInput) (string, error) {
+			return srv.Loops.OpenFor(ctx, ownerID, teamID, loops.Input{Kind: "ask", Title: in.Title, Body: in.Body, To: in.To})
+		},
 		ResetTeamContent: teams.ResetTeamContent,
 		EnsureTeamBudget: func(ctx context.Context, teamID, actorID string, in edition.TeamBudgetPolicy) error {
 			return meter.EnsurePolicy(ctx, teamID, actorID, usage.PolicyInput{Scope: in.Scope, Period: in.Period, Timezone: in.Timezone, Points: &in.Points, Enabled: true, Notify: "none"})
