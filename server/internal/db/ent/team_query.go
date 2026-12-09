@@ -16,6 +16,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/seenmark"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamconfig"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
@@ -35,6 +36,7 @@ type TeamQuery struct {
 	withInvites      *InviteQuery
 	withGatewayKeys  *GatewayKeyQuery
 	withJoinRequests *TeamJoinRequestQuery
+	withSeenMarks    *SeenMarkQuery
 	modifiers        []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -197,6 +199,28 @@ func (_q *TeamQuery) QueryJoinRequests() *TeamJoinRequestQuery {
 			sqlgraph.From(team.Table, team.FieldID, selector),
 			sqlgraph.To(teamjoinrequest.Table, teamjoinrequest.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, team.JoinRequestsTable, team.JoinRequestsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QuerySeenMarks chains the current query on the "seen_marks" edge.
+func (_q *TeamQuery) QuerySeenMarks() *SeenMarkQuery {
+	query := (&SeenMarkClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(team.Table, team.FieldID, selector),
+			sqlgraph.To(seenmark.Table, seenmark.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, team.SeenMarksTable, team.SeenMarksColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -402,6 +426,7 @@ func (_q *TeamQuery) Clone() *TeamQuery {
 		withInvites:      _q.withInvites.Clone(),
 		withGatewayKeys:  _q.withGatewayKeys.Clone(),
 		withJoinRequests: _q.withJoinRequests.Clone(),
+		withSeenMarks:    _q.withSeenMarks.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -472,6 +497,17 @@ func (_q *TeamQuery) WithJoinRequests(opts ...func(*TeamJoinRequestQuery)) *Team
 		opt(query)
 	}
 	_q.withJoinRequests = query
+	return _q
+}
+
+// WithSeenMarks tells the query-builder to eager-load the nodes that are connected to
+// the "seen_marks" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *TeamQuery) WithSeenMarks(opts ...func(*SeenMarkQuery)) *TeamQuery {
+	query := (&SeenMarkClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSeenMarks = query
 	return _q
 }
 
@@ -553,13 +589,14 @@ func (_q *TeamQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Team, e
 	var (
 		nodes       = []*Team{}
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
+		loadedTypes = [7]bool{
 			_q.withMemberships != nil,
 			_q.withConfigs != nil,
 			_q.withProviders != nil,
 			_q.withInvites != nil,
 			_q.withGatewayKeys != nil,
 			_q.withJoinRequests != nil,
+			_q.withSeenMarks != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -622,6 +659,13 @@ func (_q *TeamQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Team, e
 		if err := _q.loadJoinRequests(ctx, query, nodes,
 			func(n *Team) { n.Edges.JoinRequests = []*TeamJoinRequest{} },
 			func(n *Team, e *TeamJoinRequest) { n.Edges.JoinRequests = append(n.Edges.JoinRequests, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withSeenMarks; query != nil {
+		if err := _q.loadSeenMarks(ctx, query, nodes,
+			func(n *Team) { n.Edges.SeenMarks = []*SeenMark{} },
+			func(n *Team, e *SeenMark) { n.Edges.SeenMarks = append(n.Edges.SeenMarks, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -793,6 +837,36 @@ func (_q *TeamQuery) loadJoinRequests(ctx context.Context, query *TeamJoinReques
 	}
 	query.Where(predicate.TeamJoinRequest(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(team.JoinRequestsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.TeamID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "team_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *TeamQuery) loadSeenMarks(ctx context.Context, query *SeenMarkQuery, nodes []*Team, init func(*Team), assign func(*Team, *SeenMark)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[string]*Team)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(seenmark.FieldTeamID)
+	}
+	query.Where(predicate.SeenMark(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(team.SeenMarksColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

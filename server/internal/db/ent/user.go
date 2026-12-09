@@ -52,9 +52,11 @@ type UserEdges struct {
 	JoinRequests []*TeamJoinRequest `json:"join_requests,omitempty"`
 	// PluginGrants holds the value of the plugin_grants edge.
 	PluginGrants []*PluginGrant `json:"plugin_grants,omitempty"`
+	// SeenMarks holds the value of the seen_marks edge.
+	SeenMarks []*SeenMark `json:"seen_marks,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [6]bool
 }
 
 // IdentitiesOrErr returns the Identities value or an error if the edge
@@ -102,6 +104,15 @@ func (e UserEdges) PluginGrantsOrErr() ([]*PluginGrant, error) {
 		return e.PluginGrants, nil
 	}
 	return nil, &NotLoadedError{edge: "plugin_grants"}
+}
+
+// SeenMarksOrErr returns the SeenMarks value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) SeenMarksOrErr() ([]*SeenMark, error) {
+	if e.loadedTypes[5] {
+		return e.SeenMarks, nil
+	}
+	return nil, &NotLoadedError{edge: "seen_marks"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -224,6 +235,11 @@ func (_m *User) QueryJoinRequests() *TeamJoinRequestQuery {
 // QueryPluginGrants queries the "plugin_grants" edge of the User entity.
 func (_m *User) QueryPluginGrants() *PluginGrantQuery {
 	return NewUserClient(_m.config).QueryPluginGrants(_m)
+}
+
+// QuerySeenMarks queries the "seen_marks" edge of the User entity.
+func (_m *User) QuerySeenMarks() *SeenMarkQuery {
+	return NewUserClient(_m.config).QuerySeenMarks(_m)
 }
 
 // Update returns a builder for updating this User.

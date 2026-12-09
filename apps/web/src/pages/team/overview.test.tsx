@@ -10,7 +10,7 @@ import { TeamHomePage } from './overview';
 
 const reads = vi.hoisted(() => ({ values: new Map<string, unknown>(), errors: new Map<string, Error>(), reload: vi.fn(), prefill: vi.fn(), failure: vi.fn(), dsh: { done: false, hosts: [] as { id: string; name: string; online: boolean; pairings: { id: string; current: boolean; status: string }[] }[] }, paths: [] as string[] }));
 vi.mock('@/lib/use-api', () => ({ useApi: (path: string) => { reads.paths.push(path); return { data: reads.values.get(path), error: reads.errors.get(path), reload: reads.reload }; } }));
-vi.mock('./layout', () => ({ useTeam: () => ({ team: { id: 't1', name: 'Team', role: 'member', members: [] }, me: 'me', waitingLoops: [] }) }));
+vi.mock('./layout', () => ({ useTeam: () => ({ team: { id: 't1', name: 'Team', role: 'member', members: [] }, me: 'me' }) }));
 vi.mock('./connect-dsh', () => ({ ConnectDsh: () => null, DshConnected: () => null, Mark: () => null, useOwnDsh: () => reads.dsh }));
 vi.mock('./dsh-session', () => ({ prefillNewSession: reads.prefill }));
 vi.mock('sonner', () => ({ toast: { error: reads.failure } }));

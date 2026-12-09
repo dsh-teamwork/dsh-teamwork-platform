@@ -40,6 +40,8 @@ const (
 	EdgeJoinRequests = "join_requests"
 	// EdgePluginGrants holds the string denoting the plugin_grants edge name in mutations.
 	EdgePluginGrants = "plugin_grants"
+	// EdgeSeenMarks holds the string denoting the seen_marks edge name in mutations.
+	EdgeSeenMarks = "seen_marks"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// IdentitiesTable is the table that holds the identities relation/edge.
@@ -77,6 +79,13 @@ const (
 	PluginGrantsInverseTable = "plugin_grants"
 	// PluginGrantsColumn is the table column denoting the plugin_grants relation/edge.
 	PluginGrantsColumn = "user_id"
+	// SeenMarksTable is the table that holds the seen_marks relation/edge.
+	SeenMarksTable = "seen_marks"
+	// SeenMarksInverseTable is the table name for the SeenMark entity.
+	// It exists in this package in order to avoid circular dependency with the "seenmark" package.
+	SeenMarksInverseTable = "seen_marks"
+	// SeenMarksColumn is the table column denoting the seen_marks relation/edge.
+	SeenMarksColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -233,6 +242,20 @@ func ByPluginGrants(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newPluginGrantsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// BySeenMarksCount orders the results by seen_marks count.
+func BySeenMarksCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSeenMarksStep(), opts...)
+	}
+}
+
+// BySeenMarks orders the results by seen_marks terms.
+func BySeenMarks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSeenMarksStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newIdentitiesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -266,5 +289,12 @@ func newPluginGrantsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(PluginGrantsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, PluginGrantsTable, PluginGrantsColumn),
+	)
+}
+func newSeenMarksStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SeenMarksInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SeenMarksTable, SeenMarksColumn),
 	)
 }

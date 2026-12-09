@@ -757,6 +757,39 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+  /attention:
+    get:
+      summary: >-
+        What waits on the caller in every team they are in, for the amber dots every client draws (docs/tech/architecture.md,
+        "Attention"). Counts last until the thing is dealt with; an area's fresh items until the caller marks it seen.
+      responses:
+        '200':
+          description: Each team's attention, in the order GET /api/teams lists them
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attention' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/seen:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+    post:
+      summary: >-
+        Mark an area seen through the time attention gave for it, on every client of the caller's; a mark only moves forward
+        and never past now
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [area, through]
+              additionalProperties: false
+              properties:
+                area: { type: string, enum: [artifacts, knowledge] }
+                through: { type: string, format: date-time }
+      responses:
+        '204': { description: Marked }
+        default: { $ref: '#/components/responses/Error' }
   /team-join-requests:
     get:
       summary: The signed-in person's pending or rejected team applications; no membership is granted
@@ -3947,6 +3980,32 @@ components:
         teamId: { type: string }
         status: { type: string, enum: [pending] }
         requestId: { type: string }
+    Fresh:
+      type: object
+      required: [count, through]
+      additionalProperties: false
+      properties:
+        count: { type: integer, minimum: 0 }
+        through: { type: string, format: date-time, nullable: true, description: "The newest fresh item's time, to mark the area seen through; null when nothing is fresh" }
+    TeamAttention:
+      type: object
+      required: [teamId, loops, proposals, usage, joinRequests, overview, artifacts, knowledge]
+      additionalProperties: false
+      properties:
+        teamId: { type: string }
+        loops: { type: integer, minimum: 0, description: "Loops waiting on the caller and not snoozed, and their drafts" }
+        proposals: { type: integer, minimum: 0, description: Pending knowledge proposals the caller may decide that someone else made }
+        usage: { type: integer, minimum: 0, description: Budget windows the caller sees near their limit }
+        joinRequests: { type: integer, minimum: 0, description: "Applications to join; zero unless the caller is the team's admin" }
+        overview: { type: integer, minimum: 0, description: "Unpriced models, failed budget mail and windows near their limit; zero unless the caller is the team's admin" }
+        artifacts: { allOf: [{ $ref: '#/components/schemas/Fresh' }], description: Artifacts shared with the caller that changed since they last looked }
+        knowledge: { allOf: [{ $ref: '#/components/schemas/Fresh' }], description: "Documents mentioning the caller, and versions another member's agent saved into a space they own, since they last looked" }
+    Attention:
+      type: object
+      required: [teams]
+      additionalProperties: false
+      properties:
+        teams: { type: array, items: { $ref: '#/components/schemas/TeamAttention' } }
     TeamJoinRequest:
       type: object
       required: [id, teamId, teamName, applicant, applicantEmail, inviter, status, submittedAt, decidedAt]

@@ -53,6 +53,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/seenmark"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
@@ -113,6 +114,7 @@ const (
 	TypeRelayPairing         = "RelayPairing"
 	TypeRelayPairingOffer    = "RelayPairingOffer"
 	TypeResourceSubmission   = "ResourceSubmission"
+	TypeSeenMark             = "SeenMark"
 	TypeSkillArchive         = "SkillArchive"
 	TypeTeam                 = "Team"
 	TypeTeamActivity         = "TeamActivity"
@@ -33769,6 +33771,654 @@ func (m *ResourceSubmissionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ResourceSubmission edge %s", name)
 }
 
+// SeenMarkMutation represents an operation that mutates the SeenMark nodes in the graph.
+type SeenMarkMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	area          *seenmark.Area
+	seen_at       *time.Time
+	clearedFields map[string]struct{}
+	team          *string
+	clearedteam   bool
+	user          *string
+	cleareduser   bool
+	done          bool
+	oldValue      func(context.Context) (*SeenMark, error)
+	predicates    []predicate.SeenMark
+}
+
+var _ ent.Mutation = (*SeenMarkMutation)(nil)
+
+// seenmarkOption allows management of the mutation configuration using functional options.
+type seenmarkOption func(*SeenMarkMutation)
+
+// newSeenMarkMutation creates new mutation for the SeenMark entity.
+func newSeenMarkMutation(c config, op Op, opts ...seenmarkOption) *SeenMarkMutation {
+	m := &SeenMarkMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSeenMark,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSeenMarkID sets the ID field of the mutation.
+func withSeenMarkID(id string) seenmarkOption {
+	return func(m *SeenMarkMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SeenMark
+		)
+		m.oldValue = func(ctx context.Context) (*SeenMark, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SeenMark.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSeenMark sets the old SeenMark of the mutation.
+func withSeenMark(node *SeenMark) seenmarkOption {
+	return func(m *SeenMarkMutation) {
+		m.oldValue = func(context.Context) (*SeenMark, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SeenMarkMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SeenMarkMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SeenMark entities.
+func (m *SeenMarkMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SeenMarkMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SeenMarkMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SeenMark.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SeenMarkMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SeenMarkMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SeenMark entity.
+// If the SeenMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SeenMarkMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SeenMarkMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *SeenMarkMutation) SetUserID(s string) {
+	m.user = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *SeenMarkMutation) UserID() (r string, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the SeenMark entity.
+// If the SeenMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SeenMarkMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *SeenMarkMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetTeamID sets the "team_id" field.
+func (m *SeenMarkMutation) SetTeamID(s string) {
+	m.team = &s
+}
+
+// TeamID returns the value of the "team_id" field in the mutation.
+func (m *SeenMarkMutation) TeamID() (r string, exists bool) {
+	v := m.team
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamID returns the old "team_id" field's value of the SeenMark entity.
+// If the SeenMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SeenMarkMutation) OldTeamID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
+	}
+	return oldValue.TeamID, nil
+}
+
+// ResetTeamID resets all changes to the "team_id" field.
+func (m *SeenMarkMutation) ResetTeamID() {
+	m.team = nil
+}
+
+// SetArea sets the "area" field.
+func (m *SeenMarkMutation) SetArea(s seenmark.Area) {
+	m.area = &s
+}
+
+// Area returns the value of the "area" field in the mutation.
+func (m *SeenMarkMutation) Area() (r seenmark.Area, exists bool) {
+	v := m.area
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldArea returns the old "area" field's value of the SeenMark entity.
+// If the SeenMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SeenMarkMutation) OldArea(ctx context.Context) (v seenmark.Area, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldArea is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldArea requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldArea: %w", err)
+	}
+	return oldValue.Area, nil
+}
+
+// ResetArea resets all changes to the "area" field.
+func (m *SeenMarkMutation) ResetArea() {
+	m.area = nil
+}
+
+// SetSeenAt sets the "seen_at" field.
+func (m *SeenMarkMutation) SetSeenAt(t time.Time) {
+	m.seen_at = &t
+}
+
+// SeenAt returns the value of the "seen_at" field in the mutation.
+func (m *SeenMarkMutation) SeenAt() (r time.Time, exists bool) {
+	v := m.seen_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeenAt returns the old "seen_at" field's value of the SeenMark entity.
+// If the SeenMark object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SeenMarkMutation) OldSeenAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeenAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeenAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeenAt: %w", err)
+	}
+	return oldValue.SeenAt, nil
+}
+
+// ResetSeenAt resets all changes to the "seen_at" field.
+func (m *SeenMarkMutation) ResetSeenAt() {
+	m.seen_at = nil
+}
+
+// ClearTeam clears the "team" edge to the Team entity.
+func (m *SeenMarkMutation) ClearTeam() {
+	m.clearedteam = true
+	m.clearedFields[seenmark.FieldTeamID] = struct{}{}
+}
+
+// TeamCleared reports if the "team" edge to the Team entity was cleared.
+func (m *SeenMarkMutation) TeamCleared() bool {
+	return m.clearedteam
+}
+
+// TeamIDs returns the "team" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TeamID instead. It exists only for internal usage by the builders.
+func (m *SeenMarkMutation) TeamIDs() (ids []string) {
+	if id := m.team; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTeam resets all changes to the "team" edge.
+func (m *SeenMarkMutation) ResetTeam() {
+	m.team = nil
+	m.clearedteam = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *SeenMarkMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[seenmark.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *SeenMarkMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *SeenMarkMutation) UserIDs() (ids []string) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *SeenMarkMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the SeenMarkMutation builder.
+func (m *SeenMarkMutation) Where(ps ...predicate.SeenMark) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SeenMarkMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SeenMarkMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SeenMark, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SeenMarkMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SeenMarkMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SeenMark).
+func (m *SeenMarkMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SeenMarkMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.created_at != nil {
+		fields = append(fields, seenmark.FieldCreatedAt)
+	}
+	if m.user != nil {
+		fields = append(fields, seenmark.FieldUserID)
+	}
+	if m.team != nil {
+		fields = append(fields, seenmark.FieldTeamID)
+	}
+	if m.area != nil {
+		fields = append(fields, seenmark.FieldArea)
+	}
+	if m.seen_at != nil {
+		fields = append(fields, seenmark.FieldSeenAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SeenMarkMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case seenmark.FieldCreatedAt:
+		return m.CreatedAt()
+	case seenmark.FieldUserID:
+		return m.UserID()
+	case seenmark.FieldTeamID:
+		return m.TeamID()
+	case seenmark.FieldArea:
+		return m.Area()
+	case seenmark.FieldSeenAt:
+		return m.SeenAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SeenMarkMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case seenmark.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case seenmark.FieldUserID:
+		return m.OldUserID(ctx)
+	case seenmark.FieldTeamID:
+		return m.OldTeamID(ctx)
+	case seenmark.FieldArea:
+		return m.OldArea(ctx)
+	case seenmark.FieldSeenAt:
+		return m.OldSeenAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown SeenMark field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SeenMarkMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case seenmark.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case seenmark.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case seenmark.FieldTeamID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamID(v)
+		return nil
+	case seenmark.FieldArea:
+		v, ok := value.(seenmark.Area)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetArea(v)
+		return nil
+	case seenmark.FieldSeenAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeenAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SeenMark field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SeenMarkMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SeenMarkMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SeenMarkMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown SeenMark numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SeenMarkMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SeenMarkMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SeenMarkMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown SeenMark nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SeenMarkMutation) ResetField(name string) error {
+	switch name {
+	case seenmark.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case seenmark.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case seenmark.FieldTeamID:
+		m.ResetTeamID()
+		return nil
+	case seenmark.FieldArea:
+		m.ResetArea()
+		return nil
+	case seenmark.FieldSeenAt:
+		m.ResetSeenAt()
+		return nil
+	}
+	return fmt.Errorf("unknown SeenMark field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SeenMarkMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.team != nil {
+		edges = append(edges, seenmark.EdgeTeam)
+	}
+	if m.user != nil {
+		edges = append(edges, seenmark.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SeenMarkMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case seenmark.EdgeTeam:
+		if id := m.team; id != nil {
+			return []ent.Value{*id}
+		}
+	case seenmark.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SeenMarkMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SeenMarkMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SeenMarkMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedteam {
+		edges = append(edges, seenmark.EdgeTeam)
+	}
+	if m.cleareduser {
+		edges = append(edges, seenmark.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SeenMarkMutation) EdgeCleared(name string) bool {
+	switch name {
+	case seenmark.EdgeTeam:
+		return m.clearedteam
+	case seenmark.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SeenMarkMutation) ClearEdge(name string) error {
+	switch name {
+	case seenmark.EdgeTeam:
+		m.ClearTeam()
+		return nil
+	case seenmark.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown SeenMark unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SeenMarkMutation) ResetEdge(name string) error {
+	switch name {
+	case seenmark.EdgeTeam:
+		m.ResetTeam()
+		return nil
+	case seenmark.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown SeenMark edge %s", name)
+}
+
 // SkillArchiveMutation represents an operation that mutates the SkillArchive nodes in the graph.
 type SkillArchiveMutation struct {
 	config
@@ -34615,6 +35265,9 @@ type TeamMutation struct {
 	join_requests         map[string]struct{}
 	removedjoin_requests  map[string]struct{}
 	clearedjoin_requests  bool
+	seen_marks            map[string]struct{}
+	removedseen_marks     map[string]struct{}
+	clearedseen_marks     bool
 	done                  bool
 	oldValue              func(context.Context) (*Team, error)
 	predicates            []predicate.Team
@@ -35225,6 +35878,60 @@ func (m *TeamMutation) ResetJoinRequests() {
 	m.removedjoin_requests = nil
 }
 
+// AddSeenMarkIDs adds the "seen_marks" edge to the SeenMark entity by ids.
+func (m *TeamMutation) AddSeenMarkIDs(ids ...string) {
+	if m.seen_marks == nil {
+		m.seen_marks = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.seen_marks[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSeenMarks clears the "seen_marks" edge to the SeenMark entity.
+func (m *TeamMutation) ClearSeenMarks() {
+	m.clearedseen_marks = true
+}
+
+// SeenMarksCleared reports if the "seen_marks" edge to the SeenMark entity was cleared.
+func (m *TeamMutation) SeenMarksCleared() bool {
+	return m.clearedseen_marks
+}
+
+// RemoveSeenMarkIDs removes the "seen_marks" edge to the SeenMark entity by IDs.
+func (m *TeamMutation) RemoveSeenMarkIDs(ids ...string) {
+	if m.removedseen_marks == nil {
+		m.removedseen_marks = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.seen_marks, ids[i])
+		m.removedseen_marks[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSeenMarks returns the removed IDs of the "seen_marks" edge to the SeenMark entity.
+func (m *TeamMutation) RemovedSeenMarksIDs() (ids []string) {
+	for id := range m.removedseen_marks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SeenMarksIDs returns the "seen_marks" edge IDs in the mutation.
+func (m *TeamMutation) SeenMarksIDs() (ids []string) {
+	for id := range m.seen_marks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSeenMarks resets all changes to the "seen_marks" edge.
+func (m *TeamMutation) ResetSeenMarks() {
+	m.seen_marks = nil
+	m.clearedseen_marks = false
+	m.removedseen_marks = nil
+}
+
 // Where appends a list predicates to the TeamMutation builder.
 func (m *TeamMutation) Where(ps ...predicate.Team) {
 	m.predicates = append(m.predicates, ps...)
@@ -35433,7 +36140,7 @@ func (m *TeamMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *TeamMutation) AddedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.memberships != nil {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -35451,6 +36158,9 @@ func (m *TeamMutation) AddedEdges() []string {
 	}
 	if m.join_requests != nil {
 		edges = append(edges, team.EdgeJoinRequests)
+	}
+	if m.seen_marks != nil {
+		edges = append(edges, team.EdgeSeenMarks)
 	}
 	return edges
 }
@@ -35495,13 +36205,19 @@ func (m *TeamMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case team.EdgeSeenMarks:
+		ids := make([]ent.Value, 0, len(m.seen_marks))
+		for id := range m.seen_marks {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *TeamMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.removedmemberships != nil {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -35519,6 +36235,9 @@ func (m *TeamMutation) RemovedEdges() []string {
 	}
 	if m.removedjoin_requests != nil {
 		edges = append(edges, team.EdgeJoinRequests)
+	}
+	if m.removedseen_marks != nil {
+		edges = append(edges, team.EdgeSeenMarks)
 	}
 	return edges
 }
@@ -35563,13 +36282,19 @@ func (m *TeamMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case team.EdgeSeenMarks:
+		ids := make([]ent.Value, 0, len(m.removedseen_marks))
+		for id := range m.removedseen_marks {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *TeamMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.clearedmemberships {
 		edges = append(edges, team.EdgeMemberships)
 	}
@@ -35587,6 +36312,9 @@ func (m *TeamMutation) ClearedEdges() []string {
 	}
 	if m.clearedjoin_requests {
 		edges = append(edges, team.EdgeJoinRequests)
+	}
+	if m.clearedseen_marks {
+		edges = append(edges, team.EdgeSeenMarks)
 	}
 	return edges
 }
@@ -35607,6 +36335,8 @@ func (m *TeamMutation) EdgeCleared(name string) bool {
 		return m.clearedgateway_keys
 	case team.EdgeJoinRequests:
 		return m.clearedjoin_requests
+	case team.EdgeSeenMarks:
+		return m.clearedseen_marks
 	}
 	return false
 }
@@ -35640,6 +36370,9 @@ func (m *TeamMutation) ResetEdge(name string) error {
 		return nil
 	case team.EdgeJoinRequests:
 		m.ResetJoinRequests()
+		return nil
+	case team.EdgeSeenMarks:
+		m.ResetSeenMarks()
 		return nil
 	}
 	return fmt.Errorf("unknown Team edge %s", name)
@@ -42080,6 +42813,9 @@ type UserMutation struct {
 	plugin_grants        map[string]struct{}
 	removedplugin_grants map[string]struct{}
 	clearedplugin_grants bool
+	seen_marks           map[string]struct{}
+	removedseen_marks    map[string]struct{}
+	clearedseen_marks    bool
 	done                 bool
 	oldValue             func(context.Context) (*User, error)
 	predicates           []predicate.User
@@ -42810,6 +43546,60 @@ func (m *UserMutation) ResetPluginGrants() {
 	m.removedplugin_grants = nil
 }
 
+// AddSeenMarkIDs adds the "seen_marks" edge to the SeenMark entity by ids.
+func (m *UserMutation) AddSeenMarkIDs(ids ...string) {
+	if m.seen_marks == nil {
+		m.seen_marks = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.seen_marks[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSeenMarks clears the "seen_marks" edge to the SeenMark entity.
+func (m *UserMutation) ClearSeenMarks() {
+	m.clearedseen_marks = true
+}
+
+// SeenMarksCleared reports if the "seen_marks" edge to the SeenMark entity was cleared.
+func (m *UserMutation) SeenMarksCleared() bool {
+	return m.clearedseen_marks
+}
+
+// RemoveSeenMarkIDs removes the "seen_marks" edge to the SeenMark entity by IDs.
+func (m *UserMutation) RemoveSeenMarkIDs(ids ...string) {
+	if m.removedseen_marks == nil {
+		m.removedseen_marks = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.seen_marks, ids[i])
+		m.removedseen_marks[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSeenMarks returns the removed IDs of the "seen_marks" edge to the SeenMark entity.
+func (m *UserMutation) RemovedSeenMarksIDs() (ids []string) {
+	for id := range m.removedseen_marks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SeenMarksIDs returns the "seen_marks" edge IDs in the mutation.
+func (m *UserMutation) SeenMarksIDs() (ids []string) {
+	for id := range m.seen_marks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSeenMarks resets all changes to the "seen_marks" edge.
+func (m *UserMutation) ResetSeenMarks() {
+	m.seen_marks = nil
+	m.clearedseen_marks = false
+	m.removedseen_marks = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -43101,7 +43891,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.identities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -43116,6 +43906,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.plugin_grants != nil {
 		edges = append(edges, user.EdgePluginGrants)
+	}
+	if m.seen_marks != nil {
+		edges = append(edges, user.EdgeSeenMarks)
 	}
 	return edges
 }
@@ -43152,13 +43945,19 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeSeenMarks:
+		ids := make([]ent.Value, 0, len(m.seen_marks))
+		for id := range m.seen_marks {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.removedidentities != nil {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -43170,6 +43969,9 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removedplugin_grants != nil {
 		edges = append(edges, user.EdgePluginGrants)
+	}
+	if m.removedseen_marks != nil {
+		edges = append(edges, user.EdgeSeenMarks)
 	}
 	return edges
 }
@@ -43202,13 +44004,19 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeSeenMarks:
+		ids := make([]ent.Value, 0, len(m.removedseen_marks))
+		for id := range m.removedseen_marks {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.clearedidentities {
 		edges = append(edges, user.EdgeIdentities)
 	}
@@ -43223,6 +44031,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	}
 	if m.clearedplugin_grants {
 		edges = append(edges, user.EdgePluginGrants)
+	}
+	if m.clearedseen_marks {
+		edges = append(edges, user.EdgeSeenMarks)
 	}
 	return edges
 }
@@ -43241,6 +44052,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedjoin_requests
 	case user.EdgePluginGrants:
 		return m.clearedplugin_grants
+	case user.EdgeSeenMarks:
+		return m.clearedseen_marks
 	}
 	return false
 }
@@ -43274,6 +44087,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgePluginGrants:
 		m.ResetPluginGrants()
+		return nil
+	case user.EdgeSeenMarks:
+		m.ResetSeenMarks()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)

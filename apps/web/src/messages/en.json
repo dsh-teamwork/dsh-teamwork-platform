@@ -722,6 +722,7 @@
       "collapseSidebar": "Collapse the sidebar",
       "expandSidebar": "Expand the sidebar",
       "waiting": "Something waits on you",
+      "waitingElsewhere": "Something waits on you in another team",
       "fold": "Hide the computers under {name}",
       "unfold": "Show the computers under {name}",
       "myUsage": "My usage",

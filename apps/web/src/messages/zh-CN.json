@@ -722,6 +722,7 @@
       "collapseSidebar": "收起侧栏",
       "expandSidebar": "展开侧栏",
       "waiting": "有待你处理的事项",
+      "waitingElsewhere": "其他团队有待你处理的事项",
       "fold": "收起{name}下的电脑",
       "unfold": "展开{name}下的电脑",
       "myUsage": "我的用量",

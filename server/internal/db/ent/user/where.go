@@ -750,6 +750,29 @@ func HasPluginGrantsWith(preds ...predicate.PluginGrant) predicate.User {
 	})
 }
 
+// HasSeenMarks applies the HasEdge predicate on the "seen_marks" edge.
+func HasSeenMarks() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SeenMarksTable, SeenMarksColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSeenMarksWith applies the HasEdge predicate on the "seen_marks" edge with a given conditions (other predicates).
+func HasSeenMarksWith(preds ...predicate.SeenMark) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newSeenMarksStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

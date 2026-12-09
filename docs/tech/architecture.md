@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-08
+> **Status:** Current · **Updated:** 2026-12-09
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -308,6 +308,28 @@ the column or written past the API, gets one at the next start
    provider's headers, and answers
    the provider's body with none of its headers. A provider failure is `502`
    (`429` stays `429`) and its body is dropped.
+
+## Attention
+
+The amber dots that say something waits on a person come from one read,
+`GET /api/attention`, which answers for every team they are in (ADR 0107).
+Two kinds of thing light a dot, and they clear differently:
+
+| Kind | What | Clears when |
+| --- | --- | --- |
+| To deal with | loops waiting on them, not snoozed, and their drafts; proposals they may decide; budget windows near their limit; for an admin, applications to join and the overview's problems | it is dealt with |
+| New | artifacts shared with them that changed; documents that mention them; versions another member's agent saved into a space they own | they look, on any client |
+
+What is new is counted against `seen_marks`, one row per person, team and
+area (`artifacts`, `knowledge`), which `POST /api/teams/{teamId}/seen` moves
+forward to the time the attention read gave. Each service counts its own
+part (`loops.Waiting`, `knowledge.Attention`, `artifacts.Fresh`,
+`usage.Alerts`), and `internal/httpapi/attention.go` puts them together. The
+web console reads it every 20 seconds while visible and on focus. It draws
+the dot on the entry of each area and on the team switcher for the other
+teams, and it marks an area seen when the reader opens it: Knowledge, or the
+shared tab of Artifacts. A DSH session waiting for an answer is not part of
+it; that dot stays in the session lists, over the encrypted channel.
 
 ## Deployment
 

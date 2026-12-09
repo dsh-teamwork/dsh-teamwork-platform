@@ -1841,6 +1841,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What waits on the caller in every team they are in, for the amber dots every client draws (docs/tech/architecture.md, "Attention"). Counts last until the thing is dealt with; an area's fresh items until the caller marks it seen. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Each team's attention, in the order GET /api/teams lists them */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Attention"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an area seen through the time attention gave for it, on every client of the caller's; a mark only moves forward and never past now */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        area: "artifacts" | "knowledge";
+                        /** Format: date-time */
+                        through: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Marked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/team-join-requests": {
         parameters: {
             query?: never;
@@ -8080,6 +8165,34 @@ export interface components {
             /** @enum {string} */
             status: "pending";
             requestId: string;
+        };
+        Fresh: {
+            count: number;
+            /**
+             * Format: date-time
+             * @description The newest fresh item's time, to mark the area seen through; null when nothing is fresh
+             */
+            through: string | null;
+        };
+        TeamAttention: {
+            teamId: string;
+            /** @description Loops waiting on the caller and not snoozed, and their drafts */
+            loops: number;
+            /** @description Pending knowledge proposals the caller may decide that someone else made */
+            proposals: number;
+            /** @description Budget windows the caller sees near their limit */
+            usage: number;
+            /** @description Applications to join; zero unless the caller is the team's admin */
+            joinRequests: number;
+            /** @description Unpriced models, failed budget mail and windows near their limit; zero unless the caller is the team's admin */
+            overview: number;
+            /** @description Artifacts shared with the caller that changed since they last looked */
+            artifacts: components["schemas"]["Fresh"];
+            /** @description Documents mentioning the caller, and versions another member's agent saved into a space they own, since they last looked */
+            knowledge: components["schemas"]["Fresh"];
+        };
+        Attention: {
+            teams: components["schemas"]["TeamAttention"][];
         };
         TeamJoinRequest: {
             id: string;

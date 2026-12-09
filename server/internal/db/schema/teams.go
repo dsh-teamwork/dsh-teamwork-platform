@@ -33,6 +33,7 @@ func (Team) Edges() []ent.Edge {
 		edge.To("invites", Invite.Type).Annotations(cascade),
 		edge.To("gateway_keys", GatewayKey.Type).Annotations(cascade),
 		edge.To("join_requests", TeamJoinRequest.Type).Annotations(cascade),
+		edge.To("seen_marks", SeenMark.Type).Annotations(cascade),
 	}
 }
 
@@ -154,4 +155,29 @@ func (TeamJoinRequest) Edges() []ent.Edge {
 }
 func (TeamJoinRequest) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("team_id", "user_id").Unique(), index.Fields("team_id", "status"), index.Fields("user_id", "status")}
+}
+
+// SeenMark is how far one person has looked at one of a team's areas
+// that shows what is new to them (docs/tech/architecture.md, "Attention"):
+// what changed after seen_at carries the amber dot on every client, and
+// looking on one clears it on all. It only moves forward.
+type SeenMark struct{ ent.Schema }
+
+func (SeenMark) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+func (SeenMark) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("user_id").MaxLen(32).Immutable(),
+		field.String("team_id").MaxLen(32).Immutable(),
+		field.Enum("area").Values("artifacts", "knowledge").Immutable(),
+		field.Time("seen_at").SchemaType(mysqlTime),
+	}
+}
+func (SeenMark) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("team", Team.Type).Ref("seen_marks").Field("team_id").Unique().Required().Immutable(),
+		edge.From("user", User.Type).Ref("seen_marks").Field("user_id").Unique().Required().Immutable(),
+	}
+}
+func (SeenMark) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("user_id", "team_id", "area").Unique()}
 }

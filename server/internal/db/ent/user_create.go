@@ -16,6 +16,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/seenmark"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 )
@@ -231,6 +232,21 @@ func (_c *UserCreate) AddPluginGrants(v ...*PluginGrant) *UserCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddPluginGrantIDs(ids...)
+}
+
+// AddSeenMarkIDs adds the "seen_marks" edge to the SeenMark entity by IDs.
+func (_c *UserCreate) AddSeenMarkIDs(ids ...string) *UserCreate {
+	_c.mutation.AddSeenMarkIDs(ids...)
+	return _c
+}
+
+// AddSeenMarks adds the "seen_marks" edges to the SeenMark entity.
+func (_c *UserCreate) AddSeenMarks(v ...*SeenMark) *UserCreate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddSeenMarkIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -456,6 +472,22 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(plugingrant.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SeenMarksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SeenMarksTable,
+			Columns: []string{user.SeenMarksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(seenmark.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

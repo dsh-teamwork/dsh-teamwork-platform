@@ -5,11 +5,13 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge/frontmatter"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
@@ -172,6 +174,55 @@ func (s *Service) Changes(ctx context.Context, c Caller, teamID string) ([]Chang
 		out = append(out, Change{DocumentID: r.DocumentID, Title: d.summary.Title, SpaceID: d.space, VersionView: VersionView{
 			Number: r.Number, Author: people[r.AuthorID], Origin: versionOrigin(r), Note: r.Note, CreatedAt: team.Time(r.CreatedAt),
 		}})
+	}
+	return out, nil
+}
+
+// Attention is what waits on the caller in teamID's knowledge
+// (docs/tech/architecture.md, "Attention"): the pending proposals they may
+// decide that someone else made, and what is new to them since seen, the
+// documents that mention them and the versions another member's agent saved
+// straight into a space they own (ADR 0090).
+type Attention struct {
+	ToDecide int
+	New      team.Fresh
+}
+
+func (s *Service) Attention(ctx context.Context, c Caller, teamID string, seen time.Time) (Attention, error) {
+	var out Attention
+	pending, err := s.Proposals(ctx, c, teamID, string(knowledgeproposal.StatePending))
+	if err != nil {
+		return out, err
+	}
+	for _, p := range pending.Proposals {
+		if p.CanDecide && p.Author.ID != c.UserID {
+			out.ToDecide++
+		}
+	}
+	mentions, err := s.Mentions(ctx, c, teamID)
+	if err != nil {
+		return out, err
+	}
+	for _, m := range mentions {
+		out.New.Add(m.UpdatedAt, seen)
+	}
+	tree, err := s.Tree(ctx, c, teamID)
+	if err != nil {
+		return out, err
+	}
+	owned := map[string]bool{}
+	for _, sp := range tree.Spaces {
+		owned[sp.ID] = sp.OwnerID == c.UserID && sp.Edits == "direct"
+	}
+	changes, err := s.Changes(ctx, c, teamID)
+	if err != nil {
+		return out, err
+	}
+	for _, ch := range changes {
+		// A document's first version is its creation, which nobody is told of.
+		if ch.Actor == "agent" && ch.Author.ID != c.UserID && owned[ch.SpaceID] && ch.Number > 1 {
+			out.New.Add(ch.CreatedAt, seen)
+		}
 	}
 	return out, nil
 }

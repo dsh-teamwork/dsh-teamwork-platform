@@ -16,6 +16,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/seenmark"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 )
@@ -239,6 +240,21 @@ func (_u *UserUpdate) AddPluginGrants(v ...*PluginGrant) *UserUpdate {
 	return _u.AddPluginGrantIDs(ids...)
 }
 
+// AddSeenMarkIDs adds the "seen_marks" edge to the SeenMark entity by IDs.
+func (_u *UserUpdate) AddSeenMarkIDs(ids ...string) *UserUpdate {
+	_u.mutation.AddSeenMarkIDs(ids...)
+	return _u
+}
+
+// AddSeenMarks adds the "seen_marks" edges to the SeenMark entity.
+func (_u *UserUpdate) AddSeenMarks(v ...*SeenMark) *UserUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSeenMarkIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -332,6 +348,27 @@ func (_u *UserUpdate) RemovePluginGrants(v ...*PluginGrant) *UserUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemovePluginGrantIDs(ids...)
+}
+
+// ClearSeenMarks clears all "seen_marks" edges to the SeenMark entity.
+func (_u *UserUpdate) ClearSeenMarks() *UserUpdate {
+	_u.mutation.ClearSeenMarks()
+	return _u
+}
+
+// RemoveSeenMarkIDs removes the "seen_marks" edge to SeenMark entities by IDs.
+func (_u *UserUpdate) RemoveSeenMarkIDs(ids ...string) *UserUpdate {
+	_u.mutation.RemoveSeenMarkIDs(ids...)
+	return _u
+}
+
+// RemoveSeenMarks removes "seen_marks" edges to SeenMark entities.
+func (_u *UserUpdate) RemoveSeenMarks(v ...*SeenMark) *UserUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSeenMarkIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -661,6 +698,51 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.SeenMarksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SeenMarksTable,
+			Columns: []string{user.SeenMarksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(seenmark.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSeenMarksIDs(); len(nodes) > 0 && !_u.mutation.SeenMarksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SeenMarksTable,
+			Columns: []string{user.SeenMarksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(seenmark.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SeenMarksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SeenMarksTable,
+			Columns: []string{user.SeenMarksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(seenmark.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -888,6 +970,21 @@ func (_u *UserUpdateOne) AddPluginGrants(v ...*PluginGrant) *UserUpdateOne {
 	return _u.AddPluginGrantIDs(ids...)
 }
 
+// AddSeenMarkIDs adds the "seen_marks" edge to the SeenMark entity by IDs.
+func (_u *UserUpdateOne) AddSeenMarkIDs(ids ...string) *UserUpdateOne {
+	_u.mutation.AddSeenMarkIDs(ids...)
+	return _u
+}
+
+// AddSeenMarks adds the "seen_marks" edges to the SeenMark entity.
+func (_u *UserUpdateOne) AddSeenMarks(v ...*SeenMark) *UserUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSeenMarkIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -981,6 +1078,27 @@ func (_u *UserUpdateOne) RemovePluginGrants(v ...*PluginGrant) *UserUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemovePluginGrantIDs(ids...)
+}
+
+// ClearSeenMarks clears all "seen_marks" edges to the SeenMark entity.
+func (_u *UserUpdateOne) ClearSeenMarks() *UserUpdateOne {
+	_u.mutation.ClearSeenMarks()
+	return _u
+}
+
+// RemoveSeenMarkIDs removes the "seen_marks" edge to SeenMark entities by IDs.
+func (_u *UserUpdateOne) RemoveSeenMarkIDs(ids ...string) *UserUpdateOne {
+	_u.mutation.RemoveSeenMarkIDs(ids...)
+	return _u
+}
+
+// RemoveSeenMarks removes "seen_marks" edges to SeenMark entities.
+func (_u *UserUpdateOne) RemoveSeenMarks(v ...*SeenMark) *UserUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSeenMarkIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -1333,6 +1451,51 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(plugingrant.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.SeenMarksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SeenMarksTable,
+			Columns: []string{user.SeenMarksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(seenmark.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSeenMarksIDs(); len(nodes) > 0 && !_u.mutation.SeenMarksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SeenMarksTable,
+			Columns: []string{user.SeenMarksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(seenmark.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SeenMarksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.SeenMarksTable,
+			Columns: []string{user.SeenMarksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(seenmark.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

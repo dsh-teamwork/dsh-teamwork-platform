@@ -23,7 +23,7 @@ vi.mock('@/lib/session',()=>({useSession:()=>({session:{user:{id:'self'},doors:{
 vi.mock('@/lib/edition',()=>({editionTeamsFilter:()=>undefined,editionTeamsNotice:()=>undefined}));
 vi.mock('@/components/site-frame',()=>({SiteFrame:({children}:{children:ReactNode})=><div>{children}</div>}));
 vi.mock('@/components/confirm',()=>({confirmAction:confirm}));
-vi.mock('./team/layout',()=>({useTeam:()=>({team:{id:'t1',name:'Team',role:'admin',members:[]},me:'self',passwords:true,reload:reloadTeam})}));
+vi.mock('./team/layout',()=>({useTeam:()=>({team:{id:'t1',name:'Team',role:'admin',members:[]},me:'self',passwords:true,reload:reloadTeam,reloadAttention:async()=>undefined})}));
 
 const {TeamsPage}=await import('./teams');
 const {TeamMembersPage}=await import('./team/members');

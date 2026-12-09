@@ -489,6 +489,18 @@ func (f ResourceSubmissionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ResourceSubmissionMutation", m)
 }
 
+// The SeenMarkFunc type is an adapter to allow the use of ordinary
+// function as SeenMark mutator.
+type SeenMarkFunc func(context.Context, *ent.SeenMarkMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SeenMarkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SeenMarkMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SeenMarkMutation", m)
+}
+
 // The SkillArchiveFunc type is an adapter to allow the use of ordinary
 // function as SkillArchive mutator.
 type SkillArchiveFunc func(context.Context, *ent.SkillArchiveMutation) (ent.Value, error)
