@@ -438,12 +438,13 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 			t.Fatalf("the artifact's activity %v", trail)
 		}
 		must(t, admin.send("DELETE", artifact, nil), 204)
-		must(t, admin.send("DELETE", base+"/deleted/"+id, nil), 204)
+		refused(t, "deleting for good without confirming", admin.send("DELETE", base+"/deleted/"+id, nil), 400, "invalid_request")
+		must(t, admin.send("DELETE", base+"/deleted/"+id+confirmed(t, admin, artifact), nil), 204)
 		objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "pages", "*"))
 		if len(objects) != 1 {
 			t.Fatalf("%d objects left, want the one artifact %s still names", len(objects), other)
 		}
-		must(t, admin.send("DELETE", base+"/permanent/"+other, nil), 204)
+		must(t, admin.send("DELETE", base+"/permanent/"+other+confirmed(t, admin, base+"/"+other), nil), 204)
 		refused(t, "permanent delete invalidates link", a.get(base+"/"+other), 404, "artifact_not_found")
 	})
 }

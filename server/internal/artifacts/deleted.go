@@ -157,7 +157,11 @@ func (s *Service) DeletePermanent(ctx context.Context, c Caller, teamID, id stri
 // purgeOne deletes p, its versions, files and members in one transaction
 // that also queues its unnamed objects for release (objectstore.QueueCleanup).
 func (s *Service) purgeOne(ctx context.Context, c Caller, teamID string, p *ent.Artifact, expected string) error {
-	if expected != "" && expected != revision(p) {
+	// Deleting for good names the state the person confirmed: none is refused, an older one is stale.
+	if expected == "" {
+		return invalid("Name the revision you confirmed", "revision")
+	}
+	if expected != revision(p) {
 		return wire.E(409, "resource_changed")
 	}
 	var job *ent.ObjectCleanup

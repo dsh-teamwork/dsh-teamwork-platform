@@ -1501,7 +1501,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     delete:
       parameters:
-        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+        - { name: revision, in: query, required: true, schema: { type: string, minLength: 1 }, description: "The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed" }
       summary: Delete an archived artifact for good, with its versions and objects; its owner's or the team's admin's
       responses:
         '204': { description: Deleted for good }
@@ -2100,7 +2100,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     delete:
       parameters:
-        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+        - { name: revision, in: query, required: true, schema: { type: string, minLength: 1 }, description: "The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed" }
       summary: Delete a document in the archive at once, with everything it holds; an editor's
       responses:
         '204': { description: Deleted for good }
@@ -2140,7 +2140,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     delete:
       parameters:
-        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+        - { name: revision, in: query, required: true, schema: { type: string, minLength: 1 }, description: "The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed" }
       summary: Delete a live page for good without archiving it first, with its versions and objects; its owner's or the team's admin's
       responses:
         '204': { description: Completed }
@@ -2160,7 +2160,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     delete:
       parameters:
-        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+        - { name: revision, in: query, required: true, schema: { type: string, minLength: 1 }, description: "The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed" }
       summary: Delete a live document for good without archiving it first, with everything it holds; an editor's
       responses:
         '204': { description: Completed }
@@ -2259,7 +2259,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     delete:
       parameters:
-        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+        - { name: revision, in: query, required: true, schema: { type: string, minLength: 1 }, description: "The revision the person confirmed, from the item or the archive list; missing is invalid_request, older is resource_changed" }
       summary: Permanently delete a loop and its events, participants and drafts
       responses:
         '204': { description: Deleted }

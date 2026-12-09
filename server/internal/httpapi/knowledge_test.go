@@ -438,7 +438,7 @@ func TestKnowledgeAttachmentsKeepTheirBytes(t *testing.T) {
 		if objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "knowledge", "*")); len(objects) != 2 {
 			t.Fatalf("a deleted document's attachments went at once: %v", objects)
 		}
-		must(t, admin.send("DELETE", base+"/deleted/"+docID, nil), 204)
+		must(t, admin.send("DELETE", base+"/deleted/"+docID+confirmed(t, admin, doc), nil), 204)
 		if objects, _ := filepath.Glob(filepath.Join(store.Dir, "teams", teamID, "knowledge", "*")); len(objects) != 0 {
 			t.Fatalf("left %v", objects)
 		}
@@ -585,7 +585,7 @@ func TestKnowledgeCommentsFollowTheDocument(t *testing.T) {
 			t.Fatalf("after deleting the thread %v", got)
 		}
 		must(t, admin.send("DELETE", doc, nil), 204)
-		must(t, admin.send("DELETE", base+"/deleted/"+docID, nil), 204)
+		must(t, admin.send("DELETE", base+"/deleted/"+docID+confirmed(t, admin, doc), nil), 204)
 		if n := d.Client.KnowledgeComment.Query().CountX(t.Context()); n != 0 {
 			t.Fatalf("%d comments outlived their document", n)
 		}
@@ -829,8 +829,9 @@ func TestADeletedDocumentCanBeRestored(t *testing.T) {
 		// A confirmation from a different resource version must be repeated.
 		refused(t, "stale deletion", admin.send("DELETE", doc+"/permanent?revision=stale", nil), 409, "resource_changed")
 		// A direct delete also removes every retained version.
-		must(t, admin.send("DELETE", doc+"/permanent", nil), 204)
-		must(t, admin.send("DELETE", base+"/deleted/"+newer, nil), 204)
+		refused(t, "deleting for good without confirming", admin.send("DELETE", doc+"/permanent", nil), 400, "invalid_request")
+		must(t, admin.send("DELETE", doc+"/permanent"+confirmed(t, admin, doc), nil), 204)
+		must(t, admin.send("DELETE", base+"/deleted/"+newer+confirmed(t, admin, base+"/documents/"+newer), nil), 204)
 		if n := d.Client.KnowledgeVersion.Query().CountX(t.Context()); n != 0 {
 			t.Fatalf("%d versions survived permanent deletion", n)
 		}

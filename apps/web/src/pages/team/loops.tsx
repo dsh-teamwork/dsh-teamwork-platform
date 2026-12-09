@@ -263,7 +263,7 @@ function LoopRow({ l, base, me, archived, waiting, handle, reload }: { l: Summar
           await api(`${path}/${archived ? 'restore' : 'archive'}`, { method: 'POST' });
           if (!archived) toast.success(t('box.archived'), { action: { label: t('undo'), onClick: () => void run(() => api(`${path}/restore`, { method: 'POST' })) } });
         }) },
-        { icon: <Trash2 className="size-4" aria-hidden />, label: t('remove'), destructive: true, onSelect: async () => { if (await confirmAction(t('removeConfirm', { title: l.title }), { destructive: true, action: t('remove') })) await run(() => api(`${path}?revision=${encodeURIComponent(l.revision ?? '')}`, { method: 'DELETE' })); } },
+        { icon: <Trash2 className="size-4" aria-hidden />, label: t('remove'), destructive: true, onSelect: async () => { if (await confirmAction(t('removeConfirm', { title: l.title }), { destructive: true, action: t('remove') })) await run(() => api(`${path}?revision=${encodeURIComponent(l.revision)}`, { method: 'DELETE' })); } },
       ]} />}
       {!waiting && <StateBadge state={l.state} />}
       {!waiting && <When at={l.updatedAt} />}
