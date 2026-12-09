@@ -71,6 +71,9 @@ func TestEmailCodeDoor(t *testing.T) {
 			t.Fatalf("wrong code: %s", r.body)
 		}
 		must(t, b.post("/api/auth/email/verify", map[string]string{"email": "ada@example.com", "code": code}), 204)
+		if profile := must(t, b.get("/api/profile"), 200); profile["locale"] != "zh-CN" {
+			t.Fatalf("registered profile locale = %v", profile["locale"])
+		}
 		if u := d.Client.User.Query().OnlyX(context.Background()); u.VerifiedEmail == nil || *u.VerifiedEmail != "ada@example.com" {
 			t.Fatal("accepted emailed code did not verify its mailbox")
 		}

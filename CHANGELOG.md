@@ -12,6 +12,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the bundled migrations and update every server replica before enabling the new clients. Older replicas run the former expiry job. Previously recoverable deletions stay in the archive and their links stay hidden until restoration.
 - **Refs:** `api/openapi.yaml`, `docs/tech/loops.md`, `docs/tech/artifacts.md`, `docs/tech/knowledge.md`.
 
+## 2026-12-08 — Remember the language at registration
+
+- **What:** Accounts created by email code, Google or first-instance setup store the browser's chosen or matched language in the profile, so the console follows the account rather than each browser until the person picks another language. An unsupported language leaves the preference empty; accounts an admin creates start empty.
+- **Why:** Account mail can use the language the member registered in, and the console matches it.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the server.
+- **Refs:** `server/internal/web/locale.go`, `server/internal/auth/accounts.go`.
+
 ## 2026-12-08 — Match the web workspace picker to mobile
 
 - **What:** The new-session composer lists team workspaces first and other folders below without repeating team paths. A selected team workspace shows its team icon and name; directory paths stay in the menu.

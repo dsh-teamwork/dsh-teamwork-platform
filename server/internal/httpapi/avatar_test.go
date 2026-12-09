@@ -182,7 +182,12 @@ func TestGooglePictureIsKept(t *testing.T) {
 			userinfo = map[string]any{"id": subject, "email": email, "verified_email": true, "name": "Ada", "picture": googlePicture}
 			jar, _ := cookiejar.New(nil)
 			c := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-			res, err := c.Get(e.url + "/api/auth/google")
+			req, err := http.NewRequest(http.MethodGet, e.url+"/api/auth/google", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Accept-Language", "zh-SG")
+			res, err := c.Do(req)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -216,6 +221,9 @@ func TestGooglePictureIsKept(t *testing.T) {
 		}
 
 		served(signIn("g-ada", "ada@x.io"))
+		if locale := d.Client.User.Query().OnlyX(context.Background()).Locale; locale == nil || *locale != "zh-CN" {
+			t.Fatal("Google registration lost the initiating browser language")
+		}
 
 		ctx := context.Background()
 		bob := d.Client.User.Create().SetEmail("bob@x.io").SetImage(googlePicture).SaveX(ctx)

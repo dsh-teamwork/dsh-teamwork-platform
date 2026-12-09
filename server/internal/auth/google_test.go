@@ -101,8 +101,10 @@ func TestGoogleJoinsTheEmailAccount(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		u, created, err := auth.Account(ctx, d.Client, googleProof("g-1", "ada@example.test"))
-		if err != nil || created || u.ID != existing.ID {
+		proof := googleProof("g-1", "ada@example.test")
+		proof.RegistrationLocale = "en"
+		u, created, err := auth.Account(ctx, d.Client, proof)
+		if err != nil || created || u.ID != existing.ID || u.Locale != nil {
 			t.Fatalf("joined %v created=%v err=%v, want %s", u, created, err, existing.ID)
 		}
 
