@@ -152,10 +152,13 @@ you confirm.
 Each of your computers has only what you install on it; apart from the team's
 models and the team assistant, nothing arrives by itself, the team's
 recommendations included. In DSH, the Teamwork panel gives **Presets**,
-**Plugins**, **Skills** and **MCP servers** a page each. Each lists what is on
-that computer, then the rest of the team's, recommended items first:
-**Install here** puts one on that computer, following its latest version, and
-**Follow latest** updates one held at an older version; remove one there too.
+**Plugins**, **Skills** and **MCP servers** a page each. Each is a grid of
+cards of everything the team shares of that kind, recommended first, each
+saying whether that computer has it: **Install here** puts one on that
+computer, following its latest version, **Follow latest** updates one held at
+an older version, and **Uninstall** takes it off that computer alone. A preset
+on that computer can start a session and show its tools; an MCP server's
+**Credentials** is where you enter yours.
 In the console, a computer's settings under **My DSH** show what it has
 installed, once the browser is paired with that computer and it is online and
 unlocked; installing and removing stay in DSH. DSH still asks before installing
@@ -169,6 +172,10 @@ and the team's admins may recommend it. Open one of yours there to publish a
 new version; whoever already uses an item you withdraw keeps it. What you keep
 for yourself can stay local.
 
+Whatever you shared says **Shared by you** on its card and can be
+**withdrawn** there, and your local presets, plugins and skills each say
+whether you shared them.
+
 - **Presets.** **Local presets** lists your native presets, not DSH's built-in
   modes or synchronized team presets. One whose only behavioral change from the
   host default is its persona can be shared after an exact preview; custom
@@ -176,8 +183,7 @@ for yourself can stay local.
 - **Plugins.** **Team plugins** shows every plugin the team shares, marked
   where this DSH has it, with **Install here** and **Uninstall** (which removes
   the package from this DSH only), or **Use team version** where this DSH has
-  another version of it; one you shared says **Shared by you** and
-  can be **withdrawn**. **Local plugins** lists every plugin in this profile and
+  another version of it. **Local plugins** lists every plugin in this profile and
   whether it is in the team, with a switch to turn it on or off: choose **Share to team**, **Update in team** when
   your local version is newer, or **Share again** after a withdrawal. Preparation
   follows npm's package-file rules in process, without npm, lifecycle scripts
