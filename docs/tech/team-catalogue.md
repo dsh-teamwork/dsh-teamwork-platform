@@ -11,17 +11,20 @@ was built, with harness access, in the order of the execution plan in
 ## Conclusion first
 
 - **The team's catalogue is its configuration store.** Every member sees
-  every item in it. A member publishes into their own name with no review; a
-  team admin also **imports** common items in the team's name and
-  **recommends** any item at one version. Skills and MCP servers join presets
+  every item in it. A member publishes into their own name with no review,
+  from DSH's Teamwork panel or the Teamwork CLI; a team admin also
+  **imports** common items in the team's name and **recommends** any item at
+  one version, on Team management's four catalogue pages, one per kind
+  ([ADR 0102](../adr/0102-the-catalogue-is-used-in-dsh.md)). Skills and MCP servers join presets
   and plugins as two more kinds and follow the same rules.
 - **Nothing is installed until a member installs it, on one computer.** In
   DSH, installing happens only in the plugin's panel or on the web console's
   settings page for one of the member's computers
   (`/teams/{teamId}/my-dsh/{hostId}/settings`), which reaches it through the
   relay. In another harness, the Teamwork CLI is the one place (`teamwork
-  skill install`, `teamwork mcp install`), because that harness has no panel. The catalogue pages browse, publish,
-  import and recommend; they never install.
+  skill install`, `teamwork mcp install`), because that harness has no panel. Team management's catalogue pages
+  browse, publish, import and recommend; they never install, and the console
+  has no member catalogue.
 - **Two things are on every member's DSH without asking**: the team's models
   and the team assistant. A recommended or team-owned preset or plugin is no
   longer on every member's DSH unless removed
@@ -85,9 +88,12 @@ servers with them; and the same catalogue in another harness through the CLI.
 
 ### Publishing and importing
 
-- **A member publishes** from the console, from the plugin's panel (a local
-  item rebuilt from allowed fields) or from the CLI. The item is theirs: they
-  publish new versions and withdraw it.
+- **A member publishes** from the plugin's panel, on the page of the item's
+  kind (a local preset rebuilt from allowed fields, a local plugin's package, a
+  folder of DSH's skills folder by its name, a pasted remote MCP server with its
+  secrets taken out in the panel), from a session's `teamwork_share_preset`,
+  or from the CLI. The item is theirs: they publish new versions and withdraw
+  it.
 - **An admin imports** in Team management, into the team's name, and may
   recommend in the same step. Sources:
   - **the starter set** the server ships: a reviewed JSON file in
@@ -122,9 +128,6 @@ to an older version shows that a newer one is recommended.
   online, as every other control there does. Credential values typed there
   travel inside the relay's end-to-end encrypted channel to the computer's DSH
   credential store; the server relays bytes it cannot read.
-- **The catalogue's Install button** opens the member's computers: an online,
-  paired one opens its settings page with the item selected; otherwise the
-  page says to install it from the DSH panel.
 - **Per computer.** Installing on the laptop leaves the desktop as it was:
   each holds its own credentials and runs its own processes.
 - **A computer the relay does not know yet** receives the team's models and
@@ -284,27 +287,34 @@ them; it sends the plugin a relay frame, and the plugin calls them.
   `teamwork/confirmMcp`, each on the plugin's allow-list
   (`docs/tech/relay.md`, "The allow-list"). `teamwork/credential` carries a
   value only inside the encrypted channel, and its reply never echoes it.
-- **Panel**: each kind's tab lists the team's items with this computer's
-  state; "More from the team" installs one here following its latest
-  version, and an installed one is updated, pinned or removed. The MCP tab
-  takes an installed server's credentials and confirms a held version. A
-  local preset or plugin is published from the panel; a skill or an MCP
-  server is published from the console or the CLI.
+- **Panel**: each kind is its own page, in the console's order (presets,
+  plugins, skills, MCP servers), listing the team's items with this
+  computer's state; "More from the team" installs one here following its
+  latest version, and an installed one is updated, pinned or removed. The MCP
+  page takes an installed server's credentials and confirms a held version,
+  and its navigation entry carries the amber dot while one waits. Each page
+  ends with the member's own to share: local presets and plugins, the skills in
+  DSH's skills folder (`$DSH_AGENTS_HOME/skills`, else `~/.agents/skills`,
+  named by folder so the browser never sends a path), and an MCP server pasted
+  from another agent's configuration (`src/web/mcp-template.ts`, the console's
+  rules). Sharing installs nowhere.
 - **Presets**: a session that first takes a preset with `sandbox` starts in
   that mode (above, "Presets become thin").
 
 ### Console (`apps/web`)
 
-- Workspace's and Team management's *Presets, plugins, skills and MCP
-  servers* pages (`pages/team/library.tsx`, `assets.tsx`) have a tab per
-  kind: browse, filter, publish (a skill's archive, an MCP server's form),
-  withdraw one's own, and each item's needs and the reader's computers that
-  have it. Nothing installs from them.
-- Team management's page also imports from the *Starter set*, recommends a
-  version and keeps the version history; the preset editor brings skills and
-  MCP servers at their current versions and may start sessions read-only.
-- `my-dsh` settings lists the computer's catalogue, installs and removes
-  through the relay, and takes an MCP server's credentials there.
+- Team management has a page per kind (`pages/team/assets.tsx`, routed at
+  `presets`, `plugins`, `skills` and `mcp`): every item of that kind, the
+  team's own and every member's; browse, filter, recommend a version, withdraw,
+  and the team's own made, edited and deleted (a skill's archive, an MCP
+  server's form). An item's details show what it needs, the presets that bring
+  it and its versions. Nothing installs from them, and members have no
+  catalogue page in the console.
+- Each page imports from the *Starter set* (presets), and opens the version
+  history filtered to its kind; the preset editor brings skills and MCP
+  servers at their current versions and may start sessions read-only.
+- `my-dsh` settings lists the computer's catalogue by kind, installs and
+  removes through the relay, and takes an MCP server's credentials there.
 - `/docs` (both languages) describes it in the members' and admins' pages.
 
 ## How it is tested
@@ -317,7 +327,10 @@ them; it sends the plugin a relay frame, and the plugin calls them.
   (`internal/db/asset_installs_test.go`).
 - The plugin's own suites hold the origin hold, per-server credential names
   and the starting sandbox (`tests/team-mcp.test.ts`,
-  `tests/presets.test.ts`).
+  `tests/presets.test.ts`), that the panel shares a skill by its folder's name
+  and never a browser-supplied path, an MCP template only in its own shape
+  (`tests/panel.test.ts`), and that a pasted secret never leaves the panel
+  (`tests/mcp-template.test.ts`).
 - End to end against the real plugin (`server/e2e/plugin.mjs`): a skill is
   packed, published, downloaded and registered; an MCP template with a
   literal secret is refused, and one is registered once its credential is

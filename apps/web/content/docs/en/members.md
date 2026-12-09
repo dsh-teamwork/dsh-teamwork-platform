@@ -20,10 +20,9 @@ When there is no open work, the table gives way to **Catch up on the team**,
 without sending it and preserves any existing draft. Connect and pair My DSH
 first if prompted; a missing team assistant is shown explicitly. Next are the knowledge changed lately, with a search, and the artifacts
 you made or were shared. Beside these are your calls, points and budget for the
-last 30 days, your DSH and what the team published lately. **Presets, plugins, skills and MCP servers**
-lists what the team shares: the team's recommendations first, then the rest,
-most used first. **Installed** shows what is on one of your computers and
-**Shared by me** what you share.
+last 30 days, your DSH and what the team published lately. What the team
+shares (presets, plugins, skills and MCP servers) you browse and install in
+DSH's Teamwork panel, where each has its own page.
 **My usage** lists the team's models
 with their rates, then shows the limits that apply to you, the points you spent
 by model and by day, and your latest calls, with a CSV of the period.
@@ -148,62 +147,60 @@ Run `/teamwork plugins` to see which pinned plugins your presets need, then
 `/teamwork install <id>` to preview the exact version. Nothing is installed until
 you confirm.
 
-## Add a preset or plugin
+## Install presets, plugins, skills and MCP servers
 
 Each of your computers has only what you install on it; apart from the team's
 models and the team assistant, nothing arrives by itself, the team's
-recommendations included. In DSH, the Teamwork panel's **More presets from the team** and **More
-plugins from the team** list what is not on that computer yet: **Install here** puts one on that
-computer, following its latest version, and **Follow latest** updates one held
-at an older version. In the console, open a computer's settings under **My
-DSH** to do the same from the browser, once the browser is paired with that
-computer and it is online and unlocked; remove an item there too. **Presets, plugins,
-skills and MCP servers** shows, for each item, what it needs and which of your computers
-have it, with a link to each computer's settings. DSH still asks before
-installing plugin code.
+recommendations included. In DSH, the Teamwork panel gives **Presets**,
+**Plugins**, **Skills** and **MCP servers** a page each. Each lists what is on
+that computer, then the rest of the team's, recommended items first:
+**Install here** puts one on that computer, following its latest version, and
+**Follow latest** updates one held at an older version. In the console, open a
+computer's settings under **My DSH** to do the same from the browser, once the
+browser is paired with that computer and it is online and unlocked; remove an
+item there too. DSH still asks before installing plugin code.
 
 ## Share your own
 
-Choose **New preset** or **Import a preset**, or on the Plugins tab **Upload a
-plugin**. A preset's details export portable JSON; importing opens the complete
-editor so you can review and correct every field before publishing. Once checked,
-it is in Presets, plugins, skills and MCP servers for everyone; published from DSH, it is also
-installed on that computer. Open it to see how
-many people use it, publish a new version, or withdraw it; whoever already uses a
-withdrawn item keeps it. What you keep for yourself can stay local.
+Share from the page of its kind in DSH's Teamwork panel. What you share is
+published in your name for everyone in the team to see; it installs nowhere,
+and the team's admins may recommend it. Open one of yours there to publish a
+new version; whoever already uses an item you withdraw keeps it. What you keep
+for yourself can stay local.
+
+- **Presets.** **Local presets** lists your native presets, not DSH's built-in
+  modes or synchronized team presets. One whose only behavioral change from the
+  host default is its persona can be shared after an exact preview; custom
+  compositions show their conversion diagnostic.
+- **Plugins.** **Local plugins** lists the plugins installed in this profile.
+  Choose **Share to Teamwork** beside a readable installed version. Preparation
+  follows npm's package-file rules in process, without npm, lifecycle scripts
+  or a subprocess, and uploads nothing until you confirm the exact archive
+  preview.
+- **Skills** and **MCP servers**: see below.
 
 Any signed-in DSH session can also publish a complete preset through the agent.
 With several teams, choose the destination among your teams. A native preset can
 be converted when its only behavioral change from the host default is its
 persona; custom plugin compositions are refused rather than losing capabilities.
-The host confirms publication, then returns its version, console link and sync
-outcome.
-
-In DSH, the Teamwork panel's Plugins tab also lists **Local plugins**. Choose
-**Share to Teamwork** beside a readable installed version. Preparation follows
-npm's package-file rules in process, without npm, lifecycle scripts or a
-subprocess, and uploads nothing until you confirm the exact archive preview.
-Publishing is followed by a sync attempt; installation remains a separate
-confirmation on each computer.
-
-The Presets tab lists **Local presets** with the same preview and confirmation
-flow. It excludes DSH's built-in modes and synchronized team presets. Native
-presets with a persona-only change can be shared; custom compositions show
-their conversion diagnostic.
+The host confirms publication, then returns its version and sync outcome.
 
 ## Team skills
 
 A skill is a folder with a `SKILL.md` at its top: a name, a description and
 instructions a coding agent reads when the description fits the task, with any
-scripts or notes beside it. On the **Skills** tab of **Presets, plugins, skills and MCP
-servers**, **Publish a skill** takes the folder packed as a `.tgz` (for example
-`tar -czf release-notes.tgz --exclude=.git -C release-notes .`). The server reads it first and
+scripts or notes beside it. The Teamwork panel's **Skills** page lists **Your
+local skills**, the folders in DSH's skills folder (`~/.agents/skills`, or
+`$DSH_AGENTS_HOME/skills`): **Share to Teamwork** packs one on your computer,
+shows its files, and uploads it once you confirm. Another coding agent shares
+one with `teamwork skill publish <folder>`. The server reads it first and
 refuses links, paths outside the folder and private files such as `.env` or a
 key; its name and description come from `SKILL.md`, a lowercase hyphenated
-name of at most 64 characters that does not start with `teamwork`. Publish a new version from the skill's details.
+name of at most 64 characters that does not start with `teamwork`. Sharing the
+same skill again publishes a new version of yours.
 
 Install a skill as you install a preset: from the Teamwork panel's **Skills**
-tab and **More skills from the team** in DSH, or from a computer's settings
+page in DSH, or from a computer's settings
 under **My DSH**. Every session on that computer can then use it; removing it
 deletes the copy from that computer.
 
@@ -212,22 +209,24 @@ deletes the copy from that computer.
 A team MCP server is a remote server your agents reach over Streamable HTTP,
 shared as a template: its address and headers, with every secret written as
 `${credential:NAME}`. Each member enters their own value on their own
-computer, and no secret is ever sent to the team. On the **MCP servers** tab,
-**Share an MCP server** takes the address and the headers, or fills them from a
-server's entry pasted from DSH, Claude Code, Cursor or OpenCode; a secret in
-what you paste is taken out in your browser and replaced by a credential, and
-the server refuses a header that holds one literally.
+computer, and no secret is ever sent to the team. On the Teamwork panel's
+**MCP servers** page, **Share an MCP server** reads a server's entry pasted
+from DSH, Claude Code, Cursor or OpenCode, then lets you check its name,
+address, headers and how each credential is labelled; a secret in what you
+paste is taken out in the panel and replaced by a credential, and the server
+refuses a header that holds one literally. Another coding agent shares one
+with `teamwork mcp publish`.
 
 Install a server as you install a skill. In DSH, the Teamwork panel's **MCP
-servers** tab lists each one on that computer with the credentials it needs:
+servers** page lists each one on that computer with the credentials it needs:
 enter each once and every session there can use its tools. A computer's
 settings under **My DSH** do the same from the browser, through the
 encrypted channel. The value stays in that computer's DSH. If a new version of
 a server would send your credentials to a different address, that computer
 keeps it off until you confirm the new address there.
 
-A preset can bring team skills and MCP servers: choose them on its **Tools**
-tab. Installing the preset on a computer installs those it brings that the
+A team preset can bring team skills and MCP servers, which an admin chooses
+on its **Tools** tab. Installing the preset on a computer installs those it brings that the
 computer does not have yet, at the version the preset names.
 
 ## Ask the team assistant

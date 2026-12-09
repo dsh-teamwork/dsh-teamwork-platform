@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — One catalogue page per kind; members use it in DSH
+
+- **What:** Team management gives DSH presets, DSH plugins, skills and MCP servers a page each (`presets`, `plugins`, `skills`, `mcp`), every member's items beside the team's own, to recommend or withdraw. The console's Workspace catalogue page is gone: members install from DSH's Teamwork panel, which also gives each kind its own page, or from a computer's settings in My DSH, and share from the panel or the Teamwork CLI. The panel now shares a skill from DSH's skills folder and a pasted remote MCP server with its secrets taken out. My DSH settings group a computer's catalogue by kind.
+- **Why:** A member could only act on a computer, so the catalogue belongs where they work; an admin manages each kind without tabs.
+- **Breaking:** Links to `/teams/{teamId}/presets` and `/teams/{teamId}/assets?tab=…` no longer resolve. A member can no longer write a preset in the console's editor or publish a skill archive or an MCP form there; they share from DSH or the CLI. `teamwork_share_preset` no longer returns a console link.
+- **Upgrade:** Rebuild the web app; update the DSH plugin for the four panel pages and skill and MCP sharing.
+- **Refs:** `docs/adr/0102-the-catalogue-is-used-in-dsh.md`, `docs/tech/team-catalogue.md`, `apps/web/src/pages/team/assets.tsx`.
+
 ## 2026-12-08 — Use browser scrolling on management pages
 
 - **What:** Team management (including Team Usage) and instance management pages use the browser scrollbar instead of a separate content scrollbar.

@@ -13,8 +13,8 @@ sign in to Teamwork from DSH on your computer, then pair a browser (**My DSH**)
 or the phone app with it. Below that it tracks what the team still lacks, and
 once the team is running opens with what waits on you:
 budgets near their limit and budget mail that failed. It heads **Team management** at the foot of the sidebar,
-which only the team's admin sees, with **Team resources** (models, presets and
-plugins), **Members**, **Spend** (team usage and budgets) and **Team settings**
+which only the team's admin sees, with **Team resources** (models, DSH presets,
+DSH plugins, skills and MCP servers), **Members**, **Spend** (team usage and budgets) and **Team settings**
 in a dedicated neutral second sidebar, slightly deeper than the primary sidebar.
 The full-width **Team management** entry shares its background while a management page is open. Entering returns to this
 team's last management section in the current browser tab, or overview on first
@@ -110,10 +110,13 @@ To manage picture input, edit a BYOK model and set **Image understanding**.
 
 ## 3. Add presets, plugins, skills and MCP servers
 
-Presets, plugins, skills and MCP servers live in **Presets, plugins, skills and MCP servers** under Team management. What you add there
-is the team's own; each member installs it on the computers they want it on. (The
-Workspace page of the same name is your own, as it is for every member: what
-you share from there is yours, not the team's.)
+Team management gives each kind its own page under **Team resources**, in this
+order: **DSH presets**, **DSH plugins**, **Skills** and **MCP servers**. Each
+lists the team's own items and every item a member shared. What you add there
+is the team's own; nothing is installed until a member installs it, in DSH, on
+the computer they want it on. Members share theirs from DSH's Teamwork panel or
+the Teamwork CLI, so their items appear on these pages for you to recommend or
+withdraw.
 
 - **Presets** are roles the team shares: the tools a preset needs and the way
   it works. As in DSH, a preset names no model; members choose that in the
@@ -137,20 +140,19 @@ you share from there is yours, not the team's.)
   (the hosted service does), or adds a DeepSeek API key; without either it
   works from the pages it can open.
 - **Plugins** pin npm packages at exact versions, so everyone runs the same
-  build: on the Plugins tab, choose **Add from npm**. Members still confirm each
+  build: on **DSH plugins**, choose **Add from npm**. Members still confirm each
   installation in their own DSH.
-- **Skills** are folders with a `SKILL.md` at the top: on the Skills tab,
-  choose **Publish a skill** and upload the folder packed as a `.tgz`; the
-  server checks it first (see "Team skills" in the member guide). Skills
-  members share are here too, to recommend or withdraw.
-- **MCP servers** are remote servers shared as templates: on the MCP servers
-  tab choose **Share an MCP server**. A secret goes in a credential each
+- **Skills** are folders with a `SKILL.md` at the top: on **Skills**, choose
+  **Publish a skill** and upload the folder packed as a `.tgz`; the server
+  checks it first (see "Team skills" in the member guide).
+- **MCP servers** are remote servers shared as templates: on **MCP servers**
+  choose **Share an MCP server**. A secret goes in a credential each
   member enters on their own computer, never in the template (see "Team MCP
   servers" in the member guide).
 
-Every change is published to members at their next sync and kept as a version
-under **Version history**, linked from the top of Team management's Presets
-and plugins.
+Every change is kept as a version under **Version history**, linked from the
+top of each of these pages, and reaches the computers that installed the item
+at their next sync.
 
 ## 4. Bring people in
 
@@ -220,12 +222,13 @@ leaves, until it expires or is revoked.
 
 ## 6. Recommend what members share
 
-Open a preset or plugin in Team management's **Presets, plugins, skills and MCP servers** and choose
+Open an item on one of Team management's four pages (**DSH presets**, **DSH
+plugins**, **Skills** or **MCP servers**) and choose
 **Recommend to the team**: members see it marked at that version, first in
 their list. A recommendation installs nothing; each member installs it where
 they want it. When a newer version is published, the row says the
 recommendation is behind and the **Recommendation behind** filter collects
-them; read the change, then choose **Recommend v…** to move it. **Stop
+them; an item's details also name the presets that bring it; read the change, then choose **Recommend v…** to move it. **Stop
 recommending** leaves it where it is installed; **Withdraw** takes a member's
 item out of the list for everyone, though the computers that have it keep it.
 

@@ -469,13 +469,13 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   (`apps/web/src/public/docs.tsx`).
 - **The console's sidebar is work first** (ADR 0043, 0049, 0077): *Workspace*
   at the top, the reader's own and the same for an admin as for a member
-  (home, presets and plugins, my usage, an edition's work pages); for the
-  admin, *Team management* at the foot: the team overview, then *Team
-  resources* (models, presets and plugins), members, *Spend* (team usage,
-  budgets) and team settings. Groups have quiet labels in the management column.
-  Team management's Presets and plugins marks the team's recommendations
-  with a navy tag and a recommendation behind its latest version with an
-  amber dot on its filter.
+  (home, my usage, an edition's work pages); for the admin, *Team
+  management* at the foot: the team overview, then *Team resources* (models,
+  then a page each for DSH presets, DSH plugins, skills and MCP servers, ADR
+  0102), members, *Spend* (team usage, budgets) and team settings. Groups have
+  quiet labels in the management column. Each catalogue page marks the team's
+  recommendations with a navy tag and a recommendation behind its latest
+  version with an amber dot on its filter.
   Team management is a route, not a folding panel: its full-width entry shares
   the second column's `--secondary` ground while a management page is open.
   The primary sidebar uses `--muted`; the neutral 14rem management column uses

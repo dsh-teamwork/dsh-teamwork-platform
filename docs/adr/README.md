@@ -67,7 +67,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0074 — Relay presence and daily host activity](0074-relay-presence-and-daily-host-activity.md) — shared presence leases and retained daily host aggregates cross the management boundary.
 - [0075 — Output capability is not a request default](0075-output-capability-is-not-a-request-default.md) — catalogue limits stay off uncapped requests while accounting reserves their full capability.
 - [0076 — Usage exceptions settle automatically](0076-usage-exceptions-settle-automatically.md) — supplier evidence or local estimates replace team-admin usage reconciliation.
-- [0077 — Team management holds what reaches others](0077-team-management-holds-what-reaches-others.md) — presets split by audience; management groups named; team settings page.
+- [0077 — Team management holds what reaches others](0077-team-management-holds-what-reaches-others.md) — management groups named; team settings page; its presets split replaced by 0102.
 - [0078 — Everyone enters a team on its home](0078-everyone-enters-a-team-on-its-home.md) — admins too open the Workspace home; a new team opens on its overview.
 - [0079 — A preset names no model](0079-a-preset-names-no-model.md) — presets compose tools and prompts only; the session chooses its model, as in DSH.
 - [0080 — A team model has a readable id](0080-a-team-model-has-a-readable-id.md) — model ids from the upstream name, unique per team; the team moves into the gateway path.
@@ -92,6 +92,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0099 — The CLI publishes and installs skills](0099-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
 - [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits.
 - [0101 — Gateway keys belong to the team](0101-gateway-keys-belong-to-the-team.md) — admins issue them; each key metered on its own, with its own budget.
+- [0102 — The catalogue is used in DSH](0102-the-catalogue-is-used-in-dsh.md) — members install and share in DSH; admins manage each kind on its own page.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

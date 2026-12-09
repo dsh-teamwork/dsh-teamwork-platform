@@ -13,7 +13,7 @@ history backs both.
 ## Ownership and provisioning
 
 The community server owns authorization, submissions, publication history and
-private packages. The console's Workspace page Presets and plugins (`apps/web/src/pages/team/library.tsx`) lists and publishes, the same for everyone, and links each of the member's computers to its settings in My DSH, where an item is installed or removed; Team management's page of the same name (`apps/web/src/pages/team/assets.tsx`, ADR 0077) is where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
+private packages. Members share from DSH's Teamwork panel or the Teamwork CLI and install on each computer from the panel or from that computer's settings in My DSH; the console has no member catalogue (ADR 0102). Team management's four catalogue pages (`apps/web/src/pages/team/assets.tsx`, one per kind) are where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
 The DSH plugin owns local inspection, package preparation, authenticated
 package download and host-approved assistant tools. Its panel's Plugins tab
 also lists readable profile-installed bundles and offers Share to Teamwork:
