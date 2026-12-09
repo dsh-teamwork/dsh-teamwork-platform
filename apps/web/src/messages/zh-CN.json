@@ -547,7 +547,7 @@
       "inviteActionPasswords": "添加成员",
       "connectMessage": "加入 DSH Teamwork 上的 {team}：在 DSH 中安装 Teamwork 插件（{server}/docs/install），然后在 Teamwork 面板中登录。如果面板显示的服务器不是 {server}，先改成它。",
       "copyMessage": "复制说明",
-      "openLibrary": "到我的 DSH 里安装",
+      "openLibrary": "打开我的 DSH",
       "start": {
         "title": "开始工作",
         "note": "继续推进事项，或和团队助理开始新工作",
@@ -782,10 +782,10 @@
         "importPreset": "导入预设",
         "uploadPlugin": "上传插件",
         "uploadVersion": "上传新版本",
-        "publicationHint": "检查通过后会出现在「预设、插件、技能和 MCP 服务器」中。从 DSH 发布会安装到那台电脑；要装到其他电脑，请在「我的 DSH」中打开该电脑的设置。",
+        "publicationHint": "检查通过后会出现在「预设、插件、技能和 MCP 服务器」中。从 DSH 发布会安装到那台电脑；其他电脑在各自 DSH 的 Teamwork 面板里安装。",
         "importHint": "先检查文件内容，再在完整编辑器里确认、修改并发布。",
         "publish": "分享给团队",
-        "published": "已发布。可在「我的 DSH」中电脑的设置或它的 Teamwork 面板中安装；不会自动安装。",
+        "published": "已发布。成员在各自 DSH 的 Teamwork 面板里安装；不会自动安装。",
         "assetDescription": "描述",
         "replaceFile": "换一个文件",
         "dropPreset": "把预设文件拖到这里，或点击选择",
@@ -876,7 +876,8 @@
       "state": {
         "recommended": "已推荐 v{version}",
         "notRecommended": "未推荐",
-        "behind": "已发布 v{latest}，团队推荐 v{version}"
+        "behind": "已发布 v{latest}，团队推荐 v{version}",
+        "everyDsh": "每位成员的 DSH 自带"
       },
       "hint": "先列出等你处理的，然后是团队推荐的，再按安装人数排序",
       "waiting": "{count} 项推荐落后于最新版本",

@@ -317,6 +317,9 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
   const format = useFormatter();
   const now = useNow();
   const about = item.data.description || identityOf(item);
+  // The team assistant is on every member's DSH without asking (docs/tech/team-catalogue.md), so nobody installs or
+  // is recommended it.
+  const everywhere = isEverywhere(item);
   return (
     <li className="flex items-center gap-3 border-t pr-4 first:border-t-0 hover:bg-accent">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
@@ -333,7 +336,7 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
             <span aria-hidden>·</span>
             <span className="tabular-nums">v{item.version}</span>
             <span aria-hidden>·</span>
-            <span>{tl('users', { count: users })}</span>
+            <span>{everywhere ? t('state.everyDsh') : tl('users', { count: users })}</span>
             <span aria-hidden>·</span>
             <time dateTime={item.updatedAt}>{format.relativeTime(new Date(item.updatedAt), now)}</time>
             {about && (
@@ -346,7 +349,7 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
         </span>
       </button>
       <span className="flex shrink-0 items-center gap-2 text-xs">
-        {item.assetArchived ? null : isBehind(item) ? (
+        {item.assetArchived || everywhere ? null : isBehind(item) ? (
           // Amber, as a dot: this recommendation waits on the admin (docs/design.md, "Component rules").
           <Button size="sm" variant="outline" disabled={pending} onClick={recommend} title={t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}>
             <span className="size-1.5 rounded-full bg-signal" aria-hidden />
@@ -362,6 +365,11 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
       </span>
     </li>
   );
+}
+
+/** Whether the item is on every member's DSH without asking: the team assistant. */
+function isEverywhere(item: Item) {
+  return item.kind === 'preset' && item.builtin === 'team-assistant';
 }
 
 /** One item in full, beside the list: what it needs, and what the team does with it. */
@@ -389,7 +397,7 @@ function Details(props: {
 
   // The one thing an admin most likely came to do is a button; the rest wait in the menu beside it.
   const primary =
-    !item.assetArchived && (!recommended || isBehind(item))
+    !item.assetArchived && !isEverywhere(item) && (!recommended || isBehind(item))
       ? {
           label: recommended ? t('manage.recommendVersion', { version: item.version }) : t('manage.recommend'),
           run: () => void recommend(item.version, t('manage.recommendedToast', { version: item.version })),
@@ -456,7 +464,7 @@ function Details(props: {
                 <Tags mine={false} recommended={recommended > 0} withdrawn={!!item.assetArchived} />
               </span>
               <span className="text-xs font-normal text-muted-foreground">
-                {props.author} · v{item.version} · {tl('users', { count: catalogue.users[item.id] ?? 0 })}
+                {props.author} · v{item.version} · {isEverywhere(item) ? t('state.everyDsh') : tl('users', { count: catalogue.users[item.id] ?? 0 })}
               </span>
             </span>
           </DialogTitle>

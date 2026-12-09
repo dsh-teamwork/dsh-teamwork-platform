@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Install hints say where installing happens
+
+- **What:** The console no longer tells a member to install from a computer's settings in My DSH: publishing and the home page's recent updates say members install from their own DSH's Teamwork panel. The team assistant's row and details say it is on every member's DSH instead of offering a recommendation and counting nobody. The members guide describes the panel's new **Stay on vN**.
+- **Why:** The settings page only reads what a computer has (ADR 0102), and the assistant is on every DSH without asking.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/tech/team-catalogue.md`, `apps/web/src/pages/team/assets.tsx`.
+
 ## 2026-12-08 — The Teamwork CLI writes the catalogue only as its member
 
 - **What:** A CLI token's skill or MCP server is always the signed-in person's own, even when they are a team admin, and the CLI can no longer edit the team's own items. Before, an admin's CLI published into the team's name and was installed nowhere.

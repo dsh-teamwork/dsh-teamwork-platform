@@ -547,7 +547,7 @@
       "inviteActionPasswords": "Add a member",
       "connectMessage": "Join {team} on DSH Teamwork: install the Teamwork plugin in DSH ({server}/docs/install), then sign in from its Teamwork panel. If the panel names another server, change it to {server} first.",
       "copyMessage": "Copy instructions",
-      "openLibrary": "Install them from My DSH",
+      "openLibrary": "Open My DSH",
       "start": {
         "title": "Start work",
         "note": "Pick up your work or start with the team assistant",
@@ -782,10 +782,10 @@
         "importPreset": "Import a preset",
         "uploadPlugin": "Upload a plugin",
         "uploadVersion": "Upload a new version",
-        "publicationHint": "Once checked it is in Presets, plugins, skills and MCP servers. Publishing from DSH installs it on that computer; install it anywhere else from the computer's settings in My DSH.",
+        "publicationHint": "Once checked it is in Presets, plugins, skills and MCP servers. Publishing from DSH installs it on that computer; every other computer installs it from its own DSH's Teamwork panel.",
         "importHint": "Inspect the file, then review, adjust and publish it in the complete editor.",
         "publish": "Share with the team",
-        "published": "Published. Install it from a computer's settings in My DSH or its Teamwork panel; nothing installs by itself.",
+        "published": "Published. Members install it from the Teamwork panel in their own DSH; nothing installs by itself.",
         "assetDescription": "Description",
         "replaceFile": "Choose another file",
         "dropPreset": "Drop a preset file here, or click to choose one",
@@ -876,7 +876,8 @@
       "state": {
         "recommended": "Recommended v{version}",
         "notRecommended": "Not recommended",
-        "behind": "v{latest} published, team recommends v{version}"
+        "behind": "v{latest} published, team recommends v{version}",
+        "everyDsh": "On every member's DSH"
       },
       "hint": "What waits on you first, then what the team recommends, then by how many have it",
       "waiting": "{count, plural, one {# recommendation} other {# recommendations}} behind the latest version",

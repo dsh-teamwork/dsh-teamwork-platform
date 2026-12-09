@@ -155,8 +155,9 @@ recommendations included. In DSH, the Teamwork panel gives **Presets**,
 **Plugins**, **Skills** and **MCP servers** a page each. Each is a grid of
 cards of everything the team shares of that kind, recommended first, each
 saying whether that computer has it: **Install here** puts one on that
-computer, following its latest version, **Follow latest** updates one held at
-an older version, and **Uninstall** takes it off that computer alone. A preset
+computer, following its latest version, **Stay on vN** holds that computer at
+the version it has, **Follow latest** updates one held at an older version,
+and **Uninstall** takes it off that computer alone. A preset
 on that computer can start a session and show its tools; an MCP server's
 **Credentials** is where you enter yours.
 In the console, a computer's settings under **My DSH** show what it has
