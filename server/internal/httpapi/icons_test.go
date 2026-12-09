@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
@@ -163,8 +164,8 @@ func TestSkillIconsComeFromTheFolder(t *testing.T) {
 
 // An MCP server's icon is asked of the server with no credential: the icons
 // its initialize answer lists, light before dark, else its site's favicon;
-// a page that is not an image is no icon, and an edit keeping the address
-// asks nothing again.
+// a page that is not an image is no icon, a stream left open is not waited
+// on, and an edit keeping the address asks nothing again.
 func TestMcpIconsComeFromTheServer(t *testing.T) {
 	var pngIcon bytes.Buffer
 	png.Encode(&pngIcon, image.NewRGBA(image.Rect(0, 0, 1, 1)))
@@ -182,6 +183,9 @@ func TestMcpIconsComeFromTheServer(t *testing.T) {
 			answer, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "result": map[string]any{"serverInfo": map[string]any{"name": "docs", "version": "1",
 				"icons": []map[string]any{{"src": "/dark.png", "theme": "dark"}, {"src": svgURL(), "theme": "light"}}}}})
 			w.Write([]byte("event: message\ndata: " + string(answer) + "\n\n"))
+			// A server may keep its stream open after answering.
+			w.(http.Flusher).Flush()
+			<-r.Context().Done()
 		case r.Method == http.MethodDelete:
 		default:
 			http.NotFound(w, r)
@@ -217,7 +221,11 @@ func TestMcpIconsComeFromTheServer(t *testing.T) {
 		}
 		iconOf := func(config map[string]any) any { return config["data"].(map[string]any)["icon"] }
 
+		began := time.Now()
 		declared := must(t, admin.post(base+"/configs", server("declared", declaring.URL+"/mcp")), 201)
+		if time.Since(began) > 3*time.Second {
+			t.Fatalf("waited %v on a stream left open", time.Since(began))
+		}
 		if iconOf(declared) != svgURL() || leaked.Load() {
 			t.Fatalf("declared: icon %v, credential sent %v", iconOf(declared), leaked.Load())
 		}

@@ -2,6 +2,7 @@ package team
 
 import (
 	"archive/tar"
+	"bufio"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -53,8 +54,12 @@ const MaxPluginIcon = 64 << 10
 // npmFetchTimeout bounds the one registry request a save may wait on.
 const npmFetchTimeout = 5 * time.Second
 
-// mcpIconTimeout bounds everything an MCP server's icon may wait on.
-const mcpIconTimeout = 8 * time.Second
+// mcpIconTimeout bounds everything an MCP server's icon may wait on, and
+// mcpInitializeTimeout the server's own answer within it.
+const (
+	mcpIconTimeout       = 8 * time.Second
+	mcpInitializeTimeout = 5 * time.Second
+)
 
 var iconTypes = map[string]string{".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
@@ -361,6 +366,9 @@ func (s *Service) mcpIcon(ctx context.Context, teamID, configID string, d *wire.
 // a dark theme, else any. A server that wants a credential first answers
 // nothing usable, which is no icon.
 func declaredMcpIcon(ctx context.Context, client *http.Client, u *url.URL) string {
+	// The favicon keeps what initialize leaves of the whole budget.
+	ctx, cancel := context.WithTimeout(ctx, mcpInitializeTimeout)
+	defer cancel()
 	body := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"dsh-teamwork","version":"1"}}}`
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), strings.NewReader(body))
 	if err != nil {
@@ -379,43 +387,54 @@ func declaredMcpIcon(ctx context.Context, client *http.Client, u *url.URL) strin
 	if res.StatusCode != http.StatusOK {
 		return ""
 	}
-	raw, err := io.ReadAll(io.LimitReader(res.Body, 256<<10))
-	if err != nil {
-		return ""
+	// A streamable HTTP server answers as one JSON body or as events, on a
+	// stream it may keep open: the first event that answers is enough.
+	answer := io.LimitReader(res.Body, 256<<10)
+	if !strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") {
+		raw, err := io.ReadAll(answer)
+		if err != nil {
+			return ""
+		}
+		icon, _ := iconInEvent(ctx, client, u, raw)
+		return icon
 	}
-	// A streamable HTTP server may answer as one JSON body or as events.
-	messages := [][]byte{raw}
-	if strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") {
-		messages = nil
-		for _, line := range bytes.Split(raw, []byte("\n")) {
-			if data, ok := bytes.CutPrefix(bytes.TrimRight(line, "\r"), []byte("data:")); ok {
-				messages = append(messages, bytes.TrimSpace(data))
-			}
-		}
-	}
-	for _, m := range messages {
-		var answer struct {
-			Result struct {
-				ServerInfo struct {
-					Icons []struct {
-						Src   string `json:"src"`
-						Theme string `json:"theme"`
-					} `json:"icons"`
-				} `json:"serverInfo"`
-			} `json:"result"`
-		}
-		if json.Unmarshal(m, &answer) != nil {
-			continue
-		}
-		icons := answer.Result.ServerInfo.Icons
-		sort.SliceStable(icons, func(i, j int) bool { return icons[i].Theme != "dark" && icons[j].Theme == "dark" })
-		for _, icon := range icons[:min(len(icons), 8)] {
-			if found := iconAt(ctx, client, u, icon.Src); found != "" {
-				return found
+	lines := bufio.NewScanner(answer)
+	lines.Buffer(make([]byte, 0, 64<<10), 256<<10)
+	for lines.Scan() {
+		if data, ok := bytes.CutPrefix(lines.Bytes(), []byte("data:")); ok {
+			if icon, answered := iconInEvent(ctx, client, u, bytes.TrimSpace(data)); answered {
+				return icon
 			}
 		}
 	}
 	return ""
+}
+
+// iconInEvent reads one JSON-RPC message: whether it is the answer, and the
+// first icon it lists that is not for a dark theme, else any, that can be read.
+func iconInEvent(ctx context.Context, client *http.Client, u *url.URL, m []byte) (string, bool) {
+	var answer struct {
+		ID     json.RawMessage `json:"id"`
+		Result struct {
+			ServerInfo struct {
+				Icons []struct {
+					Src   string `json:"src"`
+					Theme string `json:"theme"`
+				} `json:"icons"`
+			} `json:"serverInfo"`
+		} `json:"result"`
+	}
+	if json.Unmarshal(m, &answer) != nil || len(answer.ID) == 0 {
+		return "", false
+	}
+	icons := answer.Result.ServerInfo.Icons
+	sort.SliceStable(icons, func(i, j int) bool { return icons[i].Theme != "dark" && icons[j].Theme == "dark" })
+	for _, icon := range icons[:min(len(icons), 8)] {
+		if found := iconAt(ctx, client, u, icon.Src); found != "" {
+			return found, true
+		}
+	}
+	return "", true
 }
 
 // iconAt reads an icon a server lists: a data URL as it is, or an https
