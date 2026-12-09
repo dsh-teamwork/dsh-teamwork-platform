@@ -21,7 +21,8 @@ was built, with harness access, in the order of the execution plan in
   DSH, installing, updating and removing happen only in the plugin's panel;
   the web console's settings page for one of the member's computers
   (`/teams/{teamId}/my-dsh/{hostId}/settings`) reads what it has installed
-  through the relay and changes nothing but an MCP server's credentials
+  through the relay and changes nothing, an MCP server's credentials
+  included, which are entered in that computer's panel
   ([ADR 0102](../adr/0102-the-catalogue-is-used-in-dsh.md)). In another harness, the Teamwork CLI is the one place (`teamwork
   skill install`, `teamwork mcp install`), because that harness has no panel. Team management's catalogue pages
   browse, publish, import and recommend; they never install, and the console
@@ -285,7 +286,10 @@ them; it sends the plugin a relay frame, and the plugin calls them.
   per installed server, the origin and the names of the headers that carry a
   credential for the version the member accepted (`teamwork-mcp.json` beside
   the cache), and holds a version that changes either until the member
-  confirms it; entering a credential for a held version confirms it. A
+  confirms it; entering a credential for a held version confirms it. The
+  same record names every reference the server has had, so when a synced
+  configuration no longer installs it here (uninstalled, withdrawn, or the
+  member left the team) its values are deleted from DSH's store. A
   second installed server of the same name is not registered.
 - **One relay frame** for the settings page, `teamwork/catalogue`, on the
   plugin's allow-list (`docs/tech/relay.md`, "The allow-list"): a paired
@@ -294,9 +298,11 @@ them; it sends the plugin a relay frame, and the plugin calls them.
   installs, removes, or sets or confirms a credential.
 - **Panel**: each kind is its own page, in the console's order (presets,
   plugins, skills, MCP servers), listing the team's items with this
-  computer's state; "More from the team" installs one here following its
-  latest version, and an installed one is updated, pinned or removed. The MCP
-  page takes an installed server's credentials and confirms a held version,
+  computer's state as cards: **Install here** follows the latest version,
+  **Stay on vN** pins the one installed, **Follow latest** unpins it, and
+  **Uninstall** removes it, an MCP server's stored credentials with it. The MCP
+  page takes an installed server's credentials, showing the header each is
+  sent in, and confirms a held version,
   and its navigation entry carries the amber dot while one waits. Each page
   ends with the member's own to share: local presets and plugins, the skills in
   DSH's skills folder (`$DSH_AGENTS_HOME/skills`, else `~/.agents/skills`,
@@ -318,8 +324,8 @@ them; it sends the plugin a relay frame, and the plugin calls them.
   history filtered to its kind; the preset editor sets a preset's tools and
   may start its sessions read-only.
 - `my-dsh` settings lists what the computer has installed, by kind, read
-  through the relay, and takes an MCP server's credentials there; it installs
-  and removes nothing.
+  through the relay and marks an MCP server still waiting for a credential;
+  it installs, removes and takes nothing.
 - `/docs` (both languages) describes it in the members' and admins' pages.
 
 ## How it is tested

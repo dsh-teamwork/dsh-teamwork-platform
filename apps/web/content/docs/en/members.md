@@ -235,7 +235,8 @@ enter each once and every session there can use its tools. The value stays
 in that computer's DSH; a computer's settings under **My DSH** only mark a
 server still waiting for one. If a new version of
 a server would send your credentials to a different address, that computer
-keeps it off until you confirm the new address there.
+keeps it off until you confirm the new address there. Uninstalling a server
+from a computer deletes the credentials you entered for it there.
 
 ## Ask the team assistant
 
