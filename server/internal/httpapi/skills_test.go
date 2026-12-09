@@ -119,6 +119,18 @@ func TestSkillsArePublishedFromArchives(t *testing.T) {
 		if r := cli.get(base + "/skill-archives/" + id + "/download"); r.status != 200 {
 			t.Fatalf("the CLI downloads a published skill: %d", r.status)
 		}
+
+		// An admin's CLI is a member's: it publishes into the admin's own name,
+		// whatever it asks, and never edits the team's own skill.
+		adminCLI := e.cliFor(admin)
+		third := must(t, adminCLI.post(base+"/skill-archives", string(skillArchive(t, map[string]string{"SKILL.md": skillManifest}))), 201)
+		theirs := map[string]any{"archiveId": third["id"], "sha256": third["sha256"], "name": third["name"], "description": third["description"]}
+		published := must(t, adminCLI.post(base+"/configs", map[string]any{"kind": "skill", "name": "Admin's notes", "memberAsset": false, "data": theirs}), 201)
+		if published["assetOwnerId"] == nil || published["assetOwnerId"] == "" {
+			t.Fatalf("an admin's CLI published in the team's name: %v", published)
+		}
+		refused(t, "the team's skill from an admin's CLI", adminCLI.send("PATCH", base+"/configs/"+teamSkill["id"].(string),
+			map[string]any{"kind": "skill", "name": "Team release notes", "version": teamSkill["version"], "data": theirs}), 403, "config_owned")
 	})
 }
 

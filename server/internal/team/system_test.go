@@ -118,7 +118,7 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 
 		model := d.Client.TeamConfig.Create().SetTeamID(demo.ID).SetKind(teamconfig.KindModel).SetName("Hosted").
 			SetData(json.RawMessage(`{"provider":"hosted","model":"deepseek-flash"}`)).SaveX(ctx)
-		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, "", wire.ConfigInput{Kind: "preset", Name: "Member preset", Data: json.RawMessage(`{}`)}); err != nil {
+		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, "", wire.ConfigInput{Kind: "preset", Name: "Member preset", Data: json.RawMessage(`{}`)}, false); err != nil {
 			t.Fatal(err)
 		}
 		d.Client.AssetInstall.Create().SetTeamID(demo.ID).SetUserID(user.ID).SetConfigID(seed.Configs[0].ID).SetHostID("laptop").SetMode(assetinstall.ModeLatest).SaveX(ctx)

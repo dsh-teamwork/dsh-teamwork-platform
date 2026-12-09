@@ -141,8 +141,9 @@ func (s *Service) publish(ctx context.Context, teamID, configID string, base int
 
 // publishDirect writes a configuration. A member's new item published from one
 // of their computers (host, "" from a browser) is installed there, following
-// its latest version: that computer already runs what it shared.
-func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, configID string, base int, in wire.ConfigInput) (ConfigView, error) {
+// its latest version: that computer already runs what it shared. asMember
+// treats an admin as any member: their own item, never the team's.
+func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, configID string, base int, in wire.ConfigInput, asMember bool) (ConfigView, error) {
 	if err := in.Validate(); err != nil {
 		return ConfigView{}, err
 	}
@@ -170,7 +171,7 @@ func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, confi
 	if err != nil {
 		return ConfigView{}, err
 	}
-	admin := member.Role == membership.RoleAdmin
+	admin := member.Role == membership.RoleAdmin && !asMember
 	var owner string
 	switch {
 	case configID != "":

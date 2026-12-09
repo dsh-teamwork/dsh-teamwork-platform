@@ -254,11 +254,11 @@ func (s *Server) updateConfig(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	// The CLI publishes skills and MCP servers alone (docs/adr/0099-the-cli-publishes-and-installs-skills.md, docs/adr/0100-team-mcp-servers-are-templates.md); a configuration keeps its kind.
+	// The CLI publishes skills and MCP servers alone (docs/adr/0099-the-cli-publishes-and-installs-skills.md, docs/adr/0100-team-mcp-servers-are-templates.md); a configuration keeps its kind, and an admin's token edits only their own.
 	if c.cli && in.Kind != "skill" && in.Kind != "mcp" {
 		return wire.E(http.StatusForbidden, "cli_forbidden")
 	}
-	v, err := s.Team.UpdateConfig(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("id"), in)
+	v, err := s.Team.UpdateConfig(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("id"), in, c.cli)
 	if err != nil {
 		return err
 	}

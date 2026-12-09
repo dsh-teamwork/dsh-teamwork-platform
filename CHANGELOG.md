@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — The Teamwork CLI writes the catalogue only as its member
+
+- **What:** A CLI token's skill or MCP server is always the signed-in person's own, even when they are a team admin, and the CLI can no longer edit the team's own items. Before, an admin's CLI published into the team's name and was installed nowhere.
+- **Why:** ADR 0099 gives the CLI a member's powers and no admin's; the code let an admin's role through.
+- **Breaking:** An admin who edited a team-owned skill or MCP server from the CLI does it in Team management instead.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/adr/0099-the-cli-publishes-and-installs-skills.md`, `server/internal/team/publications.go`.
+
 ## 2026-12-08 — Pinning a plugin and sharing an MCP server ask for less
 
 - **What:** The console's **Add from npm** dialog takes one field, the package with its version (`@scope/name@1.0.0`); name, description and provided tools move under More options. A plugin saved with an empty description gets its `package.json` description, read from the same archive or npm tarball as its icon. The **Share an MCP server** dialog asks for an address, which also takes a pasted configuration, a name and optional headers; the server name is derived from the name or the address's host, and it and the credentials' wording move under More options.

@@ -34,9 +34,9 @@ func (s *Service) ListConfigs(ctx context.Context, userID, teamID string) ([]Con
 }
 
 // UpdateConfig edits a configuration, naming the version it was read at; a
-// stale one is config_conflict.
-func (s *Service) UpdateConfig(ctx context.Context, userID, teamID, configID string, in wire.UpdateConfig) (ConfigView, error) {
-	return s.publishDirect(ctx, userID, teamID, "", configID, in.Version, in.ConfigInput)
+// stale one is config_conflict. asMember edits as a member, as CreateConfig's.
+func (s *Service) UpdateConfig(ctx context.Context, userID, teamID, configID string, in wire.UpdateConfig, asMember bool) (ConfigView, error) {
+	return s.publishDirect(ctx, userID, teamID, "", configID, in.Version, in.ConfigInput, asMember)
 }
 
 // DeleteConfig removes a configuration no preset of the team still uses: a

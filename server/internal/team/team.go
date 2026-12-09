@@ -301,7 +301,8 @@ func (s *Service) checkReferences(ctx context.Context, teamID, author string, in
 	return nil
 }
 
-// CreateConfig publishes a configuration.
-func (s *Service) CreateConfig(ctx context.Context, userID, teamID, host string, in wire.ConfigInput) (ConfigView, error) {
-	return s.publishDirect(ctx, userID, teamID, host, "", 0, in)
+// CreateConfig publishes a configuration. asMember writes as a member whatever
+// the caller's role: the Teamwork CLI has no admin's powers (ADR 0099).
+func (s *Service) CreateConfig(ctx context.Context, userID, teamID, host string, in wire.ConfigInput, asMember bool) (ConfigView, error) {
+	return s.publishDirect(ctx, userID, teamID, host, "", 0, in, asMember)
 }
