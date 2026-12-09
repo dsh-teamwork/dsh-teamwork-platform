@@ -177,7 +177,7 @@ for yourself can stay local.
   where this DSH has it, with **Install here** and **Uninstall** (which removes
   the package from this DSH only); one you shared says **Shared by you** and
   can be **withdrawn**. **Local plugins** lists every plugin in this profile and
-  whether it is in the team: choose **Share to team**, **Update in team** when
+  whether it is in the team, with a switch to turn it on or off: choose **Share to team**, **Update in team** when
   your local version is newer, or **Share again** after a withdrawal. Preparation
   follows npm's package-file rules in process, without npm, lifecycle scripts
   or a subprocess, and uploads nothing until you confirm the exact archive
