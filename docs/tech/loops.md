@@ -148,7 +148,7 @@ and opens another.
 
 | Route | Does |
 | --- | --- |
-| `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|all` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in; `all`, every loop of the team, for an admin |
+| `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|archived` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in, and archived by them; an admin's too ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)) |
 | `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids) or `everyone: true`, `subject`, `refs`, `dueAt` |
 | `POST /api/teams/{teamId}/loops/read` | one sentence read into those fields by the platform's model, to check before sending; `assist_off` without one |
 | `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events and the links some of its people may not read |
@@ -252,9 +252,9 @@ advice merely because they can read the loop.
   request and who needs the reader, then its one next action. Drafts, due-soon
   work and other requests keep their tiers; snoozed work stays folded.
 - **Every list tab carries its full total**, including zero, in the same quiet
-  numeral style as artifacts. The web, plugin and phone workspaces only show
-  waiting, mine and done, even to admins. The API still includes an admin-only
-  `all` count. Counts use the same visibility and
+  numeral style as artifacts. Every client and the API list only waiting,
+  mine, done and archived, an admin's own as anyone's
+  ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)). Counts use the same visibility and
   filters as the corresponding lists, before their 100-row limit. Waiting
   includes snoozed loops and the caller's private drafts. The last totals stay
   visible while switching tabs, never across teams.

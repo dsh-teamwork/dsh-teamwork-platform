@@ -51,8 +51,10 @@ whoever could read it still opens its link, read only, until it is restored.
 
 ### Admins
 
-The team's admin sees every artifact under **Whole team**, private ones
-included, and can narrow who reads one, archive it or delete it.
+The lists show an admin only their own artifacts and those shared with them,
+like anyone's. From an artifact's link, the team's admin can still open any of
+the team's artifacts, private ones included, and narrow who reads it, archive
+it or delete it.
 
 ## Common questions
 

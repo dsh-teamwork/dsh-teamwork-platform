@@ -459,7 +459,7 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
 /**
  * The open team's presets, plugins, skills and MCP servers installed on this computer (ADR 0098), read through the
  * computer's own plugin. The browser only shows them: installing, following and removing are done in the computer's
- * Teamwork panel in DSH (ADR 0103), and so is entering an installed MCP server's credentials, which never leave that
+ * Teamwork panel in DSH (ADR 0106), and so is entering an installed MCP server's credentials, which never leave that
  * computer (ADR 0100). `computerId` is empty until this browser reaches the computer, paired and unlocked.
  */
 function TeamCatalogue({ computerId }: { computerId: string }) {

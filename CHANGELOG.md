@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing.
 - **Refs:** `apps/web/content/docs/`, `apps/web/scripts/docs-shots/README.md`.
 
+## 2026-12-09 — Workspace lists are a member's view, an admin's too
+
+- **What:** The team-wide lists are gone: `GET …/artifacts?list=all` and `GET …/loops?box=all` answer `invalid_request`, artifacts' `counts.all` and loops' `all` count are dropped, and an admin's artifact archive and `box=archived` hold only what they own. The console, the plugin and the phone app show no **Whole team** tab. Admins still open, narrow, archive and delete any artifact or loop from its link.
+- **Why:** Admins read **Whole team** as "shared with the team" and took a private page for published; Workspace is a member's own work.
+- **Breaking:** A client or agent that listed `all` is refused; the console, the plugin and the app no longer ask for it.
+- **Upgrade:** Rebuild the server; update the plugin and the app with it.
+- **Refs:** ADR 0106, `docs/tech/artifacts.md`, `docs/tech/loops.md`, `api/openapi.yaml`.
+
 ## 2026-12-09 — Permanent deletion requires its revision
 
 - **What:** `DELETE` on `…/artifacts/permanent/{id}`, `…/artifacts/deleted/{id}`, `…/knowledge/documents/{id}/permanent`, `…/knowledge/deleted/{id}` and `…/loops/{id}` now refuses a request without `revision` as `invalid_request`; an older one stays `resource_changed` (loops: `loop_state_changed`).

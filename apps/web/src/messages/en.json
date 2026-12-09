@@ -1826,13 +1826,11 @@
       },
       "lists": {
         "mine": "Mine",
-        "shared": "Shared with me",
-        "all": "Whole team"
+        "shared": "Shared with me"
       },
       "empty": {
         "mine": "No artifacts yet.",
-        "shared": "Nobody has shared an artifact with you yet.",
-        "all": "No artifacts in this team yet."
+        "shared": "Nobody has shared an artifact with you yet."
       },
       "via": {
         "you": "{name} · with you",

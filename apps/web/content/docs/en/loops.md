@@ -62,7 +62,7 @@ you to send or throw away. Once sent it still shows that your agent wrote it.
 
 ## Common questions
 
-**Who can see a loop?** Everyone in it, and the team's admin. A loop gives no one
+**Who can see a loop?** Everyone in it, and the team's admin from its link; an admin's lists show only their own loops. A loop gives no one
 access to what it links; when someone cannot read a linked document, the loop
 says so.
 

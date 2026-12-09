@@ -3520,11 +3520,11 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The caller's own artifacts (mine), artifacts shared with them (shared), or every artifact of the team for an admin (all); newest version first, 50 at a time */
+        /** The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version first, 50 at a time */
         get: {
             parameters: {
                 query?: {
-                    list?: "mine" | "shared" | "all";
+                    list?: "mine" | "shared";
                     before?: string;
                 };
                 header?: never;
@@ -3643,7 +3643,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Archived artifacts the caller can manage, their own or every one for the team's admin, the newest 200 (ADR 0102) */
+        /** Archived artifacts the caller owns, the newest 200 (ADR 0102, ADR 0106) */
         get: {
             parameters: {
                 query?: never;
@@ -5620,8 +5620,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; all: every loop of the team, for an admin */
-                    box?: "waiting" | "mine" | "done" | "all" | "archived";
+                    /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; archived: archived by the caller. An admin's lists are a member's (ADR 0106) */
+                    box?: "waiting" | "mine" | "done" | "archived";
                 };
                 header?: never;
                 path: {
@@ -5638,12 +5638,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description Full totals using the same visibility and box filters, without the 100-row limit. Waiting includes private drafts and snoozed loops. All is present only for an admin. */
+                            /** @description Full totals using the same visibility and box filters, without the 100-row limit. Waiting includes private drafts and snoozed loops. */
                             counts: {
                                 waiting: number;
                                 mine: number;
                                 done: number;
-                                all?: number;
                             };
                             loops: components["schemas"]["LoopSummary"][];
                             /** @description Whether the platform's model is on: a sentence may be read into a loop, and loops get briefs and digests (ADR 0094) */
@@ -7461,11 +7460,10 @@ export interface components {
         ArtifactList: {
             artifacts: components["schemas"]["ArtifactSummary"][];
             next: string | null;
-            /** @description How many artifacts each list holds; all is null for a member who is not the team's admin */
+            /** @description How many artifacts each list holds */
             counts: {
                 mine: number;
                 shared: number;
-                all: number | null;
             };
         };
         ArtifactDetail: {
