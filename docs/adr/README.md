@@ -92,6 +92,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0099 — The CLI publishes and installs skills](0099-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
 - [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits.
 - [0101 — Gateway keys belong to the team](0101-gateway-keys-belong-to-the-team.md) — admins issue them; each key metered on its own, with its own budget.
+- [0102 — An archive instead of Recently deleted](0102-archive-instead-of-recently-deleted.md) — archived items stay readable; permanent deletion is explicit; nothing expires.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

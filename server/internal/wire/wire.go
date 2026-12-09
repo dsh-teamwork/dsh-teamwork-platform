@@ -5,11 +5,22 @@
 package wire
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 )
+
+// Revision identifies the resource state shown before a destructive confirmation.
+func Revision(fields ...string) string {
+	h := sha256.New()
+	for _, v := range fields {
+		fmt.Fprintf(h, "%d:%s", len(v), v)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
 
 // Issue is one reason a request failed validation, as `{ path, message }`.
 type Issue struct {

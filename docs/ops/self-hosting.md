@@ -145,6 +145,8 @@ continue to use the host's own update and approval flow.
 
 ## Upgrade and recover
 
+Archived pages, loops and documents remain recoverable until explicitly deleted. Permanent deletion removes the live content and its access paths. Storage cleanup jobs survive process restarts and retry when object storage is available. Offline backups expire on the operator's retention schedule. Before serving a restored snapshot, replay database changes through the recovery point containing subsequent deletions and restore the corresponding object-store state. An older snapshot alone cannot identify content deleted after it was taken.
+
 Before an upgrade, stop writers and capture a consistent backup of the database,
 private package directory or bucket, and generated/encryption/signing secrets.
 Use the database's supported backup mechanism and retain all archive objects

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Archive and permanently delete team content
+
+- **What:** Shared pages, knowledge documents and loops can be archived, restored and deleted for good, in the console, the plugin and the phone app. Archiving hides an item from lists, search and inboxes but its links still open, read-only; permanent deletion names the `revision` the person confirmed and queues stored objects in `object_cleanups`. `DELETE` on an item's own path now archives. Recently deleted and its 30-day collector are gone; open pages refresh every 20 seconds and on focus.
+- **Why:** Putting something away and removing it are different needs; a timer that deletes on its own lost what people only meant to tidy.
+- **Breaking:** Items in Recently deleted become archived and their links open again to their readers. Clients that called `DELETE` to remove an item for good now archive it; they call the permanent route instead.
+- **Upgrade:** The server applies `content_archive` (`loops.archived_at`, `object_cleanups`) at start. Update the plugin and the app with the server.
+- **Refs:** ADR 0102, `docs/tech/artifacts.md`, `docs/tech/knowledge.md`, `docs/tech/loops.md`.
+
 ## 2026-12-09 — Prefix Teamwork environment variables with DSH_TEAMWORK_
 
 - **What:** The gateway key variable the console and the Teamwork CLI write into OpenCode's configuration is `DSH_TEAMWORK_<TEAM>_KEY` (was `TEAMWORK_<TEAM>_KEY`), and a team MCP server's credential in OpenCode is `DSH_TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>`. The CLI reads `DSH_TEAMWORK_HOME` and `DSH_TEAMWORK_SERVER`. DSH's own credential store keeps its `TEAMWORK_…` names, so values members already entered there stay.

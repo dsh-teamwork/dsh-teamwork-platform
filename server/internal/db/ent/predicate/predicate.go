@@ -93,6 +93,9 @@ type Membership func(*sql.Selector)
 // ModelRate is the predicate function for modelrate builders.
 type ModelRate func(*sql.Selector)
 
+// ObjectCleanup is the predicate function for objectcleanup builders.
+type ObjectCleanup func(*sql.Selector)
+
 // Password is the predicate function for password builders.
 type Password func(*sql.Selector)
 

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
@@ -753,9 +752,10 @@ func TestAnAgentActsForItsPerson(t *testing.T) {
 	})
 }
 
-// A deleted document is kept 30 days under Recently deleted, its title free
-// meanwhile, and every rename, move, deletion and restoration is recorded
-// with who made it and from where (ADR 0090).
+// An archived document is kept until restored or deleted for good, readable
+// through its link and its title free meanwhile, and every rename, move,
+// archive and restoration is recorded with who made it and from where (ADRs
+// 0090 and 0102).
 func TestADeletedDocumentCanBeRestored(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
@@ -771,14 +771,16 @@ func TestADeletedDocumentCanBeRestored(t *testing.T) {
 		// The editor's agent renames, moves and deletes it.
 		must(t, agent.send("PATCH", doc, map[string]any{"title": "Deploy steps", "folderId": ""}), 200)
 		must(t, agent.send("DELETE", doc, nil), 204)
-		refused(t, "a deleted document", b.get(doc), 404, "knowledge_not_found")
+		if got := must(t, b.get(doc), 200); got["archived"] != true || got["canEdit"] != false {
+			t.Fatalf("an archived document %v", got)
+		}
 		for _, sp := range must(t, b.get(base), 200)["spaces"].([]any) {
 			if docs := sp.(map[string]any)["documents"].([]any); len(docs) != 0 {
 				t.Fatalf("the tree lists a deleted document: %v", docs)
 			}
 		}
 
-		// Its editors see it under Recently deleted; a reader does not.
+		// Its editors see it under the archive; a reader does not.
 		gone := must(t, admin.get(base+"/deleted"), 200)["documents"].([]any)
 		if len(gone) != 1 || gone[0].(map[string]any)["id"] != docID || gone[0].(map[string]any)["deletedBy"].(map[string]any)["id"] != aID {
 			t.Fatalf("recently deleted %v", gone)
@@ -814,14 +816,23 @@ func TestADeletedDocumentCanBeRestored(t *testing.T) {
 			t.Fatalf("the move %v", moved)
 		}
 
-		// Thirty days on, the collector deletes it for good.
-		must(t, admin.send("DELETE", doc, nil), 204)
-		later := &knowledge.Service{DB: d.Client, Now: func() time.Time { return time.Now().Add(knowledge.Kept + time.Hour) }}
-		if err := later.Collect(t.Context()); err != nil {
-			t.Fatal(err)
+		// Explicit archive preserves authorized read access but rejects writes.
+		must(t, admin.send("PATCH", doc, map[string]any{"folderId": folder}), 200)
+		must(t, admin.post(doc+"/archive", nil), 204)
+		if got := must(t, b.get(doc), 200); got["archived"] != true || got["canEdit"] != false || got["text"] != "v1" {
+			t.Fatalf("archive detail %v", got)
 		}
+		refused(t, "archived content is read-only", admin.send("PATCH", doc, map[string]string{"title": "new title"}), 404, "knowledge_not_found")
+		must(t, admin.send("DELETE", base+"/folders/"+folder, nil), 204)
+		refused(t, "restore needs a destination", admin.post(base+"/deleted/"+docID+"/restore", nil), 400, "invalid_request")
+		must(t, admin.post(base+"/deleted/"+docID+"/restore", map[string]string{"folderId": ""}), 200)
+		// A confirmation from a different resource version must be repeated.
+		refused(t, "stale deletion", admin.send("DELETE", doc+"/permanent?revision=stale", nil), 409, "resource_changed")
+		// A direct delete also removes every retained version.
+		must(t, admin.send("DELETE", doc+"/permanent", nil), 204)
+		must(t, admin.send("DELETE", base+"/deleted/"+newer, nil), 204)
 		if n := d.Client.KnowledgeVersion.Query().CountX(t.Context()); n != 0 {
-			t.Fatalf("%d versions outlived their collected documents", n)
+			t.Fatalf("%d versions survived permanent deletion", n)
 		}
 		if got := must(t, admin.get(base+"/deleted"), 200)["documents"].([]any); len(got) != 0 {
 			t.Fatalf("recently deleted after collecting %v", got)

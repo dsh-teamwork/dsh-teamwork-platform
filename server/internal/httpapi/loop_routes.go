@@ -59,6 +59,14 @@ func (s *Server) loopRoutes(get, post func(string, handler), write func(string, 
 	post("/api/teams/{teamId}/loops/{id}/guidance", route(200, func(r *http.Request, c loops.Caller) (any, error) {
 		return l.Guide(r.Context(), c, team(r), r.PathValue("id"))
 	}))
+	for _, action := range []string{"archive", "restore"} {
+		post("/api/teams/{teamId}/loops/{id}/"+action, route(204, func(r *http.Request, c loops.Caller) (any, error) {
+			return nil, l.Manage(r.Context(), c, team(r), r.PathValue("id"), action, "")
+		}))
+	}
+	write("DELETE", "/api/teams/{teamId}/loops/{id}", route(204, func(r *http.Request, c loops.Caller) (any, error) {
+		return nil, l.Manage(r.Context(), c, team(r), r.PathValue("id"), "delete", r.URL.Query().Get("revision"))
+	}))
 	post("/api/teams/{teamId}/loops/{id}/{action}", route(200, func(r *http.Request, c loops.Caller) (any, error) {
 		var in loops.Step
 		if r.ContentLength != 0 {

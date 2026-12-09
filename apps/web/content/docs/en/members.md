@@ -397,9 +397,12 @@ you, and the agent cannot share it. **Share** offers **Only me**, **Specific
 members** and **Everyone in the team**; nobody outside the team can open an
 artifact. Whoever can read an artifact sees it under **Shared with me** and can ask
 their own agent to change it, which adds a version under their name. As the
-owner you can also rename an artifact, restore an earlier version, or delete it.
+owner you can also rename an artifact, restore an earlier version, archive it
+or delete it for good. An archived artifact leaves the lists for the
+**Archive** tab, and whoever could read it still opens its link, read-only,
+until it is restored; nothing in the archive expires on its own.
 Each tab shows how many artifacts it holds, and the switch at their right shows them as a list or as a grid of previews. The team's admin sees and opens every artifact under **Whole team**, private ones
-included, and can narrow who reads one or delete it. Artifacts run in
+included, and can narrow who reads one, archive it or delete it. Artifacts run in
 a sandbox on their own address, so an artifact cannot act as you in Teamwork. An artifact
 may still go full screen and save a file it makes, such as a deck's PDF or
 PowerPoint export; your browser shows each download.
@@ -450,6 +453,12 @@ with theirs, then continue on their version and save again. The first time
 the console saves a document written elsewhere, it may tidy its Markdown
 syntax; that is saved first as a version of its own, noted **Formatting**, so
 your version shows only your change.
+
+An editor can archive a document: it leaves the tree and search for the
+space's **Archive** view, and its link still opens, read-only, for whoever
+reads the space. From there, or from the document itself, an editor restores
+it or deletes it for good. Loops are archived the same way, by their owner or
+the team's admin.
 
 If you read a space but do not edit it, **Edit** still works: your save
 becomes a **proposal** instead of a version.

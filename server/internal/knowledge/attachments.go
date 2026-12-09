@@ -179,7 +179,7 @@ func (s *Service) teamUsage(ctx context.Context, teamID string) (int64, error) {
 // OpenAttachment is one attachment of a document the caller reads, and its
 // bytes, which the caller closes.
 func (s *Service) OpenAttachment(ctx context.Context, c Caller, teamID, documentID, attachment string) (Attachment, io.ReadCloser, string, error) {
-	d, _, err := s.document(ctx, c, teamID, documentID)
+	d, _, err := s.documentAccess(ctx, c, teamID, documentID, true)
 	if err != nil {
 		return Attachment{}, nil, "", err
 	}

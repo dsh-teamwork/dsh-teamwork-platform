@@ -42,7 +42,7 @@ const { Actions, LoopsPage, tiers, snoozeChoices } = await import('./loops');
 const person = (id: string) => ({ id, name: id.toUpperCase(), handle: id, image: null });
 function loop(over: Partial<Schemas['LoopDetail']>): Schemas['LoopDetail'] {
   return {
-    assist: false, id: 'L1', kind: 'ask', title: 'Refund window', audience: 'members', state: 'pending', owner: person('a'), subject: null,
+    revision: 'r1', archived: false, assist: false, id: 'L1', kind: 'ask', title: 'Refund window', audience: 'members', state: 'pending', owner: person('a'), subject: null,
     role: 'responder', myState: 'pending', snoozedUntil: null, dueAt: null, brief: null, progress: { replied: 0, total: 1 }, createdAt: '2026-12-07T00:00:00Z',
     updatedAt: '2026-12-07T00:00:00Z', closedAt: null, participants: [], digest: null, unreadable: [],
     events: [{ id: 'e1', type: 'opened', by: person('a'), body: 'Is it 30 days?', to: null, refs: [], actor: 'person', client: 'console', computer: '', sessionId: '', createdAt: '2026-12-07T00:00:00Z' }],
@@ -311,9 +311,9 @@ describe('an action-first loops workspace', () => {
     answers.set('teams/t1/loops?box=mine', { loops: [], assist: false, counts });
     await render();
     const tabs = () => [...container.querySelectorAll('nav[aria-label="Loops"] a')].map((a) => a.textContent);
-    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0']);
+    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0', 'Archived']);
     await click(container.querySelector('a[href="/teams/t1/loops?box=mine"]')!);
-    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0']);
+    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0', 'Archived']);
     expect(container.querySelector('a[href="/teams/t1/loops?box=mine"]')?.getAttribute('aria-current')).toBe('page');
   });
 

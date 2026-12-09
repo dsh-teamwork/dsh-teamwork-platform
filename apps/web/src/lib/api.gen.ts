@@ -3643,7 +3643,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Recently deleted, the caller's own artifacts and those they deleted in the last 30 days, newest first (ADR 0090) */
+        /** Archived artifacts the caller can manage, their own or every one for the team's admin, the newest 200 (ADR 0102) */
         get: {
             parameters: {
                 query?: never;
@@ -3690,10 +3690,13 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an artifact under Recently deleted at once, with its versions and objects; its owner's, or the admin's who deleted it */
+        /** Delete an archived artifact for good, with its versions and objects; its owner's or the team's admin's */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
                 header?: never;
                 path: {
                     teamId: string;
@@ -3730,7 +3733,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bring an artifact back from Recently deleted as it was; its owner's, or the admin's who deleted it */
+        /** Bring an artifact back from the archive as it was; its owner's or the team's admin's */
         post: {
             parameters: {
                 query?: never;
@@ -3796,7 +3799,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Move an artifact to Recently deleted, kept 30 days with every version (ADR 0090); its owner or the team's admin */
+        /** Archive an artifact, as POST …/archive does (ADR 0102); its owner or the team's admin */
         delete: {
             parameters: {
                 query?: never;
@@ -4520,7 +4523,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Move a document to Recently deleted, kept 30 days with everything it holds and its title freed (ADR 0090); an editor's */
+        /** Archive a document, as POST …/archive does (ADR 0102); an editor's */
         delete: {
             parameters: {
                 query?: never;
@@ -5224,7 +5227,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Recently deleted, the documents deleted in the last 30 days from the spaces the caller edits, newest first (ADR 0090) */
+        /** Archived documents from the spaces the caller edits, the newest 200 (ADR 0102) */
         get: {
             parameters: {
                 query?: never;
@@ -5271,10 +5274,13 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a document under Recently deleted at once, with everything it holds; an editor's */
+        /** Delete a document in the archive at once, with everything it holds; an editor's */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
                 header?: never;
                 path: {
                     teamId: string;
@@ -5322,7 +5328,14 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description A folder of its space, or an empty string for the space's root; required when its own folder is gone */
+                        folderId?: string;
+                    };
+                };
+            };
             responses: {
                 /** @description The document */
                 200: {
@@ -5332,6 +5345,258 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["KnowledgeDocument"];
                     };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/artifacts/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive the page, keeping its versions and objects and its links readable to those who read it, until restored or deleted for good (ADR 0102); its owner's or the team's admin's */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/artifacts/permanent/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a live page for good without archiving it first, with its versions and objects; its owner's or the team's admin's */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/knowledge/documents/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive the document, keeping everything it holds and its link readable to its readers, its title freed, until restored or deleted for good (ADR 0102); an editor's */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/knowledge/documents/{id}/permanent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a live document for good without archiving it first, with everything it holds; an editor's */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a loop, whatever its state; it leaves every inbox and takes no step until restored, while its participants still read it (ADR 0102); its owner's or the team's admin's */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring an archived loop back in the state it had; its owner's or the team's admin's */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 default: components["responses"]["Error"];
             };
@@ -5356,7 +5621,7 @@ export interface paths {
             parameters: {
                 query?: {
                     /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; all: every loop of the team, for an admin */
-                    box?: "waiting" | "mine" | "done" | "all";
+                    box?: "waiting" | "mine" | "done" | "all" | "archived";
                 };
                 header?: never;
                 path: {
@@ -5510,7 +5775,32 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /** Permanently delete a loop and its events, participants and drafts */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -6687,6 +6977,10 @@ export interface components {
             updatedAt: string;
         };
         LoopSummary: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision: string;
+            /** @description Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102) */
+            archived: boolean;
             id: string;
             kind: components["schemas"]["LoopKind"];
             title: string;
@@ -6786,6 +7080,8 @@ export interface components {
             createdAt: string;
         };
         KnowledgeDeleted: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision: string;
             id: string;
             title: string;
             spaceId: string;
@@ -6793,11 +7089,6 @@ export interface components {
             deletedBy: components["schemas"]["KnowledgePerson"];
             /** Format: date-time */
             deletedAt: string;
-            /**
-             * Format: date-time
-             * @description When it is deleted for good unless restored
-             */
-            purgedAt: string;
         };
         /** @description Someone a teammate reads about: by name and handle, never by their email (ADR 0088) */
         KnowledgePerson: {
@@ -6895,6 +7186,10 @@ export interface components {
             createdAt: string;
         };
         KnowledgeDocument: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision: string;
+            /** @description Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102) */
+            archived: boolean;
             id: string;
             folderId: string;
             title: string;
@@ -6905,7 +7200,10 @@ export interface components {
             updatedAt: string;
             updatedBy: components["schemas"]["KnowledgePerson"];
             spaceId: string;
+            /** @description Whether the caller may change it now; false while it is archived */
             canEdit: boolean;
+            /** @description Whether it is archived and the caller, an editor of its space, may restore it or delete it for good */
+            canRestore: boolean;
             /** @description The version whose text this is */
             version: number;
             text: string;
@@ -7125,6 +7423,8 @@ export interface components {
             createdAt: string;
         };
         ArtifactDeleted: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision: string;
             id: string;
             title: string;
             /** @enum {string} */
@@ -7133,11 +7433,6 @@ export interface components {
             deletedBy: components["schemas"]["ArtifactPerson"];
             /** Format: date-time */
             deletedAt: string;
-            /**
-             * Format: date-time
-             * @description When it is deleted for good unless restored
-             */
-            purgedAt: string;
         };
         /** @description Someone a teammate reads about: by name and handle, never by their email (ADR 0088) */
         ArtifactPerson: {
@@ -7174,6 +7469,10 @@ export interface components {
             };
         };
         ArtifactDetail: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision: string;
+            /** @description Whether it is in the archive: read-only, out of every list, kept until restored or deleted for good (ADR 0102) */
+            archived: boolean;
             id: string;
             title: string;
             /** @enum {string} */
