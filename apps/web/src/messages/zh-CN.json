@@ -737,8 +737,8 @@
       "knowledge": "知识文档",
       "presets": "DSH 预设",
       "plugins": "DSH 插件",
-      "skills": "Skill",
-      "mcp": "MCP",
+      "skills": "Skill 技能",
+      "mcp": "MCP 服务器",
       "settings": "团队设置"
     },
     "library": {
@@ -868,11 +868,11 @@
           "description": "按固定版本提供的 DSH 插件：团队自有的和每位成员分享的。推荐不会安装；成员在自己的 DSH 里安装并确认。"
         },
         "skill": {
-          "title": "Skill",
+          "title": "Skill 技能",
           "description": "团队和成员分享的 Skill，每个是一个带 SKILL.md 的文件夹。推荐不会安装；成员在自己的 DSH 或 Teamwork CLI 里手动安装。"
         },
         "mcp": {
-          "title": "MCP",
+          "title": "MCP 服务器",
           "description": "团队和成员分享的远程 MCP 服务器，只是模板，不含任何凭证。推荐不会安装；成员在自己的 DSH 里安装，并在那里填写自己的凭证。"
         }
       },
