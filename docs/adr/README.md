@@ -93,6 +93,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits.
 - [0101 — Gateway keys belong to the team](0101-gateway-keys-belong-to-the-team.md) — admins issue them; each key metered on its own, with its own budget.
 - [0102 — The catalogue is used in DSH](0102-the-catalogue-is-used-in-dsh.md) — members install and share in DSH; admins manage each kind on its own page.
+- [0103 — A plugin's icon is read from its package](0103-a-plugin-icon-is-read-from-its-package.md) — the server reads it as DSH does, from the archive or npm tarball.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

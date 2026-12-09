@@ -103,7 +103,10 @@ servers with them; and the same catalogue in another harness through the CLI.
     preset templates members also start from and the built-in presets below;
     it holds no skill or MCP server yet;
   - **a plugin** by npm package and exact version, as team plugins are pinned
-    today;
+    today; its icon is read from the package as DSH reads it, from the
+    uploaded archive or the registry's tarball of that version
+    ([ADR 0103](../adr/0103-a-plugin-icon-is-read-from-its-package.md));
+    skills and MCP servers keep their kind's mark;
   - **a skill** as an uploaded archive (`teamwork skill publish` packs a folder);
   - **an MCP server** from a form, which a pasted `mcpServers` or OpenCode
     entry fills with its first remote server, a literal secret taken out in
@@ -324,15 +327,17 @@ them; it sends the plugin a relay frame, and the plugin calls them.
 - Server suites on all three databases: installs per computer and
   recommendations that install nothing (`internal/httpapi/installs_test.go`),
   skills (`skills_test.go`), MCP templates and preset references
-  (`mcp_test.go`), the starter set and its sandbox (`starter_test.go`), and
-  the `asset_installs` migration keeping what each computer received
-  (`internal/db/asset_installs_test.go`).
+  (`mcp_test.go`), the starter set and its sandbox (`starter_test.go`), a
+  plugin's icon from an archive or a fake registry, never the caller's
+  (`plugin_icon_test.go`), and the `asset_installs` migration keeping what
+  each computer received (`internal/db/asset_installs_test.go`).
 - The plugin's own suites hold the origin hold, per-server credential names
   and the starting sandbox (`tests/team-mcp.test.ts`,
   `tests/presets.test.ts`), that the panel shares a skill by its folder's name
   and never a browser-supplied path, an MCP template only in its own shape
-  (`tests/panel.test.ts`), and that a pasted secret never leaves the panel
-  (`tests/mcp-template.test.ts`).
+  (`tests/panel.test.ts`), that a pasted secret never leaves the panel
+  (`tests/mcp-template.test.ts`), and that a snapshot keeps a plugin's icon
+  only as an image data URL (`tests/plugin-icon.test.ts`).
 - End to end against the real plugin (`server/e2e/plugin.mjs`): a skill is
   packed, published, downloaded and registered; an MCP template with a
   literal secret is refused, and one is registered once its credential is

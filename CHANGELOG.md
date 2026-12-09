@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — A plugin's icon is read from its package
+
+- **What:** Publishing a plugin reads its icon as DSH does (`package.json` `icon`, else the `./icon` export; SVG, PNG, JPEG or WebP up to 64 KiB) from the uploaded archive or, for an npm pin, the registry's tarball of that version, and stores it as `data.icon`, a data URL the server alone writes. The console and the DSH panel draw it; skills and MCP servers keep their kind's mark.
+- **Why:** Team plugins all looked alike; DSH already shows each package's own icon.
+- **Breaking:** None. `PluginData` gains an optional `icon`; a value a caller sends is replaced.
+- **Upgrade:** The server must reach `registry.npmjs.org` for npm pins' icons; without it they save without one. Update the DSH plugin to draw them.
+- **Refs:** `docs/adr/0103-a-plugin-icon-is-read-from-its-package.md`, `server/internal/team/plugin_icon.go`.
+
 ## 2026-12-08 — Restore the saved view in DSH session previews
 
 - **What:** Cached Web sessions use the same saved grouping and sort as live sessions, with the workspace registry kept in the encrypted preview cache.
