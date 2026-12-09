@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Signed-in devices can be filtered by client
+
+- **What:** The account devices page shows counted tabs for all grants, DSH plugins, Teamwork CLIs and phone apps. Signing out everywhere still revokes every grant.
+- **Why:** A member can find one type of device without scanning unrelated sign-ins.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console.
+- **Refs:** `apps/web/src/pages/account/devices.tsx`.
+
 ## 2026-12-09 — Claude Code, Codex and other agents get the Teamwork skill
 
 - **What:** The CLI's `teamwork skill export <skills folder>` writes the Teamwork skill as `teamwork/SKILL.md` into any agent's skills folder, with no sign-in. A new `/docs/coding-agents` page, in both languages, gives a prompt to paste into an agent that installs the CLI and the skill, and explains authorizing and signing out the CLI.
