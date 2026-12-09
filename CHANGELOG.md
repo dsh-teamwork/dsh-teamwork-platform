@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Sort Team management's resource pages
+
+- **What:** The four resource pages in Team management sort by recently updated (the default), most installed, name or recommended first, chosen beside the list's title, instead of one fixed order (waiting first, then recommended, then by installs). Each row puts its description on a line of its own above its facts.
+- **Why:** Admins asked to order a long list the way they are looking for something.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/assets.tsx`, `apps/web/content/docs/*/admins.md`.
+
 ## 2026-12-09 — Keep workspace loops in the member view
 
 - **What:** Web and plugin workspaces show only personal loop tabs, including for team admins. Old team-wide workspace URLs open the waiting list.

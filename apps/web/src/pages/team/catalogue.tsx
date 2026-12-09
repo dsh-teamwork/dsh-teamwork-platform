@@ -39,13 +39,13 @@ export function matches(item: Item, q: string, author: string): boolean {
   return !q || `${item.name} ${description} ${author}`.toLocaleLowerCase().includes(q);
 }
 
-export function Group({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+export function Group({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-        <span className="font-semibold">{title}</span>
-        <span className="text-muted-foreground">{hint}</span>
-      </p>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold">{title}</p>
+        {action}
+      </div>
       <ul className="overflow-hidden rounded-lg border">{children}</ul>
     </section>
   );

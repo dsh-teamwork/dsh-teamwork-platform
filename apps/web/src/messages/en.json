@@ -880,7 +880,13 @@
         "behind": "v{latest} published, team recommends v{version}",
         "everyDsh": "On every member's DSH"
       },
-      "hint": "What waits on you first, then what the team recommends, then by how many have it",
+      "sort": {
+        "label": "Sort",
+        "updated": "Recently updated",
+        "users": "Most installed",
+        "name": "Name",
+        "recommended": "Recommended first"
+      },
       "waiting": "{count, plural, one {# recommendation} other {# recommendations}} behind the latest version",
       "manage": {
         "more": "More actions",

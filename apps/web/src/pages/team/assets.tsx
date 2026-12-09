@@ -37,6 +37,9 @@ import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
 
 type Filter = 'all' | 'behind' | 'team' | 'recommended' | 'shared' | 'withdrawn';
 const FILTERS: Filter[] = ['all', 'behind', 'team', 'recommended', 'shared', 'withdrawn'];
+/** How the list is ordered, the admin's choice: most recently changed first unless they pick another. */
+type Sort = 'updated' | 'users' | 'name' | 'recommended';
+const SORTS: Sort[] = ['updated', 'users', 'name', 'recommended'];
 
 export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
   const { team, me } = useTeam();
@@ -48,6 +51,7 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [sort, setSort] = useState<Sort>('updated');
   const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; imported?: boolean } | null>(null);
   const [uploading, setUploading] = useState<{ kind: Item['kind']; target?: Item } | null>(null);
   const [npm, setNpm] = useState<Plugin | true | null>(null);
@@ -81,9 +85,15 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
   const behind = ofKind.filter((i) => isBehind(i)).length;
   const q = query.trim().toLocaleLowerCase();
   const shown = ofKind.filter((item) => passes(item, filter) && matches(item, q, author(item)));
-  // What waits on the admin first, then what the team recommends, then the team's own, then the rest by how many use it.
-  const rank = (i: Item) => (isBehind(i) ? 0 : isRecommended(i) ? 1 : i.assetArchived ? 4 : !i.assetOwnerId ? 2 : 3);
-  const sorted = [...shown].sort((a, b) => rank(a) - rank(b) || (c.users[b.id] ?? 0) - (c.users[a.id] ?? 0));
+  const users = (i: Item) => c.users[i.id] ?? 0;
+  const byName = (a: Item, b: Item) => a.name.localeCompare(b.name);
+  const order: Record<Sort, (a: Item, b: Item) => number> = {
+    updated: (a, b) => b.updatedAt.localeCompare(a.updatedAt) || byName(a, b),
+    users: (a, b) => users(b) - users(a) || byName(a, b),
+    name: byName,
+    recommended: (a, b) => Number(isRecommended(b)) - Number(isRecommended(a)) || users(b) - users(a) || byName(a, b),
+  };
+  const sorted = [...shown].sort(order[sort]);
   const open = items.find((i) => i.id === params.get('item'));
 
   return (
@@ -157,7 +167,27 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
       {sorted.length === 0 ? (
         <p className="rounded-lg border px-4 py-8 text-center text-sm text-muted-foreground">{tl(q || filter !== 'all' ? 'noResults' : 'empty')}</p>
       ) : (
-        <Group title={t(`filters.${filter}`)} hint={t('hint')}>
+        <Group
+          title={t(`filters.${filter}`)}
+          action={
+            <div role="group" aria-label={t('sort.label')} className="flex items-center gap-1 text-xs">
+              {SORTS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={sort === value}
+                  onClick={() => setSort(value)}
+                  className={cn(
+                    'rounded-md px-2 py-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    sort === value ? 'bg-secondary font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {t(`sort.${value}`)}
+                </button>
+              ))}
+            </div>
+          }
+        >
           {sorted.map((item) => (
             <Row
               key={item.id}
@@ -323,12 +353,13 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
   return (
     <li className="flex items-center gap-3 border-t pr-4 first:border-t-0 hover:bg-accent">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-        <ItemIcon item={item} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <ItemIcon item={item} className="size-10" />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
             <span className="truncate">{item.name}</span>
             <Tags mine={false} recommended={isRecommended(item)} withdrawn={!!item.assetArchived} />
           </span>
+          {about && <span className="truncate text-sm text-muted-foreground">{about}</span>}
           <span className="flex min-w-0 items-center gap-x-1.5 text-xs whitespace-nowrap text-muted-foreground">
             <span className="shrink-0">
               <AssetAuthor item={item} team={team} me={me} />
@@ -339,16 +370,10 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
             <span>{everywhere ? t('state.everyDsh') : tl('users', { count: users })}</span>
             <span aria-hidden>·</span>
             <time dateTime={item.updatedAt}>{format.relativeTime(new Date(item.updatedAt), now)}</time>
-            {about && (
-              <>
-                <span aria-hidden>·</span>
-                <span className="min-w-0 truncate">{about}</span>
-              </>
-            )}
           </span>
         </span>
       </button>
-      <span className="flex shrink-0 items-center gap-2 text-xs">
+      <span className="flex w-32 shrink-0 items-center justify-end gap-2 text-xs">
         {item.assetArchived || everywhere ? null : isBehind(item) ? (
           // Amber, as a dot: this recommendation waits on the admin (docs/design.md, "Component rules").
           <Button size="sm" variant="outline" disabled={pending} onClick={recommend} title={t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}>

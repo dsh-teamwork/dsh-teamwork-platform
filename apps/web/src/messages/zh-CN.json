@@ -880,7 +880,13 @@
         "behind": "已发布 v{latest}，团队推荐 v{version}",
         "everyDsh": "每位成员的 DSH 自带"
       },
-      "hint": "先列出等你处理的，然后是团队推荐的，再按安装人数排序",
+      "sort": {
+        "label": "排序",
+        "updated": "最近更新",
+        "users": "安装人数",
+        "name": "名称",
+        "recommended": "推荐优先"
+      },
       "waiting": "{count} 项推荐落后于最新版本",
       "manage": {
         "more": "更多操作",

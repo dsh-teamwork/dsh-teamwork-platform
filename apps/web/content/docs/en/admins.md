@@ -243,6 +243,8 @@ recommendation is behind and the **Recommendation behind** filter collects
 them; read the change, then choose **Recommend v…** to move it. **Stop
 recommending** leaves it where it is installed; **Withdraw** takes a member's
 item out of the list for everyone, though the computers that have it keep it.
+Each page sorts by **Recently updated** (the default), **Most installed**,
+**Name** or **Recommended first**, chosen to the right of the list's title.
 
 ## 7. Share what the team knows
 
