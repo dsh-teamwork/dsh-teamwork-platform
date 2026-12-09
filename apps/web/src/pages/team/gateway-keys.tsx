@@ -10,6 +10,7 @@
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { confirmAction } from '@/components/confirm';
 import { CopyButton } from '@/components/copy-button';
 import { PageHeader } from '@/components/team/console-shell';
 import { Field } from '@/components/team/field';
@@ -148,10 +149,14 @@ function GatewayKeyList({ keys, reload, onRevoked }: { keys: GatewayKey[]; reloa
               k.usedAt ? t('usedAt', { at: date(k.usedAt) }) : t('neverUsed')].join(' · ')}
           </span>
         </div>
-        <Button size="sm" variant="ghost" disabled={pending} onClick={() => void run(async () => {
-          await api(`teams/${team.id}/gateway-keys/${k.id}`, { method: 'DELETE' });
-          onRevoked?.(k.id);
-        }, t('revoked'))}>{t('revoke')}</Button>
+        {/* A revoked key stops every harness that uses it at once, and cannot be brought back: ask first. */}
+        <Button size="sm" variant="ghost" disabled={pending} onClick={async () => {
+          if (!(await confirmAction(t('revokeConfirm', { name: k.name }), { action: t('revoke'), destructive: true }))) return;
+          void run(async () => {
+            await api(`teams/${team.id}/gateway-keys/${k.id}`, { method: 'DELETE' });
+            onRevoked?.(k.id);
+          }, t('revoked'));
+        }}>{t('revoke')}</Button>
       </li>)}
     </ul>}
   </Card>;

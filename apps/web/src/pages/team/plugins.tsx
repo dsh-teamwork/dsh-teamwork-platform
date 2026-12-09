@@ -26,7 +26,7 @@ export function splitSpec(spec: string) {
   return at > 0 ? { package: text.slice(0, at), version: text.slice(at + 1) } : { package: text, version: '' };
 }
 
-export function NpmPluginDialog({ teamId, reload, plugin, onClose }: { teamId: string; reload: Reload; plugin?: Plugin; onClose: () => void }) {
+export function NpmPluginDialog({ teamId, reload, plugin, others = [], onClose }: { teamId: string; reload: Reload; plugin?: Plugin; others?: Plugin[]; onClose: () => void }) {
   const t = useTranslations('team.plugins');
   const { pending, run } = useMutation(reload);
   const [form, setForm] = useState({
@@ -37,6 +37,9 @@ export function NpmPluginDialog({ teamId, reload, plugin, onClose }: { teamId: s
   });
   const [error, setError] = useState<string | null>(null);
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [key]: e.target.value });
+  // The team's other entries of the same package, a member's shared or withdrawn one included: pinning it again
+  // makes a second card, which the admin should choose knowingly.
+  const twins = others.filter((p) => p.id !== plugin?.id && p.data.package === splitSpec(form.spec).package);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -66,6 +69,11 @@ export function NpmPluginDialog({ teamId, reload, plugin, onClose }: { teamId: s
           <Field id="plugin-spec" label={t('spec')} hint={t('specHint')} error={error}>
             <Input id="plugin-spec" value={form.spec} onChange={set('spec')} placeholder="@scope/name@1.0.0" required autoFocus={!plugin} className="font-mono" />
           </Field>
+          {twins.length > 0 && (
+            <p role="status" className="border-l-[3px] border-signal bg-muted px-3 py-2 text-sm">
+              {t('alreadyInTeam', { names: twins.map((p) => `${p.name} (${p.data.version}${p.assetArchived ? `, ${t('withdrawn')}` : ''})`).join(', ') })}
+            </p>
+          )}
           <details className="group rounded-lg border p-3 text-sm" open={!!plugin}>
             <summary className="cursor-pointer font-medium">{t('more')}</summary>
             <div className="mt-3 flex flex-col gap-4">

@@ -25,7 +25,7 @@ describe('a pasted MCP server becomes a template', () => {
     expect(removed).toBe(1);
     expect(headers['X-Api-Key']).toBe('${credential:X_API_KEY_2}');
     expect(credentialsFor(headers, [{ ref: 'X_API_KEY', label: 'Key', help: 'From the portal' }])).toEqual([
-      { ref: 'X_API_KEY_2', label: 'X_API_KEY_2', help: '' },
+      { ref: 'X_API_KEY_2', label: 'X-Api-Key', help: '' },
       { ref: 'X_API_KEY', label: 'Key', help: 'From the portal' },
     ]);
   });

@@ -50,10 +50,15 @@ export function withoutSecrets(headers: Record<string, string>): { headers: Reco
   return { headers: out, removed };
 }
 
-/** The credentials the headers name, keeping a label or help text already written for each. */
+/**
+ * The credentials the headers name, keeping a label or help text already written for each; a new one is labelled with
+ * the header that carries it, which reads better to a teammate than its reference (as the DSH plugin's panel does).
+ */
 export function credentialsFor(headers: Record<string, string>, previous: McpTemplate['credentials'] = []): McpTemplate['credentials'] {
   const refs = [...new Set(Object.values(headers).flatMap(referencesIn))];
-  return refs.map((ref) => previous.find((c) => c.ref === ref) ?? { ref, label: ref, help: '' });
+  return refs.map(
+    (ref) => previous.find((c) => c.ref === ref) ?? { ref, label: Object.entries(headers).find(([, value]) => referencesIn(value).includes(ref))?.[0] ?? ref, help: '' },
+  );
 }
 
 /** Header lines as a form edits them, `Name: value` one to a line, and back. */

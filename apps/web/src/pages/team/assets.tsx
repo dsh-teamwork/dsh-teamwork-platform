@@ -239,7 +239,7 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
         />
       )}
       {starter && <StarterDialog teamId={team.id} presets={live.filter((i): i is Preset => i.kind === 'preset')} reload={reload} onClose={() => setStarter(false)} />}
-      {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} onClose={() => setNpm(null)} />}
+      {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} others={items.filter((i): i is Plugin => i.kind === 'plugin')} onClose={() => setNpm(null)} />}
     </>
   );
 }

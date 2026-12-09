@@ -13,6 +13,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Copy `packages/shared/src/concept-icons.ts` to the plugin's `ui/src/`; rebuild the web app and the plugin.
 - **Refs:** `docs/design.md` ("Icons"), `packages/shared/src/concept-icons.ts`, `apps/web/src/components/concept-icon.tsx`, `server/e2e/avatars_test.go`.
 
+## 2026-12-08 — The console asks before revoking a key and names a package already pinned
+
+- **What:** Revoking a gateway key asks first. Pinning an npm package the team already has, as a member's shared or withdrawn item included, names those entries before it adds another card. A credential made from a pasted MCP header is labelled with the header's name instead of its reference, as the DSH panel does.
+- **Why:** A revocation cannot be undone and stops every harness at once, and a second card of one package was easy to make without noticing.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/gateway-keys.tsx`, `apps/web/src/pages/team/plugins.tsx`.
+
 ## 2026-12-08 — Skills in more shapes, and refusals that name the field
 
 - **What:** A skill's `name` and `description` may be folded (`>`) or literal (`|`) blocks or run on over indented lines, read alike by the server and the plugin. The console's **Publish a skill** takes the folder itself or a `.zip`, packed into the `.tgz` the server takes in the browser. A refused archive answers `invalid_skill_format`, `invalid_skill_name` or `invalid_skill_description` instead of one `invalid_skill`, and a file that is not a gzipped tar is no longer called unsafe.

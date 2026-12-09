@@ -1114,6 +1114,8 @@
       "nameHint": "Leave empty to use the package name.",
       "spec": "npm package and version",
       "specHint": "For example @scope/name@1.0.0. Its icon and description are read from that version.",
+      "alreadyInTeam": "The team already has this package: {names}. Saving adds another card for it.",
+      "withdrawn": "withdrawn",
       "specMissingVersion": "Add the version after the name, for example @scope/name@1.0.0.",
       "more": "More options",
       "aboutHint": "Leave empty to use the package's own description."
@@ -1273,6 +1275,7 @@
       "neverUsed": "never used",
       "revoke": "Revoke",
       "revoked": "Key revoked",
+      "revokeConfirm": "Revoke {name}? Every harness using it stops reaching the gateway at once, and the key cannot be restored.",
       "formerMember": "Former member",
       "createdBy": "Created {at} by {name}"
     },

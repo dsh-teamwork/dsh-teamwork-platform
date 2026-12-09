@@ -1114,6 +1114,8 @@
       "nameHint": "留空则使用包名。",
       "spec": "npm 包和版本",
       "specHint": "例如 @scope/name@1.0.0。图标和简介会从这个版本读取。",
+      "alreadyInTeam": "团队里已有这个包：{names}。保存后会再多一张卡片。",
+      "withdrawn": "已下架",
       "specMissingVersion": "在包名后写上版本号，例如 @scope/name@1.0.0。",
       "more": "更多选项",
       "aboutHint": "留空则使用包自己的简介。"
@@ -1273,6 +1275,7 @@
       "neverUsed": "从未使用",
       "revoke": "撤销",
       "revoked": "密钥已撤销",
+      "revokeConfirm": "撤销 {name}？所有使用它的工具会立即无法访问网关，且无法恢复。",
       "formerMember": "已离开的成员",
       "createdBy": "{name} 创建于 {at}"
     },
