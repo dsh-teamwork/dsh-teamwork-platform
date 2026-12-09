@@ -11,7 +11,7 @@ DSH Teamwork 是 DeepSeek Harness（DSH）的团队版。管理员在网页控�
 
 - **加入团队：** [安装插件并登录](/docs/install)，然后[在 DSH 里用团队](/docs/use-in-dsh)。
 - **搭建团队：** [接入模型、设置预算](/docs/models)，再[共享预设和插件](/docs/team-resources)，[邀请成员](/docs/members)。
-- **和团队协作：** [知识文档](/docs/knowledge)、[协作事项](/docs/loops)、[共享页面](/docs/artifacts)。
+- **和团队协作：** [知识文档](/docs/knowledge)、[协作事项](/docs/loops)、[共享页面](/docs/artifacts)，也可以[在 Claude Code、Codex 或 OpenCode 里](/docs/coding-agents)。
 - **不在电脑前：** [从浏览器或手机 App 使用你的 DSH](/docs/my-dsh)。
 - **自己部署服务器：** [自行部署](/docs/self-hosting)。
 

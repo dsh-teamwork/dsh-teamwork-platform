@@ -30,7 +30,7 @@ import { LocaleMenu, ThemeButton } from './controls';
 /** The sidebar: each section's pages, by slug. `index` is `/docs` itself. */
 export const SECTIONS = [
   { key: 'start', pages: ['index', 'install'] },
-  { key: 'use', pages: ['use-in-dsh', 'my-dsh', 'knowledge', 'loops', 'artifacts'] },
+  { key: 'use', pages: ['use-in-dsh', 'my-dsh', 'knowledge', 'loops', 'artifacts', 'coding-agents'] },
   { key: 'admin', pages: ['models', 'team-resources', 'members'] },
   { key: 'reference', pages: ['commands'] },
   { key: 'run', pages: ['self-hosting'] },

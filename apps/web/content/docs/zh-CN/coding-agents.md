@@ -1,0 +1,109 @@
+---
+title: 其他编程 Agent
+description: 在 Claude Code、Codex、OpenCode 等 Agent 里安装 Teamwork CLI 和它的技能并完成授权，让它使用团队的知识文档、共享页面和协作事项。
+---
+
+DSH 以外的编程 Agent，比如 Claude Code、Codex 或 OpenCode，通过 **Teamwork CLI**（`teamwork` 命令）和 **Teamwork 技能** 接入团队：技能告诉 Agent 什么时候、怎样用这个命令。装好以后，Agent 可以搜索团队知识文档并注明引用的版本，把经验作为修改建议提交回去，把报告发布成共享页面，还能读取协作事项并起草回复，由你确认发送。
+
+DSH 不需要这些，它用 [Teamwork 插件](/docs/install)。
+
+## 用一段提示词安装
+
+1. 复制下面的提示词。
+2. 粘贴给你的 Agent。它会先检查现状，再安装 CLI 和技能，并告诉你改了什么。
+3. 它请你登录时，自己完成：[授权 CLI](#授权-cli)。
+4. 新开一个 Agent 会话，让它加载技能。
+
+```text
+请帮我把你接入我的 DSH Teamwork 团队，让你可以搜索团队知识文档、提交经验、发布共享页面和读取协作事项。需要两部分，缺一不可：
+- Teamwork CLI：`teamwork` 命令，来自 npm 包 `@dsh-teamwork/cli`。
+- Teamwork 技能：告诉你什么时候、怎样使用这个命令。
+
+如果你能在我的电脑上运行命令，就自己完成下面的步骤；如果不能，就一步一步带我做，每一步请我把输出贴回给你。
+
+1. 先检查现状，暂时不要改动任何东西。
+- 我的操作系统，以及 Node.js：运行 `node --version`，需要 20 或更新。
+- CLI：运行 `teamwork --version`；如果能运行，再运行 `teamwork status`。
+- 你是哪个 Agent，以及你的技能目录：Claude Code 是 ~/.claude/skills，Codex 是 ~/.codex/skills，OpenCode 是 ~/.config/opencode/skills。
+- 技能：这个目录里是否已经有 `teamwork/SKILL.md`。
+告诉我你发现了什么、还缺什么。
+
+2. 如果没有 Node.js 或版本低于 20，停下来，请我从 https://nodejs.org 安装。
+
+3. 安装或更新 CLI：`npm install -g @dsh-teamwork/cli@latest`，然后运行 `teamwork --version`。
+
+4. 登录由我自己完成。请我在自己的终端运行 `teamwork login`（如果我的团队用自己的服务器，加上 `--server <地址>`，先问我地址），打开它打印的链接，确认页面标题是"授权 Teamwork CLI"，再点"确认授权"。不要替我登录，也不要打开或打印 CLI 配置目录里的文件。我说完成后，运行 `teamwork status`，把我的团队列给我看。
+
+5. 把技能装进第 1 步找到的技能目录，例如 `teamwork skill export ~/.claude/skills`。它会在那里写入 `teamwork/SKILL.md`，不需要登录。如果你不读取技能目录，告诉我，并改为在你的指令文件里加一句：`teamwork` 命令可以访问我的团队，`teamwork --help` 列出它能做什么。
+
+6. 收尾：
+- 提醒我新开一个会话，让技能生效。
+- 在新会话里用 `teamwork knowledge search "<我工作中的一个词>" --json` 检查一下。
+
+如果哪一步失败，请查看 https://www.dshteamwork.com/docs/coding-agents
+```
+
+## 手动安装
+
+需要 Node.js 20 或更新版本。
+
+1. 安装 CLI：
+
+   ```bash
+   npm install -g @dsh-teamwork/cli
+   ```
+
+2. 登录：[授权 CLI](#授权-cli)。
+3. 把技能写进 Agent 的技能目录：
+
+   | Agent | 命令 |
+   | --- | --- |
+   | Claude Code | `teamwork skill export ~/.claude/skills` |
+   | Codex | `teamwork skill export ~/.codex/skills` |
+   | OpenCode | `teamwork skill export ~/.config/opencode/skills` |
+   | 其他 Agent | `teamwork skill export <它的技能目录>` |
+
+4. 新开一个 Agent 会话。
+
+更新 CLI 以后，再运行一次同样的 `teamwork skill export`，技能就会更新到最新；它不会覆盖别的同名为 `teamwork` 的技能。
+
+## 授权 CLI
+
+CLI 以你的身份通过浏览器登录，和 DSH 插件一样。
+
+1. 在你自己的终端运行 `teamwork login`。如果团队用自己的服务器，加上地址：`teamwork login --server https://teamwork.example.com`。
+2. 在已登录控制台的浏览器里打开它打印的链接。
+3. 确认页面标题是 **授权 Teamwork CLI**，点 **确认授权**。终端会自动完成登录。
+4. 运行 `teamwork status`，会列出你的团队。
+
+如果浏览器和终端不在同一台电脑上，运行 `teamwork login --paste`，把页面显示的授权码粘贴进去。
+
+请自己登录，不要让 Agent 代劳：授权是你的决定，页面也写明只在你自己运行了命令时才继续。
+
+### CLI 能做什么
+
+从最后一次使用起 30 天内，在你所在的每个团队里，CLI 可以：
+
+- 读取团队知识文档，对文档提交修改建议，或新增文档；如果知识空间要求审核 Agent 的修改，会先交给编辑审核；
+- 发布共享页面并追加版本，在你于控制台分享之前只有你能看到；
+- 读取协作事项并保存草稿，由你自己在控制台或 DSH 里发送；
+- 列出、发布和安装团队技能与 MCP 服务器。
+
+它不能调用团队模型，不能在协作事项里替你处理或发送草稿，也不能修改成员、预算或任何团队设置。无论 Agent 收到什么要求，都只能在这个范围内行动。
+
+### 让它退出登录
+
+- 在这台电脑上：`teamwork logout`。
+- 在任何地方：控制台 **账户** → **已授权设备**，找到 **Teamwork CLI**，点 **退出登录**。它的下一次请求就会失效。
+
+你被移出某个团队后，CLI 也会立即失去对那个团队的访问。
+
+## 常见问题
+
+**CLI 会保存我的密码或密钥吗？** 它只保存自己的登录凭据，位于 `~/.config/dsh-teamwork/account.json`，只有你能读取。Teamwork 技能也要求 Agent 不要读取它。
+
+**设备列表里的 CLI 和我的 DSH 是一回事吗？** 不是。两者各自登录，可以分别退出。
+
+**怎样卸载？** 删除 Agent 技能目录里的 `teamwork` 文件夹，运行 `teamwork logout`，再运行 `npm uninstall -g @dsh-teamwork/cli`。
+
+**Agent 提示 `cli_forbidden`。** 这个操作不对 CLI 开放，请在控制台里完成。

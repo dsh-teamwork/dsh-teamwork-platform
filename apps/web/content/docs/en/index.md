@@ -19,7 +19,8 @@ and the requests people send each other.
   [share presets and plugins](/docs/team-resources) and
   [bring people in](/docs/members).
 - **Working with the team:** [knowledge](/docs/knowledge),
-  [loops](/docs/loops) and [artifacts](/docs/artifacts).
+  [loops](/docs/loops) and [artifacts](/docs/artifacts), also
+  [from Claude Code, Codex or OpenCode](/docs/coding-agents).
 - **Away from your computer:** [use your DSH from a browser or the phone
   app](/docs/my-dsh).
 - **Running your own server:** [self-hosting](/docs/self-hosting).

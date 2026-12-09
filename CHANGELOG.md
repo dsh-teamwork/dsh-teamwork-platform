@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Claude Code, Codex and other agents get the Teamwork skill
+
+- **What:** The CLI's `teamwork skill export <skills folder>` writes the Teamwork skill as `teamwork/SKILL.md` into any agent's skills folder, with no sign-in. A new `/docs/coding-agents` page, in both languages, gives a prompt to paste into an agent that installs the CLI and the skill, and explains authorizing and signing out the CLI.
+- **Why:** `connect` only targets OpenCode, so agents such as Claude Code and Codex could run the CLI but had no skill telling them when to.
+- **Breaking:** None.
+- **Upgrade:** Nothing on the server; the command ships in the next `@dsh-teamwork/cli` release.
+- **Refs:** `docs/tech/harness-access.md`, the plugin repository's `cli/src/skill.ts`.
+
 ## 2026-12-09 — The /docs site rewritten around tasks, with screenshots
 
 - **What:** `/docs` is twelve pages in five groups: Overview and Install and sign in; Use your team in DSH, My DSH and the phone app, Knowledge, Loops, Artifacts; Models and budgets, Team resources, Members and settings; Commands and CLI; Self-hosting. Each page is numbered steps with screenshots and recorded GIFs, in both languages, under `apps/web/public/docs-media/`. `/docs/admins` is gone (its content is in the three admin pages); `/docs/members` is now Members and settings. `apps/web/scripts/docs-shots/make.mjs` draws the pictures from a real server and DSH.

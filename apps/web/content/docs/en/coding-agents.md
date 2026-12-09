@@ -1,0 +1,130 @@
+---
+title: Other coding agents
+description: Install the Teamwork CLI and its skill in Claude Code, Codex, OpenCode or another agent, and authorize it, so it works with the team's knowledge, artifacts and loops.
+---
+
+A coding agent other than DSH, such as Claude Code, Codex or OpenCode, reaches
+the team through the **Teamwork CLI**, the `teamwork` command, and the
+**Teamwork skill**, which tells the agent when and how to use it. With both,
+the agent searches the team's knowledge and cites what it read, proposes
+lessons back, publishes reports as artifacts, and reads loops and drafts
+replies for you to send.
+
+DSH needs none of this: it has the [Teamwork plugin](/docs/install).
+
+## Install with a prompt
+
+1. Copy the prompt below.
+2. Paste it into your agent. It checks what is there, installs the CLI and
+   the skill, and tells you what it changed.
+3. When it asks, sign in yourself: [authorize the CLI](#authorize-the-cli).
+4. Start a new session of the agent, so it loads the skill.
+
+```text
+Help me connect you to my DSH Teamwork team, so you can search the team's knowledge, propose lessons back, publish artifacts and read loops. It has two parts, and both are needed:
+- The Teamwork CLI: the `teamwork` command, from the npm package `@dsh-teamwork/cli`.
+- The Teamwork skill: tells you when and how to use that command.
+
+If you can run commands on my computer, do the steps yourself. If you can't, walk me through them one at a time and ask me to paste back each output.
+
+1. Check what's already there. Don't change anything yet.
+- My OS, and Node.js: run `node --version`; it needs 20 or newer.
+- The CLI: run `teamwork --version`, and if it runs, `teamwork status`.
+- Which agent you are, and your skills folder: Claude Code ~/.claude/skills, Codex ~/.codex/skills, OpenCode ~/.config/opencode/skills.
+- The skill: whether that folder already has `teamwork/SKILL.md`.
+Tell me what you found and what's missing.
+
+2. If Node.js is missing or older than 20, stop and ask me to install it from https://nodejs.org.
+
+3. Install or update the CLI: `npm install -g @dsh-teamwork/cli@latest`, then `teamwork --version`.
+
+4. Signing in is mine to do. Ask me to run `teamwork login` in my own terminal (with `--server <address>` if my team runs its own server: ask me which), open the link it prints, check the page says "Authorize the Teamwork CLI", and click Authorize. Don't sign in for me, and never open or print the files in the CLI's configuration folder. When I say it's done, run `teamwork status` and show me my teams.
+
+5. Install the skill into your skills folder from step 1, e.g. `teamwork skill export ~/.claude/skills`. It writes `teamwork/SKILL.md` there and needs no sign-in. If you read no skills folder, tell me, and instead add one line to your instructions file: the `teamwork` command reaches my team, and `teamwork --help` lists what it does.
+
+6. Finish:
+- Tell me to start a new session, so the skill is loaded.
+- In that session, check with `teamwork knowledge search "<a word from my work>" --json`.
+
+If something fails, see https://www.dshteamwork.com/docs/coding-agents
+```
+
+## Install by hand
+
+You need Node.js 20 or newer.
+
+1. Install the CLI:
+
+   ```bash
+   npm install -g @dsh-teamwork/cli
+   ```
+
+2. Sign in: [authorize the CLI](#authorize-the-cli).
+3. Write the skill into your agent's skills folder:
+
+   | Agent | Command |
+   | --- | --- |
+   | Claude Code | `teamwork skill export ~/.claude/skills` |
+   | Codex | `teamwork skill export ~/.codex/skills` |
+   | OpenCode | `teamwork skill export ~/.config/opencode/skills` |
+   | Another agent | `teamwork skill export <its skills folder>` |
+
+4. Start a new session of the agent.
+
+After updating the CLI, run the same `teamwork skill export` again: it brings
+the skill up to date, and never replaces another skill named `teamwork`.
+
+## Authorize the CLI
+
+The CLI signs in as you, through the browser, like the DSH plugin does.
+
+1. In your own terminal, run `teamwork login`. For a team on its own server,
+   add its address: `teamwork login --server https://teamwork.example.com`.
+2. Open the link it prints, signed in to the console.
+3. Check that the page says **Authorize the Teamwork CLI**, and choose
+   **Authorize**. The terminal finishes by itself.
+4. Run `teamwork status`: it lists your teams.
+
+If the browser is on another computer than the terminal, run
+`teamwork login --paste` and paste the code the page shows.
+
+Sign in yourself rather than letting the agent do it: authorizing is your
+decision, and the page asks you to continue only if you ran the command.
+
+### What the CLI can do
+
+For 30 days from its last use, in every team you are in, the CLI can:
+
+- read the team's knowledge, propose changes to a document and add a new one,
+  which a space that reviews its agents' changes holds for an editor;
+- publish artifacts and add versions to them, private to you until you share
+  them in the console;
+- read loops and keep drafts, which you send yourself in the console or DSH;
+- list, publish and install team skills and MCP servers.
+
+It cannot call the team's models, take a step in a loop, send a draft, or
+change members, budgets or any team setting. The agent works within that,
+whatever it is asked.
+
+### Sign it out
+
+- On the computer: `teamwork logout`.
+- From anywhere: in the console, **Account** → **Devices**, find the
+  **Teamwork CLI** and choose **Sign out**. It stops on its next request.
+
+Removing you from a team stops the CLI's access to that team at once.
+
+## Common questions
+
+**Does the CLI keep my password or a key?** It keeps its own sign-in in
+`~/.config/dsh-teamwork/account.json`, readable by you alone. The Teamwork
+skill tells the agent never to read it.
+
+**Is the CLI on my devices page the same as my DSH?** No. Each signs in on its
+own, and each can be signed out without the other.
+
+**How do I remove it?** Delete the `teamwork` folder from the agent's skills
+folder, run `teamwork logout`, then `npm uninstall -g @dsh-teamwork/cli`.
+
+**The agent says `cli_forbidden`.** That action is not open to the CLI. Do it
+in the console.

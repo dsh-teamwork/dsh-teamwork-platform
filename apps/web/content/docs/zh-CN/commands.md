@@ -27,7 +27,7 @@ description: DSH 中所有 /teamwork 命令，以及服务器上 DSH 使用的 t
 
 ## 在服务器上：teamwork dsh
 
-在 DSH 所在的机器上，Teamwork CLI 的 `teamwork dsh`（`npm install -g @dsh-teamwork/cli` 安装）可以在终端里完成 Teamwork 面板的操作，不需要浏览器，适合运行在服务器上的 DSH。DSH 必须以同一个用户在这台机器上运行；命令通过 `~/.dsh`（或 `$DSH_HOME`）中的插件目录找到它。支持 Linux 和 macOS。`teamwork dsh login` 为这台 DSH 登录；CLI 的其他命令（从 `teamwork login` 开始）是给 DSH 以外的编码 agent 用的独立登录。
+在 DSH 所在的机器上，Teamwork CLI 的 `teamwork dsh`（`npm install -g @dsh-teamwork/cli` 安装）可以在终端里完成 Teamwork 面板的操作，不需要浏览器，适合运行在服务器上的 DSH。DSH 必须以同一个用户在这台机器上运行；命令通过 `~/.dsh`（或 `$DSH_HOME`）中的插件目录找到它。支持 Linux 和 macOS。`teamwork dsh login` 为这台 DSH 登录；CLI 的其他命令（从 `teamwork login` 开始）是给 DSH 以外的编程 Agent 用的独立登录（见[其他编程 Agent](/docs/coding-agents)）。
 
 | 命令 | 作用 |
 | --- | --- |
