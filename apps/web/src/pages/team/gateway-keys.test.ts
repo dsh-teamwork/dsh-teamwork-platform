@@ -15,7 +15,7 @@ describe('openCodeSettings', () => {
       { id: 'p1', kind: 'preset', name: 'A preset', data: {} } as unknown as TeamConfig,
     ]));
     const provider = settings.provider['teamwork-Ab_c1'];
-    expect(provider.options).toEqual({ baseURL: 'https://tw.example/api/llm/teams/Ab_c1', apiKey: '{env:TEAMWORK_AB_C1_KEY}' });
+    expect(provider.options).toEqual({ baseURL: 'https://tw.example/api/llm/teams/Ab_c1', apiKey: '{env:DSH_TEAMWORK_AB_C1_KEY}' });
     expect(provider.models).toEqual({
       'deepseek-chat': { name: 'deepseek-chat', limit: { context: 65536, output: 8192 } },
       // OpenCode would ask for 32000 output tokens; it never asks past the window.
@@ -23,6 +23,6 @@ describe('openCodeSettings', () => {
       bare: { name: 'bare' },
     });
     expect(settings.model).toBe('teamwork-Ab_c1/deepseek-chat');
-    expect(keyVariable('Ab_c1')).toBe('TEAMWORK_AB_C1_KEY');
+    expect(keyVariable('Ab_c1')).toBe('DSH_TEAMWORK_AB_C1_KEY');
   });
 });

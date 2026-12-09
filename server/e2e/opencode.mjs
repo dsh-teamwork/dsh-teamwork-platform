@@ -6,7 +6,7 @@
 // the Teamwork skill, and the CLI does what the skill tells an agent to: read
 // a document, propose a lesson, publish an artifact, and share and install a team skill and a team MCP server
 // (docs/adr/0100-team-mcp-servers-are-templates.md). Run by opencode_test.go,
-// which starts the server; $OPENCODE is the pinned binary and $TEAMWORK_CLI
+// which starts the server; $OPENCODE is the pinned binary and $DSH_TEAMWORK_CLI
 // the CLI's build in the plugin's checkout.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -15,7 +15,7 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-const { BASE, OPENCODE, TEAMWORK_CLI } = process.env;
+const { BASE, OPENCODE, DSH_TEAMWORK_CLI } = process.env;
 
 // The team's provider: streams one answer, with usage, to the team's key.
 const seen = [];
@@ -103,12 +103,12 @@ function exec(command, args, { cwd = home, extraEnv = {}, onOutput } = {}) {
     child.on('exit', (code) => (code === 0 ? resolve(out) : reject(new Error(`${command} ${args.join(' ')} exited ${code}:\n${out}`))));
   });
 }
-const teamwork = async (...args) => JSON.parse(await exec('node', [TEAMWORK_CLI, ...args, '--json']));
+const teamwork = async (...args) => JSON.parse(await exec('node', [DSH_TEAMWORK_CLI, ...args, '--json']));
 
 // Sign in: the browser confirms on /plugin, and the code goes back to the
 // CLI's loopback listener (ADR 0012), a code for the CLI (ADR 0097).
 let confirmed;
-await exec('node', [TEAMWORK_CLI, 'login', '--server', BASE], {
+await exec('node', [DSH_TEAMWORK_CLI, 'login', '--server', BASE], {
   onOutput: (out) => {
     const link = /(https?:\/\/\S+\/plugin\?\S+)/.exec(out)?.[1];
     if (!link || confirmed) return;
@@ -216,7 +216,7 @@ assert.ok(!JSON.stringify(server).includes('mcp-secret'));
 writeFileSync(settingsFile, JSON.stringify(withOwn));
 const mcpInstalled = await teamwork('mcp', 'install', 'docs', '--team', team.id, '--target', 'opencode');
 const envPart = (id) => id.toUpperCase().replace(/[^A-Z0-9]/g, '_');
-assert.deepEqual(mcpInstalled.variables, [`TEAMWORK_${envPart(team.id)}_MCP_${envPart(server.id)}_DOCS_TOKEN`]);
+assert.deepEqual(mcpInstalled.variables, [`DSH_TEAMWORK_${envPart(team.id)}_MCP_${envPart(server.id)}_DOCS_TOKEN`]);
 assert.ok(!readFileSync(settingsFile, 'utf8').includes('mcp-secret'));
 const beforeMcp = seen.length;
 await exec(OPENCODE, ['run', '-m', `teamwork-${team.id}/${model.modelId}`, 'Say pong.'], { cwd: work, extraEnv: { [variable]: key.secret, [mcpInstalled.variables[0]]: 'mcp-secret' } });
@@ -233,7 +233,7 @@ assert.equal((await fetch(`${BASE}/api/configs`, { headers: { Authorization: `Be
 
 // From another machine's browser: the page shows the code, pasted here.
 await new Promise((resolve, reject) => {
-  const child = spawn('node', [TEAMWORK_CLI, 'login', '--server', BASE, '--paste', '--json'], { cwd: home, env, stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn('node', [DSH_TEAMWORK_CLI, 'login', '--server', BASE, '--paste', '--json'], { cwd: home, env, stdio: ['pipe', 'pipe', 'pipe'] });
   let out = '', sent = false;
   const take = (d) => {
     out += d;

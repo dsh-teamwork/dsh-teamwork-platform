@@ -12,6 +12,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the bundled migrations and update every server replica before enabling the new clients. Older replicas run the former expiry job. Previously recoverable deletions stay in the archive and their links stay hidden until restoration.
 - **Refs:** `api/openapi.yaml`, `docs/tech/loops.md`, `docs/tech/artifacts.md`, `docs/tech/knowledge.md`.
 
+## 2026-12-09 — Prefix Teamwork environment variables with DSH_TEAMWORK_
+
+- **What:** The gateway key variable the console and the Teamwork CLI write into OpenCode's configuration is `DSH_TEAMWORK_<TEAM>_KEY` (was `TEAMWORK_<TEAM>_KEY`), and a team MCP server's credential in OpenCode is `DSH_TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>`. The CLI reads `DSH_TEAMWORK_HOME` and `DSH_TEAMWORK_SERVER`. DSH's own credential store keeps its `TEAMWORK_…` names, so values members already entered there stay.
+- **Why:** One prefix for everything Teamwork reads from the environment, apart from other tools' variables.
+- **Breaking:** Members who connected OpenCode run `teamwork connect` (and `teamwork mcp install` for each MCP server) again and rename the variables in their shell; `TEAMWORK_HOME` and `TEAMWORK_SERVER` are no longer read.
+- **Upgrade:** Nothing on the server; update the plugin's CLI together with the console.
+- **Refs:** dsh-teamwork/dsh-teamwork#148, `docs/tech/harness-access.md`.
+
 ## 2026-12-08 — Remember the language at registration
 
 - **What:** Accounts created by email code, Google or first-instance setup store the browser's chosen or matched language in the profile, so the console follows the account rather than each browser until the person picks another language. An unsupported language leaves the preference empty; accounts an admin creates start empty.

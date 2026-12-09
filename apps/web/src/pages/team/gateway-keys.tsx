@@ -30,7 +30,7 @@ const LIFETIMES = [7, 30, 90, 365] as const;
 
 /** The environment variable OpenCode reads a team's key from. */
 export function keyVariable(teamId: string) {
-  return `TEAMWORK_${teamId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_KEY`;
+  return `DSH_TEAMWORK_${teamId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_KEY`;
 }
 
 /**
