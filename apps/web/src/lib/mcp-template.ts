@@ -7,7 +7,8 @@
 
 import type { Schemas } from './api';
 
-export type McpTemplate = Required<Schemas['McpData']>;
+/** What the form edits: everything but the icon, which the server alone writes (ADR 0103). */
+export type McpTemplate = Required<Omit<Schemas['McpData'], 'icon'>>;
 
 /** Headers that carry no secret and may keep a literal value; the server holds the same list (internal/wire/team.go). */
 export const LITERAL_HEADERS = new Set(['accept', 'content-type', 'mcp-protocol-version', 'user-agent']);

@@ -3742,6 +3742,7 @@ components:
               label: { type: string }
               help: { type: string }
         description: { type: string }
+        icon: { type: string, description: "The server's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server when it is published, with no credential: the first its initialize answer lists, else its site's /favicon.ico, then its registrable domain's; absent when none is found. The server writes it: a value sent is replaced (ADR 0103)." }
     PluginData:
       type: object
       required: [package, version]
@@ -3753,7 +3754,7 @@ components:
         version: { type: string }
         providesTools: { type: array, items: { type: string } }
         description: { type: string }
-        icon: { type: string, description: "The package's own icon as an SVG, PNG, JPEG or WebP data URL, read by the server from the uploaded archive or the npm registry's tarball, as DSH reads it (package.json `icon`, else the `./icon` export); absent when it has none. The server writes it: a value sent is replaced (ADR 0103)." }
+        icon: { type: string, description: "The package's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server from the uploaded archive or the npm registry's tarball, as DSH reads it (package.json `icon`, else the `./icon` export); absent when it has none. The server writes it: a value sent is replaced (ADR 0103)." }
     SkillData:
       type: object
       description: A skill published from an uploaded archive; its name, description and digest must be the archive's.
@@ -3765,6 +3766,7 @@ components:
         name: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 64 }
         description: { type: string, minLength: 1, maxLength: 1024 }
         files: { type: array, items: { type: string }, description: "The archive's files; the server writes the archive's own" }
+        icon: { type: string, description: "The folder's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server from the archive: SKILL.md's `icon`, else agents/openai.yaml's icon_small or icon_large, else an icon file beside SKILL.md; absent when it has none. The server writes it: a value sent is replaced (ADR 0103)." }
     SkillArchive:
       type: object
       required: [id, name, description, sha256, size, files]

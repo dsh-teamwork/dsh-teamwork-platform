@@ -47,6 +47,9 @@ type Service struct {
 	// NpmRegistry is where a pinned npm plugin's tarball is read for its icon
 	// (ADR 0103); empty reads none.
 	NpmRegistry string
+	// McpIcons asks a team MCP server, and its site, for its icon when it is
+	// published (ADR 0103); off, none is read.
+	McpIcons bool
 }
 
 func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.TeamChange) error {

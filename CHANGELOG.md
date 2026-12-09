@@ -13,13 +13,13 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Rebuild the web app.
 - **Refs:** `apps/web/src/pages/team/overview.tsx`, `apps/web/src/pages/team/connect-dsh.tsx`.
 
-## 2026-12-08 — A plugin's icon is read from its package
+## 2026-12-08 — An item's icon is read from its source
 
-- **What:** Publishing a plugin reads its icon as DSH does (`package.json` `icon`, else the `./icon` export; SVG, PNG, JPEG or WebP up to 64 KiB) from the uploaded archive or, for an npm pin, the registry's tarball of that version, and stores it as `data.icon`, a data URL the server alone writes. The console and the DSH panel draw it; skills and MCP servers keep their kind's mark.
-- **Why:** Team plugins all looked alike; DSH already shows each package's own icon.
-- **Breaking:** None. `PluginData` gains an optional `icon`; a value a caller sends is replaced.
-- **Upgrade:** The server must reach `registry.npmjs.org` for npm pins' icons; without it they save without one. Update the DSH plugin to draw them.
-- **Refs:** `docs/adr/0103-a-plugin-icon-is-read-from-its-package.md`, `server/internal/team/plugin_icon.go`.
+- **What:** Publishing a plugin, skill or MCP server reads its icon and stores it as `data.icon`, a data URL of an SVG, PNG, JPEG, WebP or ICO image up to 64 KiB, written by the server alone. A plugin's comes from its package as DSH reads it (`package.json` `icon`, else the `./icon` export), from the uploaded archive or, for an npm pin, the registry's tarball of that version; a skill's from its folder (`SKILL.md` `icon`, `agents/openai.yaml` as Codex reads it, or an `icon.*` beside `SKILL.md`); an MCP server's from its `initialize` answer, asked with no credential, else its site's `/favicon.ico`, then its registrable domain's. The console and the DSH panel draw them.
+- **Why:** A team's items all looked alike; DSH already shows each package's own icon.
+- **Breaking:** None. `PluginData`, `SkillData` and `McpData` gain an optional `icon`; a value a caller sends is replaced.
+- **Upgrade:** The server must reach `registry.npmjs.org` for npm pins' icons, and each MCP server and its site for theirs; without them items save without one. Update the DSH plugin to draw them.
+- **Refs:** `docs/adr/0103-an-items-icon-is-read-from-its-source.md`, `server/internal/team/icons.go`.
 
 ## 2026-12-08 — Restore the saved view in DSH session previews
 

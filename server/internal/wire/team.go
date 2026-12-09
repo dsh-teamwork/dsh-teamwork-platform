@@ -313,6 +313,9 @@ type McpData struct {
 	Headers     map[string]string `json:"headers"`
 	Credentials []McpCredential   `json:"credentials"`
 	Description string            `json:"description"`
+	// Icon is the server's own icon as a data URL, written by the server alone
+	// (ADR 0103); what a caller sends is replaced.
+	Icon string `json:"icon,omitempty"`
 }
 
 var (
@@ -332,6 +335,7 @@ var (
 var literalHeaders = map[string]bool{"accept": true, "content-type": true, "mcp-protocol-version": true, "user-agent": true}
 
 func (d *McpData) validate(is *Issues) {
+	validIcon(d.Icon, is)
 	if len(d.ServerName) > 64 || !McpServerName.MatchString(d.ServerName) {
 		is.Add("A server name: lowercase letters and digits, single hyphens or underscores between them, at most 64", "data", "serverName")
 	}
@@ -424,6 +428,9 @@ type SkillData struct {
 	Name        string   `json:"name"`
 	Description string   `json:"description"`
 	Files       []string `json:"files"`
+	// Icon is the one the skill's folder declares, as a data URL, written by
+	// the server alone from the archive (ADR 0103).
+	Icon string `json:"icon,omitempty"`
 }
 
 // SkillName is a skill's name as the Agent Skills format and DSH take it:
@@ -431,6 +438,7 @@ type SkillData struct {
 var SkillName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
 func (d *SkillData) validate(is *Issues) {
+	validIcon(d.Icon, is)
 	if len(d.ArchiveID) < 1 || len(d.ArchiveID) > 32 || !sha256Hex.MatchString(d.SHA256) {
 		is.Add("An uploaded skill archive and its SHA-256 digest", "data", "archiveId")
 	}
@@ -460,12 +468,17 @@ type PluginData struct {
 	Icon string `json:"icon,omitempty"`
 }
 
-var pluginIcon = regexp.MustCompile(`^data:image/(?:svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$`)
+// itemIcon is an icon the server stored: an image data URL of at most 64 KiB.
+var itemIcon = regexp.MustCompile(`^data:image/(?:svg\+xml|png|jpeg|webp|x-icon);base64,[A-Za-z0-9+/]+={0,2}$`)
+
+func validIcon(icon string, is *Issues) {
+	if icon != "" && (len(icon) > 90000 || !itemIcon.MatchString(icon)) {
+		is.Add("An SVG, PNG, JPEG, WebP or ICO data URL", "data", "icon")
+	}
+}
 
 func (p *PluginData) validate(is *Issues) {
-	if p.Icon != "" && (len(p.Icon) > 90000 || !pluginIcon.MatchString(p.Icon)) {
-		is.Add("An SVG, PNG, JPEG or WebP data URL", "data", "icon")
-	}
+	validIcon(p.Icon, is)
 	if (p.PackageID == "") != (p.SHA256 == "") || len(p.PackageID) > 32 || (p.SHA256 != "" && !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(p.SHA256)) {
 		is.Add("A package and its SHA-256 digest are required together", "data", "packageId")
 	}

@@ -142,7 +142,10 @@ withdraw.
 - **Plugins** pin npm packages at exact versions, so everyone runs the same
   build: on **DSH plugins**, choose **Add from npm**. A plugin whose package
   declares an icon (`icon` in its `package.json`, as DSH reads it) shows it
-  here and in DSH; the server reads it from npm when you save. Members still
+  here and in DSH; the server reads it from npm when you save. A skill shows
+  the icon its folder declares (`icon` in `SKILL.md`, or an `icon.svg` or
+  `icon.png` beside it), and an MCP server the one it announces, else its
+  site's. Members still
   confirm each installation in their own DSH.
 - **Skills** are folders with a `SKILL.md` at the top: on **Skills**, choose
   **Publish a skill** and upload the folder packed as a `.tgz`; the server

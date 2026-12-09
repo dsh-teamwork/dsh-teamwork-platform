@@ -146,10 +146,17 @@ func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, confi
 	if err := in.Validate(); err != nil {
 		return ConfigView{}, err
 	}
-	// A plugin's icon is read before the transaction, since it may wait on the
-	// npm registry, and replaces whatever the caller sent (ADR 0103).
-	if in.Plugin != nil {
+	// An icon is read before the transaction, since it may wait on the npm
+	// registry or an MCP server, and replaces whatever the caller sent (ADR 0103).
+	switch {
+	case in.Plugin != nil:
 		in.Plugin.Icon = s.pluginIcon(ctx, teamID, configID, in.Plugin)
+		in.Data = in.Canonical()
+	case in.Skill != nil:
+		in.Skill.Icon = s.skillIcon(ctx, teamID, configID, in.Skill)
+		in.Data = in.Canonical()
+	case in.Mcp != nil:
+		in.Mcp.Icon = s.mcpIcon(ctx, teamID, configID, in.Mcp)
 		in.Data = in.Canonical()
 	}
 	tx, err := s.DB.Tx(ctx)

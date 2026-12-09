@@ -7656,6 +7656,8 @@ export interface components {
                 help?: string;
             }[];
             description?: string;
+            /** @description The server's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server when it is published, with no credential: the first its initialize answer lists, else its site's /favicon.ico, then its registrable domain's; absent when none is found. The server writes it: a value sent is replaced (ADR 0103). */
+            icon?: string;
         };
         PluginData: {
             packageId?: string;
@@ -7664,7 +7666,7 @@ export interface components {
             version: string;
             providesTools?: string[];
             description?: string;
-            /** @description The package's own icon as an SVG, PNG, JPEG or WebP data URL, read by the server from the uploaded archive or the npm registry's tarball, as DSH reads it (package.json `icon`, else the `./icon` export); absent when it has none. The server writes it: a value sent is replaced (ADR 0103). */
+            /** @description The package's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server from the uploaded archive or the npm registry's tarball, as DSH reads it (package.json `icon`, else the `./icon` export); absent when it has none. The server writes it: a value sent is replaced (ADR 0103). */
             icon?: string;
         };
         /** @description A skill published from an uploaded archive; its name, description and digest must be the archive's. */
@@ -7675,6 +7677,8 @@ export interface components {
             description: string;
             /** @description The archive's files; the server writes the archive's own */
             files?: string[];
+            /** @description The folder's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server from the archive: SKILL.md's `icon`, else agents/openai.yaml's icon_small or icon_large, else an icon file beside SKILL.md; absent when it has none. The server writes it: a value sent is replaced (ADR 0103). */
+            icon?: string;
         };
         SkillArchive: {
             id: string;

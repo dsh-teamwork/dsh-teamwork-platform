@@ -112,34 +112,37 @@ func InspectSkill(input io.Reader) (name, description string, files []string, er
 }
 
 // skillFrontMatter is a SKILL.md's name and description, each on one line of
-// its front matter, as the Teamwork plugin reads them (parseSkill in
-// src/bundled-skills.ts); a folded or quoted value is taken as written.
+// its front matter.
 func skillFrontMatter(text []byte) (string, string, bool) {
-	s := strings.ReplaceAll(string(text), "\r\n", "\n")
-	if !strings.HasPrefix(s, "---\n") {
-		return "", "", false
-	}
-	end := strings.Index(s[4:], "\n---")
-	if end < 0 {
-		return "", "", false
-	}
-	field := func(key string) string {
-		for _, line := range strings.Split(s[4:4+end], "\n") {
-			if v, ok := strings.CutPrefix(line, key+":"); ok {
-				v = strings.TrimSpace(v)
-				if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
-					v = v[1 : len(v)-1]
-				}
-				return v
-			}
-		}
-		return ""
-	}
-	name, description := field("name"), field("description")
+	name, description := frontMatterField(text, "name"), frontMatterField(text, "description")
 	// teamwork and teamwork-… are the Teamwork plugin's and CLI's own skills, which a team skill would shadow.
 	reserved := name == "teamwork" || strings.HasPrefix(name, "teamwork-")
 	ok := len(name) <= 64 && wire.SkillName.MatchString(name) && !reserved && description != "" && description != ">" && description != "|" && utf8.RuneCountInString(description) <= 1024
 	return name, description, ok
+}
+
+// frontMatterField is one line's value in a SKILL.md's front matter, as the
+// Teamwork plugin reads it (parseSkill in src/bundled-skills.ts); a folded or
+// quoted value is taken as written.
+func frontMatterField(text []byte, key string) string {
+	s := strings.ReplaceAll(string(text), "\r\n", "\n")
+	if !strings.HasPrefix(s, "---\n") {
+		return ""
+	}
+	end := strings.Index(s[4:], "\n---")
+	if end < 0 {
+		return ""
+	}
+	for _, line := range strings.Split(s[4:4+end], "\n") {
+		if v, ok := strings.CutPrefix(line, key+":"); ok {
+			v = strings.TrimSpace(v)
+			if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
+				v = v[1 : len(v)-1]
+			}
+			return v
+		}
+	}
+	return ""
 }
 
 // UploadSkill stores an archive a member uploads for a skill they publish.
