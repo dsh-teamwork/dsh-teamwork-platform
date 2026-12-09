@@ -52,7 +52,7 @@ type Service struct {
 }
 
 func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.TeamChange) error {
-	if err := s.autoLeave(ctx, db, change); err != nil {
+	if err := s.autoLeave(ctx, db, &change); err != nil {
 		return err
 	}
 	if s.Changed == nil {
@@ -61,8 +61,8 @@ func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.Te
 	return s.Changed(ctx, db, change)
 }
 
-func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change edition.TeamChange) error {
-	if s.AutoLeaveTeam == "" || change.TeamID == s.AutoLeaveTeam {
+func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change *edition.TeamChange) error {
+	if s.AutoLeaveTeam == "" {
 		return nil
 	}
 	if change.Kind != edition.TeamCreated && change.Kind != edition.MemberJoined {
@@ -71,7 +71,51 @@ func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change edition.
 	if change.Kind == edition.TeamCreated && change.System {
 		return nil
 	}
+	// Every change that can conflict with a trial join writes the account
+	// row, so concurrent joins of both kinds serialize (JoinMember).
+	if err := db.User.UpdateOneID(change.UserID).SetUpdatedAt(s.now()).Exec(ctx); err != nil {
+		return err
+	}
+	if change.TeamID == s.AutoLeaveTeam {
+		allowed, err := s.CanJoinTrial(ctx, db, change.UserID)
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			return wire.E(http.StatusForbidden, wire.TrialFormalMember)
+		}
+		return nil
+	}
+	admin, err := s.IsPlatformAdmin(ctx, db, change.UserID)
+	if err != nil || admin {
+		change.TrialAccessRetained = admin
+		return err
+	}
 	return s.removeMembershipInTx(ctx, db, change.UserID, s.AutoLeaveTeam)
+}
+
+// IsPlatformAdmin reports whether the account's verified email is on the
+// management console's allowlist (ProtectedAccount): an instance operator.
+func (s *Service) IsPlatformAdmin(ctx context.Context, db *ent.Client, userID string) (bool, error) {
+	if s.ProtectedAccount == nil {
+		return false, nil
+	}
+	u, err := db.User.Get(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	return u.VerifiedEmail != nil && s.ProtectedAccount(*u.VerifiedEmail), nil
+}
+
+// CanJoinTrial reports whether the account may join the auto-leave team: an
+// operator always, anyone else only while in no other team.
+func (s *Service) CanJoinTrial(ctx context.Context, db *ent.Client, userID string) (bool, error) {
+	admin, err := s.IsPlatformAdmin(ctx, db, userID)
+	if err != nil || admin {
+		return admin, err
+	}
+	exists, err := db.Membership.Query().Where(membership.UserID(userID), membership.TeamIDNEQ(s.AutoLeaveTeam)).Exist(ctx)
+	return !exists, err
 }
 
 func (s *Service) now() time.Time {

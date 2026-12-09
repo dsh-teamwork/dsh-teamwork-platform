@@ -269,7 +269,16 @@ func (s *Service) Open(ctx context.Context, c Caller, teamID string, in Input) (
 	if c.Origin.IsAgent() {
 		return Detail{}, needsPerson()
 	}
-	return s.open(ctx, c, teamID, in, "")
+	return s.open(ctx, c, teamID, in, "", true)
+}
+
+// OpenFor opens a loop as ownerID from the console on an edition's behalf
+// (edition.Host.OpenLoop): its provisioning, not the owner's click, so it
+// spends none of the owner's OpensPerHour. Every other rule holds: the owner
+// and every responder must be members of the team.
+func (s *Service) OpenFor(ctx context.Context, ownerID, teamID string, in Input) (string, error) {
+	d, err := s.open(ctx, Caller{UserID: ownerID, Origin: origin.FromConsole()}, teamID, in, "", false)
+	return d.ID, err
 }
 
 // opening is an Input read and checked.
@@ -361,8 +370,9 @@ func (s *Service) ahead(v *string, limit time.Duration, field string) (*time.Tim
 }
 
 // open is Open for a person or for the draft they send, which it deletes in
-// the same transaction, so a draft sent twice at once opens one loop.
-func (s *Service) open(ctx context.Context, c Caller, teamID string, in Input, draft string) (Detail, error) {
+// the same transaction, so a draft sent twice at once opens one loop. limited
+// counts the opening against the caller's OpensPerHour.
+func (s *Service) open(ctx context.Context, c Caller, teamID string, in Input, draft string, limited bool) (Detail, error) {
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return Detail{}, err
 	}
@@ -377,11 +387,13 @@ func (s *Service) open(ctx context.Context, c Caller, teamID string, in Input, d
 			return err
 		}
 		// Counted in the same transaction, so an opening that fails spends nothing.
-		if ok, err := s.spend(ctx, tx.Client(), "loop:"+c.UserID, OpensPerHour, time.Hour); err != nil || !ok {
-			if err != nil {
-				return err
+		if limited {
+			if ok, err := s.spend(ctx, tx.Client(), "loop:"+c.UserID, OpensPerHour, time.Hour); err != nil || !ok {
+				if err != nil {
+					return err
+				}
+				return tooMany()
 			}
-			return tooMany()
 		}
 		row, err := tx.Loop.Create().SetTeamID(teamID).SetOwnerID(c.UserID).SetKind(o.kind).SetTitle(o.title).
 			SetAudience(o.audience).SetSubjectType(loop.SubjectType(o.subject.Type)).SetSubjectID(o.subject.ID).

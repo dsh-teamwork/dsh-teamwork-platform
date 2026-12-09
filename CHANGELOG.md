@@ -29,6 +29,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing.
 - **Refs:** `apps/web/content/docs/`, `apps/web/scripts/docs-shots/README.md`.
 
+## 2026-12-09 — A trial team is exclusive, except for operators; editions open loops
+
+- **What:** A member of another team may no longer join an edition's trial team (`trial_formal_member`), and joining or creating another team still leaves it, except for an instance operator (a verified email on `ADMIN_EMAILS`), who keeps both. `edition.Host` gains `IsPlatformAdmin`, `CanJoinTrial` and `OpenLoop`, which opens an ordinary ask as a member outside their hourly limit; `TeamChange.TrialAccessRetained` marks an operator's change. `TeamSeed.PreservePublishedContent` makes a reset replace configurations, installs, submissions and skill archives only.
+- **Why:** The hosted trial team keeps its content and asks each newcomer for feedback from a named operator, through the existing loops.
+- **Breaking:** None for the community edition, which registers no trial team.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/architecture.md`, `docs/tech/loops.md`.
+
 ## 2026-12-09 — Workspace lists are a member's view, an admin's too
 
 - **What:** The team-wide lists are gone: `GET …/artifacts?list=all` and `GET …/loops?box=all` answer `invalid_request`, artifacts' `counts.all` and loops' `all` count are dropped, and an admin's artifact archive and `box=archived` hold only what they own. The console, the plugin and the phone app show no **Whole team** tab. Admins still open, narrow, archive and delete any artifact or loop from its link.

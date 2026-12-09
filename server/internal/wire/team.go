@@ -14,6 +14,11 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/modelmeta"
 )
 
+// TrialFormalMember refuses a member of another team who joins an edition's
+// trial team (edition.Host.CanJoinTrial). Only an edition's own route meets
+// it, so it is not one of TEAM_ERRORS.
+const TrialFormalMember = "trial_formal_member"
+
 // The codes the team API refuses with (TEAM_ERRORS).
 const (
 	TeamNotFound            = "team_not_found"

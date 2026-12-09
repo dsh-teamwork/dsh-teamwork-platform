@@ -215,6 +215,43 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		if err != nil || current.ContentGeneration != 3 {
 			t.Fatalf("reset generations: %d, %v", current.ContentGeneration, err)
 		}
+
+		// Preserving published content replaces the business data alone: the
+		// member's artifact, comment, proposal and attachment all stay.
+		keptObject := putTestObject(t, ctx, store, demo.ID, "pages", []byte("kept artifact"))
+		makeTestArtifact(t, ctx, d.Client, demo.ID, user.ID, "kept-artifact", keptObject)
+		keptAttachment := putTestObject(t, ctx, store, demo.ID, "knowledge", []byte("kept attachment"))
+		d.Client.KnowledgeAttachment.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetName("kept.txt").
+			SetContentType("text/plain").SetSize(15).SetDigest(keptAttachment).SetCreatedBy(user.ID).SaveX(ctx)
+		d.Client.KnowledgeComment.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetAuthorID(user.ID).SetVersion(1).SetBody("kept").SaveX(ctx)
+		d.Client.KnowledgeProposal.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetBaseVersion(1).
+			SetAuthorID(user.ID).SetText("kept proposal").SaveX(ctx)
+		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, "", wire.ConfigInput{Kind: "preset", Name: "Member preset", Data: json.RawMessage(`{}`)}, false); err != nil {
+			t.Fatal(err)
+		}
+		d.Client.AssetInstall.Create().SetTeamID(demo.ID).SetUserID(user.ID).SetConfigID(seed.Configs[0].ID).SetHostID("laptop").SetMode(assetinstall.ModeLatest).SaveX(ctx)
+		seed.PreservePublishedContent = true
+		if _, err := s.ResetTeamContent(ctx, demo.ID, demo.OwnerID, seed); err != nil {
+			t.Fatal(err)
+		}
+		if n, _ := d.Client.Artifact.Query().Where(artifact.TeamID(demo.ID)).Count(ctx); n != 2 {
+			t.Fatalf("preserved artifacts: %d", n)
+		}
+		if n, _ := d.Client.KnowledgeComment.Query().Where(knowledgecomment.TeamID(demo.ID)).Count(ctx); n != 3 {
+			t.Fatalf("preserved comments: %d", n)
+		}
+		if n, _ := d.Client.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(demo.ID)).Count(ctx); n != 2 {
+			t.Fatalf("preserved proposals: %d", n)
+		}
+		assertObject(t, ctx, store, demo.ID, "pages", keptObject, true)
+		assertObject(t, ctx, store, demo.ID, "knowledge", keptAttachment, true)
+		if n, _ := d.Client.TeamConfig.Query().Where(teamconfig.TeamID(demo.ID), teamconfig.KindEQ(teamconfig.KindPreset)).Count(ctx); n != 2 {
+			t.Fatalf("the member preset survived a preserving reset: %d", n)
+		}
+		if n, _ := d.Client.AssetInstall.Query().Where(assetinstall.TeamID(demo.ID)).Count(ctx); n != 0 {
+			t.Fatalf("installs survived a preserving reset: %d", n)
+		}
+		assertEditor(t, ctx, d.Client, seed, user.ID)
 	})
 }
 

@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-08
+> **Status:** Current · **Updated:** 2026-12-09
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -35,11 +35,19 @@ for an edition's public demonstration team, with a `System` event mark rather
 than an ordinary creator's acquisition lifecycle. Such a member edits every
 knowledge space of the team, and a seeded reset makes every member an editor
 of the seeded spaces again, so a visitor can review a proposal, not only read.
+A team registered with `Host.RegisterAutoLeaveTeam` is a trial: creating or
+joining another team leaves it in the same transaction, and a member of
+another team may not join it (`trial_formal_member`), except an instance
+operator (`Host.IsPlatformAdmin`: a verified email on `ADMIN_EMAILS`), who
+keeps both. `Host.OpenLoop` opens an ordinary ask as a member on the
+edition's behalf, outside that member's hourly limit.
 
 A seeded content reset (`edition.TeamSeed`: presets and plugins, knowledge
 spaces with folders, a templates folder, documents with their version history,
 comment threads and a pending agent proposal, and artifacts with their
-versions) replaces member content in place and increments
+versions) replaces member content in place, or, with
+`PreservePublishedContent`, only the presets, plugins, installs, submissions
+and skill archives, and increments
 `teams.content_generation`; it never deletes the team, memberships, models,
 usage or financial records. A write admits the generation and checks it before
 commit (`server/internal/contentfence`), so a late write fails with
