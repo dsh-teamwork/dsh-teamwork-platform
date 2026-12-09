@@ -616,6 +616,11 @@ body:has(.tide-story) {
   background: none;
   font-size: inherit;
 }
+/* A ```text block is prose to copy, such as a prompt for an agent: it wraps instead of scrolling. */
+.prose-document pre code.language-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .prose-document hr {
   margin: 2.5rem 0;
   border-top: 1px solid var(--border);

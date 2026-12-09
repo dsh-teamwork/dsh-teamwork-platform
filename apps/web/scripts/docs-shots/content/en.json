@@ -1,0 +1,292 @@
+{
+  "team": "Whale Studio",
+  "admin": {
+    "email": "mei@whale.studio",
+    "name": "Mei Lin",
+    "handle": "mei"
+  },
+  "members": [
+    {
+      "key": "bo",
+      "email": "bo@whale.studio",
+      "name": "Bo Chen",
+      "handle": "bo"
+    },
+    {
+      "key": "ana",
+      "email": "ana@whale.studio",
+      "name": "Ana Souza",
+      "handle": "ana"
+    },
+    {
+      "key": "kai",
+      "email": "kai@whale.studio",
+      "name": "Kai Tanaka",
+      "handle": "kai"
+    },
+    {
+      "key": "rui",
+      "email": "rui@whale.studio",
+      "name": "Rui Zhang",
+      "handle": "rui"
+    }
+  ],
+  "applicant": {
+    "email": "lena@northwind.dev",
+    "name": "Lena Park",
+    "handle": "lena"
+  },
+  "computer": "Mei's workstation",
+  "spaces": [
+    {
+      "name": "Product handbook",
+      "folders": [
+        "Guides",
+        "Templates"
+      ],
+      "docs": [
+        {
+          "folder": "Guides",
+          "title": "Refund policy",
+          "text": "# Refund policy\n\nCustomers can ask for a full refund within **14 days** of purchase.\n\n## Who decides\n\n- Under 500 points: support approves directly.\n- Above that: the account owner signs off.\n\n## How to reply\n\n1. Thank the customer and restate the request.\n2. Confirm the order number and the date.\n3. Tell them when the money arrives: 3 to 5 working days.\n\n> [!tip]\n> Link the customer to [[Support tone of voice]] before you write a long reply.\n"
+        },
+        {
+          "folder": "Guides",
+          "title": "Support tone of voice",
+          "text": "# Support tone of voice\n\nWrite like a colleague who wants the problem solved.\n\n## Do\n\n- Lead with the answer.\n- Use the customer's words.\n- Say what happens next, and when.\n\n## Avoid\n\n- Apologising three times.\n- Internal names for features.\n"
+        },
+        {
+          "folder": "Guides",
+          "title": "Release checklist",
+          "text": "# Release checklist\n\n- [x] Changelog updated\n- [x] Migration tested on a copy of production\n- [ ] Support briefed on what changed\n- [ ] Announcement scheduled\n"
+        },
+        {
+          "folder": "Templates",
+          "title": "Meeting notes",
+          "text": "# {{title}}\n\n**Date:** {{date}}\n\n## Decisions\n\n## Actions\n\n- [ ] \n"
+        },
+        {
+          "title": "Glossary",
+          "text": "# Glossary\n\n| Term | Meaning |\n| --- | --- |\n| Points | The team's measure of model cost: CNY 1 is 1,000 points |\n| Preset | A role the team shares: a prompt and the tools it needs |\n| Loop | A request to a teammate, tracked until it is closed |\n"
+        }
+      ]
+    },
+    {
+      "name": "Engineering runbooks",
+      "folders": [
+        "On call"
+      ],
+      "docs": [
+        {
+          "folder": "On call",
+          "title": "Database failover",
+          "text": "# Database failover\n\nUse this when the primary stops answering for more than two minutes.\n\n## Steps\n\n1. Check the replica lag on the dashboard.\n2. Promote the replica.\n3. Point the application at the new primary.\n4. Open a loop to the team with what happened.\n"
+        },
+        {
+          "folder": "On call",
+          "title": "Rotating API keys",
+          "text": "# Rotating API keys\n\nRotate a provider key in Team management, under Models. Members never hold the key, so nobody needs to update anything on their computer.\n"
+        },
+        {
+          "title": "Local development setup",
+          "text": "# Local development setup\n\n```sh\npnpm install\npnpm dev\n```\n\nOpen http://localhost:3800.\n"
+        }
+      ]
+    }
+  ],
+  "edit": {
+    "doc": "Refund policy",
+    "text": "\n## Exceptions\n\nA purchase made with a promotion code is refunded as credit, not money.\n",
+    "note": "Add the promotion-code exception"
+  },
+  "proposal": {
+    "doc": "Support tone of voice",
+    "text": "\n## Examples\n\n- \"Your refund is on its way: expect it by Friday.\"\n",
+    "note": "Add an example reply"
+  },
+  "loops": [
+    {
+      "key": "review",
+      "kind": "review",
+      "from": "admin",
+      "to": [
+        "bo"
+      ],
+      "title": "Check the refund page copy",
+      "body": "Could you read the new refund page copy and tell me what is unclear? It should match the 14-day policy.",
+      "doc": "Refund policy",
+      "dueDays": 2,
+      "steps": [
+        {
+          "who": "bo",
+          "action": "claim"
+        },
+        {
+          "who": "bo",
+          "action": "reply",
+          "body": "Read it. Two things: the promotion-code exception is missing, and \"working days\" should be spelled out in the first paragraph."
+        },
+        {
+          "who": "admin",
+          "action": "follow-up",
+          "body": "Thanks. I added the exception. Can you check the first paragraph once more?"
+        }
+      ]
+    },
+    {
+      "key": "launch",
+      "kind": "ask",
+      "from": "ana",
+      "to": [
+        "admin"
+      ],
+      "title": "Which budget for the launch week?",
+      "body": "We expect three times the usual traffic during launch week. Should I raise the team budget, or set a provider limit instead?",
+      "dueDays": 1
+    },
+    {
+      "key": "handoff",
+      "kind": "handoff",
+      "from": "kai",
+      "to": [
+        "admin"
+      ],
+      "title": "Hand over the on-call rotation",
+      "body": "I am away next week. The open incident is in the database failover runbook; the replica is healthy now.",
+      "dueDays": 3
+    },
+    {
+      "key": "everyone",
+      "kind": "do",
+      "from": "admin",
+      "everyone": true,
+      "title": "Install the release checklist skill",
+      "body": "Please install the release checklist skill from the Teamwork panel before Thursday's release.",
+      "dueDays": 4
+    },
+    {
+      "key": "copy",
+      "kind": "do",
+      "from": "rui",
+      "to": [
+        "bo"
+      ],
+      "title": "Translate the release notes",
+      "body": "The release notes need a Chinese version by Monday.",
+      "dueDays": 5
+    }
+  ],
+  "artifact": {
+    "title": "Weekly progress report",
+    "note1": "First draft from this week's merged pull requests",
+    "note2": "Add the support numbers and next week's risks",
+    "v1": {
+      "title": "Weekly progress report",
+      "cards": [
+        [
+          "18",
+          "Pull requests merged"
+        ],
+        [
+          "3",
+          "Releases"
+        ],
+        [
+          "96%",
+          "Checks passing"
+        ]
+      ]
+    },
+    "v2": {
+      "title": "Weekly progress report",
+      "cards": [
+        [
+          "18",
+          "Pull requests merged"
+        ],
+        [
+          "3",
+          "Releases"
+        ],
+        [
+          "41",
+          "Support tickets closed"
+        ]
+      ],
+      "extra": "<h2>Next week</h2><ul><li>Launch week: traffic expected at three times the usual.</li><li>On-call handover from Kai to Mei.</li></ul>"
+    }
+  },
+  "artifacts": [
+    {
+      "title": "Launch week traffic forecast",
+      "cards": [
+        [
+          "3x",
+          "Peak"
+        ],
+        [
+          "12",
+          "Days"
+        ],
+        [
+          "2",
+          "Risks"
+        ]
+      ]
+    },
+    {
+      "title": "Refund requests by month",
+      "cards": [
+        [
+          "3x",
+          "Peak"
+        ],
+        [
+          "12",
+          "Days"
+        ],
+        [
+          "2",
+          "Risks"
+        ]
+      ]
+    }
+  ],
+  "gatewayKey": "CI pipeline",
+  "starter": [
+    "writer",
+    "analyst",
+    "researcher",
+    "presenter",
+    "progress-report",
+    "knowledge-qa"
+  ],
+  "labels": {
+    "continue": "Continue",
+    "change": "Change",
+    "continueInBrowser": "Continue in your browser",
+    "authorize": "Authorize",
+    "remoteAccess": "Remote access",
+    "pairDevice": "Pair a device",
+    "theyMatch": "They match",
+    "pair": "Pair",
+    "presetMenu": "Desktop default",
+    "assistant": "assistant",
+    "defaultModel": "Default model",
+    "sessionPrompt": "What changed in the team this week, and what is waiting on me?",
+    "presetsTab": "Presets",
+    "byok": "BYOK model service",
+    "newLoop": "New loop",
+    "loopRequest": "Ask Bo to check the refund page copy by Friday",
+    "loopWho": "Who is this for?",
+    "loopDetails": "Edit request details",
+    "loopPreview": "Preview sending",
+    "approve": "Approve and admit",
+    "callout": "Callout",
+    "calloutText": "Tell support before the announcement goes out.",
+    "checklistDoc": "Release checklist",
+    "checklistLast": "Announcement scheduled",
+    "loopRecipient": "Bo Chen"
+  },
+  "project": "whale-site"
+}

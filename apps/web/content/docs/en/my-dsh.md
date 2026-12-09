@@ -1,0 +1,107 @@
+---
+title: My DSH and the phone app
+description: Pair a browser or your phone with the DSH on your computer, then start and follow its sessions from anywhere.
+---
+
+**My DSH**, in the console's sidebar, lists every computer of yours whose DSH
+signed in to Teamwork. Pair a browser or the phone app with one once, and you
+can start, follow and answer its sessions from there, end to end encrypted
+between your device and the computer. The work still runs on the computer, with
+its files and its tools.
+
+## Pair a browser
+
+You need the computer's DSH running and signed in ([Install and
+sign in](/docs/install)).
+
+1. In DSH on the computer, open **Teamwork** and choose **Remote access**, then
+   **Pair a device**. DSH shows a code and a QR code.
+2. In the console, open **My DSH** and the computer, and type the code.
+3. Both screens show a safety code. If they are the same, choose **They match**.
+
+   ![The browser's safety code, to compare with the computer's](/docs-media/en/pair-safety-code.webp)
+
+4. Back on the computer, check the same safety code and choose **Pair**.
+
+![Pairing: the code on the computer, typed in the browser, accepted on the computer](/docs-media/en/pair-device.gif)
+
+On a server with no desktop, `teamwork dsh device pair` prints the code and
+`teamwork dsh device accept <id>` accepts it ([Commands](/docs/commands#on-a-server-teamwork-dsh)).
+
+To make a paired device enter a four-digit PIN before it reaches the computer,
+turn on **Device PIN** in the same settings in DSH. It is off unless you turn it
+on. If you forget it, `/teamwork pin reset` in DSH on that computer clears it.
+
+## Pair the phone app
+
+Install **DSH Teamwork** from the App Store or Google Play and sign in with the
+same account. On the computer, **Remote access → Pair a device** shows a QR
+code: scan it with the app, compare the safety codes, and choose **Pair** on
+the computer. A self-hosted team chooses **Use another server** on the app's
+sign-in screen first and enters the address members open.
+
+## Start a session
+
+![A new session in the browser: the team assistant, a team model and a first message](/docs-media/en/my-dsh-new-session.webp)
+
+1. Open the computer under **My DSH**, then **New session**.
+2. Above the message box, choose the folder and the preset; in its bottom row,
+   the model, its reasoning effort, and what the agent may do (**Read only**,
+   **Workspace write** or **Full access**). Leave them as they are for the
+   computer's defaults.
+3. Type the first message and send it. The paperclip adds files: text, code,
+   logs, CSV, JSON, PDF and, with a model that reads them, images.
+
+The folder starts as this team's default workspace on that computer, which you
+set in the Teamwork panel under **My teams**.
+
+While the agent works you can keep typing: messages queue above the box, where
+you can edit, delete or **Steer now** each one. The same button stops the
+current turn when the box is empty. When the agent keeps a todo list, a
+**Tasks** strip above the box counts it, and a long-running goal shows there
+too.
+
+## Follow a session
+
+- **Steps** fold under one line per reply; open one to see its command, file
+  and output.
+- **Files the session changed** are listed as cards at the end of a reply, with
+  the lines added and removed; click to review them.
+- **The session's sidebar** (the button beside its title, or Ctrl+Shift+B) has
+  a **Files** tab: the working folder as a tree, read only. Markdown, HTML,
+  code, images, PDFs and Excel open as previews; Word and PowerPoint too when
+  the computer has Office Kit.
+- **The session list** has search (Ctrl/⌘+K), pins, renames and archive. Right
+  click a session, or press and hold it in the app.
+
+## Schedule work
+
+The alarm clock beside a computer's settings opens its **Automation tasks**:
+instructions the computer sends on its own, once, every few minutes, daily, on
+chosen weekdays or on a cron expression. **New task** names it, gives the
+instruction and says where it goes: a new session each time, one session reused,
+or an existing session. **Run now** sends one at once. A task runs only while
+DSH runs on that computer; one missed while it was off runs once when DSH
+starts again.
+
+## Manage a computer
+
+The settings button beside a computer's name renames it, opens its native DSH
+Web when that is turned on in its Teamwork panel, and lists every phone and
+browser paired with it: **Remove** cuts one off at once, a lost phone included.
+**Remove this computer** signs it out of Teamwork and drops its paired devices;
+if it signs in again it comes back and is paired anew.
+
+## Common questions
+
+**The computer shows offline.** DSH is not running there, or it is signed out.
+The page carries on by itself once it connects.
+
+**The code does not work.** A code is for one pairing and expires; make a new
+one with **Pair a device**.
+
+**Can the server read my sessions?** No. It relays encrypted traffic between
+your device and your computer, and cannot open it.
+
+**Can I open one session in two tabs?** Yes. Each tab keeps its own draft, and
+closing one does not interrupt the others.

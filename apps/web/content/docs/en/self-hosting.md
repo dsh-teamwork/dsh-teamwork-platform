@@ -66,7 +66,7 @@ sent to that provider. Without them, loops work the same, without briefs.
 ## Connect members
 
 In each member's DSH, change the server on Teamwork's sign-in screen to your
-`APP_URL`, then sign in. See [Install the plugin](/docs/install).
+`APP_URL`, then sign in. See [Install and sign in](/docs/install#sign-in).
 
 ## Back up and upgrade
 

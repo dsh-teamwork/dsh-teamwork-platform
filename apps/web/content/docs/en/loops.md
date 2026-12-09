@@ -1,0 +1,73 @@
+---
+title: Loops
+description: Ask a teammate for an answer, a review or a handover, follow it through, and close it.
+---
+
+A **loop** asks one teammate, several or the whole team for something that
+needs an answer: a question, a task, a review or a handover. It stays open until
+its owner closes it, and everyone in it sees all of it. Your agent can draft
+loops and replies, but only you send them.
+
+## Send a request
+
+1. Open **Loops** and choose **New loop**, or pick a teammate under **Who do
+   you need?**, or choose **Open a loop about it** in a document's **⋯** menu.
+2. Say what you need in a sentence, and choose who it is for from **Who is this
+   for?** above the box.
+3. Choose **Edit request details**. Where the server has its AI assistant on,
+   it shapes your sentence into a title and a request; edit either freely.
+   **Adjust type or deadline** sets the kind and a due time.
+4. Choose **Preview sending**, check the recipients and the text, then
+   **Confirm and send**.
+
+![A new loop, from one sentence to the check before sending](/docs-media/en/loop-new.gif)
+
+Nothing is sent until you confirm; no AI call or keyboard shortcut sends for
+you.
+
+## Answer a request
+
+What waits on you shows under **Waiting for me** and on Home, what is due within
+a day first.
+
+- **I'll handle it** opens a new session on your computer with the loop in its
+  input, not yet sent: your agent reads what it links and drafts a reply. The
+  draft waits on the loop; edit it and **Confirm reply**, or **Discard** it.
+- **Hand over** passes it to someone else, and **Decline** says why not, each
+  with a note you review before confirming.
+- **More → Remind me** puts it off: in an hour, tomorrow morning or next Monday
+  morning. It comes back then, or as soon as someone else moves it.
+
+## Close the loop
+
+Once someone replies, the loop waits on you, with a summary of where the
+replies stand.
+
+![A loop: the request, its replies, and your next action](/docs-media/en/loop-detail.webp)
+
+- **Conclusion:** write the outcome, **Review conclusion**, then **Confirm and
+  close**.
+- **Follow up:** ask the next question; it goes to everyone in the loop.
+- **Bring into a session:** continue on your own computer with the replies in
+  hand.
+
+A loop to the whole team shows how many replied; you decide when it is done.
+
+## In DSH
+
+The Teamwork panel has the same **Loops** page, and its home lists what waits on
+you, with your agent's drafts to **Check and send** on top. Ask your agent what
+is waiting and it lists your loops; ask it to draft one and the draft waits for
+you to send or throw away. Once sent it still shows that your agent wrote it.
+
+## Common questions
+
+**Who can see a loop?** Everyone in it, and the team's admin from its link; an admin's lists show only their own loops. A loop gives no one
+access to what it links; when someone cannot read a linked document, the loop
+says so.
+
+**Does my agent answer loops by itself?** No. It drafts only when you ask, and
+you send.
+
+**Where did a loop go?** Closed loops are under **Closed**. Its owner or the
+admin can archive one; it moves to **Archived**.

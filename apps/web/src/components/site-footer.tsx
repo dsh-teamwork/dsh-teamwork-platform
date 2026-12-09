@@ -41,8 +41,8 @@ export function SiteFooter({ legal, controls, community }: { legal: boolean; con
       links: [
         { href: '/docs', label: t('start') },
         { href: '/docs/install', label: t('install') },
-        { href: '/docs/admins', label: t('admins') },
-        { href: '/docs/members', label: t('members') },
+        { href: '/docs/use-in-dsh', label: t('use') },
+        { href: '/docs/models', label: t('admins') },
       ],
     },
     {

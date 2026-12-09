@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness · **Updated:** 2026-12-08
+> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness · **Updated:** 2026-12-09
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -103,6 +103,7 @@ teamwork skill list [--team <id>]                       the team's skills, and w
 teamwork skill install <skill> --team <id> --target opencode
 teamwork skill uninstall <skill> --target opencode
 teamwork skill publish <folder> --team <id> [--name <n>] [--update <id>]
+teamwork skill export <skills folder>                   the Teamwork skill, for an agent connect has no target for
 teamwork mcp list [--team <id>]                         the team's MCP servers, and which are installed into OpenCode
 teamwork mcp install <server> --team <id> --target opencode
 teamwork mcp uninstall <server> --target opencode
@@ -136,6 +137,11 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
 - **`knowledge add`** makes a new document, which a space that reviews its
   agents' changes still holds for review (ADR 0090); the server has no
   separate proposal for a new document.
+- **`skill export`** writes the Teamwork skill as `<folder>/teamwork/SKILL.md`
+  for an agent that reads skill folders but has no `connect` target, such as
+  Claude Code or Codex. It writes no model settings, so such an agent uses the
+  team's knowledge, artifacts and loops; `/docs/coding-agents` gives a prompt
+  that installs the CLI and the skill and leaves signing in to the member.
 - **The Teamwork skill** tells the agent when to search knowledge and how to
   cite a version; to put progress in a report artifact, lessons in a
   knowledge proposal and raw sessions nowhere; to use `--json`; to reread and

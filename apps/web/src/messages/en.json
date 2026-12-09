@@ -2954,7 +2954,9 @@
     "next": "Next",
     "sections": {
       "start": "Get started",
-      "teams": "Teams",
+      "use": "Use",
+      "admin": "Manage a team",
+      "reference": "Reference",
       "run": "Run it yourself"
     }
   },
@@ -2969,7 +2971,7 @@
     "start": "Overview",
     "install": "Install the plugin",
     "admins": "Set up a team",
-    "members": "Work with your team",
+    "use": "Use your team in DSH",
     "community": "Community",
     "source": "Source code",
     "issues": "Report a problem",

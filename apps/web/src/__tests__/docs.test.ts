@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { createServer } from 'vite';
@@ -15,11 +16,26 @@ describe('the published documentation', () => {
     }
   });
 
-  it('links only to pages that exist', () => {
+  it('links only to pages and headings that exist', () => {
     const paths = new Set(SLUGS.map((s) => (s === 'index' ? '/docs' : `/docs/${s}`)));
     for (const { locale, slug } of DOC_PAGES) {
-      for (const [, href] of loadDoc(locale, slug).body.matchAll(/\]\((\/docs[^)#\s]*)/g)) {
+      for (const [, href, hash] of loadDoc(locale, slug).body.matchAll(/\]\((\/docs(?:\/[^)#\s]*)?)(?:#([^)\s]+))?\)/g)) {
         expect(paths.has(href), `${locale}/${slug} links to ${href}`).toBe(true);
+        if (!hash) continue;
+        const target = loadDoc(locale, href === '/docs' ? 'index' : (href.slice('/docs/'.length) as (typeof SLUGS)[number]));
+        const ids = [...target.body.matchAll(/^#{2,3} (.+)$/gm)].map((m) => anchor(m[1].replace(/[`*_]/g, '')));
+        expect(ids, `${locale}/${slug} links to ${href}#${hash}`).toContain(hash);
+      }
+    }
+  });
+
+  // Each language shows its own screens: drawn by scripts/docs-shots/make.mjs into public/docs-media/{locale}/.
+  it('shows only pictures that exist, in the page\'s own language', () => {
+    for (const { locale, slug } of DOC_PAGES) {
+      for (const [, alt, src] of loadDoc(locale, slug).body.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) {
+        expect(alt, `${locale}/${slug}: ${src} has no description`).not.toBe('');
+        expect(src.startsWith(`/docs-media/${locale}/`), `${locale}/${slug} shows ${src}`).toBe(true);
+        expect(existsSync(fileURLToPath(new URL(`../../public${src}`, import.meta.url))), `${locale}/${slug} shows ${src}`).toBe(true);
       }
     }
   });

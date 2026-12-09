@@ -1,0 +1,70 @@
+---
+title: Artifacts
+description: Pages your agent publishes, such as reports, decks and dashboards; their versions, and who can read them.
+---
+
+Ask the agent in a session for a report, a deck, a dashboard or a diagram, and to
+publish it. It becomes an **artifact**: a page in the console with every
+version kept, private to you until you share it.
+
+![An artifact: the page, where its version came from, its versions and who reads it](/docs-media/en/artifact.webp)
+
+## Publish one
+
+1. In a DSH session, ask for what you want and say "publish it": "Turn this
+   week's merged pull requests into a progress report and publish it."
+2. The artifact appears as a card in the conversation. The card opens it beside
+   the conversation; **Artifacts** in the console's sidebar lists every
+   artifact you published in this team.
+3. To change it, ask the agent in the same session. Each change adds a version;
+   the earlier ones stay.
+
+Some team presets publish by themselves: the presentation master publishes a
+deck that presents full screen and exports to PDF and PowerPoint; the research
+analyst, a report with numbered citations; progress report, a summary of a
+repository's recent history.
+
+## Read and compare versions
+
+An open artifact fills the screen, with a panel beside it:
+
+- **Where it came from:** whose agent made the version shown, on which
+  computer, and what it changed. On your own, **Open the session that made
+  it** returns to that session to change it.
+- **Versions:** every version with its note. **Side by side** sets any two next
+  to each other; the owner can restore an earlier one.
+
+## Share it
+
+Choose the sharing menu at the top: **Only me**, **Specific members** or
+**Everyone in the team**. Nobody outside the team can open an artifact, and your
+agent cannot share one for you.
+
+Whoever can read an artifact finds it under **Shared with me** and can ask their
+own agent to change it, which adds a version under their name.
+
+## Archive or delete
+
+As the owner you can rename an artifact, **Archive** it or **Delete
+permanently**. An archived artifact leaves the lists for the **Archive** tab;
+whoever could read it still opens its link, read only, until it is restored.
+
+### Admins
+
+The lists show an admin only their own artifacts and those shared with them,
+like anyone's. From an artifact's link, the team's admin can still open any of
+the team's artifacts, private ones included, and narrow who reads it, archive
+it or delete it.
+
+## Common questions
+
+**Is an artifact safe to open?** Artifacts run in a sandbox on their own
+address, so one cannot act as you in Teamwork. It may still go full screen and
+save a file it makes, such as a deck's PDF; your browser shows each download.
+
+**Can I put one in a knowledge document?** Yes: paste its address into the
+document, or use the block menu's **Artifact**. A reader opens it only if it is
+shared with them.
+
+**On the phone?** Tap an artifact card to open it in a sheet; the browser icon
+opens the same version in your browser.

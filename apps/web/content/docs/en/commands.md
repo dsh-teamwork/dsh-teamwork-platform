@@ -1,6 +1,6 @@
 ---
-title: Commands
-description: Every /teamwork command, typed into DSH's command input.
+title: Commands and CLI
+description: Every /teamwork command in DSH, and the teamwork dsh commands for a DSH on a server.
 ---
 
 Type these in DSH's command input, not in your shell. Ids come from
@@ -34,7 +34,7 @@ shell, with no browser: for a DSH on a server. DSH must be running there as the
 same user; the command finds it through the plugin's directory in `~/.dsh`, or
 `$DSH_HOME`. Linux and macOS. `teamwork dsh login` signs that DSH in; the CLI's
 other commands, starting with `teamwork login`, are a separate sign-in for a
-coding agent other than DSH.
+coding agent other than DSH ([other coding agents](/docs/coding-agents)).
 
 | Command | What it does |
 | --- | --- |
