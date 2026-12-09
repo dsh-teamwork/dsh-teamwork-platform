@@ -110,6 +110,25 @@ export function serverName(name: string): string {
     .slice(0, 64);
 }
 
+/**
+ * The server name a template gets when the admin writes none: its display name in that form, or, for a name with no
+ * Latin letters, the address's own host without its generic labels (`https://mcp.notion.com/mcp` is `notion`).
+ */
+export function serverNameFrom(name: string, url: string): string {
+  const own = serverName(name);
+  if (own) return own;
+  let host = '';
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return '';
+  }
+  const labels = host.split('.').filter(Boolean);
+  if (labels.length > 1) labels.pop();
+  const kept = labels.filter((label) => !['www', 'mcp', 'api'].includes(label));
+  return serverName((kept.length ? kept : labels).join('-'));
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

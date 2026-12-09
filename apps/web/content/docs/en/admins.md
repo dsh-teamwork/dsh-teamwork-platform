@@ -141,9 +141,12 @@ withdraw.
   (the hosted service does), or adds a DeepSeek API key; without either it
   works from the pages it can open.
 - **Plugins** pin npm packages at exact versions, so everyone runs the same
-  build: on **DSH plugins**, choose **Add from npm**. A plugin whose package
-  declares an icon (`icon` in its `package.json`, as DSH reads it) shows it
-  here and in DSH; the server reads it from npm when you save. A skill shows
+  build: on **DSH plugins**, choose **Add from npm** and type the package
+  with its version, such as `@scope/name@1.0.0`; a name, a description and
+  the tools it provides are optional, under **More options**. When you save,
+  the server reads that version from npm: the icon its package declares
+  (`icon` in its `package.json`, as DSH reads it), shown here and in DSH, and
+  its description where you left yours empty. A skill shows
   the icon its folder declares (`icon` in `SKILL.md`, or an `icon.svg` or
   `icon.png` beside it), and an MCP server the one it announces, else its
   site's. Members still
@@ -152,9 +155,12 @@ withdraw.
   **Publish a skill** and upload the folder packed as a `.tgz`; the server
   checks it first (see "Team skills" in the member guide).
 - **MCP servers** are remote servers shared as templates: on **MCP servers**
-  choose **Share an MCP server**. A secret goes in a credential each
-  member enters on their own computer, never in the template (see "Team MCP
-  servers" in the member guide).
+  choose **Share an MCP server**, then type its address or paste its
+  configuration from DSH, Claude Code, Cursor or OpenCode, and give it a
+  name. A secret in a header becomes a credential each member enters on their
+  own computer, never part of the template (see "Team MCP servers" in the
+  member guide); its server name and how each credential is asked for are
+  under **More options**.
 
 Every change is kept as a version under **Version history**, linked from the
 top of each of these pages, and reaches the computers that installed the item

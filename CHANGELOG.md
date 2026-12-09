@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — Pinning a plugin and sharing an MCP server ask for less
+
+- **What:** The console's **Add from npm** dialog takes one field, the package with its version (`@scope/name@1.0.0`); name, description and provided tools move under More options. A plugin saved with an empty description gets its `package.json` description, read from the same archive or npm tarball as its icon. The **Share an MCP server** dialog asks for an address, which also takes a pasted configuration, a name and optional headers; the server name is derived from the name or the address's host, and it and the credentials' wording move under More options.
+- **Why:** Both dialogs asked for fields the package or the address already answers.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/src/pages/team/plugins.tsx`, `apps/web/src/pages/team/library-upload.tsx`, `server/internal/team/icons.go`.
+
 ## 2026-12-08 — Team presets depend on no plugin, skill or MCP server
 
 - **What:** A team preset is its prompt and the tools it asks for. `PresetData` loses `pluginDependencies`, `skills` and `mcpServers`, the `AssetRef` schema goes, and `GET /api/configs` no longer sends `pluginVersions`; a write naming any of them is `invalid_request`. The server drops the reference checks (`plugin_dependency_invalid`, `reference_invalid`), the block on deleting a pinned plugin (`plugin_in_use`), installing a preset's skills and servers with it, and dependencies in a preset's export. The console's preset editor offers only tools and the read-only sandbox, an item's details no longer list the presets that use it, and the version diff no longer reads plugin pins. The relay client's phone presets lose `dependencies` and the `missing_plugins` code.

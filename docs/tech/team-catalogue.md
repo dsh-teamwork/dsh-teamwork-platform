@@ -105,7 +105,8 @@ servers with them; and the same catalogue in another harness through the CLI.
   - **a plugin** by npm package and exact version, as team plugins are pinned
     today; its icon is read from the package as DSH reads it, from the
     uploaded archive or the registry's tarball of that version
-    ([ADR 0103](../adr/0103-an-items-icon-is-read-from-its-source.md));
+    ([ADR 0103](../adr/0103-an-items-icon-is-read-from-its-source.md)), and
+    so is its description when the publisher leaves it empty;
   - **a skill** as an uploaded archive (`teamwork skill publish` packs a
     folder), its icon the one the folder declares: `SKILL.md`'s `icon`,
     `agents/openai.yaml`'s as Codex reads it, or an `icon.*` beside

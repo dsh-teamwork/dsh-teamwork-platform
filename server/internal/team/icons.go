@@ -105,12 +105,15 @@ func (s *Service) previous(ctx context.Context, teamID, configID string, v any) 
 
 var topManifest = regexp.MustCompile(`^([^/]+)/package\.json$`)
 
-// iconFromTarball reads a package tarball without extracting or running it
-// and answers its icon as a data URL, or "".
-func iconFromTarball(input io.Reader) string {
+// packageFacts is what a plugin's data takes from its package.json: its icon
+// as a data URL and its description, each "" where it has none.
+type packageFacts struct{ icon, description string }
+
+// factsFromTarball reads a package tarball without extracting or running it.
+func factsFromTarball(input io.Reader) packageFacts {
 	gz, err := gzip.NewReader(input)
 	if err != nil {
-		return ""
+		return packageFacts{}
 	}
 	defer gz.Close()
 	tr := tar.NewReader(&io.LimitedReader{R: gz, N: MaxExpandedSize})
@@ -128,10 +131,10 @@ func iconFromTarball(input io.Reader) string {
 		name := path.Clean(h.Name)
 		if m := topManifest.FindStringSubmatch(name); m != nil && manifest == nil {
 			if h.Size > 65536 {
-				return ""
+				return packageFacts{}
 			}
 			if manifest, err = io.ReadAll(tr); err != nil {
-				return ""
+				return packageFacts{}
 			}
 			root = m[1]
 			continue
@@ -143,13 +146,28 @@ func iconFromTarball(input io.Reader) string {
 		}
 	}
 	if manifest == nil {
-		return ""
+		return packageFacts{}
 	}
-	file := relativeIcon(iconPath(manifest))
-	if file == "" {
-		return ""
+	var m struct {
+		Description any `json:"description"`
 	}
-	return iconDataURL(images[root+"/"+file])
+	json.Unmarshal(manifest, &m)
+	facts := packageFacts{}
+	if d, ok := m.Description.(string); ok {
+		facts.description = truncateRunes(strings.TrimSpace(d), 1000)
+	}
+	if file := relativeIcon(iconPath(manifest)); file != "" {
+		facts.icon = iconDataURL(images[root+"/"+file])
+	}
+	return facts
+}
+
+// truncateRunes keeps at most n characters of s.
+func truncateRunes(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
 }
 
 // iconPath is where package.json puts the icon: its `icon`, which DSH takes
@@ -193,36 +211,42 @@ func iconPath(manifest []byte) string {
 	return ""
 }
 
-// pluginIcon is the icon a plugin's data gets on publication. An edit that
-// keeps the package and version keeps the icon it has, so renaming fetches
-// nothing; otherwise, and for an item saved before it had one, it is read
-// from the uploaded archive or the registry.
-func (s *Service) pluginIcon(ctx context.Context, teamID, configID string, p *wire.PluginData) string {
+// pluginFacts sets what a plugin's data takes from its package on
+// publication: the icon, which replaces whatever the caller sent (ADR 0103),
+// and the description where the caller left it empty, so an admin pinning an
+// npm version need type no more than its name. An edit that keeps the package
+// and version keeps what it has, so renaming fetches nothing; otherwise, and
+// for an item saved before it had an icon, both are read from the uploaded
+// archive or the registry.
+func (s *Service) pluginFacts(ctx context.Context, teamID, configID string, p *wire.PluginData) {
 	var old wire.PluginData
 	if s.previous(ctx, teamID, configID, &old) && old.Icon != "" && old.Package == p.Package && old.Version == p.Version && old.PackageID == p.PackageID {
-		return old.Icon
+		p.Icon = old.Icon
+		return
 	}
+	facts := packageFacts{}
 	if p.PackageID != "" {
-		r, err := s.DB.PluginPackage.Query().Where(pluginpackage.ID(p.PackageID), pluginpackage.TeamID(teamID)).Only(ctx)
-		if err != nil {
-			return ""
+		if r, err := s.DB.PluginPackage.Query().Where(pluginpackage.ID(p.PackageID), pluginpackage.TeamID(teamID)).Only(ctx); err == nil {
+			if f, err := s.PackageFile(ctx, r); err == nil {
+				facts = factsFromTarball(f)
+				f.Close()
+			}
 		}
-		f, err := s.PackageFile(ctx, r)
-		if err != nil {
-			return ""
-		}
-		defer f.Close()
-		return iconFromTarball(f)
+	} else {
+		facts = s.npmFacts(ctx, p.Package, p.Version)
 	}
-	return s.npmIcon(ctx, p.Package, p.Version)
+	p.Icon = facts.icon
+	if p.Description == "" {
+		p.Description = facts.description
+	}
 }
 
-// npmIcon reads the icon from the registry's tarball of one exact version.
-// The address is built from the validated name and version, never taken from
-// the registry's own answer.
-func (s *Service) npmIcon(ctx context.Context, pkg, version string) string {
+// npmFacts reads the registry's tarball of one exact version. The address is
+// built from the validated name and version, never taken from the registry's
+// own answer.
+func (s *Service) npmFacts(ctx context.Context, pkg, version string) packageFacts {
 	if s.NpmRegistry == "" {
-		return ""
+		return packageFacts{}
 	}
 	base := pkg[strings.LastIndex(pkg, "/")+1:]
 	url := fmt.Sprintf("%s/%s/-/%s-%s.tgz", strings.TrimRight(s.NpmRegistry, "/"), pkg, base, version)
@@ -230,18 +254,18 @@ func (s *Service) npmIcon(ctx context.Context, pkg, version string) string {
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return ""
+		return packageFacts{}
 	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		slog.Debug("plugin icon: registry unreachable", "package", pkg, "error", err)
-		return ""
+		return packageFacts{}
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return ""
+		return packageFacts{}
 	}
-	return iconFromTarball(io.LimitReader(res.Body, MaxPackageSize))
+	return factsFromTarball(io.LimitReader(res.Body, MaxPackageSize))
 }
 
 // skillIcon is the icon a skill's data gets on publication: the one it had

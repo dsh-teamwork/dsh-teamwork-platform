@@ -150,7 +150,7 @@ func (s *Service) publishDirect(ctx context.Context, userID, teamID, host, confi
 	// registry or an MCP server, and replaces whatever the caller sent (ADR 0103).
 	switch {
 	case in.Plugin != nil:
-		in.Plugin.Icon = s.pluginIcon(ctx, teamID, configID, in.Plugin)
+		s.pluginFacts(ctx, teamID, configID, in.Plugin)
 		in.Data = in.Canonical()
 	case in.Skill != nil:
 		in.Skill.Icon = s.skillIcon(ctx, teamID, configID, in.Skill)

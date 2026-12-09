@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { credentialsFor, parseHeaderLines, parsePasted, withoutSecrets } from './mcp-template';
+import { credentialsFor, parseHeaderLines, parsePasted, serverNameFrom, withoutSecrets } from './mcp-template';
 
 describe('a pasted MCP server becomes a template', () => {
   it('drops a literal secret and names a credential in its place', () => {
@@ -33,4 +33,12 @@ describe('a pasted MCP server becomes a template', () => {
   it('reads header lines', () => {
     expect(parseHeaderLines('Authorization: Bearer ${credential:T}\n\nbad line\nAccept: a:b')).toEqual({ Authorization: 'Bearer ${credential:T}', Accept: 'a:b' });
   });
+});
+
+it('a server name comes from the display name, else from the address host', () => {
+  expect(serverNameFrom('Team Docs', 'https://x.example.com/mcp')).toBe('team-docs');
+  expect(serverNameFrom('Ωμέγα', 'https://mcp.notion.com/mcp')).toBe('notion');
+  expect(serverNameFrom('', 'https://api.githubcopilot.com/mcp/')).toBe('githubcopilot');
+  expect(serverNameFrom('', 'http://localhost:8080/mcp')).toBe('localhost');
+  expect(serverNameFrom('', 'not a url')).toBe('');
 });

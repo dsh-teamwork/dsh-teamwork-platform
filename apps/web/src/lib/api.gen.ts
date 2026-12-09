@@ -7654,6 +7654,7 @@ export interface components {
             package: string;
             version: string;
             providesTools?: string[];
+            /** @description What the plugin does; left empty, the server writes the package.json `description` of the same archive or tarball the icon is read from. */
             description?: string;
             /** @description The package's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server from the uploaded archive or the npm registry's tarball, as DSH reads it (package.json `icon`, else the `./icon` export); absent when it has none. The server writes it: a value sent is replaced (ADR 0103). */
             icon?: string;

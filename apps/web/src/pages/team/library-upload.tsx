@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api, ApiError, uploadPackage, uploadSkillArchive, type ApiIssue, type Schemas, type TeamConfig } from '@/lib/api';
-import { credentialsFor, headerLines, parseHeaderLines, parsePasted, withoutSecrets, type McpTemplate } from '@/lib/mcp-template';
+import { credentialsFor, headerLines, parseHeaderLines, parsePasted, serverNameFrom, withoutSecrets, type McpTemplate } from '@/lib/mcp-template';
 import { inspectPluginArchive, PluginArchiveError, type PluginPreview } from '@/lib/plugin-archive';
 import { cn } from '@/lib/utils';
 import { importedDraft, PresetImportError, type Draft } from './presets';
@@ -24,8 +24,6 @@ import { importedDraft, PresetImportError, type Draft } from './presets';
 type PluginConfig = Extract<TeamConfig, { kind: 'plugin' }>;
 type SkillConfig = Extract<TeamConfig, { kind: 'skill' }>;
 type McpConfig = Extract<TeamConfig, { kind: 'mcp' }>;
-/** How a secret is written in a template's header, which the messages take as a value since braces are theirs. */
-const EXAMPLE = '${credential:NAME}';
 type Reload = () => Promise<unknown>;
 
 /** The portable shape shared by the console and the plugin's publication tool. */
@@ -367,8 +365,10 @@ export function SkillDialog({ teamId, configs, initialTarget, memberAsset, reloa
 
 /**
  * Publishes a team MCP server, or a new version of one, as a template: its address and headers, each secret a
- * `${credential:REF}` every member fills in on their own computer. A configuration pasted from an agent fills the
- * form; a literal secret in it, or typed into a header, is taken out here and never sent.
+ * `${credential:REF}` every member fills in on their own computer. The address field also takes a configuration
+ * pasted from an agent, which fills the form; a literal secret in it, or typed into a header, is taken out here and
+ * never sent. Only the address and a name are asked for: the server name follows them, and each credential is asked
+ * for by its reference until the admin words it under More options.
  */
 export function McpDialog({ teamId, configs, initialTarget, memberAsset, reload, onClose }: {
   teamId: string;
@@ -387,9 +387,9 @@ export function McpDialog({ teamId, configs, initialTarget, memberAsset, reload,
     existing?.data ?? { serverName: '', transport: 'streamable-http', url: '', headers: {}, credentials: [], description: '' },
   );
   const [lines, setLines] = useState(headerLines(template.headers));
-  const [pasted, setPasted] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [issues, setIssues] = useState<ApiIssue[]>([]);
+  const [more, setMore] = useState(false);
   const set = <K extends keyof McpTemplate>(key: K, value: McpTemplate[K]) => setTemplate((d) => ({ ...d, [key]: value }));
   // Header lines become headers with no secret in them, and the credentials they name, whenever they are read.
   const readLines = (text: string) => {
@@ -398,31 +398,48 @@ export function McpDialog({ teamId, configs, initialTarget, memberAsset, reload,
     setTemplate((d) => ({ ...d, headers, credentials: credentialsFor(headers, d.credentials) }));
     if (removed > 0) setNotice(t('mcpSecretsRemoved', { count: removed }));
   };
+  // A configuration pasted into the address field fills the form, and the field keeps only the address it named:
+  // what was pasted may hold a secret, so it never reaches the field itself.
+  const readPasted = (text: string) => {
+    const read = parsePasted(text);
+    if (!read) return setNotice(t('mcpPasteInvalid'));
+    setTemplate((d) => ({ ...d, serverName: read.serverName || d.serverName, url: read.url, headers: read.headers, credentials: credentialsFor(read.headers, d.credentials) }));
+    setLines(headerLines(read.headers));
+    if (!existing && !name.trim()) setName(read.serverName);
+    setNotice(read.removed > 0 ? t('mcpSecretsRemoved', { count: read.removed }) : t('mcpFilled'));
+  };
   const credential = (ref: string, patch: Partial<McpTemplate['credentials'][number]>) =>
     set('credentials', template.credentials.map((c) => (c.ref === ref ? { ...c, ...patch } : c)));
+  const title = existing?.name ?? name;
+  const derived = serverNameFrom(title, template.url);
 
   async function publish() {
     setIssues([]);
     const { headers } = withoutSecrets(parseHeaderLines(lines));
-    const data = { ...template, headers, credentials: credentialsFor(headers, template.credentials) };
+    const data = { ...template, serverName: template.serverName || derived, headers, credentials: credentialsFor(headers, template.credentials) };
     const ok = await run(
       () =>
         api(existing ? `teams/${teamId}/configs/${existing.id}` : `teams/${teamId}/configs`, {
           method: existing ? 'PATCH' : 'POST',
-          body: { kind: 'mcp', name: existing?.name ?? name.trim(), data, memberAsset, ...(existing ? { version: existing.version } : {}) },
+          body: { kind: 'mcp', name: title.trim(), data, memberAsset, ...(existing ? { version: existing.version } : {}) },
         }),
       t('published'),
-      (error) => setIssues(error instanceof ApiError ? error.issues : []),
+      (error) => {
+        const found = error instanceof ApiError ? error.issues : [];
+        setIssues(found);
+        // A problem with what More options holds opens it, so the field at fault is in view.
+        if (found.some((issue) => ['serverName', 'description', 'credentials'].includes(String(issue.path[1])))) setMore(true);
+      },
     );
     if (ok) onClose();
   }
 
   return (
     <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
-      <DialogContent className="max-h-dvh max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dvh max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{existing ? t('uploadVersion') : t('publishMcp')}</DialogTitle>
-          <DialogDescription>{t('mcpHint', { example: EXAMPLE })}</DialogDescription>
+          <DialogDescription>{t('mcpHint')}</DialogDescription>
         </DialogHeader>
         <form
           id="mcp-editor"
@@ -432,62 +449,50 @@ export function McpDialog({ teamId, configs, initialTarget, memberAsset, reload,
             void publish();
           }}
         >
-          <details className="rounded-lg border p-3 text-sm">
-            <summary className="cursor-pointer font-medium">{t('mcpPaste')}</summary>
-            <p className="mt-1 text-xs text-muted-foreground">{t('mcpPasteHint')}</p>
-            <Textarea aria-label={t('mcpPaste')} value={pasted} onChange={(e) => setPasted(e.target.value)} className="mt-2 min-h-24 font-mono text-xs" />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="mt-2"
-              disabled={!pasted.trim()}
-              onClick={() => {
-                const read = parsePasted(pasted);
-                // What was pasted may hold a secret: it leaves the page as soon as it has been read.
-                setPasted('');
-                if (!read) return setNotice(t('mcpPasteInvalid'));
-                setTemplate((d) => ({ ...d, serverName: read.serverName || d.serverName, url: read.url, headers: read.headers, credentials: credentialsFor(read.headers, d.credentials) }));
-                setLines(headerLines(read.headers));
-                if (!existing && !name.trim()) setName(read.serverName);
-                setNotice(read.removed > 0 ? t('mcpSecretsRemoved', { count: read.removed }) : null);
-              }}
-            >
-              {t('mcpFill')}
-            </Button>
-          </details>
-          {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-          <Label htmlFor="mcp-name">{t('resourceName')}</Label>
-          <Input id="mcp-name" value={name} maxLength={120} disabled={!!existing} onChange={(e) => setName(e.target.value)} />
-          <Label htmlFor="mcp-server">{t('mcpServerName')}</Label>
-          <Input id="mcp-server" className="font-mono" value={template.serverName} maxLength={64} onChange={(e) => set('serverName', e.target.value)} />
           <Label htmlFor="mcp-url">{t('mcpUrl')}</Label>
-          <Input id="mcp-url" className="font-mono" type="url" placeholder="https://" value={template.url} maxLength={2000} onChange={(e) => set('url', e.target.value)} />
-          <Label htmlFor="mcp-description">{t('mcpDescription')}</Label>
-          <Input id="mcp-description" value={template.description} maxLength={1000} onChange={(e) => set('description', e.target.value)} />
+          <Input id="mcp-url" className="font-mono" placeholder="https://" value={template.url} maxLength={2000} autoFocus={!existing} onChange={(e) => set('url', e.target.value)}
+            onPaste={(e) => {
+              const text = e.clipboardData.getData('text');
+              if (!text.trim().startsWith('{')) return;
+              e.preventDefault();
+              readPasted(text);
+            }}
+          />
+          {notice ? <p role="status" className="text-xs text-muted-foreground">{notice}</p> : <p className="text-xs text-muted-foreground">{t('mcpUrlHint')}</p>}
+          <Label htmlFor="mcp-name">{t('resourceName')}</Label>
+          <Input id="mcp-name" value={title} maxLength={120} disabled={!!existing} onChange={(e) => setName(e.target.value)} />
           <Label htmlFor="mcp-headers">{t('mcpHeaders')}</Label>
           <Textarea
             id="mcp-headers"
-            className="min-h-20 font-mono text-xs"
-            placeholder={'Authorization: Bearer ${credential:API_TOKEN}'}
+            className="min-h-16 font-mono text-xs"
+            placeholder="Authorization: Bearer sk-…"
             value={lines}
             onChange={(e) => setLines(e.target.value)}
             onBlur={(e) => readLines(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">{t('mcpHeadersHint', { example: EXAMPLE })}</p>
-          {template.credentials.length > 0 && (
-            <fieldset className="flex flex-col gap-2 rounded-lg border p-3">
-              <legend className="px-1 text-sm font-medium">{t('mcpCredentials')}</legend>
-              <p className="text-xs text-muted-foreground">{t('mcpCredentialsHint')}</p>
-              {template.credentials.map((c) => (
-                <div key={c.ref} className="grid gap-2 sm:grid-cols-[8rem_1fr_1fr] sm:items-center">
-                  <code className="truncate text-xs">{c.ref}</code>
-                  <Input aria-label={t('mcpCredentialLabel', { ref: c.ref })} placeholder={t('mcpCredentialLabel', { ref: c.ref })} value={c.label} maxLength={80} onChange={(e) => credential(c.ref, { label: e.target.value })} />
-                  <Input aria-label={t('mcpCredentialHelp', { ref: c.ref })} placeholder={t('mcpCredentialHelp', { ref: c.ref })} value={c.help ?? ''} maxLength={300} onChange={(e) => credential(c.ref, { help: e.target.value })} />
-                </div>
-              ))}
-            </fieldset>
-          )}
+          <p className="text-xs text-muted-foreground">{t('mcpHeadersHint')}</p>
+          <details className="rounded-lg border p-3 text-sm" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
+            <summary className="cursor-pointer font-medium">{t('mcpMore')}</summary>
+            <div className="mt-3 flex flex-col gap-3">
+              <Label htmlFor="mcp-server">{t('mcpServerName')}</Label>
+              <Input id="mcp-server" className="font-mono" value={template.serverName} placeholder={derived} maxLength={64} onChange={(e) => set('serverName', e.target.value)} />
+              <Label htmlFor="mcp-description">{t('mcpDescription')}</Label>
+              <Input id="mcp-description" value={template.description} maxLength={1000} onChange={(e) => set('description', e.target.value)} />
+              {template.credentials.length > 0 && (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-1 font-medium">{t('mcpCredentials')}</legend>
+                  <p className="text-xs text-muted-foreground">{t('mcpCredentialsHint')}</p>
+                  {template.credentials.map((c) => (
+                    <div key={c.ref} className="grid gap-2 sm:grid-cols-[7rem_1fr_1fr] sm:items-center">
+                      <code className="truncate text-xs">{c.ref}</code>
+                      <Input aria-label={t('mcpCredentialLabel', { ref: c.ref })} placeholder={t('mcpCredentialLabel', { ref: c.ref })} value={c.label} maxLength={80} onChange={(e) => credential(c.ref, { label: e.target.value })} />
+                      <Input aria-label={t('mcpCredentialHelp', { ref: c.ref })} placeholder={t('mcpCredentialHelp', { ref: c.ref })} value={c.help ?? ''} maxLength={300} onChange={(e) => credential(c.ref, { help: e.target.value })} />
+                    </div>
+                  ))}
+                </fieldset>
+              )}
+            </div>
+          </details>
         </form>
         {issues.length > 0 && (
           <div role="alert" className="text-sm text-destructive">
@@ -506,7 +511,7 @@ export function McpDialog({ teamId, configs, initialTarget, memberAsset, reload,
           <Button variant="outline" disabled={pending} onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button type="submit" form="mcp-editor" disabled={pending || !(existing?.name ?? name).trim() || !template.url || targetMissing}>
+          <Button type="submit" form="mcp-editor" disabled={pending || !title.trim() || !template.url || targetMissing}>
             {pending ? t('publishing') : t('publish')}
           </Button>
         </DialogFooter>

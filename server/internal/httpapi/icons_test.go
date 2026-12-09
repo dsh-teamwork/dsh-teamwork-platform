@@ -44,6 +44,8 @@ func svgURL() string {
 // A plugin's icon is read from its package as DSH reads it, by the server
 // alone: an uploaded archive's package.json `icon`, a pinned npm version's
 // tarball and its `./icon` export, and never what the caller sends (ADR 0103).
+// Its description comes from the same package.json where the caller left it
+// empty, so pinning an npm version takes only its name and version.
 func TestPluginIconsComeFromThePackage(t *testing.T) {
 	var fetched atomic.Int32
 	registry := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -52,7 +54,7 @@ func TestPluginIconsComeFromThePackage(t *testing.T) {
 		case "/@scope/exported/-/exported-2.0.0.tgz":
 			// A registry tarball's root need not be "package".
 			w.Write(tarball(t, "exported", map[string]string{
-				"package.json":    `{"name":"@scope/exported","version":"2.0.0","exports":{".":"./index.js","./icon":{"default":"./assets/mark.svg"}}}`,
+				"package.json":    `{"name":"@scope/exported","version":"2.0.0","description":"Exports its mark.","exports":{".":"./index.js","./icon":{"default":"./assets/mark.svg"}}}`,
 				"assets/mark.svg": iconSVG,
 			}))
 		case "/escaping/-/escaping-1.0.0.tgz":
@@ -97,6 +99,14 @@ func TestPluginIconsComeFromThePackage(t *testing.T) {
 		pinned := must(t, admin.post(base+"/configs", plugin("Exported", "@scope/exported", "2.0.0", nil)), 201)
 		if iconOf(pinned) != svgURL() {
 			t.Fatalf("npm icon: %v", iconOf(pinned))
+		}
+		if d := pinned["data"].(map[string]any)["description"]; d != "Exports its mark." {
+			t.Fatalf("npm description: %v", d)
+		}
+		// The admin's own description is kept.
+		described := must(t, admin.post(base+"/configs", plugin("Described", "@scope/exported", "2.0.0", map[string]any{"description": "Ours."})), 201)
+		if d := described["data"].(map[string]any)["description"]; d != "Ours." {
+			t.Fatalf("own description: %v", d)
 		}
 		// Renaming keeps the package and its icon without asking the registry again.
 		before := fetched.Load()

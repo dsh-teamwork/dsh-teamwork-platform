@@ -1,8 +1,8 @@
 /**
- * Adding an npm package as one of the team's plugins, pinned at an exact version so every member runs the same one
- * (the admin's "Add from npm" in Presets and plugins). Pinning installs nothing; each member confirms an install in
- * DSH. A preset that depends on a plugin pins it at the version it had then, so changing the version here asks those
- * presets to be saved again.
+ * Pinning an npm package at an exact version as one of the team's plugins, so every member runs the same one (the
+ * admin's "Pin a plugin" on the plugins page). The package and version are one field, `@scope/name@1.0.0`; the server
+ * reads the icon, and the description when it is left empty, from that version's package.json. Pinning installs
+ * nothing; each member confirms an install in DSH.
  */
 
 import { useState, type ChangeEvent } from 'react';
@@ -19,16 +19,23 @@ import { api, type ConfigOf } from '@/lib/api';
 type Plugin = ConfigOf<'plugin'>;
 type Reload = () => Promise<unknown>;
 
+/** `@scope/name@1.0.0` as its package and version: the version follows the last `@` that does not start the name. */
+export function splitSpec(spec: string) {
+  const text = spec.trim();
+  const at = text.lastIndexOf('@');
+  return at > 0 ? { package: text.slice(0, at), version: text.slice(at + 1) } : { package: text, version: '' };
+}
+
 export function NpmPluginDialog({ teamId, reload, plugin, onClose }: { teamId: string; reload: Reload; plugin?: Plugin; onClose: () => void }) {
   const t = useTranslations('team.plugins');
   const { pending, run } = useMutation(reload);
   const [form, setForm] = useState({
+    spec: plugin ? `${plugin.data.package}@${plugin.data.version}` : '',
     name: plugin?.name ?? '',
-    package: plugin?.data.package ?? '',
-    version: plugin?.data.version ?? '',
     description: plugin?.data.description ?? '',
     tools: plugin?.data.providesTools.join('\n') ?? '',
   });
+  const [error, setError] = useState<string | null>(null);
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [key]: e.target.value });
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -41,10 +48,13 @@ export function NpmPluginDialog({ teamId, reload, plugin, onClose }: { teamId: s
           className="flex flex-col gap-4"
           onSubmit={async (e) => {
             e.preventDefault();
+            const spec = splitSpec(form.spec);
+            if (!spec.package || !spec.version) return setError(t('specMissingVersion'));
+            setError(null);
             const data = {
-              package: form.package.trim(),
-              version: form.version.trim(),
-              description: form.description,
+              package: spec.package,
+              version: spec.version,
+              description: form.description.trim(),
               providesTools: form.tools.split(/[,\n]/).map((s) => s.trim()).filter(Boolean),
             };
             // A new pin is named after its package unless the admin names it.
@@ -53,23 +63,23 @@ export function NpmPluginDialog({ teamId, reload, plugin, onClose }: { teamId: s
             if (await run(() => api(path, { method: plugin ? 'PATCH' : 'POST', body }), t('saved'))) onClose();
           }}
         >
-          <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-            <Field id="plugin-package" label={t('package')}>
-              <Input id="plugin-package" value={form.package} onChange={set('package')} placeholder="@scope/name" required autoFocus={!plugin} className="font-mono" />
-            </Field>
-            <Field id="plugin-version" label={t('version')} hint={plugin ? t('versionHint') : undefined}>
-              <Input id="plugin-version" value={form.version} onChange={set('version')} placeholder="1.0.0" required className="font-mono" />
-            </Field>
-          </div>
-          <Field id="plugin-name" label={t('name')} hint={plugin ? undefined : t('nameHint')}>
-            <Input id="plugin-name" value={form.name} onChange={set('name')} maxLength={100} required={!!plugin} placeholder={plugin ? undefined : form.package.trim()} />
+          <Field id="plugin-spec" label={t('spec')} hint={t('specHint')} error={error}>
+            <Input id="plugin-spec" value={form.spec} onChange={set('spec')} placeholder="@scope/name@1.0.0" required autoFocus={!plugin} className="font-mono" />
           </Field>
-          <Field id="plugin-description" label={t('about')}>
-            <Textarea id="plugin-description" value={form.description} onChange={set('description')} maxLength={1000} />
-          </Field>
-          <Field id="plugin-tools" label={t('tools')} hint={t('toolsHint')}>
-            <Textarea id="plugin-tools" value={form.tools} onChange={set('tools')} className="font-mono" />
-          </Field>
+          <details className="group rounded-lg border p-3 text-sm" open={!!plugin}>
+            <summary className="cursor-pointer font-medium">{t('more')}</summary>
+            <div className="mt-3 flex flex-col gap-4">
+              <Field id="plugin-name" label={t('name')} hint={plugin ? undefined : t('nameHint')}>
+                <Input id="plugin-name" value={form.name} onChange={set('name')} maxLength={100} placeholder={splitSpec(form.spec).package} />
+              </Field>
+              <Field id="plugin-description" label={t('about')} hint={t('aboutHint')}>
+                <Textarea id="plugin-description" value={form.description} onChange={set('description')} maxLength={1000} />
+              </Field>
+              <Field id="plugin-tools" label={t('tools')} hint={t('toolsHint')}>
+                <Textarea id="plugin-tools" value={form.tools} onChange={set('tools')} className="font-mono" />
+              </Field>
+            </div>
+          </details>
           <DialogFooter>
             <Button type="submit" disabled={pending}>
               {t('save')}
