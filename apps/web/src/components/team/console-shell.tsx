@@ -16,12 +16,10 @@ import {
   Check,
   ChevronsUpDown,
   Cpu,
-  FileText,
   Gauge,
   House,
   KeyRound,
   Laptop,
-  Layers,
   LayoutDashboard,
   LayoutGrid,
   LibraryBig,
@@ -31,9 +29,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  Puzzle,
-  Repeat,
-  Server,
   Settings,
   ShieldCheck,
   type LucideIcon,
@@ -51,6 +46,7 @@ import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { AccountAvatarLink, AccountRow } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
+import { LoopsIcon, McpIcon, PluginIcon, PresetIcon, SkillIcon } from '@/components/concept-icon';
 import { TeamIcon } from '@/components/team-icon';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { api, type Schemas, type Team, type TeamSummary } from '@/lib/api';
@@ -228,7 +224,7 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
       // Work first: shared pages and personal usage, then the DSHs to work in.
       { path: 'home', key: 'home', icon: House },
       // Requests that need an answer, each worked by a person with their own agent (docs/tech/loops.md).
-      { path: 'loops', key: 'loops', icon: Repeat },
+      { path: 'loops', key: 'loops', icon: LoopsIcon },
       // What agents published (docs/tech/artifacts.md); in every team, always listed.
       { path: 'artifacts', key: 'artifacts', icon: ARTIFACT_ICON, fill: true },
       // What the team knows, as documents people and agents keep (docs/tech/knowledge.md); its spaces stay expanded.
@@ -246,10 +242,10 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
     key: 'resources',
     sections: [
       { path: 'models', key: 'models', icon: Cpu },
-      { path: 'presets', key: 'presets', icon: Layers },
-      { path: 'plugins', key: 'plugins', icon: Puzzle },
-      { path: 'skills', key: 'skills', icon: FileText },
-      { path: 'mcp', key: 'mcp', icon: Server },
+      { path: 'presets', key: 'presets', icon: PresetIcon },
+      { path: 'plugins', key: 'plugins', icon: PluginIcon },
+      { path: 'skills', key: 'skills', icon: SkillIcon },
+      { path: 'mcp', key: 'mcp', icon: McpIcon },
     ],
   },
   { key: 'members', sections: [{ path: 'members', key: 'members', icon: Users }] },

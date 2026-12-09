@@ -5,10 +5,10 @@
  * panel in DSH or its settings in My DSH (./my-dsh.tsx).
  */
 
-import { FileText, Puzzle, Server } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { McpIcon, PluginIcon, SkillIcon } from '@/components/concept-icon';
 import { PresetAvatar } from '@/components/preset-avatar';
 import { Button } from '@/components/ui/button';
 import { type ConfigOf, type Schemas, type Team, type TeamConfig } from '@/lib/api';
@@ -56,7 +56,7 @@ export function Group({ title, hint, children }: { title: string; hint: string; 
  * source (ADR 0103), drawn as an image so an SVG runs nothing; otherwise its kind's icon.
  */
 export function ItemIcon({ item, className }: { item: Item; className?: string }) {
-  const Icon = item.kind === 'skill' ? FileText : item.kind === 'mcp' ? Server : Puzzle;
+  const Icon = item.kind === 'skill' ? SkillIcon : item.kind === 'mcp' ? McpIcon : PluginIcon;
   return item.kind === 'preset' ? (
     <PresetAvatar avatar={item.data.avatar} name={item.name} className={className ?? 'size-9'} />
   ) : item.data.icon ? (

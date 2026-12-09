@@ -26,12 +26,13 @@
  * (./comments.tsx), marking the words each thread quotes.
  */
 
-import { ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Repeat, Trash2 } from 'lucide-react';
+import { ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
+import { LoopsIcon } from '@/components/concept-icon';
 import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { coverLook, headingsOf, KnowledgeDiff, KnowledgeEditor, Outline, PageTop, PropertiesForm, PropertiesRow, type AttachmentResolver, type KnowledgeEditorHandle, type Linkable, type MemberResolver, type Quote } from '@dsh-teamwork/knowledge-ui';
@@ -705,7 +706,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                 {
                   // A loop about this document, linking it (docs/tech/loops.md); it gives no one access to it.
                   label: t('openLoop'),
-                  icon: <Repeat className="size-4" aria-hidden />,
+                  icon: <LoopsIcon className="size-4" aria-hidden />,
                   onSelect: () => navigate(`/teams/${encodeURIComponent(team.id)}/loops/new?${new URLSearchParams({ subject: `document:${doc.id}`, title: doc.title })}`),
                 },
                 ...(doc.canEdit

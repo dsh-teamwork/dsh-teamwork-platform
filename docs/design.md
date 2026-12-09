@@ -172,7 +172,32 @@ borrows it. Each token is exposed to Tailwind as `--color-*` in the file's
 
 Lucide (`lucide-react`) on web and console, sized and coloured through
 `className` from tokens (e.g. `text-muted-foreground`). There is no product
-icon set.
+icon set beyond the concepts' glyphs below.
+
+**Each of Teamwork's concepts has one glyph, and the console, the phone app and
+the DSH plugin's panel draw it wherever the concept is named**: in navigation,
+tabs, list rows, cards, menus and empty states, at any size. A concept never
+borrows another's glyph, and a glyph never stands for a second idea.
+
+| Concept | Glyph | Where it comes from |
+| --- | --- | --- |
+| Loops | A person with a check and an AI spark | `loops`, drawn for Teamwork |
+| Knowledge | `LibraryBig` for the module and a space; `FileText` for a document without an icon of its own | lucide |
+| Artifacts | `Shapes` | lucide |
+| Presets | DSH's `agent-preset` | DSH, so a member sees the mark DSH shows |
+| Plugins | DSH's `plugin-pinwheel` | DSH |
+| Skills | DSH's `skill` | DSH |
+| MCP servers | A plug | `mcp`, drawn on DSH's grid, since DSH has none |
+
+The glyphs no library has live in `packages/shared/src/concept-icons.ts`; the
+console draws them through `apps/web/src/components/concept-icon.tsx`, which
+takes a lucide icon's props and strokes a DSH glyph as heavily as lucide's
+line beside it, and the plugin keeps a byte-for-byte copy that the end-to-end
+suite holds equal. The glyphs these replaced keep one meaning each:
+`RefreshCw` is syncing, `Server` is the server a client connects to, `Users`
+is members and a team as a whole, and `Layers` is the phone's library of
+everything a team shares; `Repeat`, `Puzzle` and `BookOpen` name none of these
+concepts.
 
 **Model providers are shown by their makers' marks, in their own colours.**
 `PROVIDER_MARKS` in `packages/shared/src/providers.ts` holds them, copied from

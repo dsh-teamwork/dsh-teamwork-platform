@@ -19,7 +19,7 @@
 import { formatPoints } from '@dsh-teamwork/shared';
 import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
-import { ArrowRight, Bot, CircleCheck, CircleDashed, CircleX, Clock, FileCheck, FileText, Gauge, MailWarning, Repeat, Tag } from 'lucide-react';
+import { ArrowRight, Bot, CircleCheck, CircleDashed, CircleX, Clock, FileCheck, FileText, Gauge, MailWarning, Tag } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -27,6 +27,7 @@ import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
 
 import { Avatar } from '@/components/account';
 import { ARTIFACT_ICON, SharingBadge } from '@/components/artifact-viewer';
+import { LoopsIcon } from '@/components/concept-icon';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
 import { PresetAvatar } from '@/components/preset-avatar';
@@ -158,7 +159,7 @@ function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract
         </tr></thead>
         <tbody className="divide-y">
           {shown.map(row => <tr key={row.id} className="hover:bg-accent/50">
-            <td className="w-full max-w-0 px-4 py-3"><Link to={row.href} className="flex items-center gap-2 hover:underline">{row.draft ? <Bot className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : <Repeat className="size-4 shrink-0 text-muted-foreground" aria-hidden />}<span className="truncate font-medium">{row.title}</span></Link></td>
+            <td className="w-full max-w-0 px-4 py-3"><Link to={row.href} className="flex items-center gap-2 hover:underline">{row.draft ? <Bot className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : <LoopsIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />}<span className="truncate font-medium">{row.title}</span></Link></td>
             <td className="px-4 py-3 text-xs text-muted-foreground"><span className="flex flex-wrap gap-x-2 gap-y-1">{row.mine && <span className="whitespace-nowrap">{t('mine')}</span>}{row.waiting && <span className="whitespace-nowrap">{t('waiting')}</span>}</span></td>
             <td className="whitespace-nowrap px-4 py-3">
               <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium', row.active ? 'bg-brand/10 text-brand' : 'bg-muted text-muted-foreground')}>

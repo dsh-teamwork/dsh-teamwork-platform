@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-08 — One icon for each of Teamwork's concepts
+
+- **What:** Loops, knowledge, artifacts, presets, plugins, skills and MCP servers each have one glyph that the console, the phone app and the DSH plugin's panel draw wherever the concept appears. Loops show a person with a check and an AI spark instead of `Repeat`; presets, plugins and skills take DSH's own glyphs instead of `Layers`, `Puzzle` and `FileText`; MCP servers a plug instead of `Server`. The glyphs no library has are in `@dsh-teamwork/shared`'s `concept-icons`, which the plugin copies byte for byte and the end-to-end suite holds equal.
+- **Why:** One concept was drawn three ways across the clients, and one glyph meant two things: a skill looked like a knowledge document, an MCP server like the server a client connects to, and the plugin's loops like its sync button.
+- **Breaking:** None.
+- **Upgrade:** Copy `packages/shared/src/concept-icons.ts` to the plugin's `ui/src/`; rebuild the web app and the plugin.
+- **Refs:** `docs/design.md` ("Icons"), `packages/shared/src/concept-icons.ts`, `apps/web/src/components/concept-icon.tsx`, `server/e2e/avatars_test.go`.
+
 ## 2026-12-08 — Skills in more shapes, and refusals that name the field
 
 - **What:** A skill's `name` and `description` may be folded (`>`) or literal (`|`) blocks or run on over indented lines, read alike by the server and the plugin. The console's **Publish a skill** takes the folder itself or a `.zip`, packed into the `.tgz` the server takes in the browser. A refused archive answers `invalid_skill_format`, `invalid_skill_name` or `invalid_skill_description` instead of one `invalid_skill`, and a file that is not a gzipped tar is no longer called unsafe.
