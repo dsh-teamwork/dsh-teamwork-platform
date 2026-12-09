@@ -175,18 +175,7 @@ func run(version string) error {
 	case <-ctx.Done():
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		err := server.Shutdown(shutdown)
-		if srv.Loops != nil {
-			// A brief or a digest a step started writes before the database closes,
-			// unless the model keeps it past the shutdown's time.
-			done := make(chan struct{})
-			go func() { srv.Loops.Wait(); close(done) }()
-			select {
-			case <-done:
-			case <-shutdown.Done():
-			}
-		}
-		return err
+		return server.Shutdown(shutdown)
 	}
 	return nil
 }
