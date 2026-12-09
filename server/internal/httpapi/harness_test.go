@@ -97,8 +97,6 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	srv.Artifacts = &artifacts.Service{DB: d.Client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: contentURL}
 	srv.Knowledge = &knowledge.Service{DB: d.Client, Team: teams, Store: teams.Objects}
 	srv.Loops = &loops.Service{DB: d.Client, Team: teams, Knowledge: srv.Knowledge, Artifacts: srv.Artifacts, Assist: o.assist}
-	// The model's calls finish before the database they write to closes.
-	t.Cleanup(srv.Loops.Wait)
 	if o.gatewayClient != nil {
 		srv.Gateway.Client = o.gatewayClient
 	}

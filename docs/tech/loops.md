@@ -18,9 +18,7 @@ plugin opens with the loop prefilled and not sent, and replies; the owner
 completes it or follows up. An agent may only keep a draft of an opening or a
 reply, which its member reads, edits and sends where they work; forwarding,
 declining and completing are buttons, never tools. The server stores and
-checks; where the operator configured the platform's model, it also writes a
-one-line brief for each loop and a digest of the replies for its owner, never
-on a team's usage. A loop may say when it is due, and each member may put one
+checks. The platform model, when configured, can help shape a new request or prepare a DSH handoff. A loop may say when it is due, and each member may put one
 off. Each member's waiting list
 also shows the knowledge proposals they can decide, which each client reads
 from knowledge beside its loops rather than from copies in loops.
@@ -50,8 +48,8 @@ The smallest useful version, on a self-hosted server as on the hosted one:
 - **No agent talks to another agent.** No automatic clarification, reply,
   forward or routing; an agent acts only in its own member's session, and
   only the member sends.
-- **No model deciding anything**: the platform's model writes a brief, a
-  digest and a reading of one sentence for a person to check, and never
+- **No model deciding anything**: the platform's model offers
+  guidance and reads a sentence into request fields for a person to check, and never
   routes, answers or closes a loop.
 - **No timeout reminders** in the first version.
 - **No loop across teams**, and no guest.
@@ -75,7 +73,6 @@ The smallest useful version, on a self-hosted server as on the hosted one:
 | kind | `ask` (a question), `do` (a piece of work), `review` (check something), `handoff` (take over); it changes the wording and the prefilled prompt, not the rules |
 | waiting list | what waits for the caller: loops they must answer or close, and knowledge proposals they can decide |
 | draft | a loop or a reply its member has yet to send, seen by them alone: what their agent wrote, or what they started |
-| brief, digest | the platform model's line on what a loop asks, and its account of the replies so far for the owner |
 | snooze | a member putting a loop off in their own list until a time, or until someone else takes a step |
 
 States, for the loop and, on a loop to everyone, for each responder:
@@ -105,8 +102,7 @@ then `migrations new <name>`), with every rule of the data layer
 - **`loops`**: `id`, `team_id`, `owner_id`, `kind`, `title` (120 characters),
   `audience` (`members` or `everyone`), `state`, `subject_type` (`""`,
   `document`, `artifact`) and `subject_id` for a loop opened beside one,
-  `due_at`, `closed_at`, `brief` and `digest` (null until the platform's
-  model writes them), the time columns, and the opening's origin
+  `due_at`, `closed_at`, retired `brief` and `digest` columns, the time columns, and the opening's origin
   (`actor`, `client`, `computer`, `session_id`, as in `team_activity`).
   Indexed by `(team_id, state, updated_at)` and `(owner_id, state)`.
 - **`loop_participants`**: `(loop_id, user_id)` unique, `role` (`owner`,
@@ -145,7 +141,7 @@ and opens another.
 | `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|all` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in; `all`, every loop of the team, for an admin |
 | `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids) or `everyone: true`, `subject`, `refs`, `dueAt` |
 | `POST /api/teams/{teamId}/loops/read` | one sentence read into those fields by the platform's model, to check before sending; `assist_off` without one |
-| `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events, its digest, and the links some of its people may not read |
+| `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events and the links some of its people may not read |
 | `POST /api/teams/{teamId}/loops/{id}/guidance` | private, on-demand action advice for a responder or closing check for the owner; exact event quotes, editable follow-up and conclusion, no step taken |
 | `POST /api/teams/{teamId}/loops/{id}/{action}` | `claim`, `reply`, `follow-up`, `forward`, `decline`, `complete`, and `snooze` with `until` |
 | `GET`, `POST /api/teams/{teamId}/loop-drafts` | the caller's drafts; keep one, of a loop to open or a reply (`loopId`) |
@@ -186,8 +182,8 @@ The rules each route keeps:
   what the caller put off last.
 - **The platform's model** (`internal/assist`, off unless
   `PLATFORM_MODEL_URL`, `PLATFORM_MODEL_KEY` and `PLATFORM_MODEL` are all
-  set): after an opening answers, it writes the loop's `brief`; after a reply
-  or a decline, the `digest`; neither marks the loop changed. Each call is
+  set): opening, replying and declining do not call the model automatically.
+  Each explicit call is
   charged to the member whose step asked for it, 200 a day on `rate_windows`,
   never to the team's usage, and a call that fails is logged and leaves the
   field as it was. `GET .../loops` says whether it is on (`assist`).
@@ -209,10 +205,11 @@ The rules each route keeps:
 ### Evidence-backed guidance
 
 [ADR 0095](../adr/0095-loop-guidance-is-evidence-backed-advice.md) adds on-demand
-advice to the open loop's action area: **Clarify my action (AI)** for a
-responder, **Check before closing (AI)** for its owner. The detail response's
+advice on open loops. **Work in DSH** includes the responder's advice in its
+handoff. Clients no longer offer a separate AI closing check; the owner
+reviews and confirms their own conclusion. The detail response's
 `assist` flag controls availability. A request uses the same 200-call daily
-member allowance as briefs, digests and sentence reading, never team usage.
+member allowance as sentence reading, never team usage.
 
 The model receives the title, reader identity and complete event history only,
 not linked document content, drafts or other loops. Beyond the existing
@@ -245,8 +242,9 @@ advice merely because they can read the loop.
   request and who needs the reader, then its one next action. Drafts, due-soon
   work and other requests keep their tiers; snoozed work stays folded.
 - **Every list tab carries its full total**, including zero, in the same quiet
-  numeral style as artifacts. `GET .../loops` includes `counts` for waiting,
-  mine and done, and all only for an admin. Counts use the same visibility and
+  numeral style as artifacts. The web, plugin and phone workspaces only show
+  waiting, mine and done, even to admins. The API still includes an admin-only
+  `all` count. Counts use the same visibility and
   filters as the corresponding lists, before their 100-row limit. Waiting
   includes snoozed loops and the caller's private drafts. The last totals stay
   visible while switching tabs, never across teams.
@@ -292,8 +290,8 @@ advice merely because they can read the loop.
   anything waits that the member has not put off.
 - **The waiting list is in tiers** (`tiers` in `loops.tsx`): the drafts the
   member has yet to send, then what is due within a day or overdue, then the
-  rest, then what they snoozed, folded away. Each row shows the brief (or
-  owner and the reader's next step), the due time, one action (**I'll handle it** for a
+  rest, then what they snoozed, folded away. Each row shows the
+  owner and the reader's next step, the due time, one action (**I'll handle it** for a
   responder, **Read replies** for its owner) and a menu that snoozes it for an
   hour, until tomorrow at nine or until next Monday at nine, in the member's
   own time.
@@ -309,8 +307,13 @@ advice merely because they can read the loop.
   confirmation; cancel preserves edits. A reply draft also fills the loop's
   reply editor, marked as the agent's, and Confirm reply uses the draft send
   path so its events keep that.
-- **The team home's waiting card** (`overview.tsx`, `Waiting`) gains the
-  caller's loops, beside the proposals and mentions it already lists.
+- **The team home's Start work table** lists the caller's loops and drafts.
+- **A loop's detail page** connects the original request and later events in
+  a single timeline. The action card sits beside it on wide screens and below
+  it on narrow screens. Work in DSH sits to the left of Review reply below
+  the editor. New requests, drafts, replies, follow-ups, conclusions,
+  handovers and declines are confirmed in a dialog; returning to the editor
+  preserves the draft.
 - **Beside a document or an artifact**, an action opens a new loop with it as
   the subject and the first link.
 - **I'll handle it** claims the loop and opens the member's own DSH in the
@@ -319,18 +322,21 @@ advice merely because they can read the loop.
   composer, written where the composer keeps its unsent text, nothing sent. The member picks the computer if they have several;
   with none paired, the button explains how to pair one.
 - **The owner closes with a conclusion**, selected as the current intent and
-  kept separately from follow-up text. The digest or an evidenced AI suggestion
-  can start it; only Confirm and close completes the loop. Briefs, digests and
-  suggestions are marked as the platform model's.
+  kept separately from follow-up text. Only Confirm and close completes the loop.
 - **Bring into a session**, for the owner, opens a new session on their
   computer with the question and the replies prefilled and not sent.
 - Words in `apps/web/src/messages/{en,zh-CN}.json` (`loops.*`, and
   `teamErrors.loop*`), and a page of the published docs in both languages.
 
-The prefilled prompt is plain text the member may change: the loop's id,
-kind, title and body, the replies so far, its links, and one line asking the
-agent to work on it and draft a reply with `teamwork_loop` when the member
-asks for one.
+Work in DSH selects the originating team's workspace where available and
+replaces the new-session draft rather than appending to it. The prefilled
+prompt is editable and unsent. It includes the team name and ID, the
+loop ID and link, the original request, deadline if set, event text and
+source links, and any linked references. When the platform model is available
+it adds an evidence-backed starting plan and its citations. If advice fails
+or is stale, the original context still opens in DSH. The prompt asks the
+agent to plan before acting and to draft a reply with `teamwork_loop` only
+when asked.
 
 ### Plugin
 
@@ -345,7 +351,7 @@ In `../dsh-teamwork`:
   the home, read when the home is shown: first the member's drafts (checked
   and sent in a dialog that edits the body, discarded, or opened on the
   console's draft page), then loops asked of the member and their own loops
-  with replies, in the server's order (due first), each with its brief and
+  with replies, in the server's order (due first), each with its
   due time, then the knowledge proposals they may decide and did not write,
   each opening the panel's own review of it; what they snoozed is folded
   under **Later**. A responder's row offers I'll handle it (claim, then

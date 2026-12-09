@@ -2767,7 +2767,7 @@ components:
         myState: { allOf: [{ $ref: '#/components/schemas/LoopState' }], nullable: true }
         snoozedUntil: { type: string, format: date-time, nullable: true, description: "When the caller's snooze ends; null when none is running" }
         dueAt: { type: string, format: date-time, nullable: true }
-        brief: { type: string, nullable: true, description: "The platform model's one line on what is asked; null while it is off or has not answered" }
+        brief: { type: string, nullable: true, description: "Retired; always null" }
         progress:
           type: object
           required: [replied, total]
@@ -2785,7 +2785,7 @@ components:
           required: [assist, participants, events, digest, unreadable]
           properties:
             assist: { type: boolean, description: "Whether platform AI guidance is available" }
-            digest: { type: string, nullable: true, description: "The platform model's account of the replies so far, for the owner to close on; null until there is one" }
+            digest: { type: string, nullable: true, description: "Retired; always null" }
             participants:
               type: array
               items:

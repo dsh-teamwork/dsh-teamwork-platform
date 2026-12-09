@@ -6708,7 +6708,7 @@ export interface components {
             snoozedUntil: string | null;
             /** Format: date-time */
             dueAt: string | null;
-            /** @description The platform model's one line on what is asked; null while it is off or has not answered */
+            /** @description Retired; always null */
             brief: string | null;
             progress: {
                 replied: number;
@@ -6725,7 +6725,7 @@ export interface components {
         LoopDetail: components["schemas"]["LoopSummary"] & {
             /** @description Whether platform AI guidance is available */
             assist: boolean;
-            /** @description The platform model's account of the replies so far, for the owner to close on; null until there is one */
+            /** @description Retired; always null */
             digest: string | null;
             participants: {
                 person: components["schemas"]["KnowledgePerson"];

@@ -426,15 +426,13 @@ func (f *fakeModel) Complete(_ context.Context, system, user string, _ bool) (st
 	return f.reply(system, user), nil
 }
 
-func TestThePlatformModelBriefsDigestsAndReads(t *testing.T) {
+func TestThePlatformModelReadsWithoutAutomaticSummaries(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		shanghai, _ := time.LoadLocation("Asia/Shanghai")
 		day := time.Now().In(shanghai).AddDate(0, 0, 30)
 		due := time.Date(day.Year(), day.Month(), day.Day(), 18, 0, 0, 0, shanghai)
 		model := &fakeModel{reply: func(system, user string) string {
 			switch {
-			case strings.Contains(system, "brief"):
-				return "  Confirm the refund\nwindow by Friday.  "
 			case strings.Contains(system, "summarise"):
 				return "Bo says thirty days."
 			}
@@ -458,27 +456,26 @@ func TestThePlatformModelBriefsDigestsAndReads(t *testing.T) {
 			t.Fatalf("reading opened %v", got)
 		}
 
-		// Opening writes a brief once the model answers, without marking it changed.
+		// Opening a loop never asks the platform model for a brief.
 		l := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Refunds", "body": "Is it 30 days?", "to": []string{bID}}), 201)
 		id := l["id"].(string)
-		e.loops.Wait()
 		got := must(t, b.get(base+"/"+id), 200)
-		if got["brief"] != "Confirm the refund window by Friday." || got["updatedAt"] != l["updatedAt"] {
-			t.Fatalf("briefed %v", got)
+		model.mu.Lock()
+		asked := len(model.asked)
+		model.mu.Unlock()
+		if got["brief"] != nil || asked != 1 {
+			t.Fatalf("opening produced a brief or made another model call: calls=%d, brief=%v", asked, got["brief"])
 		}
 		must(t, b.post(base+"/"+id+"/reply", map[string]any{"body": "Thirty days."}), 200)
-		e.loops.Wait()
-		if got := must(t, a.get(base+"/"+id), 200); got["digest"] != "Bo says thirty days." {
-			t.Fatalf("digest %v", got)
-		}
+		got = must(t, a.get(base+"/"+id), 200)
 		model.mu.Lock()
-		last := model.asked[len(model.asked)-1]
+		asked = len(model.asked)
 		model.mu.Unlock()
-		if !strings.Contains(last, "Thirty days.") || !strings.Contains(last, "Bo (@bo)") {
-			t.Fatalf("the model read %q", last)
+		if got["digest"] != nil || asked != 1 || len(events(got)) != 2 {
+			t.Fatalf("reply did not preserve its original event or made an automatic model call: calls=%d, loop=%v", asked, got)
 		}
 
-		// Without a model, a sentence is not read and nothing is briefed.
+		// Without a model, a sentence is not read.
 		off := start(t, d, options{})
 		z, _ := off.person("z@x.io")
 		refused(t, "reading with no model", z.post("/api/teams/"+teamID+"/loops/read", map[string]any{"text": "x"}), 503, "assist_off")
@@ -599,7 +596,6 @@ func TestLoopGuidanceIsPrivateGroundedAdviceNotAnAction(t *testing.T) {
 		opened := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Refunds", "body": "Is it 30 days? And monthly?", "to": []string{bID}}), 201)
 		id := opened["id"].(string)
 		path := base + "/" + id
-		e.loops.Wait()
 		must(t, b.post("/api/teams/"+teamID+"/loop-drafts", map[string]any{"loopId": id, "body": "PRIVATE DRAFT"}), 201)
 		refused(t, "nonparticipant guidance", c.post(path+"/guidance", nil), 404, "loop_not_found")
 		refused(t, "admin is not a responder", admin.post(path+"/guidance", nil), 403, "loop_not_participant")
@@ -618,7 +614,6 @@ func TestLoopGuidanceIsPrivateGroundedAdviceNotAnAction(t *testing.T) {
 		}
 		bad = ""
 		must(t, b.post(path+"/reply", map[string]any{"body": "Annual is thirty days."}), 200)
-		e.loops.Wait()
 		got = must(t, a.post(path+"/guidance", nil), 200)
 		if len(got["gaps"].([]any)) != 1 || got["followUp"] != "And monthly?" || got["conclusion"] == nil {
 			t.Fatalf("owner advice %v", got)
@@ -635,7 +630,6 @@ func TestLoopGuidanceIsPrivateGroundedAdviceNotAnAction(t *testing.T) {
 		e.loops.Assist = model
 		// Do not silently drop the tail of a long history for a closing check.
 		long := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Long record", "body": strings.Repeat("x", 12500), "to": []string{cID}}), 201)
-		e.loops.Wait()
 		model.mu.Lock()
 		before := len(model.asked)
 		model.mu.Unlock()

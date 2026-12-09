@@ -1895,10 +1895,10 @@ function FileCards({ files, disabled }: { files: Files; disabled: boolean }) {
  * DSH" does (docs/tech/loops.md). The composer reads it from where it keeps any draft of that new session; a draft
  * already there stays, above it.
  */
-export function prefillNewSession(computerId: string, text: string) {
+export function prefillNewSession(computerId: string, text: string, mode: 'append' | 'replace' = 'append') {
   const key = `dsh-teamwork:composer:${computerId}.new:`;
   const draft = sessionStorage.getItem(key) ?? localStorage.getItem(key);
-  sessionStorage.setItem(key, draft && draft !== text ? `${draft}\n\n${text}` : text);
+  sessionStorage.setItem(key, mode === 'append' && draft && draft !== text ? `${draft}\n\n${text}` : text);
   localStorage.removeItem(key);
 }
 

@@ -2338,13 +2338,6 @@
           "forward": "转交同事",
           "decline": "婉拒这件事"
         },
-        "caption": {
-          "reply": "写下你确认过的答复，也可以先和 DSH 里的智能体一起处理。",
-          "follow-up": "还有什么需要对方说明？",
-          "complete": "定下了什么，还有哪些问题未解决？",
-          "forward": "选一位接手的同事，补充需要交代的背景。",
-          "decline": "说明为什么暂时无法处理这件事。"
-        },
         "placeholder": {
           "reply": "写下确认过、准备告诉同事的答复…",
           "follow-up": "补充还没得到答案的问题，或需要澄清的细节…",
@@ -2383,8 +2376,9 @@
         "choose": "想找谁？",
         "organize": "帮我整理",
         "working": "正在整理…",
-        "preview": "预览事项",
-        "manual": "直接预览",
+        "preview": "完善事项",
+        "manual": "不用 AI，继续编辑",
+        "previewSend": "预览发送",
         "reviewing": "发送前确认一下",
         "send": "确认发送",
         "sendHint": "只有点击确认，才会发送给你选中的同事。",
@@ -2423,9 +2417,9 @@
         "request": "这件事",
         "replies": "回复与进展",
         "noReplies": "还没有回复，有新进展会出现在这里。",
-        "ownerAction": "给这件事一个结果",
-        "responderAction": "回复同事",
-        "otherActions": "转交或婉拒"
+        "action": "你可以做什么",
+        "handleWithDsh": "用 DSH 处理",
+        "preparingDsh": "正在准备 DSH 草稿…"
       },
       "members": {
         "title": "想找谁一起推进？",
@@ -2486,14 +2480,12 @@
       "box": {
         "waiting": "待我处理",
         "mine": "我发起的",
-        "done": "已完成",
-        "all": "团队全部"
+        "done": "已完成"
       },
       "empty": {
         "waiting": "目前没有需要你处理的事项。",
         "mine": "你没有进行中的事项。",
-        "done": "还没有已完成的事项。",
-        "all": "团队里还没有事项。"
+        "done": "还没有已完成的事项。"
       },
       "line": "{owner} 发起的{kind}",
       "progress": "已回复 {replied}/{total}",
@@ -2546,7 +2538,7 @@
       "people": "参与人",
       "unreadable": "{people} 无法查看事项里链接的{type}。事项不会授予权限：请把它共享给对方，或在事项里写清所需内容。",
       "handle": "我来处理",
-      "handleHint": "在你的电脑上新建会话，事项内容已填入输入框，不会自动发送。智能体会先读它链接的内容，再在这里为你起草回复。",
+      "handleHint": "点击「用 DSH 处理」会在你的电脑上打开新会话，将事项 ID、原始诉求、进展和相关链接填入输入框。AI 建议可用时，也会附上起步计划和原文引用。草稿可以修改，不会自动发送。",
       "pickComputer": "选择电脑",
       "offline": "{name}（离线）",
       "noComputer": "先连接你的 DSH，才能在其中处理",
@@ -2566,32 +2558,20 @@
       "complete": "确认完成",
       "completed": "已完成",
       "prompt": {
-        "handle": "Teamwork 协作事项 {id}——{owner} 发来的{kind}：{title}\n\n{body}\n\n请和我一起处理这件事：先读它链接的文档和页面，告诉我你发现了什么。等我要求时，用 teamwork_loop（reply，loopId {id}）起草回复；草稿会等我修改后再发送。",
+        "team": "团队：{name}（ID：{id}）",
+        "handle": "Teamwork 协作事项 {id}——{owner} 发来的{kind}：{title}\n\n{body}",
+        "due": "截止时间：{at}",
+        "refs": "关联资料：{refs}",
+        "suggestedAction": "起步计划（AI 建议，请对照原文核实）：{action}",
+        "plan": "请先阅读相关资料，给出可执行的处理计划，并指出还缺哪些信息，暂不执行。等我明确要求时，再用 teamwork_loop（reply，loopId {id}）起草回复，由我确认后发送。",
         "reply": "{who} 的回复：\n{body}",
         "bring": "我发起的事项「{title}」收到了回复。\n\n我当时的问题：\n{body}"
       },
       "openLink": "打开",
       "readReplies": "查看回复",
       "more": "更多",
-      "aiLabel": "AI 摘要",
-      "briefLabel": "一句话（AI）",
-      "guidance": {
-        "previewConclusion": "预览结论及原文依据",
-        "extract": "提炼我的行动（AI）",
-        "check": "检查收口（AI）",
-        "working": "正在核对事项记录…",
-        "hint": "AI 建议不代表决定，请核对原文。你可以不使用建议，直接回复或完成。",
-        "source": "原文 · {who}",
-        "gaps": "可能仍需回答",
-        "followUp": "起草追问",
-        "conclusion": "起草结论",
-        "empty": "没有找到有依据的建议，请自行核对回复。",
-        "failed": "AI 建议暂不可用，或事项已有新进展。刷新后可重试，也可以直接继续处理。"
-      },
-      "digestLabel": "回复进展（AI）",
       "conclusionLabel": "结论",
       "conclusionPlaceholder": "最后定下了什么，会告诉事项里的所有人（可不填）",
-      "useDigest": "用 AI 摘要起个头",
       "completeWith": "按此结论确认完成",
       "followUpSend": "发送追问",
       "cancel": "取消",

@@ -2338,13 +2338,6 @@
           "forward": "Hand over",
           "decline": "Decline"
         },
-        "caption": {
-          "reply": "Write what you know, or work on it with your agent in DSH.",
-          "follow-up": "What still needs an answer?",
-          "complete": "What was agreed, and what remains open?",
-          "forward": "Choose a teammate; add any context they need.",
-          "decline": "Explain why you cannot take this on."
-        },
         "placeholder": {
           "reply": "Your answer, checked and ready to share…",
           "follow-up": "Ask for the missing detail or clarification…",
@@ -2383,8 +2376,9 @@
         "choose": "Who is this for?",
         "organize": "Shape with AI",
         "working": "Shaping your request…",
-        "preview": "Preview request",
-        "manual": "Preview without AI",
+        "preview": "Edit request details",
+        "manual": "Continue without AI",
+        "previewSend": "Preview sending",
         "reviewing": "Check before sending",
         "send": "Confirm and send",
         "sendHint": "Only this confirmation sends the request to the people you chose.",
@@ -2423,9 +2417,9 @@
         "request": "The request",
         "replies": "Replies and progress",
         "noReplies": "No replies yet. The next step will appear here.",
-        "ownerAction": "Bring this to a close",
-        "responderAction": "Your reply",
-        "otherActions": "Hand over or decline"
+        "action": "Your next action",
+        "handleWithDsh": "Work in DSH",
+        "preparingDsh": "Preparing DSH draft…"
       },
       "members": {
         "title": "Who do you need?",
@@ -2486,14 +2480,12 @@
       "box": {
         "waiting": "Waiting for me",
         "mine": "Opened by me",
-        "done": "Closed",
-        "all": "All in the team"
+        "done": "Closed"
       },
       "empty": {
         "waiting": "Nothing waits on you.",
         "mine": "You have no open loops.",
-        "done": "No closed loops yet.",
-        "all": "No loops in this team yet."
+        "done": "No closed loops yet."
       },
       "line": "{kind} from {owner}",
       "progress": "{replied} of {total} replied",
@@ -2546,7 +2538,7 @@
       "people": "People",
       "unreadable": "{people} cannot read the linked {type}. A loop gives no access: share it with them, or say what they need in the loop.",
       "handle": "I'll handle it",
-      "handleHint": "Opens a new session on your computer with this loop in its input, not sent. Your agent reads what it links, then drafts a reply for you here.",
+      "handleHint": "Work in DSH opens a new session on your computer and fills the input with the request, its ID, relevant progress and links, and an AI starting plan when available. You can edit the draft before sending it; nothing is sent automatically.",
       "pickComputer": "Pick a computer",
       "offline": "{name} (offline)",
       "noComputer": "Connect your DSH to handle it there",
@@ -2566,32 +2558,20 @@
       "complete": "Close",
       "completed": "Closed",
       "prompt": {
-        "handle": "Teamwork loop {id} — a {kind} from {owner}: {title}\n\n{body}\n\nWork on this with me: first read the documents and artifacts it links and tell me what you find. When I ask for it, draft a reply with teamwork_loop (reply, loopId {id}); it waits for me to edit and send.",
+        "team": "Team: {name} (ID: {id})",
+        "handle": "Teamwork loop {id} — a {kind} from {owner}: {title}\n\n{body}",
+        "due": "Deadline: {at}",
+        "refs": "Linked references: {refs}",
+        "suggestedAction": "Suggested starting plan (AI, verify against the source): {action}",
+        "plan": "Read the linked material and propose a concrete plan before acting. Flag missing information. Only when I ask, use teamwork_loop (reply, loopId {id}) to prepare a draft for me to review and send.",
         "reply": "Reply from {who}:\n{body}",
         "bring": "Replies to my loop \"{title}\".\n\nWhat I asked:\n{body}"
       },
       "openLink": "Open it",
       "readReplies": "Read replies",
       "more": "More",
-      "aiLabel": "Summary by AI",
-      "briefLabel": "In short (AI)",
-      "guidance": {
-        "previewConclusion": "Preview conclusion and sources",
-        "extract": "Clarify my action (AI)",
-        "check": "Check before closing (AI)",
-        "working": "Checking the record…",
-        "hint": "AI advice, not a decision. Check the sources; you can reply or close without it.",
-        "source": "Source · {who}",
-        "gaps": "May still need an answer",
-        "followUp": "Draft a follow-up",
-        "conclusion": "Draft a conclusion",
-        "empty": "No supported suggestion found. Review the replies yourself.",
-        "failed": "AI advice is unavailable or the loop changed. Refresh and try again; you can continue without it."
-      },
-      "digestLabel": "Where the replies stand (AI)",
       "conclusionLabel": "Conclusion",
       "conclusionPlaceholder": "What was decided, for everyone in the loop (optional)",
-      "useDigest": "Start from the AI summary",
       "completeWith": "Close with this conclusion",
       "followUpSend": "Send follow-up",
       "cancel": "Cancel",

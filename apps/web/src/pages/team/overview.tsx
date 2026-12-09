@@ -27,7 +27,6 @@ import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
 
 import { Avatar } from '@/components/account';
 import { ARTIFACT_ICON, SharingBadge } from '@/components/artifact-viewer';
-import { LoopsIcon } from '@/components/concept-icon';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
 import { PresetAvatar } from '@/components/preset-avatar';
@@ -132,17 +131,17 @@ function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract
   const error = mine.error || waiting.error || drafts.error;
   const loaded = !!mine.data && !!waiting.data && !!drafts.data;
   const statusIcons = { pending: Clock, in_progress: CircleDashed, awaiting: FileCheck, done: CircleCheck, declined: CircleX } satisfies Record<Schemas['LoopSummary']['state'], typeof Clock>;
-  type Row = { id: string; title: string; href: string; status: string; StatusIcon: typeof Clock; active?: boolean; updatedAt: string; mine: boolean; waiting: boolean; draft: boolean };
+  type Row = { id: string; title: string; owner?: Schemas['LoopSummary']['owner']; href: string; status: string; StatusIcon: typeof Clock; active?: boolean; updatedAt: string; mine: boolean; waiting: boolean; draft: boolean };
   const rows = new Map<string, Row>();
   for (const box of ['mine', 'waiting'] as const) {
     for (const l of (box === 'mine' ? mine : waiting).data?.loops ?? []) {
       const id = `loop-${l.id}`, old = rows.get(id);
-      rows.set(id, { id, title: l.title, href: `${base}/loops/${encodeURIComponent(l.id)}`, status: tl(`state.${l.state}`), StatusIcon: statusIcons[l.state], active: l.state === 'in_progress', updatedAt: l.updatedAt, mine: box === 'mine' || !!old?.mine, waiting: box === 'waiting' || !!old?.waiting, draft: false });
+      rows.set(id, { id, title: l.title, owner: l.owner, href: `${base}/loops/${encodeURIComponent(l.id)}`, status: tl(`state.${l.state}`), StatusIcon: statusIcons[l.state], active: l.state === 'in_progress', updatedAt: l.updatedAt, mine: box === 'mine' || !!old?.mine, waiting: box === 'waiting' || !!old?.waiting, draft: false });
     }
   }
   for (const d of drafts.data?.drafts ?? []) {
     const id = d.loop ? `loop-${d.loop.id}` : `draft-${d.id}`, old = rows.get(id);
-    rows.set(id, { id, title: d.loop?.title || d.title, href: `${base}/loops/drafts/${encodeURIComponent(d.id)}`, status: tl(d.actor === 'agent' ? 'draft.byAgent' : 'draft.byYou'), StatusIcon: FileText, updatedAt: d.updatedAt, mine: !!old?.mine, waiting: true, draft: true });
+    rows.set(id, { id, title: d.loop?.title || d.title, owner: d.loop?.owner, href: `${base}/loops/drafts/${encodeURIComponent(d.id)}`, status: tl(d.actor === 'agent' ? 'draft.byAgent' : 'draft.byYou'), StatusIcon: FileText, updatedAt: d.updatedAt, mine: !!old?.mine, waiting: true, draft: true });
   }
   const shown = [...rows.values()].sort((a, b) => Number(b.waiting) - Number(a.waiting) || Number(b.draft) - Number(a.draft) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 10);
   return <Section title={t('title')} note={t('note')} action={assistant ? <Link to={assistantPath} className="text-sm leading-5 text-brand hover:underline"><PresetAvatar avatar={assistant.data.avatar} name={assistant.name} className="mr-2 inline-block size-5 align-middle" /><span className="relative top-0.5">{t('askAssistant')}</span></Link> : <Button size="sm" variant="ghost" disabled title={t('quick.noAssistant')}>{t('askAssistant')}</Button>}>
@@ -159,7 +158,7 @@ function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract
         </tr></thead>
         <tbody className="divide-y">
           {shown.map(row => <tr key={row.id} className="hover:bg-accent/50">
-            <td className="w-full max-w-0 px-4 py-3"><Link to={row.href} className="flex items-center gap-2 hover:underline">{row.draft ? <Bot className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : <LoopsIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />}<span className="truncate font-medium">{row.title}</span></Link></td>
+            <td className="w-full max-w-0 px-4 py-3"><Link to={row.href} className="flex items-center gap-2 hover:underline">{row.owner ? <Avatar id={row.owner.id} name={personName(row.owner)} image={row.owner.image} size="xs" /> : <Bot className="size-4 shrink-0 text-muted-foreground" aria-hidden />}<span className="truncate font-medium">{row.title}</span></Link></td>
             <td className="px-4 py-3 text-xs text-muted-foreground"><span className="flex flex-wrap gap-x-2 gap-y-1">{row.mine && <span className="whitespace-nowrap">{t('mine')}</span>}{row.waiting && <span className="whitespace-nowrap">{t('waiting')}</span>}</span></td>
             <td className="whitespace-nowrap px-4 py-3">
               <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium', row.active ? 'bg-brand/10 text-brand' : 'bg-muted text-muted-foreground')}>

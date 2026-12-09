@@ -5,6 +5,30 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Keep workspace loops in the member view
+
+- **What:** Web and plugin workspaces show only personal loop tabs, including for team admins. Old team-wide workspace URLs open the waiting list.
+- **Why:** Keep the workspace focused on the member’s own work.
+- **Breaking:** None; API permissions are unchanged.
+- **Upgrade:** Rebuild the web app and plugin.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-09 — Confirm all loop sends in dialogs
+
+- **What:** The web console and plugin use confirmation dialogs for opening a loop, sending a draft, handing over or declining, as well as replying, following up and closing. The dialog shows the contents and applicable recipients or access warnings.
+- **Why:** Keep editing separate from the final action and make it clear when work will be sent.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and plugin.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-08 — Confirm replies, follow-ups and conclusions in a dialog
+
+- **What:** The web console and plugin preview replies, follow-ups and conclusions in a confirmation dialog. Going back keeps the draft.
+- **Why:** Make it clear when a message is still being edited and when it will be sent.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `apps/web/src/pages/team/loops.tsx`.
+
 ## 2026-12-08 — One icon for each of Teamwork's concepts
 
 - **What:** Loops, knowledge, artifacts, presets, plugins, skills and MCP servers each have one glyph that the console, the phone app and the DSH plugin's panel draw wherever the concept appears. Loops show a person with a check and an AI spark instead of `Repeat`; presets, plugins and skills take DSH's own glyphs instead of `Layers`, `Puzzle` and `FileText`; MCP servers a plug instead of `Server`. The glyphs no library has are in `@dsh-teamwork/shared`'s `concept-icons`, which the plugin copies byte for byte and the end-to-end suite holds equal.
@@ -12,6 +36,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Copy `packages/shared/src/concept-icons.ts` to the plugin's `ui/src/`; rebuild the web app and the plugin.
 - **Refs:** `docs/design.md` ("Icons"), `packages/shared/src/concept-icons.ts`, `apps/web/src/components/concept-icon.tsx`, `server/e2e/avatars_test.go`.
+
+## 2026-12-08 — Remove automatic AI reply summaries
+
+- **What:** Loop detail no longer shows AI reply progress or offers to fill a conclusion from an AI digest. The server no longer generates digests after replies or declines. Original events, manual closure, and DSH handoffs remain.
+- **Why:** Let owners conclude work directly from teammates' replies.
+- **Breaking:** None; the retired `digest` response field is always null.
+- **Upgrade:** Rebuild the server and clients.
+- **Refs:** `docs/tech/loops.md`, `server/internal/loops/assist.go`.
 
 ## 2026-12-08 — The console asks before revoking a key and names a package already pinned
 
@@ -61,6 +93,22 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Nothing.
 - **Refs:** `docs/adr/0104-team-presets-depend-on-nothing.md`, `docs/tech/team-catalogue.md`.
 
+## 2026-12-08 — Connect loop events in a timeline
+
+- **What:** The web loop detail connects the request and later events in a timeline, simplifies the reply editor, and explains what Work in DSH puts in the unsent draft.
+- **Why:** Make progress easier to follow and remove repeated instructions while composing a reply.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
+## 2026-12-08 — Prepare loop handoffs in DSH
+
+- **What:** Work in DSH replaces the responder's separate AI advice button. It prepares an evidence-backed starting plan when available and opens an unsent DSH draft with the original request, its ID, and relevant context.
+- **Why:** Give responders one place to start without requiring them to move suggestions by hand.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web app and server.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
+
 ## 2026-12-08 — Add customer usage to instance management
 
 - **What:** User detail links memberships with DSH and mobile sign-in metadata and recent model activity. Team detail shows member DSH counts and 30-day Token, knowledge, request, and page metrics alongside membership.
@@ -68,6 +116,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Breaking:** None.
 - **Upgrade:** Rebuild the server and management app together.
 - **Refs:** `docs/tech/system-management.md`, `server/manage/customer_usage.go`.
+
+## 2026-12-08 — Make loop requests and next actions clearer
+
+- **What:** The web loop detail separates the original request, progress, and role-specific actions. Reply, handover, and decline are directly visible, and DSH handling is labeled explicitly. Opening a loop no longer generates a one-line AI brief; on-demand guidance and reply digests remain.
+- **Why:** Make the original request and next step easy to find without an automatic paraphrase.
+- **Breaking:** None; the retired `brief` response field is always null.
+- **Upgrade:** Rebuild the web app and server.
+- **Refs:** `docs/tech/loops.md`, `apps/web/src/pages/team/loops.tsx`.
 
 ## 2026-12-08 — Add workspace usage to the operations overview
 

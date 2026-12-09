@@ -1,8 +1,7 @@
 // Package loops holds every rule about a team's loops (docs/tech/loops.md):
 // requests that need an answer, with an owner, responders and an append-only
 // list of events, each sent by a person (ADR 0093). An agent only drafts a
-// loop or a reply, which its member sends (ADR 0094); the platform's model,
-// where one is configured, writes a loop's brief and its owner's digest.
+// loop or a reply, which its member sends (ADR 0094).
 // internal/httpapi maps routes to it.
 package loops
 
@@ -12,7 +11,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -43,7 +41,7 @@ const (
 	// OpensPerHour is how many loops one member opens in an hour.
 	OpensPerHour = 50
 	// AssistsPerDay is how often one member's steps call the platform's model
-	// in a day: a brief, a digest or a sentence read into a loop.
+	// in a day: guidance or a sentence read into a loop.
 	AssistsPerDay = 200
 	// MaxSnooze is how far ahead a loop may be put off, and MaxDue how far
 	// ahead it may be due.
@@ -69,14 +67,7 @@ type Service struct {
 	// Assist is the platform's model, nil while none is configured.
 	Assist Assistant
 	Now    func() time.Time
-
-	// jobs are the model's calls still running after the step that asked for
-	// them answered.
-	jobs sync.WaitGroup
 }
-
-// Wait returns once every call to the model a step started has finished.
-func (s *Service) Wait() { s.jobs.Wait() }
 
 func (s *Service) now() time.Time {
 	if s.Now != nil {
@@ -153,8 +144,7 @@ type Summary struct {
 	// or that time has passed.
 	SnoozedUntil *string `json:"snoozedUntil"`
 	DueAt        *string `json:"dueAt"`
-	// Brief is the platform model's line on what is asked, null while it is
-	// off or has not answered.
+	// Brief is retired and always null.
 	Brief     *string  `json:"brief"`
 	Progress  Progress `json:"progress"`
 	CreatedAt string   `json:"createdAt"`
@@ -194,8 +184,7 @@ type Detail struct {
 	Summary
 	Participants []Participant `json:"participants"`
 	Events       []Event       `json:"events"`
-	// Digest is the platform model's account of the replies so far, for its
-	// owner to close it on; null until there is one.
+	// Digest is retired and always null.
 	Digest *string `json:"digest"`
 	// Unreadable is null in the answer to a step that added no links.
 	Unreadable *[]Unreadable `json:"unreadable"`
@@ -206,7 +195,7 @@ type List struct {
 	Counts map[string]int `json:"counts"`
 	Loops  []Summary      `json:"loops"`
 	// Assist says whether the platform's model is on: a sentence may be read
-	// into a loop, and loops get briefs.
+	// into a loop.
 	Assist bool `json:"assist"`
 }
 
@@ -416,7 +405,6 @@ func (s *Service) open(ctx context.Context, c Caller, teamID string, in Input, d
 	if err != nil {
 		return Detail{}, err
 	}
-	s.later(c.UserID, func(ctx context.Context) error { return s.writeBrief(ctx, id) })
 	return s.detail(ctx, c, teamID, id, true)
 }
 
@@ -715,9 +703,6 @@ func (s *Service) act(ctx context.Context, c Caller, teamID, loopID, action stri
 	if err := s.tx(ctx, run); err != nil {
 		return Detail{}, err
 	}
-	if action == Reply || action == Decline {
-		s.later(c.UserID, func(ctx context.Context) error { return s.writeDigest(ctx, l.ID) })
-	}
 	// A step that adds links says who may not read them; any other leaves
 	// unreadable to the next GET, since it costs a check per person and link.
 	return s.detail(ctx, c, teamID, l.ID, len(in.Refs) > 0)
@@ -843,7 +828,7 @@ func (s *Service) detail(ctx context.Context, c Caller, teamID, loopID string, l
 	if err != nil {
 		return Detail{}, err
 	}
-	out := Detail{Assist: s.Assist != nil, Summary: sums[0], Participants: []Participant{}, Events: []Event{}, Digest: st.loop.Digest}
+	out := Detail{Assist: s.Assist != nil, Summary: sums[0], Participants: []Participant{}, Events: []Event{}}
 	for _, p := range parts {
 		out.Participants = append(out.Participants, Participant{Person: people[p.UserID], Role: string(p.Role), State: string(p.State)})
 	}
@@ -1099,7 +1084,7 @@ func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]
 		if l.SubjectType != loop.SubjectTypeNone {
 			v.Subject = &Subject{Type: string(l.SubjectType), ID: l.SubjectID}
 		}
-		v.ClosedAt, v.DueAt, v.Brief = stamp(l.ClosedAt), stamp(l.DueAt), l.Brief
+		v.ClosedAt, v.DueAt = stamp(l.ClosedAt), stamp(l.DueAt)
 		responders := 0
 		for _, p := range parts {
 			if p.LoopID != l.ID {

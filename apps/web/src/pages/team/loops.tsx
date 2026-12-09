@@ -1,8 +1,7 @@
 /**
  * Loops (docs/tech/loops.md): requests that need an answer, each worked by a person with their own agent (ADRs 0093,
  * 0094). `/teams/{teamId}/loops` lists the reader's own: what waits on them (due soon first, what they put off folded
- * away, and the drafts they have yet to send), what they opened, what is closed, and for an admin every loop of the
- * team; `loops/new` opens one, from one sentence where the platform's model is on; `loops/drafts/{id}` is a draft to
+ * away, and the drafts they have yet to send), what they opened and what is closed; `loops/new` opens one, from one sentence where the platform's model is on; `loops/drafts/{id}` is a draft to
  * read, change and send; `loops/{id}` is one loop with what the reader may do to it. "I'll handle it" claims the loop
  * and opens a new session on the reader's own computer with the loop in its input, unsent; its agent drafts the reply
  * the reader sends here. Empty lists offer editable examples; a searchable people rail starts a loop to a member.
@@ -10,7 +9,7 @@
 
 import { ArrowLeft, ArrowRight, Bot, CheckCheck, ChevronRight, CircleAlert, Clock, HelpCircle, Inbox, Laptop, MessageSquare, Plus, Search, Send, Sparkles, Trash2, Users } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useNow, useTranslations } from 'use-intl';
@@ -20,6 +19,7 @@ import { Failure } from '@/components/page';
 import { PageHeader } from '@/components/team/console-shell';
 import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,7 +36,8 @@ import { useTeam } from './layout';
 type Loop = Schemas['LoopDetail'];
 type Summary = Schemas['LoopSummary'];
 type Draft = Schemas['LoopDraft'];
-type Box = 'waiting' | 'mine' | 'done' | 'all';
+const LOOP_BOXES = ['waiting', 'mine', 'done'] as const;
+type Box = typeof LOOP_BOXES[number];
 const KINDS = ['ask', 'do', 'review', 'handoff'] as const;
 /** How soon a due time counts as close: the first tier of the waiting list. */
 const SOON = 24 * 60 * 60 * 1000;
@@ -73,8 +74,7 @@ function LoopList() {
   const t = useTranslations('team.loops');
   const word = useTeamError();
   const [search] = useSearchParams();
-  const boxes: Box[] = team.role === 'admin' ? ['waiting', 'mine', 'done', 'all'] : ['waiting', 'mine', 'done'];
-  const box = boxes.find((b) => b === search.get('box')) ?? 'waiting';
+  const box = LOOP_BOXES.find((b) => b === search.get('box')) ?? 'waiting';
   const base = `/teams/${encodeURIComponent(team.id)}/loops`;
   const solo = !team.members.some((m) => m.userId !== me);
   const list = useApi<{ loops: Summary[]; assist: boolean; counts: Partial<Record<Box, number>> }>(`${teamPath(team.id)}/loops?box=${box}`);
@@ -103,7 +103,7 @@ function LoopList() {
       {(!solo || loops.length > 0 || mine.length > 0) && <div className={cn('grid min-w-0 items-start gap-10', !solo && 'xl:grid-cols-[minmax(0,1fr)_16rem]')}>
         <div className="flex min-w-0 flex-col gap-7">
           <nav className="flex flex-wrap gap-x-6 border-b" aria-label={t('title')}>
-            {boxes.map((b) => <Link key={b} to={b === 'waiting' ? base : `${base}?box=${b}`}
+            {LOOP_BOXES.map((b) => <Link key={b} to={b === 'waiting' ? base : `${base}?box=${b}`}
               aria-current={b === box ? 'page' : undefined}
               className={cn('-mb-px flex min-h-11 items-center gap-2 border-b-2 py-2 text-sm', b === box ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground')}>
               {t(`box.${b}`)}
@@ -229,7 +229,7 @@ function Tier({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
-/** A loop in a list: who asks and what (its brief, where the platform wrote one), when it is due, and in the waiting list one thing to do and a way to put it off. */
+/** A loop in a list: who asks, when it is due, and in the waiting list one thing to do and a way to put it off. */
 function LoopRow({ l, base, me, waiting, handle, reload }: { l: Summary; base: string; me: string; waiting: boolean; handle: Handle; reload: () => Promise<unknown> }) {
   const t = useTranslations('team.loops');
   const { team, reloadWaitingLoops } = useTeam();
@@ -244,7 +244,7 @@ function LoopRow({ l, base, me, waiting, handle, reload }: { l: Summary; base: s
           <span className="text-xs text-muted-foreground">{t(l.owner.id === me ? 'workspace.yours' : 'workspace.from', { name: personName(l.owner) })}</span>
           <span className="line-clamp-2 font-medium">{l.title}</span>
           <span className="truncate text-xs text-muted-foreground">
-            {l.brief ? <><Sparkles className="mr-1 inline size-3" aria-label={t('aiLabel')} />{l.brief}</> : t(l.state === 'done' ? 'workspace.closed' : l.state === 'declined' ? 'workspace.declined' : l.owner.id === me ? (l.state === 'awaiting' ? 'workspace.reviewReply' : 'workspace.waitingReply') : answering(l, me) ? 'workspace.replyNeeded' : 'workspace.following')}
+            {t(l.state === 'done' ? 'workspace.closed' : l.state === 'declined' ? 'workspace.declined' : l.owner.id === me ? (l.state === 'awaiting' ? 'workspace.reviewReply' : 'workspace.waitingReply') : answering(l, me) ? 'workspace.replyNeeded' : 'workspace.following')}
           </span>
         </span>
       </Link>
@@ -253,9 +253,9 @@ function LoopRow({ l, base, me, waiting, handle, reload }: { l: Summary; base: s
       {!waiting && <When at={l.updatedAt} />}
       {waiting && answering(l, me) && (
         <ComputerPicker label={t('handle')} computers={handle.computers} disabled={pending} pick={(id) => void handle.start(l, id, run)}
-          none={<Button variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('handle')}</Link></Button>} />
+          none={<Button type="button" variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('handle')}</Link></Button>} />
       )}
-      {waiting && !answering(l, me) && <Button variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('readReplies')}</Link></Button>}
+      {waiting && !answering(l, me) && <Button type="button" variant="secondary" size="sm" asChild><Link to={`${base}/${l.id}`}>{t('readReplies')}</Link></Button>}
       {waiting && (
         <ActionMenu label={t('more')} items={[
           ...(l.snoozedUntil ? [{ label: t('snooze.wake'), icon: <Clock className="size-4" aria-hidden />, onSelect: () => snooze(null) }] : []),
@@ -398,6 +398,7 @@ function NewLoop() {
     to: team.members.filter((m) => m.userId !== me && m.userId === search.get('to')).map((m) => m.userId), due: '',
   }));
   const [review, setReview] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [reading, setReading] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [held, setHeld] = useState<Draft | null>(null);
@@ -451,7 +452,7 @@ function NewLoop() {
 
   const primary = () => {
     if (busy) return;
-    if (review) { if (ready(f)) void submit(); }
+    if (review) { if (ready(f)) setConfirming(true); }
     else if (assist) void read();
     else preview();
   };
@@ -463,10 +464,9 @@ function NewLoop() {
         <p className="text-sm leading-relaxed text-muted-foreground">{t(assist ? 'compose.lead' : 'compose.manualLead')}</p>
       </header>
       <form className="flex min-w-0 flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
-        <fieldset disabled={busy || !!held} className="min-w-0 rounded-2xl border bg-background shadow-sm transition-shadow focus-within:ring-1 focus-within:ring-ring/30">
+        <fieldset disabled={busy || !!held} className="min-w-0 rounded-lg border bg-background transition-shadow focus-within:ring-1 focus-within:ring-ring/30">
           <div className="flex min-w-0 flex-wrap items-center gap-2 px-5 pt-4">
             <LoopRecipients key={busy || held ? 'locked' : 'editable'} value={f} change={setF} />
-            {review && <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"><CheckCheck className="size-3.5" aria-hidden />{t('compose.reviewing')}</span>}
           </div>
           <div className="flex flex-col gap-3 px-5 pt-5 pb-3">
             {review && <Input id="loop-title" aria-label={t('titleLabel')} maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={t('workspace.titlePlaceholder')}
@@ -494,10 +494,13 @@ function NewLoop() {
           </div>
           <Button type="button" onClick={primary} disabled={busy || (review ? !ready(f) : !f.body.trim() || (assist && (!canRead || !hasPeople)))}>
             {!review && assist ? <Sparkles className={cn('size-4', reading && 'animate-pulse motion-reduce:animate-none')} aria-hidden /> : <Send className="size-4" aria-hidden />}
-            {reading ? t('compose.working') : review ? t(held ? 'sendAnyway' : 'compose.send') : t(assist ? 'compose.organize' : 'compose.preview')}
+            {reading ? t('compose.working') : review ? t('compose.previewSend') : t(assist ? 'compose.organize' : 'compose.preview')}
           </Button>
         </div>
-        <p className="text-right text-xs text-muted-foreground" role="status">{t(review ? 'compose.sendHint' : 'compose.hint')}</p>
+        {!review && <p className="text-right text-xs text-muted-foreground" role="status">{t('compose.hint')}</p>}
+        <ConfirmLoopSend open={confirming} close={() => setConfirming(false)} pending={pending} canSend={ready(f)}
+          text={f.body} title={f.title} recipients={f.everyone ? t('members.everyone') : team.members.filter(m => f.to.includes(m.userId)).map(personName).join(', ')}
+          warning={held && <Unreadable list={held.unreadable} />} confirmLabel={t(held ? 'sendAnyway' : 'compose.send')} send={() => void submit()} />
       </form>
       {!review && !f.body && <div className="flex flex-wrap gap-2" aria-label={t('guide.try')}>
         {(['ask', 'review', 'handoff'] as const).map((kind) => <button key={kind} type="button" disabled={busy} onClick={() => setF({ ...f, kind, body: t(`compose.suggestions.${kind}`) })} className="min-h-9 rounded-full border px-3 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">{t(`guide.examples.${kind}.title`)}</button>)}
@@ -562,6 +565,7 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
   const t = useTranslations('team.loops');
   const [f, setF] = useState<Fields>({ kind: d.kind, title: d.title, body: d.body, everyone: d.everyone, to: d.to.map((p) => p.id), due: localInput(d.dueAt) });
   const [discarding, setDiscarding] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const { pending, run } = useMutation(reload);
   const path = `${teamPath(team.id)}/loop-drafts/${encodeURIComponent(d.id)}`;
   const body = d.loop ? { body: f.body.trim(), refs: d.refs } : { ...sent(f), refs: d.refs, ...(d.subject ? { subject: d.subject } : {}) };
@@ -581,7 +585,7 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
         {d.loop && <Link to={`${base}/${d.loop.id}`} className="w-fit text-sm text-brand hover:underline">{t('lifecycle.context', { title: d.loop.title })}</Link>}
       </header>
       <form className="flex min-w-0 flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
-        <fieldset disabled={pending || discarding} className="min-w-0 rounded-2xl border bg-background shadow-sm focus-within:ring-1 focus-within:ring-ring/30">
+        <fieldset disabled={pending || discarding} className="min-w-0 rounded-lg border bg-background focus-within:ring-1 focus-within:ring-ring/30">
           <div className="flex flex-wrap items-center gap-2 px-5 pt-4">
             {d.loop ? <span className="text-sm text-muted-foreground">{t('lifecycle.replyingTo', { name: personName(d.loop.owner) })}</span> : <LoopRecipients key={pending || discarding ? 'locked' : 'editable'} value={f} change={setF} />}
             <span className="ml-auto"><Origin draft={d} /></span>
@@ -598,9 +602,12 @@ function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: 
           <div className="flex gap-2"><Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(false)}>{t('cancel')}</Button><Button type="button" variant="destructive" disabled={pending} onClick={() => void discard()}>{t('lifecycle.confirmDiscard')}</Button></div>
         </div> : <div className="flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(true)}><Trash2 className="size-4" aria-hidden />{t('draft.discard')}</Button>
-          <Button type="button" disabled={!canSend || pending} onClick={() => void send()}><Send className="size-4" aria-hidden />{t('compose.send')}</Button>
+          <Button type="button" disabled={!canSend || pending} onClick={() => setConfirming(true)}><Send className="size-4" aria-hidden />{t('compose.previewSend')}</Button>
         </div>}
-        <p className="text-right text-xs text-muted-foreground">{t('compose.sendHint')}</p>
+        <ConfirmLoopSend open={confirming} close={() => setConfirming(false)} pending={pending} canSend={canSend}
+          text={f.body} title={d.loop ? undefined : f.title}
+          recipients={d.loop ? personName(d.loop.owner) : f.everyone ? t('members.everyone') : team.members.filter(m => f.to.includes(m.userId)).map(personName).join(', ')}
+          warning={<Unreadable list={d.unreadable} />} confirmLabel={t('compose.send')} send={() => void send()} />
       </form>
     </div>
   );
@@ -617,6 +624,30 @@ function BackLink({ to }: { to: string }) {
 }
 
 /** One loop: what it asks, every step in order, who is in it, and what the reader may do now. */
+function ConfirmLoopSend({ open, close, pending, canSend, text, title, recipients, warning, confirmLabel, send }: {
+  open: boolean; close(): void; pending: boolean; canSend: boolean; text: string; title?: string; recipients: string; warning?: ReactNode; confirmLabel: string; send(): void;
+}) {
+  const t = useTranslations('team.loops');
+  const previousFocus = useRef<HTMLElement | null>(null);
+  return <Dialog open={open} onOpenChange={next => { if (!next && !pending) close(); }}>
+    <DialogContent
+      onOpenAutoFocus={() => { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }}
+      onCloseAutoFocus={event => { if (previousFocus.current?.isConnected) { event.preventDefault(); previousFocus.current.focus(); } }}>
+      <DialogHeader><DialogTitle>{t('compose.reviewing')}</DialogTitle><DialogDescription>{t('compose.sendHint')}</DialogDescription></DialogHeader>
+      <p className="text-sm text-muted-foreground">{t('toLabel')}: {recipients}</p>
+      <div className="max-h-[45dvh] space-y-2 overflow-y-auto rounded-lg bg-muted/50 p-3 text-sm [overflow-wrap:anywhere]">
+        {title && <p className="font-medium">{title.trim()}</p>}
+        <p className="leading-relaxed whitespace-pre-wrap">{text.trim()}</p>
+      </div>
+      {warning}
+      <DialogFooter>
+        <Button type="button" variant="ghost" disabled={pending} onClick={close}>{t('compose.back')}</Button>
+        <Button type="button" disabled={pending || !canSend} onClick={send}>{confirmLabel}</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>;
+}
+
 function LoopView({ id }: { id: string }) {
   const { team, me } = useTeam();
   const t = useTranslations('team.loops');
@@ -639,91 +670,99 @@ function LoopView({ id }: { id: string }) {
         </div>
         <p className="text-sm text-muted-foreground">
           {t('line', { kind: t(`kind.${l.kind}`), owner: personName(l.owner) })}
-          {l.audience === 'everyone' && ` · ${t('progress', l.progress)}`}
+          {l.progress.total > 0 && ` · ${t('progress', l.progress)}`}
         </p>
-        {l.brief && <AiNote label={t('briefLabel')}>{l.brief}</AiNote>}
       </header>
       <Unreadable list={l.unreadable ?? []} />
-      <div className="flex w-full max-w-2xl flex-col gap-7 self-start">
-        {l.state === 'done' && <section className="flex flex-col gap-2 border-l-2 pl-4" aria-label={t('lifecycle.result')}>
-          <h2 className="text-sm font-medium">{t('lifecycle.result')}</h2>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">{l.events.findLast((e) => e.type === 'completed')?.body || t('lifecycle.closedWithoutNote')}</p>
-        </section>}
-        <section className="min-w-0" aria-label={t('workspace.request')}>
-          {l.events[0] && <ol><EventRow event={l.events[0]} /></ol>}
-        </section>
+      <div className={cn('grid items-start gap-4', canActOnLoop(l, me) && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]')}>
+        <div className="min-w-0">
+          <section aria-label={t('workspace.request')}>
+            {l.events[0] && <ol><EventRow event={l.events[0]} first last={l.events.length === 1} /></ol>}
+          </section>
+          <section aria-labelledby="loop-progress">
+            <h2 id="loop-progress" className={cn('relative py-2 pl-7 text-sm font-semibold', l.events.length > 1 && 'before:absolute before:inset-y-0 before:left-1.5 before:w-px before:bg-border')}>{t('workspace.replies')}</h2>
+            {l.events.length < 2 ? <p className="pl-7 text-sm text-muted-foreground">{t('workspace.noReplies')}</p>
+              : <ol>{l.events.slice(1).map((e, index) => <EventRow key={e.id} event={e} last={index === l.events.length - 2} />)}</ol>}
+            {l.state === 'done' && <div className="mt-3 ml-7 rounded-lg bg-muted/50 px-3 py-2">
+              <h3 className="text-sm font-medium">{t('lifecycle.result')}</h3>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{l.events.findLast((e) => e.type === 'completed')?.body || t('lifecycle.closedWithoutNote')}</p>
+            </div>}
+            <section className="mt-3 ml-7 border-t pt-3" aria-labelledby="loop-people">
+              <h3 id="loop-people" className="text-sm font-medium">{t('people')} · {l.participants.length}</h3>
+              <ul className="mt-3 flex flex-col gap-2">{l.participants.map((p) => <li key={p.person.id} className="flex items-center gap-2 text-sm">
+                <Avatar id={p.person.id} name={personName(p.person)} image={p.person.image} size="xs" /><span className="min-w-0 flex-1 truncate">{personName(p.person)}</span>
+                <span className="text-xs text-muted-foreground">{p.role === 'responder' ? t(`state.${p.state}`) : t(`role.${p.role}`)}</span>
+              </li>)}</ul>
+            </section>
+          </section>
+        </div>
         {(drafts.data !== undefined || !!drafts.error) && <Actions key={`${l.id}:${draft?.id ?? ''}`} loop={l} me={me} path={path} draft={draft} reload={() => Promise.all([loop.reload(), drafts.reload()])} />}
-        <details className="border-t pt-4">
-          <summary className="text-sm text-muted-foreground">{t('people')} · {l.participants.length}</summary>
-          <ul className="mt-3 flex flex-col gap-3">{l.participants.map((p) => <li key={p.person.id} className="flex items-center gap-2 text-sm">
-            <Avatar id={p.person.id} name={personName(p.person)} image={p.person.image} size="xs" /><span className="min-w-0 flex-1 truncate">{personName(p.person)}</span>
-            <span className="text-xs text-muted-foreground">{p.role === 'responder' ? t(`state.${p.state}`) : t(`role.${p.role}`)}</span>
-          </li>)}</ul>
-        </details>
-        <section className="flex min-w-0 flex-col gap-5 border-t pt-5" aria-label={t('workspace.replies')}>
-          <h2 className="text-sm font-medium">{t('workspace.replies')}</h2>
-          {l.events.length === 1 && <p className="text-sm text-muted-foreground">{t('workspace.noReplies')}</p>}
-          <ol className="flex flex-col gap-5">{l.events.slice(1).map((e) => <EventRow key={e.id} event={e} />)}</ol>
-        </section>
       </div>
     </>
   );
 }
 
-/** What the platform's model wrote, marked as its own: the loop's events stay the record. */
-function AiNote({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-2 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
-      <Sparkles className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span className="whitespace-pre-wrap">{children}</span>
-      </div>
-    </div>
-  );
-}
-
-function EventRow({ event }: { event: Loop['events'][number] }) {
+function EventRow({ event, first = false, last }: { event: Loop['events'][number]; first?: boolean; last: boolean }) {
   const t = useTranslations('team.loops');
   return (
-    <li id={`loop-event-${event.id}`} tabIndex={-1} className="flex scroll-mt-6 gap-3 rounded-lg target:bg-muted/40">
-      <Avatar id={event.by.id} name={personName(event.by)} image={event.by.image} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="flex flex-wrap items-center gap-x-2 text-sm">
-          <span className="font-medium">{personName(event.by)}</span>
-          <span className="text-muted-foreground">{t(`event.${event.type}`, { to: event.to ? personName(event.to) : '' })}</span>
-          {event.actor === 'agent' && (
-            <span className="flex items-center gap-1 text-xs text-muted-foreground"><Bot className="size-3.5" aria-hidden />{t('drafted')}</span>
-          )}
-          <When at={event.createdAt} />
-        </p>
-        {event.body && <div className="pt-1 text-sm leading-relaxed whitespace-pre-wrap">{event.body}</div>}
+    <li id={`loop-event-${event.id}`} tabIndex={-1} className="group relative scroll-mt-6 py-2 pl-7">
+      {(!first || !last) && <span aria-hidden className={cn('absolute left-1.5 w-px bg-border', first ? 'top-5' : 'top-0', last ? 'h-5' : 'bottom-0')} />}
+      <span aria-hidden className={cn('absolute top-5 left-1.5 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2', first ? 'border-brand bg-brand ring-2 ring-brand/15' : 'border-muted-foreground bg-card')} />
+      <div className="flex min-w-0 gap-2.5 rounded-md bg-muted/40 px-3 py-2 group-target:bg-muted">
+        <Avatar id={event.by.id} name={personName(event.by)} image={event.by.image} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="flex flex-wrap items-center gap-x-2 text-sm">
+            <span className="font-medium">{personName(event.by)}</span>
+            <span className="text-muted-foreground">{t(`event.${event.type}`, { to: event.to ? personName(event.to) : '' })}</span>
+            {event.actor === 'agent' && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground"><Bot className="size-3.5" aria-hidden />{t('drafted')}</span>
+            )}
+            <When at={event.createdAt} />
+          </p>
+          {event.body && <div className="pt-1 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{event.body}</div>}
+        </div>
       </div>
     </li>
   );
 }
 
-/**
- * "I'll handle it": claim the loop where the reader has not, then open a new session on their computer with the loop
- * and its replies in its input, unsent. A row of a list has only the loop's summary, so the loop is read first.
- */
+/** Prepare the responder's handoff, then open a new DSH session without sending it. */
 function useHandle() {
   const { team } = useTeam();
   const t = useTranslations('team.loops');
   const navigate = useNavigate();
   const dsh = useOwnDsh();
-  const start = async (l: Summary | Loop, computerId: string, run: (action: () => Promise<unknown>) => Promise<boolean>) => {
-    const path = `${teamPath(team.id)}/loops/${encodeURIComponent(l.id)}`;
-    let detail: Loop | undefined = 'events' in l ? l : undefined;
-    const ok = await run(async () => {
-      if (l.myState !== 'in_progress') await api(`${path}/claim`, { method: 'POST', body: {} });
-      detail ??= await api<Loop>(path);
-    });
-    if (!ok || !detail) return;
-    prefillNewSession(computerId, handlePrompt(t, detail));
-    navigate(`/teams/${encodeURIComponent(team.id)}/my-dsh/${encodeURIComponent(computerId)}`);
+  const [preparing, setPreparing] = useState(false);
+  const computers = dsh.hosts?.filter(host => host.online && host.pairings.some(p => p.current && p.status === 'confirmed')) ?? null;
+  const openDraft = (hostId: string, prompt: string) => {
+    const pairing = computers?.find(host => host.id === hostId)?.pairings.find(p => p.current && p.status === 'confirmed');
+    if (!pairing) return;
+    prefillNewSession(pairing.id, `${t('prompt.team', { name: team.name, id: team.id })}\n\n${prompt}`, 'replace');
+    navigate(`/teams/${encodeURIComponent(team.id)}/my-dsh/${encodeURIComponent(hostId)}`);
   };
-  return { computers: dsh.hosts, start };
+  const start = async (l: Summary | Loop, hostId: string, run: (action: () => Promise<unknown>) => Promise<boolean>) => {
+    const path = `${teamPath(team.id)}/loops/${encodeURIComponent(l.id)}`;
+    let prompt = '';
+    setPreparing(true);
+    try {
+      const ok = await run(async () => {
+        const detail = 'events' in l ? l : await api<Loop>(path);
+        let suggestion: Schemas['LoopSuggestion'] | null = null;
+        if (detail.assist) {
+          try {
+            const guidance = await api<Schemas['LoopGuidance']>(`${path}/guidance`, { method: 'POST', body: {} });
+            if (guidance.basedOn === detail.events.at(-1)?.id) suggestion = guidance.action;
+          } catch { /* The original request still makes a usable DSH draft. */ }
+        }
+        prompt = handlePrompt(t, detail, new URL(`/${path}`, window.location.origin).href, suggestion);
+        if (detail.myState !== 'in_progress') await api(`${path}/claim`, { method: 'POST', body: {} });
+      });
+      if (ok && prompt) openDraft(hostId, prompt);
+    } finally {
+      setPreparing(false);
+    }
+  };
+  return { computers, start, openDraft, preparing };
 }
 type Handle = ReturnType<typeof useHandle>;
 
@@ -731,10 +770,25 @@ type T = ReturnType<typeof useTranslations<'team.loops'>>;
 function replyLines(t: T, l: Loop) {
   return l.events.filter((e) => e.type === 'replied').map((e) => t('prompt.reply', { who: personName(e.by), body: e.body }));
 }
-function handlePrompt(t: T, l: Loop) {
-  const replies = replyLines(t, l);
-  return t('prompt.handle', { id: l.id, kind: t(`kind.${l.kind}`), title: l.title, owner: personName(l.owner), body: l.events[0]?.body ?? '' })
-    + (replies.length ? `\n\n${replies.join('\n\n')}` : '');
+function handlePrompt(t: T, l: Loop, url: string, suggestion: Schemas['LoopSuggestion'] | null) {
+  const refs = [...new Set(l.events.flatMap(event => event.refs))];
+  const parts = [t('prompt.handle', { id: l.id, kind: t(`kind.${l.kind}`), title: l.title, owner: personName(l.owner), body: l.events[0]?.body ?? '' }), url];
+  if (l.dueAt) parts.push(t('prompt.due', { at: l.dueAt }));
+  if (refs.length) parts.push(t('prompt.refs', { refs: refs.join(', ') }));
+  for (const event of l.events.slice(1)) {
+    if (!event.body) continue;
+    const step = t(`event.${event.type}`, { to: event.to ? personName(event.to) : '' });
+    parts.push(`${personName(event.by)} · ${step}\n${event.body}\n${url}#loop-event-${encodeURIComponent(event.id)}`);
+  }
+  if (suggestion) {
+    parts.push(t('prompt.suggestedAction', { action: suggestion.text }) + '\n' + suggestion.evidence.map(e => `- “${e.quote}” (${url}#loop-event-${encodeURIComponent(e.eventId)})`).join('\n'));
+  }
+  parts.push(t('prompt.plan', { id: l.id }));
+  return parts.join('\n\n');
+}
+
+function canActOnLoop(l: Summary, me: string) {
+  return (l.state === 'pending' || l.state === 'in_progress' || l.state === 'awaiting') && (l.owner.id === me || answering(l, me));
 }
 
 type LoopIntent = 'reply' | 'follow-up' | 'complete' | 'forward' | 'decline';
@@ -743,19 +797,17 @@ type LoopIntent = 'reply' | 'follow-up' | 'complete' | 'forward' | 'decline';
 export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: string; path: string; draft?: Draft; reload: () => Promise<unknown> }) {
   const { team, reloadWaitingLoops } = useTeam();
   const t = useTranslations('team.loops');
-  const navigate = useNavigate();
   const handle = useHandle();
   const { pending, run } = useMutation(() => Promise.all([reload(), reloadWaitingLoops()]));
   const owner = l.owner.id === me;
   const [intent, setIntent] = useState<LoopIntent>(owner ? 'complete' : 'reply');
   const [texts, setTexts] = useState<Record<LoopIntent, string>>({ reply: draft?.body ?? '', 'follow-up': '', complete: '', forward: '', decline: '' });
   const lastEvent = l.events.at(-1)?.id ?? '';
-  const [reviewedAt, setReviewedAt] = useState<string | null>(draft ? lastEvent : null);
+  const [reviewedAt, setReviewedAt] = useState<string | null>(null);
   const [forwardTo, setForwardTo] = useState('');
   const [discarding, setDiscarding] = useState(false);
-  const open = l.state === 'pending' || l.state === 'in_progress' || l.state === 'awaiting';
   const asked = answering(l, me);
-  if (!open || (!owner && !asked)) return null;
+  if (!canActOnLoop(l, me)) return null;
   const reviewing = reviewedAt === lastEvent;
   const text = texts[intent];
   const select = (next: LoopIntent) => { if (pending || discarding) return; setIntent(next); setReviewedAt(null); setDiscarding(false); };
@@ -779,104 +831,57 @@ export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: 
     await api(`${teamPath(team.id)}/loop-drafts/${encodeURIComponent(draft.id)}`, { method: 'DELETE' });
     setTexts((old) => ({ ...old, reply: '' })); setDiscarding(false); setReviewedAt(null);
   }, t('draft.discarded'));
-  const bring = (computerId: string) => {
-    prefillNewSession(computerId, t('prompt.bring', { title: l.title, body: l.events[0]?.body ?? '' }) + `\n\n${replyLines(t, l).join('\n\n')}`);
-    navigate(`/teams/${encodeURIComponent(team.id)}/my-dsh/${encodeURIComponent(computerId)}`);
-  };
+  const bring = (hostId: string) => handle.openDraft(hostId, t('prompt.bring', { title: l.title, body: l.events[0]?.body ?? '' }) + `\n\n${replyLines(t, l).join('\n\n')}`);
   return (
-    <section className="flex w-full min-w-0 max-w-2xl flex-col gap-4 self-start" aria-label={t('lifecycle.next')}>
+    <section className="flex w-full min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="loop-action">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-medium">{t(owner ? 'workspace.ownerAction' : 'workspace.responderAction')}</h2>
-        {asked ? <ComputerPicker label={t('handle')} computers={handle.computers} disabled={pending} pick={(id) => void handle.start(l, id, run)} />
-          : l.state === 'awaiting' && <ComputerPicker label={t('bring')} computers={handle.computers} disabled={pending} pick={bring} none={null} />}
+        <h2 id="loop-action" className="text-sm font-semibold">{t('workspace.action')}</h2>
+        {!asked && l.state === 'awaiting' && <ComputerPicker label={t('bring')} computers={handle.computers} disabled={pending} pick={bring} none={null} />}
       </div>
-      {l.assist && <Guidance key={`${l.id}:${me}:${lastEvent}`} loop={l} path={path} owner={owner} disabled={pending || discarding}
-        followUp={(value) => { setTexts((old) => ({ ...old, 'follow-up': old['follow-up'].trim() ? `${old['follow-up']}\n\n${value}` : value })); select('follow-up'); }}
-        conclusion={texts.complete ? undefined : (value) => { setTexts((old) => ({ ...old, complete: value })); select('complete'); }} />}
-      {owner && l.digest && <details className="text-sm">
-        <summary className="text-xs text-muted-foreground">{t('digestLabel')}</summary>
-        <p className="pt-2 whitespace-pre-wrap leading-relaxed">{l.digest}</p>
-        <button type="button" disabled={pending || !!texts.complete} className="mt-2 text-xs text-brand hover:underline disabled:opacity-50" onClick={() => { setTexts((old) => ({ ...old, complete: l.digest ?? '' })); select('complete'); }}>{t('useDigest')}</button>
-      </details>}
       <div role="group" aria-label={t('lifecycle.next')} className="flex flex-wrap gap-2">
-        {(owner ? (l.state === 'awaiting' ? ['complete', 'follow-up'] as const : ['complete'] as const) : ['reply'] as const).map((mode) => <button key={mode} type="button" aria-pressed={intent === mode} disabled={pending || discarding} onClick={() => select(mode)} className={cn('min-h-9 rounded-full px-3 text-sm', intent === mode ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-accent')}>{t(`lifecycle.mode.${mode}`)}</button>)}
-        {asked && !pending && !discarding && <ActionMenu label={t('workspace.otherActions')} items={[
-          ...(l.audience === 'members' ? [{ label: t('forward'), icon: <Send className="size-4" aria-hidden />, onSelect: () => select('forward') }] : []),
-          { label: t('decline'), icon: <ArrowLeft className="size-4" aria-hidden />, onSelect: () => select('decline') },
-        ]} />}
-        {(intent === 'forward' || intent === 'decline') && <span className="flex items-center rounded-full bg-muted px-3 text-sm">{t(`lifecycle.mode.${intent}`)}</span>}
+        {(owner ? (l.state === 'awaiting' ? ['complete', 'follow-up'] as const : ['complete'] as const)
+          : l.audience === 'members' ? ['reply', 'forward', 'decline'] as const : ['reply', 'decline'] as const).map((mode) => (
+          <button key={mode} type="button" aria-pressed={intent === mode} disabled={pending || discarding} onClick={() => select(mode)}
+            className={cn('min-h-9 rounded-md border px-2.5 text-sm', intent === mode ? 'border-brand/25 bg-brand/10 font-medium text-brand' : 'border-transparent text-muted-foreground hover:bg-accent')}>
+            {t(`lifecycle.mode.${mode}`)}
+          </button>
+        ))}
       </div>
       <form className="flex min-w-0 flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
-        <fieldset disabled={pending || discarding} className="min-w-0 rounded-2xl border bg-background shadow-sm focus-within:ring-1 focus-within:ring-ring/30">
-          <div className="flex flex-wrap items-center gap-2 px-5 pt-4 text-xs text-muted-foreground">
-            <span>{t(reviewing ? 'compose.reviewing' : `lifecycle.caption.${intent}`)}</span>
-            {intent === 'reply' && draft?.actor === 'agent' && <span className="ml-auto flex items-center gap-1"><Bot className="size-3.5" aria-hidden />{t('draft.inReply')}</span>}
-          </div>
-          {intent === 'forward' && <div className="px-5 pt-4"><Select label={t('forwardTo')} value={forwardTo} change={(id) => { setForwardTo(id); setReviewedAt(null); }}
+        <fieldset disabled={pending || discarding} className="min-w-0 rounded-lg border bg-background focus-within:ring-1 focus-within:ring-ring/30">
+          {intent === 'reply' && draft?.actor === 'agent' && <div className="flex flex-wrap items-center gap-2 px-3 pt-3 text-xs text-muted-foreground">
+            {intent === 'reply' && draft?.actor === 'agent' && <span className="flex items-center gap-1"><Bot className="size-3.5" aria-hidden />{t('draft.inReply')}</span>}
+          </div>}
+          {intent === 'forward' && <div className="px-3 pt-3"><Select label={t('forwardTo')} value={forwardTo} change={(id) => { setForwardTo(id); setReviewedAt(null); }}
             options={team.members.filter((m) => m.userId !== me && m.userId !== l.owner.id && !l.participants.some((p) => p.person.id === m.userId && p.role === 'responder')).map((m) => ({ value: m.userId, label: personName(m) }))} /></div>}
-          <Textarea aria-label={t(`lifecycle.mode.${intent}`)} rows={5} maxLength={20000} value={text} onChange={(e) => write(e.target.value)} placeholder={t(`lifecycle.placeholder.${intent}`)}
-            className="min-h-36 border-0 bg-transparent px-5 py-4 text-base leading-relaxed focus-visible:ring-0 md:text-base" />
+          <Textarea aria-label={t(`lifecycle.mode.${intent}`)} rows={4} maxLength={20000} value={text} onChange={(e) => write(e.target.value)} placeholder={t(`lifecycle.placeholder.${intent}`)}
+            className="min-h-24 border-0 bg-transparent px-3 py-3 text-base leading-relaxed focus-visible:ring-0 md:text-base" />
         </fieldset>
-        {reviewing && <p role="status" className="text-xs leading-relaxed text-muted-foreground">{t(`lifecycle.effect.${intent}`, { name: personName(team.members.find((m) => m.userId === forwardTo) ?? { handle: '' }) })}</p>}
         {discarding ? <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/40 p-3"><p className="flex-1 text-sm">{t('lifecycle.discardHint')}</p><Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(false)}>{t('cancel')}</Button><Button type="button" variant="destructive" disabled={pending} onClick={() => void discard()}>{t('lifecycle.confirmDiscard')}</Button></div>
           : <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-2">{reviewing && <Button type="button" variant="ghost" disabled={pending} onClick={() => setReviewedAt(null)}>{t('compose.back')}</Button>}{intent === 'reply' && draft && <Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(true)}>{t('draft.discard')}</Button>}</div>
-            <Button type="button" disabled={pending || !canAct} onClick={() => reviewing ? void send() : setReviewedAt(lastEvent)}><Send className="size-4" aria-hidden />{t(`lifecycle.${reviewing ? 'confirm' : 'preview'}.${intent}`)}</Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {asked && <ComputerPicker label={t(handle.preparing ? 'workspace.preparingDsh' : 'workspace.handleWithDsh')} computers={handle.computers} disabled={pending} pick={(id) => void handle.start(l, id, run)} />}
+              {intent === 'reply' && draft && <Button type="button" variant="ghost" disabled={pending} onClick={() => setDiscarding(true)}>{t('draft.discard')}</Button>}</div>
+            <Dialog open={reviewing} onOpenChange={open => { if (!pending) setReviewedAt(open ? lastEvent : null); }}>
+              <DialogTrigger asChild>
+                <Button className="ml-auto" type="button" disabled={pending || !canAct}><Send className="size-4" aria-hidden />{t(`lifecycle.preview.${intent}`)}</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{t(`lifecycle.preview.${intent}`)}</DialogTitle>
+                  <DialogDescription>{t(`lifecycle.effect.${intent}`, { name: personName(team.members.find(m => m.userId === forwardTo) ?? { handle: '' }) })}</DialogDescription>
+                </DialogHeader>
+                {text.trim() && <div className="max-h-[45dvh] overflow-y-auto rounded-lg bg-muted/50 p-3 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{text.trim()}</div>}
+                <DialogFooter>
+                  <Button type="button" variant="ghost" disabled={pending} onClick={() => setReviewedAt(null)}>{t('compose.back')}</Button>
+                  <Button type="button" disabled={pending || !canAct} onClick={() => void send()}>{t(`lifecycle.confirm.${intent}`)}</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>}
       </form>
       {asked && <details className="text-xs text-muted-foreground"><summary>{t('workspace.dshHelp')}</summary><p className="pt-2 leading-relaxed">{t('handleHint')}</p></details>}
     </section>
-  );
-}
-
-/** Advice stays local to this view, and new events remount it instead of keeping stale drafts. */
-function Guidance({ loop: l, path, owner, followUp, conclusion, disabled = false }: {
-  loop: Loop; path: string; owner: boolean; followUp: (value: string) => void; conclusion?: (value: string) => void; disabled?: boolean;
-}) {
-  const t = useTranslations('team.loops.guidance');
-  const [result, setResult] = useState<Schemas['LoopGuidance']>();
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const generate = async () => {
-    setPending(true); setFailed(false); setResult(undefined);
-    try {
-      const next = await api<Schemas['LoopGuidance']>(`${path}/guidance`, { method: 'POST', body: {} });
-      if (next.basedOn !== l.events.at(-1)?.id) throw new Error('Stale guidance');
-      setResult(next);
-    } catch { setFailed(true); }
-    finally { setPending(false); }
-  };
-  const evidence = (suggestion: Schemas['LoopSuggestion']) => (
-    <div className="flex flex-col gap-1">
-      <p>{suggestion.text}</p>
-      {suggestion.evidence.map((e, i) => (
-        <a key={`${e.eventId}:${i}`} href={`#loop-event-${e.eventId}`} className="w-fit text-xs text-muted-foreground underline underline-offset-2">
-          {t('source', { who: personName(l.events.find((v) => v.id === e.eventId)!.by) })}: “{e.quote}”
-        </a>
-      ))}
-    </div>
-  );
-  return (
-    <div className="flex flex-col gap-2 text-sm" aria-busy={pending}>
-      <Button type="button" variant="ghost" className="w-fit" disabled={pending || disabled} onClick={() => void generate()}>
-        <Sparkles className="size-4" aria-hidden />{pending ? t('working') : t(owner ? 'check' : 'extract')}
-      </Button>
-      {(result || failed) && <p className="text-xs text-muted-foreground">{t('hint')}</p>}
-      {failed && <p role="alert" className="text-xs text-muted-foreground">{t('failed')}</p>}
-      {result && <div className="flex flex-col gap-3" aria-live="polite">
-        {result.action && evidence(result.action)}
-        {result.gaps.length > 0 && <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium text-muted-foreground">{t('gaps')}</p>
-          {result.gaps.map((gap, i) => <div key={i}>{evidence(gap)}</div>)}
-        </div>}
-        {!result.action && result.gaps.length === 0 && <p>{t('empty')}</p>}
-        {owner && result.conclusion && <details><summary className="text-xs text-muted-foreground">{t('previewConclusion')}</summary><div className="pt-2">{evidence(result.conclusion)}</div></details>}
-        {owner && <div className="flex flex-wrap gap-2">
-          {result.followUp && l.state === 'awaiting' && <Button type="button" variant="outline" disabled={disabled} onClick={() => followUp(result.followUp)}>{t('followUp')}</Button>}
-          {result.conclusion && <Button type="button" variant="outline" disabled={disabled || !conclusion} onClick={() => conclusion?.(result.conclusion!.text)}>{t('conclusion')}</Button>}
-        </div>}
-      </div>}
-    </div>
   );
 }
 
@@ -891,12 +896,12 @@ function ComputerPicker({ label, computers, disabled, pick, none }: { label: str
   let content: ReactNode;
   if (computers === null) {
     // Still reading the computers: neither the button nor the way to connect one yet.
-    content = <Button variant="secondary" size="sm" disabled><Laptop className="size-4" aria-hidden />{label}</Button>;
+    content = <Button type="button" variant="secondary" size="sm" disabled><Laptop className="size-4" aria-hidden />{label}</Button>;
   } else if (computers.length === 0) {
     content = none !== undefined ? none : <Link to={`/teams/${encodeURIComponent(team.id)}/home`} className="text-sm text-brand hover:underline">{t('noComputer')}</Link>;
   } else if (computers.length === 1 || !choosing) {
     content = (
-      <Button variant="secondary" size="sm" disabled={disabled} onClick={() => (computers.length === 1 ? pick(computers[0].id) : setChoosing(true))}>
+      <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => (computers.length === 1 ? pick(computers[0].id) : setChoosing(true))}>
         <Laptop className="size-4" aria-hidden />{label}
       </Button>
     );
