@@ -173,11 +173,12 @@ for yourself can stay local.
   modes or synchronized team presets. One whose only behavioral change from the
   host default is its persona can be shared after an exact preview; custom
   compositions show their conversion diagnostic.
-- **Plugins.** **Team plugins** lists every plugin the team shares, marked
+- **Plugins.** **Team plugins** shows every plugin the team shares, marked
   where this DSH has it, with **Install here** and **Uninstall** (which removes
-  the package from this DSH only). **My plugins** lists what you shared and the
-  plugins in this profile you have not: choose **Share to Teamwork**, or
-  **Update in team** when your local version is newer. Preparation
+  the package from this DSH only); one you shared says **Shared by you** and
+  can be **withdrawn**. **Local plugins** lists every plugin in this profile and
+  whether it is in the team: choose **Share to team**, **Update in team** when
+  your local version is newer, or **Share again** after a withdrawal. Preparation
   follows npm's package-file rules in process, without npm, lifecycle scripts
   or a subprocess, and uploads nothing until you confirm the exact archive
   preview.
