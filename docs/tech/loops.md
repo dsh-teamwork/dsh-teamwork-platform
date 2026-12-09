@@ -9,6 +9,10 @@ agent, and never a chat ([ADR 0093](../adr/0093-loops-are-driven-by-people.md),
 [ADR 0094](../adr/0094-agents-draft-loops-and-the-platform-briefs-them.md)).
 The product calls it Loops; its Chinese name is in the console's messages.
 
+## Archive and permanent deletion
+
+Owners and team administrators can archive and restore a loop. The archive is independent of its business state. Archived loops and their reply drafts leave the normal inboxes and counts. Participants retain read access through existing links. Permanent deletion removes the loop, its events, participants and reply drafts in one transaction.
+
 ## The route in one paragraph
 
 A loop is a row with an owner, one or more responders and an append-only list

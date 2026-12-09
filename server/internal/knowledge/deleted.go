@@ -2,7 +2,10 @@ package knowledge
 
 import (
 	"context"
-	"time"
+	"fmt"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
+	"strconv"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -15,23 +18,22 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 )
 
-// Kept is how long a deleted document stays under Recently deleted before it
-// is collected with everything it holds (ADR 0090).
-const Kept = 30 * 24 * time.Hour
+// Deleted is a document under the archive, as its space's editors see it.
+func revision(d *ent.KnowledgeDocument) string {
+	return wire.Revision(d.ID, d.Title, d.FolderID, strconv.Itoa(d.CurrentVersion), d.UpdatedAt.UTC().String(), fmt.Sprint(d.DeletedAt))
+}
 
-// Deleted is a document under Recently deleted, as its space's editors see it.
 type Deleted struct {
+	Revision  string `json:"revision"`
 	ID        string `json:"id"`
 	Title     string `json:"title"`
 	SpaceID   string `json:"spaceId"`
 	FolderID  string `json:"folderId"`
 	DeletedBy Person `json:"deletedBy"`
 	DeletedAt string `json:"deletedAt"`
-	// PurgedAt is when it is collected unless restored.
-	PurgedAt string `json:"purgedAt"`
 }
 
-// DeletedList is a team's Recently deleted.
+// DeletedList is a team's the archive.
 type DeletedList struct {
 	Documents []Deleted `json:"documents"`
 }
@@ -42,7 +44,7 @@ func (s *Service) record(ctx context.Context, db *ent.Client, c Caller, teamID s
 	return activity.Record(ctx, db, teamID, c.UserID, c.Origin, s.now(), e)
 }
 
-// Deleted is the documents deleted in the last 30 days from the spaces of
+// Deleted is the documents archived from the spaces of
 // teamID the caller edits, the newest first.
 func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (DeletedList, error) {
 	tree, err := s.Tree(ctx, c, teamID)
@@ -59,8 +61,7 @@ func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (Deleted
 	if len(spaces) == 0 {
 		return out, nil
 	}
-	rows, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.SpaceIDIn(spaces...), knowledgedocument.DeletedAtNotNil(),
-		knowledgedocument.DeletedAtGT(s.now().Add(-Kept))).Order(ent.Desc(knowledgedocument.FieldDeletedAt)).Limit(200).All(ctx)
+	rows, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.SpaceIDIn(spaces...), knowledgedocument.DeletedAtNotNil()).Order(ent.Desc(knowledgedocument.FieldDeletedAt)).All(ctx)
 	if err != nil {
 		return DeletedList{}, err
 	}
@@ -73,8 +74,8 @@ func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (Deleted
 		return DeletedList{}, err
 	}
 	for _, d := range rows {
-		out.Documents = append(out.Documents, Deleted{ID: d.ID, Title: d.Title, SpaceID: d.SpaceID, FolderID: d.FolderID,
-			DeletedBy: people[d.DeletedBy], DeletedAt: team.Time(*d.DeletedAt), PurgedAt: team.Time(d.DeletedAt.Add(Kept))})
+		out.Documents = append(out.Documents, Deleted{Revision: revision(d), ID: d.ID, Title: d.Title, SpaceID: d.SpaceID, FolderID: d.FolderID,
+			DeletedBy: people[d.DeletedBy], DeletedAt: team.Time(*d.DeletedAt)})
 	}
 	return out, nil
 }
@@ -101,24 +102,30 @@ func (s *Service) deleted(ctx context.Context, c Caller, teamID, documentID stri
 // Undelete puts a deleted document back where it was, or at its space's
 // root when its folder is gone; an editor's. A live document of its title
 // there since is knowledge_name_taken.
-func (s *Service) Undelete(ctx context.Context, c Caller, teamID, documentID string) (Document, error) {
+func (s *Service) Undelete(ctx context.Context, c Caller, teamID, documentID string, destination *string) (Document, error) {
 	d, err := s.deleted(ctx, c, teamID, documentID)
 	if err != nil {
 		return Document{}, err
 	}
 	folder := d.FolderID
+	if destination != nil {
+		folder = *destination
+	}
 	if folder != "" {
 		ok, err := s.DB.KnowledgeFolder.Query().Where(knowledgefolder.ID(folder), knowledgefolder.SpaceID(d.SpaceID)).Exist(ctx)
 		if err != nil {
 			return Document{}, err
 		}
 		if !ok {
+			if d.Archived || destination != nil {
+				return Document{}, invalid("Choose a folder in the original space", "folderId")
+			}
 			folder = ""
 		}
 	}
 	err = s.inTx(ctx, func(tx *ent.Tx) error {
 		n, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.DeletedAtNotNil()).
-			ClearDeletedAt().SetDeletedBy("").SetDeletedID("").SetFolderID(folder).Save(ctx)
+			SetArchived(false).ClearDeletedAt().SetDeletedBy("").SetDeletedID("").SetFolderID(folder).Save(ctx)
 		if err != nil {
 			return err
 		}
@@ -139,15 +146,51 @@ func (s *Service) Undelete(ctx context.Context, c Caller, teamID, documentID str
 
 // Purge deletes a deleted document at once, with everything it holds; an
 // editor's.
-func (s *Service) Purge(ctx context.Context, c Caller, teamID, documentID string) error {
+func (s *Service) Purge(ctx context.Context, c Caller, teamID, documentID string, expected string) error {
 	d, err := s.deleted(ctx, c, teamID, documentID)
 	if err != nil {
 		return err
 	}
-	var digests []string
-	err = s.inTx(ctx, func(tx *ent.Tx) error {
-		var err error
-		if digests, err = purgeDocuments(ctx, tx.Client(), []string{d.ID}); err != nil {
+	return s.purgeOne(ctx, c, teamID, d, expected)
+}
+
+func (s *Service) DeletePermanent(ctx context.Context, c Caller, teamID, id string, expected string) error {
+	d, access, err := s.document(ctx, c, teamID, id)
+	if err != nil {
+		return err
+	}
+	if err := access.editor(c); err != nil {
+		return err
+	}
+	return s.purgeOne(ctx, c, teamID, d, expected)
+}
+
+func (s *Service) purgeOne(ctx context.Context, c Caller, teamID string, d *ent.KnowledgeDocument, expected string) error {
+	if expected != "" && expected != revision(d) {
+		return wire.E(409, "resource_changed")
+	}
+	var job *ent.ObjectCleanup
+	err := s.inTx(ctx, func(tx *ent.Tx) error {
+		guard := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.UpdatedAtEQ(d.UpdatedAt)).SetUpdatedAt(s.now())
+		if d.DeletedAt == nil {
+			guard.Where(knowledgedocument.DeletedAtIsNil())
+		} else {
+			guard.Where(knowledgedocument.DeletedAtEQ(*d.DeletedAt))
+		}
+		n, err := guard.Save(ctx)
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return notFound()
+		}
+
+		digests, err := purgeDocuments(ctx, tx.Client(), []string{d.ID})
+		if err != nil {
+			return err
+		}
+		job, err = objectstore.QueueCleanup(ctx, tx, teamID, ObjectKind, digests)
+		if err != nil {
 			return err
 		}
 		return s.record(ctx, tx.Client(), c, teamID, activity.Entry{Subject: teamactivity.SubjectDocument, SubjectID: d.ID,
@@ -156,7 +199,7 @@ func (s *Service) Purge(ctx context.Context, c Caller, teamID, documentID string
 	if err != nil {
 		return err
 	}
-	s.Forget(context.WithoutCancel(ctx), teamID, digests)
+	objectstore.TryRelease(ctx, s.DB, s.Store, job)
 	return nil
 }
 
@@ -182,31 +225,6 @@ func purgeDocuments(ctx context.Context, db *ent.Client, documentIDs []string) (
 	}
 	_, err = db.KnowledgeDocument.Delete().Where(knowledgedocument.IDIn(documentIDs...)).Exec(ctx)
 	return digests, err
-}
-
-// Collect deletes the documents deleted more than Kept ago, a team at a time.
-func (s *Service) Collect(ctx context.Context) error {
-	rows, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.DeletedAtLT(s.now().Add(-Kept))).
-		Select(knowledgedocument.FieldID, knowledgedocument.FieldTeamID).Limit(500).All(ctx)
-	if err != nil {
-		return err
-	}
-	byTeam := map[string][]string{}
-	for _, d := range rows {
-		byTeam[d.TeamID] = append(byTeam[d.TeamID], d.ID)
-	}
-	for teamID, ids := range byTeam {
-		var digests []string
-		if err := s.inTx(ctx, func(tx *ent.Tx) error {
-			var err error
-			digests, err = purgeDocuments(ctx, tx.Client(), ids)
-			return err
-		}); err != nil {
-			return err
-		}
-		s.Forget(context.WithoutCancel(ctx), teamID, digests)
-	}
-	return nil
 }
 
 // Activity is a team's changes that leave no row of their own, in the spaces

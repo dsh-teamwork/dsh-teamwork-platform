@@ -37,11 +37,21 @@ const (
 // governed is an artifact of the team and the caller's role over it; an artifact they
 // can neither read nor govern is artifact_not_found, so its existence is not told.
 func (s *Service) governed(ctx context.Context, c Caller, teamID, artifactID string) (*ent.Artifact, role, error) {
+	return s.governedAccess(ctx, c, teamID, artifactID, false)
+}
+
+func (s *Service) governedAccess(ctx context.Context, c Caller, teamID, artifactID string, includeArchived bool) (*ent.Artifact, role, error) {
 	m, err := s.member(ctx, c, teamID)
 	if err != nil {
 		return nil, other, err
 	}
-	p, err := s.DB.Artifact.Query().Where(artifact.ID(artifactID), artifact.TeamID(teamID), artifact.DeletedAtIsNil()).Only(ctx)
+	query := s.DB.Artifact.Query().Where(artifact.ID(artifactID), artifact.TeamID(teamID))
+	if includeArchived {
+		query.Where(artifact.Or(artifact.DeletedAtIsNil(), artifact.Archived(true)))
+	} else {
+		query.Where(artifact.DeletedAtIsNil())
+	}
+	p, err := query.Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, other, notFound()
 	}
@@ -149,7 +159,7 @@ func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID s
 		after = "members: " + strconv.Itoa(len(chosen))
 	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		if err := tx.Artifact.UpdateOneID(p.ID).SetSharing(artifact.Sharing(in.Mode)).Exec(ctx); err != nil {
+		if err := tx.Artifact.UpdateOneID(p.ID).Where(artifact.DeletedAtIsNil()).SetSharing(artifact.Sharing(in.Mode)).Exec(ctx); err != nil {
 			return err
 		}
 		if _, err := tx.ArtifactMember.Delete().Where(artifactmember.ArtifactID(p.ID)).Exec(ctx); err != nil {
@@ -188,7 +198,7 @@ func (s *Service) Rename(ctx context.Context, c Caller, teamID, artifactID, titl
 		return nil
 	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		if err := tx.Artifact.UpdateOneID(p.ID).SetTitle(title).Exec(ctx); err != nil {
+		if err := tx.Artifact.UpdateOneID(p.ID).Where(artifact.DeletedAtIsNil()).SetTitle(title).Exec(ctx); err != nil {
 			return err
 		}
 		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionRenamed, p.Title, title)
@@ -216,7 +226,7 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 	next := p.CurrentVersion + 1
 	at := s.now()
 	err = withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		changed, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.CurrentVersion(p.CurrentVersion)).SetCurrentVersion(next).SetUpdatedAt(at).Save(ctx)
+		changed, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtIsNil(), artifact.CurrentVersion(p.CurrentVersion)).SetCurrentVersion(next).SetUpdatedAt(at).Save(ctx)
 		if err == nil && changed == 0 {
 			return wire.E(http.StatusConflict, "artifact_stale")
 		}
@@ -247,7 +257,7 @@ func restoredNote(n int) string { return "Restored version " + strconv.Itoa(n) }
 // Delete deletes an artifact, its versions, files and members, then each of its
 // Delete moves an artifact to Recently deleted, where it is kept with its
 // versions and objects for Kept (ADR 0090); its owner's or an admin's.
-func (s *Service) Delete(ctx context.Context, c Caller, teamID, artifactID string) error {
+func (s *Service) Archive(ctx context.Context, c Caller, teamID, artifactID string, preserveLinks bool) error {
 	p, r, err := s.governed(ctx, c, teamID, artifactID)
 	if err != nil {
 		return err
@@ -256,7 +266,7 @@ func (s *Service) Delete(ctx context.Context, c Caller, teamID, artifactID strin
 		return notOwner()
 	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtIsNil()).SetDeletedAt(s.now()).SetDeletedBy(c.UserID).Save(ctx)
+		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtIsNil()).SetArchived(preserveLinks).SetDeletedAt(s.now()).SetDeletedBy(c.UserID).Save(ctx)
 		if err != nil {
 			return err
 		}

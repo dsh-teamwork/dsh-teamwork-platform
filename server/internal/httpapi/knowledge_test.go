@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
@@ -814,14 +813,23 @@ func TestADeletedDocumentCanBeRestored(t *testing.T) {
 			t.Fatalf("the move %v", moved)
 		}
 
-		// Thirty days on, the collector deletes it for good.
-		must(t, admin.send("DELETE", doc, nil), 204)
-		later := &knowledge.Service{DB: d.Client, Now: func() time.Time { return time.Now().Add(knowledge.Kept + time.Hour) }}
-		if err := later.Collect(t.Context()); err != nil {
-			t.Fatal(err)
+		// Explicit archive preserves authorized read access but rejects writes.
+		must(t, admin.send("PATCH", doc, map[string]any{"folderId": folder}), 200)
+		must(t, admin.post(doc+"/archive", nil), 204)
+		if got := must(t, b.get(doc), 200); got["archived"] != true || got["canEdit"] != false || got["text"] != "v1" {
+			t.Fatalf("archive detail %v", got)
 		}
+		refused(t, "archived content is read-only", admin.send("PATCH", doc, map[string]string{"title": "new title"}), 404, "knowledge_not_found")
+		must(t, admin.send("DELETE", base+"/folders/"+folder, nil), 204)
+		refused(t, "restore needs a destination", admin.post(base+"/deleted/"+docID+"/restore", nil), 400, "invalid_request")
+		must(t, admin.post(base+"/deleted/"+docID+"/restore", map[string]string{"folderId": ""}), 200)
+		// A confirmation from a different resource version must be repeated.
+		refused(t, "stale deletion", admin.send("DELETE", doc+"/permanent?revision=stale", nil), 409, "resource_changed")
+		// A direct delete also removes every retained version.
+		must(t, admin.send("DELETE", doc+"/permanent", nil), 204)
+		must(t, admin.send("DELETE", base+"/deleted/"+newer, nil), 204)
 		if n := d.Client.KnowledgeVersion.Query().CountX(t.Context()); n != 0 {
-			t.Fatalf("%d versions outlived their collected documents", n)
+			t.Fatalf("%d versions survived permanent deletion", n)
 		}
 		if got := must(t, admin.get(base+"/deleted"), 200)["documents"].([]any); len(got) != 0 {
 			t.Fatalf("recently deleted after collecting %v", got)

@@ -44,6 +44,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/objectcleanup"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
@@ -130,6 +131,8 @@ type Client struct {
 	Membership *MembershipClient
 	// ModelRate is the client for interacting with the ModelRate builders.
 	ModelRate *ModelRateClient
+	// ObjectCleanup is the client for interacting with the ObjectCleanup builders.
+	ObjectCleanup *ObjectCleanupClient
 	// Password is the client for interacting with the Password builders.
 	Password *PasswordClient
 	// PluginGrant is the client for interacting with the PluginGrant builders.
@@ -208,6 +211,7 @@ func (c *Client) init() {
 	c.LoopParticipant = NewLoopParticipantClient(c.config)
 	c.Membership = NewMembershipClient(c.config)
 	c.ModelRate = NewModelRateClient(c.config)
+	c.ObjectCleanup = NewObjectCleanupClient(c.config)
 	c.Password = NewPasswordClient(c.config)
 	c.PluginGrant = NewPluginGrantClient(c.config)
 	c.PluginPackage = NewPluginPackageClient(c.config)
@@ -348,6 +352,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		LoopParticipant:      NewLoopParticipantClient(cfg),
 		Membership:           NewMembershipClient(cfg),
 		ModelRate:            NewModelRateClient(cfg),
+		ObjectCleanup:        NewObjectCleanupClient(cfg),
 		Password:             NewPasswordClient(cfg),
 		PluginGrant:          NewPluginGrantClient(cfg),
 		PluginPackage:        NewPluginPackageClient(cfg),
@@ -415,6 +420,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		LoopParticipant:      NewLoopParticipantClient(cfg),
 		Membership:           NewMembershipClient(cfg),
 		ModelRate:            NewModelRateClient(cfg),
+		ObjectCleanup:        NewObjectCleanupClient(cfg),
 		Password:             NewPasswordClient(cfg),
 		PluginGrant:          NewPluginGrantClient(cfg),
 		PluginPackage:        NewPluginPackageClient(cfg),
@@ -469,11 +475,11 @@ func (c *Client) Use(hooks ...Hook) {
 		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
 		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
 		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent,
-		c.LoopParticipant, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
-		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
-		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig, c.TeamJoinRequest,
-		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
+		c.LoopParticipant, c.Membership, c.ModelRate, c.ObjectCleanup, c.Password,
+		c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
+		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
+		c.ResourceSubmission, c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig,
+		c.TeamJoinRequest, c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Use(hooks...)
 	}
@@ -489,11 +495,11 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
 		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
 		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent,
-		c.LoopParticipant, c.Membership, c.ModelRate, c.Password, c.PluginGrant,
-		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
-		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
-		c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig, c.TeamJoinRequest,
-		c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
+		c.LoopParticipant, c.Membership, c.ModelRate, c.ObjectCleanup, c.Password,
+		c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
+		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
+		c.ResourceSubmission, c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig,
+		c.TeamJoinRequest, c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -560,6 +566,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Membership.mutate(ctx, m)
 	case *ModelRateMutation:
 		return c.ModelRate.mutate(ctx, m)
+	case *ObjectCleanupMutation:
+		return c.ObjectCleanup.mutate(ctx, m)
 	case *PasswordMutation:
 		return c.Password.mutate(ctx, m)
 	case *PluginGrantMutation:
@@ -4540,6 +4548,139 @@ func (c *ModelRateClient) mutate(ctx context.Context, m *ModelRateMutation) (Val
 	}
 }
 
+// ObjectCleanupClient is a client for the ObjectCleanup schema.
+type ObjectCleanupClient struct {
+	config
+}
+
+// NewObjectCleanupClient returns a client for the ObjectCleanup from the given config.
+func NewObjectCleanupClient(c config) *ObjectCleanupClient {
+	return &ObjectCleanupClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `objectcleanup.Hooks(f(g(h())))`.
+func (c *ObjectCleanupClient) Use(hooks ...Hook) {
+	c.hooks.ObjectCleanup = append(c.hooks.ObjectCleanup, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `objectcleanup.Intercept(f(g(h())))`.
+func (c *ObjectCleanupClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ObjectCleanup = append(c.inters.ObjectCleanup, interceptors...)
+}
+
+// Create returns a builder for creating a ObjectCleanup entity.
+func (c *ObjectCleanupClient) Create() *ObjectCleanupCreate {
+	mutation := newObjectCleanupMutation(c.config, OpCreate)
+	return &ObjectCleanupCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ObjectCleanup entities.
+func (c *ObjectCleanupClient) CreateBulk(builders ...*ObjectCleanupCreate) *ObjectCleanupCreateBulk {
+	return &ObjectCleanupCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ObjectCleanupClient) MapCreateBulk(slice any, setFunc func(*ObjectCleanupCreate, int)) *ObjectCleanupCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ObjectCleanupCreateBulk{err: fmt.Errorf("calling to ObjectCleanupClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ObjectCleanupCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ObjectCleanupCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ObjectCleanup.
+func (c *ObjectCleanupClient) Update() *ObjectCleanupUpdate {
+	mutation := newObjectCleanupMutation(c.config, OpUpdate)
+	return &ObjectCleanupUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ObjectCleanupClient) UpdateOne(_m *ObjectCleanup) *ObjectCleanupUpdateOne {
+	mutation := newObjectCleanupMutation(c.config, OpUpdateOne, withObjectCleanup(_m))
+	return &ObjectCleanupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ObjectCleanupClient) UpdateOneID(id string) *ObjectCleanupUpdateOne {
+	mutation := newObjectCleanupMutation(c.config, OpUpdateOne, withObjectCleanupID(id))
+	return &ObjectCleanupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ObjectCleanup.
+func (c *ObjectCleanupClient) Delete() *ObjectCleanupDelete {
+	mutation := newObjectCleanupMutation(c.config, OpDelete)
+	return &ObjectCleanupDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ObjectCleanupClient) DeleteOne(_m *ObjectCleanup) *ObjectCleanupDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ObjectCleanupClient) DeleteOneID(id string) *ObjectCleanupDeleteOne {
+	builder := c.Delete().Where(objectcleanup.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ObjectCleanupDeleteOne{builder}
+}
+
+// Query returns a query builder for ObjectCleanup.
+func (c *ObjectCleanupClient) Query() *ObjectCleanupQuery {
+	return &ObjectCleanupQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeObjectCleanup},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ObjectCleanup entity by its id.
+func (c *ObjectCleanupClient) Get(ctx context.Context, id string) (*ObjectCleanup, error) {
+	return c.Query().Where(objectcleanup.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ObjectCleanupClient) GetX(ctx context.Context, id string) *ObjectCleanup {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ObjectCleanupClient) Hooks() []Hook {
+	return c.hooks.ObjectCleanup
+}
+
+// Interceptors returns the client interceptors.
+func (c *ObjectCleanupClient) Interceptors() []Interceptor {
+	return c.inters.ObjectCleanup
+}
+
+func (c *ObjectCleanupClient) mutate(ctx context.Context, m *ObjectCleanupMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ObjectCleanupCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ObjectCleanupUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ObjectCleanupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ObjectCleanupDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ObjectCleanup mutation op: %q", m.Op())
+	}
+}
+
 // PasswordClient is a client for the Password schema.
 type PasswordClient struct {
 	config
@@ -7347,11 +7488,11 @@ type (
 		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
-		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate, Password,
-		PluginGrant, PluginPackage, RateWindow, RelayHost, RelayHostCollection,
-		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission,
-		SkillArchive, Team, TeamActivity, TeamConfig, TeamJoinRequest, TeamProvider,
-		UsageRequest, User, VerificationCode []ent.Hook
+		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate,
+		ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow, RelayHost,
+		RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
+		ResourceSubmission, SkillArchive, Team, TeamActivity, TeamConfig,
+		TeamJoinRequest, TeamProvider, UsageRequest, User, VerificationCode []ent.Hook
 	}
 	inters struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetInstall,
@@ -7359,11 +7500,12 @@ type (
 		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
-		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate, Password,
-		PluginGrant, PluginPackage, RateWindow, RelayHost, RelayHostCollection,
-		RelayHostDay, RelayPairing, RelayPairingOffer, ResourceSubmission,
-		SkillArchive, Team, TeamActivity, TeamConfig, TeamJoinRequest, TeamProvider,
-		UsageRequest, User, VerificationCode []ent.Interceptor
+		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate,
+		ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow, RelayHost,
+		RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
+		ResourceSubmission, SkillArchive, Team, TeamActivity, TeamConfig,
+		TeamJoinRequest, TeamProvider, UsageRequest, User,
+		VerificationCode []ent.Interceptor
 	}
 )
 

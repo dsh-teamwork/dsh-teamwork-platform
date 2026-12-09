@@ -3643,7 +3643,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Recently deleted, the caller's own artifacts and those they deleted in the last 30 days, newest first (ADR 0090) */
+        /** Archived artifacts the caller can manage, newest first (ADR 0090) */
         get: {
             parameters: {
                 query?: never;
@@ -3690,10 +3690,13 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an artifact under Recently deleted at once, with its versions and objects; its owner's, or the admin's who deleted it */
+        /** Delete an artifact in the archive at once, with its versions and objects; its owner's, or the admin's who deleted it */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
                 header?: never;
                 path: {
                     teamId: string;
@@ -3730,7 +3733,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bring an artifact back from Recently deleted as it was; its owner's, or the admin's who deleted it */
+        /** Bring an artifact back from the archive as it was; its owner's, or the admin's who deleted it */
         post: {
             parameters: {
                 query?: never;
@@ -3796,7 +3799,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Move an artifact to Recently deleted, kept 30 days with every version (ADR 0090); its owner or the team's admin */
+        /** Move an artifact to the archive, retaining every version (ADR 0090); its owner or the team's admin */
         delete: {
             parameters: {
                 query?: never;
@@ -4520,7 +4523,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Move a document to Recently deleted, kept 30 days with everything it holds and its title freed (ADR 0090); an editor's */
+        /** Move a document to the archive, retaining everything it holds and its title freed (ADR 0090); an editor's */
         delete: {
             parameters: {
                 query?: never;
@@ -5224,7 +5227,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Recently deleted, the documents deleted in the last 30 days from the spaces the caller edits, newest first (ADR 0090) */
+        /** Archived documents from the spaces the caller edits, newest first (ADR 0090) */
         get: {
             parameters: {
                 query?: never;
@@ -5271,10 +5274,13 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a document under Recently deleted at once, with everything it holds; an editor's */
+        /** Delete a document in the archive at once, with everything it holds; an editor's */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
                 header?: never;
                 path: {
                     teamId: string;
@@ -5322,7 +5328,14 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Target folder in the original space. An empty string selects its root. */
+                        folderId?: string;
+                    };
+                };
+            };
             responses: {
                 /** @description The document */
                 200: {
@@ -5332,6 +5345,258 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["KnowledgeDocument"];
                     };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/artifacts/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive the page */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/artifacts/permanent/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Permanently delete an active page */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/knowledge/documents/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive the document */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/knowledge/documents/{id}/permanent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Permanently delete an active document */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive the loop */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/loops/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore the loop */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 default: components["responses"]["Error"];
             };
@@ -5356,7 +5621,7 @@ export interface paths {
             parameters: {
                 query?: {
                     /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; all: every loop of the team, for an admin */
-                    box?: "waiting" | "mine" | "done" | "all";
+                    box?: "waiting" | "mine" | "done" | "all" | "archived";
                 };
                 header?: never;
                 path: {
@@ -5510,7 +5775,32 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /** Permanently delete a loop and its events, participants and drafts */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Reject changes since confirmation */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -6687,6 +6977,9 @@ export interface components {
             updatedAt: string;
         };
         LoopSummary: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision?: string;
+            archived?: boolean;
             id: string;
             kind: components["schemas"]["LoopKind"];
             title: string;
@@ -6786,6 +7079,8 @@ export interface components {
             createdAt: string;
         };
         KnowledgeDeleted: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision?: string;
             id: string;
             title: string;
             spaceId: string;
@@ -6793,11 +7088,6 @@ export interface components {
             deletedBy: components["schemas"]["KnowledgePerson"];
             /** Format: date-time */
             deletedAt: string;
-            /**
-             * Format: date-time
-             * @description When it is deleted for good unless restored
-             */
-            purgedAt: string;
         };
         /** @description Someone a teammate reads about: by name and handle, never by their email (ADR 0088) */
         KnowledgePerson: {
@@ -6895,6 +7185,9 @@ export interface components {
             createdAt: string;
         };
         KnowledgeDocument: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision?: string;
+            archived?: boolean;
             id: string;
             folderId: string;
             title: string;
@@ -7125,6 +7418,8 @@ export interface components {
             createdAt: string;
         };
         ArtifactDeleted: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision?: string;
             id: string;
             title: string;
             /** @enum {string} */
@@ -7133,11 +7428,6 @@ export interface components {
             deletedBy: components["schemas"]["ArtifactPerson"];
             /** Format: date-time */
             deletedAt: string;
-            /**
-             * Format: date-time
-             * @description When it is deleted for good unless restored
-             */
-            purgedAt: string;
         };
         /** @description Someone a teammate reads about: by name and handle, never by their email (ADR 0088) */
         ArtifactPerson: {
@@ -7174,6 +7464,9 @@ export interface components {
             };
         };
         ArtifactDetail: {
+            /** @description Snapshot used to confirm permanent deletion */
+            revision?: string;
+            archived?: boolean;
             id: string;
             title: string;
             /** @enum {string} */

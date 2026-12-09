@@ -94,7 +94,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
             onSave={(title) => act(() => api(base, { method: 'PATCH', body: { title } }))}
           />
         ) : (
-          <h1 className="min-w-0 truncate px-1 text-base font-semibold">{artifact.title}</h1>
+          <h1 className="min-w-0 truncate px-1 text-base font-semibold">{artifact.title}{artifact.archived && <small> · {t('deleted.title')}</small>}</h1>
         )}
         <span className="text-sm text-muted-foreground">
           {shown === artifact.currentVersion ? t('latest', { n: shown }) : t('versionN', { n: shown })}
@@ -205,12 +205,16 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
             <ArtifactActivity key={`${artifact.title}/${artifact.sharing}/${artifact.members.length}/${artifact.currentVersion}`} base={base} />
             {artifact.access !== 'reader' && (
               <div className="mt-auto">
+                <Button size="sm" variant="ghost" disabled={acting} onClick={() => void act(async () => {
+                  await api(`${base}/archive`, { method: 'POST' });
+                  toast.success(t('deleted.title'), { action: { label: t('undo'), onClick: () => void api(`teams/${encodeURIComponent(team.id)}/artifacts/deleted/${encodeURIComponent(artifactId)}/restore`, { method: 'POST' }).then(() => onChanged(false), () => toast.error(t('actionFailed'))) } });
+                }, true)}>{t('archive')}</Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   className="text-destructive"
                   disabled={acting}
-                  onClick={async () => (await confirmAction(t('deleteConfirm', { title: artifact.title }), { destructive: true })) && void act(() => api(base, { method: 'DELETE' }), true)}
+                  onClick={async () => (await confirmAction(t('deleteConfirm', { title: artifact.title }), { destructive: true, action: t('delete') })) && void act(() => api(`teams/${encodeURIComponent(team.id)}/artifacts/permanent/${encodeURIComponent(artifactId)}?revision=${encodeURIComponent(artifact.revision ?? '')}`, { method: 'DELETE' }), true)}
                 >
                   <Trash2 className="size-4" aria-hidden />
                   {t('delete')}

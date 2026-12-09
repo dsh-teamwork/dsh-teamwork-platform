@@ -49,8 +49,10 @@ func versionOrigin(v *ent.KnowledgeVersion) origin.Origin {
 // Document is one document: where it is, its versions newest first, and the
 // text of the version asked for.
 type Document struct {
+	Revision string `json:"revision"`
 	DocumentSummary
 	SpaceID  string        `json:"spaceId"`
+	Archived bool          `json:"archived"`
 	CanEdit  bool          `json:"canEdit"`
 	Version  int           `json:"version"`
 	Text     string        `json:"text"`
@@ -87,7 +89,17 @@ type DocumentPatch struct {
 // document is a document of teamID the caller reads, and their standing to
 // its space.
 func (s *Service) document(ctx context.Context, c Caller, teamID, documentID string) (*ent.KnowledgeDocument, access, error) {
-	d, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.ID(documentID), knowledgedocument.TeamID(teamID), knowledgedocument.DeletedAtIsNil()).Only(ctx)
+	return s.documentAccess(ctx, c, teamID, documentID, false)
+}
+
+func (s *Service) documentAccess(ctx context.Context, c Caller, teamID, documentID string, includeArchived bool) (*ent.KnowledgeDocument, access, error) {
+	query := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.ID(documentID), knowledgedocument.TeamID(teamID))
+	if includeArchived {
+		query.Where(knowledgedocument.Or(knowledgedocument.DeletedAtIsNil(), knowledgedocument.Archived(true)))
+	} else {
+		query.Where(knowledgedocument.DeletedAtIsNil())
+	}
+	d, err := query.Only(ctx)
 	if ent.IsNotFound(err) {
 		// A team the caller is not in answers as a team, not as a document.
 		if _, err := s.member(ctx, c, teamID); err != nil {
@@ -165,7 +177,7 @@ func makeDocument(ctx context.Context, tx *ent.Tx, teamID, spaceID, folderID, ti
 // Get is a document the caller reads, with the text of version n, or of its
 // current version when n is 0.
 func (s *Service) Get(ctx context.Context, c Caller, teamID, documentID string, n int) (Document, error) {
-	d, a, err := s.document(ctx, c, teamID, documentID)
+	d, a, err := s.documentAccess(ctx, c, teamID, documentID, true)
 	if err != nil {
 		return Document{}, err
 	}
@@ -193,7 +205,7 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, documentID string, 
 			by = people[r.AuthorID]
 		}
 	}
-	out := Document{DocumentSummary: summary(d, by), SpaceID: d.SpaceID, CanEdit: a.editor(c) == nil, Version: n, Versions: make([]VersionView, 0, len(rows))}
+	out := Document{Revision: revision(d), DocumentSummary: summary(d, by), SpaceID: d.SpaceID, Archived: d.Archived, CanEdit: !d.Archived && a.editor(c) == nil, Version: n, Versions: make([]VersionView, 0, len(rows))}
 	for _, r := range rows {
 		out.Versions = append(out.Versions, VersionView{Number: r.Number, Author: people[r.AuthorID], Origin: versionOrigin(r), Note: r.Note, CreatedAt: team.Time(r.CreatedAt)})
 	}
@@ -382,7 +394,7 @@ func (s *Service) Patch(ctx context.Context, c Caller, teamID, documentID string
 // Delete moves a document to Recently deleted, where it is kept with
 // everything it holds for Kept, and its title is free meanwhile; an
 // editor's.
-func (s *Service) Delete(ctx context.Context, c Caller, teamID, documentID string) error {
+func (s *Service) Archive(ctx context.Context, c Caller, teamID, documentID string, preserveLinks bool) error {
 	d, a, err := s.document(ctx, c, teamID, documentID)
 	if err != nil {
 		return err
@@ -392,7 +404,7 @@ func (s *Service) Delete(ctx context.Context, c Caller, teamID, documentID strin
 	}
 	return s.inTx(ctx, func(tx *ent.Tx) error {
 		n, err := tx.KnowledgeDocument.Update().Where(knowledgedocument.ID(d.ID), knowledgedocument.DeletedAtIsNil()).
-			SetDeletedAt(s.now()).SetDeletedBy(c.UserID).SetDeletedID(d.ID).Save(ctx)
+			SetArchived(preserveLinks).SetDeletedAt(s.now()).SetDeletedBy(c.UserID).SetDeletedID(d.ID).Save(ctx)
 		if err != nil {
 			return err
 		}

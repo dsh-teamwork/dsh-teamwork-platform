@@ -28,6 +28,7 @@ func (Loop) Fields() []ent.Field {
 		field.Enum("subject_type").Values("none", "document", "artifact").Default("none").Immutable(),
 		field.String("subject_id").MaxLen(32).Default("").Immutable(),
 		field.Time("closed_at").SchemaType(mysqlTime).Optional().Nillable(),
+		field.Time("archived_at").SchemaType(mysqlTime).Optional().Nillable(),
 		// due_at is when its owner needs it by, if they said.
 		field.Time("due_at").SchemaType(mysqlTime).Optional().Nillable(),
 		// brief and digest are written by the platform's model (internal/assist),

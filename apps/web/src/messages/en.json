@@ -560,7 +560,12 @@
         "note": "Pick up your work or start with the team assistant",
         "mine": "My loops",
         "waiting": "Loops to finish",
-        "columns": { "title": "Request", "category": "Category", "status": "Status", "updated": "Updated" },
+        "columns": {
+          "title": "Request",
+          "category": "Category",
+          "status": "Status",
+          "updated": "Updated"
+        },
         "askAssistant": "Find team assistant",
         "quick": {
           "title": "No open loops? Pick a starting point.",
@@ -1891,8 +1896,8 @@
       "share": "Share",
       "restrict": "Restrict",
       "restore": "Restore version {n}",
-      "delete": "Delete artifact",
-      "deleteConfirm": "Move \"{title}\" to Recently deleted? You can restore it for 30 days; then it is deleted for good.",
+      "delete": "Delete permanently",
+      "deleteConfirm": "Permanently delete “{title}”? This cannot be undone.",
       "actionFailed": "That did not work. Try again.",
       "shareDialog": {
         "title": "Share \"{title}\"",
@@ -1995,15 +2000,14 @@
       "rename": "Rename",
       "renameTitle": "Rename {title}",
       "deleted": {
-        "title": "Recently deleted",
-        "note": "Artifacts you own, or deleted as the team's admin, in the last 30 days. Restore one to bring it back as it was, with its versions and sharing; after 30 days it is deleted for good.",
-        "none": "Nothing was deleted lately.",
+        "title": "Archived",
+        "note": "Archived items can be restored at any time.",
+        "none": "No archived items",
         "by": "Deleted by {name} {when}",
         "owner": "owned by {name}",
-        "purgedOn": "deleted for good on {date}",
         "restore": "Restore",
         "restored": "Restored {title}",
-        "purge": "Delete for good",
+        "purge": "Delete permanently",
         "purgeConfirm": "Delete \"{title}\" for good, with every version? This cannot be undone.",
         "purged": "Deleted {title} for good",
         "failed": "That did not work. Try again."
@@ -2012,10 +2016,12 @@
         "title": "Activity",
         "renamed": "Renamed from “{before}”",
         "sharing": "Sharing changed: {before} → {after}",
-        "deleted": "Moved to Recently deleted",
-        "restored": "Restored from Recently deleted",
+        "deleted": "Moved to archive",
+        "restored": "Restored from archive",
         "other": "Changed ({action})"
-      }
+      },
+      "archive": "Archive",
+      "undo": "Undo"
     },
     "knowledge": {
       "title": "Knowledge",
@@ -2154,9 +2160,9 @@
         "moveNote": "A document moves within its space; links to it keep working, since they name its title.",
         "moveTo": "Folder",
         "spaceRoot": "The space itself (no folder)",
-        "delete": "Delete document",
-        "deleteConfirm": "Move \"{title}\" to Recently deleted? Its space's editors can restore it for 30 days; then it is deleted for good.",
-        "deleted": "Moved {title} to Recently deleted",
+        "delete": "Delete permanently",
+        "deleteConfirm": "Permanently delete “{title}”? This cannot be undone.",
+        "deleted": "Permanently deleted {title}",
         "readerEditing": "You read this space but do not edit it, so your save becomes a proposal that an editor accepts or declines.",
         "proposeTitle": "Propose this change",
         "proposeNote": "An editor of this space sees the difference and accepts or declines it.",
@@ -2206,7 +2212,10 @@
         "previewLine": "Version {n} · {at}",
         "previewEmpty": "Nothing written yet.",
         "discardMine": "Discard mine",
-        "discardMineConfirm": "Discard your unsaved change and open the current version? It cannot be brought back."
+        "discardMineConfirm": "Discard your unsaved change and open the current version? It cannot be brought back.",
+        "archive": "Archive",
+        "archived": "Archived {title}",
+        "undo": "Undo"
       },
       "proposals": {
         "title": "Proposals",
@@ -2345,23 +2354,25 @@
       "loading": "Loading…",
       "clearFind": "Clear",
       "deleted": {
-        "title": "Recently deleted",
-        "note": "Documents deleted in the last 30 days from the spaces you edit. Restore one to put it back where it was; after 30 days it is deleted for good.",
-        "none": "Nothing was deleted lately.",
+        "title": "Archived",
+        "note": "Archived items can be restored at any time.",
+        "none": "No archived items",
         "by": "Deleted by {name} {when}",
-        "purgedOn": "deleted for good on {date}",
         "restore": "Restore",
         "restored": "Restored {title}",
-        "purge": "Delete for good",
+        "purge": "Delete permanently",
         "purgeConfirm": "Delete \"{title}\" for good, with every version, suggested change, comment and attachment? This cannot be undone.",
-        "purged": "Deleted {title} for good"
+        "purged": "Deleted {title} for good",
+        "destination": "Choose a restore location",
+        "teamAccess": "Visible to the team",
+        "memberAccess": "Visible to members with space access"
       },
       "activity": {
         "root": "the space's root",
         "document_renamed": "Renamed from “{before}”",
         "document_moved": "Moved from {before} to {after}",
-        "document_deleted": "Moved to Recently deleted",
-        "document_restored": "Restored from Recently deleted",
+        "document_deleted": "Moved to archive",
+        "document_restored": "Restored from archive",
         "document_purged": "Deleted for good",
         "folder_renamed": "Folder renamed from “{before}”",
         "folder_deleted": "Folder deleted",
@@ -2542,13 +2553,15 @@
         "waiting": "Waiting for me",
         "mine": "Opened by me",
         "done": "Closed",
-        "all": "All in the team"
+        "all": "All in the team",
+        "archived": "Archived"
       },
       "empty": {
         "waiting": "Nothing waits on you.",
         "mine": "You have no open loops.",
         "done": "No closed loops yet.",
-        "all": "No loops in this team yet."
+        "all": "No loops in this team yet.",
+        "archived": "No archived items"
       },
       "line": "{kind} from {owner}",
       "progress": "{replied} of {total} replied",
@@ -2689,7 +2702,12 @@
         "lead": "Loops keep a question, a request for help, a review or a handover in one place. Your colleague and their agent can help work it through; you stay in control of the reply and conclusion.",
         "start": "Start with a colleague",
         "invite": "You are the only person in this team right now. Invite a colleague here first; once they join, you can start a loop together."
-      }
+      },
+      "archive": "Archive",
+      "restore": "Restore",
+      "remove": "Delete permanently",
+      "removeConfirm": "Permanently delete “{title}”? This cannot be undone.",
+      "undo": "Undo"
     },
     "invitation": {
       "action": "Invite a colleague",
@@ -2720,7 +2738,8 @@
       "refresh": "Refresh status",
       "acknowledge": "Got it",
       "accepted": "Invitation accepted."
-    }
+    },
+    "archiveSearch": "Search archived items"
   },
   "usage": {
     "export": "Export CSV",
@@ -2989,7 +3008,8 @@
     "invite_not_found": "This invitation is unavailable or is not yours.",
     "join_request_pending": "An application is already pending. Check Your team applications.",
     "join_request_not_found": "This application is no longer available.",
-    "join_request_decided": "This application has already been reviewed. Refresh the list."
+    "join_request_decided": "This application has already been reviewed. Refresh the list.",
+    "resource_changed": "This item changed. Refresh and confirm the deletion again."
   },
   "docs": {
     "title": "Docs",

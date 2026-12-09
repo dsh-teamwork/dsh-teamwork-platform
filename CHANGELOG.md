@@ -5,6 +5,13 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-09 — Archive and permanently delete team content
+
+- **What:** Shared pages, loops and knowledge documents support archive, restore and permanent deletion across clients.
+- **Why:** Members can keep inactive content for later or explicitly remove it with its history.
+- **Upgrade:** Apply the bundled migrations and update every server replica before enabling the new clients. Older replicas run the former expiry job. Previously recoverable deletions stay in the archive and their links stay hidden until restoration.
+- **Refs:** `api/openapi.yaml`, `docs/tech/loops.md`, `docs/tech/artifacts.md`, `docs/tech/knowledge.md`.
+
 ## 2026-12-08 — Match the web workspace picker to mobile
 
 - **What:** The new-session composer lists team workspaces first and other folders below without repeating team paths. A selected team workspace shows its team icon and name; directory paths stay in the menu.

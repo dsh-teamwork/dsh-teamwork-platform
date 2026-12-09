@@ -1482,7 +1482,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: Recently deleted, the caller's own artifacts and those they deleted in the last 30 days, newest first (ADR 0090)
+      summary: Archived artifacts the caller can manage, newest first (ADR 0090)
       responses:
         '200':
           description: The deleted artifacts
@@ -1500,7 +1500,9 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     delete:
-      summary: Delete an artifact under Recently deleted at once, with its versions and objects; its owner's, or the admin's who deleted it
+      parameters:
+        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+      summary: Delete an artifact in the archive at once, with its versions and objects; its owner's, or the admin's who deleted it
       responses:
         '204': { description: Deleted for good }
         default: { $ref: '#/components/responses/Error' }
@@ -1509,7 +1511,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     post:
-      summary: Bring an artifact back from Recently deleted as it was; its owner's, or the admin's who deleted it
+      summary: Bring an artifact back from the archive as it was; its owner's, or the admin's who deleted it
       responses:
         '204': { description: Restored }
         default: { $ref: '#/components/responses/Error' }
@@ -1542,7 +1544,7 @@ paths:
         '204': { description: Renamed }
         default: { $ref: '#/components/responses/Error' }
     delete:
-      summary: Move an artifact to Recently deleted, kept 30 days with every version (ADR 0090); its owner or the team's admin
+      summary: Move an artifact to the archive, retaining every version (ADR 0090); its owner or the team's admin
       responses:
         '204': { description: Deleted }
         default: { $ref: '#/components/responses/Error' }
@@ -1810,7 +1812,7 @@ paths:
               schema: { $ref: '#/components/schemas/KnowledgeDocument' }
         default: { $ref: '#/components/responses/Error' }
     delete:
-      summary: Move a document to Recently deleted, kept 30 days with everything it holds and its title freed (ADR 0090); an editor's
+      summary: Move a document to the archive, retaining everything it holds and its title freed (ADR 0090); an editor's
       responses:
         '204': { description: Deleted }
         default: { $ref: '#/components/responses/Error' }
@@ -2079,7 +2081,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: Recently deleted, the documents deleted in the last 30 days from the spaces the caller edits, newest first (ADR 0090)
+      summary: Archived documents from the spaces the caller edits, newest first (ADR 0090)
       responses:
         '200':
           description: The deleted documents
@@ -2097,7 +2099,9 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     delete:
-      summary: Delete a document under Recently deleted at once, with everything it holds; an editor's
+      parameters:
+        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+      summary: Delete a document in the archive at once, with everything it holds; an editor's
       responses:
         '204': { description: Deleted for good }
         default: { $ref: '#/components/responses/Error' }
@@ -2107,12 +2111,77 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     post:
       summary: Put a deleted document back where it was, or at its space's root when its folder is gone; an editor's. A live document of its title there since is knowledge_name_taken
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                folderId: { type: string, description: Target folder in the original space. An empty string selects its root. }
       responses:
         '200':
           description: The document
           content:
             application/json:
               schema: { $ref: '#/components/schemas/KnowledgeDocument' }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/artifacts/{id}/archive:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Archive the page
+      responses:
+        '204': { description: Completed }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/artifacts/permanent/{id}:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      parameters:
+        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+      summary: Permanently delete an active page
+      responses:
+        '204': { description: Completed }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/knowledge/documents/{id}/archive:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Archive the document
+      responses:
+        '204': { description: Completed }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/knowledge/documents/{id}/permanent:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      parameters:
+        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+      summary: Permanently delete an active document
+      responses:
+        '204': { description: Completed }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loops/{id}/archive:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Archive the loop
+      responses:
+        '204': { description: Completed }
+        default: { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/loops/{id}/restore:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Restore the loop
+      responses:
+        '204': { description: Completed }
         default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/loops:
     parameters:
@@ -2123,7 +2192,7 @@ paths:
         - name: box
           in: query
           description: "waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; all: every loop of the team, for an admin"
-          schema: { type: string, enum: [waiting, mine, done, all] }
+          schema: { type: string, enum: [waiting, mine, done, all, archived] }
       responses:
         '200':
           description: The loops
@@ -2188,6 +2257,13 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      parameters:
+        - { name: revision, in: query, schema: { type: string }, description: Reject changes since confirmation }
+      summary: Permanently delete a loop and its events, participants and drafts
+      responses:
+        '204': { description: Deleted }
+        default: { $ref: '#/components/responses/Error' }
     get:
       summary: "A loop with its participants, every event and the links some of its people may not read. Plugin or computer token."
       responses:
@@ -2756,6 +2832,8 @@ components:
       type: object
       required: [id, kind, title, audience, state, owner, subject, role, myState, snoozedUntil, dueAt, brief, progress, createdAt, updatedAt, closedAt]
       properties:
+        revision: { type: string, description: Snapshot used to confirm permanent deletion }
+        archived: { type: boolean }
         id: { type: string }
         kind: { $ref: '#/components/schemas/LoopKind' }
         title: { type: string }
@@ -2845,16 +2923,16 @@ components:
         createdAt: { type: string, format: date-time }
     KnowledgeDeleted:
       type: object
-      required: [id, title, spaceId, folderId, deletedBy, deletedAt, purgedAt]
+      required: [id, title, spaceId, folderId, deletedBy, deletedAt]
       additionalProperties: false
       properties:
+        revision: { type: string, description: Snapshot used to confirm permanent deletion }
         id: { type: string }
         title: { type: string }
         spaceId: { type: string }
         folderId: { type: string }
         deletedBy: { $ref: '#/components/schemas/KnowledgePerson' }
         deletedAt: { type: string, format: date-time }
-        purgedAt: { type: string, format: date-time, description: When it is deleted for good unless restored }
     KnowledgePerson:
       type: object
       description: "Someone a teammate reads about: by name and handle, never by their email (ADR 0088)"
@@ -2948,6 +3026,8 @@ components:
       required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy, spaceId, canEdit, version, text, versions, attachments, backlinks]
       additionalProperties: false
       properties:
+        revision: { type: string, description: Snapshot used to confirm permanent deletion }
+        archived: { type: boolean }
         id: { type: string }
         folderId: { type: string }
         title: { type: string }
@@ -3161,16 +3241,16 @@ components:
         createdAt: { type: string, format: date-time }
     ArtifactDeleted:
       type: object
-      required: [id, title, kind, owner, deletedBy, deletedAt, purgedAt]
+      required: [id, title, kind, owner, deletedBy, deletedAt]
       additionalProperties: false
       properties:
+        revision: { type: string, description: Snapshot used to confirm permanent deletion }
         id: { type: string }
         title: { type: string }
         kind: { type: string, enum: [html, svg] }
         owner: { $ref: '#/components/schemas/ArtifactPerson' }
         deletedBy: { $ref: '#/components/schemas/ArtifactPerson' }
         deletedAt: { type: string, format: date-time }
-        purgedAt: { type: string, format: date-time, description: When it is deleted for good unless restored }
     ArtifactPerson:
       type: object
       description: "Someone a teammate reads about: by name and handle, never by their email (ADR 0088)"
@@ -3216,6 +3296,8 @@ components:
       required: [id, title, kind, sharing, owner, currentVersion, updatedAt, updatedBy, via, access, members, versions]
       additionalProperties: false
       properties:
+        revision: { type: string, description: Snapshot used to confirm permanent deletion }
+        archived: { type: boolean }
         id: { type: string }
         title: { type: string }
         kind: { type: string, enum: [html, svg] }

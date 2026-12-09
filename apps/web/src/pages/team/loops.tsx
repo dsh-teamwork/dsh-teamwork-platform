@@ -8,7 +8,8 @@
  * the reader sends here. Empty lists offer editable examples; a searchable people rail starts a loop to a member.
  */
 
-import { ArrowLeft, ArrowRight, Bot, CheckCheck, ChevronRight, CircleAlert, Clock, HelpCircle, Inbox, Laptop, MessageSquare, Plus, Search, Send, Sparkles, Trash2, Users } from 'lucide-react';
+import { confirmAction } from '@/components/confirm';
+import { Archive, ArrowLeft, ArrowRight, Bot, CheckCheck, ChevronRight, CircleAlert, Clock, HelpCircle, Inbox, Laptop, MessageSquare, Plus, Search, Send, Sparkles, Trash2, Users } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -36,7 +37,7 @@ import { useTeam } from './layout';
 type Loop = Schemas['LoopDetail'];
 type Summary = Schemas['LoopSummary'];
 type Draft = Schemas['LoopDraft'];
-type Box = 'waiting' | 'mine' | 'done' | 'all';
+type Box = 'archived' | 'waiting' | 'mine' | 'done' | 'all';
 const KINDS = ['ask', 'do', 'review', 'handoff'] as const;
 /** How soon a due time counts as close: the first tier of the waiting list. */
 const SOON = 24 * 60 * 60 * 1000;
@@ -73,7 +74,7 @@ function LoopList() {
   const t = useTranslations('team.loops');
   const word = useTeamError();
   const [search] = useSearchParams();
-  const boxes: Box[] = team.role === 'admin' ? ['waiting', 'mine', 'done', 'all'] : ['waiting', 'mine', 'done'];
+  const boxes: Box[] = team.role === 'admin' ? ['waiting', 'mine', 'done', 'all', 'archived'] : ['waiting', 'mine', 'done', 'archived'];
   const box = boxes.find((b) => b === search.get('box')) ?? 'waiting';
   const base = `/teams/${encodeURIComponent(team.id)}/loops`;
   const solo = !team.members.some((m) => m.userId !== me);
@@ -85,7 +86,9 @@ function LoopList() {
     setTotals({ team: team.id, counts: list.data.counts });
   }
   const counts = totals?.team === team.id ? totals.counts : undefined;
-  const loops = list.data?.loops ?? [];
+  const [archiveQuery, setArchiveQuery] = useState('');
+  const labels = useTranslations('team');
+  const loops = (list.data?.loops ?? []).filter(row => box !== 'archived' || row.title.toLocaleLowerCase().includes(archiveQuery.trim().toLocaleLowerCase()));
   const now = useNow();
   const { soon, rest, later } = tiers(box === 'waiting' ? loops : [], now.getTime());
   const mine = drafts.data?.drafts ?? [];
@@ -93,7 +96,7 @@ function LoopList() {
   const loaded = !!list.data && (box !== 'waiting' || !!drafts.data);
   const error = list.error || drafts.error;
   const active = soon.length + rest.length;
-  const row = (l: Summary) => <LoopRow key={l.id} l={l} base={base} me={me} waiting={box === 'waiting'} handle={handle} reload={list.reload} />;
+  const row = (l: Summary) => <LoopRow key={l.id} l={l} base={base} me={me} archived={box === 'archived'} waiting={box === 'waiting'} handle={handle} reload={list.reload} />;
   return (
     <>
       <PageHeader title={t('title')} description={t(solo ? 'solo.description' : 'workspace.lead')}
@@ -112,6 +115,7 @@ function LoopList() {
           </nav>
           {!!error && <Failure message={word(error)} />}
           {!loaded && !error && <p role="status" className="py-8 text-sm text-muted-foreground">{t('workspace.loading')}</p>}
+           {box === 'archived' && <Input type="search" value={archiveQuery} onChange={e => setArchiveQuery(e.target.value)} placeholder={labels('archiveSearch')} aria-label={labels('archiveSearch')} />}
           {loaded && !error && loops.length === 0 && mine.length === 0 && <LoopGuide base={base} box={box} />}
           {list.data && (loops.length > 0 || mine.length > 0) && <>
             {box === 'waiting' && <div className="flex flex-col gap-1">
@@ -230,7 +234,7 @@ function Tier({ title, children }: { title?: string; children: ReactNode }) {
 }
 
 /** A loop in a list: who asks and what (its brief, where the platform wrote one), when it is due, and in the waiting list one thing to do and a way to put it off. */
-function LoopRow({ l, base, me, waiting, handle, reload }: { l: Summary; base: string; me: string; waiting: boolean; handle: Handle; reload: () => Promise<unknown> }) {
+function LoopRow({ l, base, me, archived, waiting, handle, reload }: { l: Summary; base: string; me: string; archived: boolean; waiting: boolean; handle: Handle; reload: () => Promise<unknown> }) {
   const t = useTranslations('team.loops');
   const { team, reloadWaitingLoops } = useTeam();
   const { pending, run } = useMutation(() => Promise.all([reload(), reloadWaitingLoops()]));
@@ -249,6 +253,13 @@ function LoopRow({ l, base, me, waiting, handle, reload }: { l: Summary; base: s
         </span>
       </Link>
       {l.audience === 'everyone' && <span className="text-xs text-muted-foreground tabular-nums">{t('progress', l.progress)}</span>}
+      {(l.owner.id === me || team.role === 'admin') && <ActionMenu label={t('more')} items={[
+        { icon: <Archive className="size-4" aria-hidden />, label: t(archived ? 'restore' : 'archive'), onSelect: () => void run(async () => {
+          await api(`${path}/${archived ? 'restore' : 'archive'}`, { method: 'POST' });
+          if (!archived) toast.success(t('box.archived'), { action: { label: t('undo'), onClick: () => void run(() => api(`${path}/restore`, { method: 'POST' })) } });
+        }) },
+        { icon: <Trash2 className="size-4" aria-hidden />, label: t('remove'), destructive: true, onSelect: async () => { if (await confirmAction(t('removeConfirm', { title: l.title }), { destructive: true, action: t('remove') })) await run(() => api(`${path}?revision=${encodeURIComponent(l.revision ?? '')}`, { method: 'DELETE' })); } },
+      ]} />}
       {!waiting && <StateBadge state={l.state} />}
       {!waiting && <When at={l.updatedAt} />}
       {waiting && answering(l, me) && (
@@ -633,7 +644,7 @@ function LoopView({ id }: { id: string }) {
       <BackLink to={base} />
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{l.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{l.title}</h1>{l.archived && <span>{t('box.archived')}</span>}
           <StateBadge state={l.state} />
           {l.dueAt && l.state !== 'done' && l.state !== 'declined' && <DueChip at={l.dueAt} />}
         </div>
@@ -652,7 +663,7 @@ function LoopView({ id }: { id: string }) {
         <section className="min-w-0" aria-label={t('workspace.request')}>
           {l.events[0] && <ol><EventRow event={l.events[0]} /></ol>}
         </section>
-        {(drafts.data !== undefined || !!drafts.error) && <Actions key={`${l.id}:${draft?.id ?? ''}`} loop={l} me={me} path={path} draft={draft} reload={() => Promise.all([loop.reload(), drafts.reload()])} />}
+        {!l.archived && (drafts.data !== undefined || !!drafts.error) && <Actions key={`${l.id}:${draft?.id ?? ''}`} loop={l} me={me} path={path} draft={draft} reload={() => Promise.all([loop.reload(), drafts.reload()])} />}
         <details className="border-t pt-4">
           <summary className="text-sm text-muted-foreground">{t('people')} · {l.participants.length}</summary>
           <ul className="mt-3 flex flex-col gap-3">{l.participants.map((p) => <li key={p.person.id} className="flex items-center gap-2 text-sm">

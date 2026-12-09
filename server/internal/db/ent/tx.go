@@ -72,6 +72,8 @@ type Tx struct {
 	Membership *MembershipClient
 	// ModelRate is the client for interacting with the ModelRate builders.
 	ModelRate *ModelRateClient
+	// ObjectCleanup is the client for interacting with the ObjectCleanup builders.
+	ObjectCleanup *ObjectCleanupClient
 	// Password is the client for interacting with the Password builders.
 	Password *PasswordClient
 	// PluginGrant is the client for interacting with the PluginGrant builders.
@@ -270,6 +272,7 @@ func (tx *Tx) init() {
 	tx.LoopParticipant = NewLoopParticipantClient(tx.config)
 	tx.Membership = NewMembershipClient(tx.config)
 	tx.ModelRate = NewModelRateClient(tx.config)
+	tx.ObjectCleanup = NewObjectCleanupClient(tx.config)
 	tx.Password = NewPasswordClient(tx.config)
 	tx.PluginGrant = NewPluginGrantClient(tx.config)
 	tx.PluginPackage = NewPluginPackageClient(tx.config)

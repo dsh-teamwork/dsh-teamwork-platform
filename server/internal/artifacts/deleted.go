@@ -2,6 +2,9 @@ package artifacts
 
 import (
 	"context"
+	"fmt"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 	"strconv"
 	"time"
 
@@ -14,10 +17,6 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 )
-
-// Kept is how long a deleted artifact stays under Recently deleted before it
-// is collected with its versions and objects (ADR 0090).
-const Kept = 30 * 24 * time.Hour
 
 // record writes a change to p that leaves no row of its own (ADR 0090), in
 // db, the change's transaction.
@@ -35,25 +34,28 @@ func (s *Service) reach(ctx context.Context, p *ent.Artifact) (string, error) {
 	return "members: " + strconv.Itoa(n), err
 }
 
-// Deleted is an artifact under Recently deleted.
+// Deleted is an artifact under the archive.
+func revision(p *ent.Artifact) string {
+	return wire.Revision(p.ID, p.Title, string(p.Sharing), strconv.Itoa(p.CurrentVersion), p.UpdatedAt.UTC().String(), fmt.Sprint(p.DeletedAt))
+}
+
 type Deleted struct {
+	Revision  string    `json:"revision"`
 	ID        string    `json:"id"`
 	Title     string    `json:"title"`
 	Kind      string    `json:"kind"`
 	Owner     Person    `json:"owner"`
 	DeletedBy Person    `json:"deletedBy"`
 	DeletedAt time.Time `json:"deletedAt"`
-	// PurgedAt is when it is collected unless restored.
-	PurgedAt time.Time `json:"purgedAt"`
 }
 
 // DeletedList is what the caller may restore: the artifacts of teamID they
-// own or deleted, in the last 30 days, the newest first.
+// own or manage, the newest first.
 type DeletedList struct {
 	Artifacts []Deleted `json:"artifacts"`
 }
 
-// Deleted lists the caller's Recently deleted in teamID: what deleted() lets
+// Deleted lists the caller's the archive in teamID: what deleted() lets
 // them act on.
 func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (DeletedList, error) {
 	m, err := s.member(ctx, c, teamID)
@@ -62,10 +64,10 @@ func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (Deleted
 	}
 	whose := artifact.OwnerID(c.UserID)
 	if m.Role == membership.RoleAdmin {
-		whose = artifact.Or(whose, artifact.DeletedBy(c.UserID))
+		whose = artifact.Or(whose, artifact.DeletedBy(c.UserID), artifact.Archived(true))
 	}
-	rows, err := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtGT(s.now().Add(-Kept)), whose).
-		Order(ent.Desc(artifact.FieldDeletedAt)).Limit(200).All(ctx)
+	rows, err := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtNotNil(), whose).
+		Order(ent.Desc(artifact.FieldDeletedAt)).All(ctx)
 	if err != nil {
 		return DeletedList{}, err
 	}
@@ -81,13 +83,13 @@ func (s *Service) Deleted(ctx context.Context, c Caller, teamID string) (Deleted
 	}
 	for _, p := range rows {
 		at := p.DeletedAt.UTC()
-		out.Artifacts = append(out.Artifacts, Deleted{ID: p.ID, Title: p.Title, Kind: string(p.Kind), Owner: people(p.OwnerID),
-			DeletedBy: people(p.DeletedBy), DeletedAt: at, PurgedAt: at.Add(Kept)})
+		out.Artifacts = append(out.Artifacts, Deleted{Revision: revision(p), ID: p.ID, Title: p.Title, Kind: string(p.Kind), Owner: people(p.OwnerID),
+			DeletedBy: people(p.DeletedBy), DeletedAt: at})
 	}
 	return out, nil
 }
 
-// deleted is an artifact of teamID under Recently deleted that the caller may
+// deleted is an artifact of teamID under the archive that the caller may
 // restore: its owner, or the team's admin who deleted it.
 func (s *Service) deleted(ctx context.Context, c Caller, teamID, artifactID string) (*ent.Artifact, error) {
 	m, err := s.member(ctx, c, teamID)
@@ -101,20 +103,20 @@ func (s *Service) deleted(ctx context.Context, c Caller, teamID, artifactID stri
 	if err != nil {
 		return nil, err
 	}
-	if p.OwnerID != c.UserID && !(p.DeletedBy == c.UserID && m.Role == membership.RoleAdmin) {
+	if p.OwnerID != c.UserID && !(m.Role == membership.RoleAdmin && (p.Archived || p.DeletedBy == c.UserID)) {
 		return nil, notFound()
 	}
 	return p, nil
 }
 
-// Undelete brings an artifact back from Recently deleted as it was.
+// Undelete brings an artifact back from the archive as it was.
 func (s *Service) Undelete(ctx context.Context, c Caller, teamID, artifactID string) error {
 	p, err := s.deleted(ctx, c, teamID, artifactID)
 	if err != nil {
 		return err
 	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtNotNil()).ClearDeletedAt().SetDeletedBy("").Save(ctx)
+		n, err := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.DeletedAtNotNil()).SetArchived(false).ClearDeletedAt().SetDeletedBy("").Save(ctx)
 		if err != nil {
 			return err
 		}
@@ -125,25 +127,59 @@ func (s *Service) Undelete(ctx context.Context, c Caller, teamID, artifactID str
 	})
 }
 
-// Purge deletes an artifact under Recently deleted at once.
-func (s *Service) Purge(ctx context.Context, c Caller, teamID, artifactID string) error {
+// Purge deletes an artifact under the archive at once.
+func (s *Service) Purge(ctx context.Context, c Caller, teamID, artifactID string, expected string) error {
 	p, err := s.deleted(ctx, c, teamID, artifactID)
 	if err != nil {
 		return err
 	}
-	var digests []string
+	return s.purgeOne(ctx, c, teamID, p, expected)
+}
+
+func (s *Service) DeletePermanent(ctx context.Context, c Caller, teamID, id string, expected string) error {
+	p, role, err := s.governed(ctx, c, teamID, id)
+	if err != nil {
+		return err
+	}
+	if role == other {
+		return notOwner()
+	}
+	return s.purgeOne(ctx, c, teamID, p, expected)
+}
+
+func (s *Service) purgeOne(ctx context.Context, c Caller, teamID string, p *ent.Artifact, expected string) error {
+	if expected != "" && expected != revision(p) {
+		return wire.E(409, "resource_changed")
+	}
+	var job *ent.ObjectCleanup
 	if err := withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		var err error
-		if digests, err = purge(ctx, tx.Client(), []string{p.ID}); err != nil {
+		guard := tx.Artifact.Update().Where(artifact.ID(p.ID), artifact.UpdatedAtEQ(p.UpdatedAt)).SetUpdatedAt(s.now())
+		if p.DeletedAt == nil {
+			guard.Where(artifact.DeletedAtIsNil())
+		} else {
+			guard.Where(artifact.DeletedAtEQ(*p.DeletedAt))
+		}
+		n, err := guard.Save(ctx)
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return notFound()
+		}
+
+		digests, err := purge(ctx, tx.Client(), []string{p.ID})
+		if err != nil {
+			return err
+		}
+		job, err = objectstore.QueueCleanup(ctx, tx, teamID, objectKind, digests)
+		if err != nil {
 			return err
 		}
 		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionPurged, "", "")
 	}); err != nil {
 		return err
 	}
-	if s.Store != nil {
-		s.forget(teamID, digests)
-	}
+	objectstore.TryRelease(ctx, s.DB, s.Store, job)
 	return nil
 }
 
@@ -170,33 +206,6 @@ func purge(ctx context.Context, db *ent.Client, artifactIDs []string) ([]string,
 	}
 	_, err = db.Artifact.Delete().Where(artifact.IDIn(artifactIDs...)).Exec(ctx)
 	return digests, err
-}
-
-// Collect deletes the artifacts deleted more than Kept ago, a team at a time.
-func (s *Service) Collect(ctx context.Context) error {
-	rows, err := s.DB.Artifact.Query().Where(artifact.DeletedAtLT(s.now().Add(-Kept))).
-		Select(artifact.FieldID, artifact.FieldTeamID).Limit(500).All(ctx)
-	if err != nil {
-		return err
-	}
-	byTeam := map[string][]string{}
-	for _, p := range rows {
-		byTeam[p.TeamID] = append(byTeam[p.TeamID], p.ID)
-	}
-	for teamID, ids := range byTeam {
-		var digests []string
-		if err := withTx(ctx, s.DB, func(tx *ent.Tx) error {
-			var err error
-			digests, err = purge(ctx, tx.Client(), ids)
-			return err
-		}); err != nil {
-			return err
-		}
-		if s.Store != nil {
-			s.forget(teamID, digests)
-		}
-	}
-	return nil
 }
 
 // ActivityEntry is one change to an artifact, with the person whose change,

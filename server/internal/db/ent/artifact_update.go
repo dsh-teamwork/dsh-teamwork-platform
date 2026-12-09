@@ -92,6 +92,20 @@ func (_u *ArtifactUpdate) SetNillableUpdatedAt(v *time.Time) *ArtifactUpdate {
 	return _u
 }
 
+// SetArchived sets the "archived" field.
+func (_u *ArtifactUpdate) SetArchived(v bool) *ArtifactUpdate {
+	_u.mutation.SetArchived(v)
+	return _u
+}
+
+// SetNillableArchived sets the "archived" field if the given value is not nil.
+func (_u *ArtifactUpdate) SetNillableArchived(v *bool) *ArtifactUpdate {
+	if v != nil {
+		_u.SetArchived(*v)
+	}
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *ArtifactUpdate) SetDeletedAt(v time.Time) *ArtifactUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -211,6 +225,9 @@ func (_u *ArtifactUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(artifact.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Archived(); ok {
+		_spec.SetField(artifact.FieldArchived, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(artifact.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -301,6 +318,20 @@ func (_u *ArtifactUpdateOne) SetUpdatedAt(v time.Time) *ArtifactUpdateOne {
 func (_u *ArtifactUpdateOne) SetNillableUpdatedAt(v *time.Time) *ArtifactUpdateOne {
 	if v != nil {
 		_u.SetUpdatedAt(*v)
+	}
+	return _u
+}
+
+// SetArchived sets the "archived" field.
+func (_u *ArtifactUpdateOne) SetArchived(v bool) *ArtifactUpdateOne {
+	_u.mutation.SetArchived(v)
+	return _u
+}
+
+// SetNillableArchived sets the "archived" field if the given value is not nil.
+func (_u *ArtifactUpdateOne) SetNillableArchived(v *bool) *ArtifactUpdateOne {
+	if v != nil {
+		_u.SetArchived(*v)
 	}
 	return _u
 }
@@ -453,6 +484,9 @@ func (_u *ArtifactUpdateOne) sqlSave(ctx context.Context) (_node *Artifact, err 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(artifact.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Archived(); ok {
+		_spec.SetField(artifact.FieldArchived, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(artifact.FieldDeletedAt, field.TypeTime, value)

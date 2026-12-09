@@ -25,12 +25,15 @@ export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChan
   const format = useFormatter();
   const base = `teams/${encodeURIComponent(teamId)}/artifacts/deleted`;
   const { data, error, reload } = useApi<{ artifacts: Deleted[] }>(base);
+  const search = useTranslations('team');
+  const [query, setQuery] = useState('');
+  const matches = data?.artifacts.filter(row => row.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) ?? [];
   const [busy, setBusy] = useState('');
   async function act(p: Deleted, purge: boolean) {
-    if (purge && !(await confirmAction(t('purgeConfirm', { title: p.title }), { destructive: true }))) return;
+    if (purge && !(await confirmAction(t('purgeConfirm', { title: p.title }), { destructive: true, action: t('purge') }))) return;
     setBusy(p.id);
     try {
-      if (purge) await api(`${base}/${encodeURIComponent(p.id)}`, { method: 'DELETE' });
+      if (purge) await api(`${base}/${encodeURIComponent(p.id)}?revision=${encodeURIComponent(p.revision ?? '')}`, { method: 'DELETE' });
       else await api(`${base}/${encodeURIComponent(p.id)}/restore`, { method: 'POST' });
       toast.success(t(purge ? 'purged' : 'restored', { title: p.title }));
       await reload();
@@ -44,11 +47,12 @@ export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChan
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t('note')}</p>
+      <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={search('archiveSearch')} aria-label={search('archiveSearch')} className="rounded-md border bg-background px-3 py-2 text-sm" />
       {error ? <p role="alert" className="text-sm text-destructive">{t('failed')}</p> : null}
-      {data && data.artifacts.length === 0 && <p className="text-sm text-muted-foreground">{t('none')}</p>}
-      {data && data.artifacts.length > 0 && (
+      {data && matches.length === 0 && <p className="text-sm text-muted-foreground">{t('none')}</p>}
+      {data && matches.length > 0 && (
         <ul className="flex flex-col divide-y">
-          {data.artifacts.map((p) => (
+          {matches.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-3 px-2 py-3.5">
               <ARTIFACT_ICON className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -58,7 +62,6 @@ export function DeletedArtifacts({ teamId, onChanged }: { teamId: string; onChan
                   {[
                     personName(p.deletedBy),
                     p.owner.id !== p.deletedBy.id && t('owner', { name: personName(p.owner) }),
-                    t('purgedOn', { date: format.dateTime(new Date(p.purgedAt), { dateStyle: 'medium' }) }),
                   ].filter(Boolean).join(' · ')}
                 </span>
               </span>

@@ -41,6 +41,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/objectcleanup"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
@@ -149,6 +150,7 @@ func checkColumn(t, c string) error {
 			loopparticipant.Table:      loopparticipant.ValidColumn,
 			membership.Table:           membership.ValidColumn,
 			modelrate.Table:            modelrate.ValidColumn,
+			objectcleanup.Table:        objectcleanup.ValidColumn,
 			password.Table:             password.ValidColumn,
 			plugingrant.Table:          plugingrant.ValidColumn,
 			pluginpackage.Table:        pluginpackage.ValidColumn,

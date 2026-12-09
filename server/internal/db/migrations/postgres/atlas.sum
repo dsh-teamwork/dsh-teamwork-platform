@@ -1,4 +1,4 @@
-h1:AzOEe4l4IdsmLlTDJyP/2pDQZHem+r3zoKFnQi/TDpg=
+h1:cqXWkkvui0mz4YD5wpr4zRQ50a6Lu6CbT7yGVnIyB40=
 20261114012021_init.sql h1:iMOUyNDjsoN2pj1dEAgWtcpU2a5fByVlZgoCXiaOC0s=
 20261115041609_usage_metering.sql h1:hmiNJMr1kxsgtgVBku/vxrvrU1Hqyzw2Q0wEosNSm30=
 20261115044856_budget_reservations.sql h1:4ZPHNOx9bCw/rSuKnOs0NRy2fMJfOBPyohDlmcPtQUI=
@@ -54,3 +54,4 @@ h1:AzOEe4l4IdsmLlTDJyP/2pDQZHem+r3zoKFnQi/TDpg=
 20261208075720_skill_archives.sql h1:O5/k0Mi0YCOFd4//kOphM9LCSViOBuQKZ71EmjD4omg=
 20261208075811_gateway_keys.sql h1:eUEeE0kQZQCAiqe70J1A95lRxE4JhBbtvizgSOorLUA=
 20261208080000_knowledge_new_document_proposals.sql h1:3HUGE6rj5FYijyqevLH8lsRMcsJTDirm+8cbQipmWns=
+20261208230000_loop_archive.sql h1:qYcmxsqPPu37cz/yAsVKzv+bY+shbqfEyp9VpL/jCCM=

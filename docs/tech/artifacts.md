@@ -137,7 +137,7 @@ bytes per character the API allows.
 
 | Table | Columns | Keys and indexes |
 | --- | --- | --- |
-| `artifacts` | `id`; `team_id`; `owner_id` (a user); `kind` (`html`, `svg`); `title` (≤ 120 chars); `sharing` (`private`, `members`, `team`); `current_version` (int); `created_at`; `updated_at` (the newest version's time); `deleted_at`, `deleted_by` while under Recently deleted | `(team_id, owner_id, updated_at)`; `(team_id, sharing, updated_at)` |
+| `artifacts` | `id`; `team_id`; `owner_id` (a user); `kind` (`html`, `svg`); `title` (≤ 120 chars); `sharing` (`private`, `members`, `team`); `current_version` (int); `created_at`; `updated_at` (the newest version's time); `deleted_at`, `deleted_by` while archived | `(team_id, owner_id, updated_at)`; `(team_id, sharing, updated_at)` |
 | `artifact_versions` | `id`; `artifact_id`; `number`; `author_id`; the origin (ADR 0090): `actor` (`person`, `agent`), `client` (`console`, `app`, `plugin`, `computer`), `computer` (≤ 64, the DSH's name as the relay saw it, or the computer token's), `session_id` (≤ 128, opaque, an agent's); `note` (≤ 200 chars); `size` (bytes, all files); `created_at` | unique `(artifact_id, number)` |
 | `artifact_files` | `id`; `version_id`; `team_id`; `path` (≤ 255); `content_type` (≤ 100); `size`; `digest` (32 chars, below) | unique `(version_id, path)`; `(team_id, digest)` for collection |
 | `artifact_members` | `artifact_id`; `user_id`; `added_by`; `created_at` | unique `(artifact_id, user_id)`; `(user_id, artifact_id)` for **Shared with me** |
@@ -149,12 +149,7 @@ bytes per character the API allows.
 - **`artifact_members` rows exist only while sharing is `members`.** Changing to
   `private` or `team` deletes them in the same transaction; changing the list
   replaces it whole.
-- **Deleting an artifact** moves it to Recently deleted (ADR 0090): it is
-  marked, and no list, read or view address reaches it. For 30 days its owner,
-  or the team's admin who deleted it, restores it as it was, sharing and
-  members included, or deletes it for good; an hourly collector (`app.go`)
-  deletes the rest. Deleting for good deletes its members, files, versions and
-  row in one transaction, then its objects (below).
+- **Archive and permanent deletion** are separate actions. Archived pages keep their versions, sharing and original view links until explicitly deleted. Clients list them in the archive. The old recoverable delete route still hides links until restoration. Purging deletes the page, versions, membership and file rows in one transaction and queues unreferenced objects for release. Storage failures are retried by the maintenance worker.
 - **Its renames, sharing, deletion and restoring** are recorded in
   `team_activity` with who made each and from where, as knowledge's are
   ([knowledge](knowledge.md), "Architecture"), and listed on its rail.
@@ -212,9 +207,9 @@ a 403, so its existence is not told.
 | `PATCH /api/teams/{teamId}/artifacts/{id}` | owner | `{ title }` |
 | `PUT /api/teams/{teamId}/artifacts/{id}/sharing` | owner, or an admin narrowing | `{ mode, members? }`, the whole list at once |
 | `POST /api/teams/{teamId}/artifacts/{id}/versions/{n}/restore` | owner | A new version copying version `n`'s files |
-| `DELETE /api/teams/{teamId}/artifacts/{id}` | owner or admin | Moves the artifact to Recently deleted |
+| `DELETE /api/teams/{teamId}/artifacts/{id}` | owner or admin | Moves the artifact to the archive |
 | `GET /api/teams/{teamId}/artifacts/{id}/activity` | a reader or the team's admin | Its recorded changes, newest first, at most 50 |
-| `GET /api/teams/{teamId}/artifacts/deleted` | member | The caller's Recently deleted: the artifacts they own, or deleted as the team's admin, in the last 30 days |
+| `GET /api/teams/{teamId}/artifacts/deleted` | member | Archived pages the caller can manage |
 | `POST …/artifacts/deleted/{id}/restore`, `DELETE …/artifacts/deleted/{id}` | the owner, or the admin who deleted it | Restores it as it was, or deletes it for good and collects its objects |
 | `POST /api/teams/{teamId}/artifacts/{id}/versions/{n}/view` | session, Bearer, or plugin tokens | `{ url, files, expiresAt }`: a view address and the version's file list |
 | `GET <CONTENT_URL>/a/{token}/{path}` | whoever holds the address | One file, re-checked and sandboxed |
@@ -375,8 +370,7 @@ In the plugin repository, beside the other `teamwork_*` tools
   renames it by clicking the title in the header), with a rail
   that folds away: where it came from (whose agent, the computer, when, the
   version's note), every version (any shown, any two **Side by side**,
-  **Restore** for the owner), who can read it, its activity, and **Delete** for the owner and
-  admins, which moves it to **Recently deleted**, a tab after the lists
+  **Restore** for the owner), who can read it, its activity, and separate **Archive** and **Delete permanently** actions for the owner and admins. Archived pages appear in the tab after the lists
   (`?list=deleted`, `artifacts-deleted.tsx`). **Share**, labelled with who reads it now (**Only me**, **Specific members · N**, **Everyone in the team**) and opening the dialog that changes it (the owner; an admin's opens as **Restrict**, offering only
   narrower choices) is in its header, with **Change it in its session** first
   on the reader's own version: a version records the computer by its plugin's
@@ -523,8 +517,8 @@ rather than parsing text. What each spike set out to check:
 ### Step 4b — a member's agent acts as they do (built 2026-12-03, ADR 0090)
 
 - Server: the origin on every version, every route open to the plugin's and a
-  computer's tokens, Recently deleted, the collector and activity.
-- Console: **Recently deleted**, and the activity on the rail.
+  computer's tokens, the archive, the collector and activity.
+- Console: **Archive**, and the activity on the rail.
 
 ### Step 5 — the hosted edition (M; premium, its own plan)
 
@@ -558,7 +552,7 @@ step 0 ─┬─▶ step 1 ─▶ step 2 ─▶ step 3 ─▶ step 4 ─▶ step
   - changing to `team` and back starts from an empty list; only the owner
     widens, renames and restores, and the owner or an admin deletes;
   - a deleted artifact leaves every list and view address, is restored by its
-    owner as it was, is collected after 30 days, and each is recorded;
+    owner as it was, can be permanently deleted, and each is recorded;
   - a stale `baseVersion` is a 409 and leaves the artifact as it was; two
     concurrent versions on the same base produce exactly one;
   - limits, the team's 2 GiB, paths and content types are refused before any

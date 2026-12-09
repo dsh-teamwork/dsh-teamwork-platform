@@ -33,6 +33,8 @@ type KnowledgeDocument struct {
 	CurrentVersion int `json:"current_version,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Archived holds the value of the "archived" field.
+	Archived bool `json:"archived,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
@@ -47,6 +49,8 @@ func (*KnowledgeDocument) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case knowledgedocument.FieldArchived:
+			values[i] = new(sql.NullBool)
 		case knowledgedocument.FieldCurrentVersion:
 			values[i] = new(sql.NullInt64)
 		case knowledgedocument.FieldID, knowledgedocument.FieldTeamID, knowledgedocument.FieldSpaceID, knowledgedocument.FieldFolderID, knowledgedocument.FieldTitle, knowledgedocument.FieldIcon, knowledgedocument.FieldDeletedBy, knowledgedocument.FieldDeletedID:
@@ -121,6 +125,12 @@ func (_m *KnowledgeDocument) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case knowledgedocument.FieldArchived:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field archived", values[i])
+			} else if value.Valid {
+				_m.Archived = value.Bool
 			}
 		case knowledgedocument.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -200,6 +210,9 @@ func (_m *KnowledgeDocument) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("archived=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Archived))
 	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")

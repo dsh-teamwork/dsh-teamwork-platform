@@ -26,7 +26,7 @@
  * (./comments.tsx), marking the words each thread quotes.
  */
 
-import { ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Repeat, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, AtSign, ChevronRight, Copy, FolderInput, GitPullRequestArrow, History, Link2, MessageSquare, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -99,6 +99,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   mention?: Schemas['KnowledgeFound'];
   onTreeChanged: () => Promise<unknown>;
 }) {
+  const archivedLabel = useTranslations('team.knowledge.deleted');
   const t = useTranslations('team.knowledge.document');
   const format = useFormatter();
   const word = useTeamError();
@@ -280,7 +281,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
 
   // A reader's E asks to edit the version on screen, as long as nothing else has the keys.
   useEffect(() => {
-    if (!doc || doc.canEdit || editing || !current || compare || showHistory) return;
+    if (!doc || doc.archived || doc.canEdit || editing || !current || compare || showHistory) return;
     const key = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (event.key.toLowerCase() !== 'e' || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
@@ -545,11 +546,11 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     void reload();
   }
 
-  async function act(run: () => Promise<unknown>, success: string) {
+  async function act(run: () => Promise<unknown>, success: string, undo?: () => Promise<unknown>) {
     setBusy(true);
     try {
       await run();
-      toast.success(success);
+      toast.success(success, undo ? { action: { label: t('undo'), onClick: () => void undo().catch(error => toast.error(word(error))) } } : undefined);
     } catch (error) {
       toast.error(word(error));
     } finally {
@@ -566,13 +567,15 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     }, t('restored', { n }));
   }
 
-  async function remove() {
-    if (!doc || !(await confirmAction(t('deleteConfirm', { title: doc.title }), { destructive: true }))) return;
+  async function remove(archive = false) {
+    if (!doc || !archive && !(await confirmAction(t('deleteConfirm', { title: doc.title }), { destructive: true, action: t('delete') }))) return;
     await act(async () => {
-      await api(path, { method: 'DELETE' });
+      await api(`${path}/${archive ? 'archive' : 'permanent'}${archive ? '' : '?revision=' + encodeURIComponent(doc.revision ?? '')}`, { method: archive ? 'POST' : 'DELETE' });
       await onTreeChanged();
       void navigate(page);
-    }, t('deleted', { title: doc.title }));
+    }, t(archive ? 'archived' : 'deleted', { title: doc.title }), archive ? async () => {
+      await api(`${teamPath}/deleted/${encodeURIComponent(doc.id)}/restore`, { method: 'POST' }); await onTreeChanged();
+    } : undefined);
   }
 
   if (error) {
@@ -616,7 +619,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
               <ChevronRight className="size-3.5" aria-hidden />
             </span>
           ))}
-          <span className="min-w-0 truncate font-semibold">{doc.title}</span>
+          <span className="min-w-0 truncate font-semibold">{doc.title}</span>{doc.archived && <span>{archivedLabel('title')}</span>}
         </h1>
         {latest && (
           <span className="flex min-w-0 items-center gap-2 truncate text-sm text-muted-foreground">
@@ -657,7 +660,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                 )}
               </>
             )}
-            {!editing && current && !compare && !showHistory && (
+            {!doc.archived && !editing && current && !compare && !showHistory && (
               <Button size="sm" className="mr-1" onClick={() => edit(doc)} title={t('editKey')} aria-keyshortcuts="E">
                 <Pencil className="size-4" aria-hidden />
                 {t('edit')}
@@ -711,6 +714,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
                 ...(doc.canEdit
                   ? [
                       { label: t('move'), icon: <FolderInput className="size-4" aria-hidden />, onSelect: () => setAsking('move') },
+                      { label: t('archive'), icon: <Archive className="size-4" aria-hidden />, onSelect: () => void remove(true) },
                       { label: t('delete'), icon: <Trash2 className="size-4" aria-hidden />, onSelect: () => void remove(), destructive: true },
                     ]
                   : []),

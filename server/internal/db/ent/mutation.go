@@ -41,6 +41,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/objectcleanup"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/pluginpackage"
@@ -101,6 +102,7 @@ const (
 	TypeLoopParticipant      = "LoopParticipant"
 	TypeMembership           = "Membership"
 	TypeModelRate            = "ModelRate"
+	TypeObjectCleanup        = "ObjectCleanup"
 	TypePassword             = "Password"
 	TypePluginGrant          = "PluginGrant"
 	TypePluginPackage        = "PluginPackage"
@@ -137,6 +139,7 @@ type ArtifactMutation struct {
 	current_version    *int
 	addcurrent_version *int
 	updated_at         *time.Time
+	archived           *bool
 	deleted_at         *time.Time
 	deleted_by         *string
 	clearedFields      map[string]struct{}
@@ -557,6 +560,42 @@ func (m *ArtifactMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
+// SetArchived sets the "archived" field.
+func (m *ArtifactMutation) SetArchived(b bool) {
+	m.archived = &b
+}
+
+// Archived returns the value of the "archived" field in the mutation.
+func (m *ArtifactMutation) Archived() (r bool, exists bool) {
+	v := m.archived
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldArchived returns the old "archived" field's value of the Artifact entity.
+// If the Artifact object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ArtifactMutation) OldArchived(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldArchived is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldArchived requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldArchived: %w", err)
+	}
+	return oldValue.Archived, nil
+}
+
+// ResetArchived resets all changes to the "archived" field.
+func (m *ArtifactMutation) ResetArchived() {
+	m.archived = nil
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (m *ArtifactMutation) SetDeletedAt(t time.Time) {
 	m.deleted_at = &t
@@ -676,7 +715,7 @@ func (m *ArtifactMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ArtifactMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, artifact.FieldCreatedAt)
 	}
@@ -700,6 +739,9 @@ func (m *ArtifactMutation) Fields() []string {
 	}
 	if m.updated_at != nil {
 		fields = append(fields, artifact.FieldUpdatedAt)
+	}
+	if m.archived != nil {
+		fields = append(fields, artifact.FieldArchived)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, artifact.FieldDeletedAt)
@@ -731,6 +773,8 @@ func (m *ArtifactMutation) Field(name string) (ent.Value, bool) {
 		return m.CurrentVersion()
 	case artifact.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case artifact.FieldArchived:
+		return m.Archived()
 	case artifact.FieldDeletedAt:
 		return m.DeletedAt()
 	case artifact.FieldDeletedBy:
@@ -760,6 +804,8 @@ func (m *ArtifactMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldCurrentVersion(ctx)
 	case artifact.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case artifact.FieldArchived:
+		return m.OldArchived(ctx)
 	case artifact.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case artifact.FieldDeletedBy:
@@ -828,6 +874,13 @@ func (m *ArtifactMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case artifact.FieldArchived:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetArchived(v)
 		return nil
 	case artifact.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -939,6 +992,9 @@ func (m *ArtifactMutation) ResetField(name string) error {
 		return nil
 	case artifact.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case artifact.FieldArchived:
+		m.ResetArchived()
 		return nil
 	case artifact.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -14904,6 +14960,7 @@ type KnowledgeDocumentMutation struct {
 	current_version    *int
 	addcurrent_version *int
 	updated_at         *time.Time
+	archived           *bool
 	deleted_at         *time.Time
 	deleted_by         *string
 	deleted_id         *string
@@ -15325,6 +15382,42 @@ func (m *KnowledgeDocumentMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
+// SetArchived sets the "archived" field.
+func (m *KnowledgeDocumentMutation) SetArchived(b bool) {
+	m.archived = &b
+}
+
+// Archived returns the value of the "archived" field in the mutation.
+func (m *KnowledgeDocumentMutation) Archived() (r bool, exists bool) {
+	v := m.archived
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldArchived returns the old "archived" field's value of the KnowledgeDocument entity.
+// If the KnowledgeDocument object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeDocumentMutation) OldArchived(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldArchived is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldArchived requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldArchived: %w", err)
+	}
+	return oldValue.Archived, nil
+}
+
+// ResetArchived resets all changes to the "archived" field.
+func (m *KnowledgeDocumentMutation) ResetArchived() {
+	m.archived = nil
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (m *KnowledgeDocumentMutation) SetDeletedAt(t time.Time) {
 	m.deleted_at = &t
@@ -15480,7 +15573,7 @@ func (m *KnowledgeDocumentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KnowledgeDocumentMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, knowledgedocument.FieldCreatedAt)
 	}
@@ -15504,6 +15597,9 @@ func (m *KnowledgeDocumentMutation) Fields() []string {
 	}
 	if m.updated_at != nil {
 		fields = append(fields, knowledgedocument.FieldUpdatedAt)
+	}
+	if m.archived != nil {
+		fields = append(fields, knowledgedocument.FieldArchived)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, knowledgedocument.FieldDeletedAt)
@@ -15538,6 +15634,8 @@ func (m *KnowledgeDocumentMutation) Field(name string) (ent.Value, bool) {
 		return m.CurrentVersion()
 	case knowledgedocument.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case knowledgedocument.FieldArchived:
+		return m.Archived()
 	case knowledgedocument.FieldDeletedAt:
 		return m.DeletedAt()
 	case knowledgedocument.FieldDeletedBy:
@@ -15569,6 +15667,8 @@ func (m *KnowledgeDocumentMutation) OldField(ctx context.Context, name string) (
 		return m.OldCurrentVersion(ctx)
 	case knowledgedocument.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case knowledgedocument.FieldArchived:
+		return m.OldArchived(ctx)
 	case knowledgedocument.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case knowledgedocument.FieldDeletedBy:
@@ -15639,6 +15739,13 @@ func (m *KnowledgeDocumentMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case knowledgedocument.FieldArchived:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetArchived(v)
 		return nil
 	case knowledgedocument.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -15757,6 +15864,9 @@ func (m *KnowledgeDocumentMutation) ResetField(name string) error {
 		return nil
 	case knowledgedocument.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case knowledgedocument.FieldArchived:
+		m.ResetArchived()
 		return nil
 	case knowledgedocument.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -19999,6 +20109,7 @@ type LoopMutation struct {
 	subject_type  *loop.SubjectType
 	subject_id    *string
 	closed_at     *time.Time
+	archived_at   *time.Time
 	due_at        *time.Time
 	brief         *string
 	digest        *string
@@ -20525,6 +20636,55 @@ func (m *LoopMutation) ResetClosedAt() {
 	delete(m.clearedFields, loop.FieldClosedAt)
 }
 
+// SetArchivedAt sets the "archived_at" field.
+func (m *LoopMutation) SetArchivedAt(t time.Time) {
+	m.archived_at = &t
+}
+
+// ArchivedAt returns the value of the "archived_at" field in the mutation.
+func (m *LoopMutation) ArchivedAt() (r time.Time, exists bool) {
+	v := m.archived_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldArchivedAt returns the old "archived_at" field's value of the Loop entity.
+// If the Loop object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopMutation) OldArchivedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldArchivedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldArchivedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldArchivedAt: %w", err)
+	}
+	return oldValue.ArchivedAt, nil
+}
+
+// ClearArchivedAt clears the value of the "archived_at" field.
+func (m *LoopMutation) ClearArchivedAt() {
+	m.archived_at = nil
+	m.clearedFields[loop.FieldArchivedAt] = struct{}{}
+}
+
+// ArchivedAtCleared returns if the "archived_at" field was cleared in this mutation.
+func (m *LoopMutation) ArchivedAtCleared() bool {
+	_, ok := m.clearedFields[loop.FieldArchivedAt]
+	return ok
+}
+
+// ResetArchivedAt resets all changes to the "archived_at" field.
+func (m *LoopMutation) ResetArchivedAt() {
+	m.archived_at = nil
+	delete(m.clearedFields, loop.FieldArchivedAt)
+}
+
 // SetDueAt sets the "due_at" field.
 func (m *LoopMutation) SetDueAt(t time.Time) {
 	m.due_at = &t
@@ -20850,7 +21010,7 @@ func (m *LoopMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LoopMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, loop.FieldCreatedAt)
 	}
@@ -20883,6 +21043,9 @@ func (m *LoopMutation) Fields() []string {
 	}
 	if m.closed_at != nil {
 		fields = append(fields, loop.FieldClosedAt)
+	}
+	if m.archived_at != nil {
+		fields = append(fields, loop.FieldArchivedAt)
 	}
 	if m.due_at != nil {
 		fields = append(fields, loop.FieldDueAt)
@@ -20935,6 +21098,8 @@ func (m *LoopMutation) Field(name string) (ent.Value, bool) {
 		return m.SubjectID()
 	case loop.FieldClosedAt:
 		return m.ClosedAt()
+	case loop.FieldArchivedAt:
+		return m.ArchivedAt()
 	case loop.FieldDueAt:
 		return m.DueAt()
 	case loop.FieldBrief:
@@ -20980,6 +21145,8 @@ func (m *LoopMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldSubjectID(ctx)
 	case loop.FieldClosedAt:
 		return m.OldClosedAt(ctx)
+	case loop.FieldArchivedAt:
+		return m.OldArchivedAt(ctx)
 	case loop.FieldDueAt:
 		return m.OldDueAt(ctx)
 	case loop.FieldBrief:
@@ -21080,6 +21247,13 @@ func (m *LoopMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetClosedAt(v)
 		return nil
+	case loop.FieldArchivedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetArchivedAt(v)
+		return nil
 	case loop.FieldDueAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -21162,6 +21336,9 @@ func (m *LoopMutation) ClearedFields() []string {
 	if m.FieldCleared(loop.FieldClosedAt) {
 		fields = append(fields, loop.FieldClosedAt)
 	}
+	if m.FieldCleared(loop.FieldArchivedAt) {
+		fields = append(fields, loop.FieldArchivedAt)
+	}
 	if m.FieldCleared(loop.FieldDueAt) {
 		fields = append(fields, loop.FieldDueAt)
 	}
@@ -21187,6 +21364,9 @@ func (m *LoopMutation) ClearField(name string) error {
 	switch name {
 	case loop.FieldClosedAt:
 		m.ClearClosedAt()
+		return nil
+	case loop.FieldArchivedAt:
+		m.ClearArchivedAt()
 		return nil
 	case loop.FieldDueAt:
 		m.ClearDueAt()
@@ -21237,6 +21417,9 @@ func (m *LoopMutation) ResetField(name string) error {
 		return nil
 	case loop.FieldClosedAt:
 		m.ResetClosedAt()
+		return nil
+	case loop.FieldArchivedAt:
+		m.ResetArchivedAt()
 		return nil
 	case loop.FieldDueAt:
 		m.ResetDueAt()
@@ -26038,6 +26221,516 @@ func (m *ModelRateMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ModelRateMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ModelRate edge %s", name)
+}
+
+// ObjectCleanupMutation represents an operation that mutates the ObjectCleanup nodes in the graph.
+type ObjectCleanupMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	team_id       *string
+	kind          *string
+	digests       *[]string
+	appenddigests []string
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*ObjectCleanup, error)
+	predicates    []predicate.ObjectCleanup
+}
+
+var _ ent.Mutation = (*ObjectCleanupMutation)(nil)
+
+// objectcleanupOption allows management of the mutation configuration using functional options.
+type objectcleanupOption func(*ObjectCleanupMutation)
+
+// newObjectCleanupMutation creates new mutation for the ObjectCleanup entity.
+func newObjectCleanupMutation(c config, op Op, opts ...objectcleanupOption) *ObjectCleanupMutation {
+	m := &ObjectCleanupMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeObjectCleanup,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withObjectCleanupID sets the ID field of the mutation.
+func withObjectCleanupID(id string) objectcleanupOption {
+	return func(m *ObjectCleanupMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ObjectCleanup
+		)
+		m.oldValue = func(ctx context.Context) (*ObjectCleanup, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ObjectCleanup.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withObjectCleanup sets the old ObjectCleanup of the mutation.
+func withObjectCleanup(node *ObjectCleanup) objectcleanupOption {
+	return func(m *ObjectCleanupMutation) {
+		m.oldValue = func(context.Context) (*ObjectCleanup, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ObjectCleanupMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ObjectCleanupMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ObjectCleanup entities.
+func (m *ObjectCleanupMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ObjectCleanupMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ObjectCleanupMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ObjectCleanup.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ObjectCleanupMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ObjectCleanupMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ObjectCleanup entity.
+// If the ObjectCleanup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ObjectCleanupMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ObjectCleanupMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetTeamID sets the "team_id" field.
+func (m *ObjectCleanupMutation) SetTeamID(s string) {
+	m.team_id = &s
+}
+
+// TeamID returns the value of the "team_id" field in the mutation.
+func (m *ObjectCleanupMutation) TeamID() (r string, exists bool) {
+	v := m.team_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamID returns the old "team_id" field's value of the ObjectCleanup entity.
+// If the ObjectCleanup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ObjectCleanupMutation) OldTeamID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
+	}
+	return oldValue.TeamID, nil
+}
+
+// ResetTeamID resets all changes to the "team_id" field.
+func (m *ObjectCleanupMutation) ResetTeamID() {
+	m.team_id = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *ObjectCleanupMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *ObjectCleanupMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the ObjectCleanup entity.
+// If the ObjectCleanup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ObjectCleanupMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *ObjectCleanupMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetDigests sets the "digests" field.
+func (m *ObjectCleanupMutation) SetDigests(s []string) {
+	m.digests = &s
+	m.appenddigests = nil
+}
+
+// Digests returns the value of the "digests" field in the mutation.
+func (m *ObjectCleanupMutation) Digests() (r []string, exists bool) {
+	v := m.digests
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDigests returns the old "digests" field's value of the ObjectCleanup entity.
+// If the ObjectCleanup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ObjectCleanupMutation) OldDigests(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDigests is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDigests requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDigests: %w", err)
+	}
+	return oldValue.Digests, nil
+}
+
+// AppendDigests adds s to the "digests" field.
+func (m *ObjectCleanupMutation) AppendDigests(s []string) {
+	m.appenddigests = append(m.appenddigests, s...)
+}
+
+// AppendedDigests returns the list of values that were appended to the "digests" field in this mutation.
+func (m *ObjectCleanupMutation) AppendedDigests() ([]string, bool) {
+	if len(m.appenddigests) == 0 {
+		return nil, false
+	}
+	return m.appenddigests, true
+}
+
+// ResetDigests resets all changes to the "digests" field.
+func (m *ObjectCleanupMutation) ResetDigests() {
+	m.digests = nil
+	m.appenddigests = nil
+}
+
+// Where appends a list predicates to the ObjectCleanupMutation builder.
+func (m *ObjectCleanupMutation) Where(ps ...predicate.ObjectCleanup) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ObjectCleanupMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ObjectCleanupMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ObjectCleanup, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ObjectCleanupMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ObjectCleanupMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ObjectCleanup).
+func (m *ObjectCleanupMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ObjectCleanupMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.created_at != nil {
+		fields = append(fields, objectcleanup.FieldCreatedAt)
+	}
+	if m.team_id != nil {
+		fields = append(fields, objectcleanup.FieldTeamID)
+	}
+	if m.kind != nil {
+		fields = append(fields, objectcleanup.FieldKind)
+	}
+	if m.digests != nil {
+		fields = append(fields, objectcleanup.FieldDigests)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ObjectCleanupMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case objectcleanup.FieldCreatedAt:
+		return m.CreatedAt()
+	case objectcleanup.FieldTeamID:
+		return m.TeamID()
+	case objectcleanup.FieldKind:
+		return m.Kind()
+	case objectcleanup.FieldDigests:
+		return m.Digests()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ObjectCleanupMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case objectcleanup.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case objectcleanup.FieldTeamID:
+		return m.OldTeamID(ctx)
+	case objectcleanup.FieldKind:
+		return m.OldKind(ctx)
+	case objectcleanup.FieldDigests:
+		return m.OldDigests(ctx)
+	}
+	return nil, fmt.Errorf("unknown ObjectCleanup field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ObjectCleanupMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case objectcleanup.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case objectcleanup.FieldTeamID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamID(v)
+		return nil
+	case objectcleanup.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case objectcleanup.FieldDigests:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDigests(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ObjectCleanup field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ObjectCleanupMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ObjectCleanupMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ObjectCleanupMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ObjectCleanup numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ObjectCleanupMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ObjectCleanupMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ObjectCleanupMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ObjectCleanup nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ObjectCleanupMutation) ResetField(name string) error {
+	switch name {
+	case objectcleanup.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case objectcleanup.FieldTeamID:
+		m.ResetTeamID()
+		return nil
+	case objectcleanup.FieldKind:
+		m.ResetKind()
+		return nil
+	case objectcleanup.FieldDigests:
+		m.ResetDigests()
+		return nil
+	}
+	return fmt.Errorf("unknown ObjectCleanup field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ObjectCleanupMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ObjectCleanupMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ObjectCleanupMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ObjectCleanupMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ObjectCleanupMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ObjectCleanupMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ObjectCleanupMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown ObjectCleanup unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ObjectCleanupMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown ObjectCleanup edge %s", name)
 }
 
 // PasswordMutation represents an operation that mutates the Password nodes in the graph.

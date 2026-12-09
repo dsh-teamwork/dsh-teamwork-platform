@@ -311,9 +311,9 @@ describe('an action-first loops workspace', () => {
     answers.set('teams/t1/loops?box=mine', { loops: [], assist: false, counts });
     await render();
     const tabs = () => [...container.querySelectorAll('nav[aria-label="Loops"] a')].map((a) => a.textContent);
-    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0']);
+    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0', 'Archived']);
     await click(container.querySelector('a[href="/teams/t1/loops?box=mine"]')!);
-    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0']);
+    expect(tabs()).toEqual(['Waiting for me4', 'Opened by me2', 'Closed0', 'Archived']);
     expect(container.querySelector('a[href="/teams/t1/loops?box=mine"]')?.getAttribute('aria-current')).toBe('page');
   });
 

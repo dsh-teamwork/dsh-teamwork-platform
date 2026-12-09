@@ -356,7 +356,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	}
 	stops := []func(){}
 	if cfg.ServiceRole != "manage" {
-		stops = append(stops, meter.StartMaintenance(), startCollecting(client, srv.Knowledge, srv.Artifacts))
+		stops = append(stops, meter.StartMaintenance(), startCollecting(client, teams.Objects))
 	}
 	stop := func() {
 		for i := len(stops) - 1; i >= 0; i-- {
@@ -454,10 +454,8 @@ func checkSubdomains(appURL, domain string, served map[string]http.Handler) erro
 	return nil
 }
 
-// startCollecting deletes, every hour, what ADR 0090 keeps for a while: the
-// documents and artifacts deleted more than 30 days ago, and the activity
-// record older than 180 days. It returns the function that stops it.
-func startCollecting(db *ent.Client, k *knowledge.Service, a *artifacts.Service) func() {
+// startCollecting expires activity records older than 180 days.
+func startCollecting(db *ent.Client, store objectstore.Store) func() {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -466,10 +464,10 @@ func startCollecting(db *ent.Client, k *knowledge.Service, a *artifacts.Service)
 		defer ticker.Stop()
 		for {
 			step, stop := context.WithTimeout(ctx, 5*time.Minute)
-			err := errors.Join(k.Collect(step), a.Collect(step), activity.Collect(step, db, time.Now().UTC()))
+			err := errors.Join(activity.Collect(step, db, time.Now().UTC()), objectstore.RetryCleanup(step, db, store))
 			stop()
 			if err != nil && ctx.Err() == nil {
-				slog.Error("collecting deleted knowledge and artifacts failed", "error", err)
+				slog.Error("team content maintenance failed", "error", err)
 			}
 			select {
 			case <-ctx.Done():

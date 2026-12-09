@@ -231,7 +231,7 @@ func (s *Server) deleteArtifact(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err := s.Artifacts.Delete(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id")); err != nil {
+	if err := s.Artifacts.Archive(r.Context(), ac, r.PathValue("teamId"), r.PathValue("id"), r.Method == http.MethodPost); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

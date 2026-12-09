@@ -137,6 +137,20 @@ func (_c *LoopCreate) SetNillableClosedAt(v *time.Time) *LoopCreate {
 	return _c
 }
 
+// SetArchivedAt sets the "archived_at" field.
+func (_c *LoopCreate) SetArchivedAt(v time.Time) *LoopCreate {
+	_c.mutation.SetArchivedAt(v)
+	return _c
+}
+
+// SetNillableArchivedAt sets the "archived_at" field if the given value is not nil.
+func (_c *LoopCreate) SetNillableArchivedAt(v *time.Time) *LoopCreate {
+	if v != nil {
+		_c.SetArchivedAt(*v)
+	}
+	return _c
+}
+
 // SetDueAt sets the "due_at" field.
 func (_c *LoopCreate) SetDueAt(v time.Time) *LoopCreate {
 	_c.mutation.SetDueAt(v)
@@ -520,6 +534,10 @@ func (_c *LoopCreate) createSpec() (*Loop, *sqlgraph.CreateSpec) {
 		_spec.SetField(loop.FieldClosedAt, field.TypeTime, value)
 		_node.ClosedAt = &value
 	}
+	if value, ok := _c.mutation.ArchivedAt(); ok {
+		_spec.SetField(loop.FieldArchivedAt, field.TypeTime, value)
+		_node.ArchivedAt = &value
+	}
 	if value, ok := _c.mutation.DueAt(); ok {
 		_spec.SetField(loop.FieldDueAt, field.TypeTime, value)
 		_node.DueAt = &value
@@ -639,6 +657,24 @@ func (u *LoopUpsert) UpdateClosedAt() *LoopUpsert {
 // ClearClosedAt clears the value of the "closed_at" field.
 func (u *LoopUpsert) ClearClosedAt() *LoopUpsert {
 	u.SetNull(loop.FieldClosedAt)
+	return u
+}
+
+// SetArchivedAt sets the "archived_at" field.
+func (u *LoopUpsert) SetArchivedAt(v time.Time) *LoopUpsert {
+	u.Set(loop.FieldArchivedAt, v)
+	return u
+}
+
+// UpdateArchivedAt sets the "archived_at" field to the value that was provided on create.
+func (u *LoopUpsert) UpdateArchivedAt() *LoopUpsert {
+	u.SetExcluded(loop.FieldArchivedAt)
+	return u
+}
+
+// ClearArchivedAt clears the value of the "archived_at" field.
+func (u *LoopUpsert) ClearArchivedAt() *LoopUpsert {
+	u.SetNull(loop.FieldArchivedAt)
 	return u
 }
 
@@ -826,6 +862,27 @@ func (u *LoopUpsertOne) UpdateClosedAt() *LoopUpsertOne {
 func (u *LoopUpsertOne) ClearClosedAt() *LoopUpsertOne {
 	return u.Update(func(s *LoopUpsert) {
 		s.ClearClosedAt()
+	})
+}
+
+// SetArchivedAt sets the "archived_at" field.
+func (u *LoopUpsertOne) SetArchivedAt(v time.Time) *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.SetArchivedAt(v)
+	})
+}
+
+// UpdateArchivedAt sets the "archived_at" field to the value that was provided on create.
+func (u *LoopUpsertOne) UpdateArchivedAt() *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.UpdateArchivedAt()
+	})
+}
+
+// ClearArchivedAt clears the value of the "archived_at" field.
+func (u *LoopUpsertOne) ClearArchivedAt() *LoopUpsertOne {
+	return u.Update(func(s *LoopUpsert) {
+		s.ClearArchivedAt()
 	})
 }
 
@@ -1189,6 +1246,27 @@ func (u *LoopUpsertBulk) UpdateClosedAt() *LoopUpsertBulk {
 func (u *LoopUpsertBulk) ClearClosedAt() *LoopUpsertBulk {
 	return u.Update(func(s *LoopUpsert) {
 		s.ClearClosedAt()
+	})
+}
+
+// SetArchivedAt sets the "archived_at" field.
+func (u *LoopUpsertBulk) SetArchivedAt(v time.Time) *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.SetArchivedAt(v)
+	})
+}
+
+// UpdateArchivedAt sets the "archived_at" field to the value that was provided on create.
+func (u *LoopUpsertBulk) UpdateArchivedAt() *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.UpdateArchivedAt()
+	})
+}
+
+// ClearArchivedAt clears the value of the "archived_at" field.
+func (u *LoopUpsertBulk) ClearArchivedAt() *LoopUpsertBulk {
+	return u.Update(func(s *LoopUpsert) {
+		s.ClearArchivedAt()
 	})
 }
 

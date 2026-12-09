@@ -183,7 +183,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `knowledge_spaces` | `team_id`, `name` (unique in the team), `reading` (`team`, `members`), `created_by`, `templates_folder_id` (one of its folders, or empty) |
   | `knowledge_space_members` | `space_id`, `user_id`, `role` (`reader`, `editor`); readers kept only while `reading` is `members`, editors always |
   | `knowledge_folders` | `space_id`, `parent_id` (empty at the space's root), `name`, unique among its siblings |
-  | `knowledge_documents` | `team_id`, `space_id`, `folder_id`, `title` (unique in its folder among the live, with `deleted_id`), `icon` (the current version's front matter `icon`, written with each version so the tree shows it without reading texts), `current_version` (moved by a conditional update), `updated_at`, and while it is under Recently deleted `deleted_at`, `deleted_by` and `deleted_id` (its own id, which frees its title) |
+  | `knowledge_documents` | `team_id`, `space_id`, `folder_id`, `title` (unique in its folder among the live, with `deleted_id`), `icon` (the current version's front matter `icon`, written with each version so the tree shows it without reading texts), `current_version` (moved by a conditional update), `updated_at`, and while it is under the archive `deleted_at`, `deleted_by` and `deleted_id` (its own id, which frees its title) |
   | `knowledge_versions` | `document_id`, `number`, `author_id`, the origin (`actor`, `client`, `computer`, `session_id`; an accepted proposal's own), `note`, `text` |
   | `knowledge_attachments` | `team_id`, `document_id`, `name` (unique in its document), `content_type`, `size`, `digest` (its object), `created_by`, the origin |
   | `knowledge_comments` | `team_id`, `document_id`, `parent_id` (empty for a thread's first), `author_id`, `version`, `quote`, `anchor` (the heading's slug), `body`, `resolved_by`, `resolved_at`, the origin |
@@ -192,14 +192,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 
   A team's deletion removes all of it (`internal/team/account.go`); an
   account's removes the member's places in spaces.
-- **Recently deleted** (ADR 0090): deleting a document only marks it, and
-  every read, list, search, link and proposal leaves it out. For 30 days
-  its space's editors restore it where it was, at the space's root when its
-  folder is gone, or `knowledge_name_taken` when a live document took its
-  title since; or delete it for good. An hourly collector (`app.go`)
-  deletes, with everything they hold, the documents past 30 days, and the
-  activity past 180. A folder is still deleted only empty and a space at
-  once; both are recorded.
+- **Document lifecycle.** Archived documents stay out of the live tree and search. Their existing readers can open the original link, versions and attachments. Editors can restore them or permanently delete them. If the original folder is gone, the editor chooses a folder in the same space. Space access still applies. A live title collision returns `knowledge_name_taken`. Older recoverable deletions keep their links hidden until restoration.
 - **Routes** (`internal/httpapi/knowledge_routes.go`, all in
   `api/openapi.yaml`, JSON bodies). Each takes the browser's cookie, the
   app's token, the plugin's token and a computer token; "editor" below is
@@ -215,8 +208,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `POST …/knowledge/documents` | editor | A new document and its version 1 |
   | `GET …/knowledge/documents/{id}?version=` | reader | The document, its versions, the text of one (the current one by default), and its backlinks: the documents the caller reads whose current text links to it, resolved by title as the console resolves a link (`internal/knowledge/links.go`) |
   | `POST …/knowledge/documents/{id}/versions` | editor | A new version on `baseVersion`; a stale one is `knowledge_stale` |
-  | `PATCH`, `DELETE …/knowledge/documents/{id}` | editor | Rename, move within its space, delete to Recently deleted |
-  | `GET …/knowledge/deleted`; `POST …/deleted/{id}/restore`, `DELETE …/deleted/{id}` | editor | Recently deleted in the spaces the caller edits, newest first; restore one, or delete it for good |
+  | `PATCH`, `DELETE …/knowledge/documents/{id}` | editor | Rename, move within its space, delete to the archive |
+  | `GET …/knowledge/deleted`; `POST …/deleted/{id}/restore`, `DELETE …/deleted/{id}` | editor | the archive in the spaces the caller edits, newest first; restore one, or delete it for good |
   | `GET …/knowledge/activity?spaceId=` | member | The recorded changes in the spaces the caller reads, or in one, newest first, at most 50, each with who made it and from where |
   | `POST …/knowledge/documents/{id}/versions/{n}/restore` | editor | A new version copying `n` |
   | `POST …/knowledge/documents/{id}/proposals` | reader | A proposal on `baseVersion`; an editor's agent's in a `direct` space is accepted as it is made |
@@ -281,9 +274,9 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   alone, in a column laid out as DSH's session column
   (`pages/team/knowledge/tree.tsx`): the space's name and who reads it, with
   Proposals, Mentions and the space's settings as buttons beside it; **New
-  document**; then a view bar whose menu filters Documents or Recently deleted
+  document**; then a view bar whose menu filters Documents or the archive
   and holds the space's actions. Documents keep the folder tree and title/text
-  find. Recently deleted retains the last space, lists its deleted documents
+  find. The archive retains the last space, lists its deleted documents
   with title filtering, and one choice scrolls to the shared page's matching
   card; restore or purge refreshes both views. An empty space offers its editors a first document
   in one of four shapes (common questions, a team handbook, a decision
@@ -494,7 +487,7 @@ tables. Cheap: the limits, the console's screens, the editor library.
    knowledge yet; its search comes with it.
 5. **A member's agent acts as they do (built 2026-12-03, ADR 0090)**: the
    origin on every write, told by the credential and the plugin's headers;
-   an agent's change in a `direct` space as its editor's; Recently deleted
+   an agent's change in a `direct` space as its editor's; the archive
    and the team's activity, in the console's Knowledge home and its own
    page. The plugin's own views of knowledge come next.
 
@@ -531,7 +524,7 @@ edited in place.
   and each records its actor, client, computer and session; an accepted proposal on a stale version is
   refused; a member who left the team reads and proposes nothing; a deleted
   document leaves every list, is restored by an editor where it was, and is
-  collected after 30 days, and each of these is recorded.
+  permanently deleted on request, and each of these is recorded.
 - **The format**: every built feature survives a round trip through the
   editor unchanged (a fixture of each, callouts and diagrams included,
   `packages/knowledge-ui/src/editor.test.tsx`), properties change only their own

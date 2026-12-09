@@ -36,6 +36,8 @@ const (
 	FieldSubjectID = "subject_id"
 	// FieldClosedAt holds the string denoting the closed_at field in the database.
 	FieldClosedAt = "closed_at"
+	// FieldArchivedAt holds the string denoting the archived_at field in the database.
+	FieldArchivedAt = "archived_at"
 	// FieldDueAt holds the string denoting the due_at field in the database.
 	FieldDueAt = "due_at"
 	// FieldBrief holds the string denoting the brief field in the database.
@@ -68,6 +70,7 @@ var Columns = []string{
 	FieldSubjectType,
 	FieldSubjectID,
 	FieldClosedAt,
+	FieldArchivedAt,
 	FieldDueAt,
 	FieldBrief,
 	FieldDigest,
@@ -339,6 +342,11 @@ func BySubjectID(opts ...sql.OrderTermOption) OrderOption {
 // ByClosedAt orders the results by the closed_at field.
 func ByClosedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClosedAt, opts...).ToFunc()
+}
+
+// ByArchivedAt orders the results by the archived_at field.
+func ByArchivedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldArchivedAt, opts...).ToFunc()
 }
 
 // ByDueAt orders the results by the due_at field.

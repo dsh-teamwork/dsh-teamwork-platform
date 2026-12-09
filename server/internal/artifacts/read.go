@@ -58,6 +58,8 @@ type VersionView struct {
 // versions, newest first. Its members are listed for those who may see them:
 // its owner, its readers and the team's admins.
 type Detail struct {
+	Revision string `json:"revision"`
+	Archived bool   `json:"archived"`
 	Summary
 	// Access is "owner", "reader" or "admin" (the team's admin, who reads it
 	// and governs it, but is not its owner).
@@ -178,7 +180,7 @@ func cursor(before string) (time.Time, string, error) {
 // Get is one artifact the member may read; the team's admin reads and governs
 // every one.
 func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) (Detail, error) {
-	p, r, err := s.governed(ctx, c, teamID, artifactID)
+	p, r, err := s.governedAccess(ctx, c, teamID, artifactID, true)
 	if err != nil {
 		return Detail{}, err
 	}
@@ -187,6 +189,11 @@ func (s *Service) Get(ctx context.Context, c Caller, teamID, artifactID string) 
 		return Detail{}, err
 	}
 	d := Detail{Summary: sums[0], Access: map[role]string{owner: "owner", admin: "admin", other: "reader"}[r], Members: []Person{}, Versions: []VersionView{}}
+	d.Revision = revision(p)
+	d.Archived = p.Archived
+	if p.Archived {
+		d.Access = "reader"
+	}
 	named, err := s.DB.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).Select(artifactmember.FieldUserID).Strings(ctx)
 	if err != nil {
 		return Detail{}, err

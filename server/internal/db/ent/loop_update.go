@@ -69,6 +69,26 @@ func (_u *LoopUpdate) ClearClosedAt() *LoopUpdate {
 	return _u
 }
 
+// SetArchivedAt sets the "archived_at" field.
+func (_u *LoopUpdate) SetArchivedAt(v time.Time) *LoopUpdate {
+	_u.mutation.SetArchivedAt(v)
+	return _u
+}
+
+// SetNillableArchivedAt sets the "archived_at" field if the given value is not nil.
+func (_u *LoopUpdate) SetNillableArchivedAt(v *time.Time) *LoopUpdate {
+	if v != nil {
+		_u.SetArchivedAt(*v)
+	}
+	return _u
+}
+
+// ClearArchivedAt clears the value of the "archived_at" field.
+func (_u *LoopUpdate) ClearArchivedAt() *LoopUpdate {
+	_u.mutation.ClearArchivedAt()
+	return _u
+}
+
 // SetDueAt sets the "due_at" field.
 func (_u *LoopUpdate) SetDueAt(v time.Time) *LoopUpdate {
 	_u.mutation.SetDueAt(v)
@@ -215,6 +235,12 @@ func (_u *LoopUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ClosedAtCleared() {
 		_spec.ClearField(loop.FieldClosedAt, field.TypeTime)
 	}
+	if value, ok := _u.mutation.ArchivedAt(); ok {
+		_spec.SetField(loop.FieldArchivedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ArchivedAtCleared() {
+		_spec.ClearField(loop.FieldArchivedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.DueAt(); ok {
 		_spec.SetField(loop.FieldDueAt, field.TypeTime, value)
 	}
@@ -292,6 +318,26 @@ func (_u *LoopUpdateOne) SetNillableClosedAt(v *time.Time) *LoopUpdateOne {
 // ClearClosedAt clears the value of the "closed_at" field.
 func (_u *LoopUpdateOne) ClearClosedAt() *LoopUpdateOne {
 	_u.mutation.ClearClosedAt()
+	return _u
+}
+
+// SetArchivedAt sets the "archived_at" field.
+func (_u *LoopUpdateOne) SetArchivedAt(v time.Time) *LoopUpdateOne {
+	_u.mutation.SetArchivedAt(v)
+	return _u
+}
+
+// SetNillableArchivedAt sets the "archived_at" field if the given value is not nil.
+func (_u *LoopUpdateOne) SetNillableArchivedAt(v *time.Time) *LoopUpdateOne {
+	if v != nil {
+		_u.SetArchivedAt(*v)
+	}
+	return _u
+}
+
+// ClearArchivedAt clears the value of the "archived_at" field.
+func (_u *LoopUpdateOne) ClearArchivedAt() *LoopUpdateOne {
+	_u.mutation.ClearArchivedAt()
 	return _u
 }
 
@@ -470,6 +516,12 @@ func (_u *LoopUpdateOne) sqlSave(ctx context.Context) (_node *Loop, err error) {
 	}
 	if _u.mutation.ClosedAtCleared() {
 		_spec.ClearField(loop.FieldClosedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ArchivedAt(); ok {
+		_spec.SetField(loop.FieldArchivedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ArchivedAtCleared() {
+		_spec.ClearField(loop.FieldArchivedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DueAt(); ok {
 		_spec.SetField(loop.FieldDueAt, field.TypeTime, value)

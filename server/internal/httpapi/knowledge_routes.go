@@ -149,8 +149,14 @@ func (s *Server) knowledgeRoutes(get, post func(string, handler), write func(str
 		}
 		return k.Patch(r.Context(), c, team(r), id(r), in)
 	})(s))
+	post("/api/teams/{teamId}/knowledge/documents/{id}/archive", knowledgeRoute(plugin, 204, func(r *http.Request, c knowledge.Caller) (any, error) {
+		return nil, k.Archive(r.Context(), c, team(r), id(r), r.Method == http.MethodPost)
+	})(s))
+	write("DELETE", "/api/teams/{teamId}/knowledge/documents/{id}/permanent", knowledgeRoute(plugin, 204, func(r *http.Request, c knowledge.Caller) (any, error) {
+		return nil, k.DeletePermanent(r.Context(), c, team(r), id(r), r.URL.Query().Get("revision"))
+	})(s))
 	write("DELETE", "/api/teams/{teamId}/knowledge/documents/{id}", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
-		return nil, k.Delete(r.Context(), c, team(r), id(r))
+		return nil, k.Archive(r.Context(), c, team(r), id(r), r.Method == http.MethodPost)
 	})(s))
 	post("/api/teams/{teamId}/knowledge/documents/{id}/versions", knowledgeRoute(plugin, 201, func(r *http.Request, c knowledge.Caller) (any, error) {
 		var in knowledge.VersionInput
@@ -259,10 +265,18 @@ func (s *Server) knowledgeRoutes(get, post func(string, handler), write func(str
 		return k.Deleted(r.Context(), c, team(r))
 	})(s))
 	post("/api/teams/{teamId}/knowledge/deleted/{id}/restore", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
-		return k.Undelete(r.Context(), c, team(r), id(r))
+		var in struct {
+			FolderID *string `json:"folderId"`
+		}
+		if r.ContentLength != 0 {
+			if err := decode(r, &in); err != nil {
+				return nil, err
+			}
+		}
+		return k.Undelete(r.Context(), c, team(r), id(r), in.FolderID)
 	})(s))
 	write("DELETE", "/api/teams/{teamId}/knowledge/deleted/{id}", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
-		return nil, k.Purge(r.Context(), c, team(r), id(r))
+		return nil, k.Purge(r.Context(), c, team(r), id(r), r.URL.Query().Get("revision"))
 	})(s))
 	post("/api/teams/{teamId}/knowledge/proposals", knowledgeRoute(plugin, 201, func(r *http.Request, c knowledge.Caller) (any, error) {
 		var in knowledge.NewDocumentInput

@@ -397,7 +397,19 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 			t.Fatalf("restored artifact %q", body)
 		}
 
-		// Deleting keeps everything for 30 days under Recently deleted, for
+		// Explicit archive keeps the original view readable but blocks updates.
+		must(t, a.post(artifact+"/archive", nil), 204)
+		archived := must(t, a.get(artifact), 200)
+		if archived["archived"] != true || archived["access"] != "reader" {
+			t.Fatalf("archive detail %v", archived)
+		}
+		if res, _ := fetch(t, address, "", nil); res.StatusCode != 200 {
+			t.Fatalf("archived view %d", res.StatusCode)
+		}
+		refused(t, "rename archived", a.send("PATCH", artifact, map[string]string{"title": "wrong"}), 404, "artifact_not_found")
+		must(t, admin.post(base+"/deleted/"+id+"/restore", nil), 204)
+
+		// Legacy recoverable deletion hides the page and keeps its versions for
 		// its owner and the admin who deleted it; deleting it for good keeps
 		// a file another artifact still names.
 		other := must(t, publish(t, pa, base, map[string]any{"title": "Other", "kind": "svg"}, map[string]string{"index.svg": "<svg/>"}), 201)["id"].(string)
@@ -429,6 +441,8 @@ func TestArtifactSharingAdmitsOnlyWhomItNames(t *testing.T) {
 		if len(objects) != 1 {
 			t.Fatalf("%d objects left, want the one artifact %s still names", len(objects), other)
 		}
+		must(t, admin.send("DELETE", base+"/permanent/"+other, nil), 204)
+		refused(t, "permanent delete invalidates link", a.get(base+"/"+other), 404, "artifact_not_found")
 	})
 }
 
