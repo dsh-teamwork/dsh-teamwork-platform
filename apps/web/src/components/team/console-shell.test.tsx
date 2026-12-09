@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import messages from '@/messages/en.json';
 import { api, type Team } from '@/lib/api';
 import { publishKnowledgeNav } from '@/lib/knowledge-nav';
-import { ConsoleShell } from './console-shell';
+import { ConsoleShell, dotOn } from './console-shell';
 
 vi.mock('@/components/account', () => ({ AccountRow: () => null, AccountAvatarLink: () => <a href="/account" aria-label="Account" /> }));
 vi.mock('@/components/theme-toggle', () => ({ ThemeToggle: () => null }));
@@ -32,9 +32,11 @@ function LocationProbe() {
   const location = useLocation();
   return <output data-testid="location">{location.pathname}{location.search}</output>;
 }
-async function render(path: string, role: Team['role'] = 'admin') {
+const none = { count: 0, through: null, seen: null };
+const calm = { teamId: 't1', loops: 0, proposals: 0, usage: 0, joinRequests: 0, overview: 0, artifacts: none, knowledge: none };
+async function render(path: string, role: Team['role'] = 'admin', attention = { ...calm, overview: 1 }) {
   await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter initialEntries={[`/teams/t1/${path}`]}>
-    <ConsoleShell team={{ ...team, role }} teams={[]} waiting={{ overview: true, loops: false }}><h1>Page content</h1><LocationProbe /></ConsoleShell>
+    <ConsoleShell team={{ ...team, role }} teams={[]} attention={attention}><h1>Page content</h1><LocationProbe /></ConsoleShell>
   </MemoryRouter></IntlProvider>));
 }
 const entry = () => container.querySelector<HTMLAnchorElement>('a[aria-keyshortcuts="Alt+M"]')!;
@@ -134,4 +136,22 @@ it('creates a space from a global dialog and only then navigates to it', async (
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(container.querySelector('[data-testid="location"]')?.textContent).toBe('/teams/t1/knowledge/spaces/space-new');
   expect(container.querySelector('a[href="/teams/t1/knowledge/spaces/space-new"]')).not.toBeNull();
+});
+
+it('puts the dot on the entry where something waits or is new to the reader', () => {
+  const fresh = { count: 2, through: '2026-12-09T00:00:00.000Z', seen: null };
+  expect(dotOn('loops', { ...calm, loops: 1 })).toBe(true);
+  expect(dotOn('knowledge', { ...calm, proposals: 1 })).toBe(true);
+  expect(dotOn('knowledge', { ...calm, knowledge: fresh })).toBe(true);
+  expect(dotOn('artifacts', { ...calm, artifacts: fresh })).toBe(true);
+  expect(dotOn('myUsage', { ...calm, usage: 1 })).toBe(true);
+  expect(dotOn('members', { ...calm, joinRequests: 1 })).toBe(true);
+  expect(dotOn('overview', { ...calm, overview: 1 })).toBe(true);
+  for (const key of ['loops', 'knowledge', 'artifacts', 'myUsage', 'members', 'overview', 'home', 'myDsh'] as const) expect(dotOn(key, calm)).toBe(false);
+  expect(dotOn('loops', undefined)).toBe(false);
+});
+
+it('leads an admin into management by a dot when only an application waits', async () => {
+  await render('home', 'admin', { ...calm, joinRequests: 1 });
+  expect(entry().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Something waits on you');
 });

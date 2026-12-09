@@ -1015,6 +1015,75 @@ const (
 	BoxDone    = "done"
 )
 
+// box is the query for one of the caller's lists. The list and its tab total
+// use it alike; totals are never limited to the first page or computed from
+// another member's visibility.
+func (s *Service) box(ctx context.Context, c Caller, teamID, box string) (*ent.LoopQuery, error) {
+	mineIDs := func(where ...predicate.LoopParticipant) ([]string, error) {
+		return s.DB.LoopParticipant.Query().Where(append(where, loopparticipant.UserID(c.UserID), loopparticipant.TeamID(teamID))...).
+			Select(loopparticipant.FieldLoopID).Strings(ctx)
+	}
+	q := s.DB.Loop.Query().Where(loop.TeamID(teamID))
+	if box == "archived" {
+		return q.Where(loop.OwnerID(c.UserID), loop.ArchivedAtNotNil()), nil
+	}
+	q = q.Where(loop.ArchivedAtIsNil())
+	switch box {
+	case BoxWaiting, "":
+		asked, err := mineIDs(loopparticipant.RoleEQ(loopparticipant.RoleResponder),
+			loopparticipant.StateIn(loopparticipant.StatePending, loopparticipant.StateInProgress))
+		if err != nil {
+			return nil, err
+		}
+		// A loop to everyone waits for each member until they reply or
+		// decline: those they answered are the ones left out.
+		answered, err := mineIDs(loopparticipant.StateIn(loopparticipant.StateAwaiting, loopparticipant.StateDeclined))
+		if err != nil {
+			return nil, err
+		}
+		q = q.Where(loop.StateIn(open...), loop.Or(
+			loop.IDIn(asked...),
+			loop.And(loop.AudienceEQ(loop.AudienceEveryone), loop.OwnerIDNEQ(c.UserID), loop.IDNotIn(answered...)),
+			loop.And(loop.OwnerID(c.UserID), loop.StateEQ(loop.StateAwaiting)),
+		))
+	case BoxMine:
+		q = q.Where(loop.OwnerID(c.UserID), loop.StateIn(open...))
+	case BoxDone:
+		ids, err := mineIDs()
+		if err != nil {
+			return nil, err
+		}
+		q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), loop.IDIn(ids...))
+	default:
+		return nil, invalid("waiting, mine, done or archived", "box")
+	}
+	return q, nil
+}
+
+// Waiting is how many things wait on the caller in teamID as their nav's dot
+// counts them (docs/tech/architecture.md, "Attention"): the Waiting list
+// without the loops they put off for now, and their drafts.
+func (s *Service) Waiting(ctx context.Context, c Caller, teamID string) (int, error) {
+	if _, err := s.member(ctx, c, teamID); err != nil {
+		return 0, err
+	}
+	q, err := s.box(ctx, c, teamID, BoxWaiting)
+	if err != nil {
+		return 0, err
+	}
+	snoozed, err := s.DB.LoopParticipant.Query().Where(loopparticipant.UserID(c.UserID), loopparticipant.TeamID(teamID),
+		loopparticipant.SnoozedUntilGT(s.now())).Select(loopparticipant.FieldLoopID).Strings(ctx)
+	if err != nil {
+		return 0, err
+	}
+	n, err := q.Where(loop.IDNotIn(snoozed...)).Count(ctx)
+	if err != nil {
+		return 0, err
+	}
+	drafts, err := s.visibleDrafts(c, teamID).Count(ctx)
+	return n + drafts, err
+}
+
 // List is one of the caller's lists, most recently changed first: what waits
 // for them (to answer, or as its owner to close), what they opened that is
 // still open, what is closed that they took part in, and what they archived.
@@ -1023,49 +1092,7 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return List{}, err
 	}
-	mineIDs := func(where ...predicate.LoopParticipant) ([]string, error) {
-		return s.DB.LoopParticipant.Query().Where(append(where, loopparticipant.UserID(c.UserID), loopparticipant.TeamID(teamID))...).
-			Select(loopparticipant.FieldLoopID).Strings(ctx)
-	}
-	// The list and its tab total use the same predicate; totals are never
-	// limited to the first page or computed from another member's visibility.
-	query := func(box string) (*ent.LoopQuery, error) {
-		q := s.DB.Loop.Query().Where(loop.TeamID(teamID))
-		if box == "archived" {
-			return q.Where(loop.OwnerID(c.UserID), loop.ArchivedAtNotNil()), nil
-		}
-		q = q.Where(loop.ArchivedAtIsNil())
-		switch box {
-		case BoxWaiting, "":
-			asked, err := mineIDs(loopparticipant.RoleEQ(loopparticipant.RoleResponder),
-				loopparticipant.StateIn(loopparticipant.StatePending, loopparticipant.StateInProgress))
-			if err != nil {
-				return nil, err
-			}
-			// A loop to everyone waits for each member until they reply or
-			// decline: those they answered are the ones left out.
-			answered, err := mineIDs(loopparticipant.StateIn(loopparticipant.StateAwaiting, loopparticipant.StateDeclined))
-			if err != nil {
-				return nil, err
-			}
-			q = q.Where(loop.StateIn(open...), loop.Or(
-				loop.IDIn(asked...),
-				loop.And(loop.AudienceEQ(loop.AudienceEveryone), loop.OwnerIDNEQ(c.UserID), loop.IDNotIn(answered...)),
-				loop.And(loop.OwnerID(c.UserID), loop.StateEQ(loop.StateAwaiting)),
-			))
-		case BoxMine:
-			q = q.Where(loop.OwnerID(c.UserID), loop.StateIn(open...))
-		case BoxDone:
-			ids, err := mineIDs()
-			if err != nil {
-				return nil, err
-			}
-			q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), loop.IDIn(ids...))
-		default:
-			return nil, invalid("waiting, mine, done or archived", "box")
-		}
-		return q, nil
-	}
+	query := func(box string) (*ent.LoopQuery, error) { return s.box(ctx, c, teamID, box) }
 	q, err := query(box)
 	if err != nil {
 		return List{}, err

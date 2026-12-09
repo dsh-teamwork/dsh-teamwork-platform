@@ -1215,6 +1215,42 @@ var (
 			},
 		},
 	}
+	// SeenMarksColumns holds the columns for the "seen_marks" table.
+	SeenMarksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "area", Type: field.TypeEnum, Enums: []string{"artifacts", "knowledge"}},
+		{Name: "seen_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+		{Name: "user_id", Type: field.TypeString, Size: 32},
+	}
+	// SeenMarksTable holds the schema information for the "seen_marks" table.
+	SeenMarksTable = &schema.Table{
+		Name:       "seen_marks",
+		Columns:    SeenMarksColumns,
+		PrimaryKey: []*schema.Column{SeenMarksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "seen_marks_teams_seen_marks",
+				Columns:    []*schema.Column{SeenMarksColumns[4]},
+				RefColumns: []*schema.Column{TeamsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "seen_marks_users_seen_marks",
+				Columns:    []*schema.Column{SeenMarksColumns[5]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "seenmark_user_id_team_id_area",
+				Unique:  true,
+				Columns: []*schema.Column{SeenMarksColumns[5], SeenMarksColumns[4], SeenMarksColumns[2]},
+			},
+		},
+	}
 	// SkillArchivesColumns holds the columns for the "skill_archives" table.
 	SkillArchivesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
@@ -1567,6 +1603,7 @@ var (
 		RelayPairingsTable,
 		RelayPairingOffersTable,
 		ResourceSubmissionsTable,
+		SeenMarksTable,
 		SkillArchivesTable,
 		TeamsTable,
 		TeamActivitiesTable,
@@ -1744,6 +1781,12 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	ResourceSubmissionsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	SeenMarksTable.ForeignKeys[0].RefTable = TeamsTable
+	SeenMarksTable.ForeignKeys[1].RefTable = UsersTable
+	SeenMarksTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

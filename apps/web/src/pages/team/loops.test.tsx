@@ -31,7 +31,7 @@ vi.mock('@/lib/api', async (original) => ({
   }),
 }));
 vi.mock('./layout', () => ({
-  useTeam: () => ({ team: { id: 't1', name: 'Team', role: teamRole, members: roster }, me: 'b', loopAssist, reloadWaitingLoops: async () => undefined }),
+  useTeam: () => ({ team: { id: 't1', name: 'Team', role: teamRole, members: roster }, me: 'b', loopAssist, reloadAttention: async () => undefined }),
 }));
 vi.mock('./connect-dsh', () => ({ useOwnDsh: () => ({ hosts: [{ id: 'mac', name: 'Mac', online: true, pairings: [{ id: 'pair-mac', current: true, status: 'confirmed' }] }] }) }));
 

@@ -58,11 +58,27 @@ import { myComputers, useComputersChanged } from '@/lib/relay';
 
 type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'mcp' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
-/** Where the sidebar shows an amber dot: something waits on the admin there (overview), or on the reader (loops). */
-export interface Waiting {
-  overview: boolean;
-  loops: boolean;
+type Attention = Schemas['TeamAttention'];
+
+/**
+ * Whether the reader's amber dot is on a section's entry (docs/tech/architecture.md, "Attention"): what waits on them
+ * there until they deal with it, or what is new to them there until they look.
+ */
+export function dotOn(key: SectionKey, a?: Attention): boolean {
+  if (!a) return false;
+  switch (key) {
+    case 'loops': return a.loops > 0;
+    case 'artifacts': return a.artifacts.count > 0;
+    case 'knowledge': return a.proposals > 0 || a.knowledge.count > 0;
+    case 'myUsage': return a.usage > 0;
+    case 'overview': return a.overview > 0;
+    case 'members': return a.joinRequests > 0;
+    default: return false;
+  }
 }
+
+/** Whether anything in Team management waits on its admin, for the dot on the way in. */
+const managementDot = (a?: Attention) => GROUPS.slice(1).some((g) => g.sections.some((s) => dotOn(s.key, a)));
 
 /** A page in the navigation: its path and icon, and whether it fills the area beside the sidebar, as `TeamPage.fill` does. */
 interface Section {
@@ -316,13 +332,16 @@ const menuItem = 'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm outline
 export function ConsoleShell({
   team,
   teams,
-  waiting,
+  attention,
+  elsewhere = new Set(),
   children,
 }: {
   team: Team;
   teams: TeamSummary[];
-  /** Something waits on this admin: the amber dots beside the team overview and, for a submission, the review page. */
-  waiting: Waiting;
+  /** What waits on the reader in this team, for the amber dots beside its entries; absent until read. */
+  attention?: Attention;
+  /** The reader's other teams where something waits on them, for the team switcher's dots. */
+  elsewhere?: ReadonlySet<string>;
   children: ReactNode;
 }) {
   const t = useTranslations('team');
@@ -384,14 +403,14 @@ export function ConsoleShell({
               <PanelLeftOpen className="hidden size-4 group-hover:block group-focus-visible:block" aria-hidden />
             </button>
           ) : <>
-            <TeamSwitcher team={team} teams={teams} section={section} className="h-full rounded-none py-4 pl-[1.375rem] pr-14 focus-visible:ring-inset" />
+            <TeamSwitcher team={team} teams={teams} section={section} elsewhere={elsewhere} className="h-full rounded-none py-4 pl-[1.375rem] pr-14 focus-visible:ring-inset" />
             <button type="button" onClick={toggleSidebar} aria-label={t('nav.collapseSidebar')} title={t('nav.collapseSidebar')} aria-expanded={true}
               className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground hover:shadow-sm hover:ring-1 hover:ring-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <PanelLeftClose className="size-4" aria-hidden />
             </button>
           </>}
         </div>
-        <Navigation team={team} section={section} waiting={waiting} managementHref={managementHref} managing={managing} collapsed={collapsed} />
+        <Navigation team={team} section={section} attention={attention} managementHref={managementHref} managing={managing} collapsed={collapsed} />
         {Notice && !collapsed && createElement(Notice, { team })}
         <div className={cn('relative flex items-center border-t hover:bg-accent focus-within:bg-accent', collapsed && 'flex-col gap-1 px-2 py-3')}>
           {collapsed ? <><AccountAvatarLink /><ThemeToggle className="transition-colors hover:bg-background hover:shadow-sm hover:ring-1 hover:ring-border" /></> : <>
@@ -405,7 +424,7 @@ export function ConsoleShell({
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <div className={cn("sticky top-0 z-30 flex items-center gap-2 border-b bg-muted px-3 py-2", managing ? "md:col-span-2 lg:hidden" : "md:hidden")}>
           <div className="min-w-0 flex-1">
-            <TeamSwitcher team={team} teams={teams} section={section} />
+            <TeamSwitcher team={team} teams={teams} section={section} elsewhere={elsewhere} />
           </div>
           <Dialog.Trigger className="grid size-9 shrink-0 place-items-center rounded-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={t('nav.open')}>
             <Menu className="size-5" aria-hidden />
@@ -426,7 +445,7 @@ export function ConsoleShell({
                 <X className="size-4" aria-hidden />
               </Dialog.Close>
             </div>
-            <Navigation team={team} section={section} waiting={waiting} managementHref={managementHref} managing={managing} onNavigate={close} />
+            <Navigation team={team} section={section} attention={attention} managementHref={managementHref} managing={managing} onNavigate={close} />
             {Notice && createElement(Notice, { team })}
             <div className="relative flex items-center border-t hover:bg-accent focus-within:bg-accent">
               <AccountRow detail={t(`role.${team.role}`)} onNavigate={close} className="w-full rounded-none py-4 pl-[1.375rem] pr-14 focus-visible:ring-inset" />
@@ -439,7 +458,7 @@ export function ConsoleShell({
       {managing && <>
         <aside ref={navigation} aria-label={t('nav.groups.manage')} className="hidden min-h-0 flex-col border-r bg-secondary md:sticky md:top-[calc(3.25rem+1px)] md:flex md:h-[calc(100dvh-3.25rem-1px)] lg:top-0 lg:h-dvh">
           <h2 className="px-5 pt-6 pb-4 text-sm font-semibold">{t('nav.groups.manage')}</h2>
-          <Navigation team={team} section={section} waiting={waiting} managementOnly />
+          <Navigation team={team} section={section} attention={attention} managementOnly />
         </aside>
         <Dialog.Root open={managementDrawer} onOpenChange={setManagementDrawer}>
           <Dialog.Trigger className="flex items-center gap-2 border-b px-4 py-3 text-sm font-medium md:hidden">
@@ -452,7 +471,7 @@ export function ConsoleShell({
                 <Dialog.Title className="text-sm font-semibold">{t('nav.groups.manage')}</Dialog.Title>
                 <Dialog.Close aria-label={t('nav.close')} className="grid size-8 place-items-center rounded-md hover:bg-accent"><X className="size-4" /></Dialog.Close>
               </div>
-              <Navigation team={team} section={section} waiting={waiting} managementOnly onNavigate={() => setManagementDrawer(false)} />
+              <Navigation team={team} section={section} attention={attention} managementOnly onNavigate={() => setManagementDrawer(false)} />
               <Link to={href(team.id, 'home')} onClick={() => setManagementDrawer(false)} className="border-t px-5 py-3 text-sm hover:bg-accent">{t('nav.groups.work')}</Link>
             </Dialog.Content>
           </Dialog.Portal>
@@ -468,10 +487,10 @@ export function ConsoleShell({
 const HISTORY_PAGE: Record<string, string> = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' };
 
 /** Workspace navigation and the route-driven management column share the same page registry. */
-function Navigation({ team, section, waiting, managementHref, managing = false, managementOnly = false, collapsed = false, onNavigate }: {
+function Navigation({ team, section, attention, managementHref, managing = false, managementOnly = false, collapsed = false, onNavigate }: {
   team: Team;
   section: string;
-  waiting: Waiting;
+  attention?: Attention;
   managementHref?: string;
   managing?: boolean;
   managementOnly?: boolean;
@@ -489,9 +508,11 @@ function Navigation({ team, section, waiting, managementHref, managing = false, 
   const admin = team.role === 'admin';
   const shortcut = isMac() ? '⌥M' : 'Alt+M';
 
+  // Amber, as a dot: something waits on the reader here (docs/design.md, "Component rules").
+  const signal = <span className="size-1.5 shrink-0 rounded-full bg-signal" role="img" aria-label={t('nav.waiting')} />;
   const link = (path: string, label: string, icon: LucideIcon, dot = false, Subnav?: ComponentType<SubnavProps>) =>
     Subnav && !collapsed ? (
-      <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate}
+      <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate} dot={dot && signal}
         action={path === 'knowledge' ? <NewKnowledgeSpace teamId={team.id} onNavigate={onNavigate} /> : undefined}>
         <Subnav teamId={team.id} current={section === path ? computer : null} onNavigate={onNavigate} />
       </NavFold>
@@ -504,15 +525,14 @@ function Navigation({ team, section, waiting, managementHref, managing = false, 
         collapsed={collapsed}
         icon={icon}
         label={label}
-        // Amber, as a dot: something waits on the reader here (docs/design.md, "Component rules").
-        trailing={dot && <span className="size-1.5 rounded-full bg-signal" role="img" aria-label={t('nav.waiting')} />}
+        trailing={dot && signal}
       />
     );
   const editionLinks = (key: string) => pages.filter((page) => page.group === key).map((page) => link(navPath(page), page.labels[lang], page.icon, false, page.subnav));
   const group = ({ key, sections }: (typeof GROUPS)[number]) => {
     const entries = [
       ...sections.flatMap((s) => [
-        link(s.path, t(`nav.${s.key}`), s.icon, (s.key === 'overview' && waiting.overview) || (s.key === 'loops' && waiting.loops), s.subnav),
+        link(s.path, t(`nav.${s.key}`), s.icon, dotOn(s.key, attention), s.subnav),
         ...(s.editions ? editionLinks(key) : []),
       ]),
       ...(sections.some((s) => s.editions) ? [] : editionLinks(key)),
@@ -540,7 +560,7 @@ function Navigation({ team, section, waiting, managementHref, managing = false, 
             )}>
             <ShieldCheck className="size-4 shrink-0" aria-hidden />
             <span className={collapsed ? 'sr-only' : 'flex-1'}>{t('nav.groups.manage')}</span>
-            {waiting.overview && <span className={cn('size-1.5 rounded-full bg-signal', collapsed && 'absolute right-2 top-3')} role="img" aria-label={t('nav.waiting')} />}
+            {managementDot(attention) && <span className={cn('size-1.5 rounded-full bg-signal', collapsed && 'absolute right-2 top-3')} role="img" aria-label={t('nav.waiting')} />}
             {!collapsed && <kbd className="rounded border border-current/25 px-1 text-[11px] opacity-65" aria-hidden>{shortcut}</kbd>}
           </Link>
       )}
@@ -569,7 +589,7 @@ function NavLink({ to, onClick, current, icon: Icon, label, trailing, collapsed 
 }
 
 /** An entry with its spaces or computers always visible beneath it, as in the DSH plugin's sidebar. */
-function NavFold({ to, label, icon: Icon, here, onNavigate, action, children }: { to: string; label: string; icon: LucideIcon; here: boolean; onNavigate?: () => void; action?: ReactNode; children: ReactNode }) {
+function NavFold({ to, label, icon: Icon, here, onNavigate, action, dot, children }: { to: string; label: string; icon: LucideIcon; here: boolean; onNavigate?: () => void; action?: ReactNode; dot?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
       <div className={cn('relative flex items-center rounded-md hover:bg-accent', here && 'font-medium')}>
@@ -580,6 +600,7 @@ function NavFold({ to, label, icon: Icon, here, onNavigate, action, children }: 
         >
           <Icon className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">{label}</span>
+          {dot}
         </Link>
         {action}
       </div>
@@ -604,7 +625,7 @@ export function SubnavLink({ to, name, twin, online, current, onNavigate }: { to
 }
 
 /** The team the console shows, and every other team the person is in. */
-function TeamSwitcher({ team, teams, section, className }: { team: Team; teams: TeamSummary[]; section: string; className?: string }) {
+function TeamSwitcher({ team, teams, section, elsewhere, className }: { team: Team; teams: TeamSummary[]; section: string; elsewhere: ReadonlySet<string>; className?: string }) {
   const t = useTranslations('team');
   const navigate = useNavigate();
   const leave = async () => {
@@ -625,6 +646,8 @@ function TeamSwitcher({ team, teams, section, className }: { team: Team; teams: 
           <span className="truncate text-sm font-semibold">{team.name}</span>
           <span className="text-xs text-muted-foreground">{t('list.members', { count: team.members.length })}</span>
         </span>
+        {/* Something waits on the reader in another team: the way there carries the dot. */}
+        {elsewhere.size > 0 && <span className="size-1.5 shrink-0 rounded-full bg-signal" role="img" aria-label={t('nav.waitingElsewhere')} />}
         {teams.length > 1 && <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/team-header:opacity-100 group-hover/team-switcher:opacity-100 group-focus-within/team-header:opacity-100 group-focus-visible/team-switcher:opacity-100 group-data-[state=open]/team-switcher:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none" aria-hidden />}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -640,6 +663,7 @@ function TeamSwitcher({ team, teams, section, className }: { team: Team; teams: 
               <Link to={href(other.id, other.role !== 'admin' && isManagement(href(team.id, section), team.id) ? 'home' : section)} className={menuItem}>
                 <TeamIcon team={other} className="size-5 rounded" />
                 <span className="min-w-0 flex-1 truncate">{other.name}</span>
+                {elsewhere.has(other.id) && <span className="size-1.5 shrink-0 rounded-full bg-signal" role="img" aria-label={t('nav.waiting')} />}
                 <span className="text-xs text-muted-foreground">{t(`role.${other.role}`)}</span>
                 <Check className={cn('size-4', other.id !== team.id && 'invisible')} aria-hidden />
               </Link>

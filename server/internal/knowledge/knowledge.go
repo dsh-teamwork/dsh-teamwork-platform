@@ -141,21 +141,47 @@ func (s *Service) member(ctx context.Context, c Caller, teamID string) (*ent.Mem
 // reads a space whose reading is "team", and only those it names one whose
 // reading is "members".
 func (s *Service) standing(ctx context.Context, m *ent.Membership, sp *ent.KnowledgeSpace) (access, error) {
-	a := access{m: m, space: sp, admin: m.Role == membership.RoleAdmin}
-	if a.admin || sp.CreatedBy == m.UserID {
-		a.read, a.edit = true, true
-		return a, nil
+	if m.Role == membership.RoleAdmin || sp.CreatedBy == m.UserID {
+		return standingBy(m, sp, nil), nil
 	}
 	row, err := s.DB.KnowledgeSpaceMember.Query().Where(knowledgespacemember.SpaceID(sp.ID), knowledgespacemember.UserID(m.UserID)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
-		return a, err
+		return access{}, err
 	}
-	if row != nil && row.Role == knowledgespacemember.RoleEditor {
+	return standingBy(m, sp, row), nil
+}
+
+// standings is how m stands to each of spaces, by id, as standing says,
+// with the spaces' rows naming m read in one query.
+func (s *Service) standings(ctx context.Context, m *ent.Membership, spaces []*ent.KnowledgeSpace) (map[string]access, error) {
+	ids := make([]string, len(spaces))
+	for i, sp := range spaces {
+		ids[i] = sp.ID
+	}
+	rows, err := s.DB.KnowledgeSpaceMember.Query().Where(knowledgespacemember.SpaceIDIn(ids...), knowledgespacemember.UserID(m.UserID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	named := map[string]*ent.KnowledgeSpaceMember{}
+	for _, r := range rows {
+		named[r.SpaceID] = r
+	}
+	out := make(map[string]access, len(spaces))
+	for _, sp := range spaces {
+		out[sp.ID] = standingBy(m, sp, named[sp.ID])
+	}
+	return out, nil
+}
+
+// standingBy is standing's rule, given the row of sp naming m, nil for none.
+func standingBy(m *ent.Membership, sp *ent.KnowledgeSpace, row *ent.KnowledgeSpaceMember) access {
+	a := access{m: m, space: sp, admin: m.Role == membership.RoleAdmin}
+	if a.admin || sp.CreatedBy == m.UserID || (row != nil && row.Role == knowledgespacemember.RoleEditor) {
 		a.read, a.edit = true, true
-		return a, nil
+		return a
 	}
 	a.read = sp.Reading == knowledgespace.ReadingTeam || row != nil
-	return a, nil
+	return a
 }
 
 // space is a space of teamID and how the caller stands to it. One the caller

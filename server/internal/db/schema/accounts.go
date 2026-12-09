@@ -35,6 +35,7 @@ func (User) Edges() []ent.Edge {
 		edge.To("memberships", Membership.Type).Annotations(cascade),
 		edge.To("join_requests", TeamJoinRequest.Type).Annotations(cascade),
 		edge.To("plugin_grants", PluginGrant.Type).Annotations(cascade),
+		edge.To("seen_marks", SeenMark.Type).Annotations(cascade),
 	}
 }
 

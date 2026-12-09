@@ -34,6 +34,8 @@ const (
 	EdgeGatewayKeys = "gateway_keys"
 	// EdgeJoinRequests holds the string denoting the join_requests edge name in mutations.
 	EdgeJoinRequests = "join_requests"
+	// EdgeSeenMarks holds the string denoting the seen_marks edge name in mutations.
+	EdgeSeenMarks = "seen_marks"
 	// Table holds the table name of the team in the database.
 	Table = "teams"
 	// MembershipsTable is the table that holds the memberships relation/edge.
@@ -78,6 +80,13 @@ const (
 	JoinRequestsInverseTable = "team_join_requests"
 	// JoinRequestsColumn is the table column denoting the join_requests relation/edge.
 	JoinRequestsColumn = "team_id"
+	// SeenMarksTable is the table that holds the seen_marks relation/edge.
+	SeenMarksTable = "seen_marks"
+	// SeenMarksInverseTable is the table name for the SeenMark entity.
+	// It exists in this package in order to avoid circular dependency with the "seenmark" package.
+	SeenMarksInverseTable = "seen_marks"
+	// SeenMarksColumn is the table column denoting the seen_marks relation/edge.
+	SeenMarksColumn = "team_id"
 )
 
 // Columns holds all SQL columns for team fields.
@@ -227,6 +236,20 @@ func ByJoinRequests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newJoinRequestsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// BySeenMarksCount orders the results by seen_marks count.
+func BySeenMarksCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSeenMarksStep(), opts...)
+	}
+}
+
+// BySeenMarks orders the results by seen_marks terms.
+func BySeenMarks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSeenMarksStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newMembershipsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -267,5 +290,12 @@ func newJoinRequestsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(JoinRequestsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, JoinRequestsTable, JoinRequestsColumn),
+	)
+}
+func newSeenMarksStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SeenMarksInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SeenMarksTable, SeenMarksColumn),
 	)
 }

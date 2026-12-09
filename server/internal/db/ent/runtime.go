@@ -45,6 +45,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairing"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relaypairingoffer"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/resourcesubmission"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/seenmark"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/skillarchive"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
@@ -2318,6 +2319,43 @@ func init() {
 	// resourcesubmission.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	resourcesubmission.IDValidator = func() func(string) error {
 		validators := resourcesubmissionDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	seenmarkMixin := schema.SeenMark{}.Mixin()
+	seenmarkMixinFields0 := seenmarkMixin[0].Fields()
+	_ = seenmarkMixinFields0
+	seenmarkFields := schema.SeenMark{}.Fields()
+	_ = seenmarkFields
+	// seenmarkDescCreatedAt is the schema descriptor for created_at field.
+	seenmarkDescCreatedAt := seenmarkMixinFields0[1].Descriptor()
+	// seenmark.DefaultCreatedAt holds the default value on creation for the created_at field.
+	seenmark.DefaultCreatedAt = seenmarkDescCreatedAt.Default.(func() time.Time)
+	// seenmarkDescUserID is the schema descriptor for user_id field.
+	seenmarkDescUserID := seenmarkFields[0].Descriptor()
+	// seenmark.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	seenmark.UserIDValidator = seenmarkDescUserID.Validators[0].(func(string) error)
+	// seenmarkDescTeamID is the schema descriptor for team_id field.
+	seenmarkDescTeamID := seenmarkFields[1].Descriptor()
+	// seenmark.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	seenmark.TeamIDValidator = seenmarkDescTeamID.Validators[0].(func(string) error)
+	// seenmarkDescID is the schema descriptor for id field.
+	seenmarkDescID := seenmarkMixinFields0[0].Descriptor()
+	// seenmark.DefaultID holds the default value on creation for the id field.
+	seenmark.DefaultID = seenmarkDescID.Default.(func() string)
+	// seenmark.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	seenmark.IDValidator = func() func(string) error {
+		validators := seenmarkDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),

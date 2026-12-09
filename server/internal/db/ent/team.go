@@ -45,9 +45,11 @@ type TeamEdges struct {
 	GatewayKeys []*GatewayKey `json:"gateway_keys,omitempty"`
 	// JoinRequests holds the value of the join_requests edge.
 	JoinRequests []*TeamJoinRequest `json:"join_requests,omitempty"`
+	// SeenMarks holds the value of the seen_marks edge.
+	SeenMarks []*SeenMark `json:"seen_marks,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
+	loadedTypes [7]bool
 }
 
 // MembershipsOrErr returns the Memberships value or an error if the edge
@@ -102,6 +104,15 @@ func (e TeamEdges) JoinRequestsOrErr() ([]*TeamJoinRequest, error) {
 		return e.JoinRequests, nil
 	}
 	return nil, &NotLoadedError{edge: "join_requests"}
+}
+
+// SeenMarksOrErr returns the SeenMarks value or an error if the edge
+// was not loaded in eager-loading.
+func (e TeamEdges) SeenMarksOrErr() ([]*SeenMark, error) {
+	if e.loadedTypes[6] {
+		return e.SeenMarks, nil
+	}
+	return nil, &NotLoadedError{edge: "seen_marks"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -202,6 +213,11 @@ func (_m *Team) QueryGatewayKeys() *GatewayKeyQuery {
 // QueryJoinRequests queries the "join_requests" edge of the Team entity.
 func (_m *Team) QueryJoinRequests() *TeamJoinRequestQuery {
 	return NewTeamClient(_m.config).QueryJoinRequests(_m)
+}
+
+// QuerySeenMarks queries the "seen_marks" edge of the Team entity.
+func (_m *Team) QuerySeenMarks() *SeenMarkQuery {
+	return NewTeamClient(_m.config).QuerySeenMarks(_m)
 }
 
 // Update returns a builder for updating this Team.

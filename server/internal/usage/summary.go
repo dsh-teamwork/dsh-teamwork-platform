@@ -85,15 +85,60 @@ func (s *Service) Summary(ctx context.Context, teamID, userID string, admin bool
 	views := make([]WindowView, 0, len(windows))
 	for _, w := range windows {
 		views = append(views, windowView(rows, w))
+	}
+	out.NearLimit = nearLimit(rows, windows)
+	out.Budget, err = summarizeQuota(rows, views, userID, now)
+	return out, err
+}
+
+// nearLimit is each window past a threshold budget mail is sent at, so the
+// overview, the dots and the mail agree.
+func nearLimit(rows []*ent.BudgetPolicy, windows []*ent.BudgetWindow) []LimitView {
+	out := []LimitView{}
+	for _, w := range windows {
 		policy := windowPolicy(rows, w)
 		if policy == nil || !policy.Enabled {
 			continue
 		}
-		// The thresholds budget mail is sent at, so the overview and the mail agree.
 		if t := crossed(w.SpentUnits, policy.PointLimit); t > 0 {
-			out.NearLimit = append(out.NearLimit, LimitView{Scope: string(w.Scope), SubjectID: w.SubjectID, Period: string(w.Period), Threshold: t})
+			out = append(out, LimitView{Scope: string(w.Scope), SubjectID: w.SubjectID, Period: string(w.Period), Threshold: t})
 		}
 	}
-	out.Budget, err = summarizeQuota(rows, views, userID, now)
-	return out, err
+	return out
+}
+
+// Alerts is how many of a team's budget and pricing problems wait on the
+// caller (docs/tech/architecture.md, "Attention"), the summary's without its
+// period's sums: for an admin, the team's unpriced models, failed budget mail
+// and windows near their limit; for anyone, the windows a member sees (the
+// team's, the providers' and their own) near theirs, as their usage page does.
+type Alerts struct {
+	Team int
+	Own  int
+}
+
+func (s *Service) Alerts(ctx context.Context, teamID, userID string, admin bool) (Alerts, error) {
+	var out Alerts
+	now := s.now()
+	rows, windows, err := s.current(ctx, teamID, userID, false, now)
+	if err != nil {
+		return out, err
+	}
+	out.Own = len(nearLimit(rows, windows))
+	if !admin {
+		return out, nil
+	}
+	unpriced, err := s.UnpricedModels(ctx, teamID)
+	if err != nil {
+		return out, err
+	}
+	failed, err := s.DB.BudgetNotice.Query().Where(budgetnotice.TeamID(teamID), budgetnotice.StateEQ(budgetnotice.StateFailed)).Count(ctx)
+	if err != nil {
+		return out, err
+	}
+	if rows, windows, err = s.current(ctx, teamID, userID, true, now); err != nil {
+		return out, err
+	}
+	out.Team = len(unpriced) + failed + len(nearLimit(rows, windows))
+	return out, nil
 }

@@ -241,8 +241,8 @@ function Tier({ title, children }: { title?: string; children: ReactNode }) {
 /** A loop in a list: who asks, when it is due, and in the waiting list one thing to do and a way to put it off. */
 function LoopRow({ l, base, me, archived, waiting, handle, reload }: { l: Summary; base: string; me: string; archived: boolean; waiting: boolean; handle: Handle; reload: () => Promise<unknown> }) {
   const t = useTranslations('team.loops');
-  const { team, reloadWaitingLoops } = useTeam();
-  const { pending, run } = useMutation(() => Promise.all([reload(), reloadWaitingLoops()]));
+  const { team, reloadAttention } = useTeam();
+  const { pending, run } = useMutation(() => Promise.all([reload(), reloadAttention()]));
   const path = `${teamPath(team.id)}/loops/${encodeURIComponent(l.id)}`;
   const snooze = (until: Date | null) => void run(() => api(`${path}/snooze`, { method: 'POST', body: { until: until?.toISOString() ?? null } }), until ? t('snoozed') : undefined);
   return (
@@ -401,7 +401,7 @@ function Unreadable({ list }: { list: Schemas['LoopUnreadable'][] }) {
 
 /** The new-loop composer has one text surface: describe, review in place, then send as a person. */
 function NewLoop() {
-  const { team, me, reloadWaitingLoops, loopAssist: assist } = useTeam();
+  const { team, me, reloadAttention, loopAssist: assist } = useTeam();
   const t = useTranslations('team.loops');
   const word = useTeamError();
   const navigate = useNavigate();
@@ -418,7 +418,7 @@ function NewLoop() {
   const [reading, setReading] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [held, setHeld] = useState<Draft | null>(null);
-  const { pending, run } = useMutation(reloadWaitingLoops);
+  const { pending, run } = useMutation(reloadAttention);
   const base = `/teams/${encodeURIComponent(team.id)}/loops`;
   const busy = reading || pending;
   const hasPeople = team.members.some((m) => m.userId !== me);
@@ -557,7 +557,7 @@ function LoopRecipients({ value: f, change }: { value: Fields; change: (f: Field
 
 /** A draft to read, change and send, or throw away: of a loop to open, or of a reply. */
 function DraftView({ id }: { id: string }) {
-  const { team, reloadWaitingLoops } = useTeam();
+  const { team, reloadAttention } = useTeam();
   const t = useTranslations('team.loops');
   const word = useTeamError();
   const navigate = useNavigate();
@@ -573,7 +573,7 @@ function DraftView({ id }: { id: string }) {
       </>
     );
   }
-  return <DraftEditor key={d.updatedAt} d={d} base={base} done={(loopId) => { void reloadWaitingLoops(); navigate(loopId ? `${base}/${loopId}` : base); }} reload={drafts.reload} />;
+  return <DraftEditor key={d.updatedAt} d={d} base={base} done={(loopId) => { void reloadAttention(); navigate(loopId ? `${base}/${loopId}` : base); }} reload={drafts.reload} />;
 }
 
 function DraftEditor({ d, base, done, reload }: { d: Draft; base: string; done: (loopId?: string) => void; reload: () => Promise<unknown> }) {
@@ -644,13 +644,13 @@ function LoopArchived({ l, path, back, manages, reload }: { l: Loop; path: strin
   const t = useTranslations('team.loops');
   const word = useTeamError();
   const navigate = useNavigate();
-  const { reloadWaitingLoops } = useTeam();
+  const { reloadAttention } = useTeam();
   const [busy, setBusy] = useState(false);
   async function run(step: () => Promise<unknown>) {
     setBusy(true);
     try {
       await step();
-      void reloadWaitingLoops();
+      void reloadAttention();
     } catch (error) {
       toast.error(word(error));
     } finally {
@@ -838,10 +838,10 @@ type LoopIntent = 'reply' | 'follow-up' | 'complete' | 'forward' | 'decline';
 
 /** One intention and one editor at a time. AI suggests; only a reviewed, explicit action advances the loop. */
 export function Actions({ loop: l, me, path, draft, reload }: { loop: Loop; me: string; path: string; draft?: Draft; reload: () => Promise<unknown> }) {
-  const { team, reloadWaitingLoops } = useTeam();
+  const { team, reloadAttention } = useTeam();
   const t = useTranslations('team.loops');
   const handle = useHandle();
-  const { pending, run } = useMutation(() => Promise.all([reload(), reloadWaitingLoops()]));
+  const { pending, run } = useMutation(() => Promise.all([reload(), reloadAttention()]));
   const owner = l.owner.id === me;
   const [intent, setIntent] = useState<LoopIntent>(owner ? 'complete' : 'reply');
   const [texts, setTexts] = useState<Record<LoopIntent, string>>({ reply: draft?.body ?? '', 'follow-up': '', complete: '', forward: '', decline: '' });

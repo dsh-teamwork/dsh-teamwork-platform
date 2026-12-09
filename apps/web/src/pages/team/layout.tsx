@@ -13,9 +13,9 @@ import { CardPage, Loading, useTitle } from '@/components/page';
 import { ConsoleShell } from '@/components/team/console-shell';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
-import { ApiError, type Schemas, type Team, type TeamSummary } from '@/lib/api';
+import { api, ApiError, type Schemas, type Team, type TeamSummary } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { useApi } from '@/lib/use-api';
+import { useApi, useResourceRefresh } from '@/lib/use-api';
 
 interface TeamState {
   team: Team;
@@ -31,12 +31,12 @@ interface TeamState {
   teamSummary?: Schemas['TeamSummary'];
   /** Reads the team's summary again, after a write that changes what waits. */
   reloadTeamSummary: () => Promise<unknown>;
-  /** The loops that wait on the reader and that they have not put off (`GET …/loops?box=waiting`); absent until read. */
-  waitingLoops?: Schemas['LoopSummary'][];
-  /** Whether the platform's model is on (ADR 0094), as the same list says; false until read. */
+  /** Whether the platform's model is on (ADR 0094), as the loops list says; false until read. */
   loopAssist: boolean;
-  /** Reads them again, after a step on a loop. */
-  reloadWaitingLoops: () => Promise<unknown>;
+  /** What waits on the reader in this team (`GET /api/attention`, docs/tech/architecture.md, "Attention"); absent until read. */
+  attention?: Schemas['TeamAttention'];
+  /** Reads it again, after a step that changes what waits, or once an area is marked seen. */
+  reloadAttention: () => Promise<unknown>;
 }
 
 const TeamContext = createContext<TeamState | null>(null);
@@ -60,14 +60,10 @@ export function TeamLayout() {
   // else does. Only an admin has one, so it is read once the team says whose console this is.
   const admin = team.data?.role === 'admin';
   const summary = useApi<Schemas['TeamSummary']>(admin ? `teams/${encodeURIComponent(teamId)}/summary?scope=team` : null);
-  const loops = useApi<{ loops: Schemas['LoopSummary'][]; assist: boolean }>(`teams/${encodeURIComponent(teamId)}/loops?box=waiting`);
-  // Others move loops onto the reader's list: read it again whenever they come back to the tab.
-  const reloadLoops = loops.reload;
-  useEffect(() => {
-    const again = () => void reloadLoops();
-    window.addEventListener('focus', again);
-    return () => window.removeEventListener('focus', again);
-  }, [reloadLoops]);
+  const loops = useApi<{ assist: boolean }>(`teams/${encodeURIComponent(teamId)}/loops?box=mine`);
+  // Every team's dots, read again as others change what waits: on a timer and whenever the reader comes back.
+  const attention = useApi<Schemas['Attention']>('attention');
+  useResourceRefresh(attention.reload);
   useTitle(team.data?.name);
 
   if (team.error instanceof ApiError && team.error.code === 'team_not_found') {
@@ -92,25 +88,36 @@ export function TeamLayout() {
     );
   }
   if (!team.data || !teams.data || !session.user) return <Loading />;
-  // What the reader put off waits in its own fold of the Loops page, and asks for nothing here until then.
-  const waitingLoops = loops.data?.loops.filter((l) => !l.snoozedUntil) ?? (loops.error ? [] : undefined);
+  const here = attention.data?.teams.find((a) => a.teamId === team.data?.id);
+  const elsewhere = new Set(attention.data?.teams.filter((a) => a.teamId !== team.data?.id && waitsOn(a)).map((a) => a.teamId));
 
   return (
     <TeamContext.Provider
-      value={{ team: team.data, teams: teams.data, reload: team.reload, me: session.user.id, passwords: session.doors.password, teamSummary: summary.data, reloadTeamSummary: summary.reload, waitingLoops, loopAssist: loops.data?.assist ?? false, reloadWaitingLoops: loops.reload }}
+      value={{ team: team.data, teams: teams.data, reload: team.reload, me: session.user.id, passwords: session.doors.password, teamSummary: summary.data, reloadTeamSummary: () => Promise.all([summary.reload(), attention.reload()]), loopAssist: loops.data?.assist ?? false, attention: here, reloadAttention: attention.reload }}
     >
-      <ConsoleShell team={team.data} teams={teams.data} waiting={{ ...waiting(summary.data), loops: (waitingLoops?.length ?? 0) > 0 }}>
+      <ConsoleShell team={team.data} teams={teams.data} attention={here} elsewhere={elsewhere}>
         <Outlet />
       </ConsoleShell>
     </TeamContext.Provider>
   );
 }
 
-/** Whether the team overview has items that need the administrator's attention. */
-function waiting(summary?: Schemas['TeamSummary']) {
-  if (!summary) return { overview: false };
-  const any = summary.unpricedModels.length > 0 || summary.nearLimit.length > 0 || summary.failedNotices > 0;
-  return { overview: any };
+/** Whether anything in a team waits on the reader, for the team switcher's dot. */
+export function waitsOn(a: Schemas['TeamAttention']): boolean {
+  return a.loops + a.proposals + a.usage + a.joinRequests + a.overview + a.artifacts.count + a.knowledge.count > 0;
+}
+
+/**
+ * Marks an area seen while `active`, through the newest change the reader's dots were read with, so looking here
+ * clears its dot on every client of theirs (docs/tech/architecture.md, "Attention"); a change after that read stays new.
+ */
+export function useSeen(area: 'artifacts' | 'knowledge', active = true) {
+  const { team, attention, reloadAttention } = useTeam();
+  const through = active ? attention?.[area].through : null;
+  useEffect(() => {
+    if (!through) return;
+    api(`teams/${encodeURIComponent(team.id)}/seen`, { body: { area, through } }).then(() => reloadAttention(), () => undefined);
+  }, [team.id, area, through, reloadAttention]);
 }
 
 /** `/teams/{teamId}` itself: everyone, an admin included, enters on the workspace's home (ADR 0078). */

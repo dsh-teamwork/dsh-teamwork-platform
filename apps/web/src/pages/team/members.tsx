@@ -264,12 +264,12 @@ function Invitations({ teamId, reload, invites }: { teamId: string; reload: Relo
 
 /** Pending applicants remain outside membership until this team's current admin decides. */
 function JoinRequests({ reload }: { reload: Reload }) {
-  const {team}=useTeam();
+  const {team,reloadAttention}=useTeam();
   const t=useTranslations('team.invitation');
   const word=useTeamError();
   const path=`teams/${encodeURIComponent(team.id)}/join-requests`;
   const requests=useApi<Schemas['TeamJoinRequest'][]>(path);
-  const {pending,run}=useMutation(()=>Promise.all([requests.reload(),reload()]));
+  const {pending,run}=useMutation(()=>Promise.all([requests.reload(),reload(),reloadAttention()]));
   const decide=async (r:Schemas['TeamJoinRequest'],decision:'approve'|'reject')=>{
     if (!await confirmAction(t(decision==='approve'?'approveConfirm':'rejectConfirm',{name:personName(r.applicant)}),{action:t(decision),destructive:decision==='reject'})) return;
     await run(async()=>{await api(`${path}/${encodeURIComponent(r.id)}/${decision}`,{method:'POST'});},t(decision==='approve'?'approved':'rejected'));

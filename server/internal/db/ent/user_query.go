@@ -17,6 +17,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/seenmark"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamjoinrequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 )
@@ -33,6 +34,7 @@ type UserQuery struct {
 	withMemberships  *MembershipQuery
 	withJoinRequests *TeamJoinRequestQuery
 	withPluginGrants *PluginGrantQuery
+	withSeenMarks    *SeenMarkQuery
 	modifiers        []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -173,6 +175,28 @@ func (_q *UserQuery) QueryPluginGrants() *PluginGrantQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(plugingrant.Table, plugingrant.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.PluginGrantsTable, user.PluginGrantsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QuerySeenMarks chains the current query on the "seen_marks" edge.
+func (_q *UserQuery) QuerySeenMarks() *SeenMarkQuery {
+	query := (&SeenMarkClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(seenmark.Table, seenmark.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.SeenMarksTable, user.SeenMarksColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -377,6 +401,7 @@ func (_q *UserQuery) Clone() *UserQuery {
 		withMemberships:  _q.withMemberships.Clone(),
 		withJoinRequests: _q.withJoinRequests.Clone(),
 		withPluginGrants: _q.withPluginGrants.Clone(),
+		withSeenMarks:    _q.withSeenMarks.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -436,6 +461,17 @@ func (_q *UserQuery) WithPluginGrants(opts ...func(*PluginGrantQuery)) *UserQuer
 		opt(query)
 	}
 	_q.withPluginGrants = query
+	return _q
+}
+
+// WithSeenMarks tells the query-builder to eager-load the nodes that are connected to
+// the "seen_marks" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithSeenMarks(opts ...func(*SeenMarkQuery)) *UserQuery {
+	query := (&SeenMarkClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSeenMarks = query
 	return _q
 }
 
@@ -517,12 +553,13 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [6]bool{
 			_q.withIdentities != nil,
 			_q.withPassword != nil,
 			_q.withMemberships != nil,
 			_q.withJoinRequests != nil,
 			_q.withPluginGrants != nil,
+			_q.withSeenMarks != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -577,6 +614,13 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := _q.loadPluginGrants(ctx, query, nodes,
 			func(n *User) { n.Edges.PluginGrants = []*PluginGrant{} },
 			func(n *User, e *PluginGrant) { n.Edges.PluginGrants = append(n.Edges.PluginGrants, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withSeenMarks; query != nil {
+		if err := _q.loadSeenMarks(ctx, query, nodes,
+			func(n *User) { n.Edges.SeenMarks = []*SeenMark{} },
+			func(n *User, e *SeenMark) { n.Edges.SeenMarks = append(n.Edges.SeenMarks, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -715,6 +759,36 @@ func (_q *UserQuery) loadPluginGrants(ctx context.Context, query *PluginGrantQue
 	}
 	query.Where(predicate.PluginGrant(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(user.PluginGrantsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadSeenMarks(ctx context.Context, query *SeenMarkQuery, nodes []*User, init func(*User), assign func(*User, *SeenMark)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[string]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(seenmark.FieldUserID)
+	}
+	query.Where(predicate.SeenMark(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.SeenMarksColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

@@ -97,6 +97,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0104 — An item's icon is read from its source](0104-an-items-icon-is-read-from-its-source.md) — the server reads plugin, skill and MCP icons when they are published.
 - [0105 — Team presets depend on nothing](0105-team-presets-depend-on-nothing.md) — a preset is its prompt and tools; no plugin, skill or MCP server references.
 - [0106 — A workspace list is a member's view](0106-a-workspace-list-is-a-members-view.md) — no team-wide artifact or loop list, even for admins; admins still open by link.
+- [0107 — What waits on a person is the server's to say](0107-what-waits-is-the-servers-to-say.md) — one attention read for every client; seen marks synced across devices.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

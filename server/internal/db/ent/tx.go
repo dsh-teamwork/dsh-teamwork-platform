@@ -94,6 +94,8 @@ type Tx struct {
 	RelayPairingOffer *RelayPairingOfferClient
 	// ResourceSubmission is the client for interacting with the ResourceSubmission builders.
 	ResourceSubmission *ResourceSubmissionClient
+	// SeenMark is the client for interacting with the SeenMark builders.
+	SeenMark *SeenMarkClient
 	// SkillArchive is the client for interacting with the SkillArchive builders.
 	SkillArchive *SkillArchiveClient
 	// Team is the client for interacting with the Team builders.
@@ -283,6 +285,7 @@ func (tx *Tx) init() {
 	tx.RelayPairing = NewRelayPairingClient(tx.config)
 	tx.RelayPairingOffer = NewRelayPairingOfferClient(tx.config)
 	tx.ResourceSubmission = NewResourceSubmissionClient(tx.config)
+	tx.SeenMark = NewSeenMarkClient(tx.config)
 	tx.SkillArchive = NewSkillArchiveClient(tx.config)
 	tx.Team = NewTeamClient(tx.config)
 	tx.TeamActivity = NewTeamActivityClient(tx.config)

@@ -22,7 +22,7 @@ import { cn, personName } from '@/lib/utils';
 
 import { ArtifactStage } from './artifact-stage';
 import { DeletedArtifacts } from './artifacts-deleted';
-import { useTeam } from './layout';
+import { useSeen, useTeam } from './layout';
 
 type List = Schemas['ArtifactList'];
 type Summary = Schemas['ArtifactSummary'];
@@ -39,6 +39,8 @@ export function ArtifactsPage() {
   const base = `/teams/${team.id}/artifacts`;
   const back = list === 'mine' ? base : `${base}?list=${list}`;
   const listed = useArtifactList(team.id, list);
+  // Opening what others shared is looking at it: its tab's dot, and the sidebar's, go on every client.
+  useSeen('artifacts', !artifactId && !deleted && list === 'shared');
 
   if (artifactId === SAMPLE_ID) return <SampleStage back={back} />;
   if (artifactId) {
@@ -103,7 +105,9 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
   listed: ReturnType<typeof useArtifactList>;
 }) {
   const t = useTranslations('team.artifacts');
+  const tt = useTranslations('team');
   const format = useFormatter();
+  const fresh = useTeam().attention?.artifacts.count ?? 0;
   const [query, setQuery] = useState('');
   const suffix = list === 'mine' ? '' : `?list=${list}`;
   const [layout, setLayout] = useState<'list' | 'grid'>(() => (localStorage.getItem(LAYOUT_KEY) === 'grid' ? 'grid' : 'list'));
@@ -149,6 +153,7 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
               >
                 {t(`lists.${l}`)}
                 {listed.counts?.[l] != null && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{listed.counts[l]}</span>}
+                {l === 'shared' && fresh > 0 && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-signal align-middle" role="img" aria-label={tt('nav.waiting')} />}
               </Link>
             ))}
             <Link
