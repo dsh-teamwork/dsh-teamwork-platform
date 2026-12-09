@@ -73,6 +73,15 @@ func (s *Service) JoinMember(ctx context.Context, userID, teamID string) (bool, 
 		return false, err
 	}
 	defer tx.Rollback()
+	if teamID == s.AutoLeaveTeam {
+		// Lock the account row before the first read: a formal team joined
+		// at the same moment writes it too (autoLeave), so one of the two
+		// waits and then sees the other's membership, even under MySQL's
+		// repeatable read. autoLeave refuses the join if it must.
+		if err := tx.User.UpdateOneID(userID).SetUpdatedAt(s.now()).Exec(ctx); err != nil {
+			return false, err
+		}
+	}
 	exists, err := tx.Membership.Query().Where(membership.UserID(userID), membership.TeamID(teamID)).Exist(ctx)
 	if err != nil || exists {
 		return false, err

@@ -48,6 +48,10 @@ type preparedVersion struct {
 // makes a later joiner do. Seed bytes are stored outside the database transaction; no
 // network or object-store work happens inside it.
 func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, seed edition.TeamSeed) (generation int64, err error) {
+	if seed.PreservePublishedContent {
+		seed.Spaces = nil
+		seed.Artifacts = nil
+	}
 	configs, artifacts, err := prepareSeed(seed)
 	if err != nil {
 		return 0, err
@@ -115,20 +119,23 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 		return 0, err
 	}
 
-	artifactIDs, err := tx.Artifact.Query().Where(artifact.TeamID(teamID)).IDs(ctx)
-	if err != nil {
-		return 0, err
-	}
-	objects, err := deleteArtifacts(ctx, tx.Client(), teamID, artifactIDs)
-	if err != nil {
-		return 0, err
-	}
-	knowledgeDigests, err := deleteKnowledge(ctx, tx.Client(), teamID)
-	if err != nil {
-		return 0, err
-	}
-	for _, digest := range knowledgeDigests {
-		objects = append(objects, artifactObject{team: teamID, digest: digest, kind: knowledgeObjects})
+	var objects []artifactObject
+	if !seed.PreservePublishedContent {
+		artifactIDs, err := tx.Artifact.Query().Where(artifact.TeamID(teamID)).IDs(ctx)
+		if err != nil {
+			return 0, err
+		}
+		objects, err = deleteArtifacts(ctx, tx.Client(), teamID, artifactIDs)
+		if err != nil {
+			return 0, err
+		}
+		knowledgeDigests, err := deleteKnowledge(ctx, tx.Client(), teamID)
+		if err != nil {
+			return 0, err
+		}
+		for _, digest := range knowledgeDigests {
+			objects = append(objects, artifactObject{team: teamID, digest: digest, kind: knowledgeObjects})
+		}
 	}
 	skills, err := deleteSkillArchives(ctx, tx.Client(), teamID)
 	if err != nil {

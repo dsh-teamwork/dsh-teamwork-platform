@@ -108,6 +108,17 @@ func (in *Instance) Account(email string) string {
 	return u.ID
 }
 
+// VerifiedAccount creates an account whose email a sign-in door verified, as
+// an operator's on ADMIN_EMAILS must be, and returns its id.
+func (in *Instance) VerifiedAccount(email string) string {
+	in.t.Helper()
+	u, err := in.srv.Auth.DB.User.Create().SetEmail(email).SetVerifiedEmail(email).Save(context.Background())
+	if err != nil {
+		in.t.Fatal(err)
+	}
+	return u.ID
+}
+
 // Team creates a team with the account as its admin, and returns its id.
 func (in *Instance) Team(userID string) string {
 	in.t.Helper()

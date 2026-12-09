@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
@@ -730,6 +732,45 @@ func TestArchivingAndDeletingLoops(t *testing.T) {
 		must(t, a.send("DELETE", path+confirmed(t, a, path), nil), 204)
 		if d.Client.LoopEvent.Query().CountX(t.Context()) != 0 || d.Client.LoopParticipant.Query().CountX(t.Context()) != 0 {
 			t.Fatal("loop dependencies survived")
+		}
+	})
+}
+
+// An edition opens loops as a member on its own behalf (edition.Host.OpenLoop):
+// they are ordinary loops, private to their people, and spend none of the
+// owner's hourly openings.
+func TestAnEditionOpensPrivateLoopsWithoutTheOwnersLimit(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, _, a, b, c, aID, bID, _ := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		ctx := context.Background()
+
+		var id string
+		for range loops.OpensPerHour + 1 {
+			var err error
+			if id, err = e.loops.OpenFor(ctx, aID, teamID, loops.Input{Kind: "ask", Title: "How is the trial going?", Body: "Tell us here.", To: []string{bID}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		opened := must(t, a.post(base, map[string]any{"kind": "ask", "title": "Still mine to open", "body": "?", "to": []string{bID}}), 201)
+		if opened["id"] == id {
+			t.Fatal("the same loop was answered twice")
+		}
+
+		l := must(t, b.get(base+"/"+id), 200)
+		opening := l["events"].([]any)[0].(map[string]any)
+		if l["role"] != "responder" || l["owner"].(map[string]any)["id"] != aID || opening["actor"] != "person" || opening["client"] != "console" {
+			t.Fatalf("opened for a: %v", l)
+		}
+		refused(t, "c reads", c.get(base+"/"+id), 404, "loop_not_found")
+		must(t, b.post(base+"/"+id+"/reply", map[string]any{"body": "Going well."}), 200)
+		if got := loopIDs(t, a.get(base+"?box=waiting")); !slices.Contains(got, id) {
+			t.Fatalf("a waits on %v", got)
+		}
+
+		if _, err := e.loops.OpenFor(ctx, aID, teamID, loops.Input{Kind: "ask", Title: "Stranger", Body: "?", To: []string{"nobody"}}); err == nil {
+			t.Fatal("a loop opened to someone outside the team")
 		}
 	})
 }

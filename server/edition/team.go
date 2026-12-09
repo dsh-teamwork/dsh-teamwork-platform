@@ -28,10 +28,15 @@ type SystemTeam struct {
 // seed that gives one fewer versions than before raises Version by at least
 // as many.
 type TeamSeed struct {
-	Version   int
-	Configs   []TeamConfigSeed
-	Spaces    []KnowledgeSpaceSeed
-	Artifacts []ArtifactSeed
+	Version int
+	// PreservePublishedContent keeps the team's artifacts and knowledge, with
+	// their comments, proposals and files, and ignores Spaces and Artifacts:
+	// a reset then replaces configurations, installs, submissions and skill
+	// archives only.
+	PreservePublishedContent bool
+	Configs                  []TeamConfigSeed
+	Spaces                   []KnowledgeSpaceSeed
+	Artifacts                []ArtifactSeed
 }
 
 // TeamConfigSeed is a team-owned preset or plugin. Built-in configurations,

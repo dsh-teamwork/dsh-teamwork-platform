@@ -33,50 +33,78 @@ func TestAutoLeaveTrialTeamOnCreateAndJoin(t *testing.T) {
 		assertMembership(t, ctx, d.Client, user.ID, demo.ID, false, "creating another team must leave the demo")
 		assertMembership(t, ctx, d.Client, user.ID, created.ID, true, "the new team must remain")
 
-		if _, err := s.JoinMember(ctx, user.ID, demo.ID); err != nil {
-			t.Fatal(err)
+		if _, err := s.JoinMember(ctx, user.ID, demo.ID); code(err) != wire.TrialFormalMember {
+			t.Fatalf("a formal team member rejoined the trial: %v", err)
 		}
-		assertMembership(t, ctx, d.Client, user.ID, demo.ID, true, "rejoining the demo must work")
 		invite, err := s.CreateInvite(ctx, user.ID, created.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
 		other := d.Client.User.Create().SetEmail("invitee@example.test").SaveX(ctx)
+		if _, err := s.JoinMember(ctx, other.ID, demo.ID); err != nil {
+			t.Fatal(err)
+		}
 		applied, err := s.RedeemInvite(ctx, other.ID, wire.RedeemInvite{Token: invite.Token})
 		if err != nil {
 			t.Fatal(err)
 		}
+		assertMembership(t, ctx, d.Client, other.ID, demo.ID, true, "waiting for approval must not auto-leave")
 		assertMembership(t, ctx, d.Client, other.ID, created.ID, false, "an application grants no membership")
 		if err := s.DecideJoinRequest(ctx, user.ID, created.ID, applied.RequestID, "approve"); err != nil {
 			t.Fatal(err)
 		}
-		assertMembership(t, ctx, d.Client, other.ID, demo.ID, false, "a user who never joined the demo needs no exit")
-		assertMembership(t, ctx, d.Client, other.ID, created.ID, true, "the invitee joined the ordinary team")
-
-		if _, err := s.JoinMember(ctx, other.ID, demo.ID); err != nil {
-			t.Fatal(err)
-		}
-		second, err := s.CreateTeam(ctx, user.ID, wire.CreateTeam{Name: "Second team"}, "en")
-		if err != nil {
-			t.Fatal(err)
-		}
-		invite2, err := s.CreateInvite(ctx, user.ID, second.ID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		applied, err = s.RedeemInvite(ctx, other.ID, wire.RedeemInvite{Token: invite2.Token})
-		if err != nil {
-			t.Fatal(err)
-		}
-		assertMembership(t, ctx, d.Client, other.ID, demo.ID, true, "waiting for approval must not auto-leave")
-		if err := s.DecideJoinRequest(ctx, user.ID, second.ID, applied.RequestID, "approve"); err != nil {
-			t.Fatal(err)
-		}
 		assertMembership(t, ctx, d.Client, other.ID, demo.ID, false, "accepting an invitation must leave the demo")
+		assertMembership(t, ctx, d.Client, other.ID, created.ID, true, "the invitee joined the ordinary team")
 
 		m, err := d.Client.Membership.Query().Where(membership.TeamID(demo.ID), membership.UserID(demo.OwnerID)).Only(ctx)
 		if err != nil || m.Role != membership.RoleAdmin {
 			t.Fatalf("system owner membership: %#v, %v", m, err)
+		}
+	})
+}
+
+// An operator (ADMIN_EMAILS, verified) keeps the trial beside their own teams
+// and may join it while in one; an address on the list it has not verified
+// does not.
+func TestAnOperatorKeepsTheTrialTeam(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		ctx := context.Background()
+		var retained []bool
+		s := &Service{DB: d.Client, AutoLeaveTeam: "demo",
+			ProtectedAccount: func(email string) bool { return email == "ops@example.test" || email == "pending@example.test" },
+			Changed: func(_ context.Context, _ *ent.Client, change edition.TeamChange) error {
+				if change.TeamID != "demo" && !change.System {
+					retained = append(retained, change.TrialAccessRetained)
+				}
+				return nil
+			}}
+		demo, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo", Locale: "en"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		operator := d.Client.User.Create().SetEmail("ops@example.test").SetVerifiedEmail("ops@example.test").SaveX(ctx)
+		own, err := s.CreateTeam(ctx, operator.ID, wire.CreateTeam{Name: "Operations"}, "en")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.JoinMember(ctx, operator.ID, demo.ID); err != nil {
+			t.Fatalf("an operator in a team could not join the trial: %v", err)
+		}
+		if _, err := s.CreateTeam(ctx, operator.ID, wire.CreateTeam{Name: "Second"}, "en"); err != nil {
+			t.Fatal(err)
+		}
+		assertMembership(t, ctx, d.Client, operator.ID, demo.ID, true, "an operator keeps the trial")
+		assertMembership(t, ctx, d.Client, operator.ID, own.ID, true, "and their own team")
+		if len(retained) != 2 || !retained[0] || !retained[1] {
+			t.Fatalf("operator changes were not marked as keeping the trial: %v", retained)
+		}
+
+		unverified := d.Client.User.Create().SetEmail("pending@example.test").SaveX(ctx)
+		if _, err := s.CreateTeam(ctx, unverified.ID, wire.CreateTeam{Name: "Claimed"}, "en"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.JoinMember(ctx, unverified.ID, demo.ID); code(err) != wire.TrialFormalMember {
+			t.Fatalf("an unverified address joined as an operator: %v", err)
 		}
 	})
 }
