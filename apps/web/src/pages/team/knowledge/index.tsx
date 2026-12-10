@@ -1,6 +1,6 @@
 /**
  * Knowledge (`/teams/{teamId}/knowledge`, `…/knowledge/spaces/{spaceId}`,
- * `…/knowledge/spaces/{spaceId}/table[?folder={folderId}]`,
+ * `…/knowledge/spaces/{spaceId}/views/{viewId}[?folder={folderId}]` (an edition's view of a folder),
  * `…/knowledge/{documentId}`, `…/knowledge/proposals[/{proposalId}]`,
  * `…/knowledge/mentions` and `…/knowledge/deleted`,
  * docs/tech/knowledge.md): the team's documents, which people and agents keep
@@ -8,7 +8,7 @@
  * Knowledge (lib/knowledge-nav.ts), and this page tells it which is open: the
  * one chosen there, or the one holding the open document. The first
  * column is that space's tree, or every space's while none is open or while
- * finding, and the home has none; with a space, Knowledge lands on the first one's own page; the second shows the empty overview, a space's own page, a folder as a table, the
+ * finding, and the home has none; with a space, Knowledge lands on the first one's own page; the second shows the empty overview, a space's own page, an edition's view of a folder, the
  * open document, the proposals, the reader's mentions or Recently deleted. This page and its editor load only when opened, so Milkdown stays
  * out of the console's main bundle.
  */
@@ -23,6 +23,7 @@ import { PAGE_COLUMN } from '@/components/page';
 import { type Schemas } from '@/lib/api';
 import { publishKnowledgeNav } from '@/lib/knowledge-nav';
 import { findDocument, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
+import { editionFolderViews } from '@/lib/edition';
 import { useApi } from '@/lib/use-api';
 
 import { useSeen, useTeam } from '../layout';
@@ -33,12 +34,11 @@ import { MentionsView } from './mentions';
 import { ProposalsView } from './proposals';
 import { SpaceSettings } from './space-settings';
 import { SpaceHome, SpacesOverview } from './spaces';
-import { TableView } from './table';
 import { KnowledgeTreePanel } from './tree';
 
-export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'deleted' | 'space' | 'spaceSettings' | 'table' }) {
+export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'deleted' | 'space' | 'spaceSettings' | 'folderView' }) {
   const { team, me, reloadAttention } = useTeam();
-  const { documentId = '', proposalId = '', spaceId = '' } = useParams();
+  const { documentId = '', proposalId = '', spaceId = '', viewId = '' } = useParams();
   // Opening knowledge is looking at what is new there: the sidebar's dot goes, and the mentions new since the mark
   // the page opened with stay marked in the tree and on the space's home until each is opened.
   const seen = useSeen('knowledge');
@@ -59,8 +59,9 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
 
   // The space open: the one chosen, or the one holding the open document.
   const openDocument = !view && documentId && tree.data ? findDocument(tree.data, documentId) : null;
-  const currentSpace = view === 'space' || view === 'spaceSettings' || view === 'table' ? spaceId : (openDocument?.space.id ?? '');
+  const currentSpace = view === 'space' || view === 'spaceSettings' || view === 'folderView' ? spaceId : (openDocument?.space.id ?? '');
   const space = tree.data?.spaces.find((s) => s.id === currentSpace);
+  const folderView = view === 'folderView' ? editionFolderViews().find((v) => v.id === viewId) : undefined;
 
   // The sidebar lists what this page read, with the open space selected.
   useEffect(() => {
@@ -124,8 +125,8 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
           ) : view === 'spaceSettings' && tree.data ? (
             space?.canEdit ? <SpaceSettings team={team} space={space} onChanged={() => void changed()}
               onDeleted={() => { void changed(); void navigate(page); }} /> : <p role="alert" className="text-sm text-muted-foreground">{t('document.unavailable')}</p>
-          ) : view === 'table' && tree.data ? (
-            space ? <TableView key={`${space.id}/${params.get('folder') ?? ''}`} team={team} space={space} folderId={params.get('folder') ?? ''} /> : <p role="alert" className="text-sm text-muted-foreground">{t('document.unavailable')}</p>
+          ) : view === 'folderView' && tree.data ? (
+            space && folderView ? <folderView.view key={`${space.id}/${params.get('folder') ?? ''}`} team={team} space={space} folderId={params.get('folder') ?? ''} /> : <p role="alert" className="text-sm text-muted-foreground">{t('document.unavailable')}</p>
           ) : view === 'space' && tree.data ? (
             space ? <SpaceHome team={team} me={me} tree={tree.data} space={space} attention={attention} pending={waiting.data?.proposals ?? []} onChanged={changed} /> : <p role="alert" className="text-sm text-muted-foreground">{t('document.unavailable')}</p>
           ) : tree.data && !documentId ? (

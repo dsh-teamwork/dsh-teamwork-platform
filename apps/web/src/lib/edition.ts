@@ -1,12 +1,15 @@
 /**
  * What an edition's web app adds to this one through `mountWeb` (src/app.tsx):
  * the team pages its console navigation lists beside the open ones, the
- * models it supplies itself, and its community. Set once, before the first render.
+ * views of a knowledge folder it offers, the models it supplies itself, and
+ * its community. Set once, before the first render.
  */
 
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType, ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
+
+import type { KnowledgeSpace } from '@dsh-teamwork/shared/knowledge-tree';
 
 import type { Team, TeamSummary } from '@/lib/api';
 import type { Locale } from '@/lib/locale';
@@ -65,6 +68,29 @@ export interface SubnavProps {
 
 /** The first segment a team page's navigation entry links to. */
 export const navPath = (page: TeamPage) => page.path.split('/:')[0];
+
+/**
+ * A view of a knowledge folder an edition offers (docs/tech/knowledge.md, "Editions"): listed in every folder's menu
+ * and a space's view menu for whoever reads it, and opened beside the space's tree at
+ * `/teams/:teamId/knowledge/spaces/:spaceId/views/:id[?folder=:folderId]`. The open edition offers none.
+ */
+export interface EditionFolderView {
+  /** Its segment in the address. */
+  id: string;
+  /** Its entry in the menus, in each language. */
+  labels: Record<Locale, string>;
+  icon: LucideIcon;
+  /** The view of `folderId` (empty: the space's root) in a space the reader reads. */
+  view: ComponentType<{ team: Team; space: KnowledgeSpace; folderId: string }>;
+}
+
+let folderViews: readonly EditionFolderView[] = [];
+
+export const editionFolderViews = () => folderViews;
+
+export function setEditionFolderViews(views: readonly EditionFolderView[]) {
+  folderViews = views;
+}
 
 let teamPages: readonly TeamPage[] = [];
 

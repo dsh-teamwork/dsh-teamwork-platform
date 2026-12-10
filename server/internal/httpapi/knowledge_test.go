@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
@@ -652,15 +654,19 @@ func TestKnowledgeSearchMentionsAndRows(t *testing.T) {
 			t.Fatalf("a's changes %v", got)
 		}
 
-		// A folder's rows carry each document's front matter; the space's root is its own.
-		rows := must(t, b.get(base+"/spaces/"+open+"/documents?folderId="+folder), 200)["rows"].([]any)
-		if len(rows) != 2 || rows[0].(map[string]any)["frontMatter"] != "---\nowner: \"@[a]("+aID+")\"\nstatus: current\n---\n" || rows[1].(map[string]any)["frontMatter"] != "" {
-			t.Fatalf("rows %v", rows)
+		// A folder's rows, as an edition's view of it reads them (edition.Host.KnowledgeRows), carry each document's
+		// front matter by title; the space's root is its own, and a space b may not read is not found.
+		asB := knowledge.Caller{UserID: bID, TeamID: teamID, Origin: origin.FromConsole()}
+		rows, err := e.loops.Knowledge.Rows(context.Background(), asB, teamID, open, folder)
+		if err != nil || len(rows) != 2 || rows[0].ID != refunds || rows[0].FrontMatter != "---\nowner: \"@[a]("+aID+")\"\nstatus: current\n---\n" || rows[1].FrontMatter != "" {
+			t.Fatalf("rows %+v, %v", rows, err)
 		}
-		if root := must(t, b.get(base+"/spaces/"+open+"/documents"), 200)["rows"].([]any); len(root) != 1 {
-			t.Fatalf("root rows %v", root)
+		if root, err := e.loops.Knowledge.Rows(context.Background(), asB, teamID, open, ""); err != nil || len(root) != 1 {
+			t.Fatalf("root rows %+v, %v", root, err)
 		}
-		refused(t, "b's rows of the private space", b.get(base+"/spaces/"+closed+"/documents"), 404, "knowledge_not_found")
+		if _, err := e.loops.Knowledge.Rows(context.Background(), asB, teamID, closed, ""); err == nil || err.Error() != "knowledge_not_found" {
+			t.Fatalf("b's rows of the private space: %v", err)
+		}
 	})
 }
 

@@ -2000,7 +2000,6 @@
       "newFolderTitle": "在 {space} 中新建文件夹",
       "folderName": "文件夹名称",
       "folderActions": "{name} 的操作",
-      "openTable": "以表格查看",
       "renameFolderTitle": "重命名文件夹",
       "deleteFolder": "删除文件夹",
       "folderDeleteConfirm": "删除文件夹「{name}」？只有空文件夹才能删除。",

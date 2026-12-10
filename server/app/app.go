@@ -38,6 +38,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/usage"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
@@ -342,6 +343,17 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		CanJoinTrial:     func(ctx context.Context, userID string) (bool, error) { return teams.CanJoinTrial(ctx, client, userID) },
 		OpenLoop: func(ctx context.Context, teamID, ownerID string, in edition.LoopInput) (string, error) {
 			return srv.Loops.OpenFor(ctx, ownerID, teamID, loops.Input{Kind: "ask", Title: in.Title, Body: in.Body, To: in.To})
+		},
+		KnowledgeRows: func(ctx context.Context, userID, teamID, spaceID, folderID string) ([]edition.KnowledgeRow, error) {
+			if srv.Knowledge == nil {
+				return nil, errors.New("knowledge is not served on a management process")
+			}
+			rows, err := srv.Knowledge.Rows(ctx, knowledge.Caller{UserID: userID, TeamID: teamID, Origin: origin.FromConsole()}, teamID, spaceID, folderID)
+			out := make([]edition.KnowledgeRow, len(rows))
+			for i, r := range rows {
+				out[i] = edition.KnowledgeRow{ID: r.ID, Title: r.Title, FrontMatter: r.FrontMatter, UpdatedAt: r.UpdatedAt}
+			}
+			return out, err
 		},
 		ResetTeamContent: teams.ResetTeamContent,
 		EnsureTeamBudget: func(ctx context.Context, teamID, actorID string, in edition.TeamBudgetPolicy) error {

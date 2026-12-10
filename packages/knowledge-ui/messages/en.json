@@ -152,16 +152,6 @@
     "customEmpty": "Empty",
     "customHint": "Text, a number, a date, or [[image.png]] attached here"
   },
-  "table": {
-    "title": "Title",
-    "updated": "Updated",
-    "note": "Each document directly in this folder, with the properties its front matter gives.",
-    "filter": "Filter",
-    "anyStatus": "Any status",
-    "anyTag": "Any tag",
-    "empty": "This folder holds no documents.",
-    "noMatch": "No document matches."
-  },
   "outline": {
     "label": "On this page"
   },

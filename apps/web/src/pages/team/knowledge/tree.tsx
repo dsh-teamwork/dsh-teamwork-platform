@@ -7,14 +7,14 @@
  * sidebar and the overview (./index.tsx).
  * The find box filters the tree by title and, a moment after typing stops,
  * lists the documents whose text holds the words; Mentions lists those that
- * name the reader; any folder opens as a table of its documents' properties.
+ * name the reader; a folder and a space's root open in each view of a folder an edition offers.
  */
 
-import { ChevronRight, FilePlus, FileText, Folder, FolderPlus, Lock, Pencil, Plus, Search, Settings, SlidersHorizontal, Table2, TextSearch, Trash2, Users, X } from 'lucide-react';
+import { ChevronRight, FilePlus, FileText, Folder, FolderPlus, Lock, Pencil, Plus, Search, Settings, SlidersHorizontal, TextSearch, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 
 import { confirmAction } from '@/components/confirm';
 import { Field } from '@/components/team/field';
@@ -23,6 +23,7 @@ import { useTeamError } from '@/components/team/use-mutation';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { api, type Schemas, type Team } from '@/lib/api';
+import { editionFolderViews } from '@/lib/edition';
 import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
 import { fillTemplate, headingSlug, readableLine } from '@dsh-teamwork/shared/knowledge-format';
 import { nestSpace, type FolderNode, type KnowledgeDocumentSummary, type KnowledgeSpace, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
@@ -60,6 +61,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   deletedError?: unknown;
 }) {
   const t = useTranslations('team.knowledge');
+  const lang = useLocale() === 'zh-CN' ? 'zh-CN' : 'en';
   const tc = useTranslations('common');
   const word = useTeamError();
   const navigate = useNavigate();
@@ -95,6 +97,14 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
     await reload();
   }
 
+  // The views of a folder an edition offers, each opening beside this tree (EditionFolderView).
+  const folderViewItems = (space: KnowledgeSpace, folderId: string) =>
+    editionFolderViews().map((v) => ({
+      label: v.labels[lang],
+      icon: <v.icon className="size-4" aria-hidden />,
+      onSelect: () => void navigate(`${page}/spaces/${space.id}/views/${v.id}${folderId ? `?folder=${encodeURIComponent(folderId)}` : ''}`),
+    }));
+
   const documentLink = (d: KnowledgeDocumentSummary, depth: number) => (
     <Link
       key={d.id}
@@ -122,7 +132,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
           <ActionMenu
             label={t('folderActions', { name: node.folder.name })}
             items={[
-              { label: t('openTable'), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/spaces/${space.id}/table?folder=${encodeURIComponent(node.folder.id)}`) },
+              ...folderViewItems(space, node.folder.id),
               ...(space.canEdit
                 ? [
                     { label: t('newDocument'), icon: <FilePlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'document', space, folderId: node.folder.id }) },
@@ -212,8 +222,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
               items={[
                 { label: t('documents'), heading: t('filterBy'), icon: <FileText className="size-4" aria-hidden />, checked: !deletedView, onSelect: () => void navigate(current ? `${page}/spaces/${current.id}` : page) },
                 ...((tree?.spaces.some((s) => s.canEdit) ?? false) ? [{ label: t('deleted.title'), icon: <Trash2 className="size-4" aria-hidden />, checked: deletedView, onSelect: () => void navigate(`${page}/deleted`) }] : []),
-                ...(current ? [{ label: t('openTable'), heading: t('spaceActions', { name: current.name }), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/spaces/${current.id}/table`) }] : []),
-                ...(current?.canEdit ? [{ label: t('newFolder'), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: current, parentId: '' }) }] : []),
+                ...(current ? folderViewItems(current, '').map((item, i) => (i === 0 ? { ...item, heading: t('spaceActions', { name: current.name }) } : item)) : []),
+                ...(current?.canEdit ? [{ label: t('newFolder'), ...(current && folderViewItems(current, '').length ? {} : { heading: t('spaceActions', { name: current.name }) }), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: current, parentId: '' }) }] : []),
               ]}
             />
           </>

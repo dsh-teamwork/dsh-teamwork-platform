@@ -1964,26 +1964,6 @@ paths:
                 properties:
                   changes: { type: array, items: { $ref: '#/components/schemas/KnowledgeChange' } }
         default: { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/knowledge/spaces/{id}/documents:
-    parameters:
-      - { name: teamId, in: path, required: true, schema: { type: string } }
-      - { name: id, in: path, required: true, schema: { type: string } }
-    get:
-      summary: The documents directly in one folder of a space, or at its root, with their front matter, for a table of their properties
-      parameters:
-        - { name: folderId, in: query, schema: { type: string }, description: Empty or absent for the space's root }
-      responses:
-        '200':
-          description: The rows
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [rows]
-                additionalProperties: false
-                properties:
-                  rows: { type: array, items: { $ref: '#/components/schemas/KnowledgeRow' } }
-        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/knowledge/documents/{id}/comments:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
@@ -3088,19 +3068,6 @@ components:
         heading: { type: string, description: The heading above the line found; empty above the first }
         snippet: { type: string, description: 'The line found, at most 160 characters around it' }
         updatedAt: { type: string, format: date-time }
-    KnowledgeRow:
-      type: object
-      required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy, frontMatter]
-      additionalProperties: false
-      properties:
-        id: { type: string }
-        folderId: { type: string }
-        title: { type: string }
-        icon: { type: string, description: "Its front matter `icon`, or empty" }
-        currentVersion: { type: integer }
-        updatedAt: { type: string, format: date-time }
-        updatedBy: { $ref: '#/components/schemas/KnowledgePerson' }
-        frontMatter: { type: string, description: 'The current text''s YAML front matter with its fences, or empty' }
     KnowledgeComment:
       type: object
       required: [id, parentId, version, quote, anchor, body, author, actor, client, computer, sessionId, createdAt, resolvedBy, resolvedAt, canResolve, canDelete]

@@ -343,3 +343,44 @@ func TestEachSkipsADialectWithoutMigrations(t *testing.T) {
 		}
 	}
 }
+
+func TestEditionReadsAFoldersRowsAsTheMember(t *testing.T) {
+	var host edition.Host
+	editiontest.Each(t, []edition.Extension{probe(&host)}, editiontest.Options{}, func(t *testing.T, in *editiontest.Instance) {
+		ctx := context.Background()
+		ada, bob := in.Account("ada@example.test"), in.Account("bob@example.test")
+		team := in.Team(ada)
+		base := in.URL + "/api/teams/" + team + "/knowledge"
+		post := func(path string, body any) string {
+			t.Helper()
+			b, _ := json.Marshal(body)
+			req, _ := http.NewRequest("POST", base+path, strings.NewReader(string(b)))
+			req.Header.Set("Authorization", "Bearer "+in.Bearer(ada))
+			req.Header.Set("Teamwork-Actor", "person")
+			req.Header.Set("Content-Type", "application/json")
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			var out struct{ ID string }
+			if json.NewDecoder(res.Body).Decode(&out); res.StatusCode != 201 {
+				t.Fatalf("%s: %d", path, res.StatusCode)
+			}
+			return out.ID
+		}
+		space := post("/spaces", map[string]string{"name": "Stores"})
+		folder := post("/folders", map[string]string{"spaceId": space, "name": "East"})
+		doc := post("/documents", map[string]any{"spaceId": space, "folderId": folder, "title": "Jing'an", "text": "---\nrevenue: 12\n---\n\nText.\n"})
+
+		rows, err := host.KnowledgeRows(ctx, ada, team, space, folder)
+		if err != nil || len(rows) != 1 || rows[0].ID != doc || rows[0].Title != "Jing'an" || rows[0].FrontMatter != "---\nrevenue: 12\n---\n" || rows[0].UpdatedAt.IsZero() {
+			t.Fatalf("rows %+v, %v", rows, err)
+		}
+		// Someone outside the team reads nothing, as the open routes answer them.
+		var coded interface{ HTTPStatus() int }
+		if _, err := host.KnowledgeRows(ctx, bob, team, space, folder); !errors.As(err, &coded) || coded.HTTPStatus() != http.StatusNotFound {
+			t.Fatalf("an outsider's rows: %v", err)
+		}
+	})
+}

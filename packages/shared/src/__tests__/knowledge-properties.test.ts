@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { columnKind, imageName, isCustomKey, NO_PROPERTIES, ownerMention, parseOwner, readProperties, writeProperties } from '../knowledge-properties';
+import { imageName, isCustomKey, NO_PROPERTIES, ownerMention, parseOwner, readProperties, writeProperties } from '../knowledge-properties';
 
 describe("a knowledge document's properties", () => {
   const front = '---\n# who to ask\nowner: "@[Ada](u1)"\nreviewed: 2026-11-01\ntags: [deploys, ops]\n---\n\n';
@@ -66,16 +66,9 @@ describe("a knowledge document's properties", () => {
     expect(['', 'Owner', 'tags', 'knowledge', 'a:b', ' x', 'x'.repeat(41)].some(isCustomKey)).toBe(false);
   });
 
-  it('infers what a column holds from every value it has', () => {
-    expect(columnKind(['2026-12-01', '', '2026-01-02 09:30'])).toBe('date');
-    expect(columnKind(['12', '-3.5'])).toBe('number');
-    expect(columnKind(['12', 'twelve'])).toBe('text');
-    expect(columnKind(['@[Ada](u1)', '@[Bo](u2)'])).toBe('member');
-    expect(columnKind(['[[a.png]]', '[[b.JPG]]'])).toBe('image');
-    expect(columnKind(['[[a.png]]', '[[spec.pdf]]'])).toBe('text');
-    expect(columnKind(['x', ['a', 'b']])).toBe('list');
-    expect(columnKind(['', []])).toBe('text');
+  it("reads the image a value names, an attachment with an image's extension", () => {
     expect(imageName('[[shop photo.webp]]')).toBe('shop photo.webp');
+    expect(imageName('[[spec.pdf]]')).toBe('');
     expect(imageName('[[Pricing]]')).toBe('');
   });
 

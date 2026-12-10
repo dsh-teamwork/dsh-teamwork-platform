@@ -5,13 +5,13 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
-## 2026-12-10 — A folder's table returns, with custom properties as columns
+## 2026-12-10 — Custom properties, and a folder's views become an edition's
 
-- **What:** **Open as a table** is back in a folder's menu and the space's view menu, now at `/teams/{teamId}/knowledge/spaces/{spaceId}/table[?folder={folderId}]`. Any front matter key other than the known ones is a custom property: the properties form adds one by name and edits it, the page shows it beside the others, and the table gives every key its documents write a column, inferred as a date, number, member, list, image attached to that document (`"[[photo.jpg]]"`) or text, which sorts and filters as such. Nothing declares a column. A document's attachments list counts an image its properties name as referenced ("Referenced", no longer "In the text"). Removing a property no longer drops the comment written above it.
-- **Why:** The table's entry went with the navigation's rework on 2026-12-05 while its component and route stayed; a team keeping records in documents wants its own fields there, written so agents read them as plain front matter.
-- **Breaking:** None. `writeProperties` now takes the whole set of custom properties, so a caller passing `NO_PROPERTIES` and a change removes the document's custom keys: spread `readProperties` first, as the console does.
-- **Upgrade:** Rebuild the web console; the DSH plugin's `@dsh-teamwork/knowledge-ui` build gains `KnowledgeTable`'s required `attachment`.
-- **Refs:** `docs/tech/knowledge.md` ("Format"), `packages/shared/src/knowledge-properties.ts`, `packages/knowledge-ui/src/table.tsx`.
+- **What:** Any front matter key other than the known ones is a custom property: the properties form names and edits one, and the page shows it beside the others; a document's attachments list counts an image its properties name (`"[[photo.jpg]]"`) as referenced ("Referenced", no longer "In the text"). A folder as a table leaves the community edition: `KnowledgeTable`, the console's table page and `GET /api/teams/{teamId}/knowledge/spaces/{id}/documents` are removed, and an edition adds views of a folder instead, through `mountWeb`'s `folderViews` (listed in a folder's menu and a space's view menu, at `/teams/{teamId}/knowledge/spaces/{spaceId}/views/{id}`) and `edition.Host.KnowledgeRows`. Removing a property no longer drops the comment written above it.
+- **Why:** A team keeps its own fields in documents, as plain front matter agents read; the table built on them is the hosted edition's (decided 2026-12-10).
+- **Breaking:** The rows route is gone; nothing in the community edition called it after the table's entry left on 2026-12-05. `writeProperties` takes the whole set of custom properties, so a caller passing `NO_PROPERTIES` and a change removes the document's custom keys: spread `readProperties` first, as the console does.
+- **Upgrade:** Rebuild the web console.
+- **Refs:** `docs/tech/knowledge.md` ("Format", "Editions"), `packages/shared/src/knowledge-properties.ts`, `apps/web/src/lib/edition.ts`, `server/edition/edition.go`.
 
 ## 2026-12-10 — Activity words sharing, settings and access changes
 

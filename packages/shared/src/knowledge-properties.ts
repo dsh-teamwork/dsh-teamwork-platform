@@ -5,8 +5,8 @@
  * Teamwork's, `tw:{id}`, or an image attached to the document; `./page-art.ts`),
  * which an agent reads as text and a person sees as a row under the title.
  * Every other key whose value is text, a number, a date or a list of them is a
- * custom property, a folder's table's column; what it holds is inferred from
- * how it is written (`columnKind`), with no schema stored anywhere. Editing
+ * custom property, named by whoever writes it, with no schema stored anywhere;
+ * an image the document attaches is written `"[[photo.jpg]]"`. Editing
  * them rewrites only the keys that changed, so any other key, comment or order a
  * person or an agent wrote stays as it was. The owner is a member, written as a mention
  * (`@[Ada](member-id)`) so the file names them to a reader and to the
@@ -57,29 +57,12 @@ function customValue(node: unknown): string | string[] | null {
   return items.map((item) => String((item as { value: unknown }).value ?? '').trim()).filter(Boolean);
 }
 
-/** What a custom column holds, inferred from every value it has; the first kind that fits them all. */
-export type ColumnKind = 'list' | 'member' | 'image' | 'date' | 'number' | 'text';
-
-const MEMBER = /^@\[[^\]]*\]\([^)\s]+\)$/;
-const DATE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?$/;
 const NUMBER = /^-?\d+(?:\.\d+)?$/;
 
 /** The image a value names, `[[name.png]]` with an image's extension, or empty. */
 export function imageName(value: string): string {
   const m = /^\[\[([^[\]|#\n]+)\]\]$/.exec(value.trim());
   return m && isImageName(m[1]) ? m[1].trim() : '';
-}
-
-export function columnKind(values: readonly (string | string[])[]): ColumnKind {
-  const set = values.filter((v) => (Array.isArray(v) ? v.length > 0 : v.trim() !== ''));
-  if (set.some(Array.isArray)) return 'list';
-  const texts = set as string[];
-  if (texts.length === 0) return 'text';
-  if (texts.every((v) => MEMBER.test(v.trim()))) return 'member';
-  if (texts.every((v) => imageName(v))) return 'image';
-  if (texts.every((v) => DATE.test(v.trim()))) return 'date';
-  if (texts.every((v) => NUMBER.test(v.trim()))) return 'number';
-  return 'text';
 }
 
 /** Removes a key, handing the comment written above it to the key that follows, so no comment goes with it. */

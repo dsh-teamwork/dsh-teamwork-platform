@@ -4945,54 +4945,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/knowledge/spaces/{id}/documents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        /** The documents directly in one folder of a space, or at its root, with their front matter, for a table of their properties */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Empty or absent for the space's root */
-                    folderId?: string;
-                };
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The rows */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            rows: components["schemas"]["KnowledgeRow"][];
-                        };
-                    };
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/teams/{teamId}/knowledge/documents/{id}/comments": {
         parameters: {
             query?: never;
@@ -7310,19 +7262,6 @@ export interface components {
             snippet: string;
             /** Format: date-time */
             updatedAt: string;
-        };
-        KnowledgeRow: {
-            id: string;
-            folderId: string;
-            title: string;
-            /** @description Its front matter `icon`, or empty */
-            icon: string;
-            currentVersion: number;
-            /** Format: date-time */
-            updatedAt: string;
-            updatedBy: components["schemas"]["KnowledgePerson"];
-            /** @description The current text's YAML front matter with its fences, or empty */
-            frontMatter: string;
         };
         KnowledgeComment: {
             id: string;

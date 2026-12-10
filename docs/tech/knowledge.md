@@ -96,12 +96,11 @@ since people and agents already know them.
 | Callouts and folding | `> [!warning] Title`; `-` after the kind folds it until opened, `+` lets it fold | A box coloured by its kind; a collapsible one | Built |
 | Diagrams | a `mermaid` code block | The diagram; an agent reads and edits its source | Built |
 | Properties | YAML front matter: `owner` (a member, `@[Name](member-id)`), `status`, `tags`, `summary` | A row of properties under the title | Built |
-| Custom properties | Any other front matter key a person names or an agent writes, whose value is text, a number, a date, a member's mention, a list of them, or an attachment of the document quoted as `"[[photo.jpg]]"`; nothing declares them | A chip beside the others; a column of the folder's table | Built |
+| Custom properties | Any other front matter key a person names or an agent writes, whose value is text, a number, a date, a member's mention, a list of them, or an attachment of the document quoted as `"[[photo.jpg]]"`; nothing declares them | A chip beside the others, added by naming it under **Add a property** | Built |
 | Icon and cover | Front matter `icon` (one of Teamwork's 24, `tw:{id}`, or an emoji) and `cover` (one of Teamwork's 6, `tw:{id}`, or an image attached to the document; `packages/shared/src/page-art.ts`) | An icon left of the title and beside the document in the tree, and a cover as a band under the page's header across its whole width, behind the icon and the title, which stand on it in white (in ink on a light cover), with the properties under it; it takes no room, so the title and text stand where they stand without one (`packages/knowledge-ui/src/page-top.tsx`) | Built |
 | Templates | ordinary documents in the folder a space names for them; `{{title}}` and `{{date}}` are filled in | A choice when creating a document | Built |
 | Backlinks | computed from links | The documents linking here, at the foot | Built |
 | Mentions | `@[Name](member-id)` | Pick by display name or handle (ADR 0083). The saved ID is the account ID. Mentions lists the documents naming the reader | Built |
-| A folder as a table | the front matter of its documents | A table, filtered and sorted by property, with a column per custom key any of its documents writes, drawn as what all its values are (`columnKind` in `@dsh-teamwork/shared/knowledge-properties`): a date, a number, a member, a list, an image or text | Built |
 | An embedded artifact | `![[artifact:ID]]` | The artifact's card, opened only by those it is shared with | Built |
 | An artifact previewed | `![[artifact:ID\|preview]]` | The artifact itself, its current version in its own sandbox under its title, for those it is shared with; a reader that does not know `preview` takes it for the card | Built |
 | A linked artifact | `[[artifact:ID]]` | A link to the artifact in the line, its title as the text | Built |
@@ -148,8 +147,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 - **`packages/knowledge-ui`** is the editor and the comparison of two
   versions, and the parts of a document's page around them: its icon and
   cover (`PageTop`), its properties (`PropertiesRow`, `PropertiesForm`), its
-  outline, a folder as a table (`KnowledgeTable`, its rows fetched by the
-  host) and an empty space's starter (`SpaceStarter`, the documents it hands
+  outline and an empty space's starter (`SpaceStarter`, the documents it hands
   back made by the host); one copy for the console and the DSH plugin
   ([ADR 0090](../adr/0090-a-members-agent-acts-as-they-do.md)). Its words
   are its own (`messages/`, `KnowledgeUIProvider`), every request is the
@@ -229,7 +227,6 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `GET …/knowledge/search?q=` | member | The documents the caller reads whose title or current text holds `q`, with the line found, title matches first, at most 30 |
   | `GET …/knowledge/mentions` | member | The documents the caller reads whose current text mentions them |
   | `GET …/knowledge/changes` | member | The newest versions of documents the caller reads, newest first, at most 30, each with its document's title and space |
-  | `GET …/knowledge/spaces/{id}/documents?folderId=` | reader | The documents directly in a folder, or at the root, with their front matter, for a table |
   | `GET`, `POST …/knowledge/documents/{id}/comments` | reader | Every comment, oldest first; a new thread on a quote of a version, or a reply |
   | `PATCH`, `DELETE …/knowledge/comments/{id}` | the thread's author or an editor | Resolve or reopen a thread; delete a comment, a thread with its replies |
   | `GET /api/knowledge` | plugin or computer token | The sync manifest, every team the token reaches |
@@ -283,10 +280,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   (`pages/team/knowledge/tree.tsx`): the space's name and who reads it, with
   Proposals, Mentions and the space's settings as buttons beside it; **New
   document**; then a view bar whose menu filters Documents or the archive
-  and holds the space's actions, **Open as a table** first, as every
-  folder's menu does: `…/knowledge/spaces/{spaceId}/table[?folder={folderId}]`
-  (`pages/team/knowledge/table.tsx` over `KnowledgeTable`, its rows from
-  `GET …/spaces/{id}/documents`). Documents keep the folder tree and title/text
+  and holds the space's actions, first the views of a folder an edition
+  offers, as every folder's menu does (below, "Editions"). Documents keep the folder tree and title/text
   find. The archive keeps the last space chosen, lists its archived documents
   with title filtering, and one choice scrolls to the shared page's matching
   card; restore or purge refreshes both views. An empty space offers its editors a first document
@@ -436,7 +431,15 @@ tables. Cheap: the limits, the console's screens, the editor library.
   title in the first version.
 - **Editions**: everything in this plan's first four steps is the community
   edition's, review included, since one team needs all of it to let agents
-  write safely. What a company needs is closed: Lark imports and the Lark
+  write safely, and so are custom properties, which are the file's format.
+  A view of a folder is an edition's: `mountWeb`'s `folderViews`
+  (`EditionFolderView` in `apps/web/src/lib/edition.ts`) are listed in every
+  folder's menu and a space's view menu and open beside its tree at
+  `…/knowledge/spaces/{spaceId}/views/{id}[?folder={folderId}]`, reading the
+  folder's documents and their front matter through
+  `edition.Host.KnowledgeRows` as the member does; the community edition
+  offers none. A folder as a table, which the first version had, is the
+  closed edition's since 2026-12-10. What a company needs is closed: Lark imports and the Lark
   bot, the organisation's roles and directory, audit and its export,
   notifications delivered by push or email
   ([ADR 0062](../adr/0062-only-an-edition-delivers-notifications.md)), and
@@ -493,7 +496,7 @@ tables. Cheap: the limits, the console's screens, the editor library.
 3. **Richer format (built 2026-11-24)**: callouts and folding, diagrams,
    properties, templates and backlinks, and the slash menu to insert blocks.
 4. **Working together (built 2026-11-24)**: mentions and the reader's
-   Mentions, comments beside the text, a folder as a table, embedded
+   Mentions, comments beside the text, embedded
    artifacts, and full-text search in the console. The phone app has no
    knowledge yet; its search comes with it.
 5. **A member's agent acts as they do (built 2026-12-03, ADR 0090)**: the

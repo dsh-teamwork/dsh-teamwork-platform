@@ -20,10 +20,12 @@ import { Button } from '@/components/ui/button';
 import { startAnalytics } from '@/lib/analytics';
 import {
   type EditionCommunity,
+  type EditionFolderView,
   type EditionModels,
   type EditionSecurity,
   replacing,
   setEditionCommunity,
+  setEditionFolderViews,
   setEditionModels,
   setEditionSecurity,
   setEditionTeamNotice,
@@ -124,6 +126,8 @@ export interface WebExtension {
   routes?: RouteObject[];
   /** Pages inside a team's console, listed in its navigation. */
   teamPages?: TeamPage[];
+  /** Views of a knowledge folder, offered in its menu (`EditionFolderView`). */
+  folderViews?: EditionFolderView[];
   /** Models the edition supplies, offered from the team's models page header (`EditionModels`). */
   models?: EditionModels;
   /** Notices above the teams list and inside one team's console. */
@@ -136,12 +140,13 @@ export interface WebExtension {
   community?: (locale: Locale) => EditionCommunity;
 }
 
-export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, teamNotice, teamsFilter, security, community }: WebExtension = {}) {
+export function mountWeb({ routes = [], teamPages = [], folderViews = [], models, teamsNotice, teamNotice, teamsFilter, security, community }: WebExtension = {}) {
   const locale = currentLocale();
   document.documentElement.lang = locale;
   void startAnalytics();
   watchSystemTheme();
   setEditionTeamPages(teamPages);
+  setEditionFolderViews(folderViews);
   setEditionModels(models);
   setEditionTeamsNotice(teamsNotice);
   setEditionTeamNotice(teamNotice);
@@ -169,7 +174,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
       { path: 'knowledge/mentions', element: <KnowledgePage view="mentions" /> },
       { path: 'knowledge/deleted', element: <KnowledgePage view="deleted" /> },
       { path: 'knowledge/spaces/:spaceId/settings', element: <KnowledgePage view="spaceSettings" /> },
-      { path: 'knowledge/spaces/:spaceId/table', element: <KnowledgePage view="table" /> },
+      { path: 'knowledge/spaces/:spaceId/views/:viewId', element: <KnowledgePage view="folderView" /> },
       { path: 'knowledge/spaces/:spaceId', element: <KnowledgePage view="space" /> },
       { path: 'knowledge/:documentId?', element: <KnowledgePage /> },
     ],

@@ -192,6 +192,12 @@ type Host struct {
 	// than the owner's click, so it spends none of the owner's hourly
 	// openings; every other rule of an opening holds. It answers the loop id.
 	OpenLoop func(context.Context, string, string, LoopInput) (string, error)
+	// KnowledgeRows reads the documents directly in a folder of a knowledge
+	// space (folderID empty: at its root) as the member userID reads them in
+	// the console, for an edition's view of a folder. A team they are not in,
+	// or a space or folder they may not read, is the public 404 error the open
+	// routes answer.
+	KnowledgeRows func(ctx context.Context, userID, teamID, spaceID, folderID string) ([]KnowledgeRow, error)
 	// ResetTeamContent replaces member content with the edition's seed while
 	// preserving the team, its members, models, budgets and usage history;
 	// every ordinary member edits the seeded spaces, as after JoinMember.
@@ -222,6 +228,15 @@ type Host struct {
 	// network I/O, and return errors to roll back the change and theirs.
 	// Mount-only.
 	SubscribeTeams func(TeamChangeHandler) error
+}
+
+// KnowledgeRow is one document of a folder as KnowledgeRows reads it: its
+// current text's front matter with its fences, or empty, holds its properties.
+type KnowledgeRow struct {
+	ID          string    `json:"id"`
+	Title       string    `json:"title"`
+	FrontMatter string    `json:"frontMatter"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 // LoopInput is what OpenLoop opens: a title on one line, an opening body and

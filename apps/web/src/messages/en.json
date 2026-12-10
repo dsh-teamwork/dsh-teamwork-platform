@@ -2000,7 +2000,6 @@
       "newFolderTitle": "New folder in {space}",
       "folderName": "Folder name",
       "folderActions": "Actions for {name}",
-      "openTable": "Open as a table",
       "renameFolderTitle": "Rename folder",
       "deleteFolder": "Delete folder",
       "folderDeleteConfirm": "Delete the folder \"{name}\"? Only an empty folder can be deleted.",

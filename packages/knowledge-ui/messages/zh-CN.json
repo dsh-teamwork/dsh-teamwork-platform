@@ -152,16 +152,6 @@
     "customEmpty": "空",
     "customHint": "文字、数字、日期，或本文档的附件图片 [[图.png]]"
   },
-  "table": {
-    "title": "标题",
-    "updated": "更新时间",
-    "note": "此文件夹中的每篇文档及其前置信息中的属性。",
-    "filter": "筛选",
-    "anyStatus": "全部状态",
-    "anyTag": "全部标签",
-    "empty": "此文件夹中没有文档。",
-    "noMatch": "没有匹配的文档。"
-  },
   "outline": {
     "label": "本文"
   },

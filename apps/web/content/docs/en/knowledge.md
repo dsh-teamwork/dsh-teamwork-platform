@@ -18,11 +18,6 @@ the spaces its member may read, and cites the document its answer rests on.
 - A space, listed under Knowledge in the sidebar, opens its own folders and
   documents. The search button beside **Documents** finds a title, and
   the words in one.
-- **Open as a table**, in a folder's menu or the space's view menu, lists
-  each document in it with its owner, status, tags and summary, and a column
-  for every custom property its documents set, to filter and sort. A column
-  of dates, numbers or members sorts as one, and one of images attached to
-  each document (`"[[photo.jpg]]"`) shows them.
 
 ## Write and edit
 
@@ -48,7 +43,8 @@ space has them.
   files as a link. Up to 20 MiB each.
 - **Properties:** **Add a property** above the text sets the owner, status, tags
   and a one-line summary, or a **custom property** you name, such as a price,
-  a due date or a photo the document attaches. Agents read them too.
+  a due date or a photo the document attaches (`"[[photo.jpg]]"`). Agents
+  read them too.
 
 Your change becomes a version once you pause for a minute or leave the page;
 **Save** (Ctrl+S) saves it at once. Until then your browser keeps it, so a

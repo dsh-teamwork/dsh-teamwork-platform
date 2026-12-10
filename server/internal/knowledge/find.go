@@ -294,15 +294,18 @@ func (s *Service) Attention(ctx context.Context, c Caller, teamID string, seen t
 	return out, nil
 }
 
-// Row is a document as a folder's table shows it: its place in the tree and
-// its front matter as written, which the console reads its properties from.
+// Row is a document as an edition's view of a folder reads it
+// (edition.Host.KnowledgeRows): its current text's front matter as written,
+// which holds its properties.
 type Row struct {
-	DocumentSummary
-	FrontMatter string `json:"frontMatter"`
+	ID          string
+	Title       string
+	FrontMatter string
+	UpdatedAt   time.Time
 }
 
 // Rows is the documents directly in a folder of a space the caller reads,
-// or at its root when folderID is empty, with their front matter.
+// or at its root when folderID is empty, by title, with their front matter.
 func (s *Service) Rows(ctx context.Context, c Caller, teamID, spaceID, folderID string) ([]Row, error) {
 	if _, err := s.space(ctx, c, teamID, spaceID); err != nil {
 		return nil, err
@@ -312,12 +315,8 @@ func (s *Service) Rows(ctx context.Context, c Caller, teamID, spaceID, folderID 
 	}
 	docs, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.SpaceID(spaceID), knowledgedocument.FolderID(folderID), knowledgedocument.DeletedAtIsNil()).
 		Order(ent.Asc(knowledgedocument.FieldTitle)).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]Row, 0, len(docs))
-	if len(docs) == 0 {
-		return out, nil
+	if err != nil || len(docs) == 0 {
+		return []Row{}, err
 	}
 	rows, err := s.DB.KnowledgeVersion.Query().Where(currentIn([]any{spaceID}), knowledgeversion.DocumentIDIn(ids(docs)...)).
 		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldText).All(ctx)
@@ -328,12 +327,9 @@ func (s *Service) Rows(ctx context.Context, c Caller, teamID, spaceID, folderID 
 	for _, r := range rows {
 		texts[r.DocumentID] = r.Text
 	}
-	summaries, err := s.summaries(ctx, spaceID, docs)
-	if err != nil {
-		return nil, err
-	}
-	for i, d := range docs {
-		out = append(out, Row{DocumentSummary: summaries[i], FrontMatter: frontmatter.Pattern.FindString(texts[d.ID])})
+	out := make([]Row, 0, len(docs))
+	for _, d := range docs {
+		out = append(out, Row{ID: d.ID, Title: d.Title, FrontMatter: frontmatter.Pattern.FindString(texts[d.ID]), UpdatedAt: d.UpdatedAt})
 	}
 	return out, nil
 }
