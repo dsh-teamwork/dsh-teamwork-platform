@@ -169,6 +169,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
       { path: 'knowledge/mentions', element: <KnowledgePage view="mentions" /> },
       { path: 'knowledge/deleted', element: <KnowledgePage view="deleted" /> },
       { path: 'knowledge/spaces/:spaceId/settings', element: <KnowledgePage view="spaceSettings" /> },
+      { path: 'knowledge/spaces/:spaceId/table', element: <KnowledgePage view="table" /> },
       { path: 'knowledge/spaces/:spaceId', element: <KnowledgePage view="space" /> },
       { path: 'knowledge/:documentId?', element: <KnowledgePage /> },
     ],

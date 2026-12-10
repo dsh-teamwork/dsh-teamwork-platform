@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-09
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-10
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -96,11 +96,12 @@ since people and agents already know them.
 | Callouts and folding | `> [!warning] Title`; `-` after the kind folds it until opened, `+` lets it fold | A box coloured by its kind; a collapsible one | Built |
 | Diagrams | a `mermaid` code block | The diagram; an agent reads and edits its source | Built |
 | Properties | YAML front matter: `owner` (a member, `@[Name](member-id)`), `status`, `tags`, `summary` | A row of properties under the title | Built |
+| Custom properties | Any other front matter key a person names or an agent writes, whose value is text, a number, a date, a member's mention, a list of them, or an attachment of the document quoted as `"[[photo.jpg]]"`; nothing declares them | A chip beside the others; a column of the folder's table | Built |
 | Icon and cover | Front matter `icon` (one of Teamwork's 24, `tw:{id}`, or an emoji) and `cover` (one of Teamwork's 6, `tw:{id}`, or an image attached to the document; `packages/shared/src/page-art.ts`) | An icon left of the title and beside the document in the tree, and a cover as a band under the page's header across its whole width, behind the icon and the title, which stand on it in white (in ink on a light cover), with the properties under it; it takes no room, so the title and text stand where they stand without one (`packages/knowledge-ui/src/page-top.tsx`) | Built |
 | Templates | ordinary documents in the folder a space names for them; `{{title}}` and `{{date}}` are filled in | A choice when creating a document | Built |
 | Backlinks | computed from links | The documents linking here, at the foot | Built |
 | Mentions | `@[Name](member-id)` | Pick by display name or handle (ADR 0083). The saved ID is the account ID. Mentions lists the documents naming the reader | Built |
-| A folder as a table | the front matter of its documents | A table, filtered and sorted by property | Built |
+| A folder as a table | the front matter of its documents | A table, filtered and sorted by property, with a column per custom key any of its documents writes, drawn as what all its values are (`columnKind` in `@dsh-teamwork/shared/knowledge-properties`): a date, a number, a member, a list, an image or text | Built |
 | An embedded artifact | `![[artifact:ID]]` | The artifact's card, opened only by those it is shared with | Built |
 | An artifact previewed | `![[artifact:ID\|preview]]` | The artifact itself, its current version in its own sandbox under its title, for those it is shared with; a reader that does not know `preview` takes it for the card | Built |
 | A linked artifact | `[[artifact:ID]]` | A link to the artifact in the line, its title as the text | Built |
@@ -282,7 +283,10 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   (`pages/team/knowledge/tree.tsx`): the space's name and who reads it, with
   Proposals, Mentions and the space's settings as buttons beside it; **New
   document**; then a view bar whose menu filters Documents or the archive
-  and holds the space's actions. Documents keep the folder tree and title/text
+  and holds the space's actions, **Open as a table** first, as every
+  folder's menu does: `…/knowledge/spaces/{spaceId}/table[?folder={folderId}]`
+  (`pages/team/knowledge/table.tsx` over `KnowledgeTable`, its rows from
+  `GET …/spaces/{id}/documents`). Documents keep the folder tree and title/text
   find. The archive keeps the last space chosen, lists its archived documents
   with title filtering, and one choice scrolls to the shared page's matching
   card; restore or purge refreshes both views. An empty space offers its editors a first document

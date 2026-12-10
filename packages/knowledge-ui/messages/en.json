@@ -144,7 +144,13 @@
     "unreadable": "This document's front matter is not a list of properties, so it is kept exactly as written.",
     "add": "Add a property",
     "statusEmpty": "No status",
-    "tagsEmpty": "No tags"
+    "tagsEmpty": "No tags",
+    "custom": "Custom property…",
+    "customKey": "Property name",
+    "customKeyInvalid": "Use letters, digits, spaces, - or _, not a built-in property's name.",
+    "customKeyTaken": "This document already has that property.",
+    "customEmpty": "Empty",
+    "customHint": "Text, a number, a date, or [[image.png]] attached here"
   },
   "table": {
     "title": "Title",

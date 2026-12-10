@@ -46,7 +46,7 @@ import { Select } from '@/components/ui/select';
 import { forgetDraft, keepDraft, readDraft } from '@/lib/knowledge-drafts';
 import { api, ApiError, type Schemas, type Team } from '@/lib/api';
 import { ARTIFACT_EMBED, attachmentUrl, headingSlug, isAttachmentName, isImageName, parseWikiTarget, planSave, splitFrontMatter, splitLeadingTitle } from '@dsh-teamwork/shared/knowledge-format';
-import { NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
+import { imageName, NO_PROPERTIES, readProperties, writeProperties, type Properties } from '@dsh-teamwork/shared/knowledge-properties';
 import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
@@ -928,7 +928,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
           }}
         />
       )}
-      {!showHistory && !compare && <DocumentAttachments teamId={team.id} documentId={documentId} files={files} linked={linked} editing={!!editing} />}
+      {!showHistory && !compare && <DocumentAttachments teamId={team.id} documentId={documentId} files={files} linked={[...linked, ...top.custom.flatMap((p) => (typeof p.value === 'string' && imageName(p.value) ? [imageName(p.value)] : []))]} editing={!!editing} />}
       {!editing && !showHistory && !compare && <Backlinks tree={tree} page={page} links={doc.backlinks} />}
       {attachDialog}
       {coverUpload.dialog}
@@ -1101,7 +1101,7 @@ function MoveDialog({ folders, from, onClose, submit }: { folders: { id: string;
   );
 }
 
-/** The document's files under its text, and the names the text gives that no file has; which ones the text names is read as it is edited. */
+/** The document's files under its text, and the names the text or its properties give that no file has; which ones they name is read as it is edited. */
 function DocumentAttachments({ teamId, documentId, files, linked, editing }: { teamId: string; documentId: string; files: Map<string, Attachment>; linked: string[]; editing: boolean }) {
   const t = useTranslations('team.knowledge.attachments');
   const named = new Set(linked.map((raw) => parseWikiTarget(raw).title).filter(isAttachmentName));

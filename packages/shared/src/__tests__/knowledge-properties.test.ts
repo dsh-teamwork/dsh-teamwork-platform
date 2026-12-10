@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { NO_PROPERTIES, ownerMention, parseOwner, readProperties, writeProperties } from '../knowledge-properties';
+import { columnKind, imageName, isCustomKey, NO_PROPERTIES, ownerMention, parseOwner, readProperties, writeProperties } from '../knowledge-properties';
 
 describe("a knowledge document's properties", () => {
   const front = '---\n# who to ask\nowner: "@[Ada](u1)"\nreviewed: 2026-11-01\ntags: [deploys, ops]\n---\n\n';
 
   it('reads the ones it knows, a tag list or a line of tags', () => {
-    expect(readProperties(front)).toEqual({ ...NO_PROPERTIES, owner: '@[Ada](u1)', tags: ['deploys', 'ops'] });
+    expect(readProperties(front)).toEqual({ ...NO_PROPERTIES, owner: '@[Ada](u1)', tags: ['deploys', 'ops'], custom: [{ key: 'reviewed', value: '2026-11-01' }] });
     expect(readProperties('---\ntags: a, b\nstatus: draft\n---\n')?.tags).toEqual(['a', 'b']);
     expect(readProperties('')).toEqual(NO_PROPERTIES);
   });
@@ -18,7 +18,7 @@ describe("a knowledge document's properties", () => {
   });
 
   it('changes only its own keys, keeping comments, order and the rest', () => {
-    const out = writeProperties(front, { ...NO_PROPERTIES, owner: '@[Ada](u1)', status: 'current', tags: ['deploys'], summary: 'How we ship.' });
+    const out = writeProperties(front, { ...readProperties(front)!, status: 'current', tags: ['deploys'], summary: 'How we ship.' });
     expect(out).toBe('---\n# who to ask\nowner: "@[Ada](u1)"\nreviewed: 2026-11-01\ntags: [deploys]\nstatus: current\nsummary: How we ship.\n---\n\n');
     expect(readProperties(out)?.summary).toBe('How we ship.');
     // A list written as a block stays one while its tags stay the same.
@@ -38,6 +38,45 @@ describe("a knowledge document's properties", () => {
     const made = writeProperties('', { ...NO_PROPERTIES, owner: ownerMention('u2', 'Bo [ops]') });
     expect(made).toBe('---\nowner: "@[Bo ops](u2)"\n---\n\n');
     expect(writeProperties(made, NO_PROPERTIES)).toBe('');
+  });
+
+  it('reads every other key as a custom property, in order, and leaves what is not one alone', () => {
+    const fm = '---\nowner: x\nprice: 12.5\nregions: [east, north]\nphoto: [[shop.jpg]]\nquoted: "[[plan.png]]"\nmeta: {a: 1}\nknowledge: abc@3\nempty:\n---\n';
+    expect(readProperties(fm)?.custom).toEqual([
+      { key: 'price', value: '12.5' },
+      { key: 'regions', value: ['east', 'north'] },
+      { key: 'photo', value: '[[shop.jpg]]' },
+      { key: 'quoted', value: '[[plan.png]]' },
+      { key: 'empty', value: '' },
+    ]);
+  });
+
+  it('writes custom properties as given: changed, added and removed, the rest as written', () => {
+    const fm = '---\n# keep\nprice: 12\nphoto: "[[a.png]]"\nmeta: {a: 1}\n---\n';
+    const props = readProperties(fm)!;
+    const out = writeProperties(fm, { ...props, custom: [{ key: 'price', value: '15' }, { key: 'region', value: ['east'] }, { key: '\u8d1f\u8d23\u533a\u57df', value: '\u534e\u4e1c' }] });
+    expect(out).toBe('---\n# keep\nprice: 15\nmeta: {a: 1}\nregion: [east]\n\u8d1f\u8d23\u533a\u57df: \u534e\u4e1c\n---\n');
+    // Unchanged, it is not rewritten; emptied, it goes.
+    expect(writeProperties(fm, props)).toBe(fm);
+    expect(writeProperties(fm, { ...props, custom: [{ key: 'price', value: ' ' }, { key: 'photo', value: '[[a.png]]' }] })).toBe('---\n# keep\nphoto: "[[a.png]]"\nmeta: {a: 1}\n---\n');
+  });
+
+  it('takes a custom key only where it is a plain name of no known property', () => {
+    expect(['price', '\u8d1f\u8d23\u533a\u57df', 'due date', 'a_b-c'].every(isCustomKey)).toBe(true);
+    expect(['', 'Owner', 'tags', 'knowledge', 'a:b', ' x', 'x'.repeat(41)].some(isCustomKey)).toBe(false);
+  });
+
+  it('infers what a column holds from every value it has', () => {
+    expect(columnKind(['2026-12-01', '', '2026-01-02 09:30'])).toBe('date');
+    expect(columnKind(['12', '-3.5'])).toBe('number');
+    expect(columnKind(['12', 'twelve'])).toBe('text');
+    expect(columnKind(['@[Ada](u1)', '@[Bo](u2)'])).toBe('member');
+    expect(columnKind(['[[a.png]]', '[[b.JPG]]'])).toBe('image');
+    expect(columnKind(['[[a.png]]', '[[spec.pdf]]'])).toBe('text');
+    expect(columnKind(['x', ['a', 'b']])).toBe('list');
+    expect(columnKind(['', []])).toBe('text');
+    expect(imageName('[[shop photo.webp]]')).toBe('shop photo.webp');
+    expect(imageName('[[Pricing]]')).toBe('');
   });
 
   it('reads an owner as a mention of a member, or as plain text', () => {

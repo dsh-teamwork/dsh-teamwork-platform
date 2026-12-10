@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-10 — A folder's table returns, with custom properties as columns
+
+- **What:** **Open as a table** is back in a folder's menu and the space's view menu, now at `/teams/{teamId}/knowledge/spaces/{spaceId}/table[?folder={folderId}]`. Any front matter key other than the known ones is a custom property: the properties form adds one by name and edits it, the page shows it beside the others, and the table gives every key its documents write a column, inferred as a date, number, member, list, image attached to that document (`"[[photo.jpg]]"`) or text, which sorts and filters as such. Nothing declares a column. A document's attachments list counts an image its properties name as referenced ("Referenced", no longer "In the text"). Removing a property no longer drops the comment written above it.
+- **Why:** The table's entry went with the navigation's rework on 2026-12-05 while its component and route stayed; a team keeping records in documents wants its own fields there, written so agents read them as plain front matter.
+- **Breaking:** None. `writeProperties` now takes the whole set of custom properties, so a caller passing `NO_PROPERTIES` and a change removes the document's custom keys: spread `readProperties` first, as the console does.
+- **Upgrade:** Rebuild the web console; the DSH plugin's `@dsh-teamwork/knowledge-ui` build gains `KnowledgeTable`'s required `attachment`.
+- **Refs:** `docs/tech/knowledge.md` ("Format"), `packages/shared/src/knowledge-properties.ts`, `packages/knowledge-ui/src/table.tsx`.
+
 ## 2026-12-10 — Activity words sharing, settings and access changes
 
 - **What:** The activity rail beside a shared page shows a sharing change in the reader's language, "Private → 1 member", instead of the server's own values, `private → members: 1`; the knowledge home words a space's settings and access changes the same way (the owner by name, "Reviewed first", "Chosen members · 1 reader, 2 editors") instead of `owner: <user id>`, `edits: review` or `members, 1 readers, 2 editors`. `ArtifactActivity.before` and `KnowledgeActivity.before` say what those values are.

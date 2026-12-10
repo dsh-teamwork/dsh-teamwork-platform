@@ -6,7 +6,7 @@ import en from '../messages/en.json';
 import zh from '../messages/zh-CN.json';
 import { headingsOf } from './outline';
 import { ownerName } from './properties';
-import { queryRows, readRows, type TableQuery } from './table';
+import { queryRows, readRows, tableColumns, type TableQuery } from './table';
 
 it('names every Teamwork icon and cover in each language', () => {
   for (const messages of [en, zh]) {
@@ -45,6 +45,39 @@ describe('the table', () => {
     expect(query({ status: 'draft' })).toEqual(['a']);
     expect(query({ tag: 'web' })).toEqual(['b', 'a']);
     expect(query({ words: 'OPS' })).toEqual(['a']);
+  });
+
+  describe('with custom properties', () => {
+    const custom = readRows([
+      row('a', 'Shanghai', 'price: 9\nopened: 2026-03-01\nphoto: "[[a.png]]"\nlead: "@[Ada](u1)"\nregions: [east]'),
+      row('b', 'Beijing', 'price: 10\nopened: 2025-11-20\nphoto: [[b.jpg]]\nnote: see [[Pricing]]'),
+      row('c', 'Xian', 'price: 100'),
+    ], members);
+    const by = (key: string, down = false) => queryRows(custom, { words: '', status: '', tag: '', sort: { by: { custom: key }, down } }).map((r) => r.row.id);
+
+    it('makes a column of every key, in the order they first appear, as what its values are', () => {
+      expect(tableColumns(custom)).toEqual([
+        { key: 'price', kind: 'number' },
+        { key: 'opened', kind: 'date' },
+        { key: 'photo', kind: 'image' },
+        { key: 'lead', kind: 'member' },
+        { key: 'regions', kind: 'list' },
+        { key: 'note', kind: 'text' },
+      ]);
+    });
+
+    it('sorts a number column by value and a date by when, the empty last', () => {
+      expect(by('price')).toEqual(['a', 'b', 'c']);
+      expect(by('price', true)).toEqual(['c', 'b', 'a']);
+      expect(by('opened')).toEqual(['b', 'a', 'c']);
+    });
+
+    it('finds the words of custom values, a member by name and a link by its words', () => {
+      const find = (words: string) => queryRows(custom, { words, status: '', tag: '', sort: { by: 'title', down: false } }).map((r) => r.row.id);
+      expect(find('east')).toEqual(['a']);
+      expect(find('ada')).toEqual(['a']);
+      expect(find('pricing')).toEqual(['b']);
+    });
   });
 });
 

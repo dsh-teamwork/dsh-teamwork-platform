@@ -144,7 +144,13 @@
     "unreadable": "此文档的前置信息不是属性列表，将按原样保留。",
     "add": "添加属性",
     "statusEmpty": "未设置状态",
-    "tagsEmpty": "未设置标签"
+    "tagsEmpty": "未设置标签",
+    "custom": "自定义属性…",
+    "customKey": "属性名",
+    "customKeyInvalid": "只能用文字、数字、空格、- 或 _，且不能与内置属性同名。",
+    "customKeyTaken": "这篇文档已有同名属性。",
+    "customEmpty": "空",
+    "customHint": "文字、数字、日期，或本文档的附件图片 [[图.png]]"
   },
   "table": {
     "title": "标题",

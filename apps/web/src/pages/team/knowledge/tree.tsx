@@ -10,7 +10,7 @@
  * name the reader; any folder opens as a table of its documents' properties.
  */
 
-import { ChevronRight, FilePlus, FileText, Folder, FolderPlus, Lock, Pencil, Plus, Search, Settings, SlidersHorizontal, TextSearch, Trash2, Users, X } from 'lucide-react';
+import { ChevronRight, FilePlus, FileText, Folder, FolderPlus, Lock, Pencil, Plus, Search, Settings, SlidersHorizontal, Table2, TextSearch, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -122,6 +122,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
           <ActionMenu
             label={t('folderActions', { name: node.folder.name })}
             items={[
+              { label: t('openTable'), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/spaces/${space.id}/table?folder=${encodeURIComponent(node.folder.id)}`) },
               ...(space.canEdit
                 ? [
                     { label: t('newDocument'), icon: <FilePlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'document', space, folderId: node.folder.id }) },
@@ -211,7 +212,8 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
               items={[
                 { label: t('documents'), heading: t('filterBy'), icon: <FileText className="size-4" aria-hidden />, checked: !deletedView, onSelect: () => void navigate(current ? `${page}/spaces/${current.id}` : page) },
                 ...((tree?.spaces.some((s) => s.canEdit) ?? false) ? [{ label: t('deleted.title'), icon: <Trash2 className="size-4" aria-hidden />, checked: deletedView, onSelect: () => void navigate(`${page}/deleted`) }] : []),
-                ...(current?.canEdit ? [{ label: t('newFolder'), heading: t('spaceActions', { name: current.name }), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: current, parentId: '' }) }] : []),
+                ...(current ? [{ label: t('openTable'), heading: t('spaceActions', { name: current.name }), icon: <Table2 className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/spaces/${current.id}/table`) }] : []),
+                ...(current?.canEdit ? [{ label: t('newFolder'), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: current, parentId: '' }) }] : []),
               ]}
             />
           </>
