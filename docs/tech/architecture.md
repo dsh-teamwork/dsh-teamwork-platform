@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-09
+> **Status:** Current · **Updated:** 2026-12-10
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -260,7 +260,7 @@ DSH plugin                                    server
   │                                           no session → /sign-in, back here after
   │                                           "Authorize" → POST /api/auth/plugin/code →
   │                                           code = JWE{email, challenge}, 2 min
-  │◄── browser: GET /callback?code=… ─────────  (or the person pastes /teamwork authorize <code>)
+  │◄── browser: GET /callback?code=… ─────────  (or the person pastes the code into the panel)
   │── POST /api/auth/plugin/token {code, verifier} ──►
   │                                           S256(verifier) == challenge ?
   │◄── { token, expiresAt } ─────────────────  token = JWE{email}, its own salt, 30 days

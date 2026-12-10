@@ -1,18 +1,33 @@
 ---
 title: Commands and CLI
-description: Every /teamwork command in DSH, and the teamwork dsh commands for a DSH on a server.
+description: Every /teamwork command in DSH, and the teamwork dsh commands that sign a DSH in.
 ---
 
-Type these in DSH's command input, not in your shell. Ids come from
-`/teamwork list`.
+`/teamwork` works with your team's content from DSH's command input, not your
+shell. Its `members`, `knowledge`, `artifact` and `loop` commands take the same words and
+options as the [Teamwork CLI](/docs/coding-agents)'s, and act as an agent of the
+session: a change to a knowledge document is proposed, landing at once only in a
+space that takes an agent's changes directly, and
+a loop is only drafted, for you to send from the Teamwork panel. Leave out
+`--team` when you are in one team or the session runs a team's preset. Ids come
+from `/teamwork list`, and `/teamwork help` lists every command.
+
+Signing in and out, syncing, status and the device PIN are not `/teamwork`
+commands: use the Teamwork panel, or [`teamwork dsh`](#on-a-server-teamwork-dsh)
+from a shell on that computer.
 
 | Command | What it does |
 | --- | --- |
-| `/teamwork login` | Open browser sign-in. |
-| `/teamwork authorize <code>` | Finish sign-in with a code from the website. |
-| `/teamwork pin reset` | Clear your own phone PIN and lock on this computer. |
-| `/teamwork status` | Show sign-in, sync state and recent errors. |
-| `/teamwork sync` | Refresh the team's resources now. |
+| `/teamwork members` | The team's members, with the mention a document names each by. |
+| `/teamwork knowledge spaces` | The knowledge spaces you read, and whether an agent's change lands directly. |
+| `/teamwork knowledge search <query>` | Search the team's knowledge. |
+| `/teamwork knowledge read <id>` | Read a document. |
+| `/teamwork knowledge propose <id> --base-version <n> --file <path> --note <why>` | Propose a new version of a document. |
+| `/teamwork knowledge add --space <id> --title <title> --file <path> --note <why>` | Add a document, proposed where the space reviews an agent's change. |
+| `/teamwork artifact create --title <title> --directory <dir>` | Publish a folder as a shared page. |
+| `/teamwork artifact update <id> --base-version <n> --directory <dir>` | Publish a new version of it. |
+| `/teamwork loop list \| read <id> \| drafts` | Read the team's loops and your drafts. |
+| `/teamwork loop open \| reply` | Draft a new loop or a reply, to send from the panel. |
 | `/teamwork list` | List the team's resources and their ids. |
 | `/teamwork info [id]` | Show a preset's details and whether it is ready. |
 | `/teamwork new <id>` | Start a session from a preset. |
@@ -24,13 +39,12 @@ Type these in DSH's command input, not in your shell. Ids come from
 | `/teamwork continue <instruction>` | Send a follow-up after the readiness checks. |
 | `/teamwork cancel` | Ask the session to stop. |
 | `/teamwork retry` | Preview a recovery; `retry confirm` sends it. |
-| `/teamwork logout` | Sign out and drop the team's resources from DSH. |
 
 ## On a server: teamwork dsh
 
 On the machine a DSH runs on, `teamwork dsh`, part of the Teamwork CLI
 (`npm install -g @dsh-teamwork/cli`), does what the Teamwork panel does, from a
-shell, with no browser: for a DSH on a server. DSH must be running there as the
+shell, with no browser: for a DSH on a server, or whenever a shell is nearer. DSH must be running there as the
 same user; the command finds it through the plugin's directory in `~/.dsh`, or
 `$DSH_HOME`. Linux and macOS. `teamwork dsh login` signs that DSH in; the CLI's
 other commands, starting with `teamwork login`, are a separate sign-in for a
@@ -44,6 +58,7 @@ coding agent other than DSH ([other coding agents](/docs/coding-agents)).
 | `teamwork dsh status` | Sign-in, teams, sync, the relay and paired devices. |
 | `teamwork dsh sync` | Sync the team's configuration now. |
 | `teamwork dsh logout` | Sign out and drop the team's resources. |
+| `teamwork dsh pin set` | Set the device PIN, which also clears a lock after too many wrong ones; `pin clear` turns it off. |
 | `teamwork dsh device pair` | Print a pairing code, and draw the phone app's QR code in the terminal; a browser types the code in My DSH. |
 | `teamwork dsh device list` | Paired and waiting devices, with a waiting device's safety code. |
 | `teamwork dsh device accept <id>` | Accept a waiting device once it shows the same safety code; `reject <id>` refuses it. |

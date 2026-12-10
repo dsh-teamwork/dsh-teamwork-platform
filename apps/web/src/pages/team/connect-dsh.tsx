@@ -20,7 +20,8 @@ import { useTeam } from './layout';
 import { myComputers, useComputersChanged } from '@/lib/relay';
 import { useSession } from '@/lib/session';
 
-const LOGIN = '/teamwork login';
+/** Signing DSH in from a shell, for a computer with no browser (the plugin's `teamwork dsh`). */
+const LOGIN = 'teamwork dsh login';
 /** The plugin's npm name, what DSH installs (the plugin's README, "Install"). */
 const PLUGIN = '@dsh-teamwork/dsh-teamwork';
 /** The server the plugin signs in to unless told otherwise (the plugin's `DEFAULT_SERVER`); any other needs saying. */

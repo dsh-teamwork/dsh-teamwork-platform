@@ -30,7 +30,8 @@ On a server with no desktop, `teamwork dsh device pair` prints the code and
 
 To make a paired device enter a four-digit PIN before it reaches the computer,
 turn on **Device PIN** in the same settings in DSH. It is off unless you turn it
-on. If you forget it, `/teamwork pin reset` in DSH on that computer clears it.
+on. If you forget it, set a new one on that computer, in the same settings or with
+`teamwork dsh pin set`.
 
 ## Pair the phone app
 

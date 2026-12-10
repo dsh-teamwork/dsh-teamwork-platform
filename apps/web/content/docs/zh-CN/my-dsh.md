@@ -21,7 +21,7 @@ description: 把浏览器或手机与电脑上的 DSH 配对，随时随地开�
 
 在没有桌面的服务器上，`teamwork dsh device pair` 打印配对码，`teamwork dsh device accept <id>` 确认配对（[命令与 CLI](/docs/commands#在服务器上-teamwork-dsh)）。
 
-如果希望已配对设备连接这台电脑前先输入 4 位 PIN，在 DSH 的同一设置里开启 **设备 PIN**。它默认关闭。忘记 PIN 时，在那台电脑的 DSH 里运行 `/teamwork pin reset` 清除。
+如果希望已配对设备连接这台电脑前先输入 4 位 PIN，在 DSH 的同一设置里开启 **设备 PIN**。它默认关闭。忘记 PIN 时，在那台电脑上的同一设置里或用 `teamwork dsh pin set` 设置新的 PIN。
 
 ## 配对手机 App
 

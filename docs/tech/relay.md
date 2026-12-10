@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-12-08
+> **Status:** Current · **Updated:** 2026-12-10
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -218,8 +218,8 @@ console's `PinGate` (`apps/web/src/pages/team/dsh-session.tsx`).
   change or reset, signing out and changing server forget it; the plugin's
   own relay socket reconnecting does not.
 - **Five wrong PINs lock it** on every device until it is cleared at the
-  computer (`/teamwork pin reset`), which also clears a forgotten PIN, set
-  again at the next connection. The count is kept in the PIN file, so a
+  computer by setting a new PIN (in the Teamwork panel or with
+  `teamwork dsh pin set`), which also replaces a forgotten one. The count is kept in the PIN file, so a
   restart does not reset it. Signing out clears it.
 
 ## Frames
