@@ -1,6 +1,6 @@
 # DSH Teamwork
 
-The team and company edition of DeepSeek Harness (DSH). **What ships today is
+The team collaboration space for DeepSeek Harness (DSH). **What ships today is
 team configuration**: a team admin publishes models, presets and plugin pins
 once; every member's DSH pulls them through the `@dsh-teamwork/dsh-teamwork`
 plugin (its own repository, `../dsh-teamwork`) and calls team models through

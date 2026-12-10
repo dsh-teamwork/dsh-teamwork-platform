@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-08
+> **Status:** Current · **Updated:** 2026-12-10
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -10,7 +10,7 @@ work; what goes under, layer on layer, is what the team keeps: *work done with
 AI comes back to the team*. The landing page interprets the mark as a navy woodcut with white clouds above a blue sea.
 The product interface uses neutral black and white, the same frame as DeepSeek
 Harness itself, so the plugin sits inside DSH without a seam; two accents set
-the team edition apart, **navy** for what belongs to the team and **amber** for
+the team space apart, **navy** for what belongs to the team and **amber** for
 what needs attention. **The stylesheets are the
 source of truth and this file describes them**: where the two disagree, the
 stylesheet is right and this file is stale.
@@ -366,7 +366,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   chrome opts in with `bg-brand` / `text-brand`.
 - **`--primary` stays neutral** — black in light, white in dark. It is the one
   call to action per form, not the brand.
-- **Navy says "this is the team's".** `--brand` marks the team edition, an
+- **Navy says "this is the team's".** `--brand` marks the team space, an
   admin, the team switcher, the selected item in a navigation (a 3px bar
   beside its grey fill) and links. It never fills a button.
 - **Amber says "look here", and rarely.** `--signal` marks something waiting on
