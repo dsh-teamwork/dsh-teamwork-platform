@@ -551,9 +551,11 @@ What a crawler or a link preview reads: an instance's own `robots.txt`,
 
 A self-hosted instance runs the Go server (`README.md`, "Self-hosting"): built
 from source, or with `compose.yaml` over `server/Dockerfile`, which keeps the
-SQLite file and the generated secrets in a volume. The release workflow packs
-`npx @dsh-teamwork/server` and release binaries, but none is published yet, so
-no user-facing page offers them. The binary applies its migrations before it serves, and listens on
+SQLite file and the generated secrets in a volume. On its own, `compose.yaml`
+pulls `ghcr.io/dsh-teamwork/server:latest`, the image a `v<version>` tag
+publishes, and that is the path user-facing pages offer. The release workflow
+also packs `npx @dsh-teamwork/server` and release binaries, but no page offers
+them yet. The binary applies its migrations before it serves, and listens on
 the host's `PORT` where one is set. The hosted service's deployment is in
 `premium/CLAUDE.md`, where that directory exists.
 

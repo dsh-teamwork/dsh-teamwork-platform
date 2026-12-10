@@ -7,15 +7,17 @@ description: 启动开源社区版，让成员的 DSH 连接它，并保管好�
 
 ## 启动实例
 
-需要 Git、Docker 和 Docker Compose。克隆仓库后，把成员将要访问的地址写进 `compose.yaml` 旁边的 `.env`：
+需要 Docker 和 Docker Compose。把 `compose.yaml` 下载到一个空目录，再把成员将要访问的地址写进它旁边的 `.env`：
 
 ```sh
-git clone https://github.com/dsh-teamwork/dsh-teamwork-platform.git
-cd dsh-teamwork-platform
+mkdir dsh-teamwork && cd dsh-teamwork
+curl -fsSLO https://raw.githubusercontent.com/dsh-teamwork/dsh-teamwork-platform/main/compose.yaml
 echo 'APP_URL=https://teamwork.example.com' > .env
-docker compose up -d --build
+docker compose up -d
 docker compose logs server
 ```
+
+Compose 会拉取预编译镜像 `ghcr.io/dsh-teamwork/server`，支持 amd64 和 arm64。如果想从源码构建，请克隆仓库，在仓库目录中运行 `docker compose up -d --build`。
 
 只想在本机试用时可以不写 `.env`，访问 `http://localhost:3000`。服务器监听 3000 端口，SQLite 数据库、生成的密钥和私有插件包都保存在 `data` 卷中。打开它并创建首个账号：在第一个账号创建之前，登录页会把这一步提供给最先访问的人，所以请在公开地址之前完成。然后创建团队。
 
@@ -52,11 +54,13 @@ docker run --rm -v dsh-teamwork_data:/data -v "$PWD":/backup busybox \
 docker compose start
 ```
 
-升级前先备份，然后在同一目录拉取代码并重新构建。卷和其中的密钥会保留，服务器在提供服务前自动执行数据库迁移：
+升级前先备份，然后在同一目录拉取新镜像。卷和其中的密钥会保留，服务器在提供服务前自动执行数据库迁移：
 
 ```sh
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+如果使用源码目录，改为运行 `git pull` 和 `docker compose up -d --build`。
 
 升级时保持密钥不变。完整的运维手册（所有配置项、升级与恢复）见 [Self-hosting the community server](https://github.com/dsh-teamwork/dsh-teamwork-platform/blob/main/docs/ops/self-hosting.md)（英文）。
