@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-10 — The Teamwork CLI proposes a new document
+
+- **What:** The CLI's token opens `POST /api/teams/{teamId}/knowledge/proposals` in place of `POST …/knowledge/documents`, and the plugin repository's `teamwork knowledge add` sends a new-document proposal: made at once where the member's agent writes directly, held for an editor everywhere else.
+- **Why:** `knowledge add` was refused (`403 knowledge_space_reviews`) in every space that reviews its agents' changes, and in every space the member only reads, although ADR 0092 lets any reader propose a new document.
+- **Breaking:** A CLI older than the plugin's matching release can no longer add a document; it upgrades with `npm i -g @dsh-teamwork/cli`.
+- **Upgrade:** Nothing.
+- **Refs:** ADR 0092, ADR 0097, `docs/tech/harness-access.md`.
+
 ## 2026-12-10 — Self-hosting documents docker run, npx and the release binaries
 
 - **What:** The `/docs` self-hosting page (en, zh-CN), both READMEs and the runbook offer `npx @dsh-teamwork/server` and the GitHub release's binaries, checked against `SHA256SUMS`, beside the image: port 3800, data in `~/.dsh-teamwork`, backup and upgrade without Docker. The `/docs` page opens with a choice of the three ways (the Docker image with `docker run`, recommended; from the GitHub repository with Docker Compose; and without Docker) and gives `docker run` of `ghcr.io/dsh-teamwork/server` its own section, on the volume Compose uses, with `ALLOW_PRIVATE_PROVIDERS` left off.
