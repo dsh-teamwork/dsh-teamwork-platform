@@ -3,7 +3,7 @@ title: 概览
 description: DSH Teamwork 是什么、各部分如何配合，以及先读哪一页。
 ---
 
-DSH Teamwork 是 DeepSeek Harness（DSH）的团队版。管理员在网页控制台接入一次团队模型，每位成员的 DSH 就通过本服务器调用它们，密钥只保存在服务器上。团队还可以共享预设、插件、技能和 MCP 服务器，一起维护知识文档，保存 Agent 发布的共享页面，并用协作事项互相提请求。
+DSH Teamwork 是 DeepSeek Harness（DSH）的团队协作空间。管理员在网页控制台接入一次团队模型，每位成员的 DSH 就通过本服务器调用它们，密钥只保存在服务器上。团队还可以共享预设、插件、技能和 MCP 服务器，一起维护知识文档，保存 Agent 发布的共享页面，并用协作事项互相提请求。
 
 ![控制台首页：等你处理的事、团队模型、最近的知识文档和你的 DSH](/docs-media/zh-CN/home.webp)
 
