@@ -11,10 +11,25 @@ installed: on its sign-in screen, choose **Use another server** and enter the
 `APP_URL` your members open, which must be HTTPS; the server needs no setting
 for it.
 
-## Start an instance
+## Choose how to run it
 
-With Docker and Docker Compose, download `compose.yaml` into an empty folder
-and write the address members will open into a `.env` beside it:
+All three run the same server, from the same release:
+
+- **[Docker Compose](#docker-compose)**, recommended: one `compose.yaml` and a
+  `.env` keep the settings, and an upgrade is two commands.
+- **[docker run](#docker-run)**: the same prebuilt image, started with one
+  command and no file to keep.
+- **[Without Docker](#without-docker)**: `npx @dsh-teamwork/server` with
+  Node.js 18 or later, or one downloaded program.
+
+Whichever you pick, open it once it starts and create the first account, which
+the sign-in page offers to whoever arrives first until one exists, so do it
+before you share the address. Then create a team.
+
+## Docker Compose
+
+Download `compose.yaml` into an empty folder and write the address members will
+open into a `.env` beside it:
 
 ```sh
 mkdir dsh-teamwork && cd dsh-teamwork
@@ -30,12 +45,35 @@ arm64. To build it from source instead, clone the repository and run
 
 Leave `.env` out to try it on this machine at `http://localhost:3000`. The
 server listens on port 3000 and keeps its SQLite database, generated secrets
-and private plugin archives in the `data` volume. Open it and create the first
-account, which the sign-in page offers to whoever arrives first until one
-exists, so do it before you share the address. Then create a team.
+and private plugin archives in the `data` volume.
 
 Every setting goes in `.env`, one `NAME=value` per line. After changing it, run
 `docker compose up -d` again.
+
+## docker run
+
+Start the image `ghcr.io/dsh-teamwork/server` directly. It is built for amd64
+and arm64 and tagged `latest` and with each version:
+
+```sh
+docker run -d --name dsh-teamwork --restart unless-stopped \
+  -p 3000:3000 -v dsh-teamwork_data:/data \
+  -e APP_URL=https://teamwork.example.com \
+  ghcr.io/dsh-teamwork/server:latest
+docker logs dsh-teamwork
+```
+
+It listens on port 3000 and keeps its SQLite database, generated secrets and
+private plugin archives in the `dsh-teamwork_data` volume, the one Compose
+uses, so the backup below works unchanged. Leave out `-e APP_URL=…` to try it at
+`http://localhost:3000`.
+
+Each setting is another `-e NAME=value`, or put them in a `.env` and pass
+`--env-file .env`. To change one, remove the container with
+`docker rm -f dsh-teamwork` and run the same command again; the volume keeps
+the data. Unlike Compose, it leaves `ALLOW_PRIVATE_PROVIDERS` off: add
+`-e ALLOW_PRIVATE_PROVIDERS=true` to let a team's model provider live on your
+own network (see below).
 
 ## Without Docker
 
@@ -76,7 +114,8 @@ of port 3000 (3800 without Docker):
 caddy reverse-proxy --from teamwork.example.com --to localhost:3000
 ```
 
-Compose publishes port 3000 on every network interface, as plain HTTP. Once a
+Compose and `docker run -p 3000:3000` publish port 3000 on every network
+interface, as plain HTTP. Once a
 proxy serves HTTPS, close port 3000 to everything but the proxy, for example
 with your firewall.
 
@@ -127,6 +166,16 @@ docker compose up -d
 
 In a source checkout, run `git pull` and `docker compose up -d --build`
 instead.
+
+With `docker run`, use the container's name: `docker stop dsh-teamwork`, the
+same `busybox` line, then `docker start dsh-teamwork`. To upgrade, take a
+backup, pull the image and remove the container, then run the same
+`docker run` command again:
+
+```sh
+docker pull ghcr.io/dsh-teamwork/server:latest
+docker rm -f dsh-teamwork
+```
 
 Keep the same secrets across upgrades. The full runbook, with every setting,
 upgrades and recovery, is
