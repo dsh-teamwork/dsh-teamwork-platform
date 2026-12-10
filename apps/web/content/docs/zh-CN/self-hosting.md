@@ -5,9 +5,19 @@ description: 启动开源社区版，让成员的 DSH 连接它，并保管好�
 
 社区版以 Apache-2.0 开源：团队、模型、预设、插件、团队助理、推荐与版本、用量与预算、网关，以及中继。托管服务的预付费模型不包含在内。DSH Teamwork 手机 App 安装后即可连接你自己的服务器：在登录页选择**使用其他服务器**，输入成员访问的 `APP_URL`（必须是 HTTPS）；服务器无需为此做任何设置。
 
-## 启动实例
+## 选择运行方式
 
-需要 Docker 和 Docker Compose。把 `compose.yaml` 下载到一个空目录，再把成员将要访问的地址写进它旁边的 `.env`：
+三种方式运行的是同一个服务器、同一个发布版本：
+
+- **[Docker Compose](#docker-compose)**（推荐）：一个 `compose.yaml` 加一个 `.env` 保存全部配置，升级只要两条命令。
+- **[docker run](#docker-run)**：同一个预编译镜像，一条命令启动，不用保存任何文件。
+- **[不用 Docker](#不用-docker)**：装有 Node.js 18 或更高版本时用 `npx @dsh-teamwork/server`，或者下载单个程序运行。
+
+无论选哪种，启动后打开它并创建首个账号：在第一个账号创建之前，登录页会把这一步提供给最先访问的人，所以请在公开地址之前完成。然后创建团队。
+
+## Docker Compose
+
+把 `compose.yaml` 下载到一个空目录，再把成员将要访问的地址写进它旁边的 `.env`：
 
 ```sh
 mkdir dsh-teamwork && cd dsh-teamwork
@@ -19,9 +29,25 @@ docker compose logs server
 
 Compose 会拉取预编译镜像 `ghcr.io/dsh-teamwork/server`，支持 amd64 和 arm64。如果想从源码构建，请克隆仓库，在仓库目录中运行 `docker compose up -d --build`。
 
-只想在本机试用时可以不写 `.env`，访问 `http://localhost:3000`。服务器监听 3000 端口，SQLite 数据库、生成的密钥和私有插件包都保存在 `data` 卷中。打开它并创建首个账号：在第一个账号创建之前，登录页会把这一步提供给最先访问的人，所以请在公开地址之前完成。然后创建团队。
+只想在本机试用时可以不写 `.env`，访问 `http://localhost:3000`。服务器监听 3000 端口，SQLite 数据库、生成的密钥和私有插件包都保存在 `data` 卷中。
 
 所有配置项都写在 `.env` 里，每行一个 `NAME=value`。修改后再运行一次 `docker compose up -d`。
+
+## docker run
+
+直接启动镜像 `ghcr.io/dsh-teamwork/server`。它支持 amd64 和 arm64，标签有 `latest` 和每个版本号：
+
+```sh
+docker run -d --name dsh-teamwork --restart unless-stopped \
+  -p 3000:3000 -v dsh-teamwork_data:/data \
+  -e APP_URL=https://teamwork.example.com \
+  ghcr.io/dsh-teamwork/server:latest
+docker logs dsh-teamwork
+```
+
+它监听 3000 端口，SQLite 数据库、生成的密钥和私有插件包都保存在 `dsh-teamwork_data` 卷里。这个卷和 Compose 用的是同一个，所以下面的备份命令可以原样使用。只想在本机试用时可以去掉 `-e APP_URL=…`，访问 `http://localhost:3000`。
+
+每个配置项多加一个 `-e NAME=value`，也可以都写进 `.env`，再加上 `--env-file .env`。要修改配置，先用 `docker rm -f dsh-teamwork` 删除容器，再运行同一条命令；数据保存在卷里，不会丢失。和 Compose 不同，它默认不开启 `ALLOW_PRIVATE_PROVIDERS`：如果团队的模型服务商在你的内网里，请加上 `-e ALLOW_PRIVATE_PROVIDERS=true`（见下文）。
 
 ## 不用 Docker
 
@@ -52,7 +78,7 @@ chmod +x dsh-teamwork-$V-linux-x64
 caddy reverse-proxy --from teamwork.example.com --to localhost:3000
 ```
 
-Compose 会在所有网卡上以明文 HTTP 发布 3000 端口。反向代理提供 HTTPS 之后，请用防火墙等方式让 3000 端口只对代理开放。
+Compose 和 `docker run -p 3000:3000` 都会在所有网卡上以明文 HTTP 发布 3000 端口。反向代理提供 HTTPS 之后，请用防火墙等方式让 3000 端口只对代理开放。
 
 没有配置 `SMTP_URL` 时，成员使用管理员为其创建的密码登录；配置后，使用邮件验证码和邀请链接。可以通过 `DATABASE_URL` 改用 Postgres 或 MySQL。
 
@@ -83,5 +109,12 @@ docker compose up -d
 ```
 
 如果使用源码目录，改为运行 `git pull` 和 `docker compose up -d --build`。
+
+使用 `docker run` 时，按容器名操作：先 `docker stop dsh-teamwork`，运行同一条 `busybox` 命令，再 `docker start dsh-teamwork`。升级时先备份，然后拉取新镜像、删除容器，再运行同一条 `docker run` 命令：
+
+```sh
+docker pull ghcr.io/dsh-teamwork/server:latest
+docker rm -f dsh-teamwork
+```
 
 升级时保持密钥不变。完整的运维手册（所有配置项、升级与恢复）见 [Self-hosting the community server](https://github.com/dsh-teamwork/dsh-teamwork-platform/blob/main/docs/ops/self-hosting.md)（英文）。

@@ -5,10 +5,10 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
-## 2026-12-10 — Self-hosting documents npx and the release binaries
+## 2026-12-10 — Self-hosting documents docker run, npx and the release binaries
 
-- **What:** The `/docs` self-hosting page (en, zh-CN), both READMEs and the runbook offer `npx @dsh-teamwork/server` and the GitHub release's binaries, checked against `SHA256SUMS`, beside the image: port 3800, data in `~/.dsh-teamwork`, backup and upgrade without Docker.
-- **Why:** `v0.1.2` published both, and both start the server as released.
+- **What:** The `/docs` self-hosting page (en, zh-CN), both READMEs and the runbook offer `npx @dsh-teamwork/server` and the GitHub release's binaries, checked against `SHA256SUMS`, beside the image: port 3800, data in `~/.dsh-teamwork`, backup and upgrade without Docker. The `/docs` page opens with a choice of the three ways (Docker Compose, `docker run`, without Docker) and gives `docker run` of `ghcr.io/dsh-teamwork/server` its own section, on the volume Compose uses, with `ALLOW_PRIVATE_PROVIDERS` left off.
+- **Why:** `v0.1.2` published both, and both start the server as released; `docker run` needs no file kept beside it.
 - **Breaking:** None.
 - **Upgrade:** Nothing.
 - **Refs:** `apps/web/content/docs/en/self-hosting.md`, `docs/ops/self-hosting.md`.
