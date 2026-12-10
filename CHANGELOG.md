@@ -5,12 +5,12 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
-## 2026-12-10 — npm releases are staged for a maintainer's approval
+## 2026-12-10 — npm releases publish on the tag, with no approval
 
-- **What:** The release workflow stages the npm packages with `npm stage publish` (with provenance) instead of publishing them; a maintainer approves each staged version with 2FA on npmjs.com or with `npm stage approve`, the five platform packages before the launcher. The image and the GitHub release still publish on the tag.
-- **Why:** npm's trusted publishers for these packages allow staging only, and refused `v0.1.0`'s direct publish; approval with 2FA keeps a person between the workflow and what installs.
-- **Breaking:** None. `v0.1.0` published the image only; the first npm version is the next tag.
-- **Upgrade:** After each release tag, approve its six staged versions.
+- **What:** The release workflow publishes the npm packages with `npm publish` through Trusted Publishing, as the image and the GitHub release are published. Each package's trusted publisher must allow `npm publish`; npm creates one that allows staging only. `v0.1.1` was the one release that staged its packages for a maintainer's 2FA approval instead.
+- **Why:** Approving six staged versions with 2FA on every release was more work than the release is worth; a tag on `main` is the gate.
+- **Breaking:** None.
+- **Upgrade:** Allow `npm publish` on the trusted publisher of each of the six packages on npmjs.com. Approve or reject `v0.1.1`'s staged versions.
 - **Refs:** `.github/workflows/release.yaml`, `docs/tech/community-edition.md`.
 
 ## 2026-12-10 — Self-hosting pulls the prebuilt image

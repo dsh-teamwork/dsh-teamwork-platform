@@ -303,9 +303,9 @@ packs the release and runs it with `npx` in the same job, and has a `self-host`
 job that builds `server/Dockerfile` and starts `compose.yaml`; downstream
 editions run the complete build gate without repeating those community
 distribution checks. A tag `v<version>` runs `.github/workflows/release.yaml`:
-release binaries and the image on ghcr.io, and stages the npm packages
-through Trusted Publishing, with no token, for a maintainer to approve with
-2FA (its header says how, and how a new package name is bootstrapped); `node server/scripts/pack.mjs <version>` is its packing step, run by
+npm, release binaries and the image on ghcr.io (npm through Trusted
+Publishing, with no token and no approval; its header says how a new package
+name is bootstrapped); `node server/scripts/pack.mjs <version>` is its packing step, run by
 hand after `pnpm --filter @dsh-teamwork/web --filter @dsh-teamwork/manage build`. `.husky/pre-push` runs
 the gate before a branch leaves your machine where CI does not: always in a
 closed edition, where `git push --no-verify` is for a work-in-progress branch
