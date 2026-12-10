@@ -38,7 +38,7 @@ it does not install plugins on their computers.
 | Route | Start here |
 | --- | --- |
 | Hosted service | Open [www.dshteamwork.com](https://www.dshteamwork.com), create/join a team, then install the DSH plugin. |
-| Self-hosted community edition | Run the prebuilt image with Docker Compose, or build this repository from source. |
+| Self-hosted community edition | Run the prebuilt image with Docker Compose, `npx @dsh-teamwork/server`, or a release binary. |
 | DSH plugin | Install `@dsh-teamwork/dsh-teamwork` in your DSH host; it connects to either service. |
 
 The hosted relay and matching Teamwork mobile App are separate from this
@@ -72,8 +72,9 @@ For access from other computers, set `APP_URL` to your HTTPS origin and put a
 TLS proxy in front. In each member's Teamwork sign-in panel, select that server
 and authorize DSH. Plain HTTP is accepted by the plugin only on loopback.
 
-The community npm server package and release binaries are not offered yet.
-Use the image or a source build; the DSH **plugin** is already on npm.
+Without Docker, `npx @dsh-teamwork/server` (Node.js 18 or later) or a binary
+from the [releases](https://github.com/dsh-teamwork/dsh-teamwork-platform/releases/latest)
+runs the same server on `127.0.0.1:3800`, with its data in `~/.dsh-teamwork`.
 The [self-hosting runbook](docs/ops/self-hosting.md) covers configuration,
 storage, first accounts, upgrades, verification and backups.
 

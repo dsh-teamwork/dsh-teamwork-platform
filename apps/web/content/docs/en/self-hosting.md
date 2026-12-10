@@ -37,10 +37,40 @@ exists, so do it before you share the address. Then create a team.
 Every setting goes in `.env`, one `NAME=value` per line. After changing it, run
 `docker compose up -d` again.
 
+## Without Docker
+
+The same server runs as one program. With Node.js 18 or later:
+
+```sh
+npx @dsh-teamwork/server
+```
+
+Or download the program for your system from the
+[releases](https://github.com/dsh-teamwork/dsh-teamwork-platform/releases/latest), for Linux and macOS (x64 and arm64) and
+Windows (x64), and check it against `SHA256SUMS`. On Linux x64:
+
+```sh
+V=0.1.2   # the latest version on the releases page
+curl -fsSLO https://github.com/dsh-teamwork/dsh-teamwork-platform/releases/download/v$V/dsh-teamwork-$V-linux-x64
+curl -fsSLO https://github.com/dsh-teamwork/dsh-teamwork-platform/releases/download/v$V/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+chmod +x dsh-teamwork-$V-linux-x64
+./dsh-teamwork-$V-linux-x64
+```
+
+Either way it listens on `127.0.0.1:3800` and keeps its SQLite database,
+generated secrets and private plugin archives in `~/.dsh-teamwork`; `--data`
+moves them. Settings are environment variables with the same names as in
+`.env`, such as `APP_URL=https://teamwork.example.com`. Run it under your
+system's service manager so it starts again after a restart, and point the
+HTTPS proxy below at port 3800 instead of 3000. To back up, stop it and archive
+the data directory; to upgrade, back up, then run `npx @dsh-teamwork/server@latest`
+or the newer download.
+
 ## Make it reachable
 
 Serve it over HTTPS at the `APP_URL` address. For example, with Caddy in front
-of port 3000:
+of port 3000 (3800 without Docker):
 
 ```sh
 caddy reverse-proxy --from teamwork.example.com --to localhost:3000

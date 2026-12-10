@@ -1,6 +1,6 @@
 # DSH Teamwork
 
-The team and company edition of DeepSeek Harness (DSH). **What ships today is
+The team collaboration space for DeepSeek Harness (DSH). **What ships today is
 team configuration**: a team admin publishes models, presets and plugin pins
 once; every member's DSH pulls them through the `@dsh-teamwork/dsh-teamwork`
 plugin (its own repository, `../dsh-teamwork`) and calls team models through
@@ -554,9 +554,8 @@ A self-hosted instance runs the Go server (`README.md`, "Self-hosting"): built
 from source, or with `compose.yaml` over `server/Dockerfile`, which keeps the
 SQLite file and the generated secrets in a volume. On its own, `compose.yaml`
 pulls `ghcr.io/dsh-teamwork/server:latest`, the image a `v<version>` tag
-publishes, and that is the path user-facing pages offer. The release workflow
-also packs `npx @dsh-teamwork/server` and release binaries, but no page offers
-them yet. The binary applies its migrations before it serves, and listens on
+publishes; the same tag publishes `npx @dsh-teamwork/server` and release
+binaries, and the user-facing pages offer all three. The binary applies its migrations before it serves, and listens on
 the host's `PORT` where one is set. The hosted service's deployment is in
 `premium/CLAUDE.md`, where that directory exists.
 
