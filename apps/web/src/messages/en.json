@@ -73,7 +73,7 @@
     "description": "Only continue if you just started signing in to Teamwork from your own DSH.",
     "descriptionApp": "Only continue if you just started signing in from the app on your own phone.",
     "returning": "Returning to the app. If it did not open, paste this code into it:",
-    "returningDsh": "Returning to DSH. If it does not finish signing in, paste this code into DSH's Teamwork panel:",
+    "returningDsh": "Returning to DSH. You can close this page once DSH has signed in.",
     "invalid": "This link is incomplete. Start signing in from DSH's Teamwork panel again.",
     "confirm": "Authorize",
     "copy": "Paste this code into DSH's Teamwork panel, or give it to teamwork dsh authorize:",
@@ -86,7 +86,7 @@
     "cli": {
       "title": "Authorize the Teamwork CLI",
       "description": "Only continue if you just ran teamwork login in your own terminal.",
-      "returning": "Returning to the terminal. If it does not finish signing in, paste this code there:",
+      "returning": "Returning to the terminal. You can close this page once it has signed in.",
       "copy": "Paste this code into the terminal:",
       "expiry": "The code works for two minutes, and only for the CLI that asked for it.",
       "failed": "Authorization failed. Sign in again, or run teamwork login again.",

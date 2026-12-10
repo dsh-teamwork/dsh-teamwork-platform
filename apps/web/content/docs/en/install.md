@@ -59,10 +59,10 @@ instructions.
 
 ![Signing in: the panel, the browser's confirmation, and DSH signed in](/docs-media/en/plugin-sign-in.gif)
 
-If DSH does not finish by itself, for example because the browser runs on
-another machine, the page shows the code. Choose **Did not finish by itself?
-Paste the code shown on the page** in the panel and paste it there. The code
-works for two minutes. On a computer with no browser, `teamwork dsh login`
+The page hands the code to DSH without showing it. If the browser runs on
+another computer than DSH, which it cannot hand the code to, choose **Browser
+on another computer? Sign in with a code instead** in the panel: the page then
+shows a code to paste into the panel. The code works for two minutes. On a computer with no browser, `teamwork dsh login`
 starts the same sign-in from a shell ([Commands](/docs/commands#on-a-server-teamwork-dsh)).
 
 After that the plugin syncs every 60 seconds and stays signed in when DSH

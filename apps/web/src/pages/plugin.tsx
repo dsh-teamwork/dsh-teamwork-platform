@@ -16,7 +16,8 @@ const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
  * Where signing in from DSH's Teamwork panel (or `teamwork dsh login`) sends the browser (docs/adr/0001-plugin-sign-in.md):
  * confirm, then the code goes back — to the plugin's loopback listener or the
  * phone app's address when the link names one (ADR 0012, ADR 0010), otherwise
- * shown to copy. Any other address makes the link invalid; the server holds
+ * shown to copy. Only a link with no return address, and the app's in case it
+ * does not open, shows the code. Any other address makes the link invalid; the server holds
  * the same rule when it mints the code.
  */
 export function PluginPage() {
@@ -67,12 +68,19 @@ export function PluginPage() {
       {minted ? (
         <div className="flex flex-col gap-2 text-sm">
           <p>{minted.returnTo ? t(cli ? k('returning') : minted.returnTo.to === 'dsh' ? 'returningDsh' : 'returning') : t(k('copy'))}</p>
-          {/* The whole code, wrapped, to select or copy: a field cut it off. */}
-          <div className="flex items-start gap-2 rounded-md border bg-muted py-1.5 pr-1.5 pl-3">
-            <code className="min-w-0 flex-1 py-1 font-mono text-xs [overflow-wrap:anywhere]">{minted.code}</code>
-            <CopyButton text={minted.code} />
-          </div>
-          <p className="text-xs text-muted-foreground">{t(k('expiry'))}</p>
+          {/* A loopback return leaves this page, or fails onto the browser's error page when DSH is on another
+              machine, so its code would never be seen: that sign-in starts again in code mode, with no redirect_uri.
+              A failed hand-off to the app stays here, so the app keeps the code to paste. */}
+          {minted.returnTo?.to !== 'dsh' && (
+            <>
+              {/* The whole code, wrapped, to select or copy: a field cut it off. */}
+              <div className="flex items-start gap-2 rounded-md border bg-muted py-1.5 pr-1.5 pl-3">
+                <code className="min-w-0 flex-1 py-1 font-mono text-xs [overflow-wrap:anywhere]">{minted.code}</code>
+                <CopyButton text={minted.code} />
+              </div>
+              <p className="text-xs text-muted-foreground">{t(k('expiry'))}</p>
+            </>
+          )}
         </div>
       ) : (
         <div className="flex flex-col gap-3">

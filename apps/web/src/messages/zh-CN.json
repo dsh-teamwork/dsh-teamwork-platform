@@ -73,7 +73,7 @@
     "description": "仅在你刚在自己的 DSH 中发起 Teamwork 登录时继续。",
     "descriptionApp": "仅在你刚在自己手机上的 App 里发起登录时继续。",
     "returning": "正在返回 App。如果 App 没有打开，请把下面的授权码粘贴到 App 里：",
-    "returningDsh": "正在交回 DSH。如果 DSH 没有自动完成登录，请把下面的授权码粘贴到 DSH 的 Teamwork 面板：",
+    "returningDsh": "正在交回 DSH。DSH 完成登录后即可关闭此页面。",
     "invalid": "链接不完整，请在 DSH 的 Teamwork 面板中重新发起登录。",
     "confirm": "确认授权",
     "copy": "将以下授权码粘贴到 DSH 的 Teamwork 面板，或交给 teamwork dsh authorize：",
@@ -86,7 +86,7 @@
     "cli": {
       "title": "授权 Teamwork CLI",
       "description": "仅在你刚在自己的终端中运行 teamwork login 时继续。",
-      "returning": "正在交回终端。如果没有自动完成登录，请把下面的授权码粘贴到终端：",
+      "returning": "正在交回终端。完成登录后即可关闭此页面。",
       "copy": "将以下授权码粘贴到终端：",
       "expiry": "授权码两分钟内有效，且只对发起请求的 CLI 有效。",
       "failed": "授权失败。请重新登录，或重新运行 teamwork login。",
