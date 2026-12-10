@@ -1963,6 +1963,7 @@
         "title": "动态",
         "renamed": "由“{before}”改名",
         "sharing": "共享变更：{before} → {after}",
+        "members": "{count} 位成员",
         "deleted": "归档了",
         "restored": "从归档中恢复了",
         "other": "有改动（{action}）"

@@ -7488,6 +7488,7 @@ export interface components {
             title: string;
             /** @enum {string} */
             action: "renamed" | "moved" | "deleted" | "restored" | "purged" | "access" | "settings" | "sharing" | "accepted" | "declined";
+            /** @description The old value; for an artifact's sharing, private, team or members: <count> */
             before: string;
             /** @description The new value, or a decline's reason */
             after: string;

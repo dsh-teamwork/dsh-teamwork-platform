@@ -98,8 +98,15 @@ export function ArtifactActivity({ base }: { base: string }) {
   const format = useFormatter();
   const { data } = useApi<{ entries: Schemas['ArtifactActivity'][] }>(`${base}/activity`);
   if (!data || data.entries.length === 0) return null;
+  // A sharing change is recorded as the server's own values (`private`, `team`, `members: <count>`): word them.
+  const reach = (value: string) => {
+    const members = /^members: (\d+)$/.exec(value);
+    if (members) return t('activity.members', { count: Number(members[1]) });
+    return value === 'private' || value === 'team' ? t(`sharing.${value}`) : value;
+  };
   const what = (a: Schemas['ArtifactActivity']) => {
     const key = `activity.${a.action}`;
+    if (a.action === 'sharing') return t(key, { before: reach(a.before), after: reach(a.after) });
     return t.has(key) ? t(key, { before: a.before, after: a.after }) : t('activity.other', { action: a.action });
   };
   return (

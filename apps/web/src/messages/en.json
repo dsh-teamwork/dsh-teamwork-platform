@@ -1963,6 +1963,7 @@
         "title": "Activity",
         "renamed": "Renamed from “{before}”",
         "sharing": "Sharing changed: {before} → {after}",
+        "members": "{count, plural, one {# member} other {# members}}",
         "deleted": "Archived",
         "restored": "Restored from the archive",
         "other": "Changed ({action})"
