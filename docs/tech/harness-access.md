@@ -85,6 +85,7 @@ one who wants OpenCode asks an admin.
 
 ```
 teamwork login [--server <url>] [--paste] | logout | status
+teamwork members --team <id>
 teamwork knowledge spaces --team <id>
 teamwork knowledge search <query> [--team <id>]
 teamwork knowledge read <document> --team <id> [--at <version>]
