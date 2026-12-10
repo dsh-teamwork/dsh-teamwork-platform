@@ -6,19 +6,15 @@ name: Release
 # commit already on main, where CI ran the gate on the merge; this only builds
 # and publishes.
 #
-# npm only stages these packages; a maintainer publishes them. Each of the six
-# names makes this repository's `release.yaml` its trusted publisher on
-# npmjs.com, allowed `npm stage publish` and not `npm publish`, and the job
-# proves it is that workflow with an OIDC token, so no npm token is stored
-# anywhere and each package carries provenance. A staged version is not
-# installable until a maintainer approves it with 2FA, which no workflow can:
-# on npmjs.com, account settings, Staged Packages, or `npm stage list` and
-# `npm stage approve <stage-id>`, the five platform packages before the
-# launcher. A staged version holds its number even if rejected, so a failed
-# release is fixed under the next version. npm adds a trusted publisher only to
-# a package that exists, so a new package name is first published once by
-# hand, as a placeholder, from an account that may publish to the
-# @dsh-teamwork scope. The first image push creates the ghcr.io package as
+# npm accepts these packages through Trusted Publishing: each of the six names
+# makes this repository's `release.yaml` its trusted publisher on npmjs.com,
+# with `npm publish` among its allowed actions (npm's default for a new one is
+# staging only), and the job proves it is that workflow with an OIDC token, so
+# no npm token is stored anywhere and each package carries provenance. The
+# release publishes with no person approving it: whoever can push a tag on
+# main can publish. npm adds a trusted publisher only to a package that exists,
+# so a new package name is first published once by hand, as a placeholder,
+# from an account that may publish to the @dsh-teamwork scope. The first image push creates the ghcr.io package as
 # private: make it public once in its package settings, so anyone can pull it.
 # A version with a pre-release part (1.2.0-rc.1) is published under the `next`
 # tag, and its image gets no `latest`, so `npx @dsh-teamwork/server` and
@@ -94,16 +90,15 @@ jobs:
 
       # The platform packages before the launcher that depends on them; `./`
       # because npm reads a bare `name.tgz` path with a slash as a repository.
-      # npm (11.15.0 or later; Node 24.19 bundles 11.17) signs in with the
-      # job's OIDC token. Staging, unlike publishing, attaches provenance only
-      # when asked. The tag is fixed now and applied when the version is approved.
-      - name: Stage on npm
+      # npm (11.5.1 or later; Node 24.19 bundles 11.17) signs in with the job's
+      # OIDC token and attaches provenance by itself.
+      - name: Publish to npm
         run: |
           cd server/dist/release
           for tarball in dsh-teamwork-server-*-*-"$VERSION".tgz; do
-            npm stage publish "./$tarball" --access public --tag "$NPM_TAG" --provenance
+            npm publish "./$tarball" --access public --tag "$NPM_TAG"
           done
-          npm stage publish "./dsh-teamwork-server-$VERSION.tgz" --access public --tag "$NPM_TAG" --provenance
+          npm publish "./dsh-teamwork-server-$VERSION.tgz" --access public --tag "$NPM_TAG"
 
       - name: GitHub release
         run: |
