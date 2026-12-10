@@ -7,10 +7,10 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-10 — Self-hosting pulls the prebuilt image
 
-- **What:** `compose.yaml` names `ghcr.io/dsh-teamwork/server:latest`, so the file alone, downloaded into an empty folder, starts an instance from the released image, and `docker compose pull` upgrades it; in a checkout, `docker compose up -d --build` still builds from source. The release workflow pushes the image before the npm packages, so a missing `NPM_TOKEN` no longer holds it back. The README, the `/docs` self-hosting page and the runbook lead with the image.
+- **What:** `compose.yaml` names `ghcr.io/dsh-teamwork/server:latest`, so the file alone, downloaded into an empty folder, starts an instance from the released image, and `docker compose pull` upgrades it; in a checkout, `docker compose up -d --build` still builds from source. The release workflow pushes the image before the npm packages, and publishes those through npm's Trusted Publishing (OIDC, with provenance) instead of an `NPM_TOKEN` secret. The README, the `/docs` self-hosting page and the runbook lead with the image.
 - **Why:** Installing needed Git and a source build of the console and server, minutes of work for every instance.
 - **Breaking:** None. An instance built from a checkout keeps its volume and secrets whichever way it is started next.
-- **Upgrade:** Push a `v<version>` tag on `main`, then make the `server` package on ghcr.io public once.
+- **Upgrade:** Before the first release, publish a placeholder for each of the six npm package names and make this repository's `release.yaml` its trusted publisher on npmjs.com (`.github/workflows/release.yaml` header). Then push a `v<version>` tag on `main`, and make the `server` package on ghcr.io public once.
 - **Refs:** `compose.yaml`, `.github/workflows/release.yaml`, `docs/ops/self-hosting.md`.
 
 ## 2026-12-09 — Management reports paired hosts, team collaboration and resources
