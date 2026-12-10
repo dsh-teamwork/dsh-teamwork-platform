@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-10 — npm releases are staged for a maintainer's approval
+
+- **What:** The release workflow stages the npm packages with `npm stage publish` (with provenance) instead of publishing them; a maintainer approves each staged version with 2FA on npmjs.com or with `npm stage approve`, the five platform packages before the launcher. The image and the GitHub release still publish on the tag.
+- **Why:** npm's trusted publishers for these packages allow staging only, and refused `v0.1.0`'s direct publish; approval with 2FA keeps a person between the workflow and what installs.
+- **Breaking:** None. `v0.1.0` published the image only; the first npm version is the next tag.
+- **Upgrade:** After each release tag, approve its six staged versions.
+- **Refs:** `.github/workflows/release.yaml`, `docs/tech/community-edition.md`.
+
 ## 2026-12-10 — Self-hosting pulls the prebuilt image
 
 - **What:** `compose.yaml` names `ghcr.io/dsh-teamwork/server:latest`, so the file alone, downloaded into an empty folder, starts an instance from the released image, and `docker compose pull` upgrades it; in a checkout, `docker compose up -d --build` still builds from source. The release workflow pushes the image before the npm packages, and publishes those through npm's Trusted Publishing (OIDC, with provenance) instead of an `NPM_TOKEN` secret. The README, the `/docs` self-hosting page and the runbook lead with the image.
