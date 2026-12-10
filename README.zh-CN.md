@@ -32,27 +32,29 @@
 | 方式 | 从这里开始 |
 | --- | --- |
 | 托管服务 | 打开 [www.dshteamwork.com](https://www.dshteamwork.com)，创建／加入团队，再安装 DSH 插件。 |
-| 自建社区版 | 使用下面的 Docker Compose 或源码构建方式运行本仓库。 |
+| 自建社区版 | 用 Docker Compose 运行预编译镜像，或从源码构建本仓库。 |
 | DSH 插件 | 在 DSH 宿主中安装 `@dsh-teamwork/dsh-teamwork`，可连接托管或自建服务。 |
 
 托管中转和匹配的 Teamwork 手机 App 不属于社区版服务器。托管服务另有商业账号／支付功能；社区版的团队配置、资产目录及参考预算不依赖这些组件。
 
 ## 使用 Docker 自建
 
-需要 Git、Docker 和 Docker Compose。
+需要 Docker 和 Docker Compose。把 `compose.yaml` 下载到一个空目录，Compose 会拉取预编译镜像 `ghcr.io/dsh-teamwork/server`（支持 amd64 和 arm64）：
 
 ```sh
-git clone https://github.com/dsh-teamwork/dsh-teamwork-platform.git
-cd dsh-teamwork-platform
-docker compose up -d --build
+mkdir dsh-teamwork && cd dsh-teamwork
+curl -fsSLO https://raw.githubusercontent.com/dsh-teamwork/dsh-teamwork-platform/main/compose.yaml
+docker compose up -d
 docker compose logs server
 ```
+
+如果想从源码构建，请克隆本仓库，在仓库目录中运行 `docker compose up -d --build`。
 
 打开控制台创建首个账号：在第一个账号创建之前，登录页只提供这一项操作，谁先打开谁就能创建，所以请在公开地址之前完成。默认本地控制台为 `http://localhost:3000`；Compose 的 `data` 卷保留数据库、密钥和本地插件包。在控制台创建团队并添加成员。
 
 供其他电脑访问时，将 `APP_URL` 设置为实际 HTTPS 地址并部署 TLS 反向代理。成员在 Teamwork 登录面板选择该服务器，再授权 DSH。插件只在本机回环地址上接受明文 HTTP。
 
-社区版服务端的 npm 包和发行二进制尚未发布，请使用源码／Compose；DSH **插件**已发布到 npm。[自建运维指南](docs/ops/self-hosting.md)（英文）涵盖配置、存储、首个账号、升级、验证和备份。
+社区版服务端的 npm 包和发行二进制暂不提供，请使用镜像或源码构建；DSH **插件**已发布到 npm。[自建运维指南](docs/ops/self-hosting.md)（英文）涵盖配置、存储、首个账号、升级、验证和备份。
 
 ## 连接 DSH 并使用助理
 

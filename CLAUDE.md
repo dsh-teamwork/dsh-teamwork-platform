@@ -303,8 +303,9 @@ packs the release and runs it with `npx` in the same job, and has a `self-host`
 job that builds `server/Dockerfile` and starts `compose.yaml`; downstream
 editions run the complete build gate without repeating those community
 distribution checks. A tag `v<version>` runs `.github/workflows/release.yaml`:
-npm, release binaries and the image on ghcr.io (it needs an `NPM_TOKEN`
-secret); `node server/scripts/pack.mjs <version>` is its packing step, run by
+npm, release binaries and the image on ghcr.io (npm through Trusted
+Publishing, with no token; a new package name is published once by hand
+first, as its header says); `node server/scripts/pack.mjs <version>` is its packing step, run by
 hand after `pnpm --filter @dsh-teamwork/web --filter @dsh-teamwork/manage build`. `.husky/pre-push` runs
 the gate before a branch leaves your machine where CI does not: always in a
 closed edition, where `git push --no-verify` is for a work-in-progress branch
@@ -551,9 +552,11 @@ What a crawler or a link preview reads: an instance's own `robots.txt`,
 
 A self-hosted instance runs the Go server (`README.md`, "Self-hosting"): built
 from source, or with `compose.yaml` over `server/Dockerfile`, which keeps the
-SQLite file and the generated secrets in a volume. The release workflow packs
-`npx @dsh-teamwork/server` and release binaries, but none is published yet, so
-no user-facing page offers them. The binary applies its migrations before it serves, and listens on
+SQLite file and the generated secrets in a volume. On its own, `compose.yaml`
+pulls `ghcr.io/dsh-teamwork/server:latest`, the image a `v<version>` tag
+publishes, and that is the path user-facing pages offer. The release workflow
+also packs `npx @dsh-teamwork/server` and release binaries, but no page offers
+them yet. The binary applies its migrations before it serves, and listens on
 the host's `PORT` where one is set. The hosted service's deployment is in
 `premium/CLAUDE.md`, where that directory exists.
 

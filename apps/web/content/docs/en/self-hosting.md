@@ -13,16 +13,20 @@ for it.
 
 ## Start an instance
 
-With Git, Docker and Docker Compose, clone the repository and write the
-address members will open into a `.env` beside `compose.yaml`:
+With Docker and Docker Compose, download `compose.yaml` into an empty folder
+and write the address members will open into a `.env` beside it:
 
 ```sh
-git clone https://github.com/dsh-teamwork/dsh-teamwork-platform.git
-cd dsh-teamwork-platform
+mkdir dsh-teamwork && cd dsh-teamwork
+curl -fsSLO https://raw.githubusercontent.com/dsh-teamwork/dsh-teamwork-platform/main/compose.yaml
 echo 'APP_URL=https://teamwork.example.com' > .env
-docker compose up -d --build
+docker compose up -d
 docker compose logs server
 ```
+
+Compose pulls the prebuilt image `ghcr.io/dsh-teamwork/server`, for amd64 and
+arm64. To build it from source instead, clone the repository and run
+`docker compose up -d --build` in it.
 
 Leave `.env` out to try it on this machine at `http://localhost:3000`. The
 server listens on port 3000 and keeps its SQLite database, generated secrets
@@ -82,14 +86,17 @@ docker run --rm -v dsh-teamwork_data:/data -v "$PWD":/backup busybox \
 docker compose start
 ```
 
-To upgrade, take a backup, then pull and rebuild in the same folder. The volume
-and its secrets carry over, and the server applies its migrations before it
-serves:
+To upgrade, take a backup, then pull the new image in the same folder. The
+volume and its secrets carry over, and the server applies its migrations before
+it serves:
 
 ```sh
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+In a source checkout, run `git pull` and `docker compose up -d --build`
+instead.
 
 Keep the same secrets across upgrades. The full runbook, with every setting,
 upgrades and recovery, is

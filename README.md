@@ -38,7 +38,7 @@ it does not install plugins on their computers.
 | Route | Start here |
 | --- | --- |
 | Hosted service | Open [www.dshteamwork.com](https://www.dshteamwork.com), create/join a team, then install the DSH plugin. |
-| Self-hosted community edition | Build this repository with Docker Compose or the source commands below. |
+| Self-hosted community edition | Run the prebuilt image with Docker Compose, or build this repository from source. |
 | DSH plugin | Install `@dsh-teamwork/dsh-teamwork` in your DSH host; it connects to either service. |
 
 The hosted relay and matching Teamwork mobile App are separate from this
@@ -48,14 +48,19 @@ run without those components.
 
 ## Self-host with Docker
 
-Requires Git, Docker and Docker Compose.
+Requires Docker and Docker Compose. Download `compose.yaml` into an empty
+folder; Compose pulls the prebuilt image `ghcr.io/dsh-teamwork/server`
+(amd64 and arm64):
 
 ```sh
-git clone https://github.com/dsh-teamwork/dsh-teamwork-platform.git
-cd dsh-teamwork-platform
-docker compose up -d --build
+mkdir dsh-teamwork && cd dsh-teamwork
+curl -fsSLO https://raw.githubusercontent.com/dsh-teamwork/dsh-teamwork-platform/main/compose.yaml
+docker compose up -d
 docker compose logs server
 ```
+
+To build from source instead, clone this repository and run
+`docker compose up -d --build` in it.
 
 Open the console and create the first account, which its sign-in page offers
 until one exists. The local
@@ -67,8 +72,8 @@ For access from other computers, set `APP_URL` to your HTTPS origin and put a
 TLS proxy in front. In each member's Teamwork sign-in panel, select that server
 and authorize DSH. Plain HTTP is accepted by the plugin only on loopback.
 
-The community npm server package and release binaries are not published yet.
-Use the source/Compose paths above; the DSH **plugin** is already on npm.
+The community npm server package and release binaries are not offered yet.
+Use the image or a source build; the DSH **plugin** is already on npm.
 The [self-hosting runbook](docs/ops/self-hosting.md) covers configuration,
 storage, first accounts, upgrades, verification and backups.
 
