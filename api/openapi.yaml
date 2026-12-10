@@ -2945,7 +2945,7 @@ components:
         spaceId: { type: string, description: A knowledge change's space; empty for an artifact's }
         title: { type: string, description: The subject's title or name at the time }
         action: { type: string, enum: [renamed, moved, deleted, restored, purged, access, settings, sharing, accepted, declined] }
-        before: { type: string }
+        before: { type: string, description: "The old value; for a space's settings owner: <user id>, edits: direct|review or templates: <folder name>, and for its access <team|members>, <n> readers, <n> editors" }
         after: { type: string, description: "The new value, or a decline's reason" }
         by: { $ref: '#/components/schemas/KnowledgePerson' }
         actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }

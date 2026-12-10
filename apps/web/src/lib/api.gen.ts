@@ -7145,6 +7145,7 @@ export interface components {
             title: string;
             /** @enum {string} */
             action: "renamed" | "moved" | "deleted" | "restored" | "purged" | "access" | "settings" | "sharing" | "accepted" | "declined";
+            /** @description The old value; for a space's settings owner: <user id>, edits: direct|review or templates: <folder name>, and for its access <team|members>, <n> readers, <n> editors */
             before: string;
             /** @description The new value, or a decline's reason */
             after: string;
