@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-10 — Activity words sharing, settings and access changes
+
+- **What:** The activity rail beside a shared page shows a sharing change in the reader's language, "Private → 1 member", instead of the server's own values, `private → members: 1`; the knowledge home words a space's settings and access changes the same way (the owner by name, "Reviewed first", "Chosen members · 1 reader, 2 editors") instead of `owner: <user id>`, `edits: review` or `members, 1 readers, 2 editors`. `ArtifactActivity.before` and `KnowledgeActivity.before` say what those values are.
+- **Why:** A Chinese member read English internal values in the middle of a Chinese page.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console.
+- **Refs:** `apps/web/src/pages/team/artifacts-deleted.tsx`, `apps/web/src/pages/team/knowledge/deleted.tsx`, `api/openapi.yaml`.
+
 ## 2026-12-10 — `/teamwork` in DSH is for team content; signing in is the panel's
 
 - **What:** The DSH plugin's `/teamwork` gains `members`, `knowledge`, `artifact` and `loop`, with the Teamwork CLI's words and options, acting as an agent of the session (loops are drafted only), and loses `login`, `authorize`, `status`, `sync`, `logout` and `pin reset`, which the Teamwork panel and `teamwork dsh` do. The plugin authorization page now shows the code only where it is pasted, alone, for the panel or `teamwork dsh authorize`: a link with no return address shows it, and so does the app's in case it does not open, while a loopback return to DSH or the CLI shows none, since that page is left or fails onto the browser's error page; the panel then offers to sign in with a code instead, and the CLI's `teamwork login` asks for `--paste`. the console's connect card, the locked-PIN hint and the `/docs` pages say so.

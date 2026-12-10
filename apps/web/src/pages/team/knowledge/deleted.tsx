@@ -22,12 +22,33 @@ import { personName } from '@/lib/utils';
 
 export type Activity = Schemas['KnowledgeActivity'];
 
-/** What a recorded change did, in a line: "Renamed from …", "Moved to Recently deleted". */
-export function useActivityLine() {
+/**
+ * What a recorded change did, in a line: "Renamed from …", "Moved to Recently deleted". A space's settings and access
+ * are recorded as the server's own values (`owner: <user id>`, `edits: review`, `templates: <folder>`, and
+ * `<reading>, <n> readers, <n> editors`), worded here with the settings page's labels and the team's `members`.
+ */
+export function useActivityLine(members: Team['members']) {
   const t = useTranslations('team.knowledge.activity');
+  const label = useTranslations('team.knowledge.settings');
+  const setting = (value: string) => {
+    const [, name, v] = /^(owner|edits|templates): (.*)$/.exec(value) ?? [];
+    if (name === 'owner') {
+      const m = members.find((x) => x.userId === v);
+      return t('setting', { name: label('owner'), value: m ? personName(m) : t('formerMember') });
+    }
+    if (name === 'edits' && (v === 'direct' || v === 'review')) return t('setting', { name: label('edits'), value: label(`${v}.label`) });
+    if (name === 'templates') return t('setting', { name: label('templates'), value: v || label('noTemplates') });
+    return value;
+  };
+  const access = (value: string) => {
+    const [, reading, readers, editors] = /^(team|members), (\d+) readers, (\d+) editors$/.exec(value) ?? [];
+    if (!reading) return value;
+    return t('access', { reading: label(`${reading}.label`), readers: Number(readers), editors: Number(editors) });
+  };
   return (a: Activity) => {
     const key = `${a.subject}_${a.action}`;
-    const values = { before: a.before || t('root'), after: a.after || t('root') };
+    const word = a.subject === 'space' && a.action === 'settings' ? setting : a.subject === 'space' && a.action === 'access' ? access : (v: string) => v;
+    const values = { before: word(a.before) || t('root'), after: word(a.after) || t('root') };
     if (a.subject === 'proposal' && a.action === 'declined' && a.after) return t('proposal_declinedWhy', { reason: a.after });
     return t.has(key) ? t(key, values) : t('other', { action: a.action });
   };

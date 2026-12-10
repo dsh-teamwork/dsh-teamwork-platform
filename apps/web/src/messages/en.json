@@ -1963,6 +1963,7 @@
         "title": "Activity",
         "renamed": "Renamed from “{before}”",
         "sharing": "Sharing changed: {before} → {after}",
+        "members": "{count, plural, one {# member} other {# members}}",
         "deleted": "Archived",
         "restored": "Restored from the archive",
         "other": "Changed ({action})"
@@ -2327,6 +2328,9 @@
         "space_renamed": "Space renamed from “{before}”",
         "space_settings": "Settings changed: {before} → {after}",
         "space_access": "Access changed: {before} → {after}",
+        "setting": "{name}: {value}",
+        "access": "{reading} · {readers, plural, one {# reader} other {# readers}}, {editors, plural, one {# editor} other {# editors}}",
+        "formerMember": "a former member",
         "space_deleted": "Space deleted",
         "proposal_accepted": "Suggested change accepted",
         "proposal_declined": "Suggested change declined",

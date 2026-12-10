@@ -139,7 +139,7 @@ function Waiting({ team, me, tree, pending, changes, activity, deleted, onChange
   const acted = activity.filter((a) => a.actor === 'agent' && a.by.id !== me && owned.has(a.spaceId) && a.action !== 'restored' && a.subject !== 'proposal' && Date.now() - Date.parse(a.createdAt) < TOLD_FOR);
   const restorable = new Set(deleted.map((d) => d.id));
   const live = new Set(tree.spaces.flatMap((s) => s.documents.map((d) => d.id)));
-  const line = useActivityLine();
+  const line = useActivityLine(team.members);
   async function restore(a: Activity) {
     setUndoing(a.id);
     try {
