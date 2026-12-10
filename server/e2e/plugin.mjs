@@ -44,7 +44,7 @@ const model = await browser(`teams/${team.id}/configs`, { kind: 'model', name: '
 // Every call needs a rate (ADR 0050); zero is one.
 await browser(`teams/${team.id}/model-rates/${model.id}`, { revision: 0, basis: 'cost', input: '0', cacheRead: '0', cacheWrite: '0', output: '0' }, 'PUT');
 
-// `/teamwork login`: the plugin listens on loopback and prints /plugin?…
+// Signing in from the panel: the plugin listens on loopback and prints /plugin?…
 const client = new TeamworkClient(BASE, join(mkdtempSync(join(tmpdir(), 'dsh-e2e-')), 'cache.json'));
 let redeemed;
 const signedIn = new Promise((resolve, reject) => (redeemed = { resolve, reject }));
@@ -70,7 +70,7 @@ assert.equal(landed.status, 200, 'the loopback listener took the code');
 await signedIn;
 assert.ok(client.authenticated());
 
-// `/teamwork sync`: parsed by the plugin's own snapshot schema.
+// A sync: parsed by the plugin's own snapshot schema.
 const snapshot = await client.sync();
 assert.equal(snapshot.teams.length, 1);
 assert.equal(snapshot.teams[0].teamId, team.id);

@@ -481,11 +481,11 @@ is a plugin grant with `client` `cli`, for that agent: it opens `cliRoutes`
 in `internal/httpapi/identity.go` and nothing else, never the gateway.
 
 **The DSH plugin signs in through the website** (`docs/adr/0001-plugin-sign-in.md`).
-`/teamwork login` in DSH listens on `http://127.0.0.1:<port>` and prints
+Signing in from DSH's Teamwork panel (or `teamwork dsh login`) listens on `http://127.0.0.1:<port>` and prints
 `/plugin?challenge=…&redirect_uri=…`. The signed-in person confirms, and the
 browser takes a two-minute code bound to that PKCE challenge back to the plugin
 (`docs/adr/0012-the-plugin-gets-its-code-back-on-loopback.md`). The code also
-stays on screen to paste (`/teamwork authorize <code>`). The plugin trades code
+stays on screen to paste into the panel (or `teamwork dsh authorize <code>`). The plugin trades code
 and verifier at `POST /api/auth/plugin/token` for a Bearer token that names
 a row in `plugin_grants` (`docs/adr/0060-plugin-tokens-are-revocable-grants.md`):
 it lapses after 30 days unused, every use renews it, none outlives a year, and

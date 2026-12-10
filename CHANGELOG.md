@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-10 — `/teamwork` in DSH is for team content; signing in is the panel's
+
+- **What:** The DSH plugin's `/teamwork` gains `knowledge`, `artifact` and `loop`, with the Teamwork CLI's words and options, acting as an agent of the session (loops are drafted only), and loses `login`, `authorize`, `status`, `sync`, `logout` and `pin reset`, which the Teamwork panel and `teamwork dsh` do. The plugin authorization page now shows the code alone, for the panel or `teamwork dsh authorize`; the console's connect card, the locked-PIN hint and the `/docs` pages say so.
+- **Why:** The slash command is the content-collaboration entry; account and device steps already had the panel and a shell.
+- **Breaking:** A member who typed `/teamwork login` and the rest gets an unknown-command error naming the panel; one on an older plugin pastes the code alone into its panel, which takes it.
+- **Upgrade:** Rebuild the web console; update the plugin.
+- **Refs:** `apps/web/src/pages/plugin.tsx`, `apps/web/content/docs/*/commands.md`, the plugin's `src/team-commands.ts`.
+
 ## 2026-12-09 — Management reports paired hosts, team collaboration and resources
 
 - **What:** Operations shows distinct paired personal DSH hosts and daily stock, plus current inventory and daily creations for three collaboration and four resource categories over 7–60 days.

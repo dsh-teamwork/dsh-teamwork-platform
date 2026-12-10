@@ -48,9 +48,9 @@ dsh web
 
 ![登录过程：面板、浏览器确认、DSH 登录完成](/docs-media/zh-CN/plugin-sign-in.gif)
 
-如果 DSH 没有自动完成（比如浏览器在另一台机器上），页面会显示一行以 `/teamwork authorize` 开头的命令。在面板里点 **没有自动完成？粘贴网页上显示的那一行** 并粘贴进去，或者直接输入到 DSH 的命令输入框。授权码两分钟内有效。在命令输入框输入 `/teamwork login` 也能开始同样的登录。
+如果 DSH 没有自动完成（比如浏览器在另一台机器上），页面会显示授权码。在面板里点 **没有自动完成？粘贴网页上显示的授权码** 并粘贴进去。授权码两分钟内有效。在没有浏览器的电脑上，可以在终端运行 `teamwork dsh login` 开始同样的登录（见[命令与 CLI](/docs/commands#在服务器上-teamwork-dsh)）。
 
-之后插件每 60 秒同步一次，DSH 重启后仍保持登录。登录 30 天不使用才会失效；`/teamwork logout` 会同时在服务器上结束它。要让一台已经不在手边的电脑退出，在控制台打开 **账号设置 → 已授权设备**，切换到 **DSH 插件**标签。
+之后插件每 60 秒同步一次，DSH 重启后仍保持登录。登录 30 天不使用才会失效；在面板中退出（或运行 `teamwork dsh logout`）会同时在服务器上结束它。要让一台已经不在手边的电脑退出，在控制台打开 **账号设置 → 已授权设备**，切换到 **DSH 插件**标签。
 
 更换服务器会退出登录，并清除上一个服务器的团队资源。除本机回环地址外必须使用 HTTPS。
 
@@ -121,4 +121,4 @@ sudo npm install -g @dsh-teamwork/cli
 
 **面板说我不在任何团队里。** 向管理员要一个邀请链接，再等管理员审核通过（[成员与设置](/docs/members#加入团队)）。
 
-**还是解决不了？** 在 DSH 中运行 `/teamwork status`，去掉其中的 token 和授权码后，附在 [issue](https://github.com/dsh-teamwork/dsh-teamwork/issues) 里。
+**还是解决不了？** 在那台电脑上运行 `teamwork dsh status`，去掉其中的 token 和授权码后，附在 [issue](https://github.com/dsh-teamwork/dsh-teamwork/issues) 里。

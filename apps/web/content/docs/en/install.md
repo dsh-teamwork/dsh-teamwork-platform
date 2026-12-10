@@ -60,14 +60,14 @@ instructions.
 ![Signing in: the panel, the browser's confirmation, and DSH signed in](/docs-media/en/plugin-sign-in.gif)
 
 If DSH does not finish by itself, for example because the browser runs on
-another machine, the page shows a line starting `/teamwork authorize`. Choose
-**Did not finish by itself? Paste the line shown on the page** in the panel and
-paste it there, or type it into DSH's command input. The code works for two
-minutes. `/teamwork login` in the command input starts the same sign-in.
+another machine, the page shows the code. Choose **Did not finish by itself?
+Paste the code shown on the page** in the panel and paste it there. The code
+works for two minutes. On a computer with no browser, `teamwork dsh login`
+starts the same sign-in from a shell ([Commands](/docs/commands#on-a-server-teamwork-dsh)).
 
 After that the plugin syncs every 60 seconds and stays signed in when DSH
-restarts. A sign-in lapses after 30 days unused; `/teamwork logout` ends it on
-the server too. To sign out a computer you no longer have, open **Account
+restarts. A sign-in lapses after 30 days unused; signing out in the panel (or
+`teamwork dsh logout`) ends it on the server too. To sign out a computer you no longer have, open **Account
 settings → Devices** in the console and select the **DSH plugin** tab.
 
 Changing the server signs you out and clears the previous server's team
@@ -163,6 +163,6 @@ release. Choose an exact version npm already lists.
 **The panel says I am in no team.** Ask your admin for an invitation, then
 wait for them to approve it ([Members](/docs/members#join-a-team)).
 
-**Still stuck?** Run `/teamwork status` in DSH and include its output, with
+**Still stuck?** Run `teamwork dsh status` on that computer and include its output, with
 tokens and codes removed, in an
 [issue](https://github.com/dsh-teamwork/dsh-teamwork/issues).
