@@ -3,17 +3,18 @@ title: 命令与 CLI
 description: DSH 中所有 /teamwork 命令，以及为 DSH 登录的 teamwork dsh 命令。
 ---
 
-`/teamwork` 用于在 DSH 的命令输入框（不是系统终端）中处理团队内容。其中 `knowledge`、`artifact` 和 `loop` 命令的写法和选项与 [Teamwork CLI](/docs/coding-agents) 相同，以会话中 agent 的身份执行：对知识文档的修改是需要空间复查的修改建议，协作事项只保存为草稿，由你在 Teamwork 面板中发出。只属于一个团队、或会话使用某个团队的预设时，可以省略 `--team`。ID 可以通过 `/teamwork list` 查看，`/teamwork help` 列出全部命令。
+`/teamwork` 用于在 DSH 的命令输入框（不是系统终端）中处理团队内容。其中 `members`、`knowledge`、`artifact` 和 `loop` 命令的写法和选项与 [Teamwork CLI](/docs/coding-agents) 相同，以会话中 agent 的身份执行：对知识文档的修改以修改建议提交，只有在直接接受 agent 修改的空间里才立即生效；协作事项只保存为草稿，由你在 Teamwork 面板中发出。只属于一个团队、或会话使用某个团队的预设时，可以省略 `--team`。ID 可以通过 `/teamwork list` 查看，`/teamwork help` 列出全部命令。
 
 登录、退出、同步、状态和设备 PIN 不是 `/teamwork` 命令：请使用 Teamwork 面板，或在那台电脑的终端中使用 [`teamwork dsh`](#在服务器上-teamwork-dsh)。
 
 | 命令 | 作用 |
 | --- | --- |
-| `/teamwork knowledge spaces` | 你可阅读的知识空间，以及 agent 的修改由谁复查。 |
+| `/teamwork members` | 团队成员，以及文档中提及每个人的写法。 |
+| `/teamwork knowledge spaces` | 你可阅读的知识空间，以及 agent 的修改是否直接生效。 |
 | `/teamwork knowledge search <query>` | 搜索团队知识库。 |
 | `/teamwork knowledge read <id>` | 阅读一篇文档。 |
 | `/teamwork knowledge propose <id> --base-version <n> --file <path> --note <why>` | 为文档提交新版本的修改建议。 |
-| `/teamwork knowledge add --space <id> --title <title> --file <path> --note <why>` | 提议新增一篇文档。 |
+| `/teamwork knowledge add --space <id> --title <title> --file <path> --note <why>` | 新增一篇文档；在需要复查 agent 修改的空间里以修改建议提交。 |
 | `/teamwork artifact create --title <title> --directory <dir>` | 把一个文件夹发布为共享页面。 |
 | `/teamwork artifact update <id> --base-version <n> --directory <dir>` | 发布它的新版本。 |
 | `/teamwork loop list \| read <id> \| drafts` | 查看团队的协作事项和你的草稿。 |

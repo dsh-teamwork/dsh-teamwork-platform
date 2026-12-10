@@ -1,6 +1,6 @@
 # Self-hosting the community server
 
-> **Status:** Current · **Updated:** 2026-12-08
+> **Status:** Current · **Updated:** 2026-12-10
 
 Run a community instance, connect a member's DSH, and retain the database,
 private plugin bytes and secrets across upgrades.
@@ -11,26 +11,35 @@ Use this runbook for a team running its own server. The hosted service at
 `https://www.dshteamwork.com` is operated separately. Its relay, mobile App and
 commercial wallet/payment services are not deployed by this repository.
 
-Source builds and Docker Compose are available now. The community npm server
-package and release binaries have not been published; do not use an assumed
-`npx` package or an unverified download as your installation path.
+Each `v<version>` tag publishes the same server three ways
+(`.github/workflows/release.yaml`): the image `ghcr.io/dsh-teamwork/server`
+(amd64 and arm64), `npx @dsh-teamwork/server` on npm with provenance, and
+binaries with `SHA256SUMS` on the GitHub release. A source build is the fourth
+path. Verify a downloaded binary against `SHA256SUMS` before running it.
 
 ## Start an instance
 
-With Git, Docker and Docker Compose:
+With Docker and Docker Compose, download `compose.yaml` into an empty folder.
+Compose pulls the image tagged `latest`, the last stable release; set `image:`
+to a version tag to pin one:
 
 ```sh
-git clone https://github.com/dsh-teamwork/dsh-teamwork-platform.git
-cd dsh-teamwork-platform
-docker compose up -d --build
+mkdir dsh-teamwork && cd dsh-teamwork
+curl -fsSLO https://raw.githubusercontent.com/dsh-teamwork/dsh-teamwork-platform/main/compose.yaml
+docker compose up -d
 docker compose logs server
 ```
+
+In a checkout of this repository, `docker compose up -d --build` builds the
+same image from the source instead and tags it with that name.
 
 Compose publishes port 3000 by default and retains `/data` in the `data` volume.
 Set `PORT` in a `.env` beside `compose.yaml` to change the published port.
 The in-container port remains 3000. The volume contains the SQLite database,
 generated secrets and, by default, private plugin archives.
 
+Without Docker, `npx @dsh-teamwork/server` (Node.js 18 or later) or a release
+binary, such as `dsh-teamwork-<version>-linux-x64`, runs the server directly.
 For source builds, use the Node version from `.nvmrc`, pnpm 10.18.1 and the Go
 version from `server/go.mod`:
 
@@ -40,7 +49,7 @@ pnpm build
 ./server/dist/dsh-teamwork
 ```
 
-This listens on `127.0.0.1:3800` and keeps private data in `~/.dsh-teamwork`,
+Each listens on `127.0.0.1:3800` and keeps private data in `~/.dsh-teamwork`,
 outside the source checkout. Use the binary from a service manager for a
 persistent source installation. `--data` selects its private data directory.
 Without `DATABASE_URL` it uses SQLite; migrations apply before serving.
@@ -153,7 +162,9 @@ Use the database's supported backup mechanism and retain all archive objects
 referenced by that snapshot. Keep the deployment configuration securely too.
 A console resource export is scoped to team resources, not a full operator backup.
 
-Build the reviewed revision, retain the same storage and secrets, and restart.
+Pull the reviewed image (`docker compose pull`, then `docker compose up -d`)
+or build the reviewed revision, retain the same storage and secrets, and
+restart.
 Append-only migrations run before serving. Check startup diagnostics and repeat
 the verification above, including a retained package's authenticated download.
 Do not rotate signing or provider-key secrets as part of a routine upgrade.

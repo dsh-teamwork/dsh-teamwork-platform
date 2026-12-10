@@ -7,11 +7,42 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-10 — `/teamwork` in DSH is for team content; signing in is the panel's
 
-- **What:** The DSH plugin's `/teamwork` gains `knowledge`, `artifact` and `loop`, with the Teamwork CLI's words and options, acting as an agent of the session (loops are drafted only), and loses `login`, `authorize`, `status`, `sync`, `logout` and `pin reset`, which the Teamwork panel and `teamwork dsh` do. The plugin authorization page now shows the code only where it is pasted, alone, for the panel or `teamwork dsh authorize`: a link with no return address shows it, and so does the app's in case it does not open, while a loopback return to DSH or the CLI shows none, since that page is left or fails onto the browser's error page; the panel then offers to sign in with a code instead, and the CLI's `teamwork login` asks for `--paste`. the console's connect card, the locked-PIN hint and the `/docs` pages say so.
+- **What:** The DSH plugin's `/teamwork` gains `members`, `knowledge`, `artifact` and `loop`, with the Teamwork CLI's words and options, acting as an agent of the session (loops are drafted only), and loses `login`, `authorize`, `status`, `sync`, `logout` and `pin reset`, which the Teamwork panel and `teamwork dsh` do. The plugin authorization page now shows the code only where it is pasted, alone, for the panel or `teamwork dsh authorize`: a link with no return address shows it, and so does the app's in case it does not open, while a loopback return to DSH or the CLI shows none, since that page is left or fails onto the browser's error page; the panel then offers to sign in with a code instead, and the CLI's `teamwork login` asks for `--paste`. the console's connect card, the locked-PIN hint and the `/docs` pages say so.
 - **Why:** The slash command is the content-collaboration entry; account and device steps already had the panel and a shell.
 - **Breaking:** A member who typed `/teamwork login` and the rest gets an unknown-command error naming the panel; one on an older plugin pastes the code alone into its panel, which takes it, but its loopback sign-in's paste fallback now finds no code on the page: sign in with the browser on the same computer, or update the plugin.
 - **Upgrade:** Rebuild the web console; update the plugin.
 - **Refs:** `apps/web/src/pages/plugin.tsx`, `apps/web/content/docs/*/commands.md`, the plugin's `src/team-commands.ts`.
+## 2026-12-10 — The Teamwork CLI proposes a new document
+
+- **What:** The CLI's token opens `POST /api/teams/{teamId}/knowledge/proposals` in place of `POST …/knowledge/documents`, and the plugin repository's `teamwork knowledge add` sends a new-document proposal: made at once where the member's agent writes directly, held for an editor everywhere else.
+- **Why:** `knowledge add` was refused (`403 knowledge_space_reviews`) in every space that reviews its agents' changes, and in every space the member only reads, although ADR 0092 lets any reader propose a new document.
+- **Breaking:** A CLI older than the plugin's matching release can no longer add a document; it upgrades with `npm i -g @dsh-teamwork/cli`.
+- **Upgrade:** Nothing.
+- **Refs:** ADR 0092, ADR 0097, `docs/tech/harness-access.md`.
+
+## 2026-12-10 — Self-hosting documents docker run, npx and the release binaries
+
+- **What:** The `/docs` self-hosting page (en, zh-CN), both READMEs and the runbook offer `npx @dsh-teamwork/server` and the GitHub release's binaries, checked against `SHA256SUMS`, beside the image: port 3800, data in `~/.dsh-teamwork`, backup and upgrade without Docker. The `/docs` page opens with a choice of the three ways (the Docker image with `docker run`, recommended; from the GitHub repository with Docker Compose; and without Docker) and gives `docker run` of `ghcr.io/dsh-teamwork/server` its own section, on the volume Compose uses, with `ALLOW_PRIVATE_PROVIDERS` left off.
+- **Why:** `v0.1.2` published both, and both start the server as released; `docker run` needs no file kept beside it.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/content/docs/en/self-hosting.md`, `docs/ops/self-hosting.md`.
+
+## 2026-12-10 — npm releases publish on the tag, with no approval
+
+- **What:** The release workflow publishes the npm packages with `npm publish` through Trusted Publishing, as the image and the GitHub release are published. Each package's trusted publisher must allow `npm publish`; npm creates one that allows staging only. `v0.1.1` was the one release that staged its packages for a maintainer's 2FA approval instead.
+- **Why:** Approving six staged versions with 2FA on every release was more work than the release is worth; a tag on `main` is the gate.
+- **Breaking:** None.
+- **Upgrade:** Allow `npm publish` on the trusted publisher of each of the six packages on npmjs.com. Approve or reject `v0.1.1`'s staged versions.
+- **Refs:** `.github/workflows/release.yaml`, `docs/tech/community-edition.md`.
+
+## 2026-12-10 — Self-hosting pulls the prebuilt image
+
+- **What:** `compose.yaml` names `ghcr.io/dsh-teamwork/server:latest`, so the file alone, downloaded into an empty folder, starts an instance from the released image, and `docker compose pull` upgrades it; in a checkout, `docker compose up -d --build` still builds from source. The release workflow pushes the image before the npm packages, and publishes those through npm's Trusted Publishing (OIDC, with provenance) instead of an `NPM_TOKEN` secret. The README, the `/docs` self-hosting page and the runbook lead with the image.
+- **Why:** Installing needed Git and a source build of the console and server, minutes of work for every instance.
+- **Breaking:** None. An instance built from a checkout keeps its volume and secrets whichever way it is started next.
+- **Upgrade:** Before the first release, publish a placeholder for each of the six npm package names and make this repository's `release.yaml` its trusted publisher on npmjs.com (`.github/workflows/release.yaml` header). Then push a `v<version>` tag on `main`, and make the `server` package on ghcr.io public once.
+- **Refs:** `compose.yaml`, `.github/workflows/release.yaml`, `docs/ops/self-hosting.md`.
 
 ## 2026-12-09 — Management reports paired hosts, team collaboration and resources
 

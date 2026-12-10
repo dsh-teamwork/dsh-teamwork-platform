@@ -3,7 +3,7 @@ title: Overview
 description: What DSH Teamwork is, how its parts fit together, and which page to read first.
 ---
 
-DSH Teamwork is the team edition of DeepSeek Harness (DSH). An admin connects
+DSH Teamwork is the team collaboration space for DeepSeek Harness (DSH). An admin connects
 the team's models once, in the web console. Every member's DSH then calls them
 through this server, which keeps the keys. The team also shares presets,
 plugins, skills and MCP servers, a knowledge base, the pages its agents publish

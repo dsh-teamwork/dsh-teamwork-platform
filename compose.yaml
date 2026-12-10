@@ -1,10 +1,14 @@
 # Self-hosting: the server image, its SQLite file and its secrets in one
 # volume (README.md, "Self-hosting"). Every setting comes from a `.env` beside
 # this file; set DATABASE_URL there to use Postgres or MySQL instead.
+#
+# On its own, this file pulls the released image; in a checkout,
+# `docker compose up -d --build` builds the same image from source instead.
 name: dsh-teamwork
 
 services:
   server:
+    image: ghcr.io/dsh-teamwork/server:latest
     build:
       context: .
       dockerfile: server/Dockerfile

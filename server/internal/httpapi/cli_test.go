@@ -79,6 +79,19 @@ func TestCLIToken(t *testing.T) {
 		must(t, cli.get("/api/teams/"+teamID+"/knowledge/search?q=x"), 200)
 		must(t, cli.get("/api/teams/"+teamID+"/artifacts"), 200)
 
+		// A new document is proposed (ADR 0092): made at once by an editor's
+		// agent where the space takes its changes directly, and held for an
+		// editor where it reviews them.
+		kb := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, admin.post(kb+"/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
+		if p := must(t, cli.post(kb+"/proposals", map[string]any{"spaceId": space, "title": "Deploys", "text": "v1", "note": "new"}), 201); p["state"] != "accepted" || p["documentId"] == "" {
+			t.Fatalf("direct: %v", p)
+		}
+		must(t, admin.send("PATCH", kb+"/spaces/"+space, map[string]any{"edits": "review"}), 204)
+		if p := must(t, cli.post(kb+"/proposals", map[string]any{"spaceId": space, "title": "Rollbacks", "text": "v1", "note": "new"}), 201); p["state"] != "pending" || p["actor"] != "agent" {
+			t.Fatalf("review: %v", p)
+		}
+
 		// The gateway, and the devices page, which names it.
 		if r := cli.post("/api/llm/teams/"+teamID+"/chat/completions", map[string]any{"model": model, "messages": []any{map[string]string{"role": "user", "content": "hi"}}}); r.status != 403 || r.code() != "cli_forbidden" {
 			t.Fatalf("the gateway answered the CLI: %d %s", r.status, r.body)
@@ -103,7 +116,7 @@ func TestCLIToken(t *testing.T) {
 		opens := map[string]bool{
 			"GET /configs": true, "GET /teams/{teamId}/knowledge": true, "GET /teams/{teamId}/knowledge/search": true,
 			"GET /teams/{teamId}/knowledge/documents/{id}": true, "GET /teams/{teamId}/knowledge/documents/{id}/attachments/{name}": true,
-			"POST /teams/{teamId}/knowledge/documents/{id}/proposals": true, "POST /teams/{teamId}/knowledge/documents": true,
+			"POST /teams/{teamId}/knowledge/documents/{id}/proposals": true, "POST /teams/{teamId}/knowledge/proposals": true,
 			"GET /teams/{teamId}/artifacts": true, "GET /teams/{teamId}/artifacts/{id}": true,
 			"POST /teams/{teamId}/artifacts": true, "POST /teams/{teamId}/artifacts/{id}/versions": true,
 			"GET /teams/{teamId}/configs": true, "POST /teams/{teamId}/configs": true, "PATCH /teams/{teamId}/configs/{id}": true,

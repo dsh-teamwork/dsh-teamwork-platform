@@ -270,8 +270,9 @@ on each platform with `npx`, the release binary and `compose.yaml`.
 - **Found on the runners:** `npm publish dir/name.tgz` reads a path with a
   slash as a GitHub repository on Linux and macOS (not on Windows); the
   smoke test and the release publish by explicit path.
-- **Not run:** a tag, which publishes for real, waits for an `NPM_TOKEN` and
-  the developer's go-ahead; the first release is its own check.
+- **Not run:** a tag, which publishes for real, waits for npm's trusted
+  publishers (`.github/workflows/release.yaml`) and the developer's go-ahead;
+  the first release is its own check.
 - **The review** found ten things; nine are fixed:
   - `go vet` and a cached console build ran without the console in
     `internal/web/dist`, which is not in git, so a fresh checkout could not

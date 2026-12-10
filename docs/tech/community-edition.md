@@ -121,9 +121,10 @@ Gated on the plugin's wire having settled.
 
 - Make the plugin repository public, relicensed Apache-2.0: a `LICENSE` file
   and `"license": "Apache-2.0"` in its `package.json`.
-- Tag `v0.1.0` in the public repository, which publishes the npm packages,
-  the release binaries and the image, with its `CHANGELOG.md` entry and a
-  GitHub release.
+- Tag a `v<version>` in the public repository, which publishes the npm
+  packages, the release binaries in a GitHub release and the image, with its
+  `CHANGELOG.md` entry. `v0.1.0` published the image only, and `v0.1.1`
+  staged its npm packages for approval instead of publishing them.
 - The developer moves the public repository's stage line to Maintaining, and
   the closed repository's line for the open surface with it (ADR 0005).
 

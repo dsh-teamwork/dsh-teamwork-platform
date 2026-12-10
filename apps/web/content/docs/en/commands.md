@@ -4,9 +4,10 @@ description: Every /teamwork command in DSH, and the teamwork dsh commands that 
 ---
 
 `/teamwork` works with your team's content from DSH's command input, not your
-shell. Its `knowledge`, `artifact` and `loop` commands take the same words and
+shell. Its `members`, `knowledge`, `artifact` and `loop` commands take the same words and
 options as the [Teamwork CLI](/docs/coding-agents)'s, and act as an agent of the
-session: a change to a knowledge document is a proposal the space reviews, and
+session: a change to a knowledge document is proposed, landing at once only in a
+space that takes an agent's changes directly, and
 a loop is only drafted, for you to send from the Teamwork panel. Leave out
 `--team` when you are in one team or the session runs a team's preset. Ids come
 from `/teamwork list`, and `/teamwork help` lists every command.
@@ -17,11 +18,12 @@ from a shell on that computer.
 
 | Command | What it does |
 | --- | --- |
-| `/teamwork knowledge spaces` | The knowledge spaces you read, and who reviews an agent's change. |
+| `/teamwork members` | The team's members, with the mention a document names each by. |
+| `/teamwork knowledge spaces` | The knowledge spaces you read, and whether an agent's change lands directly. |
 | `/teamwork knowledge search <query>` | Search the team's knowledge. |
 | `/teamwork knowledge read <id>` | Read a document. |
 | `/teamwork knowledge propose <id> --base-version <n> --file <path> --note <why>` | Propose a new version of a document. |
-| `/teamwork knowledge add --space <id> --title <title> --file <path> --note <why>` | Propose a new document. |
+| `/teamwork knowledge add --space <id> --title <title> --file <path> --note <why>` | Add a document, proposed where the space reviews an agent's change. |
 | `/teamwork artifact create --title <title> --directory <dir>` | Publish a folder as a shared page. |
 | `/teamwork artifact update <id> --base-version <n> --directory <dir>` | Publish a new version of it. |
 | `/teamwork loop list \| read <id> \| drafts` | Read the team's loops and your drafts. |
