@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-10 — Self-hosting documents npx and the release binaries
+
+- **What:** The `/docs` self-hosting page (en, zh-CN), both READMEs and the runbook offer `npx @dsh-teamwork/server` and the GitHub release's binaries, checked against `SHA256SUMS`, beside the image: port 3800, data in `~/.dsh-teamwork`, backup and upgrade without Docker.
+- **Why:** `v0.1.2` published both, and both start the server as released.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/content/docs/en/self-hosting.md`, `docs/ops/self-hosting.md`.
+
 ## 2026-12-10 — npm releases publish on the tag, with no approval
 
 - **What:** The release workflow publishes the npm packages with `npm publish` through Trusted Publishing, as the image and the GitHub release are published. Each package's trusted publisher must allow `npm publish`; npm creates one that allows staging only. `v0.1.1` was the one release that staged its packages for a maintainer's 2FA approval instead.

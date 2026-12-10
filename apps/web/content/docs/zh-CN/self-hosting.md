@@ -23,9 +23,30 @@ Compose 会拉取预编译镜像 `ghcr.io/dsh-teamwork/server`，支持 amd64 �
 
 所有配置项都写在 `.env` 里，每行一个 `NAME=value`。修改后再运行一次 `docker compose up -d`。
 
+## 不用 Docker
+
+同一个服务器也可以作为单个程序运行。装有 Node.js 18 或更高版本时：
+
+```sh
+npx @dsh-teamwork/server
+```
+
+也可以从[发布页](https://github.com/dsh-teamwork/dsh-teamwork-platform/releases/latest)下载对应系统的程序（Linux 和 macOS 的 x64、arm64，以及 Windows x64），并用 `SHA256SUMS` 校验。以 Linux x64 为例：
+
+```sh
+V=0.1.2   # 换成发布页上的最新版本
+curl -fsSLO https://github.com/dsh-teamwork/dsh-teamwork-platform/releases/download/v$V/dsh-teamwork-$V-linux-x64
+curl -fsSLO https://github.com/dsh-teamwork/dsh-teamwork-platform/releases/download/v$V/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+chmod +x dsh-teamwork-$V-linux-x64
+./dsh-teamwork-$V-linux-x64
+```
+
+两种方式都监听 `127.0.0.1:3800`，SQLite 数据库、生成的密钥和私有插件包都保存在 `~/.dsh-teamwork`，可以用 `--data` 换位置。配置项是同名的环境变量，例如 `APP_URL=https://teamwork.example.com`。请用系统的服务管理器运行它，让它在重启后自动启动，并把下面的 HTTPS 反向代理指向 3800 端口而不是 3000。备份时先停止它，再打包数据目录；升级时先备份，再运行 `npx @dsh-teamwork/server@latest` 或换上新下载的程序。
+
 ## 对外提供访问
 
-在 `APP_URL` 这个地址上通过 HTTPS 提供服务。例如在 3000 端口前放一个 Caddy：
+在 `APP_URL` 这个地址上通过 HTTPS 提供服务。例如在 3000 端口（不用 Docker 时为 3800）前放一个 Caddy：
 
 ```sh
 caddy reverse-proxy --from teamwork.example.com --to localhost:3000

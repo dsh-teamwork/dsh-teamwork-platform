@@ -32,7 +32,7 @@
 | 方式 | 从这里开始 |
 | --- | --- |
 | 托管服务 | 打开 [www.dshteamwork.com](https://www.dshteamwork.com)，创建／加入团队，再安装 DSH 插件。 |
-| 自建社区版 | 用 Docker Compose 运行预编译镜像，或从源码构建本仓库。 |
+| 自建社区版 | 用 Docker Compose 运行预编译镜像，或用 `npx @dsh-teamwork/server`、发行版二进制运行。 |
 | DSH 插件 | 在 DSH 宿主中安装 `@dsh-teamwork/dsh-teamwork`，可连接托管或自建服务。 |
 
 托管中转和匹配的 Teamwork 手机 App 不属于社区版服务器。托管服务另有商业账号／支付功能；社区版的团队配置、资产目录及参考预算不依赖这些组件。
@@ -54,7 +54,7 @@ docker compose logs server
 
 供其他电脑访问时，将 `APP_URL` 设置为实际 HTTPS 地址并部署 TLS 反向代理。成员在 Teamwork 登录面板选择该服务器，再授权 DSH。插件只在本机回环地址上接受明文 HTTP。
 
-社区版服务端的 npm 包和发行二进制暂不提供，请使用镜像或源码构建；DSH **插件**已发布到 npm。[自建运维指南](docs/ops/self-hosting.md)（英文）涵盖配置、存储、首个账号、升级、验证和备份。
+不用 Docker 时，`npx @dsh-teamwork/server`（需要 Node.js 18 或更高版本）或[发布页](https://github.com/dsh-teamwork/dsh-teamwork-platform/releases/latest)上的二进制会在 `127.0.0.1:3800` 运行同一个服务器，数据保存在 `~/.dsh-teamwork`。[自建运维指南](docs/ops/self-hosting.md)（英文）涵盖配置、存储、首个账号、升级、验证和备份。
 
 ## 连接 DSH 并使用助理
 
