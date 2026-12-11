@@ -53,9 +53,7 @@ sign-in screen first and enters the address members open.
 3. Type the first message and send it. The paperclip adds files: text, code,
    logs, CSV, JSON, PDF and, with a model that reads them, images.
 
-On a computer with team workspace restrictions, remote sessions are limited to
-the team workspace by default. To use another folder, allow it for that team in the Teamwork settings on the computer. Saving a
-folder as the default under **My teams** does not grant remote access to it.
+On a personal computer with workspace restrictions, remote sessions can use enabled teams’ workspaces by default. To allow other workspaces, select them or allow all eligible workspaces in Teamwork settings on that computer. Web and mobile share this choice across teams for your account on this service. A disabled team’s workspace stays blocked. Saving a default under **My teams** does not grant access. A managed computer is limited to its own team workspace.
 
 While the agent works you can keep typing: messages queue above the box, where
 you can edit, delete or **Steer now** each one. The same button stops the
