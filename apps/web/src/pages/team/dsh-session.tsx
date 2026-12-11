@@ -1467,6 +1467,12 @@ function teamConfiguration(config: SessionConfiguration, teamId: string): Sessio
  * Above a new session's composer: the folder it starts in (this team's default workspace on the
  * computer unless another is picked) and its preset, both fixed once it starts.
  */
+function shortWorkspacePath(path: string) {
+  const parts = path.split(/[\\/]+/).filter(Boolean);
+  const separator = path.includes('\\') ? '\\' : '/';
+  return parts.length > 2 ? ['…', ...parts.slice(-2)].join(separator) : path;
+}
+
 function StartSettings({ config, disabled, value, onChange, onPreset, workspace, sessions }: { onPreset: (id: string) => void; config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { id: string; title: string }; sessions?: readonly SessionSummary[] | null }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh.settings');
@@ -1500,16 +1506,16 @@ function StartSettings({ config, disabled, value, onChange, onPreset, workspace,
     // The preset wraps under the folder when both do not fit, and a name longer than the row is cut short.
     <div className="flex flex-wrap items-center gap-0.5">
       {(config.directories.length > 0 || requested || teamChoices.length > 0) && (
-        <Select label={t('workspace')} value={requested ? 'requested' : workspaceTeam ? `team:${workspaceTeam.id}` : `folder:${cwd}`} disabled={disabled} className={cn(chip, 'max-w-full font-medium', workspaceTeam && '[&_.lucide-chevron-down]:hidden')}
+        <Select label={t('workspace')} menuClassName="max-w-[min(22rem,calc(100vw-1rem))]" value={requested ? 'requested' : workspaceTeam ? `team:${workspaceTeam.id}` : `folder:${cwd}`} disabled={disabled} className={cn(chip, 'max-w-full font-medium', workspaceTeam && '[&_.lucide-chevron-down]:hidden')}
           options={[
             ...teamChoices.map((item) => ({
               value: `team:${item.id}`,
               label: item.name,
-              detail: config.teamDirectories[item.id],
+              title: config.teamDirectories[item.id],
               icon: <TeamIcon team={item} className="size-4" />,
             })),
             ...(workspace ? [{ value: 'requested', label: workspaceDisplayTitle(workspace.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
-            ...otherDirectories.map((item) => ({ value: `folder:${item.path}`, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), detail: item.path, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
+            ...otherDirectories.map((item) => ({ value: `folder:${item.path}`, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), detail: shortWorkspacePath(item.path), title: item.path, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
           ]}
           change={(path) => {
             if (path === `team:${team.id}`) {

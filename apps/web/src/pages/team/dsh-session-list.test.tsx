@@ -706,7 +706,7 @@ describe('the native-shaped Web session list', () => {
     expect(workspace.textContent).toContain(shared ? 'Team One' : 'personal');
     await click(workspace);
     const options = [...document.querySelectorAll('[role="option"]')];
-    expect(options.map(row => row.querySelector('[title]')?.getAttribute('title'))).toEqual(shared ? ['/work/shared', '/work/personal'] : ['/work/personal']);
+    expect(options.map(row => row.getAttribute('title'))).toEqual(shared ? ['/work/shared', '/work/personal'] : ['/work/personal']);
     await click(options.find(row => row.getAttribute('data-state') === 'checked')!);
     const input = container.querySelector('textarea')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
