@@ -76,6 +76,7 @@ import { dshNavigationStart, dshTiming } from '@/lib/dsh-timing';
 import { listPreviewRows, readPreview, recentMessages, savePreview, workspacePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
 import type { TeamConfig } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
+import { otherWorkspaceTeams } from '@/lib/team-workspaces';
 import { usePreview } from '@/lib/use-preview';
 import { relayFor } from '@/lib/relay';
 import { cn } from '@/lib/utils';
@@ -341,7 +342,7 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
  * content hits and reveals its target after opening. A live `workspace/follow` projection includes empty Workspaces;
  * older plugins fall back to `session/list` marks and local search. `unavailable` explains why no list can be read.
  */
-type SessionListProps = { preview?: PreviewRow[] | null; cachedWorkspaces?: WorkspaceProjection | null; cacheScope?: PreviewScope | null; startedAt?: number; computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
+type SessionListProps = { scopedProjection?: WorkspaceProjection | null; preview?: PreviewRow[] | null; cachedWorkspaces?: WorkspaceProjection | null; cacheScope?: PreviewScope | null; startedAt?: number; computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
 export function SessionList(props: SessionListProps) {
   const { me } = useTeam();
   const storageKey = 'dsh.session-view:' + JSON.stringify([me, props.base, props.computerId]);
@@ -358,7 +359,7 @@ function readGroupExpansion(raw: string | null): Record<string, boolean> {
   }
 }
 
-function useWorkspaceProjection(computerId: string): WorkspaceProjection | null {
+export function useWorkspaceProjection(computerId: string): WorkspaceProjection | null {
   const relay = useSessionClient();
   const [state, setState] = useState<{ relay: SessionClient; computerId: string; projection: WorkspaceProjection | null } | null>(null);
   useEffect(() => {
@@ -376,7 +377,7 @@ function sanitizeSearchQuery(value: string): string {
   return clean.slice(0, last >= 0xD800 && last <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF ? 499 : 500);
 }
 
-function ComputerSessionList({ preview, cachedWorkspaces, cacheScope, startedAt, computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
+function ComputerSessionList({ scopedProjection, preview, cachedWorkspaces, cacheScope, startedAt, computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
   const t = useTranslations('team.dsh');
   const relay = useSessionClient();
   const { open, searchRequest } = useContext(SessionColumnContext);
@@ -388,8 +389,8 @@ function ComputerSessionList({ preview, cachedWorkspaces, cacheScope, startedAt,
     first.current[source] = true;
     dshTiming(preview ? 'list-preview-visible' : 'list-live-visible', performance.now() - startedAt, { rows: shown.length });
   }, [shown, preview, unavailable, startedAt]);
-  const liveWorkspaces = useWorkspaceProjection(computerId);
-  const workspaceProjection = liveWorkspaces ?? cachedWorkspaces;
+  const liveWorkspaces = useWorkspaceProjection(scopedProjection === undefined ? computerId : '');
+  const workspaceProjection = scopedProjection === undefined ? liveWorkspaces ?? cachedWorkspaces : scopedProjection;
   useEffect(() => {
     if (cacheScope && liveWorkspaces) savePreview(cacheScope, liveWorkspaces, workspacePreview);
   }, [cacheScope, liveWorkspaces]);
@@ -1424,7 +1425,7 @@ const modelKey = (model: ModelSelection | null | undefined) => (model ? JSON.str
 const chip = 'h-7 max-w-56 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent';
 
 /** Never apply configuration from another computer or session, including late responses. */
-function useConfiguration(computerId: string, sessionId: string, enabled: boolean) {
+export function useConfiguration(computerId: string, sessionId: string, enabled: boolean, refresh = 0) {
   const relay = useSessionClient();
   const key = JSON.stringify([computerId, sessionId]);
   const [state, setState] = useState<{ key: string; data: SessionConfiguration | null; unavailable: boolean }>();
@@ -1436,7 +1437,7 @@ function useConfiguration(computerId: string, sessionId: string, enabled: boolea
       () => { if (live) setState({ key, data: null, unavailable: true }); },
     );
     return () => { live = false; };
-  }, [relay, computerId, sessionId, enabled, key]);
+  }, [relay, computerId, sessionId, enabled, key, refresh]);
   const setData = (update: (read: SessionConfiguration | null) => SessionConfiguration | null) =>
     setState(previous => previous?.key === key ? { ...previous, data: update(previous.data) } : previous);
   return [state?.key === key ? state.data : null, setData, state?.key === key && state.unavailable] as const;
@@ -1454,9 +1455,9 @@ function presetTeam(preset: SessionConfiguration['presets'][number]) {
 }
 
 function teamConfiguration(config: SessionConfiguration, teamId: string): SessionConfiguration {
-  const own = config.teamDirectories[teamId], assigned = new Set(Object.values(config.teamDirectories));
+  const own = config.teamDirectories[teamId];
   return { ...config, teamDirectories: own ? { [teamId]: own } : {},
-    directories: config.directories.filter(d => d.path === own || !assigned.has(d.path)),
+    directories: config.directories.filter(d => !otherWorkspaceTeams(d.path, config.teamDirectories, teamId).length),
     presets: config.presets.filter(p => !presetTeam(p) || presetTeam(p) === teamId),
     models: config.models.filter(m => visibleProvider(m.provider, teamId)),
   };

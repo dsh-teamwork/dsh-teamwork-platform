@@ -38,8 +38,9 @@ import { dshNavigationStart } from '@/lib/dsh-timing';
 import { cn } from '@/lib/utils';
 
 import { SignInSteps } from './connect-dsh';
-import { Conversation, DshColumns, PinGate, Presence, SessionList, useComputer, useRelayError } from './dsh-session';
+import { Conversation, DshColumns, PinGate, Presence, SessionList, useComputer, useConfiguration, useWorkspaceProjection, useRelayError } from './dsh-session';
 import { TasksPanel } from './dsh-tasks';
+import { teamWorkspaceIndex } from '@/lib/team-workspaces';
 import { computerInTeam } from '@/lib/computer-team';
 import { useTeam } from './layout';
 
@@ -132,6 +133,8 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
   settings:boolean; tasks:boolean; host:MyComputer; hosts:MyComputer[] | null; failed:string | null; base:string;
   load:()=>Promise<void>; sessionId:string; taskId:string; visit:{ start:number };
 }) {
+  const { team, teams } = useTeam();
+  const location = useLocation();
   const t = useTranslations('team.myDsh');
   const tt = useTranslations('team.dsh');
   const navigate = useNavigate();
@@ -139,15 +142,31 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
   // computer is online, since nothing on the other side could answer otherwise.
   const paired = host?.pairings.find((p) => p.current && p.status === 'confirmed')?.id ?? '';
   const computerId = host?.online ? paired : '';
-  const { sessions, preview, cachedWorkspaces, cacheScope, completionUnread, pin, failed: unreachable, canRetry, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
+  const { sessions: allSessions, preview: allPreview, cacheScope, completionUnread, pin, failed: unreachable, canRetry, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
   // The relay saying the computer cannot be reached is news the list may not have yet: read it again now.
   useEffect(() => {
     if (unreachable) void load();
   }, [unreachable, load]);
   // Ready once the computer answered: its sessions read, or its PIN state says unlocked. Until then it is connecting.
-  const ready = computerId !== '' && !locked && (sessions !== null || pin?.kind === 'unlocked');
+  const ready = computerId !== '' && !locked && (allSessions !== null || pin?.kind === 'unlocked');
   const showConversation = ready && !unreachable && !settings && !tasks;
-  const session = sessions?.find((s) => s.id === sessionId);
+  const [attempt, retry] = useState(0);
+  const active = ready && !unreachable;
+  const [inventory,, inventoryFailed] = useConfiguration(computerId, '', active, attempt);
+  // A stored workspace may have moved to another team: only the current registry identifies its owner.
+  const registry = useWorkspaceProjection(active ? computerId : '');
+  const index = useMemo(() => inventory && teamWorkspaceIndex(registry, inventory.teamDirectories, team.id), [inventory, registry, team.id]);
+  const sessions = useMemo(() => index && allSessions?.filter(index.allowed) || null, [index, allSessions]);
+  const preview = useMemo(() => index && allPreview?.filter(index.allowed) || null, [index, allPreview]);
+  const session = sessions?.find(s => s.id === sessionId);
+  const workspace = index?.workspaceFor(sessionId, allSessions?.find(s => s.id === sessionId)?.marks);
+  const needSessionPath = !!(showConversation && sessionId && index?.hasForeign && !workspace);
+  const [details,, detailsFailed] = useConfiguration(computerId, sessionId, needSessionPath, attempt);
+  const path = workspace?.path ?? (needSessionPath && details?.current?.sessionId === sessionId ? details.current.cwd : undefined);
+  const foreign = index?.owners(path) ?? [];
+  const owner = teams?.find(t => foreign.includes(t.id));
+  const blocked = !!sessionId && foreign.length > 0;
+  const resolving = !inventory || (needSessionPath && !path);
   const twin = host ? twinOf(hosts ?? [], host) : null;
   // Why the column lists no sessions yet; the right column says what to do about it.
   const unavailable = !host.online
@@ -168,7 +187,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
       contained={!showConversation}
       header={<ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} />}
       list={(onPick) =>
-          <SessionList preview={preview} cachedWorkspaces={cachedWorkspaces} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
+          <SessionList preview={preview} scopedProjection={index?.projection ?? null} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
       }
     >
       {!showConversation && failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
@@ -185,6 +204,15 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
         />
       ) : ready && !unreachable && tasks ? (
         <TasksPanel computerId={computerId} base={`${base}/${host.id}/tasks`} sessionsBase={`${base}/${host.id}`} taskId={taskId} sessions={sessions} />
+      ) : showConversation && blocked ? (
+        <section className="m-auto max-w-lg px-4 py-10 text-center text-sm">
+          <p role="status">{owner ? t('sessionOtherTeam', {team:owner.name}) : t('sessionOtherTeamUnknown')}</p>
+          {owner && <Link className="mt-3 inline-block font-medium text-brand hover:underline" to={`/teams/${encodeURIComponent(owner.id)}/my-dsh/${encodeURIComponent(host.id)}/${encodeURIComponent(sessionId)}${location.search}${location.hash}`}>{t('openTeam', {team:owner.name})}</Link>}
+        </section>
+      ) : showConversation && resolving ? (
+        <section className="m-auto max-w-lg px-4 py-10 text-center text-sm" role="status">
+          {inventoryFailed || detailsFailed || (!!details && !path) ? <>{t('scopeUnavailable')} <Button size="sm" variant="ghost" onClick={() => retry(a => a+1)}>{t('retry')}</Button></> : <Loader className="size-4 animate-spin" aria-label={t('checkingWorkspace')} />}
+        </section>
       ) : showConversation ? (
         <Conversation
           key={computerId}

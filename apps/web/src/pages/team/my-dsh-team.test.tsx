@@ -12,6 +12,7 @@ vi.mock('@/lib/relay', () => ({ myComputers:io.hosts, useComputersChanged:io.pre
 vi.mock('./layout', () => ({useTeam: () => ({me:'member', team:{id:'a', name:'Design'}})}));
 vi.mock('./dsh-session', () => ({
   useComputer: (id:string) => { useEffect(() => { io.subscribe(id); return io.stop; },[id]); return {sessions:[],pin:{kind:'unlocked'}}; },
+  useConfiguration: () => [{ teamDirectories: {} }, vi.fn(), false], useWorkspaceProjection: () => null,
   Conversation: () => <textarea aria-label="composer" />, DshColumns: ({children}:{children:ReactNode}) => children,
 }));
 vi.mock('./dsh-tasks', () => ({TasksPanel: () => <p>Task details</p>}));

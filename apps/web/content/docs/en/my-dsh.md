@@ -72,7 +72,7 @@ too.
   code, images, PDFs and Excel open as previews; Word and PowerPoint too when
   the computer has Office Kit.
 - **The session list** has search (Ctrl/⌘+K), pins, renames and archive. Right
-  click a session, or press and hold it in the app.
+  click a session, or press and hold it in the app. In a team console, the list and search omit sessions in another team’s default workspace. An old link takes you to a notice with a link to that team’s console. Ordinary folders and default folders shared with the current team stay visible, regardless of the session’s preset. This filter does not apply to the phone app.
 
 ## Schedule work
 

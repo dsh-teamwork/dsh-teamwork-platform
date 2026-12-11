@@ -2,7 +2,8 @@
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'use-intl';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { MyDshPage } from './my-dsh';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EMPTY_SESSION, configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
@@ -10,6 +11,10 @@ import { listPreviewRows, savePreview, workspacePreview } from '@/lib/session-pr
 import messages from '@/messages/en.json';
 import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, useComputer, type SessionClient } from './dsh-session';
 
+vi.mock('@/lib/relay', async (original) => ({ ...(await original<typeof import('@/lib/relay')>()),
+  myComputers: vi.fn(async () => [{ id: 'pc', name: 'Computer', os: 'linux', online: true, teams: ['team', 'other'], pairings: [{ current: true, status: 'confirmed', id: 'paired' }] }]),
+  useComputersChanged: vi.fn(),
+}));
 vi.mock('@/lib/use-api', () => ({ useApi: (path: string | null) => ({ data: path === 'teams/team/configs' ? [{ id: 'agent', kind: 'preset', builtin: 'team-assistant' }] : undefined }) }));
 
 vi.mock('./layout', () => ({ useTeam: () => ({ me: 'member', team: { id: 'team', name: 'Team One' }, teams: [{ id: 'team', name: 'Team One' }, { id: 'other', name: 'Other Team', icon: '/api/team-icons/other' }] }) }));
@@ -178,6 +183,82 @@ describe('the native-shaped Web session list', () => {
   }
   const group = (name: string) => [...container.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')].find((button) => button.querySelector('.truncate')?.textContent === name)!;
   const sessionLinks = () => [...container.querySelectorAll<HTMLAnchorElement>('a')].filter((link) => /^\/base\/s/.test(link.getAttribute('href') ?? ''));
+
+  async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>) {
+    const base = '/teams/team/my-dsh/pc';
+    const workspaces = [
+      { id: 'owned', path: '/work/shared', title: 'Shared workspace', sessionIds: ['own'] },
+      { id: 'outside', path: '/work/outside', title: 'Outside workspace', sessionIds: ['secret'] },
+      { id: 'ordinary', path: '/work/local', title: 'Ordinary workspace', sessionIds: ['public'] },
+    ];
+    const titles = ['Shared session', 'Outside session', 'Ordinary session'];
+    const config = (id?: string) => configurationOf({ items: [] }, { default: null, groups: [] }, {
+      presets: [], directories: workspaces.map(w => w.path), teamDirectories: { team: '/work/shared', other: '/work/outside', third: '/work/shared' },
+      current: id ? { sessionId: id, cwd: workspaces.find(w => w.sessionIds.includes(id))!.path,
+        agentPreset: 'team:other:agent', model: null, started: true, running: false } : null,
+    });
+    const projection = { items: workspaces.map(w => ({ ...w, createdAt: '', updatedAt: '' })), pinned: [], archived: [] };
+    relay.watchWorkspaces = (_pc, receive) => { receive(projection); return () => {}; };
+    relay.configuration = vi.fn(async (_pc, id) => { await ownershipRead; return config(id); });
+    relay.listSessions = vi.fn(async () => workspaces.map((w, index) => ({ ...summary(w.sessionIds[0]!, w.id), title: titles[index]!, directory: w.path.split('/').at(-1)! })));
+    relay.watchPin = (_pc, receive) => { receive({ kind: 'unlocked' }); return () => {}; };
+    relay.watchSessions = vi.fn(() => () => {});
+    relay.uploadCapabilities = vi.fn(async () => null);
+    relay.watchTasks = vi.fn(() => () => {});
+    relay.listTasks = vi.fn(async () => []);
+    relay.follow = vi.fn((_pc, id, receive) => { receive({ type: 'snapshot', state: { ...EMPTY_SESSION,
+      items: [{ id: 'reply', kind: 'assistant', text: id === 'secret' ? 'Hidden message text' : 'Visible reply' }] } }); return () => {}; });
+    relay.searchSessions = vi.fn(async () => ({ items: [
+      { sessionId: 'secret', snippet: 'Hidden matching content' }, { sessionId: 'public', snippet: 'Visible matching content' },
+    ], hasMore: false }));
+    const key = 'dsh.session-view:' + JSON.stringify(['member', base, 'paired']);
+    localStorage.setItem(key, JSON.stringify({ revision: 2, grouping, filter: 'hide', sort: 'desktop' }));
+    localStorage.setItem(key + ':groups', JSON.stringify({ owned: true, ordinary: true, outside: true }));
+    await act(async () => root.render(<IntlProvider locale="en" timeZone="UTC" messages={messages}>
+      <SessionClientContext.Provider value={relay}><MemoryRouter initialEntries={[base + (sessionId ? '/' + sessionId : '')]}>
+        <Routes><Route path="/teams/:teamId/my-dsh/:hostId/:sessionId?" element={<MyDshPage />} /></Routes>
+      </MemoryRouter></SessionClientContext.Provider></IntlProvider>));
+  }
+
+  it.each(['workspaceTree', 'flat'] as const)('omits another team’s Workspace and session from the %s view and native search', async grouping => {
+    await showTeamPage(grouping);
+    expect(container.textContent).toContain('Ordinary session');
+    expect(container.textContent).toContain('Shared session');
+    expect(container.textContent).not.toMatch(/Outside workspace|Outside session/);
+    if (grouping === 'workspaceTree') {
+      expect(group('Shared workspace')).toBeTruthy();
+      expect(group('Ordinary workspace')).toBeTruthy();
+    }
+    await click(container.querySelector('button[aria-label="Search sessions"]')!);
+    const search = container.querySelector('input[aria-label="Search sessions"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => { setter.call(search, 'matching'); search.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 320)); });
+    expect(container.textContent).toContain('Visible matching content');
+    expect(container.textContent).not.toContain('Hidden matching content');
+  });
+
+  it('routes a foreign session to its owning team without subscribing to or rendering its conversation', async () => {
+    let classify!: () => void;
+    const pending = new Promise<void>(resolve => { classify = resolve; });
+    await showTeamPage('workspaceTree', 'secret', pending);
+    expect(relay.follow).not.toHaveBeenCalled();
+    expect(container.querySelector('textarea')).toBeNull();
+    await act(async () => classify());
+    const owner = container.querySelector('a[href="/teams/other/my-dsh/pc/secret"]');
+    expect(owner).not.toBeNull();
+    expect(container.textContent).toContain('Other Team');
+    expect(container.querySelector('textarea')).toBeNull();
+    expect(container.textContent).not.toContain('Hidden message text');
+    expect(relay.follow).not.toHaveBeenCalled();
+  });
+
+  it('admits an ordinary folder’s session even when its mounted preset belongs to the other team', async () => {
+    await showTeamPage('workspaceTree', 'public');
+    expect(container.textContent).toContain('Visible reply');
+    expect(container.querySelector('textarea')).not.toBeNull();
+    expect(container.querySelector('a[href="/teams/other/my-dsh/pc/public"]')).toBeNull();
+  });
 
   it('renders native ongoing, waiting and unread-completion StateDots in real Session rows', async () => {
     const running = { ...summary('s1'), status: 'running' as const };
