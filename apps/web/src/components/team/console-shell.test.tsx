@@ -12,7 +12,8 @@ import { ConsoleShell, dotOn } from './console-shell';
 
 vi.mock('@/components/account', () => ({ AccountRow: () => null, AccountAvatarLink: () => <a href="/account" aria-label="Account" /> }));
 vi.mock('@/components/theme-toggle', () => ({ ThemeToggle: () => null }));
-vi.mock('@/lib/relay', () => ({ useComputersChanged: () => {}, myComputers: async () => [] }));
+const presence = vi.hoisted(() => ({ change:vi.fn(), computers:vi.fn() }));
+vi.mock('@/lib/relay', () => ({ COMPUTERS_REFRESH_MS: 10_000, useComputersChanged: presence.change, myComputers: presence.computers }));
 vi.mock('@/lib/session', () => ({ useSession: () => ({ session: { user: { id: 'reader' } } }) }));
 vi.mock('@/lib/edition', () => ({ editionTeamPages: () => [], editionTeamNotice: () => null, navPath: (p: { path: string }) => p.path }));
 vi.mock('@/lib/api', () => ({ api: vi.fn(() => Promise.resolve({ spaces: [], canCreateSpace: false })) }));
@@ -21,13 +22,14 @@ let container: HTMLDivElement;
 let root: Root;
 const team = { id: 't1', name: 'Test team', role: 'admin', members: [], icon: null } as unknown as Team;
 beforeEach(() => {
+  presence.computers.mockResolvedValue([]);
   sessionStorage.clear();
   localStorage.clear();
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ hosts: [] }) })));
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
 });
-afterEach(() => { act(() => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
+afterEach(() => { act(() => root.unmount()); container.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 function LocationProbe() {
   const location = useLocation();
   return <output data-testid="location">{location.pathname}{location.search}</output>;
@@ -41,6 +43,17 @@ async function render(path: string, role: Team['role'] = 'admin', attention = { 
 }
 const entry = () => container.querySelector<HTMLAnchorElement>('a[aria-keyshortcuts="Alt+M"]')!;
 async function click(link: HTMLElement) { await act(async () => { link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })); }); }
+it('shows only computers enabled for this team and refreshes its sidebar without opening a relay socket', async () => {
+  vi.useFakeTimers();
+  const host = {id:'pc',name:'Design computer',online:true,teams:['t1']};
+  presence.computers.mockResolvedValue([host, {...host,id:'other',teams:['other']}, {...host,id:'legacy',teams:null}]);
+  await render('home'); const row = (id:string) => container.querySelector(`a[href="/teams/t1/my-dsh/${id}"]`);
+  expect(row('pc')).not.toBeNull(); expect(row('other')).toBeNull(); expect(row('legacy')).not.toBeNull();
+  presence.computers.mockResolvedValue([{...host,teams:[]}]);
+  await act(async () => { await vi.advanceTimersByTimeAsync(10_000); }); expect(row('pc')).toBeNull();
+  expect(presence.change).not.toHaveBeenCalled();
+});
+
 it('keeps workspace navigation neutral and enters management as a route', async () => {
   await render('home');
   expect(entry().className).not.toContain('bg-secondary');

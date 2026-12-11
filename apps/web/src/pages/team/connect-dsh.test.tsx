@@ -5,10 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import { IntlProvider } from 'use-intl';
 import messages from '@/messages/en.json';
-import { DshConnected, useOwnDsh } from './connect-dsh';
+import { ConnectDsh, DshConnected, useOwnDsh } from './connect-dsh';
 
 const mocks = vi.hoisted(() => ({ computers: vi.fn(), changed: vi.fn() }));
 vi.mock('@/lib/relay', () => ({ myComputers: mocks.computers, useComputersChanged: mocks.changed }));
+vi.mock('./layout', () => ({useTeam: () => ({team: {id:'team', name:'Design'}})}));
 vi.mock('@/lib/session', () => ({ useSession: () => ({ session: { user: { id: 'member-1' } } }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: ReturnType<typeof createRoot>, container: HTMLDivElement;
@@ -39,4 +40,26 @@ it('links each connected or offline DSH directly to its own page', async () => {
   expect(rows.map(row => row.getAttribute('href'))).toEqual(['/teams/team/my-dsh/one', '/teams/team/my-dsh/two']);
   expect(rows[0].textContent).toContain('Online');
   expect(rows[1].textContent).toContain('Offline');
+});
+
+it('hides disabled computers from home and loop choices and updates on presence without navigation', async () => {
+  let teams: string[] = [];
+  mocks.computers.mockImplementation(async () => [
+    {id:'disabled',teams,online:true,pairings:[]}, {id:'other',teams:['other'],online:true,pairings:[]},
+    {id:'old',teams:null,online:true,pairings:[]}, {id:'legacy',online:true,pairings:[]},
+  ]);
+  await act(async () => root.render(<Probe />));
+  const ids = () => JSON.parse(container.textContent!).hosts.map((host:{id:string}) => host.id);
+  expect(ids()).toEqual(['old','legacy']);
+  teams = ['team'];
+  await act(async () => { await mocks.changed.mock.lastCall![1](); });
+  expect(ids()).toEqual(['disabled','old','legacy']);
+});
+
+it.each([true, false])('shows sign-in on Home only if the unfiltered host list is empty: all disabled=%s', async disabled => {
+  mocks.computers.mockResolvedValue(disabled ? [{ id: 'pc', teams: ['other'], pairings: [] }] : []);
+  function HomeCard() { return <ConnectDsh dsh={useOwnDsh()} base="/teams/team" />; }
+  await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><HomeCard /></MemoryRouter></IntlProvider>));
+  expect(container.textContent?.includes('teamwork dsh login')).toBe(!disabled);
+  expect(container.textContent?.includes('None of your computers has enabled Design')).toBe(disabled);
 });

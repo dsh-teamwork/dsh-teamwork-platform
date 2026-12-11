@@ -1473,6 +1473,7 @@
         "preset": "Preset",
         "model": "Model",
         "desktopDefault": "Desktop default",
+        "noModels": "No models available on this computer.",
         "followPreset": "Default model",
         "noPreset": "No preset",
         "agentPresets": {
@@ -1626,6 +1627,13 @@
       }
     },
     "myDsh": {
+      "sessionOtherTeam": "This session is in the workspace of {team}.",
+      "sessionOtherTeamUnknown": "This session is in another team’s workspace.",
+      "openTeam": "Open in {team}",
+      "scopeUnavailable": "Could not check which workspace this session belongs to.",
+      "checkingWorkspace": "Checking workspace",
+      "noEnabledComputer": "None of your computers has enabled {team}. To use a computer here, enable this team in its Teamwork settings.",
+      "teamDisabled": "This computer is not enabled for {team}. To use it here, enable this team in the computer’s Teamwork settings.",
       "title": "My DSH",
       "none": "DSH on your own computers is listed here: pair this browser with one once to carry on its sessions here, end-to-end encrypted, with its model usage counted as yours and only you able to use it. None has connected yet: sign DSH in to Teamwork on your computer with the steps below.",
       "introTitle": "Use your own computers from the browser",
@@ -3021,12 +3029,16 @@
     "cacheWrite": "Cache write (if supported)"
   },
   "relayErrors": {
+    "not_allowed": "This workspace is not allowed. Open Teamwork settings on that computer and allow the workspace.",
+    "team_verification_pending": "Team membership is being verified. Try again shortly.",
+    "verification_check_session": "The request may already have been sent. Check the session before sending it again.",
     "not_text": "This is not a text file, so it cannot be shown here.",
     "invalid_request": "The machine did not accept that. Check what you entered and try again.",
     "offline": "The machine is offline.",
     "not_found": "You cannot reach that machine or session any more.",
     "busy": "The agent is busy. Wait for it to finish.",
     "stale": "That was already answered.",
+    "request_cancelled": "This request was cancelled.",
     "locked": "Locked: enter your PIN first.",
     "device_key_changed": "The computer's key does not match the one this device paired with. Do not continue; pair this device again.",
     "device_verification_required": "This browser has not joined that machine.",

@@ -11,7 +11,7 @@ export function applySessionEvent(state: SessionState, event: SessionEvent): Ses
     case 'pending':
       return { ...state, pending: event.pending };
     case 'closed':
-      return { ...state, closed: event.reason };
+      return { ...state, closed: event.reason, closedRetryable: event.retryable };
     case 'older': {
       const shown = new Set(state.items.map((item) => item.id));
       const earlier = event.items.filter((item) => !shown.has(item.id));

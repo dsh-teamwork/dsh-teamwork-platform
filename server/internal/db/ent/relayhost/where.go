@@ -514,6 +514,16 @@ func PluginVersionContainsFold(v string) predicate.RelayHost {
 	return predicate.RelayHost(sql.FieldContainsFold(FieldPluginVersion, v))
 }
 
+// TeamsIsNil applies the IsNil predicate on the "teams" field.
+func TeamsIsNil() predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldIsNull(FieldTeams))
+}
+
+// TeamsNotNil applies the NotNil predicate on the "teams" field.
+func TeamsNotNil() predicate.RelayHost {
+	return predicate.RelayHost(sql.FieldNotNull(FieldTeams))
+}
+
 // LastSeenAtEQ applies the EQ predicate on the "last_seen_at" field.
 func LastSeenAtEQ(v time.Time) predicate.RelayHost {
 	return predicate.RelayHost(sql.FieldEQ(FieldLastSeenAt, v))

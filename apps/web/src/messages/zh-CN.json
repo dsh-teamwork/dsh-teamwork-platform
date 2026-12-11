@@ -1473,6 +1473,7 @@
         "preset": "预设",
         "model": "模型",
         "desktopDefault": "桌面默认预设",
+        "noModels": "这台电脑上没有可用模型。",
         "followPreset": "默认模型",
         "noPreset": "未使用预设",
         "agentPresets": {
@@ -1626,6 +1627,13 @@
       }
     },
     "myDsh": {
+      "sessionOtherTeam": "此会话位于「{team}」的工作区。",
+      "sessionOtherTeamUnknown": "此会话位于其他团队的工作区。",
+      "openTeam": "在「{team}」中打开",
+      "scopeUnavailable": "暂时无法确认会话所属的工作区。",
+      "checkingWorkspace": "正在确认工作区",
+      "noEnabledComputer": "你的电脑都未启用「{team}」。要在这里使用其中一台电脑，请在那台电脑的 Teamwork 设置中开启该团队。",
+      "teamDisabled": "这台电脑未启用「{team}」。要在这里使用它，请在电脑的 Teamwork 设置中开启该团队。",
       "title": "我的 DSH",
       "none": "你自己电脑上的 DSH 会列在这里：和这个浏览器配对一次，就能在这里接着它的会话，端到端加密，模型用量算在你名下，只有你能使用。还没有电脑接入，先按下面的步骤在电脑上的 DSH 里登录 Teamwork。",
       "introTitle": "在浏览器里使用你自己的电脑",
@@ -3021,12 +3029,16 @@
     "cacheWrite": "缓存写入（如支持）"
   },
   "relayErrors": {
+    "not_allowed": "这个工作区尚未获准访问。请在那台电脑的 Teamwork 设置中允许访问这个工作区。",
+    "team_verification_pending": "正在验证团队成员身份，请稍后重试。",
+    "verification_check_session": "请求可能已经发出。请先检查会话，再决定是否重新发送。",
     "not_text": "这不是文本文件，无法在这里显示。",
     "invalid_request": "那台电脑没有接受这个操作。请检查输入后重试。",
     "offline": "机器离线。",
     "not_found": "你已无法访问这台机器或这个会话。",
     "busy": "智能体正忙，请等它完成。",
     "stale": "这个问题已经被回答过了。",
+    "request_cancelled": "请求已取消。",
     "locked": "已锁定：请先输入 PIN。",
     "device_key_changed": "电脑的密钥与这台设备配对时的不符。请不要继续，并重新配对这台设备。",
     "device_verification_required": "这个浏览器还没有加入那台机器。",

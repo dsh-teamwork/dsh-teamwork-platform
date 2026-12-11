@@ -89,6 +89,12 @@ func (_c *RelayHostCreate) SetNillablePluginVersion(v *string) *RelayHostCreate 
 	return _c
 }
 
+// SetTeams sets the "teams" field.
+func (_c *RelayHostCreate) SetTeams(v []string) *RelayHostCreate {
+	_c.mutation.SetTeams(v)
+	return _c
+}
+
 // SetLastSeenAt sets the "last_seen_at" field.
 func (_c *RelayHostCreate) SetLastSeenAt(v time.Time) *RelayHostCreate {
 	_c.mutation.SetLastSeenAt(v)
@@ -306,6 +312,10 @@ func (_c *RelayHostCreate) createSpec() (*RelayHost, *sqlgraph.CreateSpec) {
 		_spec.SetField(relayhost.FieldPluginVersion, field.TypeString, value)
 		_node.PluginVersion = &value
 	}
+	if value, ok := _c.mutation.Teams(); ok {
+		_spec.SetField(relayhost.FieldTeams, field.TypeJSON, value)
+		_node.Teams = value
+	}
 	if value, ok := _c.mutation.LastSeenAt(); ok {
 		_spec.SetField(relayhost.FieldLastSeenAt, field.TypeTime, value)
 		_node.LastSeenAt = value
@@ -451,6 +461,24 @@ func (u *RelayHostUpsert) UpdatePluginVersion() *RelayHostUpsert {
 // ClearPluginVersion clears the value of the "plugin_version" field.
 func (u *RelayHostUpsert) ClearPluginVersion() *RelayHostUpsert {
 	u.SetNull(relayhost.FieldPluginVersion)
+	return u
+}
+
+// SetTeams sets the "teams" field.
+func (u *RelayHostUpsert) SetTeams(v []string) *RelayHostUpsert {
+	u.Set(relayhost.FieldTeams, v)
+	return u
+}
+
+// UpdateTeams sets the "teams" field to the value that was provided on create.
+func (u *RelayHostUpsert) UpdateTeams() *RelayHostUpsert {
+	u.SetExcluded(relayhost.FieldTeams)
+	return u
+}
+
+// ClearTeams clears the value of the "teams" field.
+func (u *RelayHostUpsert) ClearTeams() *RelayHostUpsert {
+	u.SetNull(relayhost.FieldTeams)
 	return u
 }
 
@@ -648,6 +676,27 @@ func (u *RelayHostUpsertOne) UpdatePluginVersion() *RelayHostUpsertOne {
 func (u *RelayHostUpsertOne) ClearPluginVersion() *RelayHostUpsertOne {
 	return u.Update(func(s *RelayHostUpsert) {
 		s.ClearPluginVersion()
+	})
+}
+
+// SetTeams sets the "teams" field.
+func (u *RelayHostUpsertOne) SetTeams(v []string) *RelayHostUpsertOne {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.SetTeams(v)
+	})
+}
+
+// UpdateTeams sets the "teams" field to the value that was provided on create.
+func (u *RelayHostUpsertOne) UpdateTeams() *RelayHostUpsertOne {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.UpdateTeams()
+	})
+}
+
+// ClearTeams clears the value of the "teams" field.
+func (u *RelayHostUpsertOne) ClearTeams() *RelayHostUpsertOne {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.ClearTeams()
 	})
 }
 
@@ -1020,6 +1069,27 @@ func (u *RelayHostUpsertBulk) UpdatePluginVersion() *RelayHostUpsertBulk {
 func (u *RelayHostUpsertBulk) ClearPluginVersion() *RelayHostUpsertBulk {
 	return u.Update(func(s *RelayHostUpsert) {
 		s.ClearPluginVersion()
+	})
+}
+
+// SetTeams sets the "teams" field.
+func (u *RelayHostUpsertBulk) SetTeams(v []string) *RelayHostUpsertBulk {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.SetTeams(v)
+	})
+}
+
+// UpdateTeams sets the "teams" field to the value that was provided on create.
+func (u *RelayHostUpsertBulk) UpdateTeams() *RelayHostUpsertBulk {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.UpdateTeams()
+	})
+}
+
+// ClearTeams clears the value of the "teams" field.
+func (u *RelayHostUpsertBulk) ClearTeams() *RelayHostUpsertBulk {
+	return u.Update(func(s *RelayHostUpsert) {
+		s.ClearTeams()
 	})
 }
 

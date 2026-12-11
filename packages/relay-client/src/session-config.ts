@@ -46,7 +46,7 @@ const ModelSchema = z.object({
     .optional(),
 });
 const CatalogSchema = z.object({
-  default: ModelSelectionSchema,
+  default: ModelSelectionSchema.nullable(),
   groups: z.array(z.object({ id: z.string(), name: z.string(), models: ModelSchema.array() })),
   failures: z.array(z.object({ name: z.string() })).default([]),
 });
@@ -83,6 +83,10 @@ const ConfigurationSchema = z.object({
     })
     .nullable(),
 });
+
+/** The ownership decision only needs the configuration reply, not the model catalog or session inventory. */
+export type WorkspaceScope = Pick<SessionConfiguration, 'teamDirectories' | 'current'>;
+export const workspaceScopeOf = (reply: unknown): WorkspaceScope => ConfigurationSchema.pick({teamDirectories:true,current:true}).parse(reply);
 
 export function directoriesOf(value: unknown): { path: string; name: string }[] {
   const parsed = z

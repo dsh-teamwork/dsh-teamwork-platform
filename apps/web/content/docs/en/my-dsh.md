@@ -3,8 +3,9 @@ title: My DSH and the phone app
 description: Pair a browser or your phone with the DSH on your computer, then start and follow its sessions from anywhere.
 ---
 
-**My DSH**, in the console's sidebar, lists every computer of yours whose DSH
-signed in to Teamwork. Pair a browser or the phone app with one once, and you
+In a team’s console, **My DSH** lists your signed-in computers that have this team turned on. Computers with an older plugin that does not report this setting also appear. Turning the team off on a computer hides it from this console, including bookmarked sessions. To show it again, turn the team on in **Teamwork settings → My teams** on that computer. The phone app still lists it, and other enabled teams’ consoles can still use its permitted ordinary workspaces.
+
+Pair a browser or the phone app with a computer once, and you
 can start, follow and answer its sessions from there, end to end encrypted
 between your device and the computer. The work still runs on the computer, with
 its files and its tools.
@@ -43,18 +44,16 @@ sign-in screen first and enters the address members open.
 
 ## Start a session
 
-![A new session in the browser: the team assistant, a team model and a first message](/docs-media/en/my-dsh-new-session.webp)
+![A new session in the browser: the team workspace, team assistant and first message](/docs-media/en/my-dsh-new-session.webp)
 
 1. Open the computer under **My DSH**, then **New session**.
 2. Above the message box, choose the folder and the preset; in its bottom row,
    the model, its reasoning effort, and what the agent may do (**Read only**,
-   **Workspace write** or **Full access**). Leave them as they are for the
-   computer's defaults.
+   **Workspace write** or **Full access**). The web console offers this team’s default workspace, presets and models, alongside ordinary folders, DSH’s own presets and local models. To choose another team’s items, open that team’s console. If an existing session uses another team’s model, its name remains visible, but it is not a menu option. If no models are available, you can still choose the folder and preset.
 3. Type the first message and send it. The paperclip adds files: text, code,
    logs, CSV, JSON, PDF and, with a model that reads them, images.
 
-The folder starts as this team's default workspace on that computer, which you
-set in the Teamwork panel under **My teams**.
+On a personal computer with workspace restrictions, remote sessions can use enabled teams’ workspaces by default. To allow other workspaces, select them or allow all eligible workspaces in Teamwork settings on that computer. Web and mobile share this choice across teams for your account on this service. A disabled team’s workspace stays blocked. Saving a default under **My teams** does not grant access. A managed computer is limited to its own team workspace.
 
 While the agent works you can keep typing: messages queue above the box, where
 you can edit, delete or **Steer now** each one. The same button stops the
@@ -73,7 +72,7 @@ too.
   code, images, PDFs and Excel open as previews; Word and PowerPoint too when
   the computer has Office Kit.
 - **The session list** has search (Ctrl/⌘+K), pins, renames and archive. Right
-  click a session, or press and hold it in the app.
+  click a session, or press and hold it in the app. In a team console, the list and search omit sessions in another team’s default workspace. An old link takes you to a notice with a link to that team’s console. Ordinary folders and default folders shared with the current team stay visible, regardless of the session’s preset. This filter does not apply to the phone app.
 
 ## Schedule work
 
@@ -81,7 +80,8 @@ The alarm clock beside a computer's settings opens its **Automation tasks**:
 instructions the computer sends on its own, once, every few minutes, daily, on
 chosen weekdays or on a cron expression. **New task** names it, gives the
 instruction and says where it goes: a new session each time, one session reused,
-or an existing session. **Run now** sends one at once. A task runs only while
+or an existing session. When workspace restrictions apply, **Run now** is unavailable remotely. To run
+the task immediately, open it in DSH on the computer. A task runs only while
 DSH runs on that computer; one missed while it was off runs once when DSH
 starts again.
 
@@ -97,6 +97,12 @@ if it signs in again it comes back and is paired anew.
 
 **The computer shows offline.** DSH is not running there, or it is signed out.
 The page carries on by itself once it connects.
+
+**An action pauses on a managed computer.** The computer may be renewing its
+credentials. You can refresh a list or reopen a file after a brief wait. If you
+sent a message or changed something and the request may already have reached the
+computer, check the session history or task result before sending it again. After
+allowing a workspace in Teamwork settings on the computer, retry from the same screen.
 
 **The code does not work.** A code is for one pairing and expires; make a new
 one with **Pair a device**.

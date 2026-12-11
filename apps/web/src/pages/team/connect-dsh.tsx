@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import type { Schemas } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
+import { computerInTeam } from '@/lib/computer-team';
 import { useTeam } from './layout';
 import { myComputers, useComputersChanged } from '@/lib/relay';
 import { useSession } from '@/lib/session';
@@ -34,6 +35,8 @@ export interface OwnDsh {
   hosts: RelayHost[] | null;
   /** The computer whose DSH signed in to Teamwork last. */
   computer?: RelayHost;
+  /** Computers exist, but none has enabled the current team. */
+  allDisabled: boolean;
   /** A browser or phone of the reader's is paired with one of them. */
   paired: boolean;
   /** Both, so the connect card gives way to one line. */
@@ -42,18 +45,20 @@ export interface OwnDsh {
 
 /** Reads the reader's computers, and again while connecting is not done, so the card moves on when DSH signs in. */
 export function useOwnDsh(): OwnDsh {
-  const [hosts, setHosts] = useState<RelayHost[] | null>(null);
+  const { team } = useTeam();
+  const [allHosts, setHosts] = useState<RelayHost[] | null>(null);
   const account = useSession().session?.user?.id;
   // Include this browser's device key so shortcuts can distinguish its pairing from someone else's phone.
   // A relay that cannot be read leaves the steps showing, as for someone with no computer yet.
   const load = useCallback(() => account ? myComputers(account).then(setHosts, () => setHosts((known) => known ?? [])) : Promise.resolve(), [account]);
+  const hosts = allHosts?.filter(host => computerInTeam(host, team.id)) ?? null;
   const computer = hosts?.[0];
   const paired = (hosts ?? []).some((h) => h.pairings.some((p) => p.status === 'confirmed'));
   const done = !!computer && paired;
   useEffect(() => void load(), [load]);
   // Until DSH signs in and pairs, the card moves on when a computer comes.
   useComputersChanged(account, load);
-  return { hosts, computer, paired, done };
+  return { hosts, computer, paired, done, allDisabled: !!allHosts?.length && !hosts?.length };
 }
 
 /** Where this browser remembers that the reader put pairing off, per account: only the second step can be put off. */
@@ -75,6 +80,7 @@ export function ConnectDsh({ dsh, base }: { dsh: OwnDsh; base: string }) {
     }
   });
   if (!dsh.hosts || dsh.done || (dsh.computer && later)) return null;
+  if (dsh.allDisabled) return <NoEnabledComputer />;
   const signedIn = !!dsh.computer;
 
   return (
@@ -145,6 +151,12 @@ export function ConnectDsh({ dsh, base }: { dsh: OwnDsh; base: string }) {
       </CardContent>
     </Card>
   );
+}
+
+export function NoEnabledComputer() {
+  const { team } = useTeam();
+  const t = useTranslations('team.myDsh');
+  return <p role="status" className="text-sm text-muted-foreground">{t('noEnabledComputer', { team: team.name })}</p>;
 }
 
 /** Published mobile app links, shared by the connection guide and the connected card. */
