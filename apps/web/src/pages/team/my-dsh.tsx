@@ -157,25 +157,35 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
   const configurationSession = settings || tasks ? '' : sessionId;
   const pageConfig = useConfiguration(computerId, configurationSession, active, attempt, true);
   const [,, inventoryFailed, inventory] = pageConfig;
+  // Team assignments belong to this computer, not to a session. This page is keyed by account/team/host;
+  // also discard its in-memory evidence on disconnect, lock, or a change of browser pairing.
+  const evidenceKey = active ? computerId : '';
+  const [evidence, setEvidence] = useState<{key:string; signature?:string; directories?:NonNullable<typeof inventory>['teamDirectories']; created?:{id:string;path:string}}>({key:evidenceKey});
+  const signature = inventory && JSON.stringify(inventory.teamDirectories);
+  if (evidence.key !== evidenceKey) setEvidence({key:evidenceKey});
+  else if (active && inventory && signature !== evidence.signature) setEvidence({...evidence,signature:signature!,directories:inventory.teamDirectories});
+  const sameComputer = active && evidence.key === evidenceKey ? evidence : undefined;
+  const directories = active ? inventory?.teamDirectories ?? sameComputer?.directories : undefined;
+  const created = sameComputer?.created?.id === sessionId ? sameComputer.created : undefined;
   const liveRegistry = useWorkspaceProjection(active ? computerId : '');
   useEffect(() => {
     if (cacheScope && liveRegistry) savePreview(cacheScope, liveRegistry, workspacePreview);
   }, [cacheScope, liveRegistry]);
-  const index = useMemo(() => inventory && teamWorkspaceIndex(liveRegistry, inventory.teamDirectories, team.id), [inventory, liveRegistry, team.id]);
+  const index = useMemo(() => directories && teamWorkspaceIndex(liveRegistry, directories, team.id), [directories, liveRegistry, team.id]);
   const listIndex = useMemo(() => index ?? ungroupedWorkspaceIndex(liveRegistry), [index, liveRegistry]);
   const previewIndex = useMemo(() => !liveRegistry && cacheScope && cachedWorkspaces
-    ? inventory ? teamWorkspaceIndex(cachedWorkspaces, inventory.teamDirectories, team.id) : ungroupedWorkspaceIndex(cachedWorkspaces)
-    : listIndex, [inventory, liveRegistry, cacheScope, cachedWorkspaces, team.id, listIndex]);
+    ? directories ? teamWorkspaceIndex(cachedWorkspaces, directories, team.id) : ungroupedWorkspaceIndex(cachedWorkspaces)
+    : listIndex, [directories, liveRegistry, cacheScope, cachedWorkspaces, team.id, listIndex]);
   const sessions = useMemo(() => allSessions?.filter(listIndex.allowed) ?? null, [listIndex, allSessions]);
   const preview = useMemo(() => allPreview?.filter(previewIndex.allowed) ?? null, [previewIndex, allPreview]);
   const session = sessions?.find(s => s.id === sessionId);
   const workspace = index?.workspaceFor(sessionId, allSessions?.find(s => s.id === sessionId)?.marks);
   const needSessionPath = !!(showConversation && sessionId && index?.hasForeign && !workspace);
-  const path = workspace?.path ?? (inventory?.current?.sessionId === sessionId ? inventory.current.cwd : undefined);
+  const path = workspace?.path ?? (inventory?.current?.sessionId === sessionId ? inventory.current.cwd : created?.path);
   const foreign = index?.owners(path) ?? [];
   const owner = teams?.find(t => foreign.includes(t.id));
   const blocked = !!sessionId && foreign.length > 0;
-  const resolving = !inventory || (needSessionPath && !path);
+  const resolving = !directories || (needSessionPath && !path);
   const twin = host ? twinOf(hosts ?? [], host) : null;
   // Why the column lists no sessions yet; the right column says what to do about it.
   const unavailable = !host.online
@@ -233,7 +243,10 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
           notice={failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
           sessions={sessions}
           tasks={`${base}/${host.id}/tasks`}
-          started={(id) => { void reload(true); navigate(`${base}/${host.id}/${id}`); }}
+          started={(id, path) => {
+            if (path) setEvidence(old => old.key === evidenceKey ? {...old,created:{id,path}} : old);
+            void reload(true); navigate(`${base}/${host.id}/${id}`);
+          }}
         /></PageConfigurationContext.Provider>
       ) : (
         <>

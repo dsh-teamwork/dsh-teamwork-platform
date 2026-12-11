@@ -973,7 +973,7 @@ export function Presence({ online, label }: { online: boolean; label?: string })
  * address catches up with it, so its first message is not drawn a second time; any other change of `sessionId`
  * (another session, or a new one again) opens a fresh view.
  */
-export function Conversation({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon }) {
+export function Conversation({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon }) {
   const [search] = useSearchParams();
   const { team } = useTeam();
   const workspaceId = sessionId ? null : search.get('workspace');
@@ -1007,9 +1007,9 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
       workspace={workspace}
       preset={preset}
       modelId={model}
-      started={(id) => {
+      started={(id, path) => {
         setBorn(id);
-        started(id);
+        started(id, path);
       }}
     />
   );
@@ -1020,7 +1020,7 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace: workspaceLink, preset: askedPreset, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string; modelId?: string }) {
+function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace: workspaceLink, preset: askedPreset, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string; modelId?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -1190,7 +1190,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       if (options.permission) await relay.selectPermission(computerId, created.id, options.permission);
       // The session exists from here: it is followed and in the address, and a failed send is retried in it.
       setId(created.id);
-      started(created.id);
+      started(created.id, byId ? byId.path : directory!);
       if (files.files.length) await files.send(created.id, text);
       else await relay.prompt(computerId, created.id, text);
     });
@@ -1206,7 +1206,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const shownRows = visibleConversationRows(rows, isWorkOpen);
 
   const composerNode = (
-        <div className={cn('flex flex-col gap-1', hero ? 'my-auto pb-[10vh]' : 'session-composer session-content z-20 mx-auto shrink-0 pt-2 pb-4')}>
+        <div className={cn('flex flex-col gap-1', hero ? 'session-content mx-auto my-auto w-full pb-[10vh]' : 'session-composer session-content z-20 mx-auto shrink-0 pt-2 pb-4')}>
+          {hero && notice}
           {hero && (
             <section className="flex flex-col items-center gap-3 pb-8 text-center md:pb-10">
               <HeroIcon className="size-10 text-muted-foreground" aria-hidden />
@@ -1227,7 +1228,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         {id && <QueuedMessages queue={state.queue ?? []} running={running} disabled={busy || !!preview || !!state.closed}
           update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
-          key={sessionKey}
           busy={busy || !!preview || (!id && sent !== '')}
           rows={hero ? 3 : 2}
           draftKey={sessionKey}
@@ -1274,7 +1274,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   // One width container for the conversation and the composer below it, so `.session-content` resolves to the same
   // width in both and the docks line up with the text.
   return (
-    <div className="@container flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
+    <div className={cn('@container flex h-dvh min-w-0 flex-1 flex-col', hero ? 'overflow-y-auto' : 'overflow-hidden')}>
       {!hero && (
         <header className="flex h-[76px] shrink-0 flex-col justify-center gap-1 border-b-[0.5px] border-border bg-background px-5 md:px-7">
           <div className="flex h-[30px] shrink-0 items-center gap-3">
@@ -1295,10 +1295,10 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           )}
         </header>
       )}
-      <div ref={scroll.frame} className="relative flex min-h-0 flex-1 flex-col">
+      <div ref={scroll.frame} className={cn('relative flex min-h-0 flex-col', hero ? 'flex-none' : 'flex-1')}>
         <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll absolute inset-0 overflow-y-auto">
           <section className="session-content mx-auto flex min-h-full min-w-0 flex-col gap-5 py-5">
-            {notice}
+            {!hero && notice}
             {preview && <>
               <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>
               {preview.map(row => <p key={row.id} className={cn('whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.text}</p>)}
@@ -1404,7 +1404,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             }}
           />
         )}
-{hero && composerNode}
+
           </section>
         </div>
         {!hero && !scroll.following && (
@@ -1414,7 +1414,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         )}
         {!hero && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
       </div>
-      {!hero && composerNode}
+      {composerNode}
     </div>
   );
 }
@@ -1770,6 +1770,7 @@ function useFiles(computerId: string, config: SessionConfiguration | null, confi
   const limits = configUnavailable ? fallback : config?.uploads ?? null;
   const [progress, setProgress] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const pickedLimits = useRef<UploadLimits | null>(null);
   const blobs = useRef(new Map<string, File>());
   const draft = useRef(newFileDraft());
 
@@ -1804,6 +1805,7 @@ function useFiles(computerId: string, config: SessionConfiguration | null, confi
         return { id, name: file.name, bytes: file.size, uri: id };
       });
       validateFiles([...files, ...picked], limits);
+      pickedLimits.current = limits;
       picked.forEach((file, index) => blobs.current.set(file.id, prepared[index]));
       choose([...files, ...picked]);
     } catch (error) {
@@ -1842,7 +1844,7 @@ function useFiles(computerId: string, config: SessionConfiguration | null, confi
       const signal = new AbortController().signal;
       try {
         await uploadFiles({
-          relay, computerId, sessionId, draft: draft.current, limits, signal,
+          relay, computerId, sessionId, draft: draft.current, limits:config || configUnavailable ? limits : pickedLimits.current, signal,
           read,
           progress: (name, sent, total) => setProgress(t('progress', { name, percent: total ? Math.floor((sent / total) * 100) : 100 })),
         });
@@ -2022,10 +2024,14 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   const t = useTranslations('team.dsh');
   const draftName = draftKey ? `dsh-teamwork:composer:${draftKey}` : null;
   const [text, setText] = useState(() => draftName ? sessionStorage.getItem(draftName) ?? localStorage.getItem(draftName) ?? '' : '');
+  const previousDraft = useRef(draftName);
   const [delivery, setDelivery] = useState<PromptMode>('queue');
   const area = useRef<HTMLTextAreaElement>(null);
   const lastEscape = useRef(0);
   useEffect(() => {
+    // A locally created session adopts its new-session draft; an ordinary session switch remounts SessionView.
+    if (previousDraft.current && previousDraft.current !== draftName) sessionStorage.removeItem(previousDraft.current);
+    previousDraft.current = draftName;
     if (!draftName) return;
     // Keep an unsent edit in this tab across reloads without clearing a sibling tab's draft.
     if (text) sessionStorage.setItem(draftName, text); else sessionStorage.removeItem(draftName);

@@ -2,11 +2,11 @@
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'use-intl';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { MyDshPage } from './my-dsh';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EMPTY_SESSION, configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
+import { RelayError, EMPTY_SESSION, configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
 import { listPreviewRows, savePreview, workspacePreview } from '@/lib/session-preview';
 import messages from '@/messages/en.json';
 import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, useComputer, type SessionClient } from './dsh-session';
@@ -184,6 +184,11 @@ describe('the native-shaped Web session list', () => {
   const group = (name: string) => [...container.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')].find((button) => button.querySelector('.truncate')?.textContent === name)!;
   const sessionLinks = () => [...container.querySelectorAll<HTMLAnchorElement>('a')].filter((link) => /^\/base\/s/.test(link.getAttribute('href') ?? ''));
 
+  function RouteProbe() {
+    const location = useLocation(), navigate = useNavigate();
+    return <><output data-route>{location.pathname}</output><button data-foreign-route onClick={() => navigate('/teams/team/my-dsh/pc/secret')}>Test navigation</button></>;
+  }
+
   async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>, modelRead?: Promise<void>, cachedOnly = false) {
     const base = '/teams/team/my-dsh/pc';
     const workspaces = [
@@ -193,8 +198,9 @@ describe('the native-shaped Web session list', () => {
     ];
     const titles = ['Shared session', 'Outside session', 'Ordinary session'];
     const config = (id?: string) => configurationOf({ items: [] }, { default: null, groups: [] }, {
+      uploads: { maxFiles: 2, maxFileBytes: 1024, maxMessageBytes: 1024, chunkBytes: 16, extensions: ['txt'] },
       presets: [], directories: workspaces.map(w => w.path), teamDirectories: { team: '/work/shared', other: '/work/outside', third: '/work/shared' },
-      current: id ? { sessionId: id, cwd: workspaces.find(w => w.sessionIds.includes(id))!.path,
+      current: id ? { sessionId: id, cwd: (id === 'new-session' ? '/work/shared' : workspaces.find(w => w.sessionIds.includes(id))!.path),
         agentPreset: 'team:other:agent', model: null, started: true, running: false } : null,
     });
     const projection = { items: workspaces.map(w => ({ ...w, createdAt: '', updatedAt: '' })), pinned: [], archived: [] };
@@ -224,9 +230,50 @@ describe('the native-shaped Web session list', () => {
     localStorage.setItem(key + ':groups', JSON.stringify({ owned: true, ordinary: true, outside: true }));
     await act(async () => root.render(<IntlProvider locale="en" timeZone="UTC" messages={messages}>
       <SessionClientContext.Provider value={relay}><MemoryRouter initialEntries={[base + (sessionId ? '/' + sessionId : '')]}>
-        <Routes><Route path="/teams/:teamId/my-dsh/:hostId/:sessionId?" element={<MyDshPage />} /></Routes>
+        <RouteProbe /><Routes><Route path="/teams/:teamId/my-dsh/:hostId/:sessionId?" element={<MyDshPage />} /></Routes>
       </MemoryRouter></SessionClientContext.Provider></IntlProvider>));
   }
+
+  it('keeps the first message and attachment across the created-session route, reports rejection, and retries in that session', async () => {
+    await showTeamPage('flat');
+    const message = 'Please inspect the attached note.';
+    const file = new File(['abc'], 'handoff.txt', { type: 'text/plain' });
+    // jsdom’s Blob lacks arrayBuffer; supply the bytes its real file chooser would yield.
+    Object.defineProperty(file, 'slice', { value: () => ({ arrayBuffer: async () => new Uint8Array([97,98,99]).buffer }) });
+    const picker = container.querySelector('input[type="file"]')!;
+    Object.defineProperty(picker, 'files', { value: [file] });
+    await act(async () => { picker.dispatchEvent(new Event('change', { bubbles: true })); });
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    const editor = () => container.querySelector('textarea')!;
+    await act(async () => { setter.call(editor(), message); editor().dispatchEvent(new Event('input', { bubbles: true })); });
+    relay.createSession = vi.fn(async () => ({ id: 'new-session', directory: 'shared' }));
+    let allowUpload!: () => void;
+    const upload = new Promise<void>(resolve => { allowUpload = resolve; });
+    relay.startUpload = vi.fn(async () => { await upload; return { uploadId: 'upload', chunkBytes: 16 }; });
+    relay.uploadChunk = vi.fn(async () => 3);
+    relay.finishUpload = vi.fn(async () => ({ receiptId: 'receipt', file: { attachmentId: 'blob', name: file.name, bytes: 3 } }));
+    relay.cancelUpload = vi.fn(async () => {});
+    relay.prompt = vi.fn().mockRejectedValueOnce(new RelayError('model_unavailable')).mockResolvedValueOnce(undefined);
+    const send = () => click(container.querySelector('button[aria-label="Send"]')!);
+    await send();
+    expect(container.querySelector('[data-route]')?.textContent).toBe('/teams/team/my-dsh/pc/new-session');
+    expect(container.textContent).toContain(file.name);
+    expect(relay.startUpload).toHaveBeenCalledTimes(1);
+    expect(relay.prompt).not.toHaveBeenCalled();
+    await act(async () => allowUpload());
+    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/model/i);
+    expect(editor().value).toBe(message);
+    expect(container.textContent).toContain(file.name);
+    await send();
+    expect(relay.prompt).toHaveBeenCalledTimes(2);
+    for (const args of vi.mocked(relay.prompt).mock.calls) expect(args).toEqual(['paired','new-session',message,expect.objectContaining({ receipts: ['receipt'] }),'queue']);
+    expect(relay.createSession).toHaveBeenCalledTimes(1);
+    expect(relay.startUpload).toHaveBeenCalledTimes(1);
+    expect(relay.cancelUpload).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(editor().value).toBe('');
+    expect(container.textContent).not.toContain(file.name);
+  });
 
   it.each(['workspaceTree', 'flat'] as const)('omits another team’s Workspace and session from the %s view and native search', async grouping => {
     await showTeamPage(grouping);
@@ -259,6 +306,19 @@ describe('the native-shaped Web session list', () => {
     expect(container.querySelector('textarea')).toBeNull();
     expect(container.textContent).not.toContain('Hidden message text');
     expect(relay.follow).not.toHaveBeenCalled();
+  });
+
+  it('unmounts an open ordinary session on navigation to a foreign session and can open a different allowed session', async () => {
+    await showTeamPage('flat', 'public');
+    expect(container.textContent).toContain('Visible reply');
+    await click(container.querySelector('[data-foreign-route]')!);
+    expect(container.querySelector('a[href="/teams/other/my-dsh/pc/secret"]')).not.toBeNull();
+    expect(container.textContent).not.toMatch(/Visible reply|Hidden message text/);
+    expect(container.querySelector('textarea')).toBeNull();
+    await click(container.querySelector('a[href="/teams/team/my-dsh/pc/own"]')!);
+    expect(container.querySelector('[data-route]')?.textContent).toBe('/teams/team/my-dsh/pc/own');
+    expect(container.textContent).toContain('Visible reply');
+    expect(vi.mocked(relay.follow).mock.calls.map(([, id]) => id)).toEqual(['public', 'own']);
   });
 
   it('shows known allowed rows and the open conversation before models settle, using one configuration read', async () => {

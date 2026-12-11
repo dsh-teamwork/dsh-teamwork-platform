@@ -6,7 +6,7 @@ type Method = Exclude<keyof RelayClient, 'reset'>;
 type Request = { type: 'invoke'; id: number; method: Method; args: unknown[]; callback: number; signal: number }
   | { type: 'stop'; id: number } | { type: 'leave' } | { type: 'locale'; locale: string };
 type Reply = { id: number; type: 'event' | 'result'; value: unknown } | { id: number; type: 'error'; code: RelayErrorCode; detail?: string; retryable?: boolean };
-type Pending = { resolve(value: unknown): void; reject(reason: Error): void; cleanup(): void };
+type Pending = { progress?: (value: unknown) => void; resolve(value: unknown): void; reject(reason: Error): void; cleanup(): void };
 
 /** The page side of the worker. Never replay a mutation after losing the port: its acceptance is unknown. */
 export function tabRelay(port: MessagePort, onClose?: () => void): RelayClient {
@@ -15,7 +15,7 @@ export function tabRelay(port: MessagePort, onClose?: () => void): RelayClient {
   const watchers = new Map<number, { method: Method; notify(value: unknown): void }>();
   const post = (request: Request) => port.postMessage(request);
   port.onmessage = ({ data }: MessageEvent<Reply>) => {
-    if (data.type === 'event') { watchers.get(data.id)?.notify(data.value); return; }
+    if (data.type === 'event') { (watchers.get(data.id)?.notify ?? calls.get(data.id)?.progress)?.(data.value); return; }
     const call = calls.get(data.id);
     if (!call) {
       const watcher = watchers.get(data.id);
@@ -50,7 +50,7 @@ export function tabRelay(port: MessagePort, onClose?: () => void): RelayClient {
       const notify = callback >= 0 ? args[callback] as (value: unknown) => void : undefined;
       const abort = signal >= 0 ? args[signal] as AbortSignal : undefined;
       const request: Request = { type: 'invoke', id, method, args: args.map((v, i) => i === callback || i === signal ? null : v), callback, signal };
-      if (notify) {
+      if (notify && listeners.has(method)) {
         if (closed) { if (method === 'follow') notify({ type: 'closed', reason: 'unavailable' }); return () => {}; }
         watchers.set(id, { method, notify });
         post(request);
@@ -62,7 +62,7 @@ export function tabRelay(port: MessagePort, onClose?: () => void): RelayClient {
         abort?.throwIfAborted();
         const cancel = () => { post({ type: 'stop', id }); calls.delete(id); reject(abort!.reason); };
         abort?.addEventListener('abort', cancel, { once: true });
-        calls.set(id, { resolve, reject, cleanup: () => abort?.removeEventListener('abort', cancel) });
+        calls.set(id, { resolve, reject, progress: method === 'configuration' && callback === 2 ? notify : undefined, cleanup: () => abort?.removeEventListener('abort', cancel) });
         post(request);
       });
     };
@@ -89,13 +89,14 @@ export function serveRelayPort(port: MessagePort, relay: Partial<RelayClient>, l
     if (data.type === 'stop') { stops.get(data.id)?.(); stops.delete(data.id); return; }
     const { method, id, callback, args, signal } = data;
     try {
-      if (!Object.hasOwn(relay, method) || String(method) === 'reset' || listeners.has(method) !== (callback >= 0)) throw new RelayError('invalid_request');
+      const scopeProgress = method === 'configuration' && callback === 2 && args.length === 3 && signal < 0;
+      if (!Object.hasOwn(relay, method) || String(method) === 'reset' || (!scopeProgress && listeners.has(method) !== (callback >= 0))) throw new RelayError('invalid_request');
       if (callback >= 0) args[callback] = (value: unknown) => reply({ type: 'event', id, value });
       if (signal >= 0) { const abort = new AbortController(); args[signal] = abort.signal; stops.set(id, () => abort.abort()); }
       const run = relay[method];
       if (!run) throw new RelayError('invalid_request');
       const result = Reflect.apply(run, relay, args);
-      if (callback >= 0) { stops.set(id, result); return; }
+      if (listeners.has(method)) { stops.set(id, result); return; }
       const value: unknown = await result;
       stops.delete(id);
       if (method !== 'checkConnection') reply({ type: 'result', id, value });
