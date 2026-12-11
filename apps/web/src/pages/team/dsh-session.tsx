@@ -1085,7 +1085,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
     const timer = setTimeout(save, Math.max(0, Math.min(2000, lastSave.current + 10000 - Date.now())));
     return () => clearTimeout(timer);
   }, [cacheScope, id, hasSnapshot, state.items, unavailable]);
-  const [config, setConfig, configUnavailable] = useConfiguration(computerId, id, !id || hasSnapshot || unavailable);
+  const [config, setConfig, configUnavailable] = useConfiguration(computerId, id, id ? undefined : options.agentPreset, !id || hasSnapshot || unavailable);
   // The team preset the address asks for, chosen once the computer says it has it and can run it; else its default.
   // The plugin names a team's preset `team:{teamId}:{configId}` in DSH.
   const asked = askedPreset ? config?.presets.find((item) => item.id === `team:${team.id}:${askedPreset}` && !item.blocked)?.id : undefined;
@@ -1169,19 +1169,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       const created = files.files.length ? await files.target(chosen) : await relay.createSession(computerId, chosen);
       if (options.model) await relay.selectModel(computerId, created.id, options.model);
       if (options.permission) await relay.selectPermission(computerId, created.id, options.permission);
-      // What was chosen stands for the session until the computer's own read of it arrives.
-      setConfig((read) => read && {
-        ...read,
-        permissions: read.permissions && { ...read.permissions, current: options.permission ?? read.permissions.defaultPreset },
-        current: {
-          sessionId: created.id,
-          cwd: options.cwd ?? (workspace ? '' : defaultDirectory(read.directories, read.teamDirectories, options.teamId ?? team.id) ?? ''),
-          agentPreset: options.agentPreset ?? read.presets.find((item) => item.isDefault)?.id ?? null,
-          model: options.model ?? null,
-          started: true,
-          running: true,
-        },
-      });
       // The session exists from here: it is followed and in the address, and a failed send is retried in it.
       setId(created.id);
       started(created.id);
@@ -1416,26 +1403,23 @@ const modelKey = (model: ModelSelection | null | undefined) => (model ? JSON.str
 /** A chip on the composer: a `Select` without its outline, as DSH draws the controls in its input bar. */
 const chip = 'h-7 max-w-56 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent';
 
-/**
- * A session's choices as its computer reports them (`teamwork/configuration`): a new session's read (`sessionId` ""),
- * or that session's, which adds its `current`. The previous read stays while the next one comes, so the controls do
- * not blink when a new session gets its id. A computer whose plugin reports none leaves it null, and its defaults hold.
- */
-function useConfiguration(computerId: string, sessionId: string, enabled: boolean) {
+/** Never apply configuration from another computer, session or draft preset, including late responses. */
+function useConfiguration(computerId: string, sessionId: string, agentPreset: string | undefined, enabled: boolean) {
   const relay = useSessionClient();
-  const [data, setData] = useState<SessionConfiguration | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
+  const key = JSON.stringify([computerId, sessionId, agentPreset]);
+  const [state, setState] = useState<{ key: string; data: SessionConfiguration | null; unavailable: boolean }>();
   useEffect(() => {
+    if (!enabled || !computerId) return;
     let live = true;
-    if (!enabled) return;
-    relay.configuration(computerId, sessionId || undefined).then(
-      (read) => { if (live) { setData(read); setUnavailable(false); } },
-      // An older plugin, or a computer that went away: the defaults hold, as before there were choices.
-      () => { if (live) setUnavailable(true); },
+    relay.configuration(computerId, sessionId || undefined, agentPreset).then(
+      data => { if (live) setState({ key, data, unavailable: false }); },
+      () => { if (live) setState({ key, data: null, unavailable: true }); },
     );
     return () => { live = false; };
-  }, [relay, computerId, sessionId, enabled]);
-  return [data, setData, unavailable] as const;
+  }, [relay, computerId, sessionId, agentPreset, enabled, key]);
+  const setData = (update: (read: SessionConfiguration | null) => SessionConfiguration | null) =>
+    setState(previous => previous?.key === key ? { ...previous, data: update(previous.data) } : previous);
+  return [state?.key === key ? state.data : null, setData, state?.key === key && state.unavailable] as const;
 }
 
 /**
@@ -1592,6 +1576,7 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
   const [failed, setFailed] = useState<string | null>(null);
 
   if (sessionId && !config.current) return null;
+  if (!config.models.length) return <span role="status" className="text-xs text-muted-foreground">{t(sessionId ? 'noSessionModels' : 'noDraftModels')}{config.modelFailures.length > 0 && ` ${t('modelFailures', { names: config.modelFailures.join(', ') })}`}</span>;
   const chosen = sessionId ? config.current?.model : value.model;
   const model = config.models.find((item) => item.provider === chosen?.provider && item.id === chosen?.model);
   const groups = new Map<string, SessionConfiguration['models']>();

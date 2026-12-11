@@ -1473,6 +1473,8 @@
         "preset": "Preset",
         "model": "Model",
         "desktopDefault": "Desktop default",
+        "noDraftModels": "No models available. Choose another preset.",
+        "noSessionModels": "No models available to this session.",
         "followPreset": "Default model",
         "noPreset": "No preset",
         "agentPresets": {

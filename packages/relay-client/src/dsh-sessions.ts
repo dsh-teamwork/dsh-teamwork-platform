@@ -225,7 +225,7 @@ const DSH_ERRORS: Record<string, RelayErrorCode> = {
   'session/provider-models-unavailable': 'model_unavailable', 'agent-preset/not-found': 'preset_unavailable',
   'agent-preset/invalid': 'preset_unavailable', 'agent-preset/locked': 'busy',
   'teamwork/busy': 'busy', 'teamwork/not_found': 'not_found', 'teamwork/not_authenticated': 'not_authenticated',
-  'teamwork/missing_tools': 'missing_tools',
+  'teamwork/missing_tools': 'missing_tools', 'teamwork/preset_unavailable': 'preset_unavailable',
   'teamwork/image_model_unsupported': 'image_model_unsupported',
   'teamwork/file_type': 'file_type', 'teamwork/file_name': 'file_name', 'teamwork/file_too_large': 'file_too_large', 'teamwork/invalid_upload': 'invalid_upload',
   'teamwork/upload_expired': 'upload_expired', 'teamwork/upload_failed': 'upload_failed', 'session/attachment-invalid': 'upload_expired',
@@ -301,13 +301,15 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     options.observePayload?.('list', value);
     return value;
   });
-  const catalogs = new Map<string, { value: unknown; until: number }>();
-  const catalog = sharedRead(async (id: string) => {
-    const cached = catalogs.get(id);
+  // A preset or an active session can see a different provider roster on the same computer.
+  const catalogs = new Map<string, { value: unknown; until: number; computer: string }>();
+  const catalog = sharedRead(async (key: string) => {
+    const [id, sessionId, agentPreset] = JSON.parse(key) as [string, string | null, string | null];
+    const cached = catalogs.get(key);
     if (cached && cached.until > Date.now()) return cached.value;
-    const entry = { value: undefined as unknown, until: 0 };
-    catalogs.set(id, entry);
-    entry.value = await call(id, 'session/modelCatalog', {});
+    const entry = { value: undefined as unknown, until: 0, computer: id };
+    catalogs.set(key, entry);
+    entry.value = await call(id, 'session/modelCatalog', sessionId ? { request: { sessionId } } : agentPreset ? { request: { agentPreset } } : {});
     entry.until = Date.now() + 30_000;
     return entry.value;
   });
@@ -622,8 +624,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     ended(computerId, reason) {
       recentInventory.delete(computerId);
       inventory.clear(computerId);
-      catalog.clear(computerId);
-      catalogs.delete(computerId);
+      for (const [key, entry] of catalogs) if (entry.computer === computerId) { catalog.clear(key); catalogs.delete(key); }
       const gone = events.get(computerId);
       if (gone?.streamId) link.close(computerId, gone.streamId, false);
       events.delete(computerId);
@@ -782,11 +783,11 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       return { id: created.sessionId, directory: directoryName(cwd) };
     },
 
-    async configuration(computerId, sessionId) {
+    async configuration(computerId, sessionId, agentPreset) {
       const latest = recentInventory.get(computerId);
       const [sessions, models, configuration] = await Promise.all([
-        latest && latest.until > Date.now() ? latest.value : inventory(computerId), catalog(computerId),
-        call(computerId, 'teamwork/configuration', { request: { ...(sessionId ? { sessionId } : {}) } }),
+        latest && latest.until > Date.now() ? latest.value : inventory(computerId), catalog(JSON.stringify([computerId, sessionId || null, sessionId ? null : agentPreset || null])),
+        call(computerId, 'teamwork/configuration', { request: sessionId ? { sessionId } : agentPreset ? { agentPreset } : {} }),
       ]);
       return configurationOf(sessions, models, configuration);
     },

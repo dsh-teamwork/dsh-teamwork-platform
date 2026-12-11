@@ -1473,6 +1473,8 @@
         "preset": "预设",
         "model": "模型",
         "desktopDefault": "桌面默认预设",
+        "noDraftModels": "没有可用模型，请选择其他预设。",
+        "noSessionModels": "此会话没有可用模型。",
         "followPreset": "默认模型",
         "noPreset": "未使用预设",
         "agentPresets": {

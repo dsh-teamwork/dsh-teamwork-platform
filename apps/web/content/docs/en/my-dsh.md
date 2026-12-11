@@ -49,7 +49,7 @@ sign-in screen first and enters the address members open.
 2. Above the message box, choose the folder and the preset; in its bottom row,
    the model, its reasoning effort, and what the agent may do (**Read only**,
    **Workspace write** or **Full access**). Leave them as they are for the
-   computer's defaults.
+   computer's defaults. If this computer only has team models, choose a team preset first to see its models. You can still choose the folder and preset before a model is available.
 3. Type the first message and send it. The paperclip adds files: text, code,
    logs, CSV, JSON, PDF and, with a model that reads them, images.
 

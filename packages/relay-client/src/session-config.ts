@@ -46,7 +46,7 @@ const ModelSchema = z.object({
     .optional(),
 });
 const CatalogSchema = z.object({
-  default: ModelSelectionSchema,
+  default: ModelSelectionSchema.nullable(),
   groups: z.array(z.object({ id: z.string(), name: z.string(), models: ModelSchema.array() })),
   failures: z.array(z.object({ name: z.string() })).default([]),
 });

@@ -448,7 +448,7 @@ export interface RelayClient {
     computerId: string,
     options?: Pick<import('./session-config').SessionOptions, 'cwd' | 'workspaceId' | 'agentPreset' | 'teamId'>,
   ): Promise<{ id: string; directory: string }>;
-  configuration(computerId: string, sessionId?: string): Promise<import('./session-config').SessionConfiguration>;
+  configuration(computerId: string, sessionId?: string, agentPreset?: string): Promise<import('./session-config').SessionConfiguration>;
   selectModel(
     computerId: string,
     sessionId: string,
