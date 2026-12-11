@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-11 — An artifact may be a film's player
+
+- **What:** An artifact version may hold 64 MiB, and one file 32 MiB (were 16 MiB and 5 MiB). An artifact's scripts may fetch its own folder, `<CONTENT_URL>/a/{token}/`, besides the CDNs: `connect-src` names it, and every response under `/a/` carries `Access-Control-Allow-Origin: *`, since the sandboxed page's origin is `null`. Any other path on the server, the API included, is still refused by `connect-src`.
+- **Why:** A film's web player (OpenMotionStudio's) reads its clips with `fetch`, and its clips are larger than 5 MiB; a team could not watch a film as an artifact.
+- **Breaking:** None.
+- **Upgrade:** Nothing. The DSH plugin (0.30.9 and earlier) refuses a folder past the old limits before uploading it, until its next release; the Teamwork CLI does not check.
+- **Refs:** `docs/tech/artifacts.md`.
+
 ## 2026-12-10 — Activity words sharing, settings and access changes
 
 - **What:** The activity rail beside a shared page shows a sharing change in the reader's language, "Private → 1 member", instead of the server's own values, `private → members: 1`; the knowledge home words a space's settings and access changes the same way (the owner by name, "Reviewed first", "Chosen members · 1 reader, 2 editors") instead of `owner: <user id>`, `edits: review` or `members, 1 readers, 2 editors`. `ArtifactActivity.before` and `KnowledgeActivity.before` say what those values are.

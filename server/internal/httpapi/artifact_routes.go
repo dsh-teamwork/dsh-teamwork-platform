@@ -142,7 +142,7 @@ func (s *Server) contentHost(next http.Handler) http.Handler {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.Write([]byte("User-agent: *\nDisallow: /\n"))
 		default:
-			artifacts.Headers(w.Header(), app)
+			artifacts.Headers(w.Header(), app, "")
 			http.NotFound(w, r)
 		}
 	})
