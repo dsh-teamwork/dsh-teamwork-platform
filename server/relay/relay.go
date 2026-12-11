@@ -44,6 +44,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhostday"
@@ -135,6 +136,7 @@ func (r *relay) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /relay/phone", r.acceptPhone)
 	mux.HandleFunc("POST /relay/pair", r.pair)
 	mux.HandleFunc("GET /relay/pairings", r.listPairings)
+	mux.HandleFunc("GET /api/relay/hosts", r.listHosts)
 	mux.HandleFunc("GET /relay/hosts", r.listHosts)
 	mux.HandleFunc("PATCH /relay/hosts/{id}", r.renameHost)
 	mux.HandleFunc("DELETE /relay/hosts/{id}", r.deleteHost)
@@ -493,6 +495,21 @@ func (r *relay) acceptPlugin(w http.ResponseWriter, req *http.Request) {
 		}
 		if f.T == "ping" {
 			s.sendFirst(pong)
+		} else if f.T == "teams" {
+			teams, valid := reportedTeams(f.Teams)
+			if !valid {
+				continue
+			}
+			allowed, err := r.memberTeams(s.ctx, userID, teams)
+			if err == nil {
+				err = r.db.RelayHost.UpdateOneID(hostID).SetTeams(allowed).Exec(s.ctx)
+			}
+			if err != nil {
+				slog.Error("relay: update host teams", "error", err)
+				s.c.Close(websocket.StatusInternalError, "internal")
+				return
+			}
+			r.presence(userID, hostID)
 		} else if wt, ok := parseWaiting(f); ok {
 			go r.notify(hostID, wt)
 		} else if request, ok := parsePluginRequest(f); ok {
@@ -526,11 +543,39 @@ func (r *relay) held(ctx context.Context, userID, clientID string) (bool, error)
 	return r.hosts[id] != nil, nil
 }
 
+// memberTeams keeps the reported order and never treats a missing report as an
+// empty list. Only the host list's display uses this metadata, not pairing.
+func (r *relay) memberTeams(ctx context.Context, userID string, reported []string) ([]string, error) {
+	if len(reported) == 0 {
+		return reported, nil
+	}
+	ids, err := r.db.Membership.Query().Where(membership.UserID(userID)).Select(membership.FieldTeamID).Strings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	member := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		member[id] = true
+	}
+	teams := make([]string, 0)
+	for _, id := range reported {
+		if member[id] {
+			teams = append(teams, id)
+			delete(member, id)
+		}
+	}
+	return teams, nil
+}
+
 // recordHost is the host for this member's computer, created on its first
 // connection and refreshed on each after, with the sign-in it connected with,
 // and the name it goes by: the one it announced first, or the member's since
 // (renameHost); a computer announcing another later does not change it.
 func (r *relay) recordHost(ctx context.Context, userID, grant string, h hello) (string, string, error) {
+	teams, err := r.memberTeams(ctx, userID, h.teams)
+	if err != nil {
+		return "", "", err
+	}
 	now := time.Now().UTC()
 	for try := 0; ; try++ {
 		existing, err := r.db.RelayHost.Query().Where(relayhost.UserID(userID), relayhost.ClientID(h.clientID)).Only(ctx)
@@ -540,13 +585,23 @@ func (r *relay) recordHost(ctx context.Context, userID, grant string, h hello) (
 		hostID, name := "", ""
 		if err == nil {
 			hostID, name = existing.ID, existing.Name
-			err = r.db.RelayHost.UpdateOne(existing).SetDshVersion(h.dshVersion).SetNillableOs(h.os).SetNillablePluginVersion(h.pluginVersion).
-				SetLastSeenAt(now).SetPresenceExpiresAt(r.presenceExpiry(now)).SetNillableGrantID(nonEmpty(grant)).Exec(ctx)
+			u := r.db.RelayHost.UpdateOne(existing).SetDshVersion(h.dshVersion).SetNillableOs(h.os).SetNillablePluginVersion(h.pluginVersion).
+				SetLastSeenAt(now).SetPresenceExpiresAt(r.presenceExpiry(now)).SetNillableGrantID(nonEmpty(grant))
+			if teams == nil {
+				u.ClearTeams()
+			} else {
+				u.SetTeams(teams)
+			}
+			err = u.Exec(ctx)
 		} else {
 			var created *ent.RelayHost
-			created, err = r.db.RelayHost.Create().SetUserID(userID).SetClientID(h.clientID).SetName(h.name).
+			c := r.db.RelayHost.Create().SetUserID(userID).SetClientID(h.clientID).SetName(h.name).
 				SetDshVersion(h.dshVersion).SetNillableOs(h.os).SetNillablePluginVersion(h.pluginVersion).SetLastSeenAt(now).
-				SetPresenceExpiresAt(r.presenceExpiry(now)).SetNillableGrantID(nonEmpty(grant)).SetCreatedAt(now).Save(ctx)
+				SetPresenceExpiresAt(r.presenceExpiry(now)).SetNillableGrantID(nonEmpty(grant)).SetCreatedAt(now)
+			if teams != nil {
+				c.SetTeams(teams)
+			}
+			created, err = c.Save(ctx)
 			if err == nil {
 				hostID, name = created.ID, created.Name
 			}
@@ -1002,6 +1057,7 @@ func (r *relay) listPairings(w http.ResponseWriter, req *http.Request) {
 // hostView is one of the member's own computers on the web console's list,
 // with every device of theirs paired to it.
 type hostView struct {
+	Teams         []string         `json:"teams"`
 	WebOnline     bool             `json:"webOnline,omitempty"`
 	ID            string           `json:"id"`
 	Name          string           `json:"name"`
@@ -1079,7 +1135,7 @@ func (r *relay) listHosts(w http.ResponseWriter, req *http.Request) {
 	r.mu.Lock()
 	for i, h := range hosts {
 		_, online := r.hosts[h.ID]
-		out[i] = hostView{WebOnline: r.desktopWeb != nil && r.desktopWeb.online(h.ID), ID: h.ID, Name: h.Name, DSHVersion: h.DshVersion, PluginVersion: h.PluginVersion, OS: h.Os, Online: online, LastSeenAt: iso(h.LastSeenAt), Pairings: devices[h.ID]}
+		out[i] = hostView{Teams: h.Teams, WebOnline: r.desktopWeb != nil && r.desktopWeb.online(h.ID), ID: h.ID, Name: h.Name, DSHVersion: h.DshVersion, PluginVersion: h.PluginVersion, OS: h.Os, Online: online, LastSeenAt: iso(h.LastSeenAt), Pairings: devices[h.ID]}
 		if out[i].Pairings == nil {
 			out[i].Pairings = []hostDeviceView{}
 		}

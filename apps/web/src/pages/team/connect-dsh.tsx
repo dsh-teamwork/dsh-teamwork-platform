@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import type { Schemas } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
+import { computerInTeam } from '@/lib/computer-team';
 import { useTeam } from './layout';
 import { myComputers, useComputersChanged } from '@/lib/relay';
 import { useSession } from '@/lib/session';
@@ -42,11 +43,13 @@ export interface OwnDsh {
 
 /** Reads the reader's computers, and again while connecting is not done, so the card moves on when DSH signs in. */
 export function useOwnDsh(): OwnDsh {
-  const [hosts, setHosts] = useState<RelayHost[] | null>(null);
+  const { team } = useTeam();
+  const [allHosts, setHosts] = useState<RelayHost[] | null>(null);
   const account = useSession().session?.user?.id;
   // Include this browser's device key so shortcuts can distinguish its pairing from someone else's phone.
   // A relay that cannot be read leaves the steps showing, as for someone with no computer yet.
   const load = useCallback(() => account ? myComputers(account).then(setHosts, () => setHosts((known) => known ?? [])) : Promise.resolve(), [account]);
+  const hosts = allHosts?.filter(host => computerInTeam(host, team.id)) ?? null;
   const computer = hosts?.[0];
   const paired = (hosts ?? []).some((h) => h.pairings.some((p) => p.status === 'confirmed'));
   const done = !!computer && paired;

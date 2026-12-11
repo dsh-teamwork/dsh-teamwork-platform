@@ -1,6 +1,6 @@
 /**
  * My DSH (`/teams/{teamId}/my-dsh[/{hostId}[/{sessionId}]]`, docs/tech/relay.md, "My DSH in the web console"): the
- * member's own computers, the same in every team, in Workspace. The computers fold out under My DSH in the console's
+ * member's own computers enabled for the current team, in Workspace. The computers fold out under My DSH in the console's
  * sidebar (`MyDshNav` in console-shell.tsx); the page is the one open. Its column beside the sidebar names it, opens its
  * settings (`/teams/{teamId}/my-dsh/{hostId}/settings`: its name, its native DSH Web, every phone and browser of the
  * member's paired with it, each removable, ADR 0048, the open team's presets and plugins as the computer has them,
@@ -22,7 +22,7 @@
  */
 
 import { AlarmClock, ArrowLeft, Check, ExternalLink, Laptop, Loader, Monitor, MonitorSmartphone, RotateCw, Settings, ShieldCheck, Smartphone, Trash2, WifiOff, type LucideIcon } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -40,6 +40,7 @@ import { cn } from '@/lib/utils';
 import { SignInSteps } from './connect-dsh';
 import { Conversation, DshColumns, PinGate, Presence, SessionList, useComputer, useRelayError } from './dsh-session';
 import { TasksPanel } from './dsh-tasks';
+import { computerInTeam } from '@/lib/computer-team';
 import { useTeam } from './layout';
 
 /** Where this browser keeps the computer it opened last, for My DSH opened with none in the address. */
@@ -53,7 +54,6 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   const { team, me } = useTeam();
   const { hostId = '', sessionId = '', taskId = '' } = useParams();
   const t = useTranslations('team.myDsh');
-  const tt = useTranslations('team.dsh');
   const navigate = useNavigate();
   const base = `/teams/${team.id}/my-dsh`;
   const [visit, setVisit] = useState(() => ({ hostId, start: dshNavigationStart() }));
@@ -61,7 +61,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
     // The automatic first-host redirect belongs to the original visit. Picking a different host starts a new one.
     setVisit({ hostId, start: visit.hostId ? dshNavigationStart() : visit.start });
   }
-  const [hosts, setHosts] = useState<MyComputer[] | null>(null);
+  const [allHosts, setHosts] = useState<MyComputer[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -77,6 +77,8 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   // Whether each computer is online changes on its own: read the list again when one comes or goes.
   useComputersChanged(me, load);
 
+  const hosts = useMemo(() => allHosts?.filter(h => computerInTeam(h, team.id)) ?? null, [allHosts, team.id]);
+  const disabledHere = allHosts?.some(h => h.id === hostId && !computerInTeam(h, team.id));
   const host = hosts?.find((h) => h.id === hostId);
   // No computer in the address: open the one opened here last, else the first online, else the first, keeping what
   // the address asks of a new session there (`?preset=`).
@@ -101,35 +103,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
     }
   }, [host]);
 
-  // This browser's own confirmed pairing with the computer; the relay is spoken to through it, and only while the
-  // computer is online, since nothing on the other side could answer otherwise.
-  const paired = host?.pairings.find((p) => p.current && p.status === 'confirmed')?.id ?? '';
-  const computerId = host?.online ? paired : '';
-  const { sessions, preview, cachedWorkspaces, cacheScope, completionUnread, pin, failed: unreachable, canRetry, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
-  // The relay saying the computer cannot be reached is news the list may not have yet: read it again now.
-  useEffect(() => {
-    if (unreachable) void load();
-  }, [unreachable, load]);
-  // Ready once the computer answered: its sessions read, or its PIN state says unlocked. Until then it is connecting.
-  const ready = computerId !== '' && !locked && (sessions !== null || pin?.kind === 'unlocked');
-  const showConversation = ready && !unreachable && !settings && !tasks;
-  const session = sessions?.find((s) => s.id === sessionId);
-  const twin = host ? twinOf(hosts ?? [], host) : null;
-  // Why the column lists no sessions yet; the right column says what to do about it.
-  const unavailable = !host
-    ? undefined
-    : !host.online
-      ? t('offlineList')
-      : !computerId
-        ? t('pairList')
-        : locked
-          ? tt('locked')
-          : unreachable
-            ? t('unreachableList')
-            : !ready
-              ? t('connectingList')
-              : undefined;
-
+  if (disabledHere) return <section className="m-auto max-w-lg px-4 py-10 text-center"><p role="status" className="text-sm text-muted-foreground">{t('teamDisabled', { team: team.name })}</p></section>;
   // No computer has signed in yet: no column of sessions, only how to sign one in, the same steps as Home's
   // (./connect-dsh.tsx). The list is read again meanwhile, so the page opens the computer once it signs in.
   if (hosts?.length === 0) {
@@ -146,24 +120,59 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
     );
   }
 
+  if (!host) return <section className="m-auto flex max-w-lg flex-col items-center gap-3 py-10 text-center">
+    {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+    <Laptop className="size-8 text-muted-foreground" aria-hidden /><h2 className="text-xl font-semibold tracking-tight">{t('introTitle')}</h2>
+    <p className="text-sm text-muted-foreground">{t('intro')}</p>
+  </section>;
+  return <ComputerPage key={JSON.stringify([me, team.id, hostId])} {...{settings,tasks,host,hosts,failed,base,load,sessionId,taskId,visit}} />;
+}
+
+function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,taskId,visit}: {
+  settings:boolean; tasks:boolean; host:MyComputer; hosts:MyComputer[] | null; failed:string | null; base:string;
+  load:()=>Promise<void>; sessionId:string; taskId:string; visit:{ start:number };
+}) {
+  const t = useTranslations('team.myDsh');
+  const tt = useTranslations('team.dsh');
+  const navigate = useNavigate();
+  // This browser's own confirmed pairing with the computer; the relay is spoken to through it, and only while the
+  // computer is online, since nothing on the other side could answer otherwise.
+  const paired = host?.pairings.find((p) => p.current && p.status === 'confirmed')?.id ?? '';
+  const computerId = host?.online ? paired : '';
+  const { sessions, preview, cachedWorkspaces, cacheScope, completionUnread, pin, failed: unreachable, canRetry, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
+  // The relay saying the computer cannot be reached is news the list may not have yet: read it again now.
+  useEffect(() => {
+    if (unreachable) void load();
+  }, [unreachable, load]);
+  // Ready once the computer answered: its sessions read, or its PIN state says unlocked. Until then it is connecting.
+  const ready = computerId !== '' && !locked && (sessions !== null || pin?.kind === 'unlocked');
+  const showConversation = ready && !unreachable && !settings && !tasks;
+  const session = sessions?.find((s) => s.id === sessionId);
+  const twin = host ? twinOf(hosts ?? [], host) : null;
+  // Why the column lists no sessions yet; the right column says what to do about it.
+  const unavailable = !host.online
+      ? t('offlineList')
+      : !computerId
+        ? t('pairList')
+        : locked
+          ? tt('locked')
+          : unreachable
+            ? t('unreachableList')
+            : !ready
+              ? t('connectingList')
+              : undefined;
+
+
   return (
     <DshColumns
       contained={!showConversation}
-      header={host ? <ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} /> : <h1 className="truncate text-lg font-semibold tracking-tight">{t('title')}</h1>}
+      header={<ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} />}
       list={(onPick) =>
-        host ? (
           <SessionList preview={preview} cachedWorkspaces={cachedWorkspaces} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
-        ) : null
       }
     >
       {!showConversation && failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
-      {!host ? (
-        <section className="m-auto flex max-w-lg flex-col items-center gap-3 py-10 text-center">
-          <Laptop className="size-8 text-muted-foreground" aria-hidden />
-          <h2 className="text-xl font-semibold tracking-tight">{t('introTitle')}</h2>
-          <p className="text-sm text-muted-foreground">{t('intro')}</p>
-        </section>
-      ) : settings ? (
+      {settings ? (
         <SettingsView
           host={host}
           computerId={ready && !unreachable ? computerId : ''}

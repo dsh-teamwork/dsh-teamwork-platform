@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-11 — My DSH shows computers enabled for the current team
+
+- **What:** Turning off a team on a computer hides the computer and its bookmarked session pages in that team’s web console. Turning it on restores the pages without a reload. The phone app and other enabled teams’ consoles are unaffected.
+- **Why:** A team’s computer list should reflect the teams enabled on each computer without changing a member’s remote access or pairings.
+- **Breaking:** None. Older plugins omit `teams` and their computers remain visible in all of the member’s team consoles.
+- **Upgrade:** Apply the database migration adding the nullable `relay_hosts.teams` column. The relay accepts `teams` on plugin hello and live `teams` frames, and returns `RelayHost.teams` in the per-person host list. Update the plugin to report local team choices.
+- **Refs:** [Relay protocol](docs/tech/relay.md), [My DSH](apps/web/content/docs/en/my-dsh.md), [plugin PR #173](https://github.com/dsh-teamwork/dsh-teamwork/pull/173).
+
 ## 2026-12-11 — Remote sessions distinguish workspace restrictions from credential checks
 
 - **What:** Remote clients explain where to allow a workspace and keep reads refreshable after verification or a settings change, and distinguish a cancelled request from an expired action. A write that may already have reached the computer asks the member to check its outcome before resending. The My DSH guide explains remote session directories and the restriction on running automation tasks immediately.

@@ -77,7 +77,7 @@ needing no call elsewhere on a connection.
   `hostId` the plugin generates and keeps beside its cache, the machine's
   name, and the DSH version, plugin version and operating system it reports,
   each refreshed on every connection. Its hello is `{ t: 'hello', token,
-  clientId, name, dshVersion, pluginVersion, os }`; `os` is `macos`,
+  clientId, name, dshVersion, pluginVersion, os, teams }`; `os` is `macos`,
   `windows` or `linux`, any other value is refused 4400, and a plugin that
   leaves it out (an older one, or a system the relay names none for) is
   recorded with none. `pluginVersion` is the Teamwork plugin's own version
@@ -87,6 +87,7 @@ needing no call elsewhere on a connection.
   beside the computer's name. The phone's list also carries `hostLastSeenAt`,
   the host's `last_seen_at`, so it can say how long an offline computer has
   been away.
+  `teams` is the array of team IDs enabled on this computer. An older plugin omits it, which resets the stored value to null (unknown); an empty array means no teams are enabled. When a local toggle or membership sync changes the set, the plugin sends `{ t: 'teams', teams: [...] }` on the existing socket. On either report, the relay stores only IDs of teams the member currently belongs to. An invalid report is refused. A `teams` update publishes `presence` so the member’s consoles read the list again.
   One socket holds a computer at a time: a second hello with the same
   `clientId` replaces the first, which closes 4409, so a computer whose old
   socket the relay has not yet noticed is dead comes back at once. A plugin
@@ -121,7 +122,7 @@ needing no call elsewhere on a connection.
   rule is (`edition.Host`'s `Users.InTeam`, in `server/relay/relay.go`): the person must be in at least one
   team (a person may be in several, [ADR 0013](../adr/0013-one-person-many-teams.md)). Someone removed from their
   last team loses the mobile entry at their next connection. Revoking their pairings
-  closes any socket still open.
+  closes any socket still open. Remote access and the host list remain per person. `GET /api/relay/hosts` and the existing `GET /relay/hosts` use the same handler and return the same response. The host list includes `teams: string[] | null` on each row; a team console displays the row only when its team is included or the value is unknown. This is not an authorization check: the phone still lists the computer, and pairings do not change.
 
 ## Pairing
 
@@ -176,7 +177,7 @@ The plugin atomically writes its seed and account/server-scoped trust roster to
 The tables:
 
 - `relay_hosts`: `id`, `user_id`, `client_id`, `name`, `dsh_version`, `os`,
-  `last_seen_at`, `presence_expires_at`, `created_at`. `name` is the one the computer announced on its
+  `last_seen_at`, `presence_expires_at`, `created_at`, `teams`. The nullable `teams` column holds the last report for display even when the computer is offline. `name` is the one the computer announced on its
   first connection, or the one its owner gave it in the console or on a confirmed paired phone
   (`PATCH /relay/hosts/{id}`); a later announcement does not change it.
 - `relay_pairing_offers`: `code_hash`, `host_id`, `expires_at`,
@@ -253,7 +254,7 @@ team membership then, and closes with 4401 for anyone else.
 | either → relay | `ping` | none | Does this socket still carry frames? Answered at once |
 | relay → either | `pong` | none | The answer to `ping` |
 | relay → phone | `offline`, `detached` | `pairingId` | Host unavailable or another socket took over |
-| relay → phone | `presence` | `hostId`, when one | One of the member's computers connected or left, or a pairing, name or notification of one changed: list them again (`watchComputers`) |
+| relay → phone | `presence` | `hostId`, when one | One of the member's computers connected or left, or its enabled teams, a pairing, name or notification changed: list them again (`watchComputers`) |
 | relay → plugin | `detach` | `pairingId` | Phone unavailable; close its transport and native streams |
 | relay → either | `revoked` | `pairingId` | Drop the pairing |
 | plugin → relay | `waiting` | none | Generic attention signal; no conversation identifier or question type |
@@ -284,7 +285,7 @@ welcomed within ten seconds is given up the same way. The app and the console
 also ask at once when they come back to the foreground (`checkConnection`).
 A screen listing the member's computers watches them (`watchComputers`)
 instead of asking on a timer: the relay sends every phone and browser socket
-of the member `presence` when one of their computers connects or leaves, a
+of the member `presence` when a computer connects, leaves or updates its enabled teams, a
 pairing to one is redeemed, confirmed or revoked, or one is renamed or
 forgotten, the
 client reports a socket that came back from a drop the same way, and it
@@ -913,7 +914,7 @@ to reach a DSH, beside, in the hosted edition, Cloud DSH.
 - **The server** ([ADR 0048](../adr/0048-the-console-manages-every-device.md)):
   `GET /relay/hosts` answers the console's session cookie with the account's
   hosts, whether each socket is open, `last_seen_at`, `dsh_version`,
-  `plugin_version`, `os` and every pairing of the account to each, `current`
+  `plugin_version`, `os`, `teams` and every pairing of the account to each, `current`
   when its handset credential is this browser's. It answers the app's Bearer
   too, with its handset credential, listing the same hosts with that
   handset's own pairings only ([ADR 0061](../adr/0061-the-app-lists-the-members-computers.md)). `DELETE /relay/pairings/{id}` from that

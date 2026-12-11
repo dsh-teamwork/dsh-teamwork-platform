@@ -3,8 +3,9 @@ title: My DSH and the phone app
 description: Pair a browser or your phone with the DSH on your computer, then start and follow its sessions from anywhere.
 ---
 
-**My DSH**, in the console's sidebar, lists every computer of yours whose DSH
-signed in to Teamwork. Pair a browser or the phone app with one once, and you
+In a team’s console, **My DSH** lists your signed-in computers that have this team turned on. Computers with an older plugin that does not report this setting also appear. Turning the team off on a computer hides it from this console, including bookmarked sessions. To show it again, turn the team on in **Teamwork settings → My teams** on that computer. The phone app still lists it, and other enabled teams’ consoles can still use its permitted ordinary workspaces.
+
+Pair a browser or the phone app with a computer once, and you
 can start, follow and answer its sessions from there, end to end encrypted
 between your device and the computer. The work still runs on the computer, with
 its files and its tools.

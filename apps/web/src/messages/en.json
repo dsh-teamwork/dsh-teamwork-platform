@@ -1627,6 +1627,7 @@
       }
     },
     "myDsh": {
+      "teamDisabled": "This computer is not enabled for {team}. To use it here, enable this team in the computer’s Teamwork settings.",
       "title": "My DSH",
       "none": "DSH on your own computers is listed here: pair this browser with one once to carry on its sessions here, end-to-end encrypted, with its model usage counted as yours and only you able to use it. None has connected yet: sign DSH in to Teamwork on your computer with the steps below.",
       "introTitle": "Use your own computers from the browser",

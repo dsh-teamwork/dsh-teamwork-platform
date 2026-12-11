@@ -10,6 +10,7 @@
  * beneath the entry, always expanded; each computer opens its sessions in the column beside the sidebar.
  */
 
+import { computerInTeam } from '@/lib/computer-team';
 import {
   ChartColumn,
   ChartNoAxesCombined,
@@ -115,15 +116,14 @@ function MyDshNav({ teamId, current, onNavigate }: SubnavProps) {
   const account = useSession().session.user?.id;
   const load = useCallback(() => { if (account) void myComputers(account).then(setHosts, () => undefined); }, [account]);
   useEffect(() => void load(), [load]);
-  // The sidebar is on every team page: it reads on a timer rather than opening the relay's socket for pages that do
-  // not use it; My DSH's own pages follow presence.
-  useComputersChanged(undefined, load);
-  return (hosts ?? []).map((host) => (
+  useComputersChanged(account, load);
+  const visible = hosts?.filter(host => computerInTeam(host, teamId)) ?? [];
+  return visible.map((host) => (
     <SubnavLink
       key={host.id}
       to={`/teams/${teamId}/my-dsh/${host.id}`}
       name={host.name}
-      twin={twinOf(hosts ?? [], host)}
+      twin={twinOf(visible, host)}
       online={host.online}
       current={current === host.id}
       onNavigate={onNavigate}

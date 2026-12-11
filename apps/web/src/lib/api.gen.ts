@@ -7680,6 +7680,8 @@ export interface components {
             pluginVersion: string | null;
             os: components["schemas"]["HostOs"];
             online: boolean;
+            /** @description Locally enabled team IDs reported by this computer, limited to the member’s teams. Null means unreported; an empty list means none enabled. Used only for display in team consoles. */
+            teams: string[] | null;
             /** @description Native Web is enabled and reachable for the owner */
             webOnline?: boolean;
             /** Format: date-time */
