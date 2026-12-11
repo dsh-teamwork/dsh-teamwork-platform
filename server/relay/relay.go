@@ -136,7 +136,6 @@ func (r *relay) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /relay/phone", r.acceptPhone)
 	mux.HandleFunc("POST /relay/pair", r.pair)
 	mux.HandleFunc("GET /relay/pairings", r.listPairings)
-	mux.HandleFunc("GET /api/relay/hosts", r.listHosts)
 	mux.HandleFunc("GET /relay/hosts", r.listHosts)
 	mux.HandleFunc("PATCH /relay/hosts/{id}", r.renameHost)
 	mux.HandleFunc("DELETE /relay/hosts/{id}", r.deleteHost)

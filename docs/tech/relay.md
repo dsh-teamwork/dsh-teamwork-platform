@@ -122,7 +122,7 @@ needing no call elsewhere on a connection.
   rule is (`edition.Host`'s `Users.InTeam`, in `server/relay/relay.go`): the person must be in at least one
   team (a person may be in several, [ADR 0013](../adr/0013-one-person-many-teams.md)). Someone removed from their
   last team loses the mobile entry at their next connection. Revoking their pairings
-  closes any socket still open. Remote access and the host list remain per person. `GET /api/relay/hosts` and the existing `GET /relay/hosts` use the same handler and return the same response. The host list includes `teams: string[] | null` on each row; a team console displays the row only when its team is included or the value is unknown. This is not an authorization check: the phone still lists the computer, and pairings do not change.
+  closes any socket still open. Remote access and the host list remain per person. `GET /relay/hosts` includes `teams: string[] | null` on each row; a team console displays the row only when its team is included or the value is unknown. This is not an authorization check: the phone still lists the computer, and pairings do not change.
 
 ## Pairing
 

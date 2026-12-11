@@ -27,13 +27,10 @@ func TestReportedHostTeams(t *testing.T) {
 		check := func(want any) {
 			t.Helper()
 			equal(t, w.r.db.RelayHost.GetX(t.Context(), id).Teams, want)
-			status, listed := w.console(w.adaID, "GET", "/api/relay/hosts", "", false)
+			status, listed := w.console(w.adaID, "GET", "/relay/hosts", "", false)
 			if status != 200 {
 				t.Fatalf("list %d", status)
 			}
-			legacyStatus, legacy := w.console(w.adaID, "GET", "/relay/hosts", "", false)
-			equal(t, legacyStatus, status)
-			equal(t, legacy, listed)
 			rows := listed["hosts"].([]any)
 			if len(rows) != 1 {
 				t.Fatalf("hosts %v", rows)

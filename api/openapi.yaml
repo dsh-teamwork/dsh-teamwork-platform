@@ -2663,7 +2663,7 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
   /relay/hosts:
-    servers: [{ url: /api }, { url: / }]
+    servers: [{ url: / }]
     get:
       summary: "The member's own computers: the web console sees each with every device of theirs paired to it (ADR 0048), the app the same computers with its own pairings only"
       security: [{ session: [] }, { bearer: [] }]
