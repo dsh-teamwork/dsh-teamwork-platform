@@ -184,7 +184,7 @@ describe('the native-shaped Web session list', () => {
   const group = (name: string) => [...container.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')].find((button) => button.querySelector('.truncate')?.textContent === name)!;
   const sessionLinks = () => [...container.querySelectorAll<HTMLAnchorElement>('a')].filter((link) => /^\/base\/s/.test(link.getAttribute('href') ?? ''));
 
-  async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>, modelRead?: Promise<void>) {
+  async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>, modelRead?: Promise<void>, cachedOnly = false) {
     const base = '/teams/team/my-dsh/pc';
     const workspaces = [
       { id: 'owned', path: '/work/shared', title: 'Shared workspace', sessionIds: ['own'] },
@@ -211,6 +211,14 @@ describe('the native-shaped Web session list', () => {
     relay.searchSessions = vi.fn(async () => ({ items: [
       { sessionId: 'secret', snippet: 'Hidden matching content' }, { sessionId: 'public', snippet: 'Visible matching content' },
     ], hasMore: false }));
+    if (cachedOnly) {
+      const scope = ['member','team','paired','paired'] as const;
+      savePreview(scope, listPreviewRows(await relay.listSessions('paired')));
+      savePreview(scope, projection, workspacePreview);
+      relay.listSessions = vi.fn(() => new Promise<never>(() => {}));
+      relay.watchWorkspaces = (_pc, receive) => {receive(null);return () => {};};
+      relay.watchPin = (_pc, receive) => {queueMicrotask(() => receive({kind:'unlocked'}));return () => {};};
+    }
     const key = 'dsh.session-view:' + JSON.stringify(['member', base, 'paired']);
     localStorage.setItem(key, JSON.stringify({ revision: 2, grouping, filter: 'hide', sort: 'desktop' }));
     localStorage.setItem(key + ':groups', JSON.stringify({ owned: true, ordinary: true, outside: true }));
@@ -263,6 +271,19 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).toContain('Visible reply');
     expect(container.textContent).not.toMatch(/Outside session|Hidden message text/);
     expect(relay.configuration).toHaveBeenCalledTimes(1);
+    await act(async () => models());
+    expect(relay.configuration).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows authorized cached rows in stages while the entire live list and model catalog are delayed', async () => {
+    let directories!: () => void, models!: () => void;
+    await showTeamPage('flat', '', new Promise<void>(r => {directories=r;}), new Promise<void>(r => {models=r;}), true);
+    expect(container.textContent).toContain('Ungrouped plain session');
+    expect(container.textContent).not.toMatch(/Outside session|Ordinary session|Shared session/);
+    await act(async () => directories());
+    expect(container.textContent).toContain('Ordinary session');
+    expect(container.textContent).toContain('Shared session');
+    expect(container.textContent).not.toContain('Outside session');
     await act(async () => models());
     expect(relay.configuration).toHaveBeenCalledTimes(1);
   });
