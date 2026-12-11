@@ -48,8 +48,7 @@ sign-in screen first and enters the address members open.
 1. Open the computer under **My DSH**, then **New session**.
 2. Above the message box, choose the folder and the preset; in its bottom row,
    the model, its reasoning effort, and what the agent may do (**Read only**,
-   **Workspace write** or **Full access**). Leave them as they are for the
-   computer's defaults. Every session can choose models from any team enabled on this computer, regardless of its preset. Models from disabled teams are not offered. You can still choose the folder and preset before a model is available.
+   **Workspace write** or **Full access**). The web console offers this team’s default workspace, presets and models, alongside ordinary folders, DSH’s own presets and local models. To choose another team’s items, open that team’s console. If an existing session uses another team’s model, its name remains visible, but it is not a menu option. If no models are available, you can still choose the folder and preset.
 3. Type the first message and send it. The paperclip adds files: text, code,
    logs, CSV, JSON, PDF and, with a model that reads them, images.
 

@@ -9,7 +9,7 @@
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, Trash2, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useRelayError, canRetryRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
@@ -32,7 +32,6 @@ import {
   directoryName,
   directoryDisplayTitle,
   presetDisplayName,
-  sessionTeam,
   workspaceDisplayTitle,
   modelDetail,
   pinPrompt,
@@ -75,6 +74,8 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { dshNavigationStart, dshTiming } from '@/lib/dsh-timing';
 import { listPreviewRows, readPreview, recentMessages, savePreview, workspacePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
+import type { TeamConfig } from '@/lib/api';
+import { useApi } from '@/lib/use-api';
 import { usePreview } from '@/lib/use-preview';
 import { relayFor } from '@/lib/relay';
 import { cn } from '@/lib/utils';
@@ -973,6 +974,7 @@ export function Presence({ online, label }: { online: boolean; label?: string })
  */
 export function Conversation({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon }) {
   const [search] = useSearchParams();
+  const { team } = useTeam();
   const workspaceId = sessionId ? null : search.get('workspace');
   const workspace = workspaceId ? { id: workspaceId, title: search.get('workspaceName') || workspaceId } : undefined;
   // A team preset or model the new session starts with, by its configuration's id or readable model id.
@@ -992,7 +994,7 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
   return (
     <SessionView
       cacheScope={cacheScope}
-      key={fresh ? `new:${round}` : sessionId}
+      key={JSON.stringify([computerId, team.id, fresh ? `new:${round}` : sessionId])}
       computerId={computerId}
       sessionId={sessionId}
       title={title}
@@ -1017,7 +1019,7 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace, preset: askedPreset, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string; modelId?: string }) {
+function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace: workspaceLink, preset: askedPreset, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string; modelId?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -1025,7 +1027,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   // The session's id, from the address, or once its first message started it.
   const [id, setId] = useState(sessionId);
   const [state, setState] = useState<SessionState>(EMPTY_SESSION);
-  const [options, setOptions] = useState<SessionOptions>({});
+  const [draftOptions, setOptions] = useState<SessionOptions>({});
   const [hasSnapshot, setHasSnapshot] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [entered] = useState(dshNavigationStart);
@@ -1085,21 +1087,32 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
     const timer = setTimeout(save, Math.max(0, Math.min(2000, lastSave.current + 10000 - Date.now())));
     return () => clearTimeout(timer);
   }, [cacheScope, id, hasSnapshot, state.items, unavailable]);
-  const [config, setConfig, configUnavailable] = useConfiguration(computerId, id, !id || hasSnapshot || unavailable);
-  // The team preset the address asks for, chosen once the computer says it has it and can run it; else its default.
-  // The plugin names a team's preset `team:{teamId}:{configId}` in DSH.
-  const asked = askedPreset ? config?.presets.find((item) => item.id === `team:${team.id}:${askedPreset}` && !item.blocked)?.id : undefined;
-  const [took, setTook] = useState(false);
-  if (asked && !id && !took && options.agentPreset === undefined) {
-    setTook(true);
-    setOptions({ ...options, agentPreset: asked });
-  }
-  // A home model link selects the readable model id on this team's provider route (ADR 0080), once it is available.
-  const modelAvailable = modelId && config?.models.some((item) => item.provider === `teamwork-platform-${team.id}` && item.id === modelId);
+  const [rawConfig, setConfig, configUnavailable] = useConfiguration(computerId, id, !id || hasSnapshot || unavailable);
+  const config = useMemo(() => rawConfig && teamConfiguration(rawConfig, team.id), [rawConfig, team.id]);
+  const originalDefault = rawConfig?.presets.find(item => item.isDefault);
+  const validDefault = config?.presets.find(item => item.isDefault && !item.blocked);
+  const replaceDefault = !!originalDefault && !validDefault;
+  const needsAssistant = !id && config?.presets.some(item => presetTeam(item) === team.id && !item.blocked);
+  const assets = useApi<TeamConfig[]>(needsAssistant ? `teams/${team.id}/configs` : null);
+  const assistant = assets.data?.find(item => item.kind === 'preset' && item.builtin === 'team-assistant' && !item.assetArchived);
+  const allowedPreset = (id: string | undefined) => config?.presets.find(item => item.id === id && !item.blocked)?.id;
+  const assistantPending = !!needsAssistant && !assets.data && !assets.error;
+  const automaticPreset = assistantPending ? undefined : allowedPreset(assistant && `team:${team.id}:${assistant.id}`) ??
+    (validDefault && presetTeam(validDefault) === team.id ? validDefault.id : config?.presets.find(item => !presetTeam(item) && !item.blocked)?.id);
+  // No manual choice yet, an explicit desktop default (empty), or a specific preset.
+  const [manualPreset, setManualPreset] = useState<string>();
+  const desktopDefault = manualPreset === '' && !!validDefault;
+  const chosenPreset = desktopDefault ? undefined : (manualPreset !== undefined ? allowedPreset(manualPreset) :
+    allowedPreset(askedPreset && `team:${team.id}:${askedPreset}`)) ?? automaticPreset;
+  const options = { ...draftOptions, cwd: config?.directories.find(item => item.path === draftOptions.cwd)?.path, agentPreset: chosenPreset };
+  const registry = useWorkspaceProjection(workspaceLink && !id ? computerId : '');
+  const workspace = workspaceLink && registry?.items.find(item => item.id === workspaceLink.id && config?.directories.some(d => d.path === item.path));
+  const directory = config && (options.cwd ?? defaultDirectory(config.directories, config.teamDirectories, team.id));
+  const defaultModelHidden = !!rawConfig?.defaultModel && !visibleProvider(rawConfig.defaultModel.provider, team.id);
   const [tookModel, setTookModel] = useState(false);
-  if (modelAvailable && !id && !tookModel && options.model === undefined) {
+  if (!id && !tookModel && modelId && config?.models.some(item => item.id === modelId && item.provider === teamProvider(team.id))) {
     setTookModel(true);
-    setOptions((current) => ({ ...current, model: { provider: `teamwork-platform-${team.id}`, model: modelId } }));
+    setOptions(current => ({ ...current, model: {provider:teamProvider(team.id),model:modelId} }));
   }
   // A delivery names its task; only a computer whose tasks this page shows is asked for them.
   const { tasks: taskList } = useTasks(tasks && hasSnapshot ? computerId : '');
@@ -1112,7 +1125,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   useEffect(() => {
     // Switching the requested Workspace before the first message rebinds any provisional attachment target.
     if (!id) retargetFiles();
-  }, [id, workspace?.id, retargetFiles]);
+  }, [id, workspace?.id, directory, options.agentPreset, retargetFiles]);
   // The session's right sidebar, kept per session in this browser, as DSH keeps its own.
   const [sidebar, changeSidebar] = useSidebarState(id ? `${computerId}.${id}` : null);
   // A file the conversation names opens in a tab of the sidebar, where the computer's plugin can read it.
@@ -1164,7 +1177,12 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   async function start(text: string) {
     setSent(text || files.files.map((file) => file.name).join(', '));
     const ok = await act(async () => {
-      const chosen = { cwd: options.cwd, workspaceId: options.cwd ? undefined : workspace?.id, agentPreset: options.agentPreset, teamId: options.teamId ?? team.id };
+      if (!config) throw new RelayError('unavailable');
+      if (!directory && !workspace) throw new RelayError('no_directory');
+      if (!options.agentPreset && !desktopDefault && (replaceDefault || assistantPending || !!rawConfig?.presets.length)) throw new RelayError('preset_unavailable');
+      if ((defaultModelHidden && !options.model) || (options.model && !config.models.some(m => m.provider === options.model!.provider && m.id === options.model!.model))) throw new RelayError('model_unavailable');
+      const byId = !options.cwd && workspace;
+      const chosen = { cwd: byId ? undefined : directory!, workspaceId: byId ? byId.id : undefined, agentPreset: options.agentPreset, teamId: team.id };
       // Files need their session before their bytes move; a retry after a failed upload reuses it.
       const created = files.files.length ? await files.target(chosen) : await relay.createSession(computerId, chosen);
       if (options.model) await relay.selectModel(computerId, created.id, options.model);
@@ -1196,7 +1214,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           </section>
         )}
         {!id && config && (
-          <StartSettings config={config} disabled={sent !== ''} value={options} workspace={workspace} sessions={sessions} onChange={(next) => {
+          <StartSettings onPreset={setManualPreset} config={config} disabled={sent !== ''} value={options} workspace={workspace} sessions={sessions} onChange={(next) => {
             // Another folder or preset is another session: files sent to the old one are sent again.
             if (next.cwd !== options.cwd || next.teamId !== options.teamId || next.agentPreset !== options.agentPreset) files.retarget();
             setOptions(next);
@@ -1243,6 +1261,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
               setConfig={setConfig}
               disabled={busy || running || !!state.pending || (!id && sent !== '')}
               value={options}
+              defaultHidden={defaultModelHidden}
+              currentModelName={id ? rawConfig?.models.find(item => item.provider === current?.model?.provider && item.id === current?.model?.model)?.name : undefined}
               onChange={setOptions}
             />
           )}
@@ -1422,35 +1442,48 @@ function useConfiguration(computerId: string, sessionId: string, enabled: boolea
   return [state?.key === key ? state.data : null, setData, state?.key === key && state.unavailable] as const;
 }
 
+const TEAM_PROVIDER_PREFIX = 'teamwork-platform-';
+const teamProvider = (teamId: string) => `${TEAM_PROVIDER_PREFIX}${teamId}`;
+
+function visibleProvider(provider: string, teamId: string) {
+  return !provider.startsWith(TEAM_PROVIDER_PREFIX) || provider === teamProvider(teamId);
+}
+
+function presetTeam(preset: SessionConfiguration['presets'][number]) {
+  return preset.teamId ?? /^team:([^:]+):/.exec(preset.id)?.[1];
+}
+
+function teamConfiguration(config: SessionConfiguration, teamId: string): SessionConfiguration {
+  const own = config.teamDirectories[teamId], assigned = new Set(Object.values(config.teamDirectories));
+  return { ...config, teamDirectories: own ? { [teamId]: own } : {},
+    directories: config.directories.filter(d => d.path === own || !assigned.has(d.path)),
+    presets: config.presets.filter(p => !presetTeam(p) || presetTeam(p) === teamId),
+    models: config.models.filter(m => visibleProvider(m.provider, teamId)),
+  };
+}
+
 /**
- * Above a new session's composer, as DSH places them: the folder it starts in (this team's default workspace on the
+ * Above a new session's composer: the folder it starts in (this team's default workspace on the
  * computer unless another is picked) and its preset, both fixed once it starts.
  */
-function StartSettings({ config, disabled, value, onChange, workspace, sessions }: { config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { id: string; title: string }; sessions?: readonly SessionSummary[] | null }) {
-  const { team, teams } = useTeam();
+function StartSettings({ config, disabled, value, onChange, onPreset, workspace, sessions }: { onPreset: (id: string) => void; config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { id: string; title: string }; sessions?: readonly SessionSummary[] | null }) {
+  const { team } = useTeam();
   const t = useTranslations('team.dsh.settings');
   const word = useRelayError();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const selectedTeam = sessionTeam(value.teamId ?? team.id, config.teamDirectories) ?? team.id;
-  useEffect(() => {
-    if (value.teamId !== selectedTeam) onChange({ ...value, teamId: selectedTeam });
-  }, [selectedTeam, value.teamId, onChange, value]);
   const requested = value.cwd ? undefined : workspace;
-  const cwd = value.cwd ?? defaultDirectory(config.directories, config.teamDirectories, selectedTeam) ?? '';
-  const teamChoices = (teams ?? []).filter((item) => config.teamDirectories[item.id]);
-  const matchingTeams = teamChoices.filter((item) => config.teamDirectories[item.id] === cwd);
-  const workspaceTeam = !requested && (matchingTeams.find((item) => item.id === selectedTeam) ?? matchingTeams[0]);
+  const cwd = value.cwd ?? defaultDirectory(config.directories, config.teamDirectories, team.id) ?? '';
+  const teamChoices = config.directories.some(d => d.path === config.teamDirectories[team.id]) ? [team] : [];
+  const workspaceTeam = !requested && teamChoices.find(t => config.teamDirectories[t.id] === cwd);
   const listedPaths = new Set(teamChoices.map((item) => config.teamDirectories[item.id]));
   const otherDirectories = config.directories.filter(({ path }) => {
     if (listedPaths.has(path)) return false;
     listedPaths.add(path);
     return true;
   });
-  const fallback = config.presets.find((item) => item.isDefault);
+  const fallback = config.presets.find((item) => item.isDefault && !item.blocked);
   const fallbackName = fallback ? presetDisplayName(fallback, (id) => t(`agentPresets.${id}`)) : undefined;
   const presets = [
-    { value: '', label: [t('desktopDefault'), fallbackName].filter(Boolean).join(' · '), icon: fallback && <PresetAvatar avatar={fallback.avatar} name={fallbackName!} className="size-4" /> },
+    ...(fallback ? [{ value: '', label: [t('desktopDefault'), fallbackName].filter(Boolean).join(' · '), icon: fallback && <PresetAvatar avatar={fallback.avatar} name={fallbackName!} className="size-4" /> }] : []),
     // A preset its computer cannot run yet (a missing tool or plugin) is shown, with why, and cannot be chosen.
     ...config.presets.map((item) => {
       const name = presetDisplayName(item, (id) => t(`agentPresets.${id}`));
@@ -1478,19 +1511,13 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
             ...otherDirectories.map((item) => ({ value: `folder:${item.path}`, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), detail: item.path, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
           ]}
           change={(path) => {
-            if (path.startsWith('team:')) {
-              const teamId = path.slice('team:'.length);
-              onChange({ ...value, teamId, cwd: undefined, workspaceId: undefined });
-              const query = new URLSearchParams(location.search);
-              query.delete('workspace');
-              query.delete('workspaceName');
-              const search = query.toString();
-              navigate({ pathname: location.pathname.replace(/^(\/teams\/)[^/]+/, `$1${encodeURIComponent(teamId)}`), search: search ? `?${search}` : '' });
-            } else onChange({ ...value, cwd: path === 'requested' ? undefined : path.slice('folder:'.length) });
+            if (path === `team:${team.id}`) {
+               onChange({ ...value, cwd: config.teamDirectories[team.id] });
+             } else onChange({ ...value, cwd: path === 'requested' ? undefined : path.slice('folder:'.length) });
           }} />
       )}
       <Select label={t('preset')} value={value.agentPreset ?? ''} options={presets} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
-        change={(id) => onChange({ ...value, agentPreset: id || undefined })} />
+        change={onPreset} />
     </div>
   );
 }
@@ -1560,7 +1587,9 @@ function PermissionSettings({ computerId, sessionId, config, setConfig, disabled
  * are chosen before its first message (`value`, given back through `onChange`); an existing session changes its model
  * while it is idle, for that session alone (`teamwork/selectModel`).
  */
-function ModelSettings({ computerId, sessionId, config, setConfig, disabled, value, onChange }: {
+function ModelSettings({ computerId, sessionId, config, setConfig, disabled, value, defaultHidden, currentModelName, onChange }: {
+  currentModelName?: string;
+  defaultHidden: boolean;
   computerId: string;
   sessionId: string;
   config: SessionConfiguration;
@@ -1576,7 +1605,7 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
   const [failed, setFailed] = useState<string | null>(null);
 
   if (sessionId && !config.current) return null;
-  if (!config.models.length) return <span role="status" className="text-xs text-muted-foreground">{t('noModels')}{config.modelFailures.length > 0 && ` ${t('modelFailures', { names: config.modelFailures.join(', ') })}`}</span>;
+  if (!config.models.length && !config.current?.model) return <span role="status" className="text-xs text-muted-foreground">{t('noModels')}{config.modelFailures.length > 0 && ` ${t('modelFailures', { names: config.modelFailures.join(', ') })}`}</span>;
   const chosen = sessionId ? config.current?.model : value.model;
   const model = config.models.find((item) => item.provider === chosen?.provider && item.id === chosen?.model);
   const groups = new Map<string, SessionConfiguration['models']>();
@@ -1614,14 +1643,14 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
         <DropdownMenu.Trigger asChild>
           <Button type="button" variant="outline" aria-label={t('model')} disabled={disabled || saving} className={cn(chip, 'min-w-0 font-normal')}>
             {chosen && <ProviderMark hints={[chosen.model, model?.name, model?.providerName, chosen.provider]} name={model?.name ?? chosen.model} />}
-            <span className="truncate">{model?.name ?? chosen?.model ?? t(sessionId ? 'model' : 'followPreset')}</span>
+            <span className="truncate">{model?.name ?? currentModelName ?? chosen?.model ?? t(sessionId || defaultHidden ? 'model' : 'followPreset')}</span>
             <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
           </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="end" sideOffset={5} className="z-50 max-h-(--radix-dropdown-menu-content-available-height) w-64 max-w-(--radix-dropdown-menu-content-available-width) overflow-y-auto rounded-lg border bg-card p-1 text-card-foreground shadow-lg">
             <DropdownMenu.RadioGroup aria-label={t('model')} value={modelKey(chosen)}>
-              {!sessionId && (
+              {!sessionId && !defaultHidden && (
                 <DropdownMenu.RadioItem value="" className={option} disabled={disabled || saving} onSelect={() => void choose(undefined)}>
                   {t('followPreset')}
                   {indicator}
