@@ -84,6 +84,10 @@ const ConfigurationSchema = z.object({
     .nullable(),
 });
 
+/** The ownership decision only needs the configuration reply, not the model catalog or session inventory. */
+export type WorkspaceScope = Pick<SessionConfiguration, 'teamDirectories' | 'current'>;
+export const workspaceScopeOf = (reply: unknown): WorkspaceScope => ConfigurationSchema.pick({teamDirectories:true,current:true}).parse(reply);
+
 export function directoriesOf(value: unknown): { path: string; name: string }[] {
   const parsed = z
     .object({ items: z.array(z.object({ cwd: z.string().optional(), updatedAt: z.number().optional() })) })

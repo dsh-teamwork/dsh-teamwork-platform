@@ -16,7 +16,7 @@
 import { unbase64 } from './secure-channel';
 import { z } from 'zod';
 import { UploadLimitsSchema } from './uploads';
-import { configurationOf, defaultDirectory, ModelSelectionSchema, startableDirectories } from './session-config';
+import { configurationOf, workspaceScopeOf, defaultDirectory, ModelSelectionSchema, startableDirectories } from './session-config';
 import {
   approvalResult,
   directoryName,
@@ -766,11 +766,14 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       return { id: created.sessionId, directory: directoryName(cwd) };
     },
 
-    async configuration(computerId, sessionId) {
+    async configuration(computerId, sessionId, onWorkspaceScope) {
       const latest = recentInventory.get(computerId);
       const [sessions, models, configuration] = await Promise.all([
         latest && latest.until > Date.now() ? latest.value : inventory(computerId), call(computerId, 'session/modelCatalog', {}),
-        call(computerId, 'teamwork/configuration', { request: sessionId ? { sessionId } : {} }),
+        call(computerId, 'teamwork/configuration', { request: sessionId ? { sessionId } : {} }).then(reply => {
+           onWorkspaceScope?.(workspaceScopeOf(reply));
+           return reply;
+         }),
       ]);
       return configurationOf(sessions, models, configuration);
     },

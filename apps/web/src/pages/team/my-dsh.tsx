@@ -37,10 +37,11 @@ import { browserCanJoin, desktopWebAddress, myComputers, relayFor, removeCompute
 import { dshNavigationStart } from '@/lib/dsh-timing';
 import { cn } from '@/lib/utils';
 
-import { SignInSteps } from './connect-dsh';
-import { Conversation, DshColumns, PinGate, Presence, SessionList, useComputer, useConfiguration, useWorkspaceProjection, useRelayError } from './dsh-session';
+import { NoEnabledComputer, SignInSteps } from './connect-dsh';
+import { Conversation, DshColumns, PageConfigurationContext, PinGate, Presence, SessionList, useComputer, useConfiguration, useWorkspaceProjection, useRelayError } from './dsh-session';
 import { TasksPanel } from './dsh-tasks';
-import { teamWorkspaceIndex } from '@/lib/team-workspaces';
+import { savePreview, workspacePreview } from '@/lib/session-preview';
+import { teamWorkspaceIndex, ungroupedWorkspaceIndex } from '@/lib/team-workspaces';
 import { computerInTeam } from '@/lib/computer-team';
 import { useTeam } from './layout';
 
@@ -107,6 +108,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   if (disabledHere) return <section className="m-auto max-w-lg px-4 py-10 text-center"><p role="status" className="text-sm text-muted-foreground">{t('teamDisabled', { team: team.name })}</p></section>;
   // No computer has signed in yet: no column of sessions, only how to sign one in, the same steps as Home's
   // (./connect-dsh.tsx). The list is read again meanwhile, so the page opens the computer once it signs in.
+  if (allHosts?.length && hosts?.length === 0) return <section className="m-auto max-w-lg px-4 py-10 text-center"><NoEnabledComputer /></section>;
   if (hosts?.length === 0) {
     return (
       <section className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 py-10 md:py-16">
@@ -142,7 +144,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
   // computer is online, since nothing on the other side could answer otherwise.
   const paired = host?.pairings.find((p) => p.current && p.status === 'confirmed')?.id ?? '';
   const computerId = host?.online ? paired : '';
-  const { sessions: allSessions, preview: allPreview, cacheScope, completionUnread, pin, failed: unreachable, canRetry, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
+  const { sessions: allSessions, preview: allPreview, cachedWorkspaces, cacheScope, completionUnread, pin, failed: unreachable, canRetry, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
   // The relay saying the computer cannot be reached is news the list may not have yet: read it again now.
   useEffect(() => {
     if (unreachable) void load();
@@ -152,17 +154,24 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
   const showConversation = ready && !unreachable && !settings && !tasks;
   const [attempt, retry] = useState(0);
   const active = ready && !unreachable;
-  const [inventory,, inventoryFailed] = useConfiguration(computerId, '', active, attempt);
-  // A stored workspace may have moved to another team: only the current registry identifies its owner.
-  const registry = useWorkspaceProjection(active ? computerId : '');
-  const index = useMemo(() => inventory && teamWorkspaceIndex(registry, inventory.teamDirectories, team.id), [inventory, registry, team.id]);
-  const sessions = useMemo(() => index && allSessions?.filter(index.allowed) || null, [index, allSessions]);
-  const preview = useMemo(() => index && allPreview?.filter(index.allowed) || null, [index, allPreview]);
+  const configurationSession = settings || tasks ? '' : sessionId;
+  const pageConfig = useConfiguration(computerId, configurationSession, active, attempt, true);
+  const [,, inventoryFailed, inventory] = pageConfig;
+  const liveRegistry = useWorkspaceProjection(active ? computerId : '');
+  useEffect(() => {
+    if (cacheScope && liveRegistry) savePreview(cacheScope, liveRegistry, workspacePreview);
+  }, [cacheScope, liveRegistry]);
+  const index = useMemo(() => inventory && teamWorkspaceIndex(liveRegistry, inventory.teamDirectories, team.id), [inventory, liveRegistry, team.id]);
+  const listIndex = useMemo(() => index ?? ungroupedWorkspaceIndex(liveRegistry), [index, liveRegistry]);
+  const previewIndex = useMemo(() => !liveRegistry && cacheScope && cachedWorkspaces
+    ? inventory ? teamWorkspaceIndex(cachedWorkspaces, inventory.teamDirectories, team.id) : ungroupedWorkspaceIndex(cachedWorkspaces)
+    : listIndex, [inventory, liveRegistry, cacheScope, cachedWorkspaces, team.id, listIndex]);
+  const sessions = useMemo(() => allSessions?.filter(listIndex.allowed) ?? null, [listIndex, allSessions]);
+  const preview = useMemo(() => allPreview?.filter(previewIndex.allowed) ?? null, [previewIndex, allPreview]);
   const session = sessions?.find(s => s.id === sessionId);
   const workspace = index?.workspaceFor(sessionId, allSessions?.find(s => s.id === sessionId)?.marks);
   const needSessionPath = !!(showConversation && sessionId && index?.hasForeign && !workspace);
-  const [details,, detailsFailed] = useConfiguration(computerId, sessionId, needSessionPath, attempt);
-  const path = workspace?.path ?? (needSessionPath && details?.current?.sessionId === sessionId ? details.current.cwd : undefined);
+  const path = workspace?.path ?? (inventory?.current?.sessionId === sessionId ? inventory.current.cwd : undefined);
   const foreign = index?.owners(path) ?? [];
   const owner = teams?.find(t => foreign.includes(t.id));
   const blocked = !!sessionId && foreign.length > 0;
@@ -187,7 +196,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
       contained={!showConversation}
       header={<ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} />}
       list={(onPick) =>
-          <SessionList preview={preview} scopedProjection={index?.projection ?? null} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
+          <SessionList preview={preview} scopedProjection={(preview ? previewIndex : listIndex).projection} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
       }
     >
       {!showConversation && failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
@@ -211,10 +220,10 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
         </section>
       ) : showConversation && resolving ? (
         <section className="m-auto max-w-lg px-4 py-10 text-center text-sm" role="status">
-          {inventoryFailed || detailsFailed || (!!details && !path) ? <>{t('scopeUnavailable')} <Button size="sm" variant="ghost" onClick={() => retry(a => a+1)}>{t('retry')}</Button></> : <Loader className="size-4 animate-spin" aria-label={t('checkingWorkspace')} />}
+          {inventoryFailed || (!!inventory && needSessionPath && !path) ? <>{t('scopeUnavailable')} <Button size="sm" variant="ghost" onClick={() => retry(a => a+1)}>{t('retry')}</Button></> : <Loader className="size-4 animate-spin" aria-label={t('checkingWorkspace')} />}
         </section>
       ) : showConversation ? (
-        <Conversation
+        <PageConfigurationContext.Provider value={{computerId, sessionId:configurationSession, value:pageConfig}}><Conversation
           key={computerId}
           cacheScope={cacheScope}
           computerId={computerId}
@@ -225,7 +234,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
           sessions={sessions}
           tasks={`${base}/${host.id}/tasks`}
           started={(id) => { void reload(true); navigate(`${base}/${host.id}/${id}`); }}
-        />
+        /></PageConfigurationContext.Provider>
       ) : (
         <>
           <HostHeader host={host} twin={twin} />

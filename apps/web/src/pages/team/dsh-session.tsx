@@ -1425,22 +1425,31 @@ const modelKey = (model: ModelSelection | null | undefined) => (model ? JSON.str
 const chip = 'h-7 max-w-56 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent';
 
 /** Never apply configuration from another computer or session, including late responses. */
-export function useConfiguration(computerId: string, sessionId: string, enabled: boolean, refresh = 0) {
+type WorkspaceScope = Pick<SessionConfiguration, 'teamDirectories' | 'current'>;
+type ConfigUpdate = (update: (previous: SessionConfiguration | null) => SessionConfiguration | null) => void;
+type PageConfiguration = readonly [SessionConfiguration | null, ConfigUpdate, boolean, WorkspaceScope | null];
+export const PageConfigurationContext = createContext<{ computerId:string; sessionId:string; value:PageConfiguration } | null>(null);
+
+export function useConfiguration(computerId: string, sessionId: string, enabled: boolean, refresh = 0, earlyScope = false): PageConfiguration {
   const relay = useSessionClient();
-  const key = JSON.stringify([computerId, sessionId]);
-  const [state, setState] = useState<{ key: string; data: SessionConfiguration | null; unavailable: boolean }>();
+  const inherited = useContext(PageConfigurationContext);
+  const shared = inherited?.computerId === computerId && inherited.sessionId === sessionId ? inherited.value : null;
+  const key = JSON.stringify([computerId, sessionId, refresh]);
+  const [state, setState] = useState<{ key:string; data:SessionConfiguration | null; scope:WorkspaceScope | null; failed:boolean }>();
+  const provided = !!shared;
   useEffect(() => {
-    if (!enabled || !computerId) return;
+    if (provided || !enabled || !computerId) return;
     let live = true;
-    relay.configuration(computerId, sessionId || undefined).then(
-      data => { if (live) setState({ key, data, unavailable: false }); },
-      () => { if (live) setState({ key, data: null, unavailable: true }); },
-    );
+    const scopeReady = (scope:WorkspaceScope) => { if (live) setState(previous => previous?.key === key ? {...previous, scope} : {key,data:null,scope,failed:false}); };
+    const args = [computerId, sessionId || undefined] as const;
+    const pending = earlyScope ? relay.configuration(...args, scopeReady) : relay.configuration(...args);
+    pending.then(data => { if (live) setState({ key, data, scope:data, failed:false }); }, () => {
+      if (live) setState(previous => ({key,data:null,scope:previous?.key === key ? previous.scope : null,failed:true}));
+    });
     return () => { live = false; };
-  }, [relay, computerId, sessionId, enabled, key, refresh]);
-  const setData = (update: (read: SessionConfiguration | null) => SessionConfiguration | null) =>
-    setState(previous => previous?.key === key ? { ...previous, data: update(previous.data) } : previous);
-  return [state?.key === key ? state.data : null, setData, state?.key === key && state.unavailable] as const;
+  }, [provided, relay, computerId, sessionId, enabled, key, earlyScope]);
+  const setData:ConfigUpdate = update => setState(previous => previous?.key === key ? {...previous,data:update(previous.data)} : previous);
+  return shared ?? [state?.key === key ? state.data : null, setData, state?.key === key && state.failed, state?.key === key ? state.scope : null];
 }
 
 const TEAM_PROVIDER_PREFIX = 'teamwork-platform-';

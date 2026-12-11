@@ -21,3 +21,12 @@ export function teamWorkspaceIndex(registry: WorkspaceProjection | null, directo
     projection: registry && { ...registry, items:registry.items.filter(w => !owners(w.path).length) },
   };
 }
+
+/** Before team assignments arrive, only a registry-confirmed ungrouped session is safe to show. */
+export function ungroupedWorkspaceIndex(registry: WorkspaceProjection | null | undefined) {
+  const grouped = new Set(registry?.items.flatMap(workspace => workspace.sessionIds));
+  return {
+    allowed: (row: Pick<SessionSummary,'id'|'marks'>) => !!registry && !row.marks?.workspace && !grouped.has(row.id),
+    projection: registry ? {...registry, items:[]} : null,
+  };
+}

@@ -55,7 +55,7 @@ import { editionTeamNotice, editionTeamPages, navPath, type SubnavProps, type Te
 import { knowledgeNav, publishKnowledgeNav, useKnowledgeNav } from '@/lib/knowledge-nav';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/session';
-import { myComputers, useComputersChanged } from '@/lib/relay';
+import { COMPUTERS_REFRESH_MS, myComputers } from '@/lib/relay';
 
 type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'mcp' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
@@ -115,8 +115,11 @@ function MyDshNav({ teamId, current, onNavigate }: SubnavProps) {
   const [hosts, setHosts] = useState<RelayHost[] | null>(null);
   const account = useSession().session.user?.id;
   const load = useCallback(() => { if (account) void myComputers(account).then(setHosts, () => undefined); }, [account]);
-  useEffect(() => void load(), [load]);
-  useComputersChanged(account, load);
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, COMPUTERS_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [load]);
   const visible = hosts?.filter(host => computerInTeam(host, teamId)) ?? [];
   return visible.map((host) => (
     <SubnavLink

@@ -184,7 +184,7 @@ describe('the native-shaped Web session list', () => {
   const group = (name: string) => [...container.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')].find((button) => button.querySelector('.truncate')?.textContent === name)!;
   const sessionLinks = () => [...container.querySelectorAll<HTMLAnchorElement>('a')].filter((link) => /^\/base\/s/.test(link.getAttribute('href') ?? ''));
 
-  async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>) {
+  async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>, modelRead?: Promise<void>) {
     const base = '/teams/team/my-dsh/pc';
     const workspaces = [
       { id: 'owned', path: '/work/shared', title: 'Shared workspace', sessionIds: ['own'] },
@@ -199,8 +199,8 @@ describe('the native-shaped Web session list', () => {
     });
     const projection = { items: workspaces.map(w => ({ ...w, createdAt: '', updatedAt: '' })), pinned: [], archived: [] };
     relay.watchWorkspaces = (_pc, receive) => { receive(projection); return () => {}; };
-    relay.configuration = vi.fn(async (_pc, id) => { await ownershipRead; return config(id); });
-    relay.listSessions = vi.fn(async () => workspaces.map((w, index) => ({ ...summary(w.sessionIds[0]!, w.id), title: titles[index]!, directory: w.path.split('/').at(-1)! })));
+    relay.configuration = vi.fn(async (_pc, id, onScope) => { await ownershipRead; const metadata = config(id); onScope?.(metadata); await modelRead; return metadata; });
+    relay.listSessions = vi.fn(async () => [...workspaces.map((w, index) => ({ ...summary(w.sessionIds[0]!, w.id), title: titles[index]!, directory: w.path.split('/').at(-1)! })), {...summary('loose'), marks:null, title:'Ungrouped plain session'}]);
     relay.watchPin = (_pc, receive) => { receive({ kind: 'unlocked' }); return () => {}; };
     relay.watchSessions = vi.fn(() => () => {});
     relay.uploadCapabilities = vi.fn(async () => null);
@@ -251,6 +251,20 @@ describe('the native-shaped Web session list', () => {
     expect(container.querySelector('textarea')).toBeNull();
     expect(container.textContent).not.toContain('Hidden message text');
     expect(relay.follow).not.toHaveBeenCalled();
+  });
+
+  it('shows known allowed rows and the open conversation before models settle, using one configuration read', async () => {
+    let directories!: () => void, models!: () => void;
+    await showTeamPage('flat', 'public', new Promise<void>(r => {directories=r;}), new Promise<void>(r => {models=r;}));
+    expect(container.textContent).toContain('Ungrouped plain session');
+    expect(container.textContent).not.toMatch(/Outside session|Ordinary session|Shared session|Visible reply/);
+    await act(async () => directories());
+    expect(container.textContent).toContain('Ordinary session');
+    expect(container.textContent).toContain('Visible reply');
+    expect(container.textContent).not.toMatch(/Outside session|Hidden message text/);
+    expect(relay.configuration).toHaveBeenCalledTimes(1);
+    await act(async () => models());
+    expect(relay.configuration).toHaveBeenCalledTimes(1);
   });
 
   it('admits an ordinary folder’s session even when its mounted preset belongs to the other team', async () => {

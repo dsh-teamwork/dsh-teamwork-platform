@@ -1632,6 +1632,7 @@
       "openTeam": "在「{team}」中打开",
       "scopeUnavailable": "暂时无法确认会话所属的工作区。",
       "checkingWorkspace": "正在确认工作区",
+      "noEnabledComputer": "你的电脑都未启用「{team}」。要在这里使用其中一台电脑，请在那台电脑的 Teamwork 设置中开启该团队。",
       "teamDisabled": "这台电脑未启用「{team}」。要在这里使用它，请在电脑的 Teamwork 设置中开启该团队。",
       "title": "我的 DSH",
       "none": "你自己电脑上的 DSH 会列在这里：和这个浏览器配对一次，就能在这里接着它的会话，端到端加密，模型用量算在你名下，只有你能使用。还没有电脑接入，先按下面的步骤在电脑上的 DSH 里登录 Teamwork。",

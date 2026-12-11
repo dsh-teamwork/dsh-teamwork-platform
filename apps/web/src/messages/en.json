@@ -1632,6 +1632,7 @@
       "openTeam": "Open in {team}",
       "scopeUnavailable": "Could not check which workspace this session belongs to.",
       "checkingWorkspace": "Checking workspace",
+      "noEnabledComputer": "None of your computers has enabled {team}. To use a computer here, enable this team in its Teamwork settings.",
       "teamDisabled": "This computer is not enabled for {team}. To use it here, enable this team in the computer’s Teamwork settings.",
       "title": "My DSH",
       "none": "DSH on your own computers is listed here: pair this browser with one once to carry on its sessions here, end-to-end encrypted, with its model usage counted as yours and only you able to use it. None has connected yet: sign DSH in to Teamwork on your computer with the steps below.",

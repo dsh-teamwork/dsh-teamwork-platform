@@ -829,10 +829,8 @@ to reach a DSH, beside, in the hosted edition, Cloud DSH.
   share (`dsh-session.tsx`). Those parts speak to this
   browser's relay unless a page provides another client
   (`SessionClientContext`), as an edition does for a computer its server
-  reaches itself. It is listed while the
-  account has at least one recorded host, in every team alike: the computers
-  are the person's, not a team's.
-- **The sidebar lists the account's computers** under My DSH's entry
+  reaches itself. Computers belong to the person. Both Home and My DSH distinguish an account with no computers (connection instructions) from one whose computers have all turned this team off (instructions to enable the team under **My teams**).
+- **The sidebar lists the account's computers visible in this team** under My DSH's entry
   (`MyDshNav` in `components/team/console-shell.tsx`), each a name and a dot,
   green while it is online, with a short id after a name two of them share;
   the chevron at the entry's end folds them away, remembered in the browser,

@@ -206,6 +206,23 @@ describe('a computer\'s sessions over any link', () => {
     ]);
   });
 
+  it('publishes fresh workspace ownership while the independently requested catalog is still pending', async () => {
+    const {link} = fakeLink();
+    let finish!: (result:unknown) => void;
+    const slowModels = new Promise(resolve => {finish=resolve;});
+    const calls = vi.spyOn(link,'call').mockImplementation(async (_id, method) => method === 'session/modelCatalog' ? slowModels :
+      method === 'session/list' ? {items:[]} : {teamDirectories:{other:'/other'},current:null,presets:[]});
+    const client = createDshSessions(link,{locale:()=>'en',nextId:()=>'id'});
+    let gotScope!: () => void;
+    const scopeReady = new Promise<void>(r => {gotScope=r;});
+    const early = vi.fn(() => gotScope());
+    const config = client.configuration('pc',undefined,early);
+    await scopeReady;
+    expect(early).toHaveBeenCalledWith({teamDirectories:{other:'/other'},current:null});
+    finish({default:null,groups:[]}); await config;
+    expect(calls.mock.calls.map(([,method]) => method).sort()).toEqual(['session/list','session/modelCatalog','teamwork/configuration']);
+  });
+
   it('uses the same inventory for configuration during and after list loading, and refreshes current configuration on every open', async () => {
     const { link, calls } = fakeLink();
     const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });

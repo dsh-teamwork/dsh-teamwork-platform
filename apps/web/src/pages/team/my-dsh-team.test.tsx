@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, useEffect, type ReactNode } from 'react';
+import { act, createContext, useEffect, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'use-intl';
 import { MemoryRouter, Routes, Route } from 'react-router';
@@ -12,7 +12,8 @@ vi.mock('@/lib/relay', () => ({ myComputers:io.hosts, useComputersChanged:io.pre
 vi.mock('./layout', () => ({useTeam: () => ({me:'member', team:{id:'a', name:'Design'}})}));
 vi.mock('./dsh-session', () => ({
   useComputer: (id:string) => { useEffect(() => { io.subscribe(id); return io.stop; },[id]); return {sessions:[],pin:{kind:'unlocked'}}; },
-  useConfiguration: () => [{ teamDirectories: {} }, vi.fn(), false], useWorkspaceProjection: () => null,
+  PageConfigurationContext: createContext(null),
+  useConfiguration: () => [null, vi.fn(), false, {teamDirectories:{}}], useWorkspaceProjection: () => null,
   Conversation: () => <textarea aria-label="composer" />, DshColumns: ({children}:{children:ReactNode}) => children,
 }));
 vi.mock('./dsh-tasks', () => ({TasksPanel: () => <p>Task details</p>}));
@@ -23,7 +24,7 @@ beforeEach(() => { vi.clearAllMocks(); el=document.body.appendChild(document.cre
 });
 afterEach(() => { act(() => root.unmount()); el.remove(); });
 const show = (path:string) => act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter initialEntries={[path]}><Routes>
-  <Route path="/:hostId/settings" element={<MyDshPage settings />} /><Route path="/:hostId/tasks/:taskId?" element={<MyDshPage tasks />} />
+  <Route path="/" element={<MyDshPage />} /><Route path="/:hostId/settings" element={<MyDshPage settings />} /><Route path="/:hostId/tasks/:taskId?" element={<MyDshPage tasks />} />
   <Route path="/:hostId/:sessionId?" element={<MyDshPage />} /></Routes></MemoryRouter></IntlProvider>));
 const refresh = () => act(async () => { await io.presence.mock.lastCall![1](); });
 it.each(['/pc','/pc/session','/pc/session?files=1','/pc/settings','/pc/tasks','/pc/tasks/task'])('does not open or subscribe to a disabled computer at %s', async path => {
@@ -33,4 +34,11 @@ it('unmounts live content immediately on a roster change and restores it without
   teams=null; await show('/pc/session'); expect(el.querySelector('textarea')).not.toBeNull();
   teams=[]; await refresh(); expect(el.querySelector('textarea')).toBeNull(); expect(el.textContent).toContain('Design'); expect(io.stop).toHaveBeenCalledTimes(1);
   teams=['a']; await refresh(); expect(el.querySelector('textarea')).not.toBeNull(); expect(io.subscribe).toHaveBeenCalledTimes(2);
+});
+
+it.each([true, false])('shows sign-in at My DSH only for a genuinely empty list: all disabled=%s', async disabled => {
+  if (!disabled) io.hosts.mockResolvedValue([]);
+  await show('/');
+  expect(el.textContent?.includes('teamwork dsh login')).toBe(!disabled);
+  expect(el.textContent?.includes('None of your computers has enabled Design')).toBe(disabled);
 });
