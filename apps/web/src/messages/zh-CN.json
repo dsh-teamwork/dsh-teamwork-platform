@@ -3021,12 +3021,15 @@
     "cacheWrite": "缓存写入（如支持）"
   },
   "relayErrors": {
+    "not_allowed": "这个工作区尚未获准访问。请在那台电脑的 Teamwork 设置中允许访问这个工作区。",
+    "team_verification_pending": "正在验证团队成员身份，请稍后重试。",
+    "verification_check_session": "请求可能已经发出。请先检查会话，再决定是否重新发送。",
     "not_text": "这不是文本文件，无法在这里显示。",
     "invalid_request": "那台电脑没有接受这个操作。请检查输入后重试。",
     "offline": "机器离线。",
     "not_found": "你已无法访问这台机器或这个会话。",
     "busy": "智能体正忙，请等它完成。",
-    "stale": "这个问题已经被回答过了。",
+    "stale": "请求已取消或已失效。",
     "locked": "已锁定：请先输入 PIN。",
     "device_key_changed": "电脑的密钥与这台设备配对时的不符。请不要继续，并重新配对这台设备。",
     "device_verification_required": "这个浏览器还没有加入那台机器。",

@@ -3021,12 +3021,15 @@
     "cacheWrite": "Cache write (if supported)"
   },
   "relayErrors": {
+    "not_allowed": "This workspace is not allowed. Open Teamwork settings on that computer and allow the workspace.",
+    "team_verification_pending": "Team membership is being verified. Try again shortly.",
+    "verification_check_session": "The request may already have been sent. Check the session before sending it again.",
     "not_text": "This is not a text file, so it cannot be shown here.",
     "invalid_request": "The machine did not accept that. Check what you entered and try again.",
     "offline": "The machine is offline.",
     "not_found": "You cannot reach that machine or session any more.",
     "busy": "The agent is busy. Wait for it to finish.",
-    "stale": "That was already answered.",
+    "stale": "This request was cancelled or is no longer active.",
     "locked": "Locked: enter your PIN first.",
     "device_key_changed": "The computer's key does not match the one this device paired with. Do not continue; pair this device again.",
     "device_verification_required": "This browser has not joined that machine.",

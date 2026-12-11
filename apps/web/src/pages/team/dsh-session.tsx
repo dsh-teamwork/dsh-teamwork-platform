@@ -11,6 +11,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffe
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
+import { useRelayError, canRetryRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
 
 import {
@@ -114,14 +115,7 @@ export function useSessionClient(): SessionClient {
   return useContext(SessionClientContext) ?? relayFor(me);
 }
 
-const WORDED = new Set(['file_type', 'file_name', 'file_too_large', 'image_too_large', 'image_model_unsupported', 'invalid_upload', 'upload_expired', 'upload_failed', 'upload_cancelled', 'upload_unsupported', 'send_uncertain', 'offline', 'not_found', 'busy', 'stale', 'locked', 'device_key_changed', 'device_verification_required', 'no_directory', 'not_authenticated', 'missing_tools', 'preset_unavailable', 'model_unavailable', 'invalid_request', 'not_text', 'document_too_large', 'document_empty', 'preview_unavailable', 'preview_unsupported', 'schedule_conflict', 'schedule_ended', 'schedule_invalid', 'target_archived']);
-
-/** A relay failure in the reader's words; anything unforeseen is "unavailable". */
-export function useRelayError() {
-  const t = useTranslations('relayErrors');
-  return (error: unknown) => t(error instanceof RelayError && WORDED.has(error.code) ? error.code : 'unavailable');
-}
-
+export { useRelayError } from '../../lib/relay-error';
 /** Native Workspace/Session row geometry: 32px, a full-width hit area and a quiet selected fill. */
 export const row = 'relative flex items-center rounded-xl px-2.5 py-1.5 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 export const selected = 'bg-accent';
@@ -258,7 +252,7 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
   const [pinResult, setPin] = useState<{ scope: PreviewScope; state?: PinState } | null>(null);
   const pin = pinResult?.scope === scope ? pinResult.state : undefined;
   const [grant, setGrant] = useState<PreviewScope | null>(null);
-  const [failure, setFailure] = useState<{ scope: PreviewScope; message: string } | null>(null);
+  const [failure, setFailure] = useState<{ scope: PreviewScope; message: string; retry: boolean } | null>(null);
   const failed = failure?.scope === scope ? failure.message : null;
   const reads = useMemo(() => sessionReads(async current => {
     if (!computerId) return;
@@ -278,7 +272,7 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
     } catch (error) {
       if (!current()) return;
       setGrant(null);
-      if (!(error instanceof RelayError && error.code === 'locked')) setFailure({ scope, message: word(error) });
+      if (!(error instanceof RelayError && error.code === 'locked')) setFailure({ scope, message: word(error), retry: canRetryRelayError(error) });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the error translator is a fresh closure on every render.
   }), [relay, scope, computerId]);
@@ -336,7 +330,7 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
     };
   }, [relay, computerId, scope, reads]);
 
-  return { sessions, preview: sessions ? null : cached?.rows ?? null, cachedWorkspaces: cached?.workspaces ?? null, cacheScope: authorized ? scope : null, completionUnread, pin, failed, reload: reads.refresh, locked };
+  return { sessions, preview: sessions ? null : cached?.rows ?? null, cachedWorkspaces: cached?.workspaces ?? null, cacheScope: authorized ? scope : null, completionUnread, pin, failed, canRetry: failure?.retry !== false, reload: reads.refresh, locked };
 }
 
 /**
@@ -1370,7 +1364,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 </div>
               </div>
             )}
-            {state.closed && <p role="alert" className="text-destructive">{word(new RelayError(state.closed))}</p>}
+            {state.closed && <p role="alert" className="text-destructive">{word(new RelayError(state.closed, undefined, state.closedRetryable))}</p>}
           </div>
         )}
         {id && (

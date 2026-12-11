@@ -105,7 +105,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   // computer is online, since nothing on the other side could answer otherwise.
   const paired = host?.pairings.find((p) => p.current && p.status === 'confirmed')?.id ?? '';
   const computerId = host?.online ? paired : '';
-  const { sessions, preview, cachedWorkspaces, cacheScope, completionUnread, pin, failed: unreachable, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
+  const { sessions, preview, cachedWorkspaces, cacheScope, completionUnread, pin, failed: unreachable, canRetry, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
   // The relay saying the computer cannot be reached is news the list may not have yet: read it again now.
   useEffect(() => {
     if (unreachable) void load();
@@ -215,10 +215,10 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
             <PinGate computerId={computerId} state={pin} lockedHint={t('lockedHint')} />
           ) : unreachable ? (
             <State icon={WifiOff} title={t('unreachableTitle', { name: host.name })} body={unreachable}>
-              <Button variant="outline" onClick={() => void reload()}>
+              {canRetry && <Button variant="outline" onClick={() => void reload()}>
                 <RotateCw className="size-4" aria-hidden />
                 {t('retry')}
-              </Button>
+              </Button>}
             </State>
           ) : (
             <State icon={Loader} spin title={t('connecting', { name: host.name })} body={t('connectingHelp')} />

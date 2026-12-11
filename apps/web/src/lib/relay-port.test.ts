@@ -38,6 +38,10 @@ it('lets two independent tab ports follow and act on one session without taking 
     expect(close).not.toHaveBeenCalled();
     await b.updateQueue('computer', 'session', 'm', { kind: 'remove' });
     expect(call).toHaveBeenLastCalledWith('computer', 'session/updateQueue', { request: { sessionId: 'session', itemId: 'm', action: { kind: 'remove' } } });
+    for (const retryable of [false, true]) {
+      call.mockRejectedValueOnce(new RelayError('team_verification_pending', undefined, retryable));
+      await expect(b.prompt('computer', 'session', 'check')).rejects.toMatchObject({ code: 'team_verification_pending', retryable });
+    }
     call.mockRejectedValueOnce(new RelayError('not_found'));
     await expect(b.prompt('computer', 'session', 'denied')).rejects.toMatchObject({ code: 'not_found' });
   } finally { a.reset(); b.reset(); }

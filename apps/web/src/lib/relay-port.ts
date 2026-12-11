@@ -5,7 +5,7 @@ const listeners = new Set<keyof RelayClient>(['follow', 'watchComputers', 'watch
 type Method = Exclude<keyof RelayClient, 'reset'>;
 type Request = { type: 'invoke'; id: number; method: Method; args: unknown[]; callback: number; signal: number }
   | { type: 'stop'; id: number } | { type: 'leave' } | { type: 'locale'; locale: string };
-type Reply = { id: number; type: 'event' | 'result'; value: unknown } | { id: number; type: 'error'; code: RelayErrorCode; detail?: string };
+type Reply = { id: number; type: 'event' | 'result'; value: unknown } | { id: number; type: 'error'; code: RelayErrorCode; detail?: string; retryable?: boolean };
 type Pending = { resolve(value: unknown): void; reject(reason: Error): void; cleanup(): void };
 
 /** The page side of the worker. Never replay a mutation after losing the port: its acceptance is unknown. */
@@ -19,13 +19,13 @@ export function tabRelay(port: MessagePort, onClose?: () => void): RelayClient {
     const call = calls.get(data.id);
     if (!call) {
       const watcher = watchers.get(data.id);
-      if (data.type === 'error' && watcher?.method === 'follow') watcher.notify({ type: 'closed', reason: data.code });
+      if (data.type === 'error' && watcher?.method === 'follow') watcher.notify({ type: 'closed', reason: data.code, retryable: data.retryable });
       watchers.delete(data.id);
       return;
     }
     calls.delete(data.id);
     call.cleanup();
-    if (data.type === 'error') call.reject(new RelayError(data.code, data.detail));
+    if (data.type === 'error') call.reject(new RelayError(data.code, data.detail, data.retryable));
     else call.resolve(data.value);
   };
   const reset = () => {
@@ -101,7 +101,7 @@ export function serveRelayPort(port: MessagePort, relay: Partial<RelayClient>, l
       if (method !== 'checkConnection') reply({ type: 'result', id, value });
     } catch (error) {
       stops.delete(id);
-      reply({ type: 'error', id, code: error instanceof RelayError ? error.code : 'unavailable', detail: error instanceof RelayError ? error.detail : undefined });
+      reply({ type: 'error', id, code: error instanceof RelayError ? error.code : 'unavailable', detail: error instanceof RelayError ? error.detail : undefined, retryable: error instanceof RelayError ? error.retryable : undefined });
     }
   };
 }

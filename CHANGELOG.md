@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-11 — Remote sessions distinguish workspace restrictions from credential checks
+
+- **What:** Remote clients explain where to allow a workspace and distinguish a request that is safe to retry from one that may already have reached the computer. The My DSH guide explains remote session directories and the restriction on running automation tasks immediately.
+- **Why:** A denied workspace is not a connection outage, and resending a prompt without checking the session can run it twice.
+- **Breaking:** None.
+- **Upgrade:** Nothing. The specific guidance appears when the computer reports the corresponding reason.
+- **Refs:** [Plugin PR #173](https://github.com/dsh-teamwork/dsh-teamwork/pull/173), [My DSH](apps/web/content/docs/en/my-dsh.md).
+
 ## 2026-12-11 — Members can read a teammate's shared work history
 
 - **What:** The member activity API returns dated loop actions, published document revisions and artifact changes. Both people must still belong to the team and be able to open the resource.

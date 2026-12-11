@@ -4,6 +4,7 @@
  */
 import { Download, FileText, Loader } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { useRelayError, canRetryRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
 
 import { base64, RelayError, type ConversationAttachment, type RelayClient } from '@dsh-teamwork/relay-client';
@@ -35,12 +36,13 @@ function useAttachment(source: Source) {
 
 function Failure({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useTranslations('team.dsh.attachments');
+  const word = useRelayError();
   const message = error instanceof RelayError && error.code === 'configuration_unsupported' ? t('needsPlugin')
-    : error instanceof RelayError && error.code === 'document_too_large' ? t('tooLarge') : t('failed');
+    : error instanceof RelayError && error.code === 'document_too_large' ? t('tooLarge') : error instanceof RelayError ? word(error) : t('failed');
   return (
     <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
       <p>{message}</p>
-      {!(error instanceof RelayError && error.code === 'configuration_unsupported') && <Button type="button" variant="outline" size="sm" onClick={retry}>{t('retry')}</Button>}
+      {canRetryRelayError(error) && !(error instanceof RelayError && error.code === 'configuration_unsupported') && <Button type="button" variant="outline" size="sm" onClick={retry}>{t('retry')}</Button>}
     </div>
   );
 }

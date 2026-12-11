@@ -44,6 +44,46 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 afterEach(() => vi.useRealTimers());
 
 describe('a computer\'s sessions over any link', () => {
+  it.each([
+    [403, { error: 'workspace_not_allowed' }, { code: 'not_allowed' }],
+    [503, { error: 'team_verification_pending', retryable: true }, { code: 'team_verification_pending', retryable: true }],
+    [503, { error: 'team_verification_pending', retryable: false }, { code: 'team_verification_pending', retryable: false }],
+    [499, { error: 'request_cancelled' }, { code: 'stale' }],
+  ] as const)('preserves the bridge refusal and dispatch outcome: %s %j', (status, body, expected) => {
+    expect(() => bridgeValue(status, body)).toThrow(expect.objectContaining(expected));
+  });
+
+  it.each([
+    [{ code: 'workspace_not_allowed', message: 'workspace_not_allowed', details: {} }, { reason: 'not_allowed' }, false],
+    [{ code: 'dsh_unreachable', message: 'team_verification_pending', details: { retryable: true } }, { reason: 'team_verification_pending', retryable: true }, true],
+    [{ code: 'request_cancelled' }, { reason: 'stale' }, false],
+  ] as const)('keeps the mux refusal distinct from a missing session: %j', async (error, expected, retries) => {
+    vi.useFakeTimers();
+    const { link, opened } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const receive = vi.fn();
+    const stop = sessions.follow('computer', 'session', receive);
+    const streams = () => opened.filter(s => s.endpoint === 'session/follow');
+    streams()[0]!.onBody({ type: 'error', error });
+    expect(receive).toHaveBeenCalledWith({ type: 'closed', ...expected });
+    await vi.advanceTimersByTimeAsync(RETRY_MS[0]!);
+    expect(streams()).toHaveLength(retries ? 2 : 1);
+    stop();
+  });
+
+  it('drops the workspace projection without reopening a denied stream', async () => {
+    vi.useFakeTimers();
+    const { link, opened } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const receive = vi.fn();
+    const stop = sessions.watchWorkspaces('computer', receive);
+    opened[0]!.onBody({ type: 'error', error: { code: 'workspace_not_allowed', message: 'workspace_not_allowed', details: {} } });
+    await vi.advanceTimersByTimeAsync(RETRY_MS[0]!);
+    expect(opened).toHaveLength(1);
+    expect(receive).toHaveBeenLastCalledWith(null);
+    stop();
+  });
+
   it('uses the same inventory for configuration during and after list loading, and refreshes current configuration on every open', async () => {
     const { link, calls } = fakeLink();
     const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });

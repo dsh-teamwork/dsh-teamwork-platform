@@ -215,6 +215,7 @@ const HISTORY_PAGE = 50;
 
 /** DSH's and the bridge's refusals, in the words the screens already have. */
 const DSH_ERRORS: Record<string, RelayErrorCode> = {
+  workspace_not_allowed: 'not_allowed', team_verification_pending: 'team_verification_pending', request_cancelled: 'stale',
   'method_not_allowed': 'configuration_unsupported', configuration_unsupported: 'configuration_unsupported',
   'no_web_server': 'offline', dsh_unreachable: 'offline',
   'session/not-found': 'not_found', 'session/agent-busy': 'busy',
@@ -243,11 +244,12 @@ const DSH_ERRORS: Record<string, RelayErrorCode> = {
  * refusal means.
  */
 export function bridgeValue(status: number, body: unknown): unknown {
-  const wire = body as { error?: string; result?: { ok?: boolean; value?: unknown; error?: { code?: string; details?: { code?: unknown } } } } | null;
+  const wire = body as { error?: string; retryable?: boolean; result?: { ok?: boolean; value?: unknown; error?: { code?: string; details?: { code?: unknown } } } } | null;
   const result = wire?.result;
   if (status === 200 && result?.ok) return result.value;
   const detail = result?.error?.details?.code;
-  throw new RelayError(DSH_ERRORS[result?.error?.code ?? wire?.error ?? ''] ?? 'unavailable', typeof detail === 'string' ? detail : undefined);
+  const code = DSH_ERRORS[result?.error?.code ?? wire?.error ?? ''] ?? 'unavailable';
+  throw new RelayError(code, typeof detail === 'string' ? detail : undefined, code === 'team_verification_pending' ? wire?.retryable === true : undefined);
 }
 
 interface Follow {
@@ -343,7 +345,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         watch.opening = undefined;
         const code = body.type === 'error' && typeof body.error === 'object' && body.error
           ? String((body.error as Record<string, unknown>).code ?? '') : '';
-        if (['method_not_allowed', 'stream_not_allowed', 'configuration_unsupported'].includes(code)) {
+        if (['method_not_allowed', 'stream_not_allowed', 'configuration_unsupported', 'workspace_not_allowed', 'request_cancelled'].includes(code)) {
           watch.unsupported = true;
           watch.projection = null;
           watch.watchers.forEach((onChange) => onChange(null));
@@ -376,7 +378,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       if (workspaceWatches.get(computerId) !== watch || watch.opening !== opening) return;
       watch.streamId = '';
       watch.opening = undefined;
-      if (error instanceof RelayError && error.code === 'configuration_unsupported') {
+      if (error instanceof RelayError && ['configuration_unsupported', 'not_allowed', 'stale'].includes(error.code)) {
         watch.unsupported = true;
         watch.projection = null;
         watch.watchers.forEach((onChange) => onChange(null));
@@ -396,14 +398,14 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     }, RETRY_MS[Math.min(retries, RETRY_MS.length - 1)]);
   }
   /** A follow's stream ended: for good unless `reason` is one that passes. */
-  function interrupted(follow: Follow, reason: RelayErrorCode, cancel = false) {
+  function interrupted(follow: Follow, reason: RelayErrorCode, cancel = false, retryable?: boolean) {
     follow.goalRead++;
     if (follow.streamId && follow.streamId !== 'opening') link.close(follow.computerId, follow.streamId, cancel);
     follow.streamId = '';
     follow.opening = undefined;
     follow.ready = false;
-    follow.emit({ type: 'closed', reason });
-    if (RETRIED.has(reason)) return retryLater();
+    follow.emit({ type: 'closed', reason, ...(retryable !== undefined && { retryable }) });
+    if (RETRIED.has(reason) || retryable === true) return retryLater();
     follows.delete(follow);
   }
 
@@ -418,7 +420,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       // Pending requests arrive on a separate stream and can update an already displayed snapshot.
       void watchEvents(computerId).catch(error => {
         if (follows.has(follow) && follow.opening === opening)
-          interrupted(follow, error instanceof RelayError ? error.code : 'unavailable', true);
+          interrupted(follow, error instanceof RelayError ? error.code : 'unavailable', true, error instanceof RelayError ? error.retryable : undefined);
       });
       if (!follows.has(follow) || follow.opening !== opening) return;
       const request = {
@@ -430,7 +432,11 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         if (!follows.has(follow) || follow.opening !== opening) return;
         if (body.type === 'end') return interrupted(follow, 'unavailable');
         if (body.type === 'error') {
-          const code = (body.error as { code?: unknown } | undefined)?.code;
+          const error = body.error as { code?: string; message?: string; details?: { retryable?: boolean } } | undefined;
+          const code = error?.code;
+          if (code === 'team_verification_pending' || (code === 'dsh_unreachable' && error?.message === 'team_verification_pending'))
+            return interrupted(follow, 'team_verification_pending', false, error?.details?.retryable === true);
+          if (code === 'workspace_not_allowed' || code === 'request_cancelled') return interrupted(follow, DSH_ERRORS[code]);
           // DSH or its web server went away, and may come back; anything else is this session's own end.
           return interrupted(follow, code === 'dsh_closed' || code === 'dsh_unreachable' || code === 'no_web_server' ? 'unavailable' : 'not_found');
         }
@@ -470,7 +476,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     } catch (error) {
       if (!follows.has(follow) || follow.opening !== opening) return;
       follow.streamId = '';
-      interrupted(follow, error instanceof RelayError ? error.code : 'unavailable');
+      interrupted(follow, error instanceof RelayError ? error.code : 'unavailable', false, error instanceof RelayError ? error.retryable : undefined);
     }
   }
 

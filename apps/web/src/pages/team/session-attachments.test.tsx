@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'use-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ConversationAttachment } from '@dsh-teamwork/relay-client';
+import { RelayError, type ConversationAttachment } from '@dsh-teamwork/relay-client';
+import zh from '@/messages/zh-CN.json';
 import messages from '@/messages/en.json';
 import { SessionAttachments } from './session-attachments';
 
@@ -21,6 +22,24 @@ describe('message attachments', () => {
     act(() => root.unmount());
     container.remove();
   });
+
+  for (const [locale, words] of [['en', messages], ['zh-CN', zh]] as const) {
+    it.each([
+      [new RelayError('not_allowed'), 'not_allowed', false],
+      [new RelayError('team_verification_pending', undefined, true), 'team_verification_pending', true],
+      [new RelayError('team_verification_pending', undefined, false), 'verification_check_session', false],
+      [new RelayError('stale'), 'stale', true],
+    ] as const)(`shows the matching ${locale} refusal and only offers a safe retry: %s`, async (error, key, retry) => {
+      const readAttachment = vi.fn().mockRejectedValue(error);
+      await act(async () => root.render(<IntlProvider locale={locale} messages={words} timeZone="UTC">
+        <SessionAttachments client={{ readAttachment }} computerId="c" sessionId="s" files={[{ kind: 'file', attachmentId: 'id', name: 'test.txt', bytes: 4 }]} />
+      </IntlProvider>));
+      await act(async () => container.querySelector('button')!.click());
+      const alert = document.querySelector('[role=alert]')!;
+      expect(alert.textContent).toContain(words.relayErrors[key]);
+      expect(!!alert.querySelector('button')).toBe(retry);
+    });
+  }
 
   it('draws an uploaded image and opens a text attachment from its bytes', async () => {
     const image: ConversationAttachment = {
