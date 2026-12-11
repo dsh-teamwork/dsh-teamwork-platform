@@ -332,6 +332,7 @@ export type RelayErrorCode =
   | 'stale'
   | 'unavailable'
   | 'no_directory'
+  | 'request_cancelled'
   | 'not_allowed'
   | 'team_verification_pending'
   | 'invalid_directory'

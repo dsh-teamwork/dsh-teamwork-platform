@@ -38,11 +38,11 @@ function Failure({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useTranslations('team.dsh.attachments');
   const word = useRelayError();
   const message = error instanceof RelayError && error.code === 'configuration_unsupported' ? t('needsPlugin')
-    : error instanceof RelayError && error.code === 'document_too_large' ? t('tooLarge') : error instanceof RelayError ? word(error) : t('failed');
+    : error instanceof RelayError && error.code === 'document_too_large' ? t('tooLarge') : error instanceof RelayError ? word(error, 'read') : t('failed');
   return (
     <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
       <p>{message}</p>
-      {canRetryRelayError(error) && !(error instanceof RelayError && error.code === 'configuration_unsupported') && <Button type="button" variant="outline" size="sm" onClick={retry}>{t('retry')}</Button>}
+      {canRetryRelayError(error, 'read') && !(error instanceof RelayError && error.code === 'configuration_unsupported') && <Button type="button" variant="outline" size="sm" onClick={retry}>{t('retry')}</Button>}
     </div>
   );
 }

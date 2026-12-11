@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-11 — Remote sessions distinguish workspace restrictions from credential checks
 
-- **What:** Remote clients explain where to allow a workspace and distinguish a request that is safe to retry from one that may already have reached the computer. The My DSH guide explains remote session directories and the restriction on running automation tasks immediately.
+- **What:** Remote clients explain where to allow a workspace and keep reads refreshable after verification or a settings change, and distinguish a cancelled request from an expired action. A write that may already have reached the computer asks the member to check its outcome before resending. The My DSH guide explains remote session directories and the restriction on running automation tasks immediately.
 - **Why:** A denied workspace is not a connection outage, and resending a prompt without checking the session can run it twice.
 - **Breaking:** None.
 - **Upgrade:** Nothing. The specific guidance appears when the computer reports the corresponding reason.

@@ -107,7 +107,8 @@ export type DshSessions = Pick<
 export const RETRY_MS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000];
 
 /** Why a follow may end and come back: the socket, the channel or the computer went away for now. */
-const RETRIED: ReadonlySet<RelayErrorCode> = new Set(['unavailable', 'offline']);
+// These subscriptions only read. Reopening is safe even if the previous read reached the host.
+const RETRIED: ReadonlySet<RelayErrorCode> = new Set(['unavailable', 'offline', 'request_cancelled', 'team_verification_pending']);
 
 const KeepSchema = z.union([
   z.object({ mode: z.literal('latest') }),
@@ -215,7 +216,7 @@ const HISTORY_PAGE = 50;
 
 /** DSH's and the bridge's refusals, in the words the screens already have. */
 const DSH_ERRORS: Record<string, RelayErrorCode> = {
-  workspace_not_allowed: 'not_allowed', team_verification_pending: 'team_verification_pending', request_cancelled: 'stale',
+  workspace_not_allowed: 'not_allowed', team_verification_pending: 'team_verification_pending', request_cancelled: 'request_cancelled',
   'method_not_allowed': 'configuration_unsupported', configuration_unsupported: 'configuration_unsupported',
   'no_web_server': 'offline', dsh_unreachable: 'offline',
   'session/not-found': 'not_found', 'session/agent-busy': 'busy',
@@ -264,6 +265,7 @@ interface Follow {
   goalRead: number;
   opening?: object;
   ready: boolean;
+  denied?: boolean;
   listeners: Set<(event: SessionEvent) => void>;
   emit: (event: SessionEvent) => void;
 }
@@ -280,7 +282,7 @@ interface WorkspaceWatch {
   streamId: string;
   opening?: object;
   projection: WorkspaceProjection | null;
-  unsupported: boolean;
+  paused?: 'unsupported' | 'denied';
   watchers: Set<(projection: WorkspaceProjection | null) => void>;
 }
 
@@ -329,7 +331,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
   let retries = 0;
 
   function workspaceRetryNeeded(watch: WorkspaceWatch): boolean {
-    return watch.watchers.size > 0 && !watch.unsupported && watch.streamId === '';
+    return watch.watchers.size > 0 && !watch.paused && watch.streamId === '';
   }
 
   /** Open one shared native Workspace projection for every watcher of this computer. */
@@ -345,11 +347,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         watch.opening = undefined;
         const code = body.type === 'error' && typeof body.error === 'object' && body.error
           ? String((body.error as Record<string, unknown>).code ?? '') : '';
-        if (['method_not_allowed', 'stream_not_allowed', 'configuration_unsupported', 'workspace_not_allowed', 'request_cancelled'].includes(code)) {
-          watch.unsupported = true;
-          watch.projection = null;
-          watch.watchers.forEach((onChange) => onChange(null));
-        } else retryLater();
+        pauseWorkspace(watch, code === 'workspace_not_allowed' ? 'denied' : ['method_not_allowed', 'stream_not_allowed', 'configuration_unsupported'].includes(code) ? 'unsupported' : undefined);
         return;
       }
       if (body.type !== 'item') return;
@@ -364,9 +362,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         if (watch.streamId && watch.streamId !== 'opening') link.close(computerId, watch.streamId, true);
         watch.streamId = '';
         watch.opening = undefined;
-        watch.unsupported = true;
-        watch.projection = null;
-        watch.watchers.forEach((onChange) => onChange(null));
+        pauseWorkspace(watch, 'unsupported');
       }
     }).then((streamId) => {
       if (workspaceWatches.get(computerId) !== watch || watch.opening !== opening) {
@@ -378,22 +374,40 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       if (workspaceWatches.get(computerId) !== watch || watch.opening !== opening) return;
       watch.streamId = '';
       watch.opening = undefined;
-      if (error instanceof RelayError && ['configuration_unsupported', 'not_allowed', 'stale'].includes(error.code)) {
-        watch.unsupported = true;
-        watch.projection = null;
-        watch.watchers.forEach((onChange) => onChange(null));
-      } else retryLater();
+      const code = error instanceof RelayError ? error.code : undefined;
+      pauseWorkspace(watch, code === 'not_allowed' ? 'denied' : code === 'configuration_unsupported' ? 'unsupported' : undefined);
     });
   }
 
+  function pauseWorkspace(watch: WorkspaceWatch, paused: WorkspaceWatch['paused']) {
+    watch.paused = paused;
+    if (!paused) return retryLater();
+    watch.projection = null;
+    watch.watchers.forEach(onChange => onChange(null));
+  }
+
+  // A cancelled read-only event stream may reopen while it still has consumers.
+  const eventRetries = new Set<string>();
+  function eventsInUse(id: string) {
+    return !!listWatchers.get(id)?.size || !!taskWatchers.get(id)?.size || [...follows].some(f => f.computerId === id && !f.denied);
+  }
+  function retryEvents(id: string) {
+    if (!eventsInUse(id)) return;
+    eventRetries.add(id);
+    retryLater();
+  }
   function retryLater() {
-    const needed = [...follows].some((follow) => !follow.streamId)
+    const needed = eventRetries.size > 0 || [...follows].some((follow) => !follow.streamId && !follow.denied)
       || [...workspaceWatches.values()].some(workspaceRetryNeeded);
     if (retryTimer || !needed) return;
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       retries++;
-      for (const follow of follows) if (!follow.streamId) void open(follow);
+      for (const id of [...eventRetries]) {
+        eventRetries.delete(id);
+        if (eventsInUse(id)) void watchEvents(id).catch(() => {});
+      }
+      for (const follow of follows) if (!follow.streamId && !follow.denied) void open(follow);
       for (const [computerId, watch] of workspaceWatches) if (workspaceRetryNeeded(watch)) openWorkspace(computerId, watch);
     }, RETRY_MS[Math.min(retries, RETRY_MS.length - 1)]);
   }
@@ -405,7 +419,9 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     follow.opening = undefined;
     follow.ready = false;
     follow.emit({ type: 'closed', reason, ...(retryable !== undefined && { retryable }) });
-    if (RETRIED.has(reason) || retryable === true) return retryLater();
+    follow.denied = reason === 'not_allowed';
+    if (follow.denied) return;
+    if (RETRIED.has(reason)) return retryLater();
     follows.delete(follow);
   }
 
@@ -537,6 +553,8 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       // The stream ended on its own: the next follow or list opens it again.
       if (body.type === 'error' || body.type === 'end') {
         events.delete(computerId);
+        const error = body.error as { code?: string; message?: string } | undefined;
+        if (error?.code === 'request_cancelled' || error?.code === 'team_verification_pending' || (error?.code === 'dsh_unreachable' && error.message === 'team_verification_pending')) retryEvents(computerId);
         return;
       }
       if (body.type !== 'item') return;
@@ -582,14 +600,18 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     try {
       watched.streamId = await opened;
     } catch (error) {
-      if (events.get(computerId) === watched) events.delete(computerId);
+      if (events.get(computerId) === watched) {
+        events.delete(computerId);
+        if (error instanceof RelayError && RETRIED.has(error.code)) retryEvents(computerId);
+      }
       throw error;
     }
   }
 
   function interruptWorkspace(computerId: string) {
     const watch = workspaceWatches.get(computerId);
-    if (!watch || watch.unsupported) return;
+    if (!watch || watch.paused === 'unsupported') return;
+    watch.paused = undefined;
     if (watch.streamId && watch.streamId !== 'opening') link.close(computerId, watch.streamId, false);
     watch.streamId = '';
     watch.opening = undefined;
@@ -605,8 +627,9 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       const gone = events.get(computerId);
       if (gone?.streamId) link.close(computerId, gone.streamId, false);
       events.delete(computerId);
-      for (const follow of [...follows]) if (follow.computerId === computerId && follow.streamId) interrupted(follow, reason);
+      for (const follow of [...follows]) if (follow.computerId === computerId && (follow.streamId || follow.denied)) interrupted(follow, reason);
       interruptWorkspace(computerId);
+      if (RETRIED.has(reason)) retryEvents(computerId);
     },
 
     endedAll() {
@@ -617,6 +640,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       events.clear();
       for (const follow of [...follows]) interrupted(follow, 'unavailable');
       for (const computerId of workspaceWatches.keys()) interruptWorkspace(computerId);
+      for (const id of new Set([...listWatchers.keys(), ...taskWatchers.keys()])) retryEvents(id);
     },
 
     reset() {
@@ -627,6 +651,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       clearTimeout(retryTimer);
       retryTimer = undefined;
       retries = 0;
+      eventRetries.clear();
       for (const follow of [...follows]) interrupted(follow, 'not_found');
       events.clear();
       listWatchers.clear();
@@ -638,12 +663,19 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       // Replayed waiting events notify list watchers. A slow subscription must not hold up the rows.
       void watchEvents(computerId).catch(() => {}); // A later read retries a failed subscription.
       const value = await inventory(computerId);
+      const watch = workspaceWatches.get(computerId);
+      if (watch?.paused === 'denied') { watch.paused = undefined; openWorkspace(computerId, watch); }
       const pending = new Map<string, Pending>();
       for (const { agentId } of events.get(computerId)?.waiting.values() ?? []) {
         const next = pendingFor(computerId, agentId);
         if (next && !pending.has(agentId)) pending.set(agentId, next);
       }
-      return sessionsOf(value, pending);
+      const visible = sessionsOf(value, pending);
+      for (const follow of follows) if (follow.computerId === computerId && follow.denied && visible.some(session => session.id === follow.sessionId)) {
+        follow.denied = false;
+        void open(follow);
+      }
+      return visible;
     },
 
     watchSessions(computerId, onChange) {
@@ -664,7 +696,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     watchWorkspaces(computerId, onChange) {
       let watch = workspaceWatches.get(computerId);
       if (!watch) {
-        watch = { streamId: '', projection: null, unsupported: false, watchers: new Set() };
+        watch = { streamId: '', projection: null, watchers: new Set() };
         workspaceWatches.set(computerId, watch);
       }
       watch.watchers.add(onChange);
@@ -690,6 +722,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         goalRead: 0, ready: false, listeners, emit: event => listeners.forEach(listener => listener(event)),
       };
       if (!existing) { follows.add(follow); void open(follow); }
+      else if (follow.denied) notify({ type: 'closed', reason: 'not_allowed' });
       else if (follow.ready) notify({ type: 'snapshot', state: follow.state });
       return () => {
         if (!listeners.delete(notify) || listeners.size) return;

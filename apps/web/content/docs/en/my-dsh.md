@@ -101,9 +101,10 @@ if it signs in again it comes back and is paired anew.
 The page carries on by itself once it connects.
 
 **An action pauses on a managed computer.** The computer may be renewing its
-credentials. If the notice says to retry, wait briefly and try again. If it says
-the request may already have been sent, check the session history or task result
-before sending it again.
+credentials. You can refresh a list or reopen a file after a brief wait. If you
+sent a message or changed something and the request may already have reached the
+computer, check the session history or task result before sending it again. After
+allowing a workspace in Teamwork settings on the computer, retry from the same screen.
 
 **The code does not work.** A code is for one pairing and expires; make a new
 one with **Pair a device**.

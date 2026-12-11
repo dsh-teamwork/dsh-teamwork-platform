@@ -25,19 +25,23 @@ describe('message attachments', () => {
 
   for (const [locale, words] of [['en', messages], ['zh-CN', zh]] as const) {
     it.each([
-      [new RelayError('not_allowed'), 'not_allowed', false],
-      [new RelayError('team_verification_pending', undefined, true), 'team_verification_pending', true],
-      [new RelayError('team_verification_pending', undefined, false), 'verification_check_session', false],
-      [new RelayError('stale'), 'stale', true],
-    ] as const)(`shows the matching ${locale} refusal and only offers a safe retry: %s`, async (error, key, retry) => {
-      const readAttachment = vi.fn().mockRejectedValue(error);
+      [new RelayError('not_allowed'), 'not_allowed'],
+      [new RelayError('team_verification_pending', undefined, true), 'team_verification_pending'],
+      [new RelayError('team_verification_pending', undefined, false), 'team_verification_pending'],
+      [new RelayError('team_verification_pending'), 'team_verification_pending'],
+      [new RelayError('request_cancelled'), 'request_cancelled'],
+      [new RelayError('stale'), 'stale'],
+    ] as const)(`shows the matching ${locale} refusal and recovers on retry: %s`, async (error, key) => {
+      const readAttachment = vi.fn().mockRejectedValueOnce(error).mockResolvedValue(new TextEncoder().encode('ready now'));
       await act(async () => root.render(<IntlProvider locale={locale} messages={words} timeZone="UTC">
         <SessionAttachments client={{ readAttachment }} computerId="c" sessionId="s" files={[{ kind: 'file', attachmentId: 'id', name: 'test.txt', bytes: 4 }]} />
       </IntlProvider>));
       await act(async () => container.querySelector('button')!.click());
       const alert = document.querySelector('[role=alert]')!;
       expect(alert.textContent).toContain(words.relayErrors[key]);
-      expect(!!alert.querySelector('button')).toBe(retry);
+      await act(async () => alert.querySelector('button')!.click());
+      expect(document.body.textContent).toContain('ready now');
+      expect(document.querySelector('[role=alert]')).toBeNull();
     });
   }
 

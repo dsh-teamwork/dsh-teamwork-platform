@@ -41,7 +41,7 @@ export function GoalDock({ computerId, sessionId, goal, activation, client }: Go
   const word = useRelayError();
   const wording = (error: unknown) => {
     if (error instanceof RelayError) {
-      if (error.code === 'not_allowed' || error.code === 'team_verification_pending') return word(error);
+      if (error.code === 'request_cancelled' || error.code === 'not_allowed' || error.code === 'team_verification_pending') return word(error, 'write');
       if (error.code === 'stale') return t('errors.stale');
       if (error.code === 'not_found') return t('errors.missing');
       if (error.code === 'invalid_request') return t('errors.invalid');

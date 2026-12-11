@@ -477,7 +477,7 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
       setFailed(null);
     } catch (error) {
       // A plugin from before per-computer installs refuses the call.
-      setFailed(error instanceof RelayError && error.code === 'configuration_unsupported' ? t('catalogueTooOld') : word(error));
+      setFailed(error instanceof RelayError && error.code === 'configuration_unsupported' ? t('catalogueTooOld') : word(error, 'read'));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` and `t` are fresh closures each render.
   }, [computerId, me, team.id]);
@@ -604,7 +604,7 @@ function Pair({ host, paired }: { host: MyComputer; paired: (hostId: string | un
           if (next.status === 'confirmed') paired((await relay.listComputers()).find((c) => c.id === next.id)?.hostId);
         }
       } catch (error) {
-        if (live) setFailed(word(error));
+        if (live) setFailed(word(error, 'read'));
       }
     };
     void check();
@@ -625,7 +625,7 @@ function Pair({ host, paired }: { host: MyComputer; paired: (hostId: string | un
     try {
       setPairing(await relay.pair(value, t('deviceName')));
     } catch (error) {
-      setFailed(error instanceof RelayError && error.code === 'not_found' ? t('invalidCode') : word(error));
+      setFailed(error instanceof RelayError && error.code === 'not_found' ? t('invalidCode') : word(error, 'write'));
     } finally {
       setBusy(false);
     }
@@ -636,7 +636,7 @@ function Pair({ host, paired }: { host: MyComputer; paired: (hostId: string | un
       await relay.confirmPairing(id);
       setMatched(true);
     } catch (error) {
-      setFailed(word(error));
+      setFailed(word(error, 'write'));
     }
   }
 

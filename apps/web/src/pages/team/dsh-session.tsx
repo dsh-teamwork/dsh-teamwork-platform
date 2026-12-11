@@ -272,7 +272,7 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
     } catch (error) {
       if (!current()) return;
       setGrant(null);
-      if (!(error instanceof RelayError && error.code === 'locked')) setFailure({ scope, message: word(error), retry: canRetryRelayError(error) });
+      if (!(error instanceof RelayError && error.code === 'locked')) setFailure({ scope, message: word(error, 'read'), retry: canRetryRelayError(error, 'read') });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the error translator is a fresh closure on every render.
   }), [relay, scope, computerId]);
@@ -732,7 +732,7 @@ function SearchResultRow({ computerId, base, result, open, completed, onOpen }: 
   const restore = async () => {
     setBusy(true);
     try { await relay.archiveSession(computerId, session.id, false); }
-    catch (error) { toast.error(word(error)); }
+    catch (error) { toast.error(word(error, 'write')); }
     finally { setBusy(false); }
   };
   return (
@@ -800,7 +800,7 @@ function SessionRow({ computerId, base, session: s, completed, open, onPick, dep
       await run();
       return true;
     } catch (error) {
-      toast.error(word(error));
+      toast.error(word(error, 'write'));
       return false;
     } finally {
       setBusy(false);
@@ -926,7 +926,7 @@ function RenameSessionDialog({ computerId, session, onClose }: { computerId: str
       await relay.renameSession(computerId, session.id, title);
       onClose();
     } catch (reason) {
-      setError(word(reason));
+      setError(word(reason, 'write'));
     } finally {
       setBusy(false);
     }
@@ -1154,7 +1154,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       await run();
       return true;
     } catch (error) {
-      setFailed(word(error));
+      setFailed(word(error, 'write'));
       return false;
     } finally {
       setBusy(false);
@@ -1364,7 +1364,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 </div>
               </div>
             )}
-            {state.closed && <p role="alert" className="text-destructive">{word(new RelayError(state.closed, undefined, state.closedRetryable))}</p>}
+            {state.closed && <p role="alert" className="text-destructive">{word(new RelayError(state.closed, undefined, state.closedRetryable), 'read')}</p>}
           </div>
         )}
         {id && (
@@ -1381,15 +1381,15 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 );
               }
               if (tab.kind === 'files') {
-                return <FilesPage client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={word} reload={reload} onReload={onReload}
+                return <FilesPage client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={error => word(error, 'read')} reload={reload} onReload={onReload}
                   onOpen={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { pane: pane.id }))} />;
               }
               if (tab.kind === 'changes') {
-                return <ChangesReview client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={word} seq={tab.seq} index={tab.index}
+                return <ChangesReview client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={error => word(error, 'read')} seq={tab.seq} index={tab.index}
                   onOpenFile={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { pane: pane.id }))} />;
               }
               if (tab.kind === 'file') {
-                return <FileView client={relay} computerId={computerId} sessionId={id} root={current?.cwd} path={tab.path} line={tab.line} word={word} reload={reload} onReload={onReload}
+                return <FileView client={relay} computerId={computerId} sessionId={id} root={current?.cwd} path={tab.path} line={tab.line} word={error => word(error, 'read')} reload={reload} onReload={onReload}
                   onOpen={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { replace: true, pane: pane.id }))} />;
               }
               return null;
@@ -1472,7 +1472,7 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
       const name = presetDisplayName(item, (id) => t(`agentPresets.${id}`));
       return {
         value: item.id,
-        label: [name, item.teamName, item.blocked && word(new RelayError(item.blocked as RelayErrorCode))].filter(Boolean).join(' · '),
+        label: [name, item.teamName, item.blocked && word(new RelayError(item.blocked as RelayErrorCode), 'read')].filter(Boolean).join(' · '),
         disabled: !!item.blocked,
         icon: <PresetAvatar avatar={item.avatar} name={name} className="size-4" />,
       };
@@ -1557,7 +1557,7 @@ function PermissionSettings({ computerId, sessionId, config, setConfig, disabled
       const now = await relay.selectPermission(computerId, sessionId, id);
       setConfig((read) => (read?.permissions ? { ...read, permissions: { ...read.permissions, current: now } } : read));
     } catch (error) {
-      setFailed(word(error));
+      setFailed(word(error, 'write'));
     } finally {
       setSaving(false);
     }
@@ -1616,7 +1616,7 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
       const selected = await relay.selectModel(computerId, sessionId, next);
       setConfig((read) => (read?.current ? { ...read, current: { ...read.current, model: selected } } : read));
     } catch (error) {
-      setFailed(word(error));
+      setFailed(word(error, 'write'));
     } finally {
       setSaving(false);
     }
@@ -1663,7 +1663,7 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
                 </DropdownMenu.Group>
               ))}
             </DropdownMenu.RadioGroup>
-            {!config.models.length && <p className={heading}>{word(new RelayError('model_unavailable'))}</p>}
+            {!config.models.length && <p className={heading}>{word(new RelayError('model_unavailable'), 'read')}</p>}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
@@ -1777,7 +1777,7 @@ function useFiles(computerId: string, config: SessionConfiguration | null, confi
       picked.forEach((file, index) => blobs.current.set(file.id, prepared[index]));
       choose([...files, ...picked]);
     } catch (error) {
-      setFailed(word(error));
+      setFailed(word(error, 'read'));
     } finally {
       setProgress(null);
     }

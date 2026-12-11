@@ -48,7 +48,7 @@ describe('a computer\'s sessions over any link', () => {
     [403, { error: 'workspace_not_allowed' }, { code: 'not_allowed' }],
     [503, { error: 'team_verification_pending', retryable: true }, { code: 'team_verification_pending', retryable: true }],
     [503, { error: 'team_verification_pending', retryable: false }, { code: 'team_verification_pending', retryable: false }],
-    [499, { error: 'request_cancelled' }, { code: 'stale' }],
+    [499, { error: 'request_cancelled' }, { code: 'request_cancelled' }],
   ] as const)('preserves the bridge refusal and dispatch outcome: %s %j', (status, body, expected) => {
     expect(() => bridgeValue(status, body)).toThrow(expect.objectContaining(expected));
   });
@@ -56,7 +56,7 @@ describe('a computer\'s sessions over any link', () => {
   it.each([
     [{ code: 'workspace_not_allowed', message: 'workspace_not_allowed', details: {} }, { reason: 'not_allowed' }, false],
     [{ code: 'dsh_unreachable', message: 'team_verification_pending', details: { retryable: true } }, { reason: 'team_verification_pending', retryable: true }, true],
-    [{ code: 'request_cancelled' }, { reason: 'stale' }, false],
+    [{ code: 'request_cancelled' }, { reason: 'request_cancelled' }, true],
   ] as const)('keeps the mux refusal distinct from a missing session: %j', async (error, expected, retries) => {
     vi.useFakeTimers();
     const { link, opened } = fakeLink();
@@ -71,16 +71,116 @@ describe('a computer\'s sessions over any link', () => {
     stop();
   });
 
-  it('drops the workspace projection without reopening a denied stream', async () => {
+  for (const delivery of ['mux', 'open'] as const) {
+    it.each(['request_cancelled', 'not_allowed', 'configuration_unsupported'] as const)(`recovers an observed workspace after ${delivery} refusal without remounting: %s`, async code => {
+      vi.useFakeTimers();
+      const { link, opened } = fakeLink();
+      if (delivery === 'open') vi.spyOn(link, 'open').mockRejectedValueOnce(new RelayError(code));
+      const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+      const receive = vi.fn();
+      const stop = sessions.watchWorkspaces('computer', receive);
+      const streams = () => opened.filter(s => s.endpoint === 'workspace/follow');
+      const baseline = { type: 'item', value: { type: 'baseline', value: { items: [], archivedSessionIds: [], pinnedSessionIds: [] } } };
+      if (delivery === 'mux') {
+        streams()[0]!.onBody(baseline);
+        streams()[0]!.onBody({ type: 'error', error: { code: code === 'not_allowed' ? 'workspace_not_allowed' : code } });
+      }
+      await vi.advanceTimersByTimeAsync(0);
+      const before = streams().length;
+      if (code !== 'request_cancelled') expect(receive).toHaveBeenLastCalledWith(null);
+      await vi.advanceTimersByTimeAsync(RETRY_MS[0]!);
+      if (code === 'not_allowed') {
+        expect(streams()).toHaveLength(before);
+        await sessions.listSessions('computer');
+      } else if (code === 'configuration_unsupported') {
+        sessions.endedAll();
+        await sessions.listSessions('computer');
+        await vi.advanceTimersByTimeAsync(RETRY_MS[0]!);
+        expect(streams()).toHaveLength(before);
+        stop();
+        return;
+      }
+      expect(streams()).toHaveLength(before + 1);
+      streams().at(-1)!.onBody(baseline);
+      expect(receive).toHaveBeenLastCalledWith({ items: [], archived: [], pinned: [] });
+      stop();
+    });
+  }
+
+  it.each(['reconnect', 'inventory'])('reopens a denied session after %s without remounting', async trigger => {
+    vi.useFakeTimers();
+    const { link, opened } = fakeLink();
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const receive = vi.fn();
+    const stop = sessions.follow('computer', 's1', receive);
+    const streams = () => opened.filter(s => s.endpoint === 'session/follow');
+    streams()[0]!.onBody({ type: 'error', error: {code: 'workspace_not_allowed'} });
+    if (trigger === 'inventory') await sessions.listSessions('computer');
+    else { sessions.endedAll(); await vi.advanceTimersByTimeAsync(RETRY_MS[0]!); }
+    expect(streams()).toHaveLength(2);
+    streams()[1]!.onBody({type: 'item', value: {type: 'snapshot', records: []}});
+    expect(receive).toHaveBeenLastCalledWith(expect.objectContaining({type: 'snapshot'}));
+    stop();
+  });
+
+  it.each(['mux', 'open'])('recovers a cancelled task event stream after %s refusal without a fresh task read', async delivery => {
+    vi.useFakeTimers();
+    const { link, opened } = fakeLink();
+    if (delivery === 'open') vi.spyOn(link, 'open').mockRejectedValueOnce(new RelayError('request_cancelled'));
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const changed = vi.fn();
+    const stop = sessions.watchTasks('computer', changed);
+    if (delivery === 'mux') opened[0]!.onBody({ type: 'error', error: { code: 'request_cancelled' } });
+    await vi.advanceTimersByTimeAsync(RETRY_MS[0]!);
+    expect(opened).toHaveLength(delivery === 'open' ? 1 : 2);
+    opened.at(-1)!.onBody({ type: 'item', value: { type: 'emit', event: 'schedule/changed', args: [] } });
+    expect(changed).toHaveBeenCalled();
+    stop();
+  });
+
+  for (const endpoint of ['$events', 'session/follow']) {
+    it.each(['open', 'mux'])(`reopens the dispatched read on ${endpoint} after verification, without replaying a pending prompt (%s)`, async delivery => {
+      vi.useFakeTimers();
+      const { link, opened } = fakeLink();
+      const open = link.open.bind(link);
+      let attempts = 0;
+      link.open = async (...args) => {
+        if (args[1] === endpoint && ++attempts === 1 && delivery === 'open') throw new RelayError('team_verification_pending', undefined, false);
+        return open(...args);
+      };
+      let refuse!: (error: RelayError) => void;
+      const call = vi.spyOn(link, 'call').mockImplementation(async (_computer, method) => {
+        if (method === 'session/prompt') return new Promise((_resolve, reject) => { refuse = reject; });
+        return {};
+      });
+      const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+      const prompt = sessions.prompt('computer', 's1', 'once');
+      const stop = endpoint === '$events' ? sessions.watchTasks('computer', vi.fn()) : sessions.follow('computer', 's1', vi.fn());
+      if (delivery === 'mux') opened.find(s => s.endpoint === endpoint)!.onBody({ type: 'error', error: {
+        code: 'dsh_unreachable', message: 'team_verification_pending', details: { retryable: false },
+      } });
+      await vi.advanceTimersByTimeAsync(RETRY_MS[0]!);
+      expect(attempts).toBe(2);
+      refuse(new RelayError('team_verification_pending', undefined, false));
+      await expect(prompt).rejects.toMatchObject({ code: 'team_verification_pending', retryable: false });
+      await vi.advanceTimersByTimeAsync(RETRY_MS[0]!);
+      expect(call.mock.calls.filter(args => args[1] === 'session/prompt')).toHaveLength(1);
+      stop();
+    });
+  }
+
+  it('reopens a denied workspace after transport reconnect without another list read', async () => {
     vi.useFakeTimers();
     const { link, opened } = fakeLink();
     const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
     const receive = vi.fn();
     const stop = sessions.watchWorkspaces('computer', receive);
-    opened[0]!.onBody({ type: 'error', error: { code: 'workspace_not_allowed', message: 'workspace_not_allowed', details: {} } });
+    opened[0]!.onBody({ type: 'error', error: { code: 'workspace_not_allowed' } });
+    sessions.ended('computer', 'offline');
     await vi.advanceTimersByTimeAsync(RETRY_MS[0]!);
-    expect(opened).toHaveLength(1);
-    expect(receive).toHaveBeenLastCalledWith(null);
+    expect(opened).toHaveLength(2);
+    opened[1]!.onBody({ type: 'item', value: { type: 'baseline', value: { items: [], archivedSessionIds: [], pinnedSessionIds: [] } } });
+    expect(receive).toHaveBeenLastCalledWith({ items: [], archived: [], pinned: [] });
     stop();
   });
 
