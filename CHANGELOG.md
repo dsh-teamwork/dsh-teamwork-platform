@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-11 — Members can read a teammate's shared work history
+
+- **What:** The member activity API returns dated loop actions, published document revisions and artifact changes. Both people must still belong to the team and be able to open the resource.
+- **Why:** A teammate can find work to follow up on without exposing private drafts or inaccessible resource titles.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `api/openapi.yaml`, member activity.
+
 ## 2026-12-11 — An artifact may be a film's player
 
 - **What:** An artifact version may hold 64 MiB, and one file 32 MiB (were 16 MiB and 5 MiB). An artifact's scripts may fetch its own folder, `<CONTENT_URL>/a/{token}/`, besides the CDNs: `connect-src` names it, and every response under `/a/` carries `Access-Control-Allow-Origin: *`, since the sandboxed page's origin is `null`. Any other path on the server, the API included, is still refused by `connect-src`.

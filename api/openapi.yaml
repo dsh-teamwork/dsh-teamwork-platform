@@ -619,6 +619,44 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /teams/{teamId}/members/{userId}/activity:
+    parameters:
+      - { name: teamId, in: path, required: true, schema: { type: string } }
+      - { name: userId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: A member's committed activity on resources both current members may open
+      description: Up to twenty items, newest first. Deleted artifact actions refer to archival; purged targets, private drafts and unaccepted proposals never appear. Titles and access are current, not historical.
+      parameters:
+        - { name: cursor, in: query, schema: { type: string }, description: Opaque continuation from the preceding page }
+      responses:
+        '200':
+          description: Visible activity in this team only
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  nextCursor: { type: string, nullable: true }
+                  items:
+                    type: array
+                    maxItems: 20
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, kind, targetId, title, action, at]
+                      properties:
+                        id: { type: string }
+                        kind: { type: string, enum: [loop, document, artifact] }
+                        targetId: { type: string }
+                        title: { type: string }
+                        action: { type: string, enum: [opened, claimed, replied, followed_up, forwarded, declined, completed, created, updated, renamed, sharing, deleted, restored] }
+                        at: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /teams/{teamId}/members/{userId}/password:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }

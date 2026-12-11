@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-10
+> **Status:** Current · **Updated:** 2026-12-11
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -23,6 +23,15 @@ belong to community core ([ADR 0021](../adr/0021-community-usage-and-budgets.md)
 Optional model funding participates in the same accounting transaction through
 `edition.Host`; protected routes fail closed without their registered owner
 ([ADR 0024](../adr/0024-atomic-model-funding.md)).
+
+Member history is a read of existing work, not a second event log. The team
+API combines a person's loop steps, published document versions and recorded
+artifact actions, using current titles. Each source joins the live resource
+and both current memberships before it limits a page: only what both can open
+is returned, including an archived resource if its normal detail still opens.
+Purged resources, private drafts and unaccepted proposals have no entry. The
+cursor continues below a time, source and source-row id; every page checks
+access again. No document text, conversations or historic titles are copied.
 
 Edition team provisioning uses `Host.SubscribeTeams` (ADR 0026): callbacks
 borrow the creation/join transaction and return errors before either side
