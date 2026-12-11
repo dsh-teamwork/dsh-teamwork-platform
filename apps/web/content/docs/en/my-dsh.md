@@ -43,7 +43,7 @@ sign-in screen first and enters the address members open.
 
 ## Start a session
 
-![A new session in the browser: the team assistant, a team model and a first message](/docs-media/en/my-dsh-new-session.webp)
+![A new session in the browser: the team workspace, team assistant and first message](/docs-media/en/my-dsh-new-session.webp)
 
 1. Open the computer under **My DSH**, then **New session**.
 2. Above the message box, choose the folder and the preset; in its bottom row,
@@ -53,8 +53,9 @@ sign-in screen first and enters the address members open.
 3. Type the first message and send it. The paperclip adds files: text, code,
    logs, CSV, JSON, PDF and, with a model that reads them, images.
 
-The folder starts as this team's default workspace on that computer, which you
-set in the Teamwork panel under **My teams**.
+On a computer with team workspace restrictions, remote sessions are limited to
+the team workspace by default. To use another folder, allow it for that team in the Teamwork settings on the computer. Saving a
+folder as the default under **My teams** does not grant remote access to it.
 
 While the agent works you can keep typing: messages queue above the box, where
 you can edit, delete or **Steer now** each one. The same button stops the
@@ -81,7 +82,8 @@ The alarm clock beside a computer's settings opens its **Automation tasks**:
 instructions the computer sends on its own, once, every few minutes, daily, on
 chosen weekdays or on a cron expression. **New task** names it, gives the
 instruction and says where it goes: a new session each time, one session reused,
-or an existing session. **Run now** sends one at once. A task runs only while
+or an existing session. When workspace restrictions apply, **Run now** is unavailable remotely. To run
+the task immediately, open it in DSH on the computer. A task runs only while
 DSH runs on that computer; one missed while it was off runs once when DSH
 starts again.
 
@@ -97,6 +99,11 @@ if it signs in again it comes back and is paired anew.
 
 **The computer shows offline.** DSH is not running there, or it is signed out.
 The page carries on by itself once it connects.
+
+**An action pauses on a managed computer.** The computer may be renewing its
+credentials. If the notice says to retry, wait briefly and try again. If it says
+the request may already have been sent, check the session history or task result
+before sending it again.
 
 **The code does not work.** A code is for one pairing and expires; make a new
 one with **Pair a device**.
