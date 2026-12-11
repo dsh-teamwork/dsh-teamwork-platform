@@ -1085,7 +1085,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
     const timer = setTimeout(save, Math.max(0, Math.min(2000, lastSave.current + 10000 - Date.now())));
     return () => clearTimeout(timer);
   }, [cacheScope, id, hasSnapshot, state.items, unavailable]);
-  const [config, setConfig, configUnavailable] = useConfiguration(computerId, id, id ? undefined : options.agentPreset, !id || hasSnapshot || unavailable);
+  const [config, setConfig, configUnavailable] = useConfiguration(computerId, id, !id || hasSnapshot || unavailable);
   // The team preset the address asks for, chosen once the computer says it has it and can run it; else its default.
   // The plugin names a team's preset `team:{teamId}:{configId}` in DSH.
   const asked = askedPreset ? config?.presets.find((item) => item.id === `team:${team.id}:${askedPreset}` && !item.blocked)?.id : undefined;
@@ -1403,20 +1403,20 @@ const modelKey = (model: ModelSelection | null | undefined) => (model ? JSON.str
 /** A chip on the composer: a `Select` without its outline, as DSH draws the controls in its input bar. */
 const chip = 'h-7 max-w-56 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent';
 
-/** Never apply configuration from another computer, session or draft preset, including late responses. */
-function useConfiguration(computerId: string, sessionId: string, agentPreset: string | undefined, enabled: boolean) {
+/** Never apply configuration from another computer or session, including late responses. */
+function useConfiguration(computerId: string, sessionId: string, enabled: boolean) {
   const relay = useSessionClient();
-  const key = JSON.stringify([computerId, sessionId, agentPreset]);
+  const key = JSON.stringify([computerId, sessionId]);
   const [state, setState] = useState<{ key: string; data: SessionConfiguration | null; unavailable: boolean }>();
   useEffect(() => {
     if (!enabled || !computerId) return;
     let live = true;
-    relay.configuration(computerId, sessionId || undefined, agentPreset).then(
+    relay.configuration(computerId, sessionId || undefined).then(
       data => { if (live) setState({ key, data, unavailable: false }); },
       () => { if (live) setState({ key, data: null, unavailable: true }); },
     );
     return () => { live = false; };
-  }, [relay, computerId, sessionId, agentPreset, enabled, key]);
+  }, [relay, computerId, sessionId, enabled, key]);
   const setData = (update: (read: SessionConfiguration | null) => SessionConfiguration | null) =>
     setState(previous => previous?.key === key ? { ...previous, data: update(previous.data) } : previous);
   return [state?.key === key ? state.data : null, setData, state?.key === key && state.unavailable] as const;
@@ -1490,7 +1490,7 @@ function StartSettings({ config, disabled, value, onChange, workspace, sessions 
           }} />
       )}
       <Select label={t('preset')} value={value.agentPreset ?? ''} options={presets} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}
-        change={(id) => onChange({ ...value, agentPreset: id || undefined, model: undefined })} />
+        change={(id) => onChange({ ...value, agentPreset: id || undefined })} />
     </div>
   );
 }
@@ -1576,7 +1576,7 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
   const [failed, setFailed] = useState<string | null>(null);
 
   if (sessionId && !config.current) return null;
-  if (!config.models.length) return <span role="status" className="text-xs text-muted-foreground">{t(sessionId ? 'noSessionModels' : 'noDraftModels')}{config.modelFailures.length > 0 && ` ${t('modelFailures', { names: config.modelFailures.join(', ') })}`}</span>;
+  if (!config.models.length) return <span role="status" className="text-xs text-muted-foreground">{t('noModels')}{config.modelFailures.length > 0 && ` ${t('modelFailures', { names: config.modelFailures.join(', ') })}`}</span>;
   const chosen = sessionId ? config.current?.model : value.model;
   const model = config.models.find((item) => item.provider === chosen?.provider && item.id === chosen?.model);
   const groups = new Map<string, SessionConfiguration['models']>();

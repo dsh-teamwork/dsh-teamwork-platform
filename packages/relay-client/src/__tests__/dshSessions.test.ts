@@ -184,29 +184,25 @@ describe('a computer\'s sessions over any link', () => {
     stop();
   });
 
-  it('keeps folders and presets with no visible default, and scopes cached catalogs to the computer and selection', async () => {
+  it('reads the computer’s current model roster without a preset or session filter, including immediately after disabling a team', async () => {
     const { link } = fakeLink();
-    const calls = vi.spyOn(link, 'call').mockImplementation(async (_, method, args) => {
+    let enabled = ['team-a', 'team-b'];
+    const calls = vi.spyOn(link, 'call').mockImplementation(async (computer, method) => {
       if (method === 'session/list') return { items: [] };
       if (method === 'teamwork/configuration') return { presets: [{ id:'local',name:'Local',description:'',isDefault:true,blocked:null,tools:[] }], current:null, directories:['/local'] };
-      const scope = (args as {request?: {sessionId?: string; agentPreset?: string}}).request;
-      const provider = scope?.sessionId ?? scope?.agentPreset;
-      return { default: provider ? { provider, model:'model' } : null, groups: provider ? [{id:provider,name:provider,models:[{id:'model',name:'Model'}]}] : [] };
+      return { default:null,groups:(computer === 'other' ? ['other-team'] : enabled).map(id => ({id,name:id,models:[{id:'model',name:'Model'}]})) };
     });
     const sessions = createDshSessions(link, {locale: () => 'en', nextId: () => 'id'});
-    const empty = await sessions.configuration('c');
-    expect(empty).toMatchObject({ defaultModel:null,models:[],directories:[{path:'/local'}],presets:[{id:'local'}] });
-    for (const [computer, session, preset, provider] of [
-      ['c',undefined,'team-a','team-a'], ['c',undefined,'team-b','team-b'], ['c',undefined,'team-a','team-a'],
-      ['c','s1','ignored','s1'], ['d',undefined,'team-a','team-a'],
-    ] as const) {
-      expect((await sessions.configuration(computer,session,preset)).models.map(m => m.provider)).toEqual([provider]);
-    }
-    expect(calls.mock.calls.filter(([,m]) => m === 'session/modelCatalog').map(([id,,args]) => [id,args])).toEqual([
-      ['c',{}], ['c',{request:{agentPreset:'team-a'}}], ['c',{request:{agentPreset:'team-b'}}], ['c',{request:{sessionId:'s1'}}], ['d',{request:{agentPreset:'team-a'}}],
-    ]);
+    for (const session of [undefined, 'existing']) expect((await sessions.configuration('c',session)).models.map(m => m.provider)).toEqual(enabled);
+    enabled = ['team-b'];
+    expect((await sessions.configuration('c','existing')).models.map(m => m.provider)).toEqual(enabled);
+    expect((await sessions.configuration('other')).models.map(m => m.provider)).toEqual(['other-team']);
+    enabled = [];
+    expect(await sessions.configuration('c')).toMatchObject({ defaultModel:null,models:[],directories:[{path:'/local'}],presets:[{id:'local'}] });
+    const catalogs = calls.mock.calls.filter(([,method]) => method === 'session/modelCatalog');
+    expect(catalogs.map(([computer,,args]) => [computer,args])).toEqual([['c',{}],['c',{}],['c',{}],['other',{}],['c',{}]]);
     expect(calls.mock.calls.filter(([,m]) => m === 'teamwork/configuration').map(([,,args]) => args)).toEqual([
-      {request:{}}, {request:{agentPreset:'team-a'}}, {request:{agentPreset:'team-b'}}, {request:{agentPreset:'team-a'}}, {request:{sessionId:'s1'}}, {request:{agentPreset:'team-a'}},
+      {request:{}}, {request:{sessionId:'existing'}}, {request:{sessionId:'existing'}}, {request:{}}, {request:{}},
     ]);
   });
 

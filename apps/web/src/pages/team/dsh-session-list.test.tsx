@@ -484,7 +484,7 @@ describe('the native-shaped Web session list', () => {
       </IntlProvider>,
     ));
     await act(async () => {});
-    expect(container.textContent).toContain('No models available. Choose another preset.');
+    expect(container.textContent).toContain('No models available on this computer.');
     expect(container.querySelector('section h2')?.textContent).toBe('Computer');
     expect(container.textContent).toContain('Describe a task and start a new session on this DSH.');
     expect(container.querySelector('svg.lucide-laptop')).not.toBeNull();
@@ -492,36 +492,35 @@ describe('the native-shaped Web session list', () => {
     expect(container.querySelector('button[aria-label="Preset"]')?.textContent).toContain('Standard mode');
   });
 
-  it('replaces the empty model notice with a selectable team model after choosing a draft preset', async () => {
+  it('offers all enabled teams’ models without choosing a preset and retains the selection after switching presets', async () => {
     const preset = { id:'team:team:agent', name:'Team agent', description:'', blocked:null, isDefault:false, tools:[] };
-    relay.configuration = vi.fn(async (_computer, _session, chosen) => configurationOf({items:[]}, chosen === preset.id
-      ? { default:{provider:'teamwork-platform-team',model:'model-a'}, groups:[{ id:'teamwork-platform-team', name:'Team models', models:[{ id:'model-a',name:'Team model A' }] }] }
-      : { default:null, groups:[] }, { directories:['/work/team'], presets:[preset], current:null }));
+    relay.configuration = vi.fn(async () => configurationOf({items:[]}, {
+      default:null, groups:['A','B'].map(team => ({ id:`teamwork-platform-${team}`,name:`Team ${team}`,models:[{id:`model-${team}`,name:`Model ${team}`}] })),
+    }, { directories:['/work/team'], presets:[preset], current:null }));
     relay.uploadCapabilities = vi.fn(async () => null);
     await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter>
       <SessionClientContext.Provider value={relay}><Conversation computerId="computer" sessionId="" title="" name="Computer" started={() => {}} /></SessionClientContext.Provider>
     </MemoryRouter></IntlProvider>));
     const modelButton = () => container.querySelector<HTMLButtonElement>('button[aria-label="Model"]');
-    expect(container.textContent).toContain('No models available. Choose another preset.');
-    expect(modelButton()).toBeNull();
+    await act(async () => { modelButton()!.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true})); });
+    expect(document.querySelector('[role="group"][aria-label="Team A"]')?.textContent).toContain('Model A');
+    const option = document.querySelector('[role="group"][aria-label="Team B"] [role="menuitemradio"]')!;
+    expect(option.textContent).toContain('Model B');
+    await click(option);
+    expect(modelButton()?.textContent).toContain('Model B');
     await click(container.querySelector('button[aria-label="Preset"]')!);
     await click([...document.querySelectorAll('[role="option"]')].find(row => row.textContent?.includes('Team agent'))!);
-    expect(container.textContent).not.toContain('No models available.');
-    await act(async () => { modelButton()!.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true})); });
-    const group = document.querySelector('[role="group"][aria-label="Team models"]');
-    const option = [...group!.querySelectorAll('[role="menuitemradio"]')].find(row => row.textContent?.includes('Team model A'))!;
-    await click(option);
-    expect(modelButton()?.textContent).toContain('Team model A');
-    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(modelButton()?.textContent).toContain('Model B');
+    expect(relay.configuration).toHaveBeenCalledTimes(1);
   });
 
-  it('requests the draft preset and ignores an older computer’s response after switching', async () => {
+  it('ignores an older computer’s response after switching', async () => {
     const config = (name: string) => configurationOf({items:[]}, {default:null,groups:[]}, {
       directories:[`/work/${name}`], current:null, presets:[{ id:'team:team:agent', name:'Team agent', description:'',blocked:null,isDefault:false,tools:[] }],
     });
     let finish!: (v: ReturnType<typeof config>) => void;
-    relay.configuration = vi.fn(async (computer, _session, preset) => {
-      if (computer === 'old' && preset) return new Promise<ReturnType<typeof config>>(resolve => { finish = resolve; });
+    relay.configuration = vi.fn(async (computer) => {
+      if (computer === 'old') return new Promise<ReturnType<typeof config>>(resolve => { finish = resolve; });
       return config(computer);
     });
     relay.uploadCapabilities = vi.fn(async () => null);
@@ -529,9 +528,6 @@ describe('the native-shaped Web session list', () => {
       <SessionClientContext.Provider value={relay}><Conversation computerId={computer} sessionId="" title="" name="Computer" started={() => {}} /></SessionClientContext.Provider>
     </MemoryRouter></IntlProvider>));
     await show('old');
-    await click(container.querySelector('button[aria-label="Preset"]')!);
-    await click([...document.querySelectorAll<HTMLElement>('[role="option"]')].find(row => row.textContent?.includes('Team agent'))!);
-    expect(relay.configuration).toHaveBeenCalledWith('old', undefined, 'team:team:agent');
     await show('new');
     const workspace = () => container.querySelector('button[aria-label="Workspace"]')?.textContent;
     expect(workspace()).toContain('new');

@@ -301,18 +301,6 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     options.observePayload?.('list', value);
     return value;
   });
-  // A preset or an active session can see a different provider roster on the same computer.
-  const catalogs = new Map<string, { value: unknown; until: number; computer: string }>();
-  const catalog = sharedRead(async (key: string) => {
-    const [id, sessionId, agentPreset] = JSON.parse(key) as [string, string | null, string | null];
-    const cached = catalogs.get(key);
-    if (cached && cached.until > Date.now()) return cached.value;
-    const entry = { value: undefined as unknown, until: 0, computer: id };
-    catalogs.set(key, entry);
-    entry.value = await call(id, 'session/modelCatalog', sessionId ? { request: { sessionId } } : agentPreset ? { request: { agentPreset } } : {});
-    entry.until = Date.now() + 30_000;
-    return entry.value;
-  });
   const follows = new Set<Follow>();
   const events = new Map<string, Events>();
   /** Lists watching a computer's sessions, by computer id. */
@@ -624,7 +612,6 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     ended(computerId, reason) {
       recentInventory.delete(computerId);
       inventory.clear(computerId);
-      for (const [key, entry] of catalogs) if (entry.computer === computerId) { catalog.clear(key); catalogs.delete(key); }
       const gone = events.get(computerId);
       if (gone?.streamId) link.close(computerId, gone.streamId, false);
       events.delete(computerId);
@@ -636,8 +623,6 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     endedAll() {
       recentInventory.clear();
       inventory.reset();
-      catalog.reset();
-      catalogs.clear();
       events.clear();
       for (const follow of [...follows]) interrupted(follow, 'unavailable');
       for (const computerId of workspaceWatches.keys()) interruptWorkspace(computerId);
@@ -647,8 +632,6 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     reset() {
       recentInventory.clear();
       inventory.reset();
-      catalog.reset();
-      catalogs.clear();
       clearTimeout(retryTimer);
       retryTimer = undefined;
       retries = 0;
@@ -783,11 +766,11 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       return { id: created.sessionId, directory: directoryName(cwd) };
     },
 
-    async configuration(computerId, sessionId, agentPreset) {
+    async configuration(computerId, sessionId) {
       const latest = recentInventory.get(computerId);
       const [sessions, models, configuration] = await Promise.all([
-        latest && latest.until > Date.now() ? latest.value : inventory(computerId), catalog(JSON.stringify([computerId, sessionId || null, sessionId ? null : agentPreset || null])),
-        call(computerId, 'teamwork/configuration', { request: sessionId ? { sessionId } : agentPreset ? { agentPreset } : {} }),
+        latest && latest.until > Date.now() ? latest.value : inventory(computerId), call(computerId, 'session/modelCatalog', {}),
+        call(computerId, 'teamwork/configuration', { request: sessionId ? { sessionId } : {} }),
       ]);
       return configurationOf(sessions, models, configuration);
     },
