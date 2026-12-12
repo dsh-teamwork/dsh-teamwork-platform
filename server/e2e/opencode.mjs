@@ -169,6 +169,15 @@ writeFileSync(lesson, `${read.text}\nBack up the database before the migrations.
 const proposal = await teamwork('knowledge', 'propose', doc.id, '--team', team.id, '--base-version', '1', '--file', lesson, '--note', 'Learned in a failed deploy');
 const proposals = await browser(`teams/${team.id}/knowledge/proposals`);
 assert.ok(proposals.proposals.some((p) => p.id === proposal.id), `the proposal reached the team: ${JSON.stringify(proposals)}`);
+// A new document is proposed (ADR 0092): made at once where the space takes the agent's changes directly, and held
+// for an editor where it reviews them.
+const folder = await browser(`teams/${team.id}/knowledge/folders`, { spaceId: space.id, parentId: '', name: 'Runbooks' });
+const added = await teamwork('knowledge', 'add', '--team', team.id, '--space', space.id, '--folder', folder.id, '--title', 'Rollbacks', '--file', lesson, '--note', 'Learned in a failed deploy');
+assert.equal(added.state, 'accepted', `a direct space takes the new document: ${JSON.stringify(added)}`);
+assert.equal(added.folderId, folder.id);
+await browser(`teams/${team.id}/knowledge/spaces/${space.id}`, { edits: 'review' }, 'PATCH');
+const held = await teamwork('knowledge', 'add', '--team', team.id, '--space', space.id, '--title', 'Restores', '--file', lesson, '--note', 'Learned in a failed deploy');
+assert.equal(held.state, 'pending', `a reviewing space holds the new document: ${JSON.stringify(held)}`);
 mkdirSync(join(work, 'report'));
 writeFileSync(join(work, 'report', 'index.html'), '<!doctype html><title>Progress</title><p>Deployed.</p>');
 const artifact = await teamwork('artifact', 'create', '--team', team.id, '--title', 'Progress', '--directory', join(work, 'report'));

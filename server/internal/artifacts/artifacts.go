@@ -22,9 +22,9 @@ import (
 
 // Limits (docs/tech/artifacts.md, "Object storage").
 const (
-	MaxVersionSize = 16 << 20
+	MaxVersionSize = 64 << 20
 	MaxFiles       = 255
-	MaxFileSize    = 5 << 20
+	MaxFileSize    = 32 << 20
 )
 
 // TeamQuota is the most a team's distinct artifact files may hold; a variable so

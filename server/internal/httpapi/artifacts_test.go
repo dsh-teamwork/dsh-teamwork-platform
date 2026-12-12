@@ -149,6 +149,16 @@ func TestArtifactsArePrivateToTheirOwner(t *testing.T) {
 		if csp := h.Get("Content-Security-Policy"); !strings.HasPrefix(csp, "sandbox allow-scripts") || strings.Contains(csp, "allow-same-origin") || !strings.Contains(csp, "frame-ancestors "+e.url) {
 			t.Fatalf("CSP %q", csp)
 		}
+		// Its scripts may fetch its own folder (a film's player reads its clips) and the CDNs, and no other address on
+		// this server: never the API. The fetch comes from origin null, which only * admits, and carries no cookie.
+		if connect := cspDirective(h.Get("Content-Security-Policy"), "connect-src"); !slices.Contains(connect, address) || slices.ContainsFunc(connect, func(f string) bool {
+			return f == "'self'" || f == e.url || f == e.url+"/" || f == "*"
+		}) {
+			t.Fatalf("connect-src %v", connect)
+		}
+		if h.Get("Access-Control-Allow-Origin") != "*" || h.Get("Access-Control-Allow-Credentials") != "" {
+			t.Fatalf("CORS headers %v", h)
+		}
 		if h.Get("X-Frame-Options") != "" || h.Get("Set-Cookie") != "" || h.Get("X-Content-Type-Options") != "nosniff" || h.Get("Cache-Control") != "private, no-cache" {
 			t.Fatalf("headers %v", h)
 		}
@@ -229,7 +239,7 @@ func TestArtifactUploadsAreRefusedBeforeStoring(t *testing.T) {
 		artifacts.TeamQuota = 10
 		refused(t, "past the team's quota", publish(t, p, base, map[string]any{"title": "T", "kind": "svg"}, map[string]string{"index.svg": "<svg>too much</svg>"}), 413, "artifact_team_full")
 		artifacts.TeamQuota = 1 << 30
-		refused(t, "a file over 5 MiB", publish(t, p, base, html, map[string]string{"index.html": strings.Repeat("x", 5<<20+1)}), 413, "artifact_too_large")
+		refused(t, "a file over 32 MiB", publish(t, p, base, html, map[string]string{"index.html": strings.Repeat("x", artifacts.MaxFileSize+1)}), 413, "artifact_too_large")
 		if entries, _ := os.ReadDir(filepath.Join(store.Dir, "teams")); len(entries) != 0 {
 			t.Fatalf("refused uploads stored %d team directories", len(entries))
 		}
@@ -492,4 +502,14 @@ func TestDeletingAnAccountDeletesWhatOnlyItCouldRead(t *testing.T) {
 			}
 		}
 	})
+}
+
+// cspDirective is the sources one directive of a Content-Security-Policy names.
+func cspDirective(csp, name string) []string {
+	for _, d := range strings.Split(csp, ";") {
+		if f := strings.Fields(d); len(f) > 0 && f[0] == name {
+			return f[1:]
+		}
+	}
+	return nil
 }

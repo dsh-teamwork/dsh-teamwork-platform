@@ -5,10 +5,65 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
-## 2026-12-10 — Self-hosting documents npx and the release binaries
+## 2026-12-11 — My DSH shows computers enabled for the current team
 
-- **What:** The `/docs` self-hosting page (en, zh-CN), both READMEs and the runbook offer `npx @dsh-teamwork/server` and the GitHub release's binaries, checked against `SHA256SUMS`, beside the image: port 3800, data in `~/.dsh-teamwork`, backup and upgrade without Docker.
-- **Why:** `v0.1.2` published both, and both start the server as released.
+- **What:** Turning off a team on a computer hides the computer and its bookmarked session pages in that team’s web console. Turning it on restores the pages without a reload. The phone app and other enabled teams’ consoles are unaffected.
+- **Why:** A team’s computer list should reflect the teams enabled on each computer without changing a member’s remote access or pairings.
+- **Breaking:** None. Older plugins omit `teams` and their computers remain visible in all of the member’s team consoles.
+- **Upgrade:** Apply the database migration adding the nullable `relay_hosts.teams` column. The relay accepts `teams` on plugin hello and live `teams` frames, and returns `RelayHost.teams` in the existing per-person `GET /relay/hosts` response. Update the plugin to report local team choices.
+- **Refs:** [Relay protocol](docs/tech/relay.md), [My DSH](apps/web/content/docs/en/my-dsh.md), [plugin PR #173](https://github.com/dsh-teamwork/dsh-teamwork/pull/173).
+
+## 2026-12-11 — Remote sessions distinguish workspace restrictions from credential checks
+
+- **What:** Remote clients explain where to allow a workspace and keep reads refreshable after verification or a settings change, and distinguish a cancelled request from an expired action. A write that may already have reached the computer asks the member to check its outcome before resending. The My DSH guide explains remote session directories and the restriction on running automation tasks immediately.
+- **Why:** A denied workspace is not a connection outage, and resending a prompt without checking the session can run it twice.
+- **Breaking:** None.
+- **Upgrade:** Nothing. The specific guidance appears when the computer reports the corresponding reason.
+- **Refs:** [Plugin PR #173](https://github.com/dsh-teamwork/dsh-teamwork/pull/173), [My DSH](apps/web/content/docs/en/my-dsh.md).
+
+## 2026-12-11 — Members can read a teammate's shared work history
+
+- **What:** The member activity API returns dated loop actions, published document revisions and artifact changes. Both people must still belong to the team and be able to open the resource.
+- **Why:** A teammate can find work to follow up on without exposing private drafts or inaccessible resource titles.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `api/openapi.yaml`, member activity.
+
+## 2026-12-11 — An artifact may be a film's player
+
+- **What:** An artifact version may hold 64 MiB, and one file 32 MiB (were 16 MiB and 5 MiB). An artifact's scripts may fetch its own folder, `<CONTENT_URL>/a/{token}/`, besides the CDNs: `connect-src` names it, and every response under `/a/` carries `Access-Control-Allow-Origin: *`, since the sandboxed page's origin is `null`. Any other path on the server, the API included, is still refused by `connect-src`.
+- **Why:** A film's web player (OpenMotionStudio's) reads its clips with `fetch`, and its clips are larger than 5 MiB; a team could not watch a film as an artifact.
+- **Breaking:** None.
+- **Upgrade:** Nothing. The DSH plugin (0.30.9 and earlier) refuses a folder past the old limits before uploading it, until its next release; the Teamwork CLI does not check.
+- **Refs:** `docs/tech/artifacts.md`.
+
+## 2026-12-10 — Activity words sharing, settings and access changes
+
+- **What:** The activity rail beside a shared page shows a sharing change in the reader's language, "Private → 1 member", instead of the server's own values, `private → members: 1`; the knowledge home words a space's settings and access changes the same way (the owner by name, "Reviewed first", "Chosen members · 1 reader, 2 editors") instead of `owner: <user id>`, `edits: review` or `members, 1 readers, 2 editors`. `ArtifactActivity.before` and `KnowledgeActivity.before` say what those values are.
+- **Why:** A Chinese member read English internal values in the middle of a Chinese page.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console.
+- **Refs:** `apps/web/src/pages/team/artifacts-deleted.tsx`, `apps/web/src/pages/team/knowledge/deleted.tsx`, `api/openapi.yaml`.
+
+## 2026-12-10 — `/teamwork` in DSH is for team content; signing in is the panel's
+
+- **What:** The DSH plugin's `/teamwork` gains `members`, `knowledge`, `artifact` and `loop`, with the Teamwork CLI's words and options, acting as an agent of the session (loops are drafted only), and loses `login`, `authorize`, `status`, `sync`, `logout` and `pin reset`, which the Teamwork panel and `teamwork dsh` do. The plugin authorization page now shows the code only where it is pasted, alone, for the panel or `teamwork dsh authorize`: a link with no return address shows it, and so does the app's in case it does not open, while a loopback return to DSH or the CLI shows none, since that page is left or fails onto the browser's error page; the panel then offers to sign in with a code instead, and the CLI's `teamwork login` asks for `--paste`. the console's connect card, the locked-PIN hint and the `/docs` pages say so.
+- **Why:** The slash command is the content-collaboration entry; account and device steps already had the panel and a shell.
+- **Breaking:** A member who typed `/teamwork login` and the rest gets an unknown-command error naming the panel; one on an older plugin pastes the code alone into its panel, which takes it, but its loopback sign-in's paste fallback now finds no code on the page: sign in with the browser on the same computer, or update the plugin.
+- **Upgrade:** Rebuild the web console; update the plugin.
+- **Refs:** `apps/web/src/pages/plugin.tsx`, `apps/web/content/docs/*/commands.md`, the plugin's `src/team-commands.ts`.
+## 2026-12-10 — The Teamwork CLI proposes a new document
+
+- **What:** The CLI's token opens `POST /api/teams/{teamId}/knowledge/proposals` in place of `POST …/knowledge/documents`, and the plugin repository's `teamwork knowledge add` sends a new-document proposal: made at once where the member's agent writes directly, held for an editor everywhere else.
+- **Why:** `knowledge add` was refused (`403 knowledge_space_reviews`) in every space that reviews its agents' changes, and in every space the member only reads, although ADR 0092 lets any reader propose a new document.
+- **Breaking:** A CLI older than the plugin's matching release can no longer add a document; it upgrades with `npm i -g @dsh-teamwork/cli`.
+- **Upgrade:** Nothing.
+- **Refs:** ADR 0092, ADR 0097, `docs/tech/harness-access.md`.
+
+## 2026-12-10 — Self-hosting documents docker run, npx and the release binaries
+
+- **What:** The `/docs` self-hosting page (en, zh-CN), both READMEs and the runbook offer `npx @dsh-teamwork/server` and the GitHub release's binaries, checked against `SHA256SUMS`, beside the image: port 3800, data in `~/.dsh-teamwork`, backup and upgrade without Docker. The `/docs` page opens with a choice of the three ways (the Docker image with `docker run`, recommended; from the GitHub repository with Docker Compose; and without Docker) and gives `docker run` of `ghcr.io/dsh-teamwork/server` its own section, on the volume Compose uses, with `ALLOW_PRIVATE_PROVIDERS` left off.
+- **Why:** `v0.1.2` published both, and both start the server as released; `docker run` needs no file kept beside it.
 - **Breaking:** None.
 - **Upgrade:** Nothing.
 - **Refs:** `apps/web/content/docs/en/self-hosting.md`, `docs/ops/self-hosting.md`.

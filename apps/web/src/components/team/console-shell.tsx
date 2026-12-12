@@ -10,6 +10,7 @@
  * beneath the entry, always expanded; each computer opens its sessions in the column beside the sidebar.
  */
 
+import { computerInTeam } from '@/lib/computer-team';
 import {
   ChartColumn,
   ChartNoAxesCombined,
@@ -54,7 +55,7 @@ import { editionTeamNotice, editionTeamPages, navPath, type SubnavProps, type Te
 import { knowledgeNav, publishKnowledgeNav, useKnowledgeNav } from '@/lib/knowledge-nav';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/session';
-import { myComputers, useComputersChanged } from '@/lib/relay';
+import { COMPUTERS_REFRESH_MS, myComputers } from '@/lib/relay';
 
 type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'mcp' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
@@ -114,16 +115,18 @@ function MyDshNav({ teamId, current, onNavigate }: SubnavProps) {
   const [hosts, setHosts] = useState<RelayHost[] | null>(null);
   const account = useSession().session.user?.id;
   const load = useCallback(() => { if (account) void myComputers(account).then(setHosts, () => undefined); }, [account]);
-  useEffect(() => void load(), [load]);
-  // The sidebar is on every team page: it reads on a timer rather than opening the relay's socket for pages that do
-  // not use it; My DSH's own pages follow presence.
-  useComputersChanged(undefined, load);
-  return (hosts ?? []).map((host) => (
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, COMPUTERS_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [load]);
+  const visible = hosts?.filter(host => computerInTeam(host, teamId)) ?? [];
+  return visible.map((host) => (
     <SubnavLink
       key={host.id}
       to={`/teams/${teamId}/my-dsh/${host.id}`}
       name={host.name}
-      twin={twinOf(hosts ?? [], host)}
+      twin={twinOf(visible, host)}
       online={host.online}
       current={current === host.id}
       onNavigate={onNavigate}

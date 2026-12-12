@@ -1467,6 +1467,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{teamId}/members/{userId}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A member's committed activity on resources both current members may open
+         * @description Up to twenty items, newest first. Deleted artifact actions refer to archival; purged targets, private drafts and unaccepted proposals never appear. Titles and access are current, not historical.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Opaque continuation from the preceding page */
+                    cursor?: string;
+                };
+                header?: never;
+                path: {
+                    teamId: string;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Visible activity in this team only */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            nextCursor: string | null;
+                            items: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "loop" | "document" | "artifact";
+                                targetId: string;
+                                title: string;
+                                /** @enum {string} */
+                                action: "opened" | "claimed" | "replied" | "followed_up" | "forwarded" | "declined" | "completed" | "created" | "updated" | "renamed" | "sharing" | "deleted" | "restored";
+                                /** Format: date-time */
+                                at: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{teamId}/members/{userId}/password": {
         parameters: {
             query?: never;
@@ -7145,6 +7210,7 @@ export interface components {
             title: string;
             /** @enum {string} */
             action: "renamed" | "moved" | "deleted" | "restored" | "purged" | "access" | "settings" | "sharing" | "accepted" | "declined";
+            /** @description The old value; for a space's settings owner: <user id>, edits: direct|review or templates: <folder name>, and for its access <team|members>, <n> readers, <n> editors */
             before: string;
             /** @description The new value, or a decline's reason */
             after: string;
@@ -7488,6 +7554,7 @@ export interface components {
             title: string;
             /** @enum {string} */
             action: "renamed" | "moved" | "deleted" | "restored" | "purged" | "access" | "settings" | "sharing" | "accepted" | "declined";
+            /** @description The old value; for an artifact's sharing, private, team or members: <count> */
             before: string;
             /** @description The new value, or a decline's reason */
             after: string;
@@ -7613,6 +7680,8 @@ export interface components {
             pluginVersion: string | null;
             os: components["schemas"]["HostOs"];
             online: boolean;
+            /** @description Locally enabled team IDs reported by this computer, limited to the member’s teams. Null means unreported; an empty list means none enabled. Used only for display in team consoles. */
+            teams: string[] | null;
             /** @description Native Web is enabled and reachable for the owner */
             webOnline?: boolean;
             /** Format: date-time */

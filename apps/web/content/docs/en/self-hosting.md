@@ -11,10 +11,52 @@ installed: on its sign-in screen, choose **Use another server** and enter the
 `APP_URL` your members open, which must be HTTPS; the server needs no setting
 for it.
 
-## Start an instance
+## Choose how to run it
 
-With Docker and Docker Compose, download `compose.yaml` into an empty folder
-and write the address members will open into a `.env` beside it:
+All three run the same server, from the same release:
+
+- **[Docker image](#docker-image)**, recommended: the prebuilt image, started
+  with one `docker run` and no file to keep.
+- **[From the GitHub repository](#from-the-github-repository)**: the
+  repository's `compose.yaml` and a `.env` keep the settings for Docker
+  Compose, and an upgrade is two commands.
+- **[Without Docker](#without-docker)**: `npx @dsh-teamwork/server` with
+  Node.js 18 or later, or one downloaded program.
+
+Whichever you pick, open it once it starts and create the first account, which
+the sign-in page offers to whoever arrives first until one exists, so do it
+before you share the address. Then create a team.
+
+## Docker image
+
+Start the image `ghcr.io/dsh-teamwork/server` directly. It is built for amd64
+and arm64 and tagged `latest` and with each version:
+
+```sh
+docker run -d --name dsh-teamwork --restart unless-stopped \
+  -p 3000:3000 -v dsh-teamwork_data:/data \
+  -e APP_URL=https://teamwork.example.com \
+  ghcr.io/dsh-teamwork/server:latest
+docker logs dsh-teamwork
+```
+
+It listens on port 3000 and keeps its SQLite database, generated secrets and
+private plugin archives in the `dsh-teamwork_data` volume, the one the
+GitHub repository's `compose.yaml` uses, so either can take over the other's
+data. Leave out `-e APP_URL=…` to try it at
+`http://localhost:3000`.
+
+Each setting is another `-e NAME=value`, or put them in a `.env` and pass
+`--env-file .env`. To change one, remove the container with
+`docker rm -f dsh-teamwork` and run the same command again; the volume keeps
+the data. Unlike `compose.yaml`, it leaves `ALLOW_PRIVATE_PROVIDERS` off: add
+`-e ALLOW_PRIVATE_PROVIDERS=true` to let a team's model provider live on your
+own network (see below).
+
+## From the GitHub repository
+
+Download `compose.yaml` into an empty folder and write the address members will
+open into a `.env` beside it:
 
 ```sh
 mkdir dsh-teamwork && cd dsh-teamwork
@@ -30,9 +72,7 @@ arm64. To build it from source instead, clone the repository and run
 
 Leave `.env` out to try it on this machine at `http://localhost:3000`. The
 server listens on port 3000 and keeps its SQLite database, generated secrets
-and private plugin archives in the `data` volume. Open it and create the first
-account, which the sign-in page offers to whoever arrives first until one
-exists, so do it before you share the address. Then create a team.
+and private plugin archives in the `data` volume.
 
 Every setting goes in `.env`, one `NAME=value` per line. After changing it, run
 `docker compose up -d` again.
@@ -76,7 +116,8 @@ of port 3000 (3800 without Docker):
 caddy reverse-proxy --from teamwork.example.com --to localhost:3000
 ```
 
-Compose publishes port 3000 on every network interface, as plain HTTP. Once a
+`docker run -p 3000:3000` and Compose publish port 3000 on every network
+interface, as plain HTTP. Once a
 proxy serves HTTPS, close port 3000 to everything but the proxy, for example
 with your firewall.
 
@@ -84,14 +125,15 @@ Without `SMTP_URL`, people sign in with a password the admin creates for them;
 with it, they get emailed codes and invitation links. Postgres or MySQL can
 replace SQLite through `DATABASE_URL`.
 
-Compose sets `ALLOW_PRIVATE_PROVIDERS=true`, so an admin may point a team's
-model provider at a machine on your own network, plain HTTP included. On an
-instance people you do not trust can use, add `ALLOW_PRIVATE_PROVIDERS=false`
-to `.env`: otherwise their team admins can make the server call addresses
-inside your network.
+With `ALLOW_PRIVATE_PROVIDERS=true`, an admin may point a team's model
+provider at a machine on your own network, plain HTTP included. The Docker
+image leaves it off; the repository's `compose.yaml` turns it on. On an
+instance people you do not trust can use, keep it off (in Compose, add
+`ALLOW_PRIVATE_PROVIDERS=false` to `.env`): otherwise their team admins can
+make the server call addresses inside your network.
 
 To have loops briefed and their replies summed up, and a new loop filled in
-from one sentence, give the instance a model of its own in `.env`:
+from one sentence, give the instance a model of its own in its settings:
 `PLATFORM_MODEL_URL` (an OpenAI-compatible address, such as
 `https://api.deepseek.com`), `PLATFORM_MODEL_KEY` and `PLATFORM_MODEL`. Your
 instance pays for those calls, not a team's quota, and what is in a loop is
@@ -105,20 +147,29 @@ In each member's DSH, change the server on Teamwork's sign-in screen to your
 ## Back up and upgrade
 
 Back up the database, the private plugin archives and the generated secrets
-together: with the default settings all three are the `data` volume. Stop the
-server so the SQLite file is consistent, copy the volume into a dated archive,
-and start it again:
+together: with the default settings all three are the `dsh-teamwork_data`
+volume. Stop the server so the SQLite file is consistent, copy the volume into
+a dated archive, and start it again:
 
 ```sh
-docker compose stop
+docker stop dsh-teamwork
 docker run --rm -v dsh-teamwork_data:/data -v "$PWD":/backup busybox \
   tar czf /backup/dsh-teamwork-$(date +%F).tar.gz -C /data .
-docker compose start
+docker start dsh-teamwork
 ```
 
-To upgrade, take a backup, then pull the new image in the same folder. The
-volume and its secrets carry over, and the server applies its migrations before
-it serves:
+To upgrade, take a backup, pull the new image and remove the container, then
+run the same `docker run` command again. The volume and its secrets carry
+over, and the server applies its migrations before it serves:
+
+```sh
+docker pull ghcr.io/dsh-teamwork/server:latest
+docker rm -f dsh-teamwork
+```
+
+From the GitHub repository, back up with `docker compose stop` and
+`docker compose start` around the same `busybox` line, and upgrade in the same
+folder with:
 
 ```sh
 docker compose pull

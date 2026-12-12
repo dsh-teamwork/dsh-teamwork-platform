@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness · **Updated:** 2026-12-09
+> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness · **Updated:** 2026-12-10
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -85,6 +85,7 @@ one who wants OpenCode asks an admin.
 
 ```
 teamwork login [--server <url>] [--paste] | logout | status
+teamwork members --team <id>
 teamwork knowledge spaces --team <id>
 teamwork knowledge search <query> [--team <id>]
 teamwork knowledge read <document> --team <id> [--at <version>]
@@ -134,9 +135,10 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
   catalogue item. Without `--yes` each only lists the files it would create
   or change; neither writes anything at package install time, and
   `disconnect` and `uninstall` undo them.
-- **`knowledge add`** makes a new document, which a space that reviews its
-  agents' changes still holds for review (ADR 0090); the server has no
-  separate proposal for a new document.
+- **`knowledge add`** proposes a new document (ADR 0092): the server makes it
+  at once where the member edits a space that takes its agents' changes
+  directly, and holds it for an editor everywhere else, a space that reviews
+  them included.
 - **`skill export`** writes the Teamwork skill as `<folder>/teamwork/SKILL.md`
   for an agent that reads skill folders but has no `connect` target, such as
   Claude Code or Codex. It writes no model settings, so such an agent uses the
@@ -336,8 +338,7 @@ CLI in on loopback, connects OpenCode 1.19.6, sees OpenCode offer the
 Teamwork skill to the model, calls a team model with a key, and reads,
 proposes and publishes through the CLI. It differs from the plan where the
 sections above say so: no shared `client.ts`, `connect` lists before it
-writes rather than asking, `knowledge add` rather than a new-document
-proposal, and no npm release yet.
+writes rather than asking, and no npm release yet.
 
 1. ADR: what a CLI grant opens.
 2. `client` value `cli`, the allow-list in `requireUser`, the devices page

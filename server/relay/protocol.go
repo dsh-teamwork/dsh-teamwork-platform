@@ -68,19 +68,20 @@ func between(s string, min, max int) bool {
 // frame is every field any frame carries; which ones a frame must have
 // depends on its t. A field absent stays nil.
 type frame struct {
-	Web        bool    `json:"web"`
-	Standby    bool    `json:"standby"`
-	DeviceKey  *string `json:"deviceKey"`
-	T          string  `json:"t"`
-	Token      *string `json:"token"`
-	ClientID   *string `json:"clientId"`
-	Name       *string `json:"name"`
-	DSHVersion *string `json:"dshVersion"`
-	Plugin     *string `json:"pluginVersion"`
-	OS         *string `json:"os"`
-	ID         *string `json:"id"`
-	PairingID  *string `json:"pairingId"`
-	Accept     *bool   `json:"accept"`
+	Teams      json.RawMessage `json:"teams"`
+	Web        bool            `json:"web"`
+	Standby    bool            `json:"standby"`
+	DeviceKey  *string         `json:"deviceKey"`
+	T          string          `json:"t"`
+	Token      *string         `json:"token"`
+	ClientID   *string         `json:"clientId"`
+	Name       *string         `json:"name"`
+	DSHVersion *string         `json:"dshVersion"`
+	Plugin     *string         `json:"pluginVersion"`
+	OS         *string         `json:"os"`
+	ID         *string         `json:"id"`
+	PairingID  *string         `json:"pairingId"`
+	Accept     *bool           `json:"accept"`
 }
 
 func parse(data []byte) (*frame, bool) {
@@ -108,10 +109,26 @@ func trimmed(p *string, min, max int) (string, bool) {
 type hello struct {
 	// standby asks to connect only while no other socket holds the computer:
 	// a plugin another DSH on its machine replaced (4409) waits this way.
+	teams                             []string
 	web, standby                      bool
 	token, clientID, name, dshVersion string
 	pluginVersion                     *string
 	os                                *relayhost.Os
+}
+
+// reportedTeams distinguishes an omitted legacy hello field from an explicit
+// empty list. A teams update, unlike the hello, must always include an array.
+func reportedTeams(data json.RawMessage) ([]string, bool) {
+	var result []string
+	if len(data) == 0 || json.Unmarshal(data, &result) != nil || result == nil {
+		return nil, false
+	}
+	for _, id := range result {
+		if !between(id, 1, 32) || strings.TrimSpace(id) != id {
+			return nil, false
+		}
+	}
+	return result, true
 }
 
 func parseHello(data []byte) (hello, bool) {
@@ -125,6 +142,13 @@ func parseHello(data []byte) (hello, bool) {
 		return hello{}, false
 	}
 	h := hello{web: f.Web, standby: f.Standby, token: *f.Token, clientID: *f.ClientID, name: name, dshVersion: version}
+	if len(f.Teams) > 0 {
+		var valid bool
+		h.teams, valid = reportedTeams(f.Teams)
+		if !valid {
+			return hello{}, false
+		}
+	}
 	if f.Plugin != nil {
 		plugin, ok := trimmed(f.Plugin, 1, 40)
 		if !ok {

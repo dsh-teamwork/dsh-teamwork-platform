@@ -38,8 +38,35 @@ it('lets two independent tab ports follow and act on one session without taking 
     expect(close).not.toHaveBeenCalled();
     await b.updateQueue('computer', 'session', 'm', { kind: 'remove' });
     expect(call).toHaveBeenLastCalledWith('computer', 'session/updateQueue', { request: { sessionId: 'session', itemId: 'm', action: { kind: 'remove' } } });
+    for (const retryable of [false, true]) {
+      call.mockRejectedValueOnce(new RelayError('team_verification_pending', undefined, retryable));
+      await expect(b.prompt('computer', 'session', 'check')).rejects.toMatchObject({ code: 'team_verification_pending', retryable });
+    }
     call.mockRejectedValueOnce(new RelayError('not_found'));
     await expect(b.prompt('computer', 'session', 'denied')).rejects.toMatchObject({ code: 'not_found' });
   } finally { a.reset(); b.reset(); }
   await vi.waitFor(() => expect(close).toHaveBeenCalledWith('computer', 'session/follow', true));
+});
+
+it.each([false,true])('delivers ownership early, then settles one configuration call across the real worker port (failure=%s)', async fail => {
+  const {port1,port2} = new MessageChannel();
+  let finish!: () => void;
+  const slow = new Promise<void>(r => {finish = r;});
+  const call = vi.fn<DshLink['call']>(async (_pc,method) => {
+    if (method === 'session/modelCatalog') {await slow; if (fail) throw new RelayError('not_allowed'); return {default:null,groups:[]};}
+    if (method === 'session/list') return {items:[]};
+    return {presets:[],current:null,teamDirectories:{team:'/a'}};
+  });
+  serveRelayPort(port1,createDshSessions({call,open:vi.fn(),close:vi.fn()}, {locale:()=>'en',nextId:()=> 'id'}),()=>{},()=>{});
+  const tab = tabRelay(port2);
+  try {
+    const scope=vi.fn();
+    const result=tab.configuration('pc',undefined,scope);
+    expect(result).toBeInstanceOf(Promise);
+    await vi.waitFor(() => expect(scope).toHaveBeenCalledWith({current:null,teamDirectories:{team:'/a'}}));
+    finish();
+    if (fail) await expect(result).rejects.toMatchObject({code:'not_allowed'});
+    else await expect(result).resolves.toMatchObject({models:[],teamDirectories:{team:'/a'}});
+    expect(scope).toHaveBeenCalledTimes(1);
+  } finally {finish(); tab.reset();}
 });

@@ -106,8 +106,8 @@ func (s *Server) openToken(ctx context.Context, purpose auth.Purpose, token stri
 
 // cliRoutes are the only routes the Teamwork CLI's token opens (ADR 0097),
 // by their mux pattern: the configuration, reading the team's knowledge,
-// proposing a change to a document and adding one (which a space that reviews
-// its agents' changes refuses, ADR 0090), the member's own artifacts, the
+// proposing a change to a document or a new one (ADR 0092), which an editor of
+// a space that reviews its agents' changes decides, the member's own artifacts, the
 // team's skills and the member's loop drafts.
 // Never the gateway, an admin route, the account, or an edition's.
 var cliRoutes = map[string]bool{
@@ -117,7 +117,7 @@ var cliRoutes = map[string]bool{
 	"GET /api/teams/{teamId}/knowledge/documents/{id}":                    true,
 	"GET /api/teams/{teamId}/knowledge/documents/{id}/attachments/{name}": true,
 	"POST /api/teams/{teamId}/knowledge/documents/{id}/proposals":         true,
-	"POST /api/teams/{teamId}/knowledge/documents":                        true,
+	"POST /api/teams/{teamId}/knowledge/proposals":                        true,
 	"GET /api/teams/{teamId}/artifacts":                                   true,
 	"GET /api/teams/{teamId}/artifacts/{id}":                              true,
 	"POST /api/teams/{teamId}/artifacts":                                  true,

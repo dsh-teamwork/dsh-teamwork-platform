@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/relayhost"
@@ -122,6 +123,24 @@ func (_u *RelayHostUpdate) SetNillablePluginVersion(v *string) *RelayHostUpdate 
 // ClearPluginVersion clears the value of the "plugin_version" field.
 func (_u *RelayHostUpdate) ClearPluginVersion() *RelayHostUpdate {
 	_u.mutation.ClearPluginVersion()
+	return _u
+}
+
+// SetTeams sets the "teams" field.
+func (_u *RelayHostUpdate) SetTeams(v []string) *RelayHostUpdate {
+	_u.mutation.SetTeams(v)
+	return _u
+}
+
+// AppendTeams appends value to the "teams" field.
+func (_u *RelayHostUpdate) AppendTeams(v []string) *RelayHostUpdate {
+	_u.mutation.AppendTeams(v)
+	return _u
+}
+
+// ClearTeams clears the value of the "teams" field.
+func (_u *RelayHostUpdate) ClearTeams() *RelayHostUpdate {
+	_u.mutation.ClearTeams()
 	return _u
 }
 
@@ -293,6 +312,17 @@ func (_u *RelayHostUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.PluginVersionCleared() {
 		_spec.ClearField(relayhost.FieldPluginVersion, field.TypeString)
 	}
+	if value, ok := _u.mutation.Teams(); ok {
+		_spec.SetField(relayhost.FieldTeams, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedTeams(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, relayhost.FieldTeams, value)
+		})
+	}
+	if _u.mutation.TeamsCleared() {
+		_spec.ClearField(relayhost.FieldTeams, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.LastSeenAt(); ok {
 		_spec.SetField(relayhost.FieldLastSeenAt, field.TypeTime, value)
 	}
@@ -423,6 +453,24 @@ func (_u *RelayHostUpdateOne) SetNillablePluginVersion(v *string) *RelayHostUpda
 // ClearPluginVersion clears the value of the "plugin_version" field.
 func (_u *RelayHostUpdateOne) ClearPluginVersion() *RelayHostUpdateOne {
 	_u.mutation.ClearPluginVersion()
+	return _u
+}
+
+// SetTeams sets the "teams" field.
+func (_u *RelayHostUpdateOne) SetTeams(v []string) *RelayHostUpdateOne {
+	_u.mutation.SetTeams(v)
+	return _u
+}
+
+// AppendTeams appends value to the "teams" field.
+func (_u *RelayHostUpdateOne) AppendTeams(v []string) *RelayHostUpdateOne {
+	_u.mutation.AppendTeams(v)
+	return _u
+}
+
+// ClearTeams clears the value of the "teams" field.
+func (_u *RelayHostUpdateOne) ClearTeams() *RelayHostUpdateOne {
+	_u.mutation.ClearTeams()
 	return _u
 }
 
@@ -623,6 +671,17 @@ func (_u *RelayHostUpdateOne) sqlSave(ctx context.Context) (_node *RelayHost, er
 	}
 	if _u.mutation.PluginVersionCleared() {
 		_spec.ClearField(relayhost.FieldPluginVersion, field.TypeString)
+	}
+	if value, ok := _u.mutation.Teams(); ok {
+		_spec.SetField(relayhost.FieldTeams, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedTeams(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, relayhost.FieldTeams, value)
+		})
+	}
+	if _u.mutation.TeamsCleared() {
+		_spec.ClearField(relayhost.FieldTeams, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.LastSeenAt(); ok {
 		_spec.SetField(relayhost.FieldLastSeenAt, field.TypeTime, value)

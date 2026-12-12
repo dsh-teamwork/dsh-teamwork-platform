@@ -285,6 +285,7 @@ export interface SessionState<Closed = RelayErrorCode> {
   goalActivation: GoalActivationSnapshot;
   /** Set once the stream has ended for good; the screen says why. */
   closed: Closed | null;
+  closedRetryable?: boolean;
   /** The event older history is read before (`RelayClient.older`), or null when the items begin at the session's start. */
   earlier: number | null;
 }
@@ -313,7 +314,7 @@ export type SessionEvent =
   | { type: 'pending'; pending: Pending | null }
   /** Items from before the oldest shown, read by `RelayClient.older`. */
   | { type: 'older'; items: ConversationItem[]; earlier: number | null }
-  | { type: 'closed'; reason: RelayErrorCode };
+  | { type: 'closed'; reason: RelayErrorCode; retryable?: boolean };
 
 /**
  * What a client times, in milliseconds, for whoever is measuring the route (a developer on a real network):
@@ -331,6 +332,9 @@ export type RelayErrorCode =
   | 'stale'
   | 'unavailable'
   | 'no_directory'
+  | 'request_cancelled'
+  | 'not_allowed'
+  | 'team_verification_pending'
   | 'invalid_directory'
   | 'configuration_unsupported'
   | 'model_unavailable'
@@ -379,7 +383,7 @@ export type PinState =
   | { kind: 'invalid' };
 
 export class RelayError extends Error {
-  constructor(readonly code: RelayErrorCode, readonly detail?: string) {
+  constructor(readonly code: RelayErrorCode, readonly detail?: string, readonly retryable?: boolean) {
     super(code);
     this.name = 'RelayError';
   }
@@ -444,7 +448,7 @@ export interface RelayClient {
     computerId: string,
     options?: Pick<import('./session-config').SessionOptions, 'cwd' | 'workspaceId' | 'agentPreset' | 'teamId'>,
   ): Promise<{ id: string; directory: string }>;
-  configuration(computerId: string, sessionId?: string): Promise<import('./session-config').SessionConfiguration>;
+  configuration(computerId: string, sessionId?: string, onWorkspaceScope?: (scope: import('./session-config').WorkspaceScope) => void): Promise<import('./session-config').SessionConfiguration>;
   selectModel(
     computerId: string,
     sessionId: string,

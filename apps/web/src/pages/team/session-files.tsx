@@ -14,6 +14,7 @@ import { ContextMenu, DropdownMenu } from 'radix-ui';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { ThemedToken } from 'shiki';
 import { toast } from 'sonner';
+import { canRetryRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
 
 import {
@@ -128,10 +129,10 @@ function Loading() {
 }
 
 /** A body that has nothing to show: the file's kind in grey, why, and, where trying again could help, Retry. */
-function Notice({ path, message, retry }: { path: string; message: string; retry?: () => void }) {
+function Notice({ path, message, failure, retry }: { path: string; failure?: boolean; message: string; retry?: () => void }) {
   const t = useTranslations('team.dsh.sidebar');
   return (
-    <div role={retry ? 'alert' : undefined} className="flex flex-1 flex-col items-center justify-center gap-4 px-6 pb-[6%] text-center">
+    <div role={failure ? 'alert' : undefined} className="flex flex-1 flex-col items-center justify-center gap-4 px-6 pb-[6%] text-center">
       <FileTypeIcon path={path} size={36} className="opacity-60 grayscale" />
       <p className="max-w-xs text-sm text-muted-foreground [overflow-wrap:anywhere]">{message}</p>
       {retry && (
@@ -586,13 +587,13 @@ function DocumentBody({ source, path, kind, refresh, onFonts }: { source: Source
         if (!live) return;
         // A plugin from before images refuses one as a file type it does not preview.
         const old = kind === 'image' && error instanceof RelayError && (error.code === 'file_type' || error.code === 'preview_unsupported');
-        setFailed(old ? { message: t('imageNeedsPlugin'), retry: false } : { message: word(error), retry: true });
+        setFailed(old ? { message: t('imageNeedsPlugin'), retry: false } : { message: word(error), retry: canRetryRelayError(error, 'read') });
       },
     );
     return () => { live = false; controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `word`, `t` and `onFonts` are fresh closures each render.
   }, [client, computerId, sessionId, path, attempt, refresh]);
-  if (failed && !document) return <Notice path={path} message={failed.message} retry={failed.retry ? () => setAttempt(attempt + 1) : undefined} />;
+  if (failed && !document) return <Notice failure path={path} message={failed.message} retry={failed.retry ? () => setAttempt(attempt + 1) : undefined} />;
   if (!document) return <Loading />;
   if (kind === 'image') return <ImageBody bytes={document.bytes} path={path} />;
   return <Suspense fallback={<Loading />}><SessionDocumentPreview data={document.bytes} workbook={kind === 'workbook'} /></Suspense>;
@@ -617,7 +618,7 @@ function TextBody({ source, path, line, view, wrap, refresh }: { source: Source;
   const t = useTranslations('team.dsh.sidebar');
   const { client, computerId, sessionId, word } = source;
   const [file, setFile] = useState<Text | null>(null);
-  const [failed, setFailed] = useState<{ message: string; text: boolean } | null>(null);
+  const [failed, setFailed] = useState<{ message: string; text: boolean; retry: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [more, setMore] = useState<'idle' | 'loading'>('idle');
   useEffect(() => {
@@ -625,7 +626,7 @@ function TextBody({ source, path, line, view, wrap, refresh }: { source: Source;
     setFailed(null);
     client.readFile(computerId, sessionId, path).then(
       (read) => { if (live) setFile(read); },
-      (error) => { if (live) setFailed({ message: word(error), text: !(error instanceof RelayError && error.code === 'not_text') }); },
+      (error) => { if (live) setFailed({ message: word(error), retry: canRetryRelayError(error, 'read'), text: !(error instanceof RelayError && error.code === 'not_text') }); },
     );
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` is a fresh closure each render.
@@ -639,7 +640,7 @@ function TextBody({ source, path, line, view, wrap, refresh }: { source: Source;
       () => { setMore('idle'); setAttempt((n) => n + 1); },
     );
   }, [client, computerId, sessionId, path, file, more]);
-  if (failed && !file) return failed.text ? <Notice path={path} message={failed.message} retry={() => setAttempt(attempt + 1)} /> : <Notice path={path} message={t('unsupported')} />;
+  if (failed && !file) return failed.text ? <Notice failure path={path} message={failed.message} retry={failed.retry ? () => setAttempt(attempt + 1) : undefined} /> : <Notice failure path={path} message={t('unsupported')} />;
   if (!file) return <Loading />;
   const note = file.truncated && (file.next
     ? <LoadMore shown={file.next} total={file.bytes} loading={more === 'loading'} onMore={loadMore} />
@@ -766,7 +767,7 @@ export function ChangesReview({ seq, index, onOpenFile, ...source }: Source & { 
   const t = useTranslations('team.dsh.sidebar');
   const { client, computerId, sessionId, word } = source;
   const [summary, setSummary] = useState<TurnChanges | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ message: string; retry: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(index === undefined ? [] : [index]));
   const [opened, setOpened] = useState(index);
@@ -778,11 +779,11 @@ export function ChangesReview({ seq, index, onOpenFile, ...source }: Source & { 
   useEffect(() => {
     let live = true;
     setFailed(null);
-    client.turnChanges(computerId, sessionId, seq).then((read) => { if (live) setSummary(read); }, (error) => { if (live) setFailed(word(error)); });
+    client.turnChanges(computerId, sessionId, seq).then((read) => { if (live) setSummary(read); }, (error) => { if (live) setFailed({ message: word(error), retry: canRetryRelayError(error, 'read') }); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` is a fresh closure each render.
   }, [client, computerId, sessionId, seq, attempt]);
-  if (failed) return <Notice path="changes.diff" message={failed} retry={() => setAttempt(attempt + 1)} />;
+  if (failed) return <Notice failure path="changes.diff" message={failed.message} retry={failed.retry ? () => setAttempt(attempt + 1) : undefined} />;
   if (!summary) return <Loading />;
   const toggle = (i: number) => {
     const next = new Set(open);
