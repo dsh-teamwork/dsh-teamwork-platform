@@ -1530,7 +1530,7 @@ function StartSettings({ config, disabled, value, onChange, onPreset, workspace,
       const name = presetDisplayName(item, (id) => t(`agentPresets.${id}`));
       return {
         value: item.id,
-        label: [name, item.teamName, item.blocked && word(new RelayError(item.blocked as RelayErrorCode), 'read')].filter(Boolean).join(' · '),
+        label: [name, item.blocked && word(new RelayError(item.blocked as RelayErrorCode), 'read')].filter(Boolean).join(' · '),
         disabled: !!item.blocked,
         icon: <PresetAvatar avatar={item.avatar} name={name} className="size-4" />,
       };

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-13 — Show preset names without repeating the team on the web
+
+- **What:** The new-session picker shows each preset name and any reason it is unavailable.
+- **Why:** The list is already scoped to the current team.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/pages/team/dsh-session.tsx`
+
 ## 2026-12-12 — Answer open-ended session questions on the web
 
 - **What:** Session questions accept selections, written replies, explicit skips and later replies to timed questions. Decision cards show the supplied details and subject before offering the original actions. New questions and approvals stay in view when following the conversation; readers of earlier messages can jump to them instead.
