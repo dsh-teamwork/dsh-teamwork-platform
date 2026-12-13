@@ -1329,6 +1329,12 @@
       "waitingAnswer": "Waiting for answer",
       "pendingApproval": "Approval",
       "pendingAnswer": "Answer",
+      "submitAnswer": "Submit answer",
+      "skipQuestion": "Skip question",
+      "writeAnswer": "Write your answer",
+      "extraAnswer": "Additional details (optional)",
+      "otherAnswer": "Or write another answer",
+      "answerRequired": "Choose an option, write an answer, or skip this question.",
       "time": {
         "now": "now",
         "minutes": "{n}min",

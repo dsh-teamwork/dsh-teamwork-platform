@@ -1329,6 +1329,12 @@
       "waitingAnswer": "等待回答",
       "pendingApproval": "待审批",
       "pendingAnswer": "待回答",
+      "submitAnswer": "提交回答",
+      "skipQuestion": "跳过此题",
+      "writeAnswer": "填写回答",
+      "extraAnswer": "补充说明（可选）",
+      "otherAnswer": "或填写其他回答",
+      "answerRequired": "请选择选项、填写回答，或跳过此题。",
       "time": {
         "now": "刚刚",
         "minutes": "{n}分钟",

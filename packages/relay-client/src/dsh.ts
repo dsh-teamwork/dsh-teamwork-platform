@@ -20,7 +20,7 @@
 import { toolKey, visibleReasoning } from './conversation';
 import { goalEventOf, goalProjectionOf } from './goal';
 import { remindersOf } from './schedule';
-import type { ConversationAttachment, ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, QueuedPrompt, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
+import type { ConversationAttachment, ConversationItem, FileTarget, Pending, QuestionReply, PublishedArtifact, SessionChange, QueuedPrompt, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -561,10 +561,12 @@ export function applyChange<S extends SessionState<unknown>>(state: S, change: S
 }
 
 /** One question of a `user-questions/request` batch. */
-export interface Question {
-  id: string;
-  question: string;
-  options: string[];
+export type Question = Omit<Extract<Pending, { kind: 'question' }>, 'kind' | 'progress'>;
+
+function localized(value: unknown, locale: string) {
+  if (!isObject(value)) return undefined;
+  const text = value[locale] ?? value.en;
+  return typeof text === 'string' ? text : undefined;
 }
 
 /** What the agent waits on, read from a `$events` waterfall; null for any other event. */
@@ -572,15 +574,72 @@ export type Waiting =
   | { kind: 'questions'; eventId: string; agentId: string; questions: Question[] }
   | { kind: 'approval'; eventId: string; agentId: string; toolName: string; reason: string };
 
+function readQuestions(items: unknown, locale: string): Question[] {
+    return (Array.isArray(items) ? items : []).flatMap((q): Question[] => {
+      if (!isObject(q) || typeof q.id !== 'string' || typeof q.question !== 'string') return [];
+      const intent = isObject(q.intent) ? q.intent : {};
+      const display = intent.kind === 'approval' && isObject(intent.display) ? intent.display : {};
+      const options: Question['options'] = [];
+      for (const o of Array.isArray(q.options) ? q.options : []) {
+        if (!isObject(o) || typeof o.label !== 'string') continue;
+        const action = intent.kind === 'approval' || intent.kind === 'plan-review'
+          ? o.label === intent.approve ? 'approve' : o.label === intent.always ? 'always' : o.label === intent.reject ? 'reject' : undefined : undefined;
+        options.push({ id: o.label, label: (action === 'approve' && localized(display.approve, locale)) || o.label,
+          ...(typeof o.description === 'string' && { description: o.description }), ...(action && { action }) });
+      }
+      const detail = localized(display.detail, locale) ?? q.detail;
+      return [{ id: q.id, question: localized(display.question, locale) ?? q.question, options,
+        ...(typeof q.header === 'string' && { header: q.header }), ...(typeof detail === 'string' && { detail }),
+        ...(isObject(intent.subject) && typeof intent.subject.name === 'string' && { subject: intent.subject.name }),
+        ...((intent.kind === 'approval' || intent.kind === 'plan-review') && { intent: intent.kind }),
+        ...(q.multiSelect === true && { multiSelect: true }) }];
+    });
+}
+
+/** Only the Host's continued ordinary questions may be answered after the live request disappears. */
+export function continuedQuestionsOf(projection: unknown, sessionId: string, locale: string, state: 'open' | 'continued' = 'continued') {
+  if (!isObject(projection) || !Array.isArray(projection.active)) return [];
+  return projection.active.flatMap(call => {
+    if (!isObject(call) || call.state !== state || typeof call.callId !== 'string' || !Array.isArray(call.questions)) return [];
+    const questions = readQuestions(call.questions, locale);
+    if (!questions.length || questions.length !== call.questions.length || questions.some(q => q.intent)) return [];
+    return [{ kind: 'questions' as const, agentId: sessionId, eventId: `continued:${encodeURIComponent(call.callId)}`, callId: call.callId, questions }];
+  });
+}
+
+type ContinuedCall = ReturnType<typeof continuedQuestionsOf>[number];
+
+/** A result must belong to the question tool and explicitly say pending; cancellation alone never reopens a decision. */
+export function lateQuestionEvent(event: unknown, sessionId: string, locale: string, open: Map<string, ContinuedCall>):
+  { add: ContinuedCall } | { remove: string } | undefined {
+  if (!isObject(event) || !isObject(event.data)) return;
+  const data = event.data;
+  if (event.type === 'user/message' && isObject(data.source) && data.source.kind === 'user-question-reply' && typeof data.source.callId === 'string') return { remove: data.source.callId };
+  const ptc = event.type === 'tool/ptc-dispatch';
+  if ((event.type === 'tool/call' || ptc) && data.name === 'ask_user_question') {
+    const callId = ptc ? data.subCallId : data.callId;
+    const items = toolArgs(data.arguments).questions;
+    if (typeof callId !== 'string' || !Array.isArray(items) || data.isError) return;
+    const questions = items.map(q => isObject(q) ? { ...q, multiSelect: q.multi_select === true } : q);
+    const [call] = continuedQuestionsOf({ active: [{ state: 'open', callId, questions }] }, sessionId, locale, 'open');
+    if (call) open.set(callId, call);
+  }
+  const message = ptc ? data : event.type === 'tool/result' && isObject(data.message) ? data.message : undefined;
+  if (!message) return;
+  const id = ptc ? data.subCallId : message.toolCallId;
+  if (typeof id !== 'string') return;
+  const call = open.get(id);
+  open.delete(id);
+  if (!call || data.error || message.isError || !Array.isArray(message.content)) return;
+  const text = message.content.find(b => isObject(b) && b.type === 'text')?.text;
+  if (typeof text === 'string' && toolArgs(text).pending === true) return { add: call };
+}
+
 export function waitingOf(frame: unknown, locale: string): Waiting | null {
   if (!isObject(frame) || frame.type !== 'waterfall' || typeof frame.eventId !== 'string' || typeof frame.agentId !== 'string') return null;
   const request = isObject(frame.request) ? frame.request : {};
   if (frame.event === 'user-questions/request') {
-    const questions = (Array.isArray(request.questions) ? request.questions : []).flatMap((q): Question[] => {
-      if (!isObject(q) || typeof q.id !== 'string' || typeof q.question !== 'string') return [];
-      const options = (Array.isArray(q.options) ? q.options : []).flatMap((o) => (isObject(o) && typeof o.label === 'string' ? [o.label] : []));
-      return [{ id: q.id, question: q.question, options }];
-    });
+    const questions = readQuestions(request.questions, locale);
     return questions.length ? { kind: 'questions', eventId: frame.eventId, agentId: frame.agentId, questions } : null;
   }
   if (frame.event === 'approval/request') {
@@ -598,12 +657,13 @@ export function waitingOf(frame: unknown, locale: string): Waiting | null {
 export function pendingOf(waiting: Waiting, answered: number): Pending {
   if (waiting.kind === 'approval') return { kind: 'approval', id: waiting.eventId, title: waiting.toolName, detail: waiting.reason };
   const q = waiting.questions[answered]!;
-  return { kind: 'question', id: `${waiting.eventId}#${answered}`, question: q.question, options: q.options.map((label) => ({ id: label, label })) };
+  return { ...q, kind: 'question', id: `${waiting.eventId}#${answered}`,
+    ...(waiting.questions.length > 1 && { progress: { current: answered + 1, total: waiting.questions.length } }) };
 }
 
 /** The value `$events/result` carries for a finished batch of answers, in DSH's `ask_user_question` shape. */
-export function questionsResult(waiting: Extract<Waiting, { kind: 'questions' }>, selected: string[]) {
-  return { answers: waiting.questions.map((q, i) => ({ id: q.id, selected: [selected[i]!] })) };
+export function questionsResult(waiting: Extract<Waiting, { kind: 'questions' }>, replies: QuestionReply[]) {
+  return { answers: waiting.questions.map((q, i) => ({ id: q.id, ...replies[i]! })) };
 }
 
 /** DSH's approval outcomes (`dsh-user-approval`): a one-shot grant or a rejection. */

@@ -638,6 +638,34 @@ describe('the native-shaped Web session list', () => {
     await click(back);
     expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 1000, behavior: 'smooth' });
     expect(container.querySelector('button[aria-label="Back to bottom"]')).toBeNull();
+    const receive = vi.mocked(relay.follow).mock.calls[0]![2];
+    scroller.scrollTop = 700;
+    await act(async () => receive({ type: 'snapshot', state: EMPTY_SESSION }));
+    vi.mocked(scroller.scrollTo).mockClear();
+    await act(async () => receive({ type: 'pending', pending: { kind: 'question', id: 'q#0', question: 'Ready?', options: [] } }));
+    await act(async () => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+    expect(scroller.scrollTo).toHaveBeenLastCalledWith({ top: 1000, behavior: 'auto' });
+    const answer = container.querySelector<HTMLTextAreaElement>('textarea[name="answer"]')!;
+    answer.value = 'Configured';
+    relay.answer = vi.fn(async () => {});
+    await act(async () => answer.form!.requestSubmit());
+    expect(relay.answer).toHaveBeenCalledWith('computer', 's1', 'q#0', { kind: 'question', selected: [], custom: 'Configured' });
+    await act(async () => receive({ type: 'pending', pending: { kind: 'question', id: 'q#1', question: 'Which?', multiSelect: true, options: [{ id: 'a', label: 'First' }, { id: 'b', label: 'Second' }] } }));
+    await act(async () => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+    const form = container.querySelector<HTMLTextAreaElement>('textarea[name="answer"]')!.form!;
+    for (const input of form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) input.checked = true;
+    form.querySelector('textarea')!.value = 'Both today';
+    await act(async () => form.requestSubmit());
+    expect(relay.answer).toHaveBeenLastCalledWith('computer', 's1', 'q#1', { kind: 'question', selected: ['a', 'b'], custom: 'Both today' });
+    await click(form.querySelector<HTMLButtonElement>('button[type="button"]')!);
+    expect(relay.answer).toHaveBeenLastCalledWith('computer', 's1', 'q#1', { kind: 'question', selected: [] });
+    scroller.scrollTop = 100;
+    await act(async () => scroller.dispatchEvent(new Event('scroll')));
+    vi.mocked(scroller.scrollTo).mockClear();
+    await act(async () => receive({ type: 'pending', pending: { kind: 'approval', id: 'a', title: 'Tool', detail: 'Reason' } }));
+    await act(async () => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+    expect(scroller.scrollTo).not.toHaveBeenCalled();
+    expect(container.querySelector('.session-to-bottom[data-pending]')).not.toBeNull();
   });
 
   it('uses registered workspace and localized preset names in the new-session pickers', async () => {

@@ -29,6 +29,8 @@ import {
   snapshotOf,
   streamEventsOf,
   waitingOf,
+  continuedQuestionsOf,
+  lateQuestionEvent,
   type Streams,
   type Waiting,
 } from './dsh';
@@ -36,7 +38,7 @@ import { goalActivationEventOf, goalViewOf, type GoalActivationSnapshot, type Go
 import { sharedRead } from './shared-read';
 import { deletedResult, historyResult, taskResult, tasksOf } from './schedule';
 import { applySessionEvent, EMPTY_SESSION } from './session';
-import { RelayError, type Answer, type CatalogueItem, type Measure, type Pending, type PromptMode, type RelayClient, type RelayErrorCode, type SessionContentSearch, type SessionEvent, type SessionState, type TurnWindow, type WorkspaceProjection } from './types';
+import { RelayError, type Answer, type QuestionReply, type CatalogueItem, type Measure, type Pending, type PromptMode, type RelayClient, type RelayErrorCode, type SessionContentSearch, type SessionEvent, type SessionState, type TurnWindow, type WorkspaceProjection } from './types';
 
 /** How a computer's DSH is reached: the relay's channel, or an edition's server. */
 export interface DshLink {
@@ -263,6 +265,9 @@ interface Follow {
   streams: Streams;
   /** Invalidates an activation read when a projection, event or reconnect supersedes it. */
   goalRead: number;
+  continued: ReturnType<typeof continuedQuestionsOf>;
+  openQuestions: Map<string, ReturnType<typeof continuedQuestionsOf>[number]>;
+  lateReplies: Map<string, QuestionReply[]>;
   opening?: object;
   ready: boolean;
   denied?: boolean;
@@ -275,7 +280,7 @@ interface Events {
   clientId?: string;
   waiting: Map<string, Waiting>;
   /** Answers so far to a batch of questions, by event id. */
-  answered: Map<string, string[]>;
+  answered: Map<string, QuestionReply[]>;
 }
 
 interface WorkspaceWatch {
@@ -451,6 +456,10 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         if (value?.type === 'snapshot') {
           retries = 0;
           follow.goalRead++;
+          const projection = (value.projections as { values?: { userQuestions?: unknown } } | undefined)?.values?.userQuestions;
+          follow.continued = continuedQuestionsOf(projection, sessionId, options.locale());
+          follow.openQuestions = new Map(continuedQuestionsOf(projection, sessionId, options.locale(), 'open').map(call => [call.callId, call]));
+          follow.lateReplies.clear();
           follow.state = { ...snapshotOf(value, follow.streams), pending: pendingFor(computerId, sessionId) };
           options.observePayload?.('snapshot', value);
           measure('snapshot', Date.now() - asked);
@@ -458,6 +467,17 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
           follow.emit({ type: 'snapshot', state: follow.state });
           readGoalActivation(follow);
           return;
+        }
+        if (value?.type === 'event') {
+          const late = lateQuestionEvent(value.event, sessionId, options.locale(), follow.openQuestions);
+          if (late) {
+            if ('add' in late) follow.continued = [...follow.continued.filter(call => call.callId !== late.add.callId), late.add];
+            else {
+              follow.continued = follow.continued.filter(call => call.callId !== late.remove);
+              follow.lateReplies.delete(`continued:${encodeURIComponent(late.remove)}`);
+            }
+            tellFollowers(computerId, sessionId, { type: 'pending', pending: pendingFor(computerId, sessionId) });
+          }
         }
         const changes =
           value?.type === 'event'
@@ -492,7 +512,9 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     for (const waiting of known?.waiting.values() ?? []) {
       if (waiting.agentId === sessionId) return pendingOf(waiting, known!.answered.get(waiting.eventId)?.length ?? 0);
     }
-    return null;
+    const follow = [...follows].find(f => f.computerId === computerId && f.sessionId === sessionId);
+    const late = follow?.continued[0];
+    return late ? pendingOf(late, follow!.lateReplies.get(late.eventId)?.length ?? 0) : null;
   }
 
   function tellFollowers(computerId: string, sessionId: string, event: SessionEvent) {
@@ -703,7 +725,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       listeners.add(notify);
       const follow: Follow = existing ?? {
         turnWindow, computerId, sessionId, streamId: '', state: { ...EMPTY_SESSION }, streams: newStreams(),
-        goalRead: 0, ready: false, listeners, emit: event => listeners.forEach(listener => listener(event)),
+        goalRead: 0, continued: [], openQuestions: new Map(), lateReplies: new Map(), ready: false, listeners, emit: event => listeners.forEach(listener => listener(event)),
       };
       if (!existing) { follows.add(follow); void open(follow); }
       else if (follow.denied) notify({ type: 'closed', reason: 'not_allowed' });
@@ -1004,13 +1026,23 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     async answer(computerId, sessionId, pendingId, answer: Answer) {
       const watched = events.get(computerId);
       const eventId = pendingId.split('#')[0]!;
-      const waiting = watched?.waiting.get(eventId);
-      if (!watched?.clientId || !waiting) throw new RelayError('stale');
+      const follow = [...follows].find(f => f.computerId === computerId && f.sessionId === sessionId && f.ready);
+      const live = watched?.waiting.get(eventId);
+      const late = !live && follow?.continued.find(call => call.eventId === eventId);
+      const waiting = live || late;
+      const replies = late ? follow!.lateReplies : watched?.answered;
+      if ((!late && !watched?.clientId) || !waiting || !replies || waiting.agentId !== sessionId || pendingFor(computerId, sessionId)?.id !== pendingId) throw new RelayError('stale');
       let value: unknown;
       if (waiting.kind === 'questions' && answer.kind === 'question') {
-        const selected = [...(watched.answered.get(eventId) ?? []), answer.optionId];
+        const previous = replies.get(eventId) ?? [];
+        const question = waiting.questions[previous.length]!;
+        const custom = answer.custom?.trim();
+        if ((!question.multiSelect && answer.selected.length > 1) || new Set(answer.selected).size !== answer.selected.length ||
+            answer.selected.some(id => !question.options.some(option => option.id === id)) ||
+            (question.intent && (custom || answer.selected.length !== 1))) throw new RelayError('stale');
+        const selected = [...previous, { selected: custom && !question.multiSelect ? [] : answer.selected, ...(custom && { custom }) }];
         if (selected.length < waiting.questions.length) {
-          watched.answered.set(eventId, selected);
+          replies.set(eventId, selected);
           // The list shows the next question of the batch too.
           sessionsChanged(computerId);
           return tellFollowers(computerId, sessionId, { type: 'pending', pending: pendingFor(computerId, sessionId) });
@@ -1021,11 +1053,19 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       } else {
         throw new RelayError('stale');
       }
-      await call(computerId, '$events/result', { clientId: watched.clientId, eventId, outcome: { kind: 'result', value } });
-      watched.waiting.delete(eventId);
-      watched.answered.delete(eventId);
+      let stale = false;
+      if (late) {
+        const accepted = await call(computerId, 'userQuestions/answer', { agent: sessionId, callId: late.callId, answer: value });
+        stale = accepted !== true;
+        follow!.continued = follow!.continued.filter(call => call.eventId !== eventId);
+      } else {
+        await call(computerId, '$events/result', { clientId: watched!.clientId, eventId, outcome: { kind: 'result', value } });
+        watched!.waiting.delete(eventId);
+      }
+      replies.delete(eventId);
       sessionsChanged(computerId);
       tellFollowers(computerId, sessionId, { type: 'pending', pending: pendingFor(computerId, sessionId) });
+      if (stale) throw new RelayError('stale');
     },
   };
 }

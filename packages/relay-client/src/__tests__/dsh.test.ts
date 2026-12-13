@@ -103,7 +103,7 @@ describe('reading DSH', () => {
   it('turns a question waterfall into one card per question, and the answers into DSH’s shape', () => {
     const waterfall = fixture.events.find((e) => e.type === 'waterfall')!;
     const waiting = waitingOf(waterfall, 'en');
-    expect(waiting).toMatchObject({ kind: 'questions', agentId: waterfall.agentId, questions: [{ id: 'go', question: 'Deploy to staging?', options: ['Yes', 'No'] }] });
+    expect(waiting).toMatchObject({ kind: 'questions', agentId: waterfall.agentId, questions: [{ id: 'go', question: 'Deploy to staging?', options: [{ id: 'Yes' }, { id: 'No' }] }] });
     if (waiting?.kind !== 'questions') throw new Error('expected questions');
     expect(pendingOf(waiting, 0)).toEqual({
       kind: 'question',
@@ -114,7 +114,7 @@ describe('reading DSH', () => {
         { id: 'No', label: 'No' },
       ],
     });
-    expect(questionsResult(waiting, ['Yes'])).toEqual({ answers: [{ id: 'go', selected: ['Yes'] }] });
+    expect(questionsResult(waiting, [{ selected: ['Yes'] }])).toEqual({ answers: [{ id: 'go', selected: ['Yes'] }] });
   });
 
   it('turns an approval waterfall into an approval card in the reader’s language', () => {

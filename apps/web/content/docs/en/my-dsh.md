@@ -63,6 +63,8 @@ too.
 
 ## Follow a session
 
+When DSH asks a question, answer on the question card rather than sending a chat message. Choose the applicable options or write a reply, then select **Submit answer**. **Skip question** leaves that question unanswered; it never grants permission. A timed question can still be answered if DSH keeps it open for a later reply. For a permission request, read the subject and scope and choose one of the offered actions.
+
 - **Steps** fold under one line per reply; open one to see its command, file
   and output.
 - **Files the session changed** are listed as cards at the end of a reply, with

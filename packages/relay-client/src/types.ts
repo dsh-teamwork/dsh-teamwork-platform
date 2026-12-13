@@ -251,10 +251,11 @@ export interface PublishedArtifact {
 
 /** Something the agent is waiting on the member for. At most one at a time. */
 export type Pending =
-  | { kind: 'question'; id: string; question: string; options: { id: string; label: string }[] }
+  | { kind: 'question'; id: string; question: string; header?: string; detail?: string; subject?: string; intent?: 'approval' | 'plan-review'; multiSelect?: boolean; progress?: { current: number; total: number }; options: { id: string; label: string; description?: string; action?: 'approve' | 'reject' | 'always' }[] }
   | { kind: 'approval'; id: string; title: string; detail: string };
 
-export type Answer = { kind: 'question'; optionId: string } | { kind: 'approval'; approve: boolean };
+export type QuestionReply = { selected: string[]; custom?: string };
+export type Answer = ({ kind: 'question' } & QuestionReply) | { kind: 'approval'; approve: boolean };
 
 /** Where DSH places a prompt: after the current Turn, or beside its current Step as steering. */
 export type PromptMode = 'queue' | 'steer';

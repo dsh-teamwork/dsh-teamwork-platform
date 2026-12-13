@@ -416,7 +416,7 @@ describe('the live relay client', () => {
           request: {
             questions: [
               { id: 'go', question: 'Deploy?', options: [{ label: 'Yes' }, { label: 'No' }] },
-              { id: 'where', question: 'Where?', options: [{ label: 'Staging' }] },
+              { id: 'where', question: 'Where?' },
             ],
           },
         },
@@ -424,21 +424,65 @@ describe('the live relay client', () => {
     });
     expect(seen.at(-1)).toMatchObject({ type: 'pending', pending: { kind: 'question', id: 'q-1#0', question: 'Deploy?' } });
 
+    await expect(relay.answer('p1', 'another-session', 'q-1#0', { kind: 'question', selected: ['Yes'] })).rejects.toMatchObject({ code: 'stale' });
     // A batch is asked one question at a time; nothing is sent until the last answer.
-    await relay.answer('p1', 's1', 'q-1#0', { kind: 'question', optionId: 'Yes' });
+    await relay.answer('p1', 's1', 'q-1#0', { kind: 'question', selected: ['Yes'] });
     expect(seen.at(-1)).toMatchObject({ type: 'pending', pending: { id: 'q-1#1', question: 'Where?' } });
     listChanged.mockClear();
     expect(s.sent.some((f) => f.method === '$events/result')).toBe(false);
 
-    const answered = relay.answer('p1', 's1', 'q-1#1', { kind: 'question', optionId: 'Staging' });
+    await expect(relay.answer('p1', 's1', 'q-1#0', { kind: 'question', selected: ['Yes'] })).rejects.toMatchObject({ code: 'stale' });
+    const answered = relay.answer('p1', 's1', 'q-1#1', { kind: 'question', selected: [], custom: 'Staging' });
     await until(() => s.sent.some((f) => f.method === '$events/result'));
     const result = s.sent.find((f) => f.method === '$events/result');
-    expect(result.body.args).toEqual({ clientId: 'c-1', eventId: 'q-1', outcome: { kind: 'result', value: { answers: [{ id: 'go', selected: ['Yes'] }, { id: 'where', selected: ['Staging'] }] } } });
+    expect(result.body.args).toEqual({ clientId: 'c-1', eventId: 'q-1', outcome: { kind: 'result', value: { answers: [{ id: 'go', selected: ['Yes'] }, { id: 'where', selected: [], custom: 'Staging' }] } } });
     s.push({ t: 'result', pairingId: 'p1', id: result.id, status: 200, body: { result: { ok: true } } });
     await answered;
     expect(seen.at(-1)).toEqual({ type: 'pending', pending: null });
     expect(listChanged).toHaveBeenCalled();
-    await expect(relay.answer('p1', 's1', 'q-1#1', { kind: 'question', optionId: 'Staging' })).rejects.toMatchObject({ code: 'stale' });
+    await expect(relay.answer('p1', 's1', 'q-1#1', { kind: 'question', selected: [], custom: 'Staging' })).rejects.toMatchObject({ code: 'stale' });
+  });
+
+  it('answers only the continued ordinary call on reconnect, never a historical permission', async () => {
+    const { relay, socket } = setup();
+    const seen: SessionEvent[] = [];
+    relay.follow('p1', 's1', e => seen.push(e));
+    const s = await socket();
+    await until(() => s.sent.filter(f => f.t === 'mux').length >= 2);
+    const follow = s.sent.filter(f => f.t === 'mux')[1]!.body;
+    const active = [
+      { callId: 'permission', state: 'continued', questions: [{ id: 'a', question: 'Allow?', intent: { kind: 'approval' } }] },
+      { callId: 'still-live', state: 'open', questions: [{ id: 'b', question: 'Ready?' }] },
+      { callId: 'tool#1', state: 'continued', questions: [{ id: 'c', question: 'Where?' }] },
+    ];
+    s.push({ t: 'mux', pairingId: 'p1', body: { type: 'item', streamId: follow.streamId, value: { type: 'snapshot', records: [], projections: { values: { userQuestions: { active, settled: [] } } } } } });
+    const id = 'continued:tool%231#0';
+    expect(seen.at(-1)).toMatchObject({ state: { pending: { id, question: 'Where?' } } });
+    const submitting = relay.answer('p1', 's1', id, { kind: 'question', selected: [], custom: 'Home' });
+    await until(() => s.sent.some(f => f.method === 'userQuestions/answer'));
+    const call = s.sent.find(f => f.method === 'userQuestions/answer');
+    expect(call.body.args).toEqual({ agent: 's1', callId: 'tool#1', answer: { answers: [{ id: 'c', selected: [], custom: 'Home' }] } });
+    s.push({ t: 'result', pairingId: 'p1', id: call.id, status: 200, body: { result: { ok: true, value: true } } });
+    await submitting;
+    expect(seen.at(-1)).toEqual({ type: 'pending', pending: null });
+  });
+
+  it('offers a timed-out question without reconnecting and withdraws it when another client answers', async () => {
+    const { relay, socket } = setup();
+    const seen: SessionEvent[] = [];
+    relay.follow('p1', 's1', e => seen.push(e));
+    const s = await socket();
+    await until(() => s.sent.filter(f => f.t === 'mux').length >= 2);
+    const streamId = s.sent.filter(f => f.t === 'mux')[1]!.body.streamId;
+    const item = (value: unknown) => s.push({ t: 'mux', pairingId: 'p1', body: { type: 'item', streamId, value } });
+    item({ type: 'snapshot', records: [], projections: { values: {} } });
+    item({ type: 'event', event: { seq: 1, type: 'tool/call', data: { name: 'ask_user_question', callId: 'q', arguments: JSON.stringify({ questions: [{ id: 'where', question: 'Where?' }] }) } } });
+    expect(seen.filter(e => e.type === 'pending')).toHaveLength(0);
+    item({ type: 'event', event: { seq: 2, type: 'tool/result', data: { message: { toolCallId: 'q', content: [{ type: 'text', text: '{"pending":true}' }] } } } });
+    expect(seen.filter(e => e.type === 'pending').at(-1)).toMatchObject({ pending: { id: 'continued:q#0', question: 'Where?' } });
+    item({ type: 'event', event: { seq: 3, type: 'user/message', data: { source: { kind: 'user-question-reply', callId: 'q' }, content: [] } } });
+    expect(seen.filter(e => e.type === 'pending').at(-1)).toMatchObject({ pending: null });
+    await expect(relay.answer('p1', 's1', 'continued:q#0', { kind: 'question', selected: [] })).rejects.toMatchObject({ code: 'stale' });
   });
 
   it('shows a question asked before the phone connected, which DSH replays to a new $events stream', async () => {

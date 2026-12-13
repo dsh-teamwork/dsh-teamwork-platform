@@ -1159,7 +1159,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const turns = useMemo(() => turnsOf(state.items), [state.items]);
   const turnAnchors = useMemo(() => new Map(turns.map((turn) => [turn.anchorId, turn.turn] as const)), [turns]);
   const refreshConversation = scroll.refresh;
-  useLayoutEffect(() => { refreshConversation(); }, [state.items, refreshConversation]);
+  useLayoutEffect(() => { refreshConversation(); }, [state.items, state.pending?.id, refreshConversation]);
 
   async function act(run: () => Promise<void>) {
     setBusy(true);
@@ -1352,14 +1352,39 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             )}
             {state.pending?.kind === 'question' && (
               <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">
-                <p className="font-medium">{state.pending.question}</p>
-                <div className="flex flex-wrap gap-2">
+                {(state.pending.header || state.pending.progress) && <p className="text-sm text-muted-foreground">{[state.pending.header, state.pending.progress && `${state.pending.progress.current}/${state.pending.progress.total}`].filter(Boolean).join(' · ')}</p>}
+                {state.pending.subject && <p className="font-semibold">{state.pending.subject}</p>}
+                <p id="session-question" className="font-medium">{state.pending.question}</p>
+                {state.pending.detail && <div className="max-h-[45dvh] overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{state.pending.detail}</div>}
+                {!state.pending.intent ? <form key={state.pending.id} className="flex flex-col gap-2" onSubmit={(event) => {
+                  event.preventDefault();
+                  if (busy) return;
+                  const data = new FormData(event.currentTarget);
+                  const custom = String(data.get('answer') ?? '').trim();
+                  const selected = data.getAll('choice').map(String);
+                  if (!selected.length && !custom) { setFailed(t('answerRequired')); return; }
+                  void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', selected, ...(custom && { custom }) }));
+                }}>
+                  <fieldset disabled={busy} aria-labelledby="session-question" className="flex flex-col gap-1">
+                    {state.pending.options.map(option => <label key={option.id} className="flex cursor-pointer items-start gap-2 rounded-md border p-2">
+                      <input className="mt-1" type={state.pending?.kind === 'question' && state.pending.multiSelect ? 'checkbox' : 'radio'} name="choice" value={option.id} />
+                      <span>{option.label}{option.description && <small className="block text-muted-foreground">{option.description}</small>}</span>
+                    </label>)}
+                  </fieldset>
+                  <label className="flex flex-col gap-1 text-sm">{t(!state.pending.options.length ? 'writeAnswer' : state.pending.multiSelect ? 'extraAnswer' : 'otherAnswer')}
+                    <textarea name="answer" disabled={busy} className="w-full rounded-md border bg-background p-2" />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" type="submit" disabled={busy}>{t('submitAnswer')}</Button>
+                    <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', selected: [] }))}>{t('skipQuestion')}</Button>
+                  </div>
+                </form> : <div className="flex flex-wrap gap-2">
                   {state.pending.options.map((option) => (
-                    <Button key={option.id} size="sm" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', optionId: option.id }))}>
-                      {option.label}
+                    <Button key={option.id} size="sm" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'question', selected: [option.id] }))}>
+                      <span className="whitespace-normal text-start">{option.label}{option.description && <small className="block font-normal">{option.description}</small>}</span>
                     </Button>
                   ))}
-                </div>
+                </div>}
               </div>
             )}
             {state.pending?.kind === 'approval' && (
@@ -1408,8 +1433,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           </section>
         </div>
         {!hero && !scroll.following && (
-          <button type="button" aria-label={t('backToBottom')} title={t('backToBottom')} onClick={() => scroll.tail(true)} className="session-to-bottom">
-            <ArrowDown aria-hidden />
+          <button type="button" aria-label={state.pending ? undefined : t('backToBottom')} title={t('backToBottom')} onClick={() => scroll.tail(true)} className="session-to-bottom" data-pending={state.pending ? '' : undefined}>
+            <ArrowDown aria-hidden />{state.pending && t(state.pending.kind === 'approval' ? 'pendingApproval' : 'pendingAnswer')}
           </button>
         )}
         {!hero && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
