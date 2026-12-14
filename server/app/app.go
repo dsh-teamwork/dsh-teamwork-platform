@@ -276,7 +276,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		OnSignOut: func(f func(context.Context, *edition.Identity) error) {
 			srv.SignOutHandlers = append(srv.SignOutHandlers, f)
 		},
-		Bearer: srv.BearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
+		Bearer: srv.BearerIdentity, AgentBearer: srv.AgentBearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
 		MintComputerToken: srv.MintComputerToken,
 		SetPush: func(send edition.SendPush) error {
 			if send == nil || push != nil {

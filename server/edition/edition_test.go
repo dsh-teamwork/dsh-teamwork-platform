@@ -269,6 +269,19 @@ func TestEditionMintsComputerTokensOnlyForMembers(t *testing.T) {
 		if who, err := host.Bearer(ctx, token); err != nil || who != nil {
 			t.Fatalf("Bearer opened a computer token: %+v %v", who, err)
 		}
+		// AgentBearer opens it, naming its one team, and opens a plugin's token
+		// with no team; nothing else.
+		if who, err := host.AgentBearer(ctx, token); err != nil || who == nil || who.UserID != ada || who.Team != team || who.Via != "computer" {
+			t.Fatalf("AgentBearer on a computer token: %+v %v", who, err)
+		}
+		if who, err := host.AgentBearer(ctx, in.Bearer(ada)); err != nil || who == nil || who.UserID != ada || who.Team != "" {
+			t.Fatalf("AgentBearer on a plugin token: %+v %v", who, err)
+		}
+		for _, other := range []string{"", "not-a-token", in.Session(ada, "password").Value} {
+			if who, err := host.AgentBearer(ctx, other); err != nil || who != nil {
+				t.Fatalf("AgentBearer opened %q: %+v %v", other, who, err)
+			}
+		}
 	})
 }
 func TestEditionStoresObjectsInTheServersStore(t *testing.T) {

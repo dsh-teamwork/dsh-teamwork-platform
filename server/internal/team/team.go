@@ -91,7 +91,7 @@ func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change *edition
 		change.TrialAccessRetained = admin
 		return err
 	}
-	return s.removeMembershipInTx(ctx, db, change.UserID, s.AutoLeaveTeam)
+	return s.removeMembershipInTx(ctx, db, change.UserID, s.AutoLeaveTeam, change.UserID)
 }
 
 // IsPlatformAdmin reports whether the account's verified email is on the

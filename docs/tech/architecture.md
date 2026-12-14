@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-11
+> **Status:** Current · **Updated:** 2026-12-14
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -36,7 +36,9 @@ access again. No document text, conversations or historic titles are copied.
 Edition team provisioning uses `Host.SubscribeTeams` (ADR 0026): callbacks
 borrow the creation/join transaction and return errors before either side
 commits. Creation carries the true creator once; approved invitation applications and
-password-admin additions emit only actual joins. Redeeming an invitation emits
+password-admin additions emit only actual joins. A member leaving, an admin
+removing one, and leaving the trial team on joining another each emit
+`MemberLeft`, with the membership already gone in the same transaction. Redeeming an invitation emits
 no membership event and leaves demonstration-team membership untouched. No subscriber means no
 extension work or historical replay. `Host.CreateSystemTeam` and
 `Host.JoinMember` add a sign-in-less owner and an ordinary member idempotently
