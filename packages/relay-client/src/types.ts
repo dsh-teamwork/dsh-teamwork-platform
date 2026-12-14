@@ -6,6 +6,7 @@
 import type { GoalActivationSnapshot, GoalProjection, GoalRef, GoalView } from './goal';
 import type { AutomationTask, Reminder, TaskHistory, TaskInput, TaskPatch } from './schedule';
 import type { Identity } from './secure-channel';
+import type { SlashPort } from './slash';
 
 /**
  * Where a client keeps its keys: its E2EE identity, the relay credential that admits this handset (separate from the
@@ -202,6 +203,10 @@ export interface ToolDetail {
 export interface ToolResult {
   output: string;
   outputLength: number;
+  /** Joined blocks are a preview, never a native single-text job receipt. */
+  joinedBlocks?: true;
+  /** Keep the create receipt when its write call is on a preceding page. */
+  createdFile?: true;
   tail?: string;
   isError: boolean;
   code?: string;
@@ -222,13 +227,24 @@ export type ConversationAttachment =
 
 export type ConversationItem =
   /** The member's turn; one an automation task delivered carries its `reminders`, and `text` is their instructions. */
-  | { kind: 'user'; id: string; text: string; createdAt?: string; attachments?: ConversationAttachment[]; reminders?: Reminder[] }
+  | { kind: 'user'; id: string; text: string; createdAt?: string; attachments?: ConversationAttachment[]; reminders?: Reminder[];
+      /** Older Host messages identify a skill invocation but carry no destination snapshot. */
+      teamworkSkill?: true;
+      /** Display snapshot from the Host at invocation, never inferred from text or the current session binding. */
+      teamwork?: { id: string; name: string; icon?: string | null } }
   | { kind: 'assistant'; id: string; text: string; createdAt?: string; reasoning?: string; turn?: number; streaming?: true; interrupted?: true }
   | { kind: 'deliverable'; id: string; turn: number; file: FileTarget; description?: string }
   /** DSH summarised what a turn changed (`workspace/changes`); `seq` asks the computer for it (`turnChanges`). */
   | { kind: 'changes'; id: string; turn: number; seq: number }
   /** `summary` is what the call acts on (its command, path, query or address); `description` is the agent's own line saying why, when it gave one. */
-  | { kind: 'tool'; id: string; name: string; summary: string; description?: string; status: ToolStatus; turn?: number; file?: FileTarget; background?: true; detail?: ToolDetail }
+  | { kind: 'tool'; id: string; name: string; summary: string; description?: string; status: ToolStatus; turn?: number; file?: FileTarget; background?: true; detail?: ToolDetail;
+      /** The job observed by job_output, independent of whether the read itself succeeded. */
+      jobStatus?: 'running' | 'stopping' | 'completed' | 'killed' | 'failed';
+      /** Decoded input length in 1024-character units, not bytes written. */
+      inputKB?: number;
+      /** Pending write only: the numeric count to join with a future create receipt. */
+      inputLines?: number;
+      added?: number; removed?: number }
   /** A result whose call was outside the loaded history window. */
   | { kind: 'tool-result'; id: string; callId: string; result: ToolResult }
   | { kind: 'turn-end'; id: string; turn: number; completed: boolean }
@@ -251,10 +267,11 @@ export interface PublishedArtifact {
 
 /** Something the agent is waiting on the member for. At most one at a time. */
 export type Pending =
-  | { kind: 'question'; id: string; question: string; options: { id: string; label: string }[] }
+  | { kind: 'question'; id: string; question: string; header?: string; detail?: string; subject?: string; intent?: 'approval' | 'plan-review'; multiSelect?: boolean; progress?: { current: number; total: number }; options: { id: string; label: string; description?: string; action?: 'approve' | 'reject' | 'always' }[] }
   | { kind: 'approval'; id: string; title: string; detail: string };
 
-export type Answer = { kind: 'question'; optionId: string } | { kind: 'approval'; approve: boolean };
+export type QuestionReply = { selected: string[]; custom?: string };
+export type Answer = ({ kind: 'question' } & QuestionReply) | { kind: 'approval'; approve: boolean };
 
 /** Where DSH places a prompt: after the current Turn, or beside its current Step as steering. */
 export type PromptMode = 'queue' | 'steer';
@@ -392,7 +409,7 @@ export class RelayError extends Error {
 /** DSH's native history window stops at a turn boundary after both minima are met. */
 export interface TurnWindow { minMessages: number; minTurns: number }
 
-export interface RelayClient {
+export interface RelayClient extends SlashPort {
   /** Ends this account's socket, calls and streams before another account can connect. */
   reset(): void;
   /**

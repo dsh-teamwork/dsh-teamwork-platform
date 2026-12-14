@@ -51,6 +51,8 @@ const CatalogSchema = z.object({
   failures: z.array(z.object({ name: z.string() })).default([]),
 });
 const ConfigurationSchema = z.object({
+  teamworkSkillV1: z.literal(true).optional().catch(undefined),
+  nativeCommandsV1: z.literal(true).optional().catch(undefined),
   uploads: UploadLimitsSchema.nullish().catch(null),
   presets: PresetSchema.array(),
   /** Where the computer lets a session start: where DSH was started, then its workspaces. Older plugins send none. */

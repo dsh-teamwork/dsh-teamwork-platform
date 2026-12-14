@@ -44,6 +44,8 @@ sign-in screen first and enters the address members open.
 
 ## Start a session
 
+Type `/` in the web composer to see shortcuts for this session. Use the arrow keys and Tab to complete a choice, or Escape to close the list. Selecting an item does not run it. On a compatible computer, `/teamwork Find the design notes` explicitly asks the Teamwork skill to handle one task. Review the team and model before submitting. A new session is set up first. Commands and skills cannot take attachments here. If the computer does not support the request, the console keeps the draft instead of sending it as a message.
+
 ![A new session in the browser: the team workspace, team assistant and first message](/docs-media/en/my-dsh-new-session.webp)
 
 1. Open the computer under **My DSH**, then **New session**.
@@ -62,6 +64,8 @@ current turn when the box is empty. When the agent keeps a todo list, a
 too.
 
 ## Follow a session
+
+When DSH asks a question, answer on the question card rather than sending a chat message. Choose the applicable options or write a reply, then select **Submit answer**. **Skip question** leaves that question unanswered; it never grants permission. A timed question can still be answered if DSH keeps it open for a later reply. For a permission request, read the subject and scope and choose one of the offered actions.
 
 - **Steps** fold under one line per reply; open one to see its command, file
   and output.

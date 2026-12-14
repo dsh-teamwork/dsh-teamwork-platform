@@ -22,6 +22,7 @@ export * from './server-address';
 export * from './session';
 export * from './session-view';
 export * from './session-config';
+export * from './slash';
 export * from './types';
 export * from './uploads';
 export * from './web-identity';
