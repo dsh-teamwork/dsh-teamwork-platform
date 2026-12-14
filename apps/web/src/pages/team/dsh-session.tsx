@@ -58,6 +58,7 @@ import {
   type SessionEvent,
   type SessionState,
   type SessionSummary,
+  type SlashPort,
 } from '@dsh-teamwork/relay-client';
 import type { PublishedArtifact } from '@dsh-teamwork/relay-client';
 import { PAGE_COLUMN } from '@/components/page';
@@ -97,6 +98,7 @@ import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type Cha
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
 import { TodoPanel } from './dsh-todos';
+import { useSlash, type SlashOptions } from './session-slash';
 
 /** What the session parts speak to: a computer's sessions and its PIN. */
 export type SessionClient = Pick<
@@ -107,7 +109,7 @@ export type SessionClient = Pick<
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
   | 'watchPin' | 'unlock' | 'setPin'
   | 'listTasks' | 'watchTasks' | 'createTask' | 'updateTask' | 'deleteTask' | 'runTask' | 'taskHistory'
->;
+> & Partial<SlashPort>;
 
 /** A client a page provides in place of this browser's relay, for computers it reaches another way. */
 export const SessionClientContext = createContext<SessionClient | null>(null);
@@ -1175,8 +1177,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
     }
   }
 
-  async function start(text: string) {
-    setSent(text || files.files.map((file) => file.name).join(', '));
+  async function start(text?: string) {
+    if (text !== undefined) setSent(text || files.files.map((file) => file.name).join(', '));
     const ok = await act(async () => {
       if (!config) throw new RelayError('unavailable');
       if (!directory && !workspace) throw new RelayError('no_directory');
@@ -1191,6 +1193,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       // The session exists from here: it is followed and in the address, and a failed send is retried in it.
       setId(created.id);
       started(created.id, byId ? byId.path : directory!);
+      // A skill needs the new session's team and model before its first, explicit submission.
+      if (text === undefined) return;
       if (files.files.length) await files.send(created.id, text);
       else await relay.prompt(computerId, created.id, text);
     });
@@ -1204,6 +1208,10 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const directoryTitle = current ? directoryDisplayTitle({ path: current.cwd, name: directoryName(current.cwd) || current.cwd }, sessions, t('settings.defaultWorkspace')) : '';
 
   const shownRows = visibleConversationRows(rows, isWorkOpen);
+  const [picker, setPicker] = useState<'model' | 'permission' | 'rename' | null>(null);
+  const session = sessions?.find(s => s.id === id && s.marks);
+  const latest = [...changedTurns].at(-1);
+  const settingsEnabled = !running && !state.pending;
 
   const composerNode = (
         <div className={cn('flex flex-col gap-1', hero ? 'session-content mx-auto my-auto w-full pb-[10vh]' : 'session-composer session-content z-20 mx-auto shrink-0 pt-2 pb-4')}>
@@ -1223,11 +1231,25 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           }} />
         )}
         {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+        {picker === 'rename' && session && <RenameSessionDialog computerId={computerId} session={session} onClose={() => setPicker(null)} />}
         <TodoPanel todos={state.todos} />
         {id && <GoalDock computerId={computerId} sessionId={id} goal={state.goal} activation={state.goalActivation} client={relay} />}
         {id && <QueuedMessages queue={state.queue ?? []} running={running} disabled={busy || !!preview || !!state.closed}
           update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
+          slash={{
+            relay, computerId, sessionId: id, config, running: !settingsEnabled || !!state.closed,
+            prepare: () => start(),
+            actions: {
+              model: settingsEnabled && config?.models.length && (!id || current) ? () => setPicker('model') : undefined,
+              permission: settingsEnabled && config?.permissions && (!id || config.permissions.current !== null) ? () => setPicker('permission') : undefined,
+              new: id ? () => started('') : undefined,
+              rename: session ? () => setPicker('rename') : undefined,
+              files: config?.files && id ? () => changeSidebar(s => openTab(s, { kind: 'files' })) : undefined,
+              changes: changes && latest ? () => changes.open(latest[1], latest[0], 0) : undefined,
+              stop: running ? () => void act(() => relay.cancel(computerId, id)) : undefined,
+            },
+          }}
           busy={busy || !!preview || (!id && sent !== '')}
           rows={hero ? 3 : 2}
           draftKey={sessionKey}
@@ -1236,6 +1258,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           stop={running ? { run: () => void act(() => relay.cancel(computerId, id)), disabled: busy } : undefined}
           tools={config && (
             <PermissionSettings
+              open={picker === 'permission'} onOpenChange={open => setPicker(open ? 'permission' : null)}
               computerId={computerId}
               sessionId={id}
               config={config}
@@ -1256,6 +1279,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         >
           {config && (
             <ModelSettings
+              open={picker === 'model'} onOpenChange={open => setPicker(open ? 'model' : null)}
               computerId={computerId}
               sessionId={id}
               config={config}
@@ -1571,7 +1595,9 @@ const PRESET_WORDS: Record<string, string> = { 'read-only': 'readOnly', 'workspa
  * session's is chosen before its first message (`value`); an existing session switches while idle. A risky preset
  * (one that leaves the workspace's sandbox or skips approval) is confirmed once.
  */
-function PermissionSettings({ computerId, sessionId, config, setConfig, disabled, value, onChange }: {
+function PermissionSettings({ computerId, sessionId, config, setConfig, disabled, value, onChange, open, onOpenChange }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   computerId: string;
   sessionId: string;
   config: SessionConfiguration;
@@ -1617,7 +1643,7 @@ function PermissionSettings({ computerId, sessionId, config, setConfig, disabled
 
   return (
     <>
-      <Select label={t('label')} value={current} options={options} disabled={disabled || saving} className={cn(chip, 'max-w-48')} change={(id) => void choose(id)} />
+      <Select open={open} onOpenChange={onOpenChange} label={t('label')} value={current} options={options} disabled={disabled || saving} className={cn(chip, 'max-w-48')} change={(id) => void choose(id)} />
       {failed && <span role="alert" className="text-xs text-destructive">{failed}</span>}
     </>
   );
@@ -1628,7 +1654,9 @@ function PermissionSettings({ computerId, sessionId, config, setConfig, disabled
  * are chosen before its first message (`value`, given back through `onChange`); an existing session changes its model
  * while it is idle, for that session alone (`teamwork/selectModel`).
  */
-function ModelSettings({ computerId, sessionId, config, setConfig, disabled, value, defaultHidden, currentModelName, onChange }: {
+function ModelSettings({ computerId, sessionId, config, setConfig, disabled, value, defaultHidden, currentModelName, onChange, open, onOpenChange }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   currentModelName?: string;
   defaultHidden: boolean;
   computerId: string;
@@ -1680,7 +1708,7 @@ function ModelSettings({ computerId, sessionId, config, setConfig, disabled, val
   return (
     <>
       {failed && <span role="alert" className="text-xs text-destructive">{failed}</span>}
-      <DropdownMenu.Root>
+      <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
         <DropdownMenu.Trigger asChild>
           <Button type="button" variant="outline" aria-label={t('model')} disabled={disabled || saving} className={cn(chip, 'min-w-0 font-normal')}>
             {chosen && <ProviderMark hints={[chosen.model, model?.name, model?.providerName, chosen.provider]} name={model?.name ?? chosen.model} />}
@@ -2033,7 +2061,8 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children }: {
+export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash }: {
+  slash?: SlashOptions;
   busy: boolean;
   rows: number;
   /** The Session whose plain-text draft survives navigation and reload. */
@@ -2073,18 +2102,21 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   useEffect(() => {
     if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) area.current?.focus();
   }, [draftName]);
+  const palette = useSlash(slash, text, setText, area, busy || files.progress !== null, files.files.length > 0);
   const hasContent = text.trim() !== '' || files.files.length > 0;
   const stopAction = !hasContent ? stop : undefined;
-  const actionLabel = stopAction ? t('stop') : stop ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
-  const can = !busy && files.progress === null && hasContent;
+  const actionLabel = stopAction ? t('stop') : stop && !palette.special ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
+  const can = !busy && files.progress === null && hasContent && !palette.pending;
   const submit = async () => {
-    if (can && (await send(text.trim(), stop ? delivery : 'queue'))) setText('');
+    if (!can) return;
+    if (palette.special) return palette.submit();
+    if (await send(text.trim(), stop ? delivery : 'queue')) palette.edit('');
   };
   return (
     <form
       // Native ConversationRoot allows the card 32px beyond its text column: one 16px step per side on desktop. A
       // narrower column, as with the session's sidebar open, keeps the card at the text's width, with the tasks and goal.
-      className="@min-[1024px]:-mx-4"
+      className="relative @min-[1024px]:-mx-4"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -2101,44 +2133,53 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
     >
       <div className="flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
         <FileCards files={files} disabled={busy || files.progress !== null} />
-        <Textarea
-          ref={area}
-          value={text}
-          rows={rows}
-          readOnly={busy}
-          aria-label={placeholder}
-          placeholder={placeholder}
-          className="min-h-0 resize-none border-0 p-1 text-base shadow-none focus-visible:ring-0 md:text-sm"
-          onChange={(event) => setText(event.target.value)}
-          onPaste={(event) => {
-            if (!busy && event.clipboardData.files.length) {
-              event.preventDefault();
-              void files.add(event.clipboardData.files);
-            }
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && stop && !event.nativeEvent.isComposing) {
-              const now = Date.now();
-              if (now - lastEscape.current < 500) {
+        {palette.panel}
+        <div className="relative min-w-0">
+        {palette.hint && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 truncate whitespace-pre p-1 text-base text-muted-foreground md:text-sm">
+          <span className="invisible">{text}</span>{text.endsWith(' ') ? '' : ' '}{palette.hint}
+        </div>}
+          <Textarea
+            ref={area}
+            value={text}
+            rows={rows}
+            readOnly={busy || palette.pending}
+            {...palette.aria}
+            aria-description={palette.hint}
+            aria-label={placeholder}
+            placeholder={placeholder}
+            className="min-h-0 resize-none border-0 p-1 text-base shadow-none focus-visible:ring-0 md:text-sm"
+            onChange={(event) => palette.edit(event.target.value)}
+            onPaste={(event) => {
+              if (!busy && event.clipboardData.files.length) {
                 event.preventDefault();
-                lastEscape.current = 0;
-                stop.run();
-              } else lastEscape.current = now;
-              return;
-            }
-            lastEscape.current = 0;
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              void submit();
-            }
-          }}
-        />
+                void files.add(event.clipboardData.files);
+              }
+            }}
+            onKeyDown={(event) => {
+              if (palette.keyDown(event)) return;
+              if (event.key === 'Escape' && stop && !event.nativeEvent.isComposing) {
+                const now = Date.now();
+                if (now - lastEscape.current < 500) {
+                  event.preventDefault();
+                  lastEscape.current = 0;
+                  stop.run();
+                } else lastEscape.current = now;
+                return;
+              }
+              lastEscape.current = 0;
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                void submit();
+              }
+            }}
+          />
+        </div>
         <div className="flex items-center gap-0.5">
           <AttachButton files={files} disabled={busy} />
           {tools}
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-0.5">
             {children}
-            {stop && hasContent && (
+            {stop && hasContent && !palette.special && (
               <Select label={t('deliveryMode')} value={delivery} change={(mode) => setDelivery(mode as PromptMode)}
                 options={[{ value: 'queue', label: t('queueMessage') }, { value: 'steer', label: t('steerMessage') }]}
                 className="h-7 w-auto max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />

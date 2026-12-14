@@ -909,6 +909,115 @@ describe('the native-shaped Web session list', () => {
     expect(relay.prompt).toHaveBeenCalledWith('computer', 'created', 'Hello');
   });
 
+  async function slashComposer(overrides: Partial<NonNullable<ComponentProps<typeof Composer>['slash']>> = {}) {
+    const send = vi.fn(async () => true);
+    const files: ComponentProps<typeof Composer>['files'] = {
+      files: [], limits: null, progress: null, failed: null,
+      add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
+      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
+    };
+    const slash = { computerId: 'computer', sessionId: 's1', running: false, relay: {}, actions: {}, prepare: vi.fn(async () => true), ...overrides };
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}>
+      <Composer busy={false} rows={2} placeholder="Message" files={files} send={send} slash={slash} />
+    </IntlProvider>));
+    const input = container.querySelector('textarea')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    const type = (text: string) => act(async () => { setter.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    const key = (key: string, isComposing = false) => act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing, bubbles: true, cancelable: true })); });
+    const submit = () => click(container.querySelector('button[type="submit"]')!);
+    return { input, type, key, submit, send, files };
+  }
+
+  it('selects without executing, respects IME and Escape, and runs a local shortcut without a prompt', async () => {
+    const model = vi.fn();
+    const { input, type, key, send } = await slashComposer({ actions: { model } });
+    await type('/mo');
+    await key('Enter', true);
+    expect(input.value).toBe('/mo');
+    await key('Escape');
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    await type('/mod');
+    await key('Tab');
+    expect(input.value).toBe('/model ');
+    expect(model).not.toHaveBeenCalled();
+    await key('Enter');
+    expect(model).toHaveBeenCalledOnce();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('keeps unknown, legacy and unavailable submissions out of ordinary chat on an older host', async () => {
+    const { input, type, submit, send } = await slashComposer();
+    for (const line of ['/unknown', '/teamwork members', '/teamwork-cli list', '/teamwork find a document', '/compact']) {
+      await type(line);
+      await submit();
+      expect(input.value).toBe(line);
+    }
+    expect(send).not.toHaveBeenCalled();
+    await type('Explain /teamwork');
+    await submit();
+    expect(send).toHaveBeenCalledWith('Explain /teamwork', 'queue');
+  });
+
+  it('checks the original request after an unknown skill receipt and never replays a write', async () => {
+    const context = { revision: 'r1', teams: [{ id: 'a', name: 'A' }], modelLabel: 'Local', fixed: false, requiresDisclosure: true };
+    const selectSkillTeam = vi.fn(async () => ({ ...context, teamId: 'a', revision: 'r2', requiresDisclosure: false }));
+    const invokeSkill = vi.fn(async () => { throw new Error('offline'); });
+    const skillStatus = vi.fn(async () => ({ invocationId: 'i1', state: 'unknown' }));
+    const { input, type, submit, send } = await slashComposer({ config: { ...scopedConfig(true), teamworkSkillV1: true },
+      relay: { skillContext: async () => context, selectSkillTeam, invokeSkill, skillStatus } });
+    await type('/teamwork ');
+    expect(input.getAttribute('aria-description')).toBeTruthy();
+    expect(input.value).toBe('/teamwork ');
+    await type('/teamwork publish this report');
+    expect(input.hasAttribute('aria-description')).toBe(false);
+    expect(container.textContent).not.toContain('Local');
+    await submit();
+    expect(input.value).toBe('/teamwork publish this report');
+    expect(selectSkillTeam).toHaveBeenCalledWith('computer', 's1', 'a', 'r1');
+    expect(invokeSkill).toHaveBeenCalledWith('computer', 's1', { requestId: expect.any(String), bindingRevision: 'r2', prompt: 'publish this report', teamId: 'a' });
+    skillStatus.mockResolvedValue({ invocationId: 'i1', state: 'ended' });
+    await submit();
+    expect(skillStatus.mock.calls[0]).toEqual(skillStatus.mock.calls[1]);
+    expect(invokeSkill).toHaveBeenCalledOnce();
+    expect(send).not.toHaveBeenCalled();
+    expect(input.value).toBe('');
+  });
+
+  it('uses a fresh catalog ticket for native commands, preserving the exact input separator', async () => {
+    const commandCatalog = vi.fn(async () => ({ version: 1 as const, ticket: 'fresh', commands: ['compact' as const] }));
+    const executeCommand = vi.fn(async () => ({ name: 'compact' as const, kind: 'success' as const }));
+    const { input, type, submit, send } = await slashComposer({ config: { ...scopedConfig(true), nativeCommandsV1: true }, relay: { commandCatalog, executeCommand } });
+    await type('/compact  keep decisions');
+    await submit();
+    expect(executeCommand).toHaveBeenCalledWith('computer', 's1', { name: 'compact', ticket: 'fresh', rawInput: '  keep decisions' });
+    expect(input.value).toBe('');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('creates a session for first-time selection without submitting the skill or a plain prompt', async () => {
+    const prepare = vi.fn(async () => true);
+    const invokeSkill = vi.fn(async () => ({ invocationId: 'i1', state: 'accepted' }));
+    const { input, type, submit, send } = await slashComposer({ sessionId: '', config: { ...scopedConfig(), teamworkSkillV1: true }, prepare,
+      relay: { skillContext: vi.fn(), selectSkillTeam: vi.fn(), invokeSkill } });
+    await type('/teamwork find the report');
+    await submit();
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(input.value).toBe('/teamwork find the report');
+    expect(invokeSkill).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('does not queue a skill during a running task', async () => {
+    const invokeSkill = vi.fn();
+    const { input, type, submit, send } = await slashComposer({ running: true, config: { ...scopedConfig(true), teamworkSkillV1: true },
+      relay: { skillContext: vi.fn(), selectSkillTeam: vi.fn(), invokeSkill } });
+    await type('/teamwork find the report');
+    await submit();
+    expect(input.value).toBe('/teamwork find the report');
+    expect(invokeSkill).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('extends the composer by native DSH’s 16px step only when its container has room', async () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,

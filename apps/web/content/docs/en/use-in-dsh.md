@@ -27,7 +27,7 @@ own default until you change them.
 2. Choose **Install here** on the one you want. It follows the latest version;
    **Stay on vN** holds this computer at the version it has.
 3. Start a session with it: **New session** and pick the preset, or
-   `/teamwork new <id>` in the command input.
+   `/teamwork-cli new <id>` in the command input.
 
 A preset is a prompt and the tools it asks for, over your own DSH. It brings no
 plugin, skill or MCP server, and keeps the model you chose. If a tool it needs
@@ -44,7 +44,7 @@ here**, **Follow latest** and **Uninstall** for this computer alone.
 
 - **Plugins** are pinned to an exact version, so everyone runs the same build.
   DSH shows the exact version and asks before it runs plugin code.
-  `/teamwork plugins` and `/teamwork install <id>` do the same from the
+  `/teamwork-cli plugins` and `/teamwork-cli install <id>` do the same from the
   command input.
 - **Skills** are folders an agent reads when their description fits the task.
   Once installed, every session on that computer can use one.

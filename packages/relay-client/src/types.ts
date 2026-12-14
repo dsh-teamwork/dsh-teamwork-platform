@@ -6,6 +6,7 @@
 import type { GoalActivationSnapshot, GoalProjection, GoalRef, GoalView } from './goal';
 import type { AutomationTask, Reminder, TaskHistory, TaskInput, TaskPatch } from './schedule';
 import type { Identity } from './secure-channel';
+import type { SlashPort } from './slash';
 
 /**
  * Where a client keeps its keys: its E2EE identity, the relay credential that admits this handset (separate from the
@@ -202,6 +203,10 @@ export interface ToolDetail {
 export interface ToolResult {
   output: string;
   outputLength: number;
+  /** Joined blocks are a preview, never a native single-text job receipt. */
+  joinedBlocks?: true;
+  /** Keep the create receipt when its write call is on a preceding page. */
+  createdFile?: true;
   tail?: string;
   isError: boolean;
   code?: string;
@@ -228,7 +233,14 @@ export type ConversationItem =
   /** DSH summarised what a turn changed (`workspace/changes`); `seq` asks the computer for it (`turnChanges`). */
   | { kind: 'changes'; id: string; turn: number; seq: number }
   /** `summary` is what the call acts on (its command, path, query or address); `description` is the agent's own line saying why, when it gave one. */
-  | { kind: 'tool'; id: string; name: string; summary: string; description?: string; status: ToolStatus; turn?: number; file?: FileTarget; background?: true; detail?: ToolDetail }
+  | { kind: 'tool'; id: string; name: string; summary: string; description?: string; status: ToolStatus; turn?: number; file?: FileTarget; background?: true; detail?: ToolDetail;
+      /** The job observed by job_output, independent of whether the read itself succeeded. */
+      jobStatus?: 'running' | 'stopping' | 'completed' | 'killed' | 'failed';
+      /** Decoded input length in 1024-character units, not bytes written. */
+      inputKB?: number;
+      /** Pending write only: the numeric count to join with a future create receipt. */
+      inputLines?: number;
+      added?: number; removed?: number }
   /** A result whose call was outside the loaded history window. */
   | { kind: 'tool-result'; id: string; callId: string; result: ToolResult }
   | { kind: 'turn-end'; id: string; turn: number; completed: boolean }
@@ -393,7 +405,7 @@ export class RelayError extends Error {
 /** DSH's native history window stops at a turn boundary after both minima are met. */
 export interface TurnWindow { minMessages: number; minTurns: number }
 
-export interface RelayClient {
+export interface RelayClient extends SlashPort {
   /** Ends this account's socket, calls and streams before another account can connect. */
   reset(): void;
   /**

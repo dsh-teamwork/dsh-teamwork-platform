@@ -187,6 +187,45 @@ function toolArgs(args: unknown): Json {
   return {};
 }
 
+/** Only known display arguments: never stringify a call or copy write content into the row. */
+function callSummary(name: string, args: Json, target: unknown) {
+  if ((name === 'grep' || name === 'glob') && typeof args.pattern === 'string' && args.pattern.trim()) {
+    return typeof args.path === 'string' && args.path.trim() ? `${args.pattern} · ${args.path}` : args.pattern;
+  }
+  if ((name === 'job_output' || name === 'job_kill') && typeof args.job_id === 'string' && args.job_id.trim()) return args.job_id;
+  if (name === 'todo_write') {
+    const todos = todoListOf(args.todos);
+    if (todos) {
+      const counts = `${todos.filter(t => t.status === 'completed').length}/${todos.length}`;
+      const active = todos.filter(t => t.status === 'in_progress');
+      const first = active[0]?.content.trim();
+      const extra = active.length > 1 ? ` +${active.length - 1}` : '';
+      return first ? `${counts} · ${preview(first, TOOL_SUMMARY_LIMIT - counts.length - extra.length - 3)}${extra}` : counts;
+    }
+  }
+  return [args.command, target, args.query, args.url, args.description].find((value): value is string => typeof value === 'string');
+}
+
+function bridgeCut(text: string, length = text.length) {
+  return text.endsWith('…') && [1024, 4096, 16384, 65536].some(cap => length === cap || length === cap + 1);
+}
+
+/** Native file-mutation rows count decoded input, not disk bytes. Carry only numbers across pages. */
+function mutationInput(name: string, args: Json) {
+  if (name === 'edit') {
+    const { old_string: before, new_string: after } = args;
+    if (typeof before === 'string' && typeof after === 'string' && !bridgeCut(before) && !bridgeCut(after)) {
+      return { inputKB: Math.ceil((before.length + after.length) / 1024) };
+    }
+  }
+  const content = args.content;
+  if (name !== 'write' || typeof content !== 'string' || bridgeCut(content)) return;
+  // A terminating newline is not an extra line; count interior blanks without allocating a lines array.
+  let inputLines = 0;
+  for (let i = 0; i < content.length; i++) if (i === 0 || content[i - 1] === '\n') inputLines++;
+  return { inputKB: Math.ceil(content.length / 1024), inputLines };
+}
+
 function fileTarget(path: unknown, offset?: unknown): FileTarget | undefined {
   if (typeof path !== 'string' || !path.trim() || path.length > TOOL_SUMMARY_LIMIT || /[\u0000-\u001F\u007F]/.test(path)) return undefined;
   return typeof offset === 'number' && Number.isSafeInteger(offset) && offset > 0 ? { path, line: offset } : { path };
@@ -207,6 +246,8 @@ function toolResultOf(data: Json, message: Json): ToolResult {
     // is on an older page and the reader expands its result much later.
     output: preview(body, TOOL_OUTPUT_LIMIT),
     outputLength: body.length,
+    ...(Array.isArray(message.content) && message.content.length > 1 ? { joinedBlocks: true } : {}),
+    ...(meta.operation === 'create' ? { createdFile: true } : {}),
     ...(clipped ? { tail: body.slice(-512) } : {}),
     ...(typeof error.reason === 'string' && error.reason.length > TOOL_OUTPUT_LIMIT ? { reasonClipped: true } : {}),
     isError: message.isError === true,
@@ -215,6 +256,12 @@ function toolResultOf(data: Json, message: Json): ToolResult {
     ...(file ? { file } : {}),
     ...(artifact ? { artifact } : {}),
   };
+}
+
+/** DSH appends this line after stdout. Ignore the optional producer detail and any earlier lookalikes. */
+function jobStatusOf(ending: string) {
+  const status = /\n\[status: (\w+)(?:, [^\]\r\n]*)?\]$/.exec(ending)?.[1];
+  if (status === 'running' || status === 'stopping' || status === 'completed' || status === 'killed' || status === 'failed') return status;
 }
 
 export function settleTool(call: Extract<ConversationItem, { kind: 'tool' }>, outcome: ToolResult): typeof call {
@@ -226,13 +273,15 @@ export function settleTool(call: Extract<ConversationItem, { kind: 'tool' }>, ou
   const exit = command ? /(?:^|\r?\n)\[exit code: (-?\d+|null)\]\s*$/.exec(ending) : null;
   const signal = command && /(?:^|\n)\[killed by signal: [^\]\n]+\]\s*$/.test(ending);
   // The relay's frame limiter appends an ellipsis only at one of these string caps.
-  const bridgeClipped = ending.endsWith('…') && [1024, 4096, 16384, 65536].some((cap) => outcome.outputLength === cap || outcome.outputLength === cap + 1);
+  const bridgeClipped = bridgeCut(ending, outcome.outputLength);
   const truncated = bridgeClipped || /(?:^|\n)\[(?:output truncated;|some output was dropped from memory;)/.test(ending);
   const failed = outcome.isError || signal || (exit?.[1] != null && exit[1] !== '0');
   const exitCode = exit && exit[1] !== 'null' ? Number(exit[1])
     : command && outcome.output && !exit && !failed && !denied && !call.background && !truncated &&
       !/\[(?:still running|timed out|stopped|running in background)/i.test(ending) ? 0 : undefined;
   const status = denied ? 'denied' : failed ? 'failed' : 'done';
+  const jobStatus = call.name === 'job_output' && status === 'done' && !outcome.joinedBlocks && !bridgeClipped
+    ? jobStatusOf(ending) : undefined;
   const bodyLength = exit ? outcome.outputLength - ending.length + exit.index : outcome.outputLength;
   const body = command || status !== 'done'
     ? (outcome.reason ?? outcome.output.slice(0, bodyLength))
@@ -244,7 +293,10 @@ export function settleTool(call: Extract<ConversationItem, { kind: 'tool' }>, ou
   } : undefined;
   const file = call.file && (outcome.file
     ? { ...call.file, ...outcome.file } : call.file);
-  return { ...call, status, ...(file ? { file } : {}), ...(detail ? { detail } : {}) };
+  const { inputLines, ...row } = call;
+  const changes = call.name === 'write' && status === 'done' && outcome.createdFile && inputLines !== undefined
+    ? { added: inputLines, removed: 0 } : undefined;
+  return { ...row, status, ...changes, ...(jobStatus ? { jobStatus } : {}), ...(file ? { file } : {}), ...(detail ? { detail } : {}) };
 }
 
 /** The artifact a `teamwork_artifact` result's `meta` names, when it names one completely. */
@@ -376,11 +428,12 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Pa
       const target = args.file_path ?? args.path;
       const file = key === 'tools.read' || key === 'tools.write' || key === 'tools.edit'
         ? fileTarget(target, key === 'tools.read' ? args.offset : undefined) : undefined;
-      const summary = [args.command, target, args.query, args.url, args.description].find((value): value is string => typeof value === 'string');
+      const summary = callSummary(name, args, target);
       const description = typeof args.description === 'string' && args.description !== summary ? args.description.trim() : '';
       const item: ConversationItem = {
         kind: 'tool', id: data.callId, name, status: 'running',
         summary: preview(summary ?? '', TOOL_SUMMARY_LIMIT),
+        ...mutationInput(name, args),
         ...(description ? { description: preview(description, TOOL_SUMMARY_LIMIT) } : {}),
         ...(typeof data.turn === 'number' ? { turn: data.turn } : {}),
         ...(file ? { file } : {}),

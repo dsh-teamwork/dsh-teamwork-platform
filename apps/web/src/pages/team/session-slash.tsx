@@ -1,0 +1,206 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useTranslations } from 'use-intl';
+import { parseSlashInput, slashActionNames, slashCandidates, type CommandCatalog, type SessionConfiguration, type SkillContext, type SlashActionName, type SlashPort } from '@dsh-teamwork/relay-client';
+import { Select } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+
+export interface SlashOptions {
+  relay: Partial<SlashPort>;
+  computerId: string;
+  sessionId: string;
+  config?: SessionConfiguration | null;
+  running: boolean;
+  prepare: () => Promise<boolean>;
+  actions: Partial<Record<Exclude<SlashActionName, 'help'> | 'permission', () => void>>;
+}
+
+/** Only plain messages can reach the queue, file upload and prompt paths. A slash selection edits a draft, never sends it. */
+export function useSlash(options: SlashOptions | undefined, text: string, setText: (value: string) => void,
+  area: RefObject<HTMLTextAreaElement | null>, disabled: boolean, files: boolean) {
+  const t = useTranslations('team.dsh.slash');
+  const id = useId();
+  const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [explicit, setExplicit] = useState(false);
+  const [literal, setLiteral] = useState(false);
+  const [commands, setCommands] = useState<CommandCatalog['commands']>([]);
+  const [binding, setBinding] = useState<SkillContext>();
+  const [chosen, setChosen] = useState('');
+  const [refresh, setRefresh] = useState(0);
+  const submitting = useRef(false);
+  const request = useRef<{ key: string; requestId: string } | null>(null);
+  const { relay, sessionId, computerId, config, actions, running } = options ?? {};
+  const aliases = { compact: [t('alias.compact')], goal: [t('alias.goal')], plan: [t('alias.plan')], permission: [t('alias.permission')] };
+  const input = explicit && text.startsWith('/teamwork ')
+    ? parseSlashInput(text.slice('/teamwork '.length), { selectedSkill: 'teamwork' }) : parseSlashInput(text, { aliases });
+  const special = !literal && input.kind !== 'message';
+  const skill = special && input.kind === 'skill';
+  const available = !!(config?.teamworkSkillV1 && relay?.skillContext && relay.selectSkillTeam && relay.invokeSkill);
+  const native = !!(config?.nativeCommandsV1 && relay?.commandCatalog && relay.executeCommand);
+  const model = config?.current?.model;
+  const readContext = skill && available && !running;
+  useEffect(() => {
+    let active = true;
+    setBinding(undefined);
+    setChosen('');
+    if (readContext && relay?.skillContext && computerId && sessionId) {
+      void relay.skillContext(computerId, sessionId).then(context => {
+        if (!active) return;
+        setBinding(context);
+        setChosen(context.teamId ?? (!context.fixed && context.teams.length === 1 ? context.teams[0].id : ''));
+      }, () => { if (active) setNotice(t('contextFailed')); });
+    }
+    return () => { active = false; };
+  }, [readContext, computerId, sessionId, relay, model?.model, model?.provider, refresh, t]);
+  useEffect(() => {
+    let active = true;
+    if (open && native && computerId && sessionId && relay?.commandCatalog) {
+      void relay.commandCatalog(computerId, sessionId).then(value => { if (active) setCommands(value.commands); }, () => { if (active) setCommands([]); });
+    }
+    return () => { active = false; };
+  }, [open, native, computerId, sessionId, relay]);
+
+  const catalog = [
+    { name: 'teamwork', group: 'skills' },
+    ...(native && sessionId ? commands.map(name => ({ name, group: 'native', aliases: aliases[name] })) : []),
+    ...(actions?.permission ? [{ name: 'permission', group: 'native', aliases: aliases.permission }] : []),
+    ...slashActionNames.filter(name => name === 'help' || actions?.[name]).map(name => ({ name, group: 'actions' })),
+  ].map(item => ({ ...item, description: t(`names.${item.name}`) }));
+  const matches = open ? slashCandidates(special && /^\/\S*$/.test(text) ? text : '/', catalog) : [];
+  const selected = index < matches.length ? index : 0;
+  useEffect(() => {
+    if (open) document.getElementById(`${id}-${selected}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [id, open, selected]);
+  function edit(value: string, selectedSkill = false) {
+    setText(value);
+    setLiteral(false);
+    setExplicit(selectedSkill || (explicit && value.startsWith('/teamwork ')));
+    setNotice('');
+    setIndex(0);
+    setOpen(value !== '/teamwork' && /^\/[^\s/\\]*$/.test(value));
+  }
+  function pick(name: string) {
+    const body = !special ? text : text.replace(/^\/\S*\s*/, '');
+    edit(`/${name} ${body}`, name === 'teamwork');
+    setOpen(false);
+    area.current?.focus();
+  }
+  function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return true;
+    if (!open || event.shiftKey || disabled || pending) return false;
+    if (event.key === 'Escape') setOpen(false);
+    else if (!matches.length) return false;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') setIndex((selected + (event.key === 'ArrowUp' ? -1 : 1) + matches.length) % matches.length);
+    else if (event.key === 'Tab' || event.key === 'Enter') pick(matches[selected].name);
+    else return false;
+    event.preventDefault();
+    return true;
+  }
+  const team = binding?.teams.find(item => item.id === chosen);
+  async function submit() {
+    if (disabled || pending || submitting.current) return;
+    setOpen(false);
+    if (input.kind === 'menu' || (input.kind === 'action' && input.name === 'help')) {
+      edit('/');
+      area.current?.focus();
+      return;
+    }
+    if (input.kind === 'legacy' || input.kind === 'unknown' || input.kind === 'message') return;
+    if (input.kind === 'action' || (input.kind === 'native' && input.name === 'permission')) {
+      const action = input.kind === 'native' ? actions?.permission : input.name === 'help' ? undefined : actions?.[input.name];
+      if (input.rawInput.trim()) return setNotice(t('noArgs'));
+      if (!action) return setNotice(t('unavailable'));
+      if (input.name === 'new' && files) return setNotice(t('files'));
+      edit('');
+      action();
+      return;
+    }
+    if (input.kind === 'skill' && !input.prompt) { pick('teamwork'); return; }
+    if (running) return setNotice(t('busy'));
+    if (files) return setNotice(t('files'));
+    if (!relay || !computerId || !options) return setNotice(t('unavailable'));
+    setNotice('');
+    submitting.current = true;
+    setPending(true);
+    let dispatched = false;
+    try {
+      if (input.kind === 'skill') {
+        if (!available || !relay.invokeSkill || !relay.selectSkillTeam) return setNotice(t('unavailable'));
+        if (!sessionId) { await options.prepare(); return; }
+        if (!binding) { setRefresh(n => n + 1); return; }
+        if (!team) return setNotice(t('choose'));
+        const key = JSON.stringify([computerId, sessionId, team.id, input.prompt]);
+        let receipt;
+        if (request.current?.key === key) {
+          // A lost acknowledgement must never turn a second click into a second write.
+          dispatched = true;
+          receipt = await relay.skillStatus?.(computerId, sessionId, request.current.requestId);
+        } else {
+          const current = binding.teamId === team.id && !binding.requiresDisclosure ? binding
+            : await relay.selectSkillTeam(computerId, sessionId, team.id, binding.revision);
+          if (current.teamId !== team.id || current.modelLabel !== binding.modelLabel || current.requiresDisclosure) {
+            setRefresh(n => n + 1);
+            return setNotice(t('changed'));
+          }
+          const requestId = crypto.randomUUID();
+          request.current = { key, requestId };
+          dispatched = true;
+          receipt = await relay.invokeSkill(computerId, sessionId,
+            { teamId: team.id, bindingRevision: current.revision, requestId, prompt: input.prompt })
+            .catch(() => relay.skillStatus?.(computerId, sessionId, requestId));
+        }
+        if (!receipt || !['accepted', 'running', 'ended'].includes(receipt.state)) return setNotice(t('uncertain'));
+        request.current = null;
+        edit('');
+      } else {
+        const name = input.name;
+        if (name === 'teamwork-cli') return setNotice(t('cli'));
+        if (name === 'permission' || !native || !sessionId || !relay.commandCatalog || !relay.executeCommand) return setNotice(t('unavailable'));
+        const catalog = await relay.commandCatalog(computerId, sessionId);
+        if (!catalog.commands.includes(name)) return setNotice(t('unavailable'));
+        dispatched = true;
+        const result = await relay.executeCommand(computerId, sessionId, { name, ticket: catalog.ticket, rawInput: input.rawInput });
+        if (result.kind === 'success') edit('');
+        setNotice(t(result.kind === 'success' ? 'complete' : 'failed', { name }));
+      }
+    } catch {
+      setNotice(t(dispatched ? 'uncertain' : 'contextFailed'));
+      setRefresh(n => n + 1);
+    } finally {
+      submitting.current = false;
+      setPending(false);
+    }
+  }
+  const locked = disabled || pending;
+  const link = 'rounded px-1 font-medium text-brand hover:underline';
+  const menu = open && matches.length > 0;
+  return {
+    edit, special, pending, submit, keyDown,
+    hint: skill && /^\/teamwork *$/.test(text) ? t('hint') : undefined,
+    aria: menu ? { 'aria-controls': id, 'aria-activedescendant': `${id}-${selected}`, 'aria-autocomplete': 'list' as const } : {},
+    panel: <>
+      {menu && <div id={id} role="listbox" aria-label={t('title')} className={cn('z-40 max-h-[min(36dvh,18rem)] overflow-y-auto rounded-xl border bg-card p-1 text-card-foreground shadow-lg', sessionId && 'absolute inset-x-0 bottom-full mb-1')}>
+        {matches.map((item, i) => <div key={item.name} role="presentation">
+          {matches[i - 1]?.group !== item.group && <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{t(item.group)}</div>}
+          <button type="button" role="option" id={`${id}-${i}`} aria-selected={i === selected} tabIndex={-1} disabled={locked}
+            className={cn('flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent', i === selected && 'bg-accent')}
+            onMouseDown={event => event.preventDefault()} onClick={() => pick(item.name)}>
+            <span className="w-28 shrink-0 font-medium">/{item.name}</span><span className="text-muted-foreground">{item.description}</span>
+          </button>
+        </div>)}
+      </div>}
+      {special && input.kind === 'unknown' && !menu && <p className="text-xs" role="status">{t('unknown')} <button type="button" className={link} onClick={() => setLiteral(true)}>{t('literal')}</button></p>}
+      {input.kind === 'legacy' && <p className="text-xs" role="status">{t('legacy')} <button type="button" className={link} onClick={() => edit(input.replacement)}>/teamwork-cli</button> <button type="button" className={link} onClick={() => edit(text.replace(/^\/teamwork\s+/, '/teamwork '), true)}>{t('asSkill')}</button></p>}
+      {skill && input.prompt && !menu && available && !running && binding && (
+        !binding.teams.length ? <p role="status" className="text-xs">{t('noTeam')}</p> :
+        !binding.fixed && binding.teams.length > 1 && <div className="flex items-center gap-2 text-xs">
+          <Select label={t('choose')} value={chosen} change={setChosen} disabled={locked} options={binding.teams.map(item => ({ value: item.id, label: item.name }))} className="h-7 max-w-48 px-2 text-xs" />
+          {binding.teamId && chosen !== binding.teamId && <span>{t('switch')}</span>}
+        </div>
+      )}
+      {notice && <p role="status" className="px-1 text-xs text-muted-foreground">{notice}</p>}
+    </>,
+  };
+}

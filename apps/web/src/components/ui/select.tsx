@@ -13,7 +13,9 @@ import { cn } from '@/lib/utils';
  * The public pages, which run no React, draw the same look in
  * `src/public/controls.tsx`.
  */
-export function Select({ label, value, options, change, id, disabled, className, menuClassName }: {
+export function Select({ label, value, options, change, id, disabled, className, menuClassName, open, onOpenChange }: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** Names the control for assistive technology, and shows while nothing is chosen. */
   label: string;
   value: string;
@@ -27,7 +29,7 @@ export function Select({ label, value, options, change, id, disabled, className,
 }) {
   const selected = options.findIndex((option) => option.value === value);
   return (
-    <Primitive.Root value={selected < 0 ? '' : String(selected)} disabled={disabled} onValueChange={(key) => {
+    <Primitive.Root open={open} onOpenChange={onOpenChange} value={selected < 0 ? '' : String(selected)} disabled={disabled} onValueChange={(key) => {
       const option = options[Number(key)];
       if (option) change(option.value);
     }}>

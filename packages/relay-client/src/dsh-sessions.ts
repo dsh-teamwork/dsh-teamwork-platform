@@ -17,6 +17,7 @@ import { unbase64 } from './secure-channel';
 import { z } from 'zod';
 import { UploadLimitsSchema } from './uploads';
 import { configurationOf, workspaceScopeOf, defaultDirectory, ModelSelectionSchema, startableDirectories } from './session-config';
+import { CommandCatalogSchema, CommandRequestSchema, CommandResultSchema, SkillContextSchema, SkillReceiptSchema, SkillRequestSchema } from './slash';
 import {
   approvalResult,
   directoryName,
@@ -66,6 +67,7 @@ export type DshSessions = Pick<
   | 'older'
   | 'createSession'
   | 'configuration'
+  | 'skillContext' | 'selectSkillTeam' | 'invokeSkill' | 'skillStatus' | 'commandCatalog' | 'executeCommand'
   | 'selectModel'
   | 'selectPermission'
   | 'listFiles'
@@ -788,6 +790,28 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       return { id: created.sessionId, directory: directoryName(cwd) };
     },
 
+    async skillContext(computerId, sessionId) {
+      return SkillContextSchema.parse(await call(computerId, 'teamwork/skillContext', { request: { sessionId } }));
+    },
+    async selectSkillTeam(computerId, sessionId, teamId, expectedRevision) {
+      return SkillContextSchema.parse(await call(computerId, 'teamwork/selectSkillTeam', { request: { sessionId, teamId, expectedRevision } }));
+    },
+    async invokeSkill(computerId, sessionId, input) {
+      const request = { sessionId, ...SkillRequestSchema.parse(input), attachments: [] };
+      return SkillReceiptSchema.parse(await call(computerId, 'teamwork/invokeSkill', { request }));
+    },
+    async skillStatus(computerId, sessionId, requestId) {
+      return SkillReceiptSchema.parse(await call(computerId, 'teamwork/skillStatus', { request: { sessionId, requestId } }));
+    },
+    async commandCatalog(computerId, sessionId) {
+      return CommandCatalogSchema.parse(await call(computerId, 'teamwork/commandCatalog', { request: { sessionId } }));
+    },
+    async executeCommand(computerId, sessionId, input) {
+      const request = { sessionId, ...CommandRequestSchema.parse(input) };
+      const result = CommandResultSchema.parse(await call(computerId, 'teamwork/executeCommand', { request }));
+      if (result.name !== request.name) throw new RelayError('unavailable');
+      return result;
+    },
     async configuration(computerId, sessionId, onWorkspaceScope) {
       const latest = recentInventory.get(computerId);
       const [sessions, models, configuration] = await Promise.all([
