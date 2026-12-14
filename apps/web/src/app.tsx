@@ -182,7 +182,6 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
       { path: 'presets', element: <TeamAssetsPage key="preset" kind="preset" /> },
       { path: 'plugins', element: <TeamAssetsPage key="plugin" kind="plugin" /> },
       { path: 'skills', element: <TeamAssetsPage key="skill" kind="skill" /> },
-      { path: 'mcp', element: <TeamAssetsPage key="mcp" kind="mcp" /> },
       { path: 'history', element: <TeamHistoryPage /> },
       { path: 'members', element: <TeamMembersPage /> },
       { path: 'usage', element: <TeamUsagePage /> },

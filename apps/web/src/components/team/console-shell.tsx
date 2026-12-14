@@ -47,7 +47,7 @@ import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { AccountAvatarLink, AccountRow } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
-import { LoopsIcon, McpIcon, PluginIcon, PresetIcon, SkillIcon } from '@/components/concept-icon';
+import { LoopsIcon, PluginIcon, PresetIcon, SkillIcon } from '@/components/concept-icon';
 import { TeamIcon } from '@/components/team-icon';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { api, type Schemas, type Team, type TeamSummary } from '@/lib/api';
@@ -57,7 +57,7 @@ import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/session';
 import { COMPUTERS_REFRESH_MS, myComputers } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'mcp' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
+type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
 type Attention = Schemas['TeamAttention'];
 
@@ -264,7 +264,6 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
       { path: 'presets', key: 'presets', icon: PresetIcon },
       { path: 'plugins', key: 'plugins', icon: PluginIcon },
       { path: 'skills', key: 'skills', icon: SkillIcon },
-      { path: 'mcp', key: 'mcp', icon: McpIcon },
     ],
   },
   { key: 'members', sections: [{ path: 'members', key: 'members', icon: Users }] },
@@ -487,7 +486,7 @@ export function ConsoleShell({
 }
 
 /** The catalogue page whose kind the version history shows (`history?kind=`). */
-const HISTORY_PAGE: Record<string, string> = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' };
+const HISTORY_PAGE: Record<string, string> = { preset: 'presets', plugin: 'plugins', skill: 'skills' };
 
 /** Workspace navigation and the route-driven management column share the same page registry. */
 function Navigation({ team, section, attention, managementHref, managing = false, managementOnly = false, collapsed = false, onNavigate }: {

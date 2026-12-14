@@ -585,14 +585,13 @@ function Resources({ configs, base }: { configs: TeamConfig[]; base: string }) {
     { kind: 'preset', path: 'presets', label: 'nav.presets' },
     { kind: 'plugin', path: 'plugins', label: 'nav.plugins' },
     { kind: 'skill', path: 'skills', label: 'nav.skills' },
-    { kind: 'mcp', path: 'mcp', label: 'nav.mcp' },
   ] as const;
   return (
     <Recent
       configs={configs}
       title={t('overview.resources')}
       lead={
-        <div className="grid grid-cols-5 border-t">
+        <div className="grid grid-cols-4 border-t">
           {kinds.map(({ kind, path, label }, i) => (
             <Link key={kind} to={`${base}/${path}`} className={cn('flex min-w-0 flex-col gap-0.5 px-4 py-3 hover:bg-accent', i > 0 && 'border-l')}>
               <span className="truncate text-xs text-muted-foreground">{t(label)}</span>

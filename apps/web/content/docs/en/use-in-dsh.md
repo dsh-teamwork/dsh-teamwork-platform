@@ -1,6 +1,6 @@
 ---
 title: Use your team in DSH
-description: Team models, presets, plugins, skills and MCP servers in your DSH, and how to share your own.
+description: Team models, presets, plugins and skills in your DSH, and how to share your own.
 ---
 
 Once you are signed in, the team's models appear among your models and the
@@ -30,15 +30,15 @@ own default until you change them.
    `/teamwork-cli new <id>` in the command input.
 
 A preset is a prompt and the tools it asks for, over your own DSH. It brings no
-plugin, skill or MCP server, and keeps the model you chose. If a tool it needs
+plugin or skill, and keeps the model you chose. If a tool it needs
 is missing, DSH says so before you start. A session keeps the preset version it
 started with; start a new session to use an update. A preset the team set to
 start read-only, such as team knowledge Q&A, starts in DSH's read-only sandbox;
 relax it with `/permission` when you mean to change files.
 
-## Install plugins, skills and MCP servers
+## Install plugins and skills
 
-The panel's **Plugins**, **Skills** and **MCP servers** pages work the same
+The panel's **Plugins** and **Skills** pages work the same
 way: a card for everything the team shares, recommended first, with **Install
 here**, **Follow latest** and **Uninstall** for this computer alone.
 
@@ -48,10 +48,8 @@ here**, **Follow latest** and **Uninstall** for this computer alone.
   command input.
 - **Skills** are folders an agent reads when their description fits the task.
   Once installed, every session on that computer can use one.
-- **MCP servers** are remote servers shared as templates. After installing
-  one, enter your own credentials on its card. They stay in that computer's
-  DSH; no secret is ever sent to the team. If a new version would send your
-  credentials to a different address, the server stays off until you confirm.
+- **MCP servers** are not shared through the team: add the ones you use in
+  DSH's own settings, with your own credentials.
 
 ## Ask the team assistant
 
@@ -76,9 +74,6 @@ admin may recommend it.
   (`~/.agents/skills`). **Share to team** shows the files and uploads them
   once you confirm. The server refuses links, paths outside the folder and
   private files such as `.env` or a key.
-- **MCP servers:** **Local MCP servers** shares a remote server from DSH's own
-  settings. A secret in a header becomes a credential each member enters
-  themselves. A local (stdio) server is never shared.
 
 Open something you shared to publish a new version, or **Withdraw** it. Whoever
 already installed it keeps it.
@@ -94,8 +89,8 @@ already installed it keeps it.
 
   ```text
   Help me set up the DSH Teamwork CLI (npm package @dsh-teamwork/cli, command
-  `teamwork`) so you can use my Teamwork team: its knowledge, artifacts, skills,
-  MCP servers and loops.
+  `teamwork`) so you can use my Teamwork team: its knowledge, artifacts, skills
+  and loops.
 
   If you can run commands on my computer, do the steps yourself. If you can't,
   walk me through them one at a time and ask me to paste back each output.

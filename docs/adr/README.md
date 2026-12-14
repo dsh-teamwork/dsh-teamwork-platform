@@ -90,14 +90,15 @@ or the hosted service, kept with the closed edition rather than here.
 - [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway or an edition.
 - [0098 — Installs are per computer](0098-installs-are-per-computer.md) — only models and the assistant arrive unasked; a computer has what was installed on it.
 - [0099 — The CLI publishes and installs skills](0099-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
-- [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — headers name credentials each member keeps locally; a new origin waits; presets bringing them replaced by 0105.
+- [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — superseded by 0108: headers named credentials each member kept locally.
 - [0101 — Gateway keys belong to the team](0101-gateway-keys-belong-to-the-team.md) — admins issue them; each key metered on its own, with its own budget.
 - [0102 — An archive instead of Recently deleted](0102-archive-instead-of-recently-deleted.md) — archived items stay readable; permanent deletion is explicit; nothing expires.
 - [0103 — The catalogue is used in DSH](0103-the-catalogue-is-used-in-dsh.md) — members install and share in DSH; admins manage each kind on its own page.
-- [0104 — An item's icon is read from its source](0104-an-items-icon-is-read-from-its-source.md) — the server reads plugin, skill and MCP icons when they are published.
+- [0104 — An item's icon is read from its source](0104-an-items-icon-is-read-from-its-source.md) — the server reads plugin and skill icons when they are published.
 - [0105 — Team presets depend on nothing](0105-team-presets-depend-on-nothing.md) — a preset is its prompt and tools; no plugin, skill or MCP server references.
 - [0106 — A workspace list is a member's view](0106-a-workspace-list-is-a-members-view.md) — no team-wide artifact or loop list, even for admins; admins still open by link.
 - [0107 — What waits on a person is the server's to say](0107-what-waits-is-the-servers-to-say.md) — one attention read for every client; seen marks synced across devices.
+- [0108 — Team MCP templates are removed](0108-team-mcp-templates-are-removed.md) — the community edition shares no MCP server; the `mcp` kind and its rows go.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

@@ -516,10 +516,9 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
 }
 
 /**
- * The open team's presets, plugins, skills and MCP servers installed on this computer (ADR 0098), read through the
- * computer's own plugin. The browser only shows them: installing, following and removing are done in the computer's
- * Teamwork panel in DSH (ADR 0106), and so is entering an installed MCP server's credentials, which never leave that
- * computer (ADR 0100). `computerId` is empty until this browser reaches the computer, paired and unlocked.
+ * The open team's presets, plugins and skills installed on this computer (ADR 0098), read through the computer's own
+ * plugin. The browser only shows them: installing, following and removing are done in the computer's Teamwork panel
+ * in DSH (ADR 0106). `computerId` is empty until this browser reaches the computer, paired and unlocked.
  */
 function TeamCatalogue({ computerId }: { computerId: string }) {
   const { team, me } = useTeam();
@@ -565,8 +564,6 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
             <ul className="flex flex-col rounded-lg border px-4">
               {ofKind.map((item) => {
                 const pinned = item.installed?.mode === 'pinned' ? item.installed.version : 0;
-                // An MCP server that will not run until the member acts in DSH: a credential unset, or a version held.
-                const waiting = !!item.mcp && (!!item.mcp.held || item.mcp.credentials.some((c) => !c.configured));
                 return (
                   <li key={item.id} className="flex flex-wrap items-center gap-3 border-b py-2 last:border-b-0">
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -581,7 +578,6 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
                         ].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    {waiting && <span className="shrink-0 text-xs text-warning">{t('mcpWaiting')}</span>}
                   </li>
                 );
               })}
@@ -593,8 +589,8 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
   );
 }
 
-const KIND_ORDER = ['preset', 'plugin', 'skill', 'mcp'] as const;
-const KIND_LABEL = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' } as const;
+const KIND_ORDER = ['preset', 'plugin', 'skill'] as const;
+const KIND_LABEL = { preset: 'presets', plugin: 'plugins', skill: 'skills' } as const;
 
 /** The computer's name, as the console, the phones and native DSH Web's bar show it; it holds when it reconnects. */
 function Rename({ host, renamed }: { host: MyComputer; renamed: () => void }) {
