@@ -512,17 +512,25 @@ describe('the live relay client', () => {
     await until(() => s.sent.filter((f) => f.t === 'mux').length >= 2);
     const [events, follow] = s.sent.filter((f) => f.t === 'mux').map((f) => f.body);
     s.push({ t: 'mux', pairingId: 'p1', body: { type: 'item', streamId: events.streamId, value: { type: 'ready', clientId: 'c-1' } } });
-    const said = (seq: number, text: string) => ({ type: 'event', event: { type: 'user/message', seq, data: { source: { kind: 'user' }, content: [{ type: 'text', text }] } } });
-    s.push({ t: 'mux', pairingId: 'p1', body: { type: 'item', streamId: follow.streamId, value: { type: 'snapshot', records: [said(40, 'latest')], cursor: 40, hasMore: true } } });
-    expect(seen.at(-1)).toMatchObject({ type: 'snapshot', state: { earlier: 40 } });
+    const said = (seq: number, text: string, teamwork: unknown, rpcId?: string) => ({ type: 'event', event: { type: 'user/message', seq, data: { source: { kind: 'user', rpcId }, content: [{ type: 'text', text }], teamwork } } });
+    const first = { id: 'a', name: 'First team', icon: null };
+    const latest = { id: 'b', name: 'Second team', icon: 'tw:blue' };
+    s.push({ t: 'mux', pairingId: 'p1', body: { type: 'item', streamId: follow.streamId, value: { type: 'snapshot', records: [said(40, 'latest', latest)], cursor: 40, hasMore: true } } });
+    expect(seen.at(-1)).toMatchObject({ type: 'snapshot', state: { earlier: 40, items: [{ text: 'latest', teamwork: latest }] } });
 
     const reading = relay.older('p1', 's1');
     await until(() => s.sent.some((f) => f.method === 'session/page'));
     const page = s.sent.find((f) => f.method === 'session/page');
     expect(page.body.args).toEqual({ request: { address: { kind: 'session', sessionId: 's1' }, beforeSeq: 40, maxMessages: 50 } });
-    s.push({ t: 'result', pairingId: 'p1', id: page.id, status: 200, body: { result: { ok: true, value: { records: [said(3, 'first')], hasMore: false, cursor: 40 } } } });
+    s.push({ t: 'result', pairingId: 'p1', id: page.id, status: 200, body: { result: { ok: true, value: { records: [said(3, 'first', first)], hasMore: false, cursor: 40 } } } });
     await reading;
-    expect(seen.at(-1)).toEqual({ type: 'older', items: [{ kind: 'user', id: 'seq-3', text: 'first' }], earlier: null });
+    expect(seen.at(-1)).toEqual({ type: 'older', items: [{ kind: 'user', id: 'seq-3', text: 'first', teamwork: first, teamworkSkill: true }], earlier: null });
+    s.push({ t: 'mux', pairingId: 'p1', body: { type: 'item', streamId: follow.streamId, value: said(41, 'live', latest) } });
+    expect(seen.at(-1)).toMatchObject({ type: 'item', item: { text: 'live', teamwork: latest } });
+    s.push({ t: 'mux', pairingId: 'p1', body: { type: 'item', streamId: follow.streamId, value: said(42, '/teamwork ordinary', { id: 'a' }, 'teamwork-skill:invalid') } });
+    expect(seen.at(-1)).toEqual({ type: 'item', item: { kind: 'user', id: 'seq-42', text: '/teamwork ordinary' } });
+    s.push({ t: 'mux', pairingId: 'p1', body: { type: 'item', streamId: follow.streamId, value: said(43, 'old task', undefined, 'teamwork-skill:12345678-1234-4abc-8012-123456789abc') } });
+    expect(seen.at(-1)).toEqual({ type: 'item', item: { kind: 'user', id: 'seq-43', text: 'old task', teamworkSkill: true } });
 
     // At its start there is nothing more to read.
     await relay.older('p1', 's1');

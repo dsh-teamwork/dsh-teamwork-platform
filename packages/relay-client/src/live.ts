@@ -593,6 +593,7 @@ export function createLiveRelay(options: LiveRelayOptions): RelayClient {
     createSession: sessions.createSession,
     configuration: sessions.configuration,
     skillContext: sessions.skillContext,
+    crossTeamTask: sessions.crossTeamTask,
     selectSkillTeam: sessions.selectSkillTeam,
     invokeSkill: sessions.invokeSkill,
     skillStatus: sessions.skillStatus,

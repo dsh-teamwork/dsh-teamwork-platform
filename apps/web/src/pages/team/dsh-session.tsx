@@ -1346,7 +1346,16 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                   {row.reminders?.map((reminder) => (
                     <ReminderNote key={`${reminder.scheduleId}-${reminder.occurrenceAt}`} occurrenceAt={reminder.occurrenceAt} task={taskList?.find((task) => task.id === reminder.scheduleId)} base={tasks} />
                   ))}
-                  {row.text && <p className="rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{row.text}</p>}
+                  {(row.text || row.teamwork || row.teamworkSkill) && <p className="max-w-full rounded-2xl bg-secondary px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    {(row.teamwork || row.teamworkSkill) && <span className="mb-1.5 flex min-w-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap">
+                      <span className="shrink-0 text-muted-foreground">/teamwork</span>
+                      {row.teamwork && <>
+                        <TeamIcon team={{ ...row.teamwork, icon: row.teamwork.icon ?? null }} className="size-4 rounded" />
+                        <bdi className="truncate" title={row.teamwork.name}>{row.teamwork.name}</bdi>
+                      </>}
+                    </span>}
+                    {row.text}
+                  </p>}
                   <MessageActions text={row.text} createdAt={row.createdAt} />
                 </div>
               ) : row.kind === 'artifact' ? (
@@ -2103,6 +2112,7 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
     if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) area.current?.focus();
   }, [draftName]);
   const palette = useSlash(slash, text, setText, area, busy || files.progress !== null, files.files.length > 0);
+  const body = palette.inline ? text.replace(/^\/teamwork\s?/, '') : text;
   const hasContent = text.trim() !== '' || files.files.length > 0;
   const stopAction = !hasContent ? stop : undefined;
   const actionLabel = stopAction ? t('stop') : stop && !palette.special ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
@@ -2134,21 +2144,26 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
       <div className="flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
         <FileCards files={files} disabled={busy || files.progress !== null} />
         {palette.panel}
-        <div className="relative min-w-0">
-        {palette.hint && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 truncate whitespace-pre p-1 text-base text-muted-foreground md:text-sm">
-          <span className="invisible">{text}</span>{text.endsWith(' ') ? '' : ' '}{palette.hint}
+        {palette.inline && <div className="flex min-w-0 items-center gap-2 pl-1">
+          <span className="text-sm font-medium">/teamwork</span>
+          {palette.teamControl}
         </div>}
+        <div className="relative min-w-0">
           <Textarea
             ref={area}
-            value={text}
+            value={body}
             rows={rows}
             readOnly={busy || palette.pending}
             {...palette.aria}
             aria-description={palette.hint}
             aria-label={placeholder}
-            placeholder={placeholder}
+            placeholder={palette.hint ?? placeholder}
             className="min-h-0 resize-none border-0 p-1 text-base shadow-none focus-visible:ring-0 md:text-sm"
-            onChange={(event) => palette.edit(event.target.value)}
+            onChange={(event) => {
+              const value = event.target.value;
+              const prefix = text === '/teamwork' && /^[-\s/\\]/.test(value) ? '/teamwork' : '/teamwork ';
+              palette.edit(palette.inline ? prefix + value : value);
+            }}
             onPaste={(event) => {
               if (!busy && event.clipboardData.files.length) {
                 event.preventDefault();
@@ -2156,6 +2171,11 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
               }
             }}
             onKeyDown={(event) => {
+              if (palette.inline && !body && event.key === 'Backspace' && !event.nativeEvent.isComposing && !palette.pending) {
+                event.preventDefault();
+                palette.edit('');
+                return;
+              }
               if (palette.keyDown(event)) return;
               if (event.key === 'Escape' && stop && !event.nativeEvent.isComposing) {
                 const now = Date.now();

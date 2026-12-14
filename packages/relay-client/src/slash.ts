@@ -67,11 +67,22 @@ export function slashCandidates<T extends SlashCandidate>(text: string, catalog:
     .some(field => field.toLowerCase().includes(query)));
 }
 
+const skillTeam = z.object({ id: z.string().min(1), name: z.string(), icon: z.string().nullish() });
 export const SkillContextSchema = z.object({
-  revision: z.string().min(1), teams: z.array(z.object({ id: z.string().min(1), name: z.string() })),
+  revision: z.string().min(1), teams: z.array(skillTeam),
+  // Separate, one-task destinations never change the preset's own allowed bindings.
+  crossTeams: z.array(skillTeam).optional(),
   teamId: z.string().min(1).optional(), fixed: z.boolean(), modelLabel: z.string(), requiresDisclosure: z.boolean(),
 });
 export type SkillContext = z.infer<typeof SkillContextSchema>;
+export const CrossTeamRequestSchema = z.strictObject({
+  teamId: z.string().min(1), bindingRevision: z.string().min(1), requestId: z.string().min(1),
+  operation: z.enum(['knowledge_search', 'knowledge_read', 'knowledge_spaces', 'members', 'knowledge_create', 'artifact_publish']),
+  prompt: z.string(), title: z.string().optional(), spaceId: z.string().optional(), confirmation: z.string().min(1).optional(),
+});
+export type CrossTeamRequest = z.infer<typeof CrossTeamRequestSchema>;
+export const CrossTeamResultSchema = z.object({ text: z.string(), confirmation: z.string().min(1).optional() });
+export type CrossTeamResult = z.infer<typeof CrossTeamResultSchema>;
 export const SkillRequestSchema = z.strictObject({
   teamId: z.string().min(1), bindingRevision: z.string().min(1), requestId: z.string().min(1), prompt: z.string().trim().min(1),
 });
@@ -87,6 +98,7 @@ export type CommandResult = z.infer<typeof CommandResultSchema>;
 
 export interface SlashPort {
   skillContext(computerId: string, sessionId: string): Promise<SkillContext>;
+  crossTeamTask(computerId: string, sessionId: string, input: CrossTeamRequest): Promise<CrossTeamResult>;
   selectSkillTeam(computerId: string, sessionId: string, teamId: string, expectedRevision: string): Promise<SkillContext>;
   invokeSkill(computerId: string, sessionId: string, input: z.infer<typeof SkillRequestSchema>): Promise<SkillReceipt>;
   skillStatus(computerId: string, sessionId: string, requestId: string): Promise<SkillReceipt>;

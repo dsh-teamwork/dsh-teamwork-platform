@@ -89,6 +89,49 @@ describe('explicit skill and command calls', () => {
     ]);
   });
 
+  it('keeps cross-team destinations apart from the fixed binding and supports hosts without them', async () => {
+    const fixed = { ...context, fixed: true, teamId: 't' };
+    const crossTeams = [{ id: 'other', name: 'Other', icon: 'tw:blue' }, { id: 'unbranded', name: 'Another', icon: null }];
+    const call = vi.fn().mockResolvedValueOnce(fixed).mockResolvedValueOnce({ ...fixed, crossTeams });
+    const client = sessions(call);
+    expect(await client.skillContext('c', 's')).toEqual(fixed);
+    expect(await client.skillContext('c', 's')).toEqual({ ...fixed, crossTeams });
+  });
+
+  it.each(['knowledge_search', 'knowledge_read', 'knowledge_spaces', 'members', 'knowledge_create', 'artifact_publish'] as const)(
+    'forwards %s only to the dedicated cross-team endpoint, preserving the supplied content', async operation => {
+      const input = { ...prompt, operation, prompt: operation === 'members' || operation === 'knowledge_spaces' ? '' : '  first\nsecond  ' };
+      const call = vi.fn().mockResolvedValue({ text: 'Result', privateMeta: 'not for clients' });
+      expect(await sessions(call).crossTeamTask('c', 's', input)).toEqual({ text: 'Result' });
+      expect(call.mock.calls).toEqual([['c', 'teamwork/crossTeamTask', { request: { sessionId: 's', ...input } }]]);
+    },
+  );
+
+  it('returns confirmation for an explicit second call and never replays an uncertain write', async () => {
+    const input = { ...prompt, operation: 'knowledge_create', title: 'Notes', spaceId: 'space' } as const;
+    const preview = { text: 'Confirm', confirmation: 'opaque-token' };
+    const call = vi.fn().mockResolvedValueOnce(preview).mockRejectedValueOnce(new Error('offline'));
+    const client = sessions(call);
+    expect(await client.crossTeamTask('c', 's', input)).toEqual(preview);
+    expect(call).toHaveBeenCalledTimes(1);
+    const confirmed = { ...input, confirmation: preview.confirmation };
+    await expect(client.crossTeamTask('c', 's', confirmed)).rejects.toThrow('offline');
+    expect(call).toHaveBeenCalledTimes(2);
+    expect(call.mock.calls[1]).toEqual(['c', 'teamwork/crossTeamTask', { request: { sessionId: 's', ...confirmed } }]);
+  });
+
+  it('rejects unlisted cross-team operations, session overrides, extra fields and malformed results', async () => {
+    const input = { ...prompt, operation: 'members' } as const;
+    const call = vi.fn().mockResolvedValueOnce({ text: 'Result', confirmation: true }).mockResolvedValueOnce({ confirmation: 'missing-text' });
+    const client = sessions(call);
+    for (const injected of [{ sessionId: 'other' }, { operation: 'knowledge_delete' }, { approved: true }, { confirmation: '' }, { spaceId: 1 }]) {
+      await expect(client.crossTeamTask('c', 's', { ...input, ...injected } as typeof input)).rejects.toThrow();
+    }
+    expect(call).not.toHaveBeenCalled();
+    await expect(client.crossTeamTask('c', 's', input)).rejects.toThrow();
+    await expect(client.crossTeamTask('c', 's', input)).rejects.toThrow();
+  });
+
   it('does not retry a skill or acquire another ticket after a lost reply', async () => {
     const call = vi.fn().mockRejectedValue(new Error('offline'));
     const client = sessions(call);

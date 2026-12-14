@@ -25,6 +25,7 @@ import type { ConversationAttachment, ConversationItem, FileTarget, Pending, Que
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const TODO_STATUSES = new Set(['pending', 'in_progress', 'completed']);
+const TEAMWORK_RPC = /^teamwork-skill:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Reads native inbox occurrences without turning them into already-consumed conversation messages. */
 function queueItems(value: unknown, target: QueuedPrompt['target']): QueuedPrompt[] {
@@ -360,6 +361,11 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Pa
       }
       if (source !== 'user') return [];
       const said = text(data.content);
+      const team = data.teamwork;
+      const teamwork = isObject(team) && typeof team.id === 'string' && team.id.trim() && typeof team.name === 'string' && team.name.trim()
+        ? { id: team.id, name: team.name, ...(typeof team.icon === 'string' || team.icon === null ? { icon: team.icon } : {}) }
+        : undefined;
+      const teamworkSkill = teamwork || (isObject(data.source) && typeof data.source.rpcId === 'string' && TEAMWORK_RPC.test(data.source.rpcId));
       const attachments = Array.isArray(data.content)
         ? data.content.flatMap<ConversationAttachment>((part) => {
             if (!isObject(part) || !['file', 'image'].includes(String(part.type)) || !isObject(part.attachment))
@@ -386,7 +392,8 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Pa
           })
         : [];
       return said || attachments.length
-        ? [{ type: 'item', item: { kind: 'user', id, text: said, ...(createdAt ? { createdAt } : {}), ...(attachments.length ? { attachments } : {}) } }]
+        ? [{ type: 'item', item: { kind: 'user', id, text: said, ...(teamworkSkill ? { teamworkSkill: true as const } : {}), ...(teamwork ? { teamwork } : {}),
+            ...(createdAt ? { createdAt } : {}), ...(attachments.length ? { attachments } : {}) } }]
         : [];
     }
     case 'assistant/message': {

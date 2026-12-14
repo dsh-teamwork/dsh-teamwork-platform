@@ -167,6 +167,31 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).not.toContain('Saved reply');
   });
 
+  it('shows a read-only destination only for tagged user bubbles and leaves the original text intact', async () => {
+    const teamwork = { id: 'target', name: 'Design team', icon: '/api/team-icons/target' };
+    const items = [
+      { kind: 'user' as const, id: 'a', text: 'Find the report', teamwork },
+      { kind: 'user' as const, id: 'b', text: '/teamwork old text' },
+      { kind: 'user' as const, id: 'c', text: 'Older task', teamworkSkill: true as const },
+    ];
+    relay.follow = vi.fn((_computer, _session, receive) => {
+      receive({ type: 'snapshot', state: { ...EMPTY_SESSION, items } });
+      return () => {};
+    });
+    relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: { provider: 'p', model: 'm' } }, { current: null, presets: [] }));
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
+      <Conversation computerId="computer" sessionId="s1" title="Session" name="Computer" started={() => {}} />
+    </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
+    const [tagged, plain, legacy] = container.querySelectorAll('.session-user-row');
+    const bubble = tagged.querySelector('p')!;
+    expect(bubble.textContent).toBe('/teamworkDesign teamFind the report');
+    expect(bubble.querySelector('img')?.getAttribute('src')).toBe(teamwork.icon);
+    expect(bubble.querySelector('button, [role="button"]')).toBeNull();
+    expect(plain.querySelector('p')!.textContent).toBe('/teamwork old text');
+    expect(legacy.querySelector('p')!.textContent).toBe('/teamworkOlder task');
+    expect(legacy.querySelector('p img, p bdi')).toBeNull();
+  });
+
   async function renderList(sessions: SessionSummary[], sessionId = '', completionUnread = new Set<string>()) {
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages}>
@@ -958,6 +983,95 @@ describe('the native-shaped Web session list', () => {
     expect(send).toHaveBeenCalledWith('Explain /teamwork', 'queue');
   });
 
+  it('shows the team icon and name above an explicit skill draft and keeps fixed teams read-only', async () => {
+    const context = { revision: 'r', teams: [{ id: 'a', name: 'Demo' }], teamId: 'a', modelLabel: 'Local', fixed: true, requiresDisclosure: false };
+    const { type, send } = await slashComposer({ config: { ...scopedConfig(true), teamworkSkillV1: true },
+      relay: { skillContext: async () => context, selectSkillTeam: vi.fn(), invokeSkill: vi.fn() } });
+    await type('/teamwork ');
+    expect(container.querySelector('[title="Demo"] .truncate')?.textContent).toBe('Demo');
+    expect(container.querySelector('[title="Demo"]')?.firstElementChild?.textContent).toBe('D');
+    expect(container.querySelector('[title="Demo"]')?.closest('button')).toBeNull();
+    await act(async () => { container.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true })); });
+    await type('ordinary text');
+    expect(container.textContent).not.toContain('Demo');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  async function crossDialog(running = false) {
+    const context = { revision: 'rev', teams: [{ id: 'a', name: 'Home' }], teamId: 'a', fixed: true,
+      modelLabel: 'Local', requiresDisclosure: false, crossTeams: [{ id: 'b', name: 'Remote' }] };
+    const selectSkillTeam = vi.fn(), invokeSkill = vi.fn(), crossTeamTask = vi.fn();
+    const { type, input, send } = await slashComposer({ running, config: { ...scopedConfig(true), teamworkSkillV1: true },
+      relay: { skillContext: async () => context, selectSkillTeam, invokeSkill, crossTeamTask } });
+    await type('/teamwork private draft');
+    const button = container.querySelector('button[aria-label$=": Home"]')!;
+    await act(async () => { button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); });
+    await click(document.querySelector('[role="menuitem"]')!);
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.textContent).toContain('Remote');
+    expect(dialog.textContent).not.toContain('private draft');
+    const submit = () => click(dialog.querySelector('button[type="submit"]')!);
+    const fill = async (element: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value')!.set!;
+      await act(async () => { setter.call(element, value); element.dispatchEvent(new Event('input', { bubbles: true })); });
+    };
+    const isolated = () => {
+      expect(input.value).toBe('private draft');
+      expect(selectSkillTeam).not.toHaveBeenCalled();
+      expect(invokeSkill).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+    };
+    return { dialog, submit, fill, isolated, crossTeamTask };
+  }
+
+  it('isolates a cross-team query from the fixed team, chat draft and model', async () => {
+    const { dialog, submit, fill, isolated, crossTeamTask } = await crossDialog();
+    const keywords = dialog.querySelector('input')!;
+    expect(keywords.value).toBe('');
+    await fill(keywords, 'roadmap');
+    crossTeamTask.mockResolvedValue({ text: '<img src="remote">result' });
+    await submit();
+    expect(crossTeamTask).toHaveBeenCalledWith('computer', 's1', { teamId: 'b', bindingRevision: 'rev', requestId: expect.any(String), operation: 'knowledge_search', prompt: 'roadmap' });
+    expect(dialog.textContent).toContain('<img src="remote">result');
+    expect(dialog.querySelector('img[src="remote"]')).toBeNull();
+    expect(container.textContent).not.toContain('roadmap');
+    await click([...dialog.querySelectorAll('button')].find(item => item.textContent === 'Close')!);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.querySelector('button[aria-label$=": Home"]')).not.toBeNull();
+    isolated();
+  });
+
+  it('confirms the exact raw cross-team write with the original request id and cannot send twice', async () => {
+    const { dialog, submit, fill, isolated, crossTeamTask } = await crossDialog();
+    await click(dialog.querySelector('[role="combobox"]')!);
+    await click([...document.querySelectorAll('[role="option"]')].find(item => item.textContent === 'Create a document')!);
+    const [space, title] = dialog.querySelectorAll('input');
+    await fill(space!, 'space-1');
+    await fill(title!, 'Notes');
+    await fill(dialog.querySelector('textarea')!, '  original\nbody');
+    crossTeamTask.mockResolvedValueOnce({ text: 'Review', confirmation: 'ticket' }).mockResolvedValueOnce({ text: 'Saved' });
+    await submit();
+    expect(crossTeamTask).toHaveBeenCalledTimes(1);
+    expect(dialog.querySelector('textarea')).toBeNull();
+    expect(dialog.textContent).toContain('  original\nbody');
+    const preview = crossTeamTask.mock.calls[0]![2];
+    expect(preview).toEqual({ teamId: 'b', bindingRevision: 'rev', requestId: expect.any(String), operation: 'knowledge_create', prompt: '  original\nbody', title: 'Notes', spaceId: 'space-1' });
+    await click([...dialog.querySelectorAll('button')].find(item => item.textContent === 'Confirm and send to Remote')!);
+    expect(crossTeamTask).toHaveBeenLastCalledWith('computer', 's1', { ...preview, confirmation: 'ticket' });
+    expect(dialog.textContent).toContain('Saved');
+    expect(dialog.textContent).not.toContain('Confirm and send');
+    isolated();
+  });
+
+  it('blocks cross-team calls during an active agent turn', async () => {
+    const { dialog, fill, isolated, crossTeamTask } = await crossDialog(true);
+    await fill(dialog.querySelector('input')!, 'pending');
+    expect(dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+    await act(async () => { dialog.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    expect(crossTeamTask).not.toHaveBeenCalled();
+    isolated();
+  });
+
   it('checks the original request after an unknown skill receipt and never replays a write', async () => {
     const context = { revision: 'r1', teams: [{ id: 'a', name: 'A' }], modelLabel: 'Local', fixed: false, requiresDisclosure: true };
     const selectSkillTeam = vi.fn(async () => ({ ...context, teamId: 'a', revision: 'r2', requiresDisclosure: false }));
@@ -967,12 +1081,12 @@ describe('the native-shaped Web session list', () => {
       relay: { skillContext: async () => context, selectSkillTeam, invokeSkill, skillStatus } });
     await type('/teamwork ');
     expect(input.getAttribute('aria-description')).toBeTruthy();
-    expect(input.value).toBe('/teamwork ');
-    await type('/teamwork publish this report');
-    expect(input.hasAttribute('aria-description')).toBe(false);
+    expect(input.value).toBe('');
+    await type('publish this report');
+    expect(input.placeholder).toBeTruthy();
     expect(container.textContent).not.toContain('Local');
     await submit();
-    expect(input.value).toBe('/teamwork publish this report');
+    expect(input.value).toBe('publish this report');
     expect(selectSkillTeam).toHaveBeenCalledWith('computer', 's1', 'a', 'r1');
     expect(invokeSkill).toHaveBeenCalledWith('computer', 's1', { requestId: expect.any(String), bindingRevision: 'r2', prompt: 'publish this report', teamId: 'a' });
     skillStatus.mockResolvedValue({ invocationId: 'i1', state: 'ended' });
@@ -1002,18 +1116,20 @@ describe('the native-shaped Web session list', () => {
     await type('/teamwork find the report');
     await submit();
     expect(prepare).toHaveBeenCalledOnce();
-    expect(input.value).toBe('/teamwork find the report');
+    expect(input.value).toBe('find the report');
     expect(invokeSkill).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
   });
 
   it('does not queue a skill during a running task', async () => {
     const invokeSkill = vi.fn();
+    const skillContext = vi.fn(async () => ({ revision: 'r', teams: [{ id: 'a', name: 'Demo' }], teamId: 'a', modelLabel: 'Local', fixed: true, requiresDisclosure: false }));
     const { input, type, submit, send } = await slashComposer({ running: true, config: { ...scopedConfig(true), teamworkSkillV1: true },
-      relay: { skillContext: vi.fn(), selectSkillTeam: vi.fn(), invokeSkill } });
+      relay: { skillContext, selectSkillTeam: vi.fn(), invokeSkill } });
     await type('/teamwork find the report');
+    expect(container.querySelector('[title="Demo"]')).not.toBeNull();
     await submit();
-    expect(input.value).toBe('/teamwork find the report');
+    expect(input.value).toBe('find the report');
     expect(invokeSkill).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
   });

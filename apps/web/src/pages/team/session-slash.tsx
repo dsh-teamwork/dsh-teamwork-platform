@@ -1,8 +1,15 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useTranslations } from 'use-intl';
 import { parseSlashInput, slashActionNames, slashCandidates, type CommandCatalog, type SessionConfiguration, type SkillContext, type SlashActionName, type SlashPort } from '@dsh-teamwork/relay-client';
-import { Select } from '@/components/ui/select';
+import { Check, ChevronDown, LockKeyhole, Users } from 'lucide-react';
+import { TeamIcon } from '@/components/team-icon';
+import { DropdownMenu } from 'radix-ui';
 import { cn } from '@/lib/utils';
+import { CrossTeamDialog } from './session-cross-team';
+
+function otherTeams(binding: SkillContext) {
+  return binding.fixed && binding.teamId ? binding.crossTeams?.filter(item => item.id !== binding.teamId) ?? [] : [];
+}
 
 export interface SlashOptions {
   relay: Partial<SlashPort>;
@@ -28,6 +35,8 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   const [commands, setCommands] = useState<CommandCatalog['commands']>([]);
   const [binding, setBinding] = useState<SkillContext>();
   const [chosen, setChosen] = useState('');
+  const [choosing, setChoosing] = useState(false);
+  const [crossId, setCrossId] = useState('');
   const [refresh, setRefresh] = useState(0);
   const submitting = useRef(false);
   const request = useRef<{ key: string; requestId: string } | null>(null);
@@ -40,15 +49,30 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   const available = !!(config?.teamworkSkillV1 && relay?.skillContext && relay.selectSkillTeam && relay.invokeSkill);
   const native = !!(config?.nativeCommandsV1 && relay?.commandCatalog && relay.executeCommand);
   const model = config?.current?.model;
-  const readContext = skill && available && !running;
+  const readContext = skill && available;
+  const openAfterPrepare = useRef(false);
+  async function prepareTeam() {
+    if (submitting.current || !options || files) return;
+    submitting.current = true;
+    setPending(true);
+    openAfterPrepare.current = true;
+    try { await options.prepare(); }
+    catch { setNotice(t('contextFailed')); openAfterPrepare.current = false; }
+    finally { submitting.current = false; setPending(false); }
+  }
   useEffect(() => {
     let active = true;
     setBinding(undefined);
+    setChoosing(false);
+    setCrossId('');
     setChosen('');
     if (readContext && relay?.skillContext && computerId && sessionId) {
       void relay.skillContext(computerId, sessionId).then(context => {
         if (!active) return;
         setBinding(context);
+        if (openAfterPrepare.current && ((!context.fixed && context.teams.length > 1) ||
+          (relay.crossTeamTask && otherTeams(context).length))) setChoosing(true);
+        openAfterPrepare.current = false;
         setChosen(context.teamId ?? (!context.fixed && context.teams.length === 1 ? context.teams[0].id : ''));
       }, () => { if (active) setNotice(t('contextFailed')); });
     }
@@ -100,7 +124,7 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   }
   const team = binding?.teams.find(item => item.id === chosen);
   async function submit() {
-    if (disabled || pending || submitting.current) return;
+    if (disabled || pending || submitting.current || crossId) return;
     setOpen(false);
     if (input.kind === 'menu' || (input.kind === 'action' && input.name === 'help')) {
       edit('/');
@@ -130,7 +154,11 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
         if (!available || !relay.invokeSkill || !relay.selectSkillTeam) return setNotice(t('unavailable'));
         if (!sessionId) { await options.prepare(); return; }
         if (!binding) { setRefresh(n => n + 1); return; }
-        if (!team) return setNotice(t('choose'));
+        if (!team) {
+          if (!binding.fixed && binding.teams.length) setChoosing(true);
+          else setNotice(t('noTeam'));
+          return;
+        }
         const key = JSON.stringify([computerId, sessionId, team.id, input.prompt]);
         let receipt;
         if (request.current?.key === key) {
@@ -176,11 +204,62 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
   const locked = disabled || pending;
   const link = 'rounded px-1 font-medium text-brand hover:underline';
   const menu = open && matches.length > 0;
+  const others = binding && relay?.crossTeamTask ? otherTeams(binding) : [];
+  const target = others.find(item => item.id === crossId);
+  const canChoose = binding && (binding.fixed ? others.length > 0 : binding.teams.length > 1);
+  const caption = team?.name || t('choose');
+  const teamLabel = <>{team ? <TeamIcon team={{ ...team, icon: team.icon ?? null }} className="size-4 rounded" /> : <Users className="size-4 shrink-0" aria-hidden />}<span className="truncate">{caption}</span></>;
   return {
     edit, special, pending, submit, keyDown,
-    hint: skill && /^\/teamwork *$/.test(text) ? t('hint') : undefined,
+    inline: readContext,
+    teamControl: readContext && (!binding ? (
+      <button type="button" disabled={locked || files} onClick={() => sessionId ? setRefresh(n => n + 1) : void prepareTeam()}
+        className="flex h-7 items-center gap-1.5 rounded-lg bg-muted px-2 text-xs hover:bg-accent">
+        {teamLabel}<ChevronDown className="size-3" aria-hidden />
+      </button>
+    ) : canChoose ? (
+      <DropdownMenu.Root open={choosing} onOpenChange={setChoosing}>
+        <DropdownMenu.Trigger disabled={locked} aria-label={team ? `${t('choose')}: ${caption}` : caption}
+          className={cn('flex h-7 min-w-0 max-w-[58%] self-start rounded-lg bg-muted items-center gap-1.5 px-2 text-xs hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent',
+            team ? 'text-muted-foreground hover:text-foreground' : 'bg-secondary font-medium text-foreground')}>
+          {teamLabel}<ChevronDown className="size-3 shrink-0" aria-hidden />
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content align="start" side="top" sideOffset={8} collisionPadding={12}
+            onCloseAutoFocus={event => { event.preventDefault(); if (!document.querySelector('[role="dialog"]')) area.current?.focus(); }}
+            className="z-50 max-h-(--radix-dropdown-menu-content-available-height) w-64 max-w-[90vw] overflow-y-auto rounded-xl border bg-card p-1 text-card-foreground shadow-lg">
+            <DropdownMenu.Label className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{binding.fixed ? t('cross.preset') : t('choose')}</DropdownMenu.Label>
+            <DropdownMenu.RadioGroup value={chosen} onValueChange={value => { setChosen(value); setNotice(''); }} className="max-h-[min(36dvh,16rem)] overflow-y-auto">
+              {binding.teams.filter(item => !binding.fixed || item.id === binding.teamId).map(item => <DropdownMenu.RadioItem key={item.id} value={item.id} textValue={item.name}
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm outline-none data-[highlighted]:bg-accent data-[state=checked]:font-medium">
+                <TeamIcon team={{ ...item, icon: item.icon ?? null }} className="size-5 rounded" />
+                <span className="min-w-0 flex-1 break-words">{item.name}</span>
+                <DropdownMenu.ItemIndicator><Check className="size-4" /></DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>)}
+            </DropdownMenu.RadioGroup>
+            {binding.fixed ? <>
+              <DropdownMenu.Label className="mt-1 border-t px-2 py-2 text-xs font-medium text-muted-foreground">{t('cross.others')}</DropdownMenu.Label>
+              {others.map(item => <DropdownMenu.Item key={item.id} textValue={item.name} onSelect={() => setCrossId(item.id)}
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm outline-none data-[highlighted]:bg-accent">
+                <TeamIcon team={{ ...item, icon: item.icon ?? null }} className="size-5 rounded" />
+                <span className="min-w-0 flex-1 break-words">{item.name}</span>
+              </DropdownMenu.Item>)}
+            </> : <p className="mt-1 border-t px-2 py-2 text-xs leading-5 text-muted-foreground">{t('switch')}</p>}
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    ) : <span className="flex h-7 min-w-0 max-w-[58%] self-start rounded-lg bg-muted items-center gap-1.5 px-2 text-xs text-muted-foreground" title={caption}>
+      {teamLabel}{binding.fixed && <LockKeyhole className="size-3 shrink-0" aria-hidden />}
+    </span>),
+    hint: readContext ? t('hint') : undefined,
     aria: menu ? { 'aria-controls': id, 'aria-activedescendant': `${id}-${selected}`, 'aria-autocomplete': 'list' as const } : {},
     panel: <>
+      {readContext && target && binding && computerId && sessionId && relay?.crossTeamTask && (
+        <CrossTeamDialog key={JSON.stringify([computerId, sessionId, binding.revision, target.id])}
+          team={target} revision={binding.revision} blocked={locked || !!running}
+          execute={request => relay.crossTeamTask!(computerId, sessionId, request)}
+          close={() => { setCrossId(''); area.current?.focus(); }} />
+      )}
       {menu && <div id={id} role="listbox" aria-label={t('title')} className={cn('z-40 max-h-[min(36dvh,18rem)] overflow-y-auto rounded-xl border bg-card p-1 text-card-foreground shadow-lg', sessionId && 'absolute inset-x-0 bottom-full mb-1')}>
         {matches.map((item, i) => <div key={item.name} role="presentation">
           {matches[i - 1]?.group !== item.group && <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{t(item.group)}</div>}
@@ -193,13 +272,7 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
       </div>}
       {special && input.kind === 'unknown' && !menu && <p className="text-xs" role="status">{t('unknown')} <button type="button" className={link} onClick={() => setLiteral(true)}>{t('literal')}</button></p>}
       {input.kind === 'legacy' && <p className="text-xs" role="status">{t('legacy')} <button type="button" className={link} onClick={() => edit(input.replacement)}>/teamwork-cli</button> <button type="button" className={link} onClick={() => edit(text.replace(/^\/teamwork\s+/, '/teamwork '), true)}>{t('asSkill')}</button></p>}
-      {skill && input.prompt && !menu && available && !running && binding && (
-        !binding.teams.length ? <p role="status" className="text-xs">{t('noTeam')}</p> :
-        !binding.fixed && binding.teams.length > 1 && <div className="flex items-center gap-2 text-xs">
-          <Select label={t('choose')} value={chosen} change={setChosen} disabled={locked} options={binding.teams.map(item => ({ value: item.id, label: item.name }))} className="h-7 max-w-48 px-2 text-xs" />
-          {binding.teamId && chosen !== binding.teamId && <span>{t('switch')}</span>}
-        </div>
-      )}
+      {readContext && binding && !binding.teams.length && !notice && <p role="status" className="text-xs">{t('noTeam')}</p>}
       {notice && <p role="status" className="px-1 text-xs text-muted-foreground">{notice}</p>}
     </>,
   };

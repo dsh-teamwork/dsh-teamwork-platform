@@ -17,7 +17,7 @@ import { unbase64 } from './secure-channel';
 import { z } from 'zod';
 import { UploadLimitsSchema } from './uploads';
 import { configurationOf, workspaceScopeOf, defaultDirectory, ModelSelectionSchema, startableDirectories } from './session-config';
-import { CommandCatalogSchema, CommandRequestSchema, CommandResultSchema, SkillContextSchema, SkillReceiptSchema, SkillRequestSchema } from './slash';
+import { CommandCatalogSchema, CommandRequestSchema, CommandResultSchema, CrossTeamRequestSchema, CrossTeamResultSchema, SkillContextSchema, SkillReceiptSchema, SkillRequestSchema } from './slash';
 import {
   approvalResult,
   directoryName,
@@ -67,7 +67,7 @@ export type DshSessions = Pick<
   | 'older'
   | 'createSession'
   | 'configuration'
-  | 'skillContext' | 'selectSkillTeam' | 'invokeSkill' | 'skillStatus' | 'commandCatalog' | 'executeCommand'
+  | 'skillContext' | 'crossTeamTask' | 'selectSkillTeam' | 'invokeSkill' | 'skillStatus' | 'commandCatalog' | 'executeCommand'
   | 'selectModel'
   | 'selectPermission'
   | 'listFiles'
@@ -792,6 +792,10 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
 
     async skillContext(computerId, sessionId) {
       return SkillContextSchema.parse(await call(computerId, 'teamwork/skillContext', { request: { sessionId } }));
+    },
+    async crossTeamTask(computerId, sessionId, input) {
+      const request = { sessionId, ...CrossTeamRequestSchema.parse(input) };
+      return CrossTeamResultSchema.parse(await call(computerId, 'teamwork/crossTeamTask', { request }));
     },
     async selectSkillTeam(computerId, sessionId, teamId, expectedRevision) {
       return SkillContextSchema.parse(await call(computerId, 'teamwork/selectSkillTeam', { request: { sessionId, teamId, expectedRevision } }));

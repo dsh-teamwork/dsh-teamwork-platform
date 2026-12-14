@@ -227,7 +227,11 @@ export type ConversationAttachment =
 
 export type ConversationItem =
   /** The member's turn; one an automation task delivered carries its `reminders`, and `text` is their instructions. */
-  | { kind: 'user'; id: string; text: string; createdAt?: string; attachments?: ConversationAttachment[]; reminders?: Reminder[] }
+  | { kind: 'user'; id: string; text: string; createdAt?: string; attachments?: ConversationAttachment[]; reminders?: Reminder[];
+      /** Older Host messages identify a skill invocation but carry no destination snapshot. */
+      teamworkSkill?: true;
+      /** Display snapshot from the Host at invocation, never inferred from text or the current session binding. */
+      teamwork?: { id: string; name: string; icon?: string | null } }
   | { kind: 'assistant'; id: string; text: string; createdAt?: string; reasoning?: string; turn?: number; streaming?: true; interrupted?: true }
   | { kind: 'deliverable'; id: string; turn: number; file: FileTarget; description?: string }
   /** DSH summarised what a turn changed (`workspace/changes`); `seq` asks the computer for it (`turnChanges`). */
