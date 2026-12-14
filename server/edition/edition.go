@@ -17,6 +17,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 )
@@ -170,6 +171,17 @@ type Host struct {
 	TokenReport func(context.Context, ActivityWindow, TokenReportFilter) (TokenActivityReport, error)
 	DSHReport   func(context.Context, ActivityWindow) (DSHActivityReport, error)
 	Env         func(string) string
+	// CheckAddress holds an address a person gave to the rule the model
+	// gateway's providers are held to (ADR 0006): public https, or with
+	// ALLOW_PRIVATE_PROVIDERS also private networks and plain http to them.
+	// It resolves the host; a refusal's Error() is its code,
+	// provider_address_private, provider_address_plain_http or
+	// provider_address_unresolved.
+	CheckAddress func(ctx context.Context, u *url.URL) error
+	// OutboundClient is an HTTP client for such addresses: no proxy from the
+	// environment, no redirects, and a dialer that refuses an address the rule
+	// does not allow, whatever DNS answered when it was checked.
+	OutboundClient func() *http.Client
 	// Seal keeps one of this extension's own secrets (a supplier's key) at
 	// rest under PROVIDER_KEYS_SECRET, bound to the extension and the name it
 	// gives, so a sealed value stored under another name no longer opens.

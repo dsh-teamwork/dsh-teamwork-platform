@@ -5,10 +5,10 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
-## 2026-12-14 — Editions hear a member leave and open computer tokens
+## 2026-12-14 — Editions hear a member leave, open computer tokens and check addresses
 
-- **What:** `edition.Host` gains `AgentBearer`, which opens a plugin's token or a computer token and names a computer token's one team in the new `Identity.Team`; `Bearer` is unchanged. `SubscribeTeams` handlers hear `MemberLeft` when a member leaves, an admin removes one, or the trial team is left on joining another, inside that transaction.
-- **Why:** A closed edition's routes for an agent's DSH (team connectors) must accept a cloud computer's token, and must delete what a member kept in a team when they leave it.
+- **What:** `edition.Host` gains `AgentBearer`, which opens a plugin's token or a computer token and names a computer token's one team in the new `Identity.Team`; `Bearer` is unchanged. `SubscribeTeams` handlers hear `MemberLeft` when a member leaves, an admin removes one, or the trial team is left on joining another, inside that transaction. `CheckAddress` and `OutboundClient` hold an address a person gave to the providers' rule (ADR 0006), and `editiontest.Options.AllowPrivateProviders` sets `ALLOW_PRIVATE_PROVIDERS` for a test.
+- **Why:** A closed edition's routes for an agent's DSH (team connectors) must accept a cloud computer's token, must delete what a member kept in a team when they leave it, and must reach only the addresses a team's providers may.
 - **Breaking:** None. A handler that does not know `MemberLeft` ignores it.
 - **Upgrade:** Nothing
 - **Refs:** `server/edition/edition.go`, `server/internal/httpapi/identity.go`, `server/internal/team/members.go`

@@ -278,6 +278,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		},
 		Bearer: srv.BearerIdentity, AgentBearer: srv.AgentBearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
 		MintComputerToken: srv.MintComputerToken,
+		CheckAddress:      network.Check, OutboundClient: network.Client,
 		SetPush: func(send edition.SendPush) error {
 			if send == nil || push != nil {
 				return errors.New("invalid or duplicate push sender")

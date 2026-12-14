@@ -7,6 +7,8 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -354,5 +356,34 @@ func TestEachSkipsADialectWithoutMigrations(t *testing.T) {
 		if d == "mysql" {
 			t.Fatalf("ran on mysql, which the extension has no migrations for")
 		}
+	}
+}
+
+// An edition holds an address a person gave to the providers' rule (ADR 0006):
+// refused on a shared instance where it is private, before and as it connects.
+func TestEditionHoldsAddressesToTheProvidersRule(t *testing.T) {
+	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) }))
+	defer local.Close()
+	target, _ := url.Parse(local.URL)
+	for _, allow := range []bool{false, true} {
+		var host edition.Host
+		editiontest.Each(t, []edition.Extension{probe(&host)}, editiontest.Options{AllowPrivateProviders: allow}, func(t *testing.T, in *editiontest.Instance) {
+			ctx := context.Background()
+			err := host.CheckAddress(ctx, target)
+			res, dialErr := host.OutboundClient().Get(local.URL)
+			if dialErr == nil {
+				res.Body.Close()
+			}
+			if allow && (err != nil || dialErr != nil || res.StatusCode != 204) {
+				t.Fatalf("allowed private address refused: %v %v", err, dialErr)
+			}
+			if !allow && (err == nil || err.Error() != "provider_address_private" || dialErr == nil) {
+				t.Fatalf("a private address passed on a shared instance: %v %v", err, dialErr)
+			}
+			public, _ := url.Parse("http://93.184.216.34/mcp")
+			if err := host.CheckAddress(ctx, public); err == nil || err.Error() != "provider_address_plain_http" {
+				t.Fatalf("plain http to a public address: %v", err)
+			}
+		})
 	}
 }
