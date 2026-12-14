@@ -70,7 +70,7 @@ describe('native tool summaries shared by Web and App', () => {
   });
 
   it('counts decoded mutation input, not bytes or the length of encoded JSON', () => {
-    const args = { file_path: 'a.txt', old_string: '字'.repeat(1023), new_string: '\n' };
+    const args = { file_path: 'a.txt', old_string: '€'.repeat(1023), new_string: '\n' };
     expect(item('edit', JSON.stringify(args))).toMatchObject({ inputKB: 1 });
     expect(item('edit', { ...args, new_string: '🐋' })).toMatchObject({ inputKB: 2 });
     expect(item('edit', { ...args, old_string: undefined })).not.toHaveProperty('inputKB');
