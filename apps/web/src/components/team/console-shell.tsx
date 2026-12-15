@@ -364,6 +364,10 @@ export function ConsoleShell({
   const navigation = useRef<HTMLElement>(null);
   const navigate = useNavigate();
   const pages = useTeamPages(team);
+  const lang = useLocale() === 'zh-CN' ? 'zh-CN' : 'en';
+  // The phone's management bar names the page it is on: an open one by its key, an edition's by its own label.
+  const openSection = GROUPS.flatMap((g) => g.sections).find((s) => s.path === section);
+  const managementTitle = openSection ? t(`nav.${openSection.key}`) : pages.find((page) => navPath(page) === section)?.labels[lang] ?? t('nav.overview');
   const managementPaths = useMemo(() => [...GROUPS.slice(1).flatMap((g) => g.sections.map((s) => s.path)), ...pages.filter((p) => p.group !== 'work').map(navPath)], [pages]);
   const memoryKey = `team-management:${team.id}`;
   let remembered = 'overview';
@@ -464,7 +468,7 @@ export function ConsoleShell({
         </aside>
         <Dialog.Root open={managementDrawer} onOpenChange={setManagementDrawer}>
           <Dialog.Trigger className="flex items-center gap-2 border-b px-4 py-3 text-sm font-medium md:hidden">
-            <Menu className="size-4" aria-hidden />{t('nav.groups.manage')} / {t(`nav.${GROUPS.flatMap(g => g.sections).find(s => s.path === section)?.key ?? 'overview'}`)}
+            <Menu className="size-4" aria-hidden />{t('nav.groups.manage')} / {managementTitle}
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/30 md:hidden" />

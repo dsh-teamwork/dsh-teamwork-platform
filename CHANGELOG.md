@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-15 — Name an edition's page in the phone's Team management bar
+
+- **What:** At phone width, the bar above Team management names the page an edition added there (such as the closed edition's Connectors or Balance) by its own label, instead of *Team overview*.
+- **Why:** Every page an edition put in a management group read as the overview.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`
+
 ## 2026-12-14 — Remove team MCP servers
 
 - **What:** The `mcp` kind of a team configuration is gone: the server refuses `kind: mcp`, `GET /api/configs` and every catalogue read carry no MCP server, `McpData` leaves the API, and Team management loses its MCP servers page, form and history filter. Migration `20261214155312_no_mcp_kind` deletes every `mcp` configuration with its revisions, installs and submissions, and MySQL's two `kind` enums lose the value. The server no longer asks an MCP server for its icon, the CLI may publish skills alone, the relay client's catalogue item has no `mcp` state, and the `/docs` pages say MCP servers are added in each member's own DSH.
