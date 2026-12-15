@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-15 — Count an edition's Team resources on the team overview
+
+- **What:** `TeamPage.count` lets an edition's page in Team resources say how many it holds; the team overview's resources card shows it beside the models, presets, plugins and skills, opening the page. The community edition has no such page, so its card is unchanged.
+- **Why:** The closed edition's team connectors are a team resource, and the overview counted every other one.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/lib/edition.ts`, `apps/web/src/pages/team/overview.tsx`
+
 ## 2026-12-15 — Name an edition's page in the phone's Team management bar
 
 - **What:** At phone width, the bar above Team management names the page an edition added there (such as the closed edition's Connectors or Balance) by its own label, instead of *Team overview*.

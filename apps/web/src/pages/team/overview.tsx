@@ -20,7 +20,7 @@ import { formatPoints } from '@dsh-teamwork/shared';
 import type { KnowledgeTree } from '@dsh-teamwork/shared/knowledge-tree';
 import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
 import { ArrowRight, Bot, CircleCheck, CircleDashed, CircleX, Clock, FileCheck, FileText, Gauge, MailWarning, Tag } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useLocale, useNow, useTranslations } from 'use-intl';
@@ -36,6 +36,7 @@ import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Schemas, Team, TeamConfig } from '@/lib/api';
+import { editionTeamPages, navPath } from '@/lib/edition';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
@@ -385,7 +386,7 @@ export function TeamOverviewPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           {!steps.every((s) => s.done) && <Setup steps={steps} />}
-          <Resources configs={configs.data} base={base} />
+          <Resources configs={configs.data} base={base} team={team} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           {dsh.done && <DshConnected dsh={dsh} base={base} />}
@@ -577,8 +578,23 @@ function Invite({ team, base }: { team: Team; base: string }) {
   );
 }
 
+/** An edition's Team resources pages that say how many they hold, with each count once read (TeamPage.count). */
+function useEditionResources(team: Team) {
+  const lang = useLocale() === 'zh-CN' ? 'zh-CN' : 'en';
+  const [read, setRead] = useState<{ teamId: string; items: { path: string; label: string; count: number }[] }>();
+  useEffect(() => {
+    let live = true;
+    const pages = editionTeamPages().filter((page) => page.group === 'resources' && page.count);
+    Promise.all(pages.map((page) => page.count!(team).catch(() => undefined))).then((counts) => {
+      if (live) setRead({ teamId: team.id, items: pages.flatMap((page, i) => counts[i] === undefined ? [] : [{ path: navPath(page), label: page.labels[lang], count: counts[i] }]) });
+    });
+    return () => { live = false; };
+  }, [team, lang]);
+  return read?.teamId === team.id ? read.items : [];
+}
+
 /** The team's resources for its admin: how many of each, each opening its page, and what changed last. */
-function Resources({ configs, base }: { configs: TeamConfig[]; base: string }) {
+function Resources({ configs, base, team }: { configs: TeamConfig[]; base: string; team: Team }) {
   const t = useTranslations('team');
   const kinds = [
     { kind: 'model', path: 'models', label: 'nav.models' },
@@ -586,16 +602,20 @@ function Resources({ configs, base }: { configs: TeamConfig[]; base: string }) {
     { kind: 'plugin', path: 'plugins', label: 'nav.plugins' },
     { kind: 'skill', path: 'skills', label: 'nav.skills' },
   ] as const;
+  const cells = [
+    ...kinds.map(({ kind, path, label }) => ({ path, label: t(label), count: configs.filter((c) => c.kind === kind).length })),
+    ...useEditionResources(team),
+  ];
   return (
     <Recent
       configs={configs}
       title={t('overview.resources')}
       lead={
-        <div className="grid grid-cols-4 border-t">
-          {kinds.map(({ kind, path, label }, i) => (
-            <Link key={kind} to={`${base}/${path}`} className={cn('flex min-w-0 flex-col gap-0.5 px-4 py-3 hover:bg-accent', i > 0 && 'border-l')}>
-              <span className="truncate text-xs text-muted-foreground">{t(label)}</span>
-              <span className="text-lg font-semibold tabular-nums">{configs.filter((c) => c.kind === kind).length}</span>
+        <div className="grid border-t" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
+          {cells.map(({ path, label, count }, i) => (
+            <Link key={path} to={`${base}/${path}`} className={cn('flex min-w-0 flex-col gap-0.5 px-4 py-3 hover:bg-accent', i > 0 && 'border-l')}>
+              <span className="truncate text-xs text-muted-foreground">{label}</span>
+              <span className="text-lg font-semibold tabular-nums">{count}</span>
             </Link>
           ))}
         </div>
