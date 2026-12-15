@@ -5,6 +5,38 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-15 — Count an edition's Team resources on the team overview
+
+- **What:** `TeamPage.count` lets an edition's page in Team resources say how many it holds; the team overview's resources card shows it beside the models, presets, plugins and skills, opening the page. The community edition has no such page, so its card is unchanged.
+- **Why:** The closed edition's team connectors are a team resource, and the overview counted every other one.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/lib/edition.ts`, `apps/web/src/pages/team/overview.tsx`
+
+## 2026-12-15 — Name an edition's page in the phone's Team management bar
+
+- **What:** At phone width, the bar above Team management names the page an edition added there (such as the closed edition's Connectors or Balance) by its own label, instead of *Team overview*.
+- **Why:** Every page an edition put in a management group read as the overview.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`
+
+## 2026-12-14 — Remove team MCP servers
+
+- **What:** The `mcp` kind of a team configuration is gone: the server refuses `kind: mcp`, `GET /api/configs` and every catalogue read carry no MCP server, `McpData` leaves the API, and Team management loses its MCP servers page, form and history filter. Migration `20261214155312_no_mcp_kind` deletes every `mcp` configuration with its revisions, installs and submissions, and MySQL's two `kind` enums lose the value. The server no longer asks an MCP server for its icon, the CLI may publish skills alone, the relay client's catalogue item has no `mcp` state, and the `/docs` pages say MCP servers are added in each member's own DSH.
+- **Why:** A template shared an address but left every member to make and paste a key on every computer, and could not hold servers that sign in with OAuth. Running servers for a team with each member's grant is the closed edition's connectors (ADR 0108).
+- **Breaking:** Published MCP templates are deleted on upgrade, with no export (they held no secret). An older plugin or CLI finds no MCP server to install, and `teamwork mcp publish` is refused `cli_forbidden`.
+- **Upgrade:** The migration runs at start. Ship the plugin release that drops its templates with this one.
+- **Refs:** `docs/adr/0108-team-mcp-templates-are-removed.md`, `docs/tech/team-catalogue.md`
+
+## 2026-12-14 — Editions hear a member leave, open computer tokens and check addresses
+
+- **What:** `edition.Host` gains `AgentBearer`, which opens a plugin's token or a computer token and names a computer token's one team in the new `Identity.Team`; `Bearer` is unchanged. `SubscribeTeams` handlers hear `MemberLeft` when a member leaves, an admin removes one, or the trial team is left on joining another, inside that transaction. `CheckAddress` and `OutboundClient` hold an address a person gave to the providers' rule (ADR 0006), and `editiontest.Options.AllowPrivateProviders` sets `ALLOW_PRIVATE_PROVIDERS` for a test.
+- **Why:** A closed edition's routes for an agent's DSH (team connectors) must accept a cloud computer's token, must delete what a member kept in a team when they leave it, and must reach only the addresses a team's providers may.
+- **Breaking:** None. A handler that does not know `MemberLeft` ignores it.
+- **Upgrade:** Nothing
+- **Refs:** `server/edition/edition.go`, `server/internal/httpapi/identity.go`, `server/internal/team/members.go`
+
 ## 2026-12-13 — Show preset names without repeating the team on the web
 
 - **What:** The new-session picker shows each preset name and any reason it is unavailable.

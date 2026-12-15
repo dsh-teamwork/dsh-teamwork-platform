@@ -584,7 +584,7 @@ export type CatalogueKeep = { mode: 'latest' } | { mode: 'pinned'; version: numb
 /** A team preset or plugin as a computer's catalogue lists it (the plugin's `teamwork/catalogue`). */
 export interface CatalogueItem {
   id: string;
-  kind: 'preset' | 'plugin' | 'skill' | 'mcp';
+  kind: 'preset' | 'plugin' | 'skill';
   name: string;
   description: string;
   /** Its latest version. */
@@ -600,11 +600,4 @@ export interface CatalogueItem {
   installed?: CatalogueKeep;
   /** Withdrawn: it stays where it is installed and installs nowhere new. */
   withdrawn: boolean;
-  /** A team MCP server installed on the computer: its credentials there, a version held for the member, and whether its DSH has it. */
-  mcp?: {
-    credentials: { ref: string; label: string; help: string; configured: boolean }[];
-    /** Where its credentials went, and where the held version would send them. */
-    held?: { from: string; to: string };
-    registered: boolean;
-  };
 }

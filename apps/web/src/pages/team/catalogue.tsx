@@ -1,5 +1,5 @@
 /**
- * The parts Team management's four catalogue pages share (./assets.tsx: presets, plugins, skills and MCP servers,
+ * The parts Team management's three catalogue pages share (./assets.tsx: presets, plugins and skills,
  * each at its own path): who shares an item, its icon and labels, what it needs and which presets bring it, and its
  * versions. Nothing here installs: a computer has only what its member installed on it (ADR 0098), from its Teamwork
  * panel in DSH or its settings in My DSH (./my-dsh.tsx).
@@ -8,7 +8,7 @@
 import { useState, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 
-import { McpIcon, PluginIcon, SkillIcon } from '@/components/concept-icon';
+import { PluginIcon, SkillIcon } from '@/components/concept-icon';
 import { PresetAvatar } from '@/components/preset-avatar';
 import { Button } from '@/components/ui/button';
 import { type ConfigOf, type Schemas, type Team, type TeamConfig } from '@/lib/api';
@@ -21,8 +21,7 @@ import { Tools } from './presets';
 export type Preset = ConfigOf<'preset'>;
 export type Plugin = ConfigOf<'plugin'>;
 export type Skill = ConfigOf<'skill'>;
-export type Mcp = ConfigOf<'mcp'>;
-export type Item = Preset | Plugin | Skill | Mcp;
+export type Item = Preset | Plugin | Skill;
 export type Catalogue = Omit<Schemas['Catalogue'], 'archived'> & { archived: TeamConfig[] };
 
 /** Who shares an item, as a list names them: the team, the reader, a member, or someone who has left. */
@@ -52,11 +51,11 @@ export function Group({ title, action, children }: { title: string; action?: Rea
 }
 
 /**
- * An item's mark: a preset's avatar; a plugin's, skill's or MCP server's own icon, which the server read from its
+ * An item's mark: a preset's avatar; a plugin's or skill's own icon, which the server read from its
  * source (ADR 0104), drawn as an image so an SVG runs nothing; otherwise its kind's icon.
  */
 export function ItemIcon({ item, className }: { item: Item; className?: string }) {
-  const Icon = item.kind === 'skill' ? SkillIcon : item.kind === 'mcp' ? McpIcon : PluginIcon;
+  const Icon = item.kind === 'skill' ? SkillIcon : PluginIcon;
   return item.kind === 'preset' ? (
     <PresetAvatar avatar={item.data.avatar} name={item.name} className={className ?? 'size-9'} />
   ) : item.data.icon ? (
@@ -80,10 +79,10 @@ export function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommen
   );
 }
 
-/** What a plugin, skill or MCP server is under its team name: the npm package, the folder DSH and OpenCode know the skill by, or the server's name and address; empty for a preset. */
+/** What a plugin or skill is under its team name: the npm package, or the folder DSH and OpenCode know the skill by; empty for a preset. */
 export function identityOf(item: Item): string {
   if (item.kind === 'preset') return '';
-  return item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : item.kind === 'skill' ? item.data.name : `${item.data.serverName} · ${item.data.url}`;
+  return item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : item.data.name;
 }
 
 /** Asks before an item leaves the list: what will happen, and the action, in the destructive colour. */
@@ -113,26 +112,13 @@ export function Panel({ title, team = false, children }: { title: string; team?:
   );
 }
 
-/** What the item asks of the reader's DSH: a preset's tools and sandbox, a server's address, a skill's files, a plugin's package. */
+/** What the item asks of the reader's DSH: a preset's tools and sandbox, a skill's files, a plugin's package. */
 export function Needs({ item }: { item: Item }) {
   const t = useTranslations('team.library.needs');
   const rows: [string, ReactNode][] = [];
   if (item.kind === 'preset') {
     rows.push([t('tools'), item.data.requiredTools.length || item.data.optionalTools.length ? <Tools required={item.data.requiredTools} optional={item.data.optionalTools} /> : t('none')]);
     if (item.data.sandbox === 'read-only') rows.push([t('sandbox'), t('readOnly')]);
-  } else if (item.kind === 'mcp') {
-    rows.push([t('serverName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.serverName}</span>]);
-    rows.push([t('url'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.url}</span>]);
-    rows.push([
-      t('credentials'),
-      item.data.credentials.length
-        ? item.data.credentials.map((c) => (
-            <span key={c.ref} className="block">
-              {c.label} <code className="text-xs text-muted-foreground">{c.ref}</code>
-            </span>
-          ))
-        : t('none'),
-    ]);
   } else if (item.kind === 'skill') {
     rows.push([t('skillName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.name}</span>]);
     rows.push([

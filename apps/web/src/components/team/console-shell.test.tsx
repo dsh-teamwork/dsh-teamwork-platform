@@ -15,7 +15,8 @@ vi.mock('@/components/theme-toggle', () => ({ ThemeToggle: () => null }));
 const presence = vi.hoisted(() => ({ change:vi.fn(), computers:vi.fn() }));
 vi.mock('@/lib/relay', () => ({ COMPUTERS_REFRESH_MS: 10_000, useComputersChanged: presence.change, myComputers: presence.computers }));
 vi.mock('@/lib/session', () => ({ useSession: () => ({ session: { user: { id: 'reader' } } }) }));
-vi.mock('@/lib/edition', () => ({ editionTeamPages: () => [], editionTeamNotice: () => null, navPath: (p: { path: string }) => p.path }));
+const edition = vi.hoisted(() => ({ pages: [] as unknown[] }));
+vi.mock('@/lib/edition', () => ({ editionTeamPages: () => edition.pages, editionTeamNotice: () => null, navPath: (p: { path: string }) => p.path }));
 vi.mock('@/lib/api', () => ({ api: vi.fn(() => Promise.resolve({ spaces: [], canCreateSpace: false })) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let container: HTMLDivElement;
@@ -25,6 +26,7 @@ beforeEach(() => {
   presence.computers.mockResolvedValue([]);
   sessionStorage.clear();
   localStorage.clear();
+  edition.pages = [];
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ hosts: [] }) })));
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
@@ -167,4 +169,14 @@ it('puts the dot on the entry where something waits or is new to the reader', ()
 it('leads an admin into management by a dot when only an application waits', async () => {
   await render('home', 'admin', { ...calm, joinRequests: 1 });
   expect(entry().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Something waits on you');
+});
+const managementBar = () => [...container.querySelectorAll('button')].find((button) => button.textContent?.startsWith('Team management /'))?.textContent;
+it('names an open management page on the phone bar', async () => {
+  await render('members');
+  expect(managementBar()).toBe('Team management / Members');
+});
+it('names an edition management page on the phone bar by its own label', async () => {
+  edition.pages = [{ path: 'team-connectors', element: null, labels: { en: 'Connectors', 'zh-CN': 'Connectors' }, icon: () => null, group: 'resources' }];
+  await render('team-connectors');
+  expect(managementBar()).toBe('Team management / Connectors');
 });

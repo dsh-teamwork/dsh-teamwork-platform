@@ -473,7 +473,8 @@ own, so one never opens as the other. A **computer token** (ADR 0038) is a
 third kind, minted only by an edition for a cloud computer's plugin: one
 member, one team, an hour, accepted by `GET /api/configs`, the gateway and
 the routes an agent works through, knowledge's, artifacts' and loops', and
-by no other (`requirePlugin` in `internal/httpapi/identity.go`). A **gateway key**
+an edition's routes that open it through `Host.AgentBearer`, which names its
+team, and by no other (`requirePlugin` in `internal/httpapi/identity.go`). A **gateway key**
 (`dshtw_…`, ADR 0101) is a team's key to its gateway for another coding
 agent, made by a team admin in the browser, stored as an HMAC and metered as
 no member's, and opens that team's chat completions route and model list

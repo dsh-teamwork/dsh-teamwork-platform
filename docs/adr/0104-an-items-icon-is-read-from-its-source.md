@@ -1,6 +1,6 @@
 # 0104. An item's icon is read from its source
 
-> **Status:** Accepted · **Date:** 2026-12-08
+> **Status:** Accepted — an MCP server's icon removed with the kind by [0108](0108-team-mcp-templates-are-removed.md) · **Date:** 2026-12-08
 
 ## Context
 

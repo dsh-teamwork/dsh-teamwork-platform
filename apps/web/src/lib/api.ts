@@ -87,10 +87,9 @@ type ConfigData = {
     Required<Pick<Schemas['PresetData'], 'description' | 'instructions' | 'outputDescription' | 'requiredTools' | 'optionalTools' | 'systemPrompt'>>;
   plugin: Schemas['PluginData'] & Required<Pick<Schemas['PluginData'], 'providesTools' | 'description'>>;
   skill: Schemas['SkillData'] & Required<Pick<Schemas['SkillData'], 'files'>>;
-  mcp: Required<Schemas['McpData']>;
 };
 export type ConfigOf<K extends keyof ConfigData> = Omit<Schemas['Config'], 'kind' | 'data'> & { kind: K; data: ConfigData[K] };
-export type TeamConfig = ConfigOf<'model'> | ConfigOf<'preset'> | ConfigOf<'plugin'> | ConfigOf<'skill'> | ConfigOf<'mcp'>;
+export type TeamConfig = ConfigOf<'model'> | ConfigOf<'preset'> | ConfigOf<'plugin'> | ConfigOf<'skill'>;
 
 /** Raw private plugin package upload; the server derives the package identity and digest. */
 export async function uploadPackage<T>(teamId:string,file:File):Promise<T>{

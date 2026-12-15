@@ -1,7 +1,7 @@
 /**
  * The preset editor. A preset is a role the team shares, as DSH's own agent
  * presets are: the DSH tools it needs and the persona it works by, over the
- * member's own DSH. It depends on no plugin, skill or MCP server, which each
+ * member's own DSH. It depends on no plugin or skill, which each
  * computer installs on its own (ADR 0105). It names no model; a session chooses that apart from its preset. It starts from a template (the server's starter set,
  * `GET /teams/{teamId}/starter`, copied in the writer's language and theirs
  * from then on) or from nothing, in an editor with three

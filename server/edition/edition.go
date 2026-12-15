@@ -17,6 +17,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 )
@@ -30,7 +31,11 @@ type Identity struct {
 	SessionExpires time.Time `json:"-"`
 	// Grant is the plugin_grants row a plugin's or the app's Bearer names
 	// (ADR 0060); empty for a browser session.
-	Grant  string `json:"-"`
+	Grant string `json:"-"`
+	// Team is the one team a computer token acts in (ADR 0038), set only by
+	// AgentBearer; empty for every other identity, which may act in any team
+	// its account is in.
+	Team   string `json:"-"`
 	UserID string
 	Email  string
 	Via    string
@@ -123,6 +128,11 @@ type Host struct {
 	// Bearer opens a token the plugin or the app holds: its account, or nil
 	// for a token that does not open or whose account is gone.
 	Bearer func(ctx context.Context, token string) (*Identity, error)
+	// AgentBearer opens what an agent's DSH holds: a plugin's token, as Bearer
+	// does, or a cloud computer's token (ADR 0038), whose Identity names its
+	// one team in Team. The caller re-reads that membership as it would any
+	// other. The Teamwork CLI's token opens neither.
+	AgentBearer func(ctx context.Context, token string) (*Identity, error)
 	// Session is the browser's session on r, or nil.
 	Session func(r *http.Request) (*Identity, error)
 	// MintComputerToken seals a token for the plugin in a cloud computer
@@ -161,6 +171,17 @@ type Host struct {
 	TokenReport func(context.Context, ActivityWindow, TokenReportFilter) (TokenActivityReport, error)
 	DSHReport   func(context.Context, ActivityWindow) (DSHActivityReport, error)
 	Env         func(string) string
+	// CheckAddress holds an address a person gave to the rule the model
+	// gateway's providers are held to (ADR 0006): public https, or with
+	// ALLOW_PRIVATE_PROVIDERS also private networks and plain http to them.
+	// It resolves the host; a refusal's Error() is its code,
+	// provider_address_private, provider_address_plain_http or
+	// provider_address_unresolved.
+	CheckAddress func(ctx context.Context, u *url.URL) error
+	// OutboundClient is an HTTP client for such addresses: no proxy from the
+	// environment, no redirects, and a dialer that refuses an address the rule
+	// does not allow, whatever DNS answered when it was checked.
+	OutboundClient func() *http.Client
 	// Seal keeps one of this extension's own secrets (a supplier's key) at
 	// rest under PROVIDER_KEYS_SECRET, bound to the extension and the name it
 	// gives, so a sealed value stored under another name no longer opens.
@@ -217,8 +238,9 @@ type Host struct {
 	// (IsPlatformAdmin) is exempt from both, and system provisioning is
 	// excluded. Mount-only.
 	RegisterAutoLeaveTeam func(string) error
-	// SubscribeTeams runs inside a team creation, a member join, a team's
-	// deletion, an account's, or an admin removing an owned model (TeamChange). Handlers access only their own tables, perform no
+	// SubscribeTeams runs inside a team creation, a member join, a member
+	// leaving or being removed, a team's deletion, an account's, or an admin
+	// removing an owned model (TeamChange). Handlers access only their own tables, perform no
 	// network I/O, and return errors to roll back the change and theirs.
 	// Mount-only.
 	SubscribeTeams func(TeamChangeHandler) error
@@ -234,6 +256,9 @@ type LoopInput struct {
 
 // TeamChange identifies a real committed transition, never a browser claim.
 // Creation includes the creator's initial membership; it emits no separate join.
+// MemberLeft is a member leaving, an admin removing them (ActorID the admin),
+// or an edition's trial team left on joining another; the membership is gone
+// when the handler runs, in the same transaction.
 // Deleting an account emits TeamDeleted for each team it was alone in, then
 // AccountDeleted with no TeamID; an admin deleting a team emits TeamDeleted
 // alone, its members still in it until the transaction commits. A handler
@@ -257,6 +282,7 @@ type TeamChange struct {
 const (
 	TeamCreated    = "created"
 	MemberJoined   = "joined"
+	MemberLeft     = "left"
 	TeamDeleted    = "deleted"
 	AccountDeleted = "account_deleted"
 	ModelRemoved   = "model_removed"

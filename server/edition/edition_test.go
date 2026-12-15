@@ -7,6 +7,8 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -269,6 +271,19 @@ func TestEditionMintsComputerTokensOnlyForMembers(t *testing.T) {
 		if who, err := host.Bearer(ctx, token); err != nil || who != nil {
 			t.Fatalf("Bearer opened a computer token: %+v %v", who, err)
 		}
+		// AgentBearer opens it, naming its one team, and opens a plugin's token
+		// with no team; nothing else.
+		if who, err := host.AgentBearer(ctx, token); err != nil || who == nil || who.UserID != ada || who.Team != team || who.Via != "computer" {
+			t.Fatalf("AgentBearer on a computer token: %+v %v", who, err)
+		}
+		if who, err := host.AgentBearer(ctx, in.Bearer(ada)); err != nil || who == nil || who.UserID != ada || who.Team != "" {
+			t.Fatalf("AgentBearer on a plugin token: %+v %v", who, err)
+		}
+		for _, other := range []string{"", "not-a-token", in.Session(ada, "password").Value} {
+			if who, err := host.AgentBearer(ctx, other); err != nil || who != nil {
+				t.Fatalf("AgentBearer opened %q: %+v %v", other, who, err)
+			}
+		}
 	})
 }
 func TestEditionStoresObjectsInTheServersStore(t *testing.T) {
@@ -341,5 +356,34 @@ func TestEachSkipsADialectWithoutMigrations(t *testing.T) {
 		if d == "mysql" {
 			t.Fatalf("ran on mysql, which the extension has no migrations for")
 		}
+	}
+}
+
+// An edition holds an address a person gave to the providers' rule (ADR 0006):
+// refused on a shared instance where it is private, before and as it connects.
+func TestEditionHoldsAddressesToTheProvidersRule(t *testing.T) {
+	local := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) }))
+	defer local.Close()
+	target, _ := url.Parse(local.URL)
+	for _, allow := range []bool{false, true} {
+		var host edition.Host
+		editiontest.Each(t, []edition.Extension{probe(&host)}, editiontest.Options{AllowPrivateProviders: allow}, func(t *testing.T, in *editiontest.Instance) {
+			ctx := context.Background()
+			err := host.CheckAddress(ctx, target)
+			res, dialErr := host.OutboundClient().Get(local.URL)
+			if dialErr == nil {
+				res.Body.Close()
+			}
+			if allow && (err != nil || dialErr != nil || res.StatusCode != 204) {
+				t.Fatalf("allowed private address refused: %v %v", err, dialErr)
+			}
+			if !allow && (err == nil || err.Error() != "provider_address_private" || dialErr == nil) {
+				t.Fatalf("a private address passed on a shared instance: %v %v", err, dialErr)
+			}
+			public, _ := url.Parse("http://93.184.216.34/mcp")
+			if err := host.CheckAddress(ctx, public); err == nil || err.Error() != "provider_address_plain_http" {
+				t.Fatalf("plain http to a public address: %v", err)
+			}
+		})
 	}
 }

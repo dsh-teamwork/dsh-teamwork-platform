@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-12-10
+> **Status:** Current · **Updated:** 2026-12-14
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -451,8 +451,8 @@ use, so DSH sees each phone as a separate client.
     ([automation-tasks.md](automation-tasks.md), ADR 0066); and a team's
     catalogue as the computer has it, `teamwork/catalogue`, read only, which
     the plugin answers itself through its own sign-in
-    ([ADR 0098](../adr/0098-installs-are-per-computer.md); installing and an
-    MCP server's credentials stay in the panel,
+    ([ADR 0098](../adr/0098-installs-are-per-computer.md); installing stays
+    in the panel,
     [ADR 0103](../adr/0103-the-catalogue-is-used-in-dsh.md));
   - streams: `session/follow`, `workspace/follow`, `$events`.
 - **Tests:** `tests/bridge.test.ts` in the plugin holds the list, and drives
