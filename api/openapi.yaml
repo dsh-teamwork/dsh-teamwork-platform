@@ -1543,6 +1543,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     get:
       summary: Download a skill archive a publication names, or one's own, after a live membership check
+      description: Session, plugin or CLI token, or a computer token for its own team.
       responses:
         '200':
           description: The archive's exact bytes
