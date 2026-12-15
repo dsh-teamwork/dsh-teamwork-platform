@@ -1213,7 +1213,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** A team the caller is in, their role and its members */
+        /** A team the caller is in, their role and its members. Also a computer token for its own team, which, like the CLI's, reads no member's email. */
         get: {
             parameters: {
                 query?: never;
@@ -2847,7 +2847,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Read what waits on the caller and the last 30 days' usage, the caller's own or, for an admin, the team's */
+        /** Read what waits on the caller and the last 30 days' usage, the caller's own or, for an admin, the team's. Also a computer token for its own team, its member's own (scope=team is refused it). */
         get: {
             parameters: {
                 query?: {
