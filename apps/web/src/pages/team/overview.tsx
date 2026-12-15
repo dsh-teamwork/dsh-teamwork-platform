@@ -611,13 +611,16 @@ function Resources({ configs, base, team }: { configs: TeamConfig[]; base: strin
       configs={configs}
       title={t('overview.resources')}
       lead={
-        <div className="grid border-t" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
-          {cells.map(({ path, label, count }, i) => (
-            <Link key={path} to={`${base}/${path}`} className={cn('flex min-w-0 flex-col gap-0.5 px-4 py-3 hover:bg-accent', i > 0 && 'border-l')}>
-              <span className="truncate text-xs text-muted-foreground">{label}</span>
-              <span className="text-lg font-semibold tabular-nums">{count}</span>
-            </Link>
-          ))}
+        // As many to a row as fit, wrapping on a phone; each cell's top and left rule is clipped at the edges.
+        <div className="overflow-hidden border-t">
+          <div className="-mt-px -ml-px grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))]">
+            {cells.map(({ path, label, count }) => (
+              <Link key={path} to={`${base}/${path}`} className="flex min-w-0 flex-col gap-0.5 border-t border-l px-4 py-3 hover:bg-accent">
+                <span className="truncate text-xs text-muted-foreground">{label}</span>
+                <span className="text-lg font-semibold tabular-nums">{count}</span>
+              </Link>
+            ))}
+          </div>
         </div>
       }
     />
