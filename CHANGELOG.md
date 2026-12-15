@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
 
+## 2026-12-15 — A computer token reads its team's members and its member's budget
+
+- **What:** `GET /api/teams/{teamId}` and `GET /api/teams/{teamId}/summary` accept a computer token for its own team: the members without emails, and the member's own summary (never `scope=team`).
+- **Why:** A cloud computer's agent drafts a loop to members by handle, which needs the team's members, and an edition's agent answers what its member has left to spend.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `server/internal/httpapi/identity.go` (`requirePluginTeam`), ADR 0038
+
 ## 2026-12-13 — Show preset names without repeating the team on the web
 
 - **What:** The new-session picker shows each preset name and any reason it is unavailable.

@@ -142,7 +142,7 @@ func (s *Server) usageFilter(r *http.Request) (usage.Filter, error) {
 // is what the workspace's home shows everyone, an admin included; scope=team is
 // the team's, for the admin's team overview (ADR 0049).
 func (s *Server) teamSummary(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
+	c, err := s.requirePluginTeam(r)
 	if err != nil {
 		return err
 	}
@@ -153,6 +153,10 @@ func (s *Server) teamSummary(w http.ResponseWriter, r *http.Request) error {
 		return issues.Err()
 	}
 	team := scope == "team"
+	// A computer's agent reads its member's own budget, never the team's.
+	if team && c.team != "" {
+		return errUnauthorized
+	}
 	m, err := s.Team.RequireMembership(r.Context(), c.user.ID, r.PathValue("teamId"), team)
 	if err != nil {
 		return err
