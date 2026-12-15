@@ -473,8 +473,8 @@ own, so one never opens as the other. A **computer token** (ADR 0038) is a
 third kind, minted only by an edition for a cloud computer's plugin: one
 member, one team, an hour, accepted by `GET /api/configs`, the gateway and
 the routes an agent works through, knowledge's, artifacts' and loops', its
-team's members without their emails and its member's own summary, and by no
-other (`requirePlugin` and `requirePluginTeam` in
+team's members without their emails, its member's own summary and its team's
+skill archives, and by no other (`requirePlugin` and `requirePluginTeam` in
 `internal/httpapi/identity.go`). A **gateway key**
 (`dshtw_…`, ADR 0101) is a team's key to its gateway for another coding
 agent, made by a team admin in the browser, stored as an HMAC and metered as

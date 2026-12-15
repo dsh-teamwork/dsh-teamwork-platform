@@ -1,6 +1,6 @@
 # Team catalogue
 
-> **Status:** Current · **Updated:** 2026-12-08
+> **Status:** Current · **Updated:** 2026-12-15
 
 How a team's presets, plugins, skills and remote MCP servers are published,
 imported, recommended and installed: one rule for all four kinds, the two
@@ -240,7 +240,11 @@ and `mcpServers`.
   (`InspectSkill` in `internal/team/skills.go`); a publication names an
   archive of the team that is published or the author's own, and repeats its
   digest, name and description. An unpublished archive downloads for its
-  author and the team's admins alone.
+  author and the team's admins alone. A computer token (ADR 0038) downloads
+  its own team's archives, and `edition.Host.TeamSkills` lists a team's
+  recommended skills at their recommended versions, so an agent that is no
+  computer's, such as a closed edition's team assistant, offers them as the
+  member it acts for.
 - **MCP template**: a header value is either made only of literal text with
   `${credential:REF}` references in it and names a listed reference, or is on
   an allow-list of non-secret headers (`Accept`, `Content-Type`,
@@ -263,7 +267,7 @@ and `mcpServers`.
 | `DELETE /api/teams/{teamId}/installs/{configId}` | The plugin, for its own computer | the `removed` mode |
 | `PUT /api/teams/{teamId}/recommendations/{configId}` | Admin | `PUT …/asset-defaults/{id}` |
 | `GET /api/teams/{teamId}/starter` | Member | new: the starter set in the reader's language; an import is `POST …/configs`, then `PUT …/recommendations/{configId}` if asked |
-| `POST /api/teams/{teamId}/skill-archives`, `GET …/{id}/download` | Member, CLI (ADR 0099) | new, beside `…/packages` |
+| `POST /api/teams/{teamId}/skill-archives`, `GET …/{id}/download` | Member, CLI (ADR 0099); the download also a computer token | new, beside `…/packages` |
 | `GET /api/configs` | Plugin, CLI | returns, for the calling computer, the team's models, the assistant and what is installed there |
 
 The install routes take the computer from the caller: the relay host whose

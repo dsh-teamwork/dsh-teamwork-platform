@@ -336,6 +336,14 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 			}
 			return string(m.Role), nil
 		},
+		TeamSkills: func(ctx context.Context, userID, teamID string) ([]edition.TeamSkill, error) {
+			list, err := teams.RecommendedSkills(ctx, userID, teamID)
+			out := make([]edition.TeamSkill, len(list))
+			for i, s := range list {
+				out[i] = edition.TeamSkill(s)
+			}
+			return out, err
+		},
 		CreateSystemTeam: teams.CreateSystemTeam,
 		JoinMember:       teams.JoinMember,
 		IsPlatformAdmin:  func(ctx context.Context, id string) (bool, error) { return teams.IsPlatformAdmin(ctx, client, id) },

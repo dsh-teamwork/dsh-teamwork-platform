@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-15 — An edition reads a team's recommended skills
+
+- **What:** `edition.Host.TeamSkills` lists a team's recommended skills, each at the version an admin recommends, for one of its members; `GET /api/teams/{teamId}/skill-archives/{id}/download` accepts a computer token for its own team.
+- **Why:** An agent that is no computer's, such as a closed edition's team assistant, offers the team's skills and reads their archives as its member.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `server/internal/team/skills.go` (`RecommendedSkills`), `server/edition/edition.go`, ADR 0038
+
 ## 2026-12-15 — A computer token reads its team's members and its member's budget
 
 - **What:** `GET /api/teams/{teamId}` and `GET /api/teams/{teamId}/summary` accept a computer token for its own team: the members without emails, and the member's own summary (never `scope=team`).

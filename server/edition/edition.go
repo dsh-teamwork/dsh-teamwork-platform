@@ -187,6 +187,12 @@ type Host struct {
 	// an operator always, anyone else only while in no other team.
 	// JoinMember refuses the rest with demo_formal_member.
 	CanJoinTrial func(context.Context, string) (bool, error)
+	// TeamSkills is a team's recommended skills at their recommended versions,
+	// for one of its members (an outsider is the public 404): what an agent
+	// that is no computer's offers. Its archive is read as that member through
+	// GET /api/teams/{teamId}/skill-archives/{id}/download, which a computer
+	// token of the team opens.
+	TeamSkills func(ctx context.Context, userID, teamID string) ([]TeamSkill, error)
 	// OpenLoop opens an ask in a team as its owner, a member, to the members
 	// in To, from the console. It is the edition's own provisioning rather
 	// than the owner's click, so it spends none of the owner's hourly
@@ -222,6 +228,18 @@ type Host struct {
 	// network I/O, and return errors to roll back the change and theirs.
 	// Mount-only.
 	SubscribeTeams func(TeamChangeHandler) error
+}
+
+// TeamSkill is one recommended skill as TeamSkills gives it: its SKILL.md
+// name and description, the version recommended, and that version's archive,
+// its digest and its files.
+type TeamSkill struct {
+	Name        string
+	Description string
+	Version     int
+	ArchiveID   string
+	SHA256      string
+	Files       []string
 }
 
 // LoopInput is what OpenLoop opens: a title on one line, an opening body and
