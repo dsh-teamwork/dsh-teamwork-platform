@@ -194,6 +194,20 @@ func (s *Server) requirePlugin(r *http.Request) (*caller, error) {
 	return &caller{user: user, via: claims.Via, bearer: true, team: claims.Team, host: claims.Host}, nil
 }
 
+// requirePluginTeam is requirePlugin for a route under /api/teams/{teamId}:
+// a computer token answers there for its own team alone, as a team the
+// caller is not in.
+func (s *Server) requirePluginTeam(r *http.Request) (*caller, error) {
+	c, err := s.requirePlugin(r)
+	if err != nil {
+		return nil, err
+	}
+	if c.team != "" && c.team != r.PathValue("teamId") {
+		return nil, wire.E(http.StatusNotFound, wire.TeamNotFound)
+	}
+	return c, nil
+}
+
 // MintComputerToken seals a computer token for a member of a team, for a host
 // such as an edition's dispatcher. Membership is re-read on every request it
 // makes, as for a plugin token.

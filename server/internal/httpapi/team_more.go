@@ -31,7 +31,7 @@ func (s *Server) listTeams(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) getTeam(w http.ResponseWriter, r *http.Request) error {
-	c, err := s.requireUser(r)
+	c, err := s.requirePluginTeam(r)
 	if err != nil {
 		return err
 	}
@@ -39,10 +39,10 @@ func (s *Server) getTeam(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	// The CLI reads the team only for the handles a loop draft names (ADR
-	// 0097): another harness's agent is never handed the admin's view of
-	// members' emails (ADR 0088).
-	if c.cli {
+	// The CLI and a computer's agent read the team only for the handles a
+	// loop draft names (ADR 0097): an agent is never handed the admin's view
+	// of members' emails (ADR 0088).
+	if c.cli || c.team != "" {
 		for i := range v.Members {
 			v.Members[i].Email = nil
 		}

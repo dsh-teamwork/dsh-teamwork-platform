@@ -11,10 +11,10 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
-// A computer token (ADR 0038) reaches one team's configuration and models,
-// and nothing else, so an agent that reads it from a cloud computer can do no
+// A computer token (ADR 0038) reaches one team's configuration, models,
+// members' handles and its member's budget, and nothing else, so an agent that reads it from a cloud computer can do no
 // more than the computer's DSH needs.
-func TestComputerTokenReachesOneTeamsConfigsAndModelsOnly(t *testing.T) {
+func TestComputerTokenReachesOneTeamsConfigsModelsAndMembersOnly(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{allowPrivate: true})
 		ok := func(w http.ResponseWriter, r *http.Request) { answerJSON(w, `{"choices":[]}`) }
@@ -48,8 +48,28 @@ func TestComputerTokenReachesOneTeamsConfigsAndModelsOnly(t *testing.T) {
 			t.Fatalf("another team's model: %d %s, upstream hits %d", r.status, r.body, ub.hits())
 		}
 
+		// It reads its team's members for the handles a loop draft names, with
+		// no email even for an admin, and its member's own budget; another
+		// team is one it is not in.
+		members := must(t, computer.get("/api/teams/"+teamA), 200)["members"].([]any)
+		if len(members) == 0 || members[0].(map[string]any)["email"] != nil {
+			t.Fatalf("the team as a computer reads it: %v", members)
+		}
+		must(t, computer.get("/api/teams/"+teamA+"/summary"), 200)
+		teamB := ""
+		for _, team := range must(t, e.pluginFor(b).get("/api/configs"), 200)["teams"].([]any) {
+			if id := team.(map[string]any)["teamId"].(string); id != teamA {
+				teamB = id
+			}
+		}
+		for _, path := range []string{"/api/teams/" + teamB, "/api/teams/" + teamB + "/summary"} {
+			if r := computer.get(path); r.status != http.StatusNotFound {
+				t.Fatalf("GET %s with another team's computer token: %d %s", path, r.status, r.body)
+			}
+		}
+
 		// Every other route treats it as nobody.
-		for _, path := range []string{"/api/profile", "/api/teams", "/api/teams/" + teamA + "/usage"} {
+		for _, path := range []string{"/api/profile", "/api/teams", "/api/teams/" + teamA + "/usage", "/api/teams/" + teamA + "/summary?scope=team"} {
 			if r := computer.get(path); r.status != http.StatusUnauthorized {
 				t.Fatalf("GET %s with a computer token: %d %s", path, r.status, r.body)
 			}

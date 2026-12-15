@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-15 — A computer token reads its team's members and its member's budget
+
+- **What:** `GET /api/teams/{teamId}` and `GET /api/teams/{teamId}/summary` accept a computer token for its own team: the members without emails, and the member's own summary (never `scope=team`).
+- **Why:** A cloud computer's agent drafts a loop to members by handle, which needs the team's members, and an edition's agent answers what its member has left to spend.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `server/internal/httpapi/identity.go` (`requirePluginTeam`), ADR 0038
+
 ## 2026-12-13 — Show preset names without repeating the team on the web
 
 - **What:** The new-session picker shows each preset name and any reason it is unavailable.
