@@ -256,7 +256,10 @@ type LoopInput struct {
 // AccountDeleted with no TeamID; an admin deleting a team emits TeamDeleted
 // alone, its members still in it until the transaction commits. A handler
 // that returns an error refuses the deletion, and one that hears
-// AccountDeleted removes what it keeps for that account. An admin removing an
+// AccountDeleted removes what it keeps for that account. A member leaving, or
+// an admin removing them, emits MemberLeft with the team and the member, in the
+// transaction that removed the membership; one that hears it removes what it
+// keeps of that member in that team. An admin removing an
 // owned model (FundingHost.PublishModel) from a team emits ModelRemoved with
 // its ConfigID, after the configuration is gone; its owner forgets the route,
 // and publishing it again adds it back.
@@ -277,6 +280,7 @@ const (
 	MemberJoined   = "joined"
 	TeamDeleted    = "deleted"
 	AccountDeleted = "account_deleted"
+	MemberLeft     = "left"
 	ModelRemoved   = "model_removed"
 )
 
