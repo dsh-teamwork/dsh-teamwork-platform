@@ -9,7 +9,7 @@
  * added or removed whole.
  */
 
-import { diffArrays, diffLines } from 'diff';
+import { diffArrays } from 'diff';
 
 export interface DiffLine {
   kind: 'same' | 'added' | 'removed';
@@ -34,13 +34,16 @@ const lines = (value: string) => {
   return out;
 };
 
-/** Every line of both texts in order, each marked kept, added or removed. */
+/**
+ * Every line of both texts in order, each marked kept, added or removed. Lines are compared without their newline, so
+ * a last line that has none is the same as that line followed by more.
+ */
 export function diffText(before: string, after: string): DiffLine[] {
   const out: DiffLine[] = [];
   let a = 1;
   let b = 1;
-  for (const change of diffLines(before, after)) {
-    for (const text of lines(change.value)) {
+  for (const change of diffArrays(lines(before), lines(after))) {
+    for (const text of change.value) {
       if (change.added) out.push({ kind: 'added', text, after: b++ });
       else if (change.removed) out.push({ kind: 'removed', text, before: a++ });
       else out.push({ kind: 'same', text, before: a++, after: b++ });
