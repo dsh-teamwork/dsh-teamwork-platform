@@ -32,6 +32,11 @@ export interface TeamPage {
    */
   group: TeamGroup;
   /**
+   * The path of the open entry in its group it follows (`home`); omitted, or naming none of that group's entries, it
+   * takes the group's place for an edition's pages (Workspace's is after My DSH) or its end.
+   */
+  after?: string;
+  /**
    * Whether the entry is listed in this team, for a page some teams have
    * (an edition's per-team switch); omitted, it is listed in every team. The
    * page itself still answers what its API allows: this is navigation only.

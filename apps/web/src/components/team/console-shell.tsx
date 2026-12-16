@@ -531,14 +531,18 @@ function Navigation({ team, section, attention, managementHref, managing = false
         trailing={dot && signal}
       />
     );
-  const editionLinks = (key: string) => pages.filter((page) => page.group === key).map((page) => link(navPath(page), page.labels[lang], page.icon, false, page.subnav));
+  const editionLink = (page: TeamPage) => link(navPath(page), page.labels[lang], page.icon, false, page.subnav);
   const group = ({ key, sections }: (typeof GROUPS)[number]) => {
+    const own = pages.filter((page) => page.group === key);
+    const placed = (page: TeamPage) => sections.some((s) => s.path === page.after);
+    const rest = own.filter((page) => !placed(page)).map(editionLink);
     const entries = [
       ...sections.flatMap((s) => [
         link(s.path, t(`nav.${s.key}`), s.icon, dotOn(s.key, attention), s.subnav),
-        ...(s.editions ? editionLinks(key) : []),
+        ...own.filter((page) => page.after === s.path).map(editionLink),
+        ...(s.editions ? rest : []),
       ]),
-      ...(sections.some((s) => s.editions) ? [] : editionLinks(key)),
+      ...(sections.some((s) => s.editions) ? [] : rest),
     ];
     return (
       <div key={key} className="flex flex-col gap-0.5">
