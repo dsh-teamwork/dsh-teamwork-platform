@@ -98,7 +98,7 @@ import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type Cha
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
 import { TodoPanel } from './dsh-todos';
-import { useSlash, type SlashOptions } from './session-slash';
+import { useCommands, useSlash, type ComposerCommands, type SlashOptions } from './session-slash';
 
 /** What the session parts speak to: a computer's sessions and its PIN. */
 export type SessionClient = Pick<
@@ -2076,8 +2076,12 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash, delivery: offerDelivery = true }: {
+export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
   slash?: SlashOptions;
+  /** A page's own commands in place of a session's (`slash`). */
+  commands?: ComposerCommands;
+  /** Classes over the card's own, for a page whose composer is not a session's. */
+  cardClassName?: string;
   busy: boolean;
   rows: number;
   /** The Session whose plain-text draft survives navigation and reload. */
@@ -2119,7 +2123,9 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   useEffect(() => {
     if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) area.current?.focus();
   }, [draftName]);
-  const palette = useSlash(slash, text, setText, area, busy || files.progress !== null, files.files.length > 0);
+  const sessionPalette = useSlash(commands ? undefined : slash, text, setText, area, busy || files.progress !== null, files.files.length > 0);
+  const ownPalette = useCommands(commands, text, setText, area, busy || files.progress !== null);
+  const palette = commands ? ownPalette : sessionPalette;
   const body = palette.inline ? text.replace(/^\/teamwork\s?/, '') : text;
   const hasContent = text.trim() !== '' || files.files.length > 0;
   const stopAction = !hasContent ? stop : undefined;
@@ -2150,7 +2156,7 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
         }
       }}
     >
-      <div className="flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring">
+      <div className={cn('flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring', cardClassName)}>
         <FileCards files={files} disabled={busy || files.progress !== null} />
         {palette.panel}
         {palette.inline && <div className="flex min-w-0 items-center gap-2 pl-1">

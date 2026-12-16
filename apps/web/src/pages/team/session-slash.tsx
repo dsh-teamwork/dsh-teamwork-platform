@@ -260,20 +260,95 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
           execute={request => relay.crossTeamTask!(computerId, sessionId, request)}
           close={() => { setCrossId(''); area.current?.focus(); }} />
       )}
-      {menu && <div id={id} role="listbox" aria-label={t('title')} className={cn('z-40 max-h-[min(36dvh,18rem)] overflow-y-auto rounded-xl border bg-card p-1 text-card-foreground shadow-lg', sessionId && 'absolute inset-x-0 bottom-full mb-1')}>
-        {matches.map((item, i) => <div key={item.name} role="presentation">
-          {matches[i - 1]?.group !== item.group && <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{t(item.group)}</div>}
-          <button type="button" role="option" id={`${id}-${i}`} aria-selected={i === selected} tabIndex={-1} disabled={locked}
-            className={cn('flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent', i === selected && 'bg-accent')}
-            onMouseDown={event => event.preventDefault()} onClick={() => pick(item.name)}>
-            <span className="w-28 shrink-0 font-medium">/{item.name}</span><span className="text-muted-foreground">{item.description}</span>
-          </button>
-        </div>)}
-      </div>}
+      {menu && <SlashMenu id={id} label={t('title')} matches={matches} selected={selected} locked={locked} above={!!sessionId}
+        heading={(group) => t(group)} pick={pick} />}
       {special && input.kind === 'unknown' && !menu && <p className="text-xs" role="status">{t('unknown')} <button type="button" className={link} onClick={() => setLiteral(true)}>{t('literal')}</button></p>}
       {input.kind === 'legacy' && <p className="text-xs" role="status">{t('legacy')} <button type="button" className={link} onClick={() => edit(input.replacement)}>/teamwork-cli</button> <button type="button" className={link} onClick={() => edit(text.replace(/^\/teamwork\s+/, '/teamwork '), true)}>{t('asSkill')}</button></p>}
       {readContext && binding && !binding.teams.length && !notice && <p role="status" className="text-xs">{t('noTeam')}</p>}
       {notice && <p role="status" className="px-1 text-xs text-muted-foreground">{notice}</p>}
     </>,
+  };
+}
+
+/** The palette's list: the matching commands under their groups' headings, `above` the field once a conversation fills the page. */
+function SlashMenu({ id, label, matches, selected, locked, above, heading, pick }: {
+  id: string; label: string; matches: readonly { name: string; group: string; description?: string }[]; selected: number; locked: boolean; above: boolean;
+  heading: (group: string) => string; pick: (name: string) => void;
+}) {
+  return <div id={id} role="listbox" aria-label={label} className={cn('z-40 max-h-[min(36dvh,18rem)] overflow-y-auto rounded-xl border bg-card p-1 text-card-foreground shadow-lg', above && 'absolute inset-x-0 bottom-full mb-1')}>
+    {matches.map((item, i) => <div key={item.name} role="presentation">
+      {matches[i - 1]?.group !== item.group && <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{heading(item.group)}</div>}
+      <button type="button" role="option" id={`${id}-${i}`} aria-selected={i === selected} tabIndex={-1} disabled={locked}
+        className={cn('flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-accent', i === selected && 'bg-accent')}
+        onMouseDown={event => event.preventDefault()} onClick={() => pick(item.name)}>
+        <span className="w-28 shrink-0 font-medium">/{item.name}</span><span className="text-muted-foreground">{item.description}</span>
+      </button>
+    </div>)}
+  </div>;
+}
+
+/**
+ * A page's own commands (an edition's assistant): the session's palette over the caller's catalogue, which names each
+ * command's group heading and description in the page's words. A draft whose first word names none of them is a
+ * message.
+ */
+export interface ComposerCommands {
+  catalog: readonly { name: string; group: string; description: string }[];
+  /** Runs a command with what follows its name; true clears the draft. */
+  run: (name: string, rest: string) => boolean | Promise<boolean>;
+}
+
+/** The composer's palette for `ComposerCommands`, shaped as `useSlash`'s. */
+export function useCommands(options: ComposerCommands | undefined, text: string, setText: (value: string) => void,
+  area: RefObject<HTMLTextAreaElement | null>, disabled: boolean) {
+  const t = useTranslations('team.dsh.slash');
+  const id = useId();
+  const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const catalog = options?.catalog ?? [];
+  const token = /^\/(\S+)/.exec(text)?.[1];
+  const command = token === undefined ? undefined : catalog.find(item => item.name === token);
+  const matches = open ? slashCandidates(text, catalog) : [];
+  const selected = index < matches.length ? index : 0;
+  useEffect(() => {
+    if (open) document.getElementById(`${id}-${selected}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [id, open, selected]);
+  function edit(value: string) {
+    setText(value);
+    setIndex(0);
+    setOpen(!!options && /^\/[^\s/\\]*$/.test(value));
+  }
+  function pick(name: string) {
+    edit(`/${name} ${text.replace(/^\/\S*\s*/, '')}`);
+    setOpen(false);
+    area.current?.focus();
+  }
+  function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return true;
+    if (!open || event.shiftKey || disabled || pending) return false;
+    if (event.key === 'Escape') setOpen(false);
+    else if (!matches.length) return false;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') setIndex((selected + (event.key === 'ArrowUp' ? -1 : 1) + matches.length) % matches.length);
+    else if (event.key === 'Tab' || event.key === 'Enter') pick(matches[selected].name);
+    else return false;
+    event.preventDefault();
+    return true;
+  }
+  async function submit() {
+    if (!options || !command || disabled || pending) return;
+    setOpen(false);
+    setPending(true);
+    try {
+      if (await options.run(command.name, text.slice(command.name.length + 1).trim())) edit('');
+    } finally {
+      setPending(false);
+    }
+  }
+  const menu = open && matches.length > 0;
+  return {
+    edit, special: !!command, pending, submit, keyDown, inline: false, teamControl: null, hint: undefined,
+    aria: menu ? { 'aria-controls': id, 'aria-activedescendant': `${id}-${selected}`, 'aria-autocomplete': 'list' as const } : {},
+    panel: menu && <SlashMenu id={id} label={t('title')} matches={matches} selected={selected} locked={disabled || pending} above heading={(group) => group} pick={pick} />,
   };
 }
