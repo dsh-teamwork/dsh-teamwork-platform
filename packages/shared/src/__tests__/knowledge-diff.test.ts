@@ -26,6 +26,14 @@ describe('the line difference', () => {
   it('is empty for equal texts', () => {
     expect(foldDiff(diffText('same\n', 'same\n'))).toEqual([]);
   });
+
+  it('keeps a last line that had no newline once another follows it', () => {
+    expect(diffText('- a', '- a\n- b')).toEqual([
+      { kind: 'same', text: '- a', before: 1, after: 1 },
+      { kind: 'added', text: '- b', after: 2 },
+    ]);
+    expect(diffStats(diffText('- a', '- a\n- b'))).toEqual({ added: 1, removed: 0 });
+  });
 });
 
 describe('the difference in the text', () => {
