@@ -3741,7 +3741,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Download a skill archive a publication names, or one's own, after a live membership check */
+        /**
+         * Download a skill archive a publication names, or one's own, after a live membership check
+         * @description Session, plugin or CLI token, or a computer token for its own team.
+         */
         get: {
             parameters: {
                 query?: never;
