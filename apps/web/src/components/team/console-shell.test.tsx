@@ -15,13 +15,15 @@ vi.mock('@/components/theme-toggle', () => ({ ThemeToggle: () => null }));
 const presence = vi.hoisted(() => ({ change:vi.fn(), computers:vi.fn() }));
 vi.mock('@/lib/relay', () => ({ COMPUTERS_REFRESH_MS: 10_000, useComputersChanged: presence.change, myComputers: presence.computers }));
 vi.mock('@/lib/session', () => ({ useSession: () => ({ session: { user: { id: 'reader' } } }) }));
-vi.mock('@/lib/edition', () => ({ editionTeamPages: () => [], editionTeamNotice: () => null, navPath: (p: { path: string }) => p.path }));
+const edition = vi.hoisted(() => ({ pages: [] as unknown[] }));
+vi.mock('@/lib/edition', () => ({ editionTeamPages: () => edition.pages, editionTeamNotice: () => null, navPath: (p: { path: string }) => p.path }));
 vi.mock('@/lib/api', () => ({ api: vi.fn(() => Promise.resolve({ spaces: [], canCreateSpace: false })) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let container: HTMLDivElement;
 let root: Root;
 const team = { id: 't1', name: 'Test team', role: 'admin', members: [], icon: null } as unknown as Team;
 beforeEach(() => {
+  edition.pages = [];
   presence.computers.mockResolvedValue([]);
   sessionStorage.clear();
   localStorage.clear();
@@ -167,4 +169,14 @@ it('puts the dot on the entry where something waits or is new to the reader', ()
 it('leads an admin into management by a dot when only an application waits', async () => {
   await render('home', 'admin', { ...calm, joinRequests: 1 });
   expect(entry().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Something waits on you');
+});
+
+it('lists an edition page after the open entry it names, and the rest after My DSH', async () => {
+  const page = (path: string, after?: string) => ({ path, after, group: 'work', labels: { en: path, 'zh-CN': path }, icon: () => null, element: null });
+  edition.pages = [page('cloud'), page('assistant', 'home'), page('elsewhere', 'overview')];
+  await render('home', 'member');
+  const work = [...container.querySelectorAll('nav a')].map((a) => a.getAttribute('href')?.replace('/teams/t1/', ''));
+  expect(work.slice(0, 3)).toEqual(['home', 'assistant', 'loops']);
+  const dsh = work.indexOf('my-dsh');
+  expect(work.slice(dsh + 1, dsh + 3)).toEqual(['cloud', 'elsewhere']);
 });
