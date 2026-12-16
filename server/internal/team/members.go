@@ -166,6 +166,9 @@ func (s *Service) removeMembershipInTx(ctx context.Context, db *ent.Client, user
 	if _, err := db.LoopDraft.Delete().Where(loopdraft.TeamID(teamID), loopdraft.UserID(userID)).Exec(ctx); err != nil {
 		return err
 	}
+	if err := s.changed(ctx, db, edition.TeamChange{Kind: edition.MemberLeft, TeamID: teamID, UserID: userID}); err != nil {
+		return err
+	}
 	return db.TeamConfig.Update().Where(teamconfig.TeamID(teamID), teamconfig.AssetOwnerID(userID), teamconfig.Or(teamconfig.AssetArchived(false), teamconfig.AssetOwnerWithdrawn(true))).SetAssetArchived(true).SetAssetOwnerWithdrawn(false).Exec(ctx)
 }
 
