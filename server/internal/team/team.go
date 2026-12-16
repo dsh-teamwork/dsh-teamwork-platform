@@ -46,9 +46,6 @@ type Service struct {
 	// NpmRegistry is where a pinned npm plugin's tarball is read for its icon
 	// (ADR 0104); empty reads none.
 	NpmRegistry string
-	// McpIcons asks a team MCP server, and its site, for its icon when it is
-	// published (ADR 0104); off, none is read.
-	McpIcons bool
 }
 
 func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.TeamChange) error {
@@ -91,7 +88,7 @@ func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change *edition
 		change.TrialAccessRetained = admin
 		return err
 	}
-	return s.removeMembershipInTx(ctx, db, change.UserID, s.AutoLeaveTeam)
+	return s.removeMembershipInTx(ctx, db, change.UserID, s.AutoLeaveTeam, change.UserID)
 }
 
 // IsPlatformAdmin reports whether the account's verified email is on the
@@ -250,9 +247,9 @@ func configView(c *ent.TeamConfig) ConfigView {
 	return ConfigView{ID: c.ID, Kind: string(c.Kind), Name: c.Name, ModelID: modelID, Data: c.Data, Version: c.Version, UpdatedAt: Time(c.UpdatedAt), Owner: c.RouteOwner, AssetOwnerID: c.AssetOwnerID, AssetArchived: c.AssetArchived, Builtin: builtinName(c.Builtin), RecommendedVersion: c.RecommendedVersion}
 }
 
-var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2, teamconfig.KindSkill: 3, teamconfig.KindMcp: 4}
+var kindOrder = map[teamconfig.Kind]int{teamconfig.KindModel: 0, teamconfig.KindPreset: 1, teamconfig.KindPlugin: 2, teamconfig.KindSkill: 3}
 
-// sortConfigs orders by kind (model, preset, plugin, skill, mcp) then name, the same on
+// sortConfigs orders by kind (model, preset, plugin, skill) then name, the same on
 // every dialect: a database's own collation and enum order differ.
 func sortConfigs(cs []*ent.TeamConfig) {
 	sort.SliceStable(cs, func(i, j int) bool {

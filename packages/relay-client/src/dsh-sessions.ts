@@ -121,7 +121,7 @@ const KeepSchema = z.union([
 
 const CatalogueItemSchema = z.object({
   id: z.string(),
-  kind: z.enum(['preset', 'plugin', 'skill', 'mcp']),
+  kind: z.enum(['preset', 'plugin', 'skill']),
   name: z.string(),
   description: z.string(),
   version: z.number(),
@@ -131,11 +131,6 @@ const CatalogueItemSchema = z.object({
   recommended: z.number(),
   installed: KeepSchema.optional(),
   withdrawn: z.boolean(),
-  mcp: z.object({
-    credentials: z.object({ ref: z.string(), label: z.string(), help: z.string(), configured: z.boolean() }).array(),
-    held: z.object({ from: z.string(), to: z.string() }).optional(),
-    registered: z.boolean(),
-  }).optional(),
 });
 
 /** A computer's catalogue; an item the plugin writes in a shape this client does not know is left out. */
@@ -144,8 +139,8 @@ function catalogueOf(value: unknown): CatalogueItem[] {
   return value.flatMap((item) => {
     const read = CatalogueItemSchema.safeParse(item);
     if (!read.success) return [];
-    const { avatar, installed, mcp, ...rest } = read.data;
-    return [{ ...rest, ...(avatar ? { avatar } : {}), ...(installed ? { installed } : {}), ...(mcp ? { mcp: { ...mcp, ...(mcp.held ? { held: mcp.held } : {}) } } : {}) }];
+    const { avatar, installed, ...rest } = read.data;
+    return [{ ...rest, ...(avatar ? { avatar } : {}), ...(installed ? { installed } : {}) }];
   });
 }
 

@@ -1,6 +1,6 @@
 # 0100. Team MCP servers are templates
 
-> **Status:** Accepted — a preset bringing skills and MCP servers superseded by [0105](0105-team-presets-depend-on-nothing.md) · **Date:** 2026-12-08
+> **Status:** Superseded by 0108 · **Date:** 2026-12-08
 
 ## Context
 

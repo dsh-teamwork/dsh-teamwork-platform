@@ -118,7 +118,7 @@ func (s *Service) LeaveTeam(ctx context.Context, userID, teamID string) error {
 		return wire.E(http.StatusBadRequest, "admin_cannot_leave")
 	}
 	// Scoped to the row just read: a membership changed since is not this one.
-	return s.removeMembership(ctx, userID, m.TeamID)
+	return s.removeMembership(ctx, userID, m.TeamID, userID)
 }
 
 // RemoveMember is an admin removing a member. An admin is never removed.
@@ -130,24 +130,25 @@ func (s *Service) RemoveMember(ctx context.Context, userID, teamID, target strin
 	if target == userID {
 		return wire.E(http.StatusBadRequest, "cannot_remove_self")
 	}
-	return s.removeMembership(ctx, target, admin.TeamID)
+	return s.removeMembership(ctx, target, admin.TeamID, userID)
 }
 
-func (s *Service) removeMembership(ctx context.Context, userID, teamID string) error {
+func (s *Service) removeMembership(ctx context.Context, userID, teamID, actorID string) error {
 	tx, err := s.DB.Tx(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if err := s.removeMembershipInTx(ctx, tx.Client(), userID, teamID); err != nil {
+	if err := s.removeMembershipInTx(ctx, tx.Client(), userID, teamID, actorID); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
 // removeMembershipInTx is leaving's part of an existing transaction, shared by
-// a member's own request and an edition's automatic trial-team exit.
-func (s *Service) removeMembershipInTx(ctx context.Context, db *ent.Client, userID, teamID string) error {
+// a member's own request, an admin's removal and an edition's automatic
+// trial-team exit. An edition hears MemberLeft once the rest is done.
+func (s *Service) removeMembershipInTx(ctx context.Context, db *ent.Client, userID, teamID, actorID string) error {
 	deleted, err := db.Membership.Delete().Where(membership.UserID(userID), membership.TeamID(teamID), membership.RoleEQ(membership.RoleMember)).Exec(ctx)
 	if err != nil || deleted == 0 {
 		return err
@@ -166,10 +167,10 @@ func (s *Service) removeMembershipInTx(ctx context.Context, db *ent.Client, user
 	if _, err := db.LoopDraft.Delete().Where(loopdraft.TeamID(teamID), loopdraft.UserID(userID)).Exec(ctx); err != nil {
 		return err
 	}
-	if err := s.changed(ctx, db, edition.TeamChange{Kind: edition.MemberLeft, TeamID: teamID, UserID: userID}); err != nil {
+	if err := db.TeamConfig.Update().Where(teamconfig.TeamID(teamID), teamconfig.AssetOwnerID(userID), teamconfig.Or(teamconfig.AssetArchived(false), teamconfig.AssetOwnerWithdrawn(true))).SetAssetArchived(true).SetAssetOwnerWithdrawn(false).Exec(ctx); err != nil {
 		return err
 	}
-	return db.TeamConfig.Update().Where(teamconfig.TeamID(teamID), teamconfig.AssetOwnerID(userID), teamconfig.Or(teamconfig.AssetArchived(false), teamconfig.AssetOwnerWithdrawn(true))).SetAssetArchived(true).SetAssetOwnerWithdrawn(false).Exec(ctx)
+	return s.changed(ctx, db, edition.TeamChange{Kind: edition.MemberLeft, TeamID: teamID, UserID: userID, ActorID: actorID})
 }
 
 // AddedMember is POST /api/teams/:teamId/members: the first password the
