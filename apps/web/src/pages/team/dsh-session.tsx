@@ -1818,6 +1818,12 @@ async function compressAttachment(file: File, limit: number): Promise<File> {
 type Files = ReturnType<typeof useFiles>;
 
 /**
+ * What the composer needs of a message's files: a session's `useFiles`, or another page's own (an edition's
+ * assistant). `limits` null offers no paperclip, and its `add` takes nothing.
+ */
+export type ComposerFiles = Pick<Files, 'files' | 'limits' | 'progress' | 'failed' | 'add' | 'remove' | 'preview'>;
+
+/**
  * A message's files in this browser (docs/tech/relay.md, "File attachments"): chosen with the browser's picker and
  * kept as the page's own `File`s, checked against the computer's limits, and sent at Send: their bytes in
  * acknowledged chunks, then one prompt with their receipts (`attachments` of the relay client, which the phone app
@@ -1921,7 +1927,7 @@ function useFiles(computerId: string, config: SessionConfiguration | null, confi
   };
 }
 
-function AttachButton({ files, disabled }: { files: Files; disabled: boolean }) {
+function AttachButton({ files, disabled }: { files: ComposerFiles; disabled: boolean }) {
   const t = useTranslations('team.dsh.files');
   const input = useRef<HTMLInputElement>(null);
   if (!files.limits) return null;
@@ -1947,7 +1953,7 @@ function AttachmentThumbnail({ file }: { file?: File }) {
   return <FileText className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />;
 }
 
-function FileCards({ files, disabled }: { files: Files; disabled: boolean }) {
+function FileCards({ files, disabled }: { files: ComposerFiles; disabled: boolean }) {
   const t = useTranslations('team.dsh.files');
   if (!files.files.length && !files.failed && !files.progress) return null;
   return (
@@ -2070,7 +2076,7 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash }: {
+export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash, delivery: offerDelivery = true }: {
   slash?: SlashOptions;
   busy: boolean;
   rows: number;
@@ -2078,8 +2084,10 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   draftKey?: string;
   placeholder: string;
   send: (text: string, mode: PromptMode) => Promise<boolean>;
-  files: Files;
+  files: ComposerFiles;
   stop?: { run: () => void; disabled: boolean };
+  /** Whether a message written while `stop` is offered chooses between queueing and steering; without it, it queues. */
+  delivery?: boolean;
   /** Beside the paperclip on the left: the permission preset. */
   tools?: ReactNode;
   children?: ReactNode;
@@ -2115,12 +2123,13 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   const body = palette.inline ? text.replace(/^\/teamwork\s?/, '') : text;
   const hasContent = text.trim() !== '' || files.files.length > 0;
   const stopAction = !hasContent ? stop : undefined;
-  const actionLabel = stopAction ? t('stop') : stop && !palette.special ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
+  const choosesDelivery = !!stop && offerDelivery && !palette.special;
+  const actionLabel = stopAction ? t('stop') : choosesDelivery ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
   const can = !busy && files.progress === null && hasContent && !palette.pending;
   const submit = async () => {
     if (!can) return;
     if (palette.special) return palette.submit();
-    if (await send(text.trim(), stop ? delivery : 'queue')) palette.edit('');
+    if (await send(text.trim(), choosesDelivery ? delivery : 'queue')) palette.edit('');
   };
   return (
     <form
@@ -2199,7 +2208,7 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
           {tools}
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-0.5">
             {children}
-            {stop && hasContent && !palette.special && (
+            {choosesDelivery && hasContent && (
               <Select label={t('deliveryMode')} value={delivery} change={(mode) => setDelivery(mode as PromptMode)}
                 options={[{ value: 'queue', label: t('queueMessage') }, { value: 'steer', label: t('steerMessage') }]}
                 className="h-7 w-auto max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent" />

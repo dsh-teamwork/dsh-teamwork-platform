@@ -939,7 +939,6 @@ describe('the native-shaped Web session list', () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
-      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
     };
     const slash = { computerId: 'computer', sessionId: 's1', running: false, relay: {}, actions: {}, prepare: vi.fn(async () => true), ...overrides };
     await act(async () => root.render(<IntlProvider locale="en" messages={messages}>
@@ -1138,7 +1137,6 @@ describe('the native-shaped Web session list', () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
-      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
     };
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages}>
@@ -1152,7 +1150,6 @@ describe('the native-shaped Web session list', () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
-      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
     };
     localStorage.setItem('dsh-teamwork:composer:computer.s1', 'Saved draft');
     const send = vi.fn(async () => true);
