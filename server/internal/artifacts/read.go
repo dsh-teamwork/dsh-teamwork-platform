@@ -345,3 +345,39 @@ func deref(s *string) string {
 	}
 	return *s
 }
+
+// Access is one artifact as an edition reads it (Host.Artifact): who owns
+// it, what it is, its current version and where that came from, and how the
+// caller stands to it, "owner", "admin" or "reader", by the same rule as Get.
+// An archived artifact is still reached, marked so; one the caller can
+// neither read nor govern is artifact_not_found.
+type Access struct {
+	ID             string
+	TeamID         string
+	OwnerID        string
+	Title          string
+	Kind           string
+	Sharing        string
+	CurrentVersion int
+	Archived       bool
+	Standing       string
+	Origin         origin.Origin
+}
+
+// Access reads an artifact for userID in teamID, re-reading the membership.
+func (s *Service) Access(ctx context.Context, userID, teamID, artifactID string) (Access, error) {
+	p, r, err := s.governedAccess(ctx, Caller{UserID: userID}, teamID, artifactID, true)
+	if err != nil {
+		return Access{}, err
+	}
+	v, err := s.version(ctx, p.ID, p.CurrentVersion)
+	if err != nil {
+		return Access{}, err
+	}
+	return Access{
+		ID: p.ID, TeamID: p.TeamID, OwnerID: p.OwnerID, Title: p.Title, Kind: string(p.Kind), Sharing: string(p.Sharing),
+		CurrentVersion: p.CurrentVersion, Archived: p.DeletedAt != nil,
+		Standing: map[role]string{owner: "owner", admin: "admin", other: "reader"}[r],
+		Origin:   origin.Origin{Actor: string(v.Actor), Client: string(v.Client), Computer: v.Computer, Session: v.SessionID},
+	}, nil
+}

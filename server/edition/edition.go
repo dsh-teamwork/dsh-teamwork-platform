@@ -246,6 +246,12 @@ type Host struct {
 	// (IsPlatformAdmin) is exempt from both, and system provisioning is
 	// excluded. Mount-only.
 	RegisterAutoLeaveTeam func(string) error
+	// Artifact reads one artifact for a member (docs/tech/artifacts.md, "What
+	// an edition may add"), re-reading their membership and the artifact's
+	// sharing as every artifact route does: an outsider or a reader it does
+	// not admit gets the public artifact_not_found. An archived artifact is
+	// still read, marked Archived. Nil on a process that serves no artifact.
+	Artifact func(ctx context.Context, userID, teamID, artifactID string) (ArtifactView, error)
 	// SetArtifactRuntime gives every HTML artifact's entry one script, served
 	// at /_rt/{digest}.js beside /a/ and loaded before anything the page wrote
 	// (ADR 0111). Mount-only, at most once; nil on a process that serves no
@@ -257,6 +263,24 @@ type Host struct {
 	// network I/O, and return errors to roll back the change and theirs.
 	// Mount-only.
 	SubscribeTeams func(TeamChangeHandler) error
+}
+
+// ArtifactView is one artifact as Host.Artifact reads it. Standing is the
+// member's: "owner", "admin" (the team's admin, who governs every artifact
+// of the team) or "reader". Origin is where the current version came from.
+type ArtifactView struct {
+	ID, TeamID, OwnerID, Title, Kind, Sharing string
+	CurrentVersion                            int
+	Archived                                  bool
+	Standing                                  string
+	Origin                                    Origin
+}
+
+// Origin is a change's provenance (ADR 0090): "person" or "agent", the
+// client ("console", "app", "plugin", "computer"), and for an agent the
+// computer and the session it ran in.
+type Origin struct {
+	Actor, Client, Computer, Session string
 }
 
 // TeamSkill is one recommended skill as TeamSkills gives it: its SKILL.md
