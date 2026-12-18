@@ -408,7 +408,7 @@ response they see against it, and the console's types are generated from it
 repository restates the snapshot shape in `../dsh-teamwork/src/client.ts`; a
 change to `GET /api/configs` changes it in the same working session. It also
 keeps byte-for-byte copies of `packages/shared/src/avatars.ts`,
-`team-icons.ts` and `person-avatars.ts` in `../dsh-teamwork/src/web/`, which the
+`team-icons.ts`, `person-avatars.ts` and `attention-rules.ts` in `../dsh-teamwork/src/web/`, which the
 plugin's end-to-end suite holds equal (`server/e2e/avatars_test.go`).
 
 ### Teams and the model gateway

@@ -347,6 +347,9 @@ area (`artifactShares`, `knowledgeMentions`, `knowledgeEdits`). A successful
 foreground view sends `POST /api/teams/{teamId}/seen` with the displayed
 snapshot's `through`. A later poll does not advance it. The server uses the
 start of a continuous grant or mention, not the document's last change.
+Narrowing team access retains existing readers without a new grant signal.
+An unchanged link written before a teammate joined does not notify them on
+the next edit. Migration backfills run by version with the history record.
 The web console refreshes every 20 seconds while visible and on return.
 DSH session requests stay on the encrypted channel, outside the team read.
 

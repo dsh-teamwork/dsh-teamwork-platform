@@ -178,7 +178,7 @@ func makeDocument(ctx context.Context, tx *ent.Tx, teamID, spaceID, folderID, ti
 	if err := newVersion(tx, d.ID, 1, author, from).SetNote(n).SetText(body).SetCreatedAt(at).Exec(ctx); err != nil {
 		return nil, err
 	}
-	return d, syncMentions(ctx, tx, d.ID, body, at)
+	return d, syncMentions(ctx, tx, d.ID, 0, body, at)
 }
 
 var mentionLink = regexp.MustCompile(`@\[[^\]\n]*\]\(([a-zA-Z0-9_-]{1,32})\)`)
@@ -186,7 +186,7 @@ var mentionLink = regexp.MustCompile(`@\[[^\]\n]*\]\(([a-zA-Z0-9_-]{1,32})\)`)
 // syncMentions runs in the version transaction. Keep an existing mention's
 // time even when its label changes; a removal followed by a new link starts
 // it again. Only actual teammates can be added, never arbitrary Markdown ids.
-func syncMentions(ctx context.Context, tx *ent.Tx, documentID, body string, at time.Time) error {
+func syncMentions(ctx context.Context, tx *ent.Tx, documentID string, base int, body string, at time.Time) error {
 	current, err := tx.KnowledgeMention.Query().Where(knowledgemention.DocumentID(documentID)).All(ctx)
 	if err != nil {
 		return err
@@ -205,6 +205,18 @@ func syncMentions(ctx context.Context, tx *ent.Tx, documentID, body string, at t
 	if len(removed) != 0 {
 		if _, err := tx.KnowledgeMention.Delete().Where(knowledgemention.IDIn(removed...)).Exec(ctx); err != nil {
 			return err
+		}
+	}
+	// A link written before someone joined has no row. An unrelated edit
+	// must not turn that existing link into a new mention.
+	if base > 0 && len(added) != 0 {
+		previous, err := tx.KnowledgeVersion.Query().Where(knowledgeversion.DocumentID(documentID), knowledgeversion.Number(base)).
+			Select(knowledgeversion.FieldText).String(ctx)
+		if err != nil {
+			return err
+		}
+		for _, match := range mentionLink.FindAllStringSubmatch(previous, -1) {
+			delete(added, match[1])
 		}
 	}
 	if len(added) == 0 {
@@ -364,7 +376,7 @@ func (s *Service) write(ctx context.Context, documentID string, base int, author
 		}
 		return err
 	}
-	if err := syncMentions(ctx, tx, documentID, body, at); err != nil {
+	if err := syncMentions(ctx, tx, documentID, base, body, at); err != nil {
 		return err
 	}
 	if after != nil {

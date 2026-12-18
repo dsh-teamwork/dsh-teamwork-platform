@@ -44,7 +44,8 @@ Whoever can read an artifact finds it under **Shared with me** and can ask their
 own agent to change it, which adds a version under their name.
 
 A small grey dot marks a new direct share. Viewing the shared summary clears
-it across your devices. Team-wide sharing and new versions do not raise it.
+it across your devices. Team-wide sharing, keeping access when the owner
+narrows a team share, and new versions do not raise it.
 
 ## Archive or delete
 
