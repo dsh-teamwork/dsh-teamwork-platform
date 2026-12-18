@@ -35,7 +35,7 @@ function Harness() {
         spaceId={spaceId}
         openId=""
         open={deletedView ? 'deleted' : ''}
-        attention={new Set(['d1'])}
+        attention={new Map([['d1', 'action']])}
         deleted={deleted}
       />
       {deletedView && <div id="knowledge-deleted-gone">The deleted document's card</div>}
@@ -84,7 +84,7 @@ describe('the knowledge tree view options', () => {
     expect(container.querySelector('a[aria-label="Archived"]')).toBeNull();
     expect(container.querySelector('a[aria-label="Proposals"]')).toBeNull();
     expect(container.querySelector('a[aria-label="Mentions"]')).toBeNull();
-    expect(container.querySelector('[title="Needs your attention"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="Proposal to review"]')).not.toBeNull();
     expect(treeLabel()).toBe('Documents');
 
     await viewOptions();

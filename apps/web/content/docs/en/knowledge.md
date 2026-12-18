@@ -41,6 +41,9 @@ space has them.
 - **Link:** type `[[` to link another document, then `#` for one of its
   headings. Paste an artifact's address to embed it.
 - **Mention:** type `@` and a name; the person sees it under **Mentions**.
+  A new mention gets a small grey dot, not an assignment. Keeping it in later
+  edits does not notify them again. Amber means a proposal awaits a decision;
+  reading the document does not decide it.
 - **Attach:** **Attach**, paste or drop a file: images show in the text, other
   files as a link. Up to 20 MiB each.
 - **Properties:** **Add a property** above the text sets the owner, status, tags

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-17 — Only actions raise global badges
+
+- **What:** Amber identifies requests, approvals and edition actions. New direct shares, mentions and direct edits have local indicators and separate synchronized marks. Continuous mentions and grants keep their start time.
+- **Why:** Viewing updates cannot settle work, and drafts, budget warnings and later edits should not repeat notifications.
+- **Breaking:** The attention response now has `actions`, `fresh` and `extensions`; seen areas are `artifactShares`, `knowledgeMentions` and `knowledgeEdits`.
+- **Upgrade:** Upgrade the server, plugin and clients together. Automatic migrations carry over seen marks and initialize mention relations.
+- **Refs:** ADR 0109, `docs/tech/architecture.md`, `docs/design.md`
+
 ## 2026-12-15 — An edition reads a team's recommended skills
 
 - **What:** `edition.Host.TeamSkills` lists a team's recommended skills, each at the version an admin recommends, for one of its members; `GET /api/teams/{teamId}/skill-archives/{id}/download` accepts a computer token for its own team.

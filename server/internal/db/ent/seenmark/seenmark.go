@@ -85,8 +85,9 @@ type Area string
 
 // Area values.
 const (
-	AreaArtifacts Area = "artifacts"
-	AreaKnowledge Area = "knowledge"
+	AreaArtifactShares    Area = "artifactShares"
+	AreaKnowledgeMentions Area = "knowledgeMentions"
+	AreaKnowledgeEdits    Area = "knowledgeEdits"
 )
 
 func (a Area) String() string {
@@ -96,7 +97,7 @@ func (a Area) String() string {
 // AreaValidator is a validator for the "area" field enum values. It is called by the builders before save.
 func AreaValidator(a Area) error {
 	switch a {
-	case AreaArtifacts, AreaKnowledge:
+	case AreaArtifactShares, AreaKnowledgeMentions, AreaKnowledgeEdits:
 		return nil
 	default:
 		return fmt.Errorf("seenmark: invalid enum value for area field: %q", a)

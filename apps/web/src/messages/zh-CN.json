@@ -484,8 +484,8 @@
         "skill": "技能"
       },
       "waiting": {
-        "title": "待处理",
-        "none": "目前没有需要你处理的事项。",
+        "title": "团队状态",
+        "none": "当前没有异常。",
         "unpricedModels": "{count} 个模型未设置单价，成员暂时无法调用",
         "reviews": "有 {count} 项提交等待你审核",
         "reviewsMine": "你有 {count} 项提交正在等待审核",
@@ -723,6 +723,13 @@
       "expandSidebar": "展开侧栏",
       "waiting": "有待你处理的事项",
       "waitingElsewhere": "其他团队有待你处理的事项",
+      "loopsWaiting": "有 {n} 个协作事项待回复或关闭",
+      "joinWaiting": "有 {n} 个入队申请待审核",
+      "actions": "有 {n} 项待确认",
+      "updates": "有 {n} 条新动态",
+      "newShares": "上次查看后，有 {n} 个页面直接共享给你",
+      "newMentions": "所有空间中有 {n} 处新提及",
+      "newEdits": "在你拥有的所有空间中，其他成员的智能体直接保存了 {n} 次新修改",
       "fold": "收起{name}下的电脑",
       "unfold": "展开{name}下的电脑",
       "myUsage": "我的用量",
@@ -1899,6 +1906,7 @@
         "mine": "我的",
         "shared": "共享给我的"
       },
+      "newShare": "新共享",
       "empty": {
         "mine": "还没有页面。",
         "shared": "还没有人和你共享页面。"
@@ -2042,7 +2050,8 @@
     },
     "knowledge": {
       "title": "知识库",
-      "attention": "需要你关注",
+      "attention": "有修改建议待审核",
+      "newMention": "新提及",
       "formattingNote": "格式整理",
       "nameSlash": "名称不能包含斜杠。",
       "nameHint": "最多 {max} 个字符。",
@@ -2350,8 +2359,8 @@
         "noNote": "没有说明",
         "byAgent": "{name}的智能体",
         "version": "版本 {n}",
-        "waiting": "待我处理",
-        "nothingWaiting": "没有等你处理的事。",
+        "waiting": "修改建议与动态",
+        "nothingWaiting": "暂无修改建议或动态。",
         "proposedBy": "{name} 建议修改《{title}》",
         "proposedByAgent": "{name}的智能体建议修改《{title}》",
         "mentioned": "《{title}》提到了你",

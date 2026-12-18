@@ -106,39 +106,3 @@ func nearLimit(rows []*ent.BudgetPolicy, windows []*ent.BudgetWindow) []LimitVie
 	}
 	return out
 }
-
-// Alerts is how many of a team's budget and pricing problems wait on the
-// caller (docs/tech/architecture.md, "Attention"), the summary's without its
-// period's sums: for an admin, the team's unpriced models, failed budget mail
-// and windows near their limit; for anyone, the windows a member sees (the
-// team's, the providers' and their own) near theirs, as their usage page does.
-type Alerts struct {
-	Team int
-	Own  int
-}
-
-func (s *Service) Alerts(ctx context.Context, teamID, userID string, admin bool) (Alerts, error) {
-	var out Alerts
-	now := s.now()
-	rows, windows, err := s.current(ctx, teamID, userID, false, now)
-	if err != nil {
-		return out, err
-	}
-	out.Own = len(nearLimit(rows, windows))
-	if !admin {
-		return out, nil
-	}
-	unpriced, err := s.UnpricedModels(ctx, teamID)
-	if err != nil {
-		return out, err
-	}
-	failed, err := s.DB.BudgetNotice.Query().Where(budgetnotice.TeamID(teamID), budgetnotice.StateEQ(budgetnotice.StateFailed)).Count(ctx)
-	if err != nil {
-		return out, err
-	}
-	if rows, windows, err = s.current(ctx, teamID, userID, true, now); err != nil {
-		return out, err
-	}
-	out.Team = len(unpriced) + failed + len(nearLimit(rows, windows))
-	return out, nil
-}

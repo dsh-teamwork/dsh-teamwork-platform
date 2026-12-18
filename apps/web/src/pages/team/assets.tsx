@@ -157,8 +157,7 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
           {FILTERS.map((f) => (
             <Button key={f} size="sm" variant={filter === f ? 'secondary' : 'outline'} aria-pressed={filter === f} onClick={() => setFilter(f)} className="rounded-full">
               {t(`filters.${f}`)}
-              {/* Amber, as a dot: recommendations waiting on this admin (docs/design.md, "Component rules"). */}
-              {f === 'behind' && behind > 0 && <span className="size-1.5 rounded-full bg-signal" role="img" aria-label={t('waiting', { count: behind })} />}
+              {f === 'behind' && behind > 0 && <span className="text-xs text-muted-foreground tabular-nums" title={t('waiting', { count: behind })}>{behind}</span>}
             </Button>
           ))}
         </div>
@@ -365,9 +364,7 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
       </button>
       <span className="flex w-32 shrink-0 items-center justify-end gap-2 text-xs">
         {item.assetArchived || everywhere ? null : isBehind(item) ? (
-          // Amber, as a dot: this recommendation waits on the admin (docs/design.md, "Component rules").
           <Button size="sm" variant="outline" disabled={pending} onClick={recommend} title={t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}>
-            <span className="size-1.5 rounded-full bg-signal" aria-hidden />
             {t('manage.recommendVersion', { version: item.version })}
           </Button>
         ) : isRecommended(item) ? (

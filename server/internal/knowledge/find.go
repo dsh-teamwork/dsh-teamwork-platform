@@ -2,7 +2,6 @@ package knowledge
 
 import (
 	"context"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgemention"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
@@ -21,14 +21,15 @@ import (
 // Found is a document a search, or a mention, finds: where it is, and the
 // line it was found on with the heading above that line.
 type Found struct {
-	ID         string `json:"id"`
-	Title      string `json:"title"`
-	SpaceID    string `json:"spaceId"`
-	Version    int    `json:"version"`
-	TitleMatch bool   `json:"titleMatch"`
-	Heading    string `json:"heading"`
-	Snippet    string `json:"snippet"`
-	UpdatedAt  string `json:"updatedAt"`
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	SpaceID     string `json:"spaceId"`
+	Version     int    `json:"version"`
+	TitleMatch  bool   `json:"titleMatch"`
+	Heading     string `json:"heading"`
+	Snippet     string `json:"snippet"`
+	UpdatedAt   string `json:"updatedAt"`
+	MentionedAt string `json:"mentionedAt,omitempty"`
 }
 
 // maxFound is the most documents one search answers with.
@@ -92,7 +93,7 @@ func (s *Service) Search(ctx context.Context, c Caller, teamID, q string) ([]Fou
 }
 
 // Mentions is every document the caller reads whose current text mentions
-// them, `@[Name](their-id)`, the owner property included; newest change
+// them, `@[Name](their-id)`, the owner property included; newest mention
 // first, with the line that mentions them.
 func (s *Service) Mentions(ctx context.Context, c Caller, teamID string) ([]Found, error) {
 	tree, err := s.Tree(ctx, c, teamID)
@@ -104,25 +105,42 @@ func (s *Service) Mentions(ctx context.Context, c Caller, teamID string) ([]Foun
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := s.DB.KnowledgeVersion.Query().Where(currentIn(ids), knowledgeversion.TextContains("]("+c.UserID+")")).
+	mentions, err := s.DB.KnowledgeMention.Query().Where(knowledgemention.UserID(c.UserID),
+		knowledgemention.HasDocumentWith(knowledgedocument.TeamID(teamID), knowledgedocument.DeletedAtIsNil())).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	times := map[string]string{}
+	var mentioned []string
+	for _, m := range mentions {
+		if _, ok := docs[m.DocumentID]; ok {
+			mentioned = append(mentioned, m.DocumentID)
+			times[m.DocumentID] = team.Time(m.CreatedAt)
+		}
+	}
+	if len(mentioned) == 0 {
+		return out, nil
+	}
+	rows, err := s.DB.KnowledgeVersion.Query().Where(currentIn(ids), knowledgeversion.DocumentIDIn(mentioned...)).
 		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldText).All(ctx)
 	if err != nil {
 		return nil, err
 	}
-	mention := mentionOf(c.UserID)
 	for _, r := range rows {
 		d, ok := docs[r.DocumentID]
 		if !ok {
 			continue
 		}
-		at := mention.FindStringIndex(r.Text)
-		if at == nil {
-			continue
+		for _, at := range mentionLink.FindAllStringSubmatchIndex(r.Text, -1) {
+			if r.Text[at[2]:at[3]] != c.UserID {
+				continue
+			}
+			heading, line := around(r.Text, at[0])
+			out = append(out, Found{ID: r.DocumentID, Title: d.summary.Title, SpaceID: d.space, Version: d.summary.CurrentVersion, Heading: heading, Snippet: line, UpdatedAt: d.summary.UpdatedAt, MentionedAt: times[r.DocumentID]})
+			break
 		}
-		heading, line := around(r.Text, at[0])
-		out = append(out, Found{ID: r.DocumentID, Title: d.summary.Title, SpaceID: d.space, Version: d.summary.CurrentVersion, Heading: heading, Snippet: line, UpdatedAt: d.summary.UpdatedAt})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].UpdatedAt > out[j].UpdatedAt })
+	sort.Slice(out, func(i, j int) bool { return out[i].MentionedAt > out[j].MentionedAt })
 	return out, nil
 }
 
@@ -186,10 +204,11 @@ func (s *Service) Changes(ctx context.Context, c Caller, teamID string) ([]Chang
 // straight into a space they own (ADR 0090).
 type Attention struct {
 	ToDecide int
-	New      team.Fresh
+	Mentions team.Fresh
+	Edits    team.Fresh
 }
 
-func (s *Service) Attention(ctx context.Context, c Caller, teamID string, seen time.Time) (Attention, error) {
+func (s *Service) Attention(ctx context.Context, c Caller, teamID string, mentionsSeen, editsSeen time.Time) (Attention, error) {
 	// Every client asks this every few seconds, so it reads only what it counts: the team's spaces and the caller's
 	// standing in each, then the few proposals, mentions and versions that can count, never the whole tree.
 	var out Attention
@@ -205,7 +224,8 @@ func (s *Service) Attention(ctx context.Context, c Caller, teamID string, seen t
 	if err != nil {
 		return out, err
 	}
-	var read, told []any
+	var read []string
+	var told []any
 	for _, sp := range spaces {
 		if !stand[sp.ID].read {
 			continue
@@ -255,40 +275,28 @@ func (s *Service) Attention(ctx context.Context, c Caller, teamID string, seen t
 		return out, nil
 	}
 
-	// The documents whose current version mentions the caller, new by their last change, as Mentions lists them.
-	rows, err := s.DB.KnowledgeVersion.Query().Where(currentIn(read), knowledgeversion.TextContains("]("+c.UserID+")")).
-		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldText).All(ctx)
+	rows, err := s.DB.KnowledgeMention.Query().Where(knowledgemention.UserID(c.UserID),
+		knowledgemention.HasDocumentWith(knowledgedocument.SpaceIDIn(read...), knowledgedocument.DeletedAtIsNil()),
+		knowledgemention.CreatedAtGTE(mentionsSeen.Truncate(time.Millisecond).Add(time.Millisecond))).
+		Select(knowledgemention.FieldCreatedAt).All(ctx)
 	if err != nil {
 		return out, err
 	}
-	mention := mentionOf(c.UserID)
-	var mentioned []string
 	for _, r := range rows {
-		if mention.MatchString(r.Text) {
-			mentioned = append(mentioned, r.DocumentID)
-		}
-	}
-	if len(mentioned) > 0 {
-		changed, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.IDIn(mentioned...)).Select(knowledgedocument.FieldUpdatedAt).All(ctx)
-		if err != nil {
-			return out, err
-		}
-		for _, d := range changed {
-			out.New.Add(team.Time(d.UpdatedAt), seen)
-		}
+		out.Mentions.Add(team.Time(r.CreatedAt), mentionsSeen)
 	}
 
 	// Versions another member's agent saved straight into a space the caller owns, after its first (ADR 0090).
 	if len(told) > 0 {
 		versions, err := s.DB.KnowledgeVersion.Query().Where(inSpaces(told), knowledgeversion.ActorEQ(knowledgeversion.ActorAgent),
 			knowledgeversion.AuthorIDNEQ(c.UserID), knowledgeversion.NumberGT(1),
-			knowledgeversion.CreatedAtGTE(seen.Truncate(time.Millisecond).Add(time.Millisecond))).
+			knowledgeversion.CreatedAtGTE(editsSeen.Truncate(time.Millisecond).Add(time.Millisecond))).
 			Select(knowledgeversion.FieldCreatedAt).All(ctx)
 		if err != nil {
 			return out, err
 		}
 		for _, v := range versions {
-			out.New.Add(team.Time(v.CreatedAt), seen)
+			out.Edits.Add(team.Time(v.CreatedAt), editsSeen)
 		}
 	}
 	return out, nil
@@ -424,9 +432,4 @@ func around(text string, at int) (string, string) {
 		out += "…"
 	}
 	return heading, out
-}
-
-// mentionOf matches a mention of userID in a document's text.
-func mentionOf(userID string) *regexp.Regexp {
-	return regexp.MustCompile(`@\[[^\]\n]*\]\(` + regexp.QuoteMeta(userID) + `\)`)
 }

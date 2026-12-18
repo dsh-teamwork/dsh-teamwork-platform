@@ -484,8 +484,8 @@
         "skill": "Skill"
       },
       "waiting": {
-        "title": "Waiting on you",
-        "none": "Nothing waits on you.",
+        "title": "Team status",
+        "none": "No issues to report.",
         "unpricedModels": "{count, plural, one {# model has} other {# models have}} no rates: members cannot call {count, plural, one {it} other {them}}",
         "reviews": "{count, plural, one {# submission waits} other {# submissions wait}} for your review",
         "reviewsMine": "{count, plural, one {# of your submissions is} other {# of your submissions are}} awaiting review",
@@ -723,6 +723,13 @@
       "expandSidebar": "Expand the sidebar",
       "waiting": "Something waits on you",
       "waitingElsewhere": "Something waits on you in another team",
+      "loopsWaiting": "{n, plural, one {# loop to answer or close} other {# loops to answer or close}}",
+      "joinWaiting": "{n, plural, one {# join request to review} other {# join requests to review}}",
+      "actions": "{n, plural, one {# item to confirm} other {# items to confirm}}",
+      "updates": "{n, plural, one {# new update} other {# new updates}}",
+      "newShares": "{n, plural, one {# artifact shared directly with you} other {# artifacts shared directly with you}} since your last visit",
+      "newMentions": "{n, plural, one {# new mention} other {# new mentions}} across all spaces",
+      "newEdits": "{n, plural, one {# new edit} other {# new edits}} saved directly by other members’ agents across your spaces",
       "fold": "Hide the computers under {name}",
       "unfold": "Show the computers under {name}",
       "myUsage": "My usage",
@@ -1899,6 +1906,7 @@
         "mine": "Mine",
         "shared": "Shared with me"
       },
+      "newShare": "New share",
       "empty": {
         "mine": "No artifacts yet.",
         "shared": "Nobody has shared an artifact with you yet."
@@ -2042,7 +2050,8 @@
     },
     "knowledge": {
       "title": "Knowledge",
-      "attention": "Needs your attention",
+      "attention": "Proposal to review",
+      "newMention": "New mention",
       "formattingNote": "Formatting",
       "nameSlash": "A name cannot contain a slash.",
       "nameHint": "Up to {max} characters.",
@@ -2350,8 +2359,8 @@
         "noNote": "No note",
         "byAgent": "{name}'s agent",
         "version": "version {n}",
-        "waiting": "Waiting on you",
-        "nothingWaiting": "Nothing waits on you.",
+        "waiting": "Proposals and updates",
+        "nothingWaiting": "No proposals or updates.",
         "proposedBy": "{name} suggests a change to {title}",
         "proposedByAgent": "{name}'s agent suggests a change to {title}",
         "mentioned": "You are mentioned in {title}",

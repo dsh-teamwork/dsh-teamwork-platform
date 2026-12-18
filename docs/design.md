@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-14
+> **Status:** Current · **Updated:** 2026-12-17
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -369,11 +369,14 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
 - **Navy says "this is the team's".** `--brand` marks the team space, an
   admin, the team switcher, the selected item in a navigation (a 3px bar
   beside its grey fill) and links. It never fills a button.
-- **Amber says "look here", and rarely.** `--signal` marks something waiting on
-  the reader — a review, an approval, a budget near its limit — as a 6px dot
-  or a line at most 3px thick, at most twice on one screen. It never colours
-  text or fills a surface; a word that needs the same meaning uses
-  `--warning`.
+- **Amber means action.** Reserve `--signal` for a pending decision, reply or
+  approval: a steady 6px dot (6–8dp on phones) or a line at most 3px thick.
+  Prefer a single labelled group to repeating a signal at every level.
+  Never colour text or fill a surface with it. New information stays in the
+  module: a 4px muted foreground dot with descriptive text or stronger type.
+  Show one signal per destination, action before information. Name the reason
+  for assistive technology. Use contextual icons, `--warning` text or progress
+  bars for errors, configuration and budget status, never a notification dot.
 - **What a click acts on shows the hand.** Buttons, menu items, options,
   disclosure summaries and the labels of checkboxes and file inputs get
   `cursor: pointer` from the base layer in `apps/web/src/globals.css` and
@@ -500,7 +503,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   0103), members, *Spend* (team usage, budgets) and team settings. Groups have
   quiet labels in the management column. Each catalogue page marks the team's
   recommendations with a navy tag and a recommendation behind its latest
-  version with an amber dot on its filter. A catalogue row is two lines (name
+  version on its filter without a notification dot. A catalogue row is two lines (name
   and tags; then author, version, users, age and what it is) with its
   recommendation at its right; the item's side panel keeps its actions at the
   top right, the likeliest one as a button and the rest in a menu, and meets

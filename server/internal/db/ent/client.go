@@ -34,6 +34,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgecomment"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgefolder"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgemention"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
@@ -112,6 +113,8 @@ type Client struct {
 	KnowledgeDocument *KnowledgeDocumentClient
 	// KnowledgeFolder is the client for interacting with the KnowledgeFolder builders.
 	KnowledgeFolder *KnowledgeFolderClient
+	// KnowledgeMention is the client for interacting with the KnowledgeMention builders.
+	KnowledgeMention *KnowledgeMentionClient
 	// KnowledgeProposal is the client for interacting with the KnowledgeProposal builders.
 	KnowledgeProposal *KnowledgeProposalClient
 	// KnowledgeSpace is the client for interacting with the KnowledgeSpace builders.
@@ -204,6 +207,7 @@ func (c *Client) init() {
 	c.KnowledgeComment = NewKnowledgeCommentClient(c.config)
 	c.KnowledgeDocument = NewKnowledgeDocumentClient(c.config)
 	c.KnowledgeFolder = NewKnowledgeFolderClient(c.config)
+	c.KnowledgeMention = NewKnowledgeMentionClient(c.config)
 	c.KnowledgeProposal = NewKnowledgeProposalClient(c.config)
 	c.KnowledgeSpace = NewKnowledgeSpaceClient(c.config)
 	c.KnowledgeSpaceMember = NewKnowledgeSpaceMemberClient(c.config)
@@ -346,6 +350,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		KnowledgeComment:     NewKnowledgeCommentClient(cfg),
 		KnowledgeDocument:    NewKnowledgeDocumentClient(cfg),
 		KnowledgeFolder:      NewKnowledgeFolderClient(cfg),
+		KnowledgeMention:     NewKnowledgeMentionClient(cfg),
 		KnowledgeProposal:    NewKnowledgeProposalClient(cfg),
 		KnowledgeSpace:       NewKnowledgeSpaceClient(cfg),
 		KnowledgeSpaceMember: NewKnowledgeSpaceMemberClient(cfg),
@@ -415,6 +420,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		KnowledgeComment:     NewKnowledgeCommentClient(cfg),
 		KnowledgeDocument:    NewKnowledgeDocumentClient(cfg),
 		KnowledgeFolder:      NewKnowledgeFolderClient(cfg),
+		KnowledgeMention:     NewKnowledgeMentionClient(cfg),
 		KnowledgeProposal:    NewKnowledgeProposalClient(cfg),
 		KnowledgeSpace:       NewKnowledgeSpaceClient(cfg),
 		KnowledgeSpaceMember: NewKnowledgeSpaceMemberClient(cfg),
@@ -479,14 +485,14 @@ func (c *Client) Use(hooks ...Hook) {
 		c.BudgetEvent, c.BudgetGate, c.BudgetNotice, c.BudgetPolicy,
 		c.BudgetReservation, c.BudgetWindow, c.ConfigRevision, c.GatewayKey,
 		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
-		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
-		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent,
-		c.LoopParticipant, c.Membership, c.ModelRate, c.ObjectCleanup, c.Password,
-		c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
-		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
-		c.ResourceSubmission, c.SeenMark, c.SkillArchive, c.Team, c.TeamActivity,
-		c.TeamConfig, c.TeamJoinRequest, c.TeamProvider, c.UsageRequest, c.User,
-		c.VerificationCode,
+		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeMention,
+		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
+		c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent, c.LoopParticipant,
+		c.Membership, c.ModelRate, c.ObjectCleanup, c.Password, c.PluginGrant,
+		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
+		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
+		c.SeenMark, c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig,
+		c.TeamJoinRequest, c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Use(hooks...)
 	}
@@ -500,14 +506,14 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.BudgetEvent, c.BudgetGate, c.BudgetNotice, c.BudgetPolicy,
 		c.BudgetReservation, c.BudgetWindow, c.ConfigRevision, c.GatewayKey,
 		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
-		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
-		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent,
-		c.LoopParticipant, c.Membership, c.ModelRate, c.ObjectCleanup, c.Password,
-		c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
-		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
-		c.ResourceSubmission, c.SeenMark, c.SkillArchive, c.Team, c.TeamActivity,
-		c.TeamConfig, c.TeamJoinRequest, c.TeamProvider, c.UsageRequest, c.User,
-		c.VerificationCode,
+		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeMention,
+		c.KnowledgeProposal, c.KnowledgeSpace, c.KnowledgeSpaceMember,
+		c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent, c.LoopParticipant,
+		c.Membership, c.ModelRate, c.ObjectCleanup, c.Password, c.PluginGrant,
+		c.PluginPackage, c.RateWindow, c.RelayHost, c.RelayHostCollection,
+		c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer, c.ResourceSubmission,
+		c.SeenMark, c.SkillArchive, c.Team, c.TeamActivity, c.TeamConfig,
+		c.TeamJoinRequest, c.TeamProvider, c.UsageRequest, c.User, c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -554,6 +560,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.KnowledgeDocument.mutate(ctx, m)
 	case *KnowledgeFolderMutation:
 		return c.KnowledgeFolder.mutate(ctx, m)
+	case *KnowledgeMentionMutation:
+		return c.KnowledgeMention.mutate(ctx, m)
 	case *KnowledgeProposalMutation:
 		return c.KnowledgeProposal.mutate(ctx, m)
 	case *KnowledgeSpaceMutation:
@@ -3193,6 +3201,171 @@ func (c *KnowledgeFolderClient) mutate(ctx context.Context, m *KnowledgeFolderMu
 		return (&KnowledgeFolderDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown KnowledgeFolder mutation op: %q", m.Op())
+	}
+}
+
+// KnowledgeMentionClient is a client for the KnowledgeMention schema.
+type KnowledgeMentionClient struct {
+	config
+}
+
+// NewKnowledgeMentionClient returns a client for the KnowledgeMention from the given config.
+func NewKnowledgeMentionClient(c config) *KnowledgeMentionClient {
+	return &KnowledgeMentionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `knowledgemention.Hooks(f(g(h())))`.
+func (c *KnowledgeMentionClient) Use(hooks ...Hook) {
+	c.hooks.KnowledgeMention = append(c.hooks.KnowledgeMention, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `knowledgemention.Intercept(f(g(h())))`.
+func (c *KnowledgeMentionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.KnowledgeMention = append(c.inters.KnowledgeMention, interceptors...)
+}
+
+// Create returns a builder for creating a KnowledgeMention entity.
+func (c *KnowledgeMentionClient) Create() *KnowledgeMentionCreate {
+	mutation := newKnowledgeMentionMutation(c.config, OpCreate)
+	return &KnowledgeMentionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of KnowledgeMention entities.
+func (c *KnowledgeMentionClient) CreateBulk(builders ...*KnowledgeMentionCreate) *KnowledgeMentionCreateBulk {
+	return &KnowledgeMentionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *KnowledgeMentionClient) MapCreateBulk(slice any, setFunc func(*KnowledgeMentionCreate, int)) *KnowledgeMentionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &KnowledgeMentionCreateBulk{err: fmt.Errorf("calling to KnowledgeMentionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*KnowledgeMentionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &KnowledgeMentionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for KnowledgeMention.
+func (c *KnowledgeMentionClient) Update() *KnowledgeMentionUpdate {
+	mutation := newKnowledgeMentionMutation(c.config, OpUpdate)
+	return &KnowledgeMentionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *KnowledgeMentionClient) UpdateOne(_m *KnowledgeMention) *KnowledgeMentionUpdateOne {
+	mutation := newKnowledgeMentionMutation(c.config, OpUpdateOne, withKnowledgeMention(_m))
+	return &KnowledgeMentionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *KnowledgeMentionClient) UpdateOneID(id string) *KnowledgeMentionUpdateOne {
+	mutation := newKnowledgeMentionMutation(c.config, OpUpdateOne, withKnowledgeMentionID(id))
+	return &KnowledgeMentionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for KnowledgeMention.
+func (c *KnowledgeMentionClient) Delete() *KnowledgeMentionDelete {
+	mutation := newKnowledgeMentionMutation(c.config, OpDelete)
+	return &KnowledgeMentionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *KnowledgeMentionClient) DeleteOne(_m *KnowledgeMention) *KnowledgeMentionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *KnowledgeMentionClient) DeleteOneID(id string) *KnowledgeMentionDeleteOne {
+	builder := c.Delete().Where(knowledgemention.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &KnowledgeMentionDeleteOne{builder}
+}
+
+// Query returns a query builder for KnowledgeMention.
+func (c *KnowledgeMentionClient) Query() *KnowledgeMentionQuery {
+	return &KnowledgeMentionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeKnowledgeMention},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a KnowledgeMention entity by its id.
+func (c *KnowledgeMentionClient) Get(ctx context.Context, id string) (*KnowledgeMention, error) {
+	return c.Query().Where(knowledgemention.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *KnowledgeMentionClient) GetX(ctx context.Context, id string) *KnowledgeMention {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryDocument queries the document edge of a KnowledgeMention.
+func (c *KnowledgeMentionClient) QueryDocument(_m *KnowledgeMention) *KnowledgeDocumentQuery {
+	query := (&KnowledgeDocumentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(knowledgemention.Table, knowledgemention.FieldID, id),
+			sqlgraph.To(knowledgedocument.Table, knowledgedocument.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, knowledgemention.DocumentTable, knowledgemention.DocumentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a KnowledgeMention.
+func (c *KnowledgeMentionClient) QueryUser(_m *KnowledgeMention) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(knowledgemention.Table, knowledgemention.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, knowledgemention.UserTable, knowledgemention.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *KnowledgeMentionClient) Hooks() []Hook {
+	return c.hooks.KnowledgeMention
+}
+
+// Interceptors returns the client interceptors.
+func (c *KnowledgeMentionClient) Interceptors() []Interceptor {
+	return c.inters.KnowledgeMention
+}
+
+func (c *KnowledgeMentionClient) mutate(ctx context.Context, m *KnowledgeMentionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&KnowledgeMentionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&KnowledgeMentionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&KnowledgeMentionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&KnowledgeMentionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown KnowledgeMention mutation op: %q", m.Op())
 	}
 }
 
@@ -7694,10 +7867,10 @@ type (
 		BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy, BudgetReservation,
 		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
-		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
-		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate,
-		ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow, RelayHost,
-		RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
+		KnowledgeMention, KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember,
+		KnowledgeVersion, Loop, LoopDraft, LoopEvent, LoopParticipant, Membership,
+		ModelRate, ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow,
+		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
 		ResourceSubmission, SeenMark, SkillArchive, Team, TeamActivity, TeamConfig,
 		TeamJoinRequest, TeamProvider, UsageRequest, User, VerificationCode []ent.Hook
 	}
@@ -7706,10 +7879,10 @@ type (
 		BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy, BudgetReservation,
 		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
-		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
-		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate,
-		ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow, RelayHost,
-		RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
+		KnowledgeMention, KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember,
+		KnowledgeVersion, Loop, LoopDraft, LoopEvent, LoopParticipant, Membership,
+		ModelRate, ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow,
+		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
 		ResourceSubmission, SeenMark, SkillArchive, Team, TeamActivity, TeamConfig,
 		TeamJoinRequest, TeamProvider, UsageRequest, User,
 		VerificationCode []ent.Interceptor

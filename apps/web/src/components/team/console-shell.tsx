@@ -41,6 +41,7 @@ import { createElement, useCallback, useEffect, useMemo, useRef, useState, type 
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
+import { attentionLevel, sectionAttention } from '@dsh-teamwork/shared/attention';
 
 import { NameDialog } from '@/pages/team/knowledge/shared';
 import { PAGE_COLUMN } from '@/components/page';
@@ -60,26 +61,6 @@ import { COMPUTERS_REFRESH_MS, myComputers } from '@/lib/relay';
 type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
 type Attention = Schemas['TeamAttention'];
-
-/**
- * Whether the reader's amber dot is on a section's entry (docs/tech/architecture.md, "Attention"): what waits on them
- * there until they deal with it, or what is new to them there until they look.
- */
-export function dotOn(key: SectionKey, a?: Attention): boolean {
-  if (!a) return false;
-  switch (key) {
-    case 'loops': return a.loops > 0;
-    case 'artifacts': return a.artifacts.count > 0;
-    case 'knowledge': return a.proposals > 0 || a.knowledge.count > 0;
-    case 'myUsage': return a.usage > 0;
-    case 'overview': return a.overview > 0;
-    case 'members': return a.joinRequests > 0;
-    default: return false;
-  }
-}
-
-/** Whether anything in Team management waits on its admin, for the dot on the way in. */
-const managementDot = (a?: Attention) => GROUPS.slice(1).some((g) => g.sections.some((s) => dotOn(s.key, a)));
 
 /** A page in the navigation: its path and icon, and whether it fills the area beside the sidebar, as `TeamPage.fill` does. */
 interface Section {
@@ -340,7 +321,7 @@ export function ConsoleShell({
 }: {
   team: Team;
   teams: TeamSummary[];
-  /** What waits on the reader in this team, for the amber dots beside its entries; absent until read. */
+  /** Actions and local updates for this team's entries; absent until read. */
   attention?: Attention;
   /** The reader's other teams where something waits on them, for the team switcher's dots. */
   elsewhere?: ReadonlySet<string>;
@@ -375,7 +356,7 @@ export function ConsoleShell({
     const saved = sessionStorage.getItem(memoryKey);
     if (saved && managementPaths.includes(saved)) remembered = saved;
   } catch { /* Storage can be unavailable in private browsing. */ }
-  const managementHref = managing ? pathname : href(team.id, remembered);
+  const managementHref = managing ? pathname : href(team.id, attention?.actions.joinRequests ? 'members' : remembered);
   useEffect(() => {
     if (managing && managementPaths.includes(section)) {
       try { sessionStorage.setItem(memoryKey, section); } catch { /* Navigation still works without storage. */ }
@@ -514,11 +495,19 @@ function Navigation({ team, section, attention, managementHref, managing = false
   const admin = team.role === 'admin';
   const shortcut = isMac() ? '⌥M' : 'Alt+M';
 
-  // Amber, as a dot: something waits on the reader here (docs/design.md, "Component rules").
-  const signal = <span className="size-1.5 shrink-0 rounded-full bg-signal" role="img" aria-label={t('nav.waiting')} />;
-  const link = (path: string, label: string, icon: LucideIcon, dot = false, Subnav?: ComponentType<SubnavProps>) =>
+  const signal = (key: string) => {
+    const summary = sectionAttention(attention, key);
+    const level = attentionLevel(summary);
+    if (level === 'none') return null;
+    const label = [
+      summary.actions && t(key === 'loops' ? 'nav.loopsWaiting' : key === 'knowledge' ? 'knowledge.proposals.waiting' : key === 'members' ? 'nav.joinWaiting' : 'nav.actions', { n: summary.actions }),
+      summary.info && t(key === 'artifacts' ? 'nav.newShares' : 'nav.updates', { n: summary.info }),
+    ].filter(Boolean).join(' · ');
+    return <span className={cn('shrink-0 rounded-full', level === 'action' ? 'size-1.5 bg-signal' : 'size-1 bg-muted-foreground/70')} role="img" title={label} aria-label={label} />;
+  };
+  const link = (path: string, label: string, icon: LucideIcon, key: string, Subnav?: ComponentType<SubnavProps>) =>
     Subnav && !collapsed ? (
-      <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate} dot={dot && signal}
+      <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate} dot={signal(key)}
         action={path === 'knowledge' ? <NewKnowledgeSpace teamId={team.id} onNavigate={onNavigate} /> : undefined}>
         <Subnav teamId={team.id} current={section === path ? computer : null} onNavigate={onNavigate} />
       </NavFold>
@@ -531,17 +520,17 @@ function Navigation({ team, section, attention, managementHref, managing = false
         collapsed={collapsed}
         icon={icon}
         label={label}
-        trailing={dot && signal}
+        trailing={signal(key)}
       />
     );
-  const editionLink = (page: TeamPage) => link(navPath(page), page.labels[lang], page.icon, false, page.subnav);
+  const editionLink = (page: TeamPage) => link(navPath(page), page.labels[lang], page.icon, navPath(page), page.subnav);
   const group = ({ key, sections }: (typeof GROUPS)[number]) => {
     const own = pages.filter((page) => page.group === key);
     const placed = (page: TeamPage) => sections.some((s) => s.path === page.after);
     const rest = own.filter((page) => !placed(page)).map(editionLink);
     const entries = [
       ...sections.flatMap((s) => [
-        link(s.path, t(`nav.${s.key}`), s.icon, dotOn(s.key, attention), s.subnav),
+        link(s.path, t(`nav.${s.key}`), s.icon, s.key, s.subnav),
         ...own.filter((page) => page.after === s.path).map(editionLink),
         ...(s.editions ? rest : []),
       ]),
@@ -570,7 +559,7 @@ function Navigation({ team, section, attention, managementHref, managing = false
             )}>
             <ShieldCheck className="size-4 shrink-0" aria-hidden />
             <span className={collapsed ? 'sr-only' : 'flex-1'}>{t('nav.groups.manage')}</span>
-            {managementDot(attention) && <span className={cn('size-1.5 rounded-full bg-signal', collapsed && 'absolute right-2 top-3')} role="img" aria-label={t('nav.waiting')} />}
+            {!managing && !!attention?.actions.joinRequests && <span className={collapsed ? 'absolute right-2 top-3 flex' : 'flex'}>{signal('members')}</span>}
             {!collapsed && <kbd className="rounded border border-current/25 px-1 text-[11px] opacity-65" aria-hidden>{shortcut}</kbd>}
           </Link>
       )}

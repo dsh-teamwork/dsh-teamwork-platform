@@ -214,11 +214,12 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	teams.ProtectedAccount = func(email string) bool { return manage.IsAdmin(email, env("ADMIN_EMAILS")) }
 	meter := &usage.Service{DB: client, AppURL: cfg.AppURL}
 	srv := &httpapi.Server{
-		Config:  cfg,
-		Auth:    authn,
-		Team:    teams,
-		Gateway: &gateway.Gateway{Team: teams, Client: network.Client(), Usage: meter},
-		Usage:   meter,
+		AttentionReaders: make(map[string]edition.AttentionCounts),
+		Config:           cfg,
+		Auth:             authn,
+		Team:             teams,
+		Gateway:          &gateway.Gateway{Team: teams, Client: network.Client(), Usage: meter},
+		Usage:            meter,
 	}
 	if cfg.ServiceRole != "manage" {
 		srv.Artifacts = &artifacts.Service{DB: client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: cfg.ContentURL}
@@ -321,6 +322,13 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 				return errors.New("invalid or duplicate team write guard")
 			}
 			teams.Content.Guard = guard
+			return nil
+		},
+		RegisterAttention: func(path string, read edition.AttentionCounts) error {
+			if path == "" || read == nil || srv.AttentionReaders[path] != nil {
+				return errors.New("invalid or duplicate attention reader")
+			}
+			srv.AttentionReaders[path] = read
 			return nil
 		},
 		RegisterAutoLeaveTeam: func(teamID string) error {

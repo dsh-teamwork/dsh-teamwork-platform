@@ -6,9 +6,9 @@ import { IntlProvider } from 'use-intl';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import messages from '@/messages/en.json';
-import { api, type Team } from '@/lib/api';
+import { api, type Schemas, type Team } from '@/lib/api';
 import { publishKnowledgeNav } from '@/lib/knowledge-nav';
-import { ConsoleShell, dotOn } from './console-shell';
+import { ConsoleShell } from './console-shell';
 
 vi.mock('@/components/account', () => ({ AccountRow: () => null, AccountAvatarLink: () => <a href="/account" aria-label="Account" /> }));
 vi.mock('@/components/theme-toggle', () => ({ ThemeToggle: () => null }));
@@ -38,8 +38,8 @@ function LocationProbe() {
   return <output data-testid="location">{location.pathname}{location.search}</output>;
 }
 const none = { count: 0, through: null, seen: null };
-const calm = { teamId: 't1', loops: 0, proposals: 0, usage: 0, joinRequests: 0, overview: 0, artifacts: none, knowledge: none };
-async function render(path: string, role: Team['role'] = 'admin', attention = { ...calm, overview: 1 }) {
+const calm = { teamId: 't1', actions: { loops: 0, proposals: 0, joinRequests: 0 }, fresh: { artifactShares: none, knowledgeMentions: none, knowledgeEdits: none }, extensions: {} };
+async function render(path: string, role: Team['role'] = 'admin', attention: Schemas['TeamAttention'] = calm) {
   await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter initialEntries={[`/teams/t1/${path}`]}>
     <ConsoleShell team={{ ...team, role }} teams={[]} attention={attention}><h1>Page content</h1><LocationProbe /></ConsoleShell>
   </MemoryRouter></IntlProvider>));
@@ -154,22 +154,26 @@ it('creates a space from a global dialog and only then navigates to it', async (
   expect(container.querySelector('a[href="/teams/t1/knowledge/spaces/space-new"]')).not.toBeNull();
 });
 
-it('puts the dot on the entry where something waits or is new to the reader', () => {
+it('distinguishes new shares from decisions, including a section with both and an edition page', async () => {
   const fresh = { count: 2, through: '2026-12-09T00:00:00.000Z', seen: null };
-  expect(dotOn('loops', { ...calm, loops: 1 })).toBe(true);
-  expect(dotOn('knowledge', { ...calm, proposals: 1 })).toBe(true);
-  expect(dotOn('knowledge', { ...calm, knowledge: fresh })).toBe(true);
-  expect(dotOn('artifacts', { ...calm, artifacts: fresh })).toBe(true);
-  expect(dotOn('myUsage', { ...calm, usage: 1 })).toBe(true);
-  expect(dotOn('members', { ...calm, joinRequests: 1 })).toBe(true);
-  expect(dotOn('overview', { ...calm, overview: 1 })).toBe(true);
-  for (const key of ['loops', 'knowledge', 'artifacts', 'myUsage', 'members', 'overview', 'home', 'myDsh'] as const) expect(dotOn(key, calm)).toBe(false);
-  expect(dotOn('loops', undefined)).toBe(false);
+  edition.pages = [{ path: 'reviews', group: 'work', labels: { en: 'Reviews' }, icon: () => null }];
+  const updates = { ...calm, fresh: { ...calm.fresh, artifactShares: fresh, knowledgeMentions: fresh } };
+  await render('home', 'admin', { ...updates, actions: { ...calm.actions, proposals: 1 }, extensions: { reviews: 1 } });
+  const dot = (section: string) => container.querySelector(`a[href="/teams/t1/${section}"] [role="img"]`);
+  expect(dot('artifacts')?.className).toContain('bg-muted-foreground');
+  expect(dot('knowledge')?.className).toContain('bg-signal');
+  expect(dot('knowledge')?.getAttribute('aria-label')).toBe('1 proposal waits on you · 2 new updates');
+  expect(dot('reviews')?.className).toContain('bg-signal');
+  expect(entry().querySelector('[role="img"]')).toBeNull();
+  await render('home', 'admin', updates);
+  expect(dot('knowledge')?.className).toContain('bg-muted-foreground');
+  expect(container.querySelector('nav .bg-signal')).toBeNull();
 });
 
 it('leads an admin into management by a dot when only an application waits', async () => {
-  await render('home', 'admin', { ...calm, joinRequests: 1 });
-  expect(entry().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Something waits on you');
+  await render('home', 'admin', { ...calm, actions: { ...calm.actions, joinRequests: 1 } });
+  expect(entry().getAttribute('href')).toBe('/teams/t1/members');
+  expect(entry().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('1 join request to review');
 });
 
 it('lists an edition page after the open entry it names, and the rest after My DSH', async () => {

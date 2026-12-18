@@ -24,6 +24,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgecomment"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgefolder"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgemention"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespace"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
@@ -1120,6 +1121,43 @@ func init() {
 	// knowledgefolder.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	knowledgefolder.IDValidator = func() func(string) error {
 		validators := knowledgefolderDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	knowledgementionMixin := schema.KnowledgeMention{}.Mixin()
+	knowledgementionMixinFields0 := knowledgementionMixin[0].Fields()
+	_ = knowledgementionMixinFields0
+	knowledgementionFields := schema.KnowledgeMention{}.Fields()
+	_ = knowledgementionFields
+	// knowledgementionDescCreatedAt is the schema descriptor for created_at field.
+	knowledgementionDescCreatedAt := knowledgementionMixinFields0[1].Descriptor()
+	// knowledgemention.DefaultCreatedAt holds the default value on creation for the created_at field.
+	knowledgemention.DefaultCreatedAt = knowledgementionDescCreatedAt.Default.(func() time.Time)
+	// knowledgementionDescDocumentID is the schema descriptor for document_id field.
+	knowledgementionDescDocumentID := knowledgementionFields[0].Descriptor()
+	// knowledgemention.DocumentIDValidator is a validator for the "document_id" field. It is called by the builders before save.
+	knowledgemention.DocumentIDValidator = knowledgementionDescDocumentID.Validators[0].(func(string) error)
+	// knowledgementionDescUserID is the schema descriptor for user_id field.
+	knowledgementionDescUserID := knowledgementionFields[1].Descriptor()
+	// knowledgemention.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
+	knowledgemention.UserIDValidator = knowledgementionDescUserID.Validators[0].(func(string) error)
+	// knowledgementionDescID is the schema descriptor for id field.
+	knowledgementionDescID := knowledgementionMixinFields0[0].Descriptor()
+	// knowledgemention.DefaultID holds the default value on creation for the id field.
+	knowledgemention.DefaultID = knowledgementionDescID.Default.(func() string)
+	// knowledgemention.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	knowledgemention.IDValidator = func() func(string) error {
+		validators := knowledgementionDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),
