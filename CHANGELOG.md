@@ -23,7 +23,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-18 — Share the Home row with an available assistant
 
-- **What:** An edition can put its assistant beside Home and link to it from Ask the team assistant.
+- **What:** An edition can put an icon-only assistant shortcut beside Home and link to it from Ask the team assistant.
 - **Why:** Both entries follow the same team availability check. Without that page the preset still opens in My DSH.
 - **Breaking:** The unused generic placement option `after` is replaced by `homeAssistant`.
 - **Upgrade:** Update the edition page registration when rebuilding the console.

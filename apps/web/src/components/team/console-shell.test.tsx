@@ -215,7 +215,9 @@ it('shares the Home row and destination only while the assistant is available', 
   edition.pages = [page('cloud'), { ...page('assistant'), homeAssistant: true, visible }, page('elsewhere')];
   await render('home', 'member');
   expect(visible).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }), 'reader');
-  expect(container.querySelector('nav a[href$="/home"] + a[href$="/assistant"]')).not.toBeNull();
+  const shortcut = container.querySelector('nav a[href$="/home"] + a[href$="/assistant"]');
+  expect(shortcut?.getAttribute('title')).toBe('assistant');
+  expect(shortcut?.querySelector('.sr-only')?.textContent).toBe('assistant');
   expect(container.querySelector('output')?.dataset.assistant).toBe('assistant');
   const work = [...container.querySelectorAll('nav a')].map((a) => a.getAttribute('href')?.replace('/teams/t1/', ''));
   expect(work.slice(0, 3)).toEqual(['home', 'assistant', 'loops']);
