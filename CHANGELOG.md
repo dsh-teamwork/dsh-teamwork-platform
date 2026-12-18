@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
 
+## 2026-12-18 — Say why a file outside the session's folder is not shown
+
+- **What:** Opening a file outside a session's working directory in the web console's sidebar now says the file is outside that directory and should be opened in DSH on that computer, instead of saying it was deleted or that the machine or session cannot be reached. The plugin answers such a path with the new relay error `outside_workspace` (whether or not the file exists); `not_found` now means only a missing file inside the directory. The boundary itself is unchanged.
+- **Why:** The old wording sent members looking for a deleted file or a lost connection when the file was simply outside what the console may read.
+- **Breaking:** None. An older plugin still answers `not_found`, and the console words it as before.
+- **Upgrade:** Rebuild the web console; update the plugin for the clearer message.
+- **Refs:** [Relay protocol](docs/tech/relay.md), `apps/web/src/pages/team/session-files.tsx`, `packages/relay-client`, the plugin's `src/phone-files.ts`.
+
 ## 2026-12-18 — Remove team presets and the team assistant
 
 - **What:** A team no longer publishes presets, and new teams get no assistant. A session works for the team whose workspace it starts in, or the one it is bound to once at `/teamwork`'s team question, and runs on the member's own DSH preset; the web console's new session offers DSH's presets, its default first, and binds the session to the console's team. `GET /api/configs` and the catalogue carry models, plugins and skills only; `GET /teams/{teamId}/starter`, the preset editor, the console's Presets page and the `builtin` mark are gone, and so is a session preset's `tools` and `missing_tools` in the relay's session configuration.

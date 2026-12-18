@@ -519,7 +519,9 @@ file name), `teamwork/readFile` (`{ sessionId, path, offset?, version? }`) and
 `teamwork/statFile` (`{ sessionId, path }`), which the plugin answers itself
 under the session's working directory, every path resolved to its real path
 first so that neither `..`, an absolute path elsewhere nor a symbolic link
-leaves it (the plugin's `src/phone-files.ts`); DSH's own `workspaceFiles`
+leaves it (the plugin's `src/phone-files.ts`): a path that does is
+`outside_workspace`, whether or not it exists, so the console can say why it
+is not shown; one inside that does not exist is `not_found`. DSH's own `workspaceFiles`
 reads beyond the workspace and is not passed on. A folder lists at most 500
 entries, a search returns at most 200 names, and a binary file is
 `teamwork/not_text`. A text file comes 256 KiB a page, cut between

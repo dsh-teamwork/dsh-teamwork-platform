@@ -3050,6 +3050,7 @@
     "invalid_request": "The machine did not accept that. Check what you entered and try again.",
     "offline": "The machine is offline.",
     "not_found": "You cannot reach that machine or session any more.",
+    "outside_workspace": "This file is outside the session's working directory, so it is not shown here. Open it in DSH on that computer.",
     "busy": "The agent is busy. Wait for it to finish.",
     "stale": "That was already answered.",
     "request_cancelled": "This request was cancelled.",

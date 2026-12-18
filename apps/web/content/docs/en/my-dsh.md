@@ -78,7 +78,9 @@ Starting with the second Full access request in a session, supported computers o
 - **The session's sidebar** (the button beside its title, or Ctrl+Shift+B) has
   a **Files** tab: the working folder as a tree, read only. Markdown, HTML,
   code, images, PDFs and Excel open as previews; Word and PowerPoint too when
-  the computer has Office Kit.
+  the computer has Office Kit. Only files inside the working folder open here;
+  a file elsewhere on the computer, even one the agent named, opens in DSH on
+  that computer.
 - **The session list** has search (Ctrl/⌘+K), pins, renames and archive. Right
   click a session, or press and hold it in the app. In a team console, the list and search omit sessions in another team’s default workspace. An old link takes you to a notice with a link to that team’s console. Ordinary folders stay visible. This filter does not apply to the phone app.
 

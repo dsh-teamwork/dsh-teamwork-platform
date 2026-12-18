@@ -58,6 +58,9 @@ function absolute(root: string | undefined, path: string) {
   return `${root.replace(/[\\/]+$/, '')}/${path}`;
 }
 
+/** Whether a failed read is worth another try: a file outside the working directory stays outside. */
+const canRetryRead = (error: unknown) => canRetryRelayError(error, 'read') && !(error instanceof RelayError && error.code === 'outside_workspace');
+
 /** Folders first, then by name as a person reads numbers (`file2` before `file10`). */
 function sortEntries<T extends { name: string; kind: 'file' | 'directory' }>(entries: readonly T[]): T[] {
   return [...entries].sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) : a.kind === 'directory' ? -1 : 1));
@@ -513,7 +516,7 @@ function Navigated({ open, onClose, tree, children }: { open: boolean; onClose: 
 /**
  * Asks the computer for a shown file's version every few seconds while the page and its tab are in view: `changes`
  * counts the times it changed, and `gone` says it was deleted or moved. A plugin from before 0.23.0 cannot say, and
- * is not asked again.
+ * is not asked again; nor is one about a file outside the working directory, which it does not read.
  */
 function useFileWatch(source: Source, path: string, box: { current: HTMLElement | null }) {
   const { client, computerId, sessionId } = source;
@@ -533,7 +536,7 @@ function useFileWatch(source: Source, path: string, box: { current: HTMLElement 
           known = version;
         } catch (error) {
           if (!live) return;
-          if (error instanceof RelayError && error.code === 'configuration_unsupported') return;
+          if (error instanceof RelayError && (error.code === 'configuration_unsupported' || error.code === 'outside_workspace')) return;
           if (error instanceof RelayError && error.code === 'not_found') setState((s) => (s.gone ? s : { ...s, gone: true }));
         }
       }
@@ -587,7 +590,7 @@ function DocumentBody({ source, path, kind, refresh, onFonts }: { source: Source
         if (!live) return;
         // A plugin from before images refuses one as a file type it does not preview.
         const old = kind === 'image' && error instanceof RelayError && (error.code === 'file_type' || error.code === 'preview_unsupported');
-        setFailed(old ? { message: t('imageNeedsPlugin'), retry: false } : { message: word(error), retry: canRetryRelayError(error, 'read') });
+        setFailed(old ? { message: t('imageNeedsPlugin'), retry: false } : { message: word(error), retry: canRetryRead(error) });
       },
     );
     return () => { live = false; controller.abort(); };
@@ -626,7 +629,7 @@ function TextBody({ source, path, line, view, wrap, refresh }: { source: Source;
     setFailed(null);
     client.readFile(computerId, sessionId, path).then(
       (read) => { if (live) setFile(read); },
-      (error) => { if (live) setFailed({ message: word(error), retry: canRetryRelayError(error, 'read'), text: !(error instanceof RelayError && error.code === 'not_text') }); },
+      (error) => { if (live) setFailed({ message: word(error), retry: canRetryRead(error), text: !(error instanceof RelayError && error.code === 'not_text') }); },
     );
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` is a fresh closure each render.
