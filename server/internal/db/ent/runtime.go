@@ -1151,6 +1151,10 @@ func init() {
 	knowledgementionDescUserID := knowledgementionFields[1].Descriptor()
 	// knowledgemention.UserIDValidator is a validator for the "user_id" field. It is called by the builders before save.
 	knowledgemention.UserIDValidator = knowledgementionDescUserID.Validators[0].(func(string) error)
+	// knowledgementionDescSeen is the schema descriptor for seen field.
+	knowledgementionDescSeen := knowledgementionFields[2].Descriptor()
+	// knowledgemention.DefaultSeen holds the default value on creation for the seen field.
+	knowledgemention.DefaultSeen = knowledgementionDescSeen.Default.(bool)
 	// knowledgementionDescID is the schema descriptor for id field.
 	knowledgementionDescID := knowledgementionMixinFields0[0].Descriptor()
 	// knowledgemention.DefaultID holds the default value on creation for the id field.

@@ -340,13 +340,18 @@ configuration status stay on their own screens.
 | Kind | What | Clears when |
 | --- | --- | --- |
 | Action (amber) | unsnoozed loops needing a reply or closure, proposals by others the reader can decide, applications for admins and edition page actions | resolved, deferred or no longer actionable |
-| Information (muted, local) | new direct artifact grants, new mentions and another member's agent editing the reader's space directly | the corresponding summary is shown on any client |
+| Information (muted, local) | new direct artifact grants, new mentions and another member's agent editing the reader's space directly | the corresponding summary is shown on any client, or the mentioned document is opened for that mention |
 
 What is new is counted against `seen_marks`, one row per person, team and
 area (`artifactShares`, `knowledgeMentions`, `knowledgeEdits`). A successful
 foreground view sends `POST /api/teams/{teamId}/seen` with the displayed
 snapshot's `through`. A later poll does not advance it. The server uses the
 start of a continuous grant or mention, not the document's last change.
+Knowledge summaries include one location per unread document, even if several
+versions count. A foreground document view sends `knowledgeMentions` with
+`documentId` and that mention's `through`. This sets `knowledge_mentions.seen`
+only for the matching person, document and start time. It never advances the
+area mark. Removing and reintroducing the mention creates an unread row.
 Narrowing team access retains existing readers without a new grant signal.
 An unchanged link written before a teammate joined does not notify them on
 the next edit. Migration backfills run by version with the history record.

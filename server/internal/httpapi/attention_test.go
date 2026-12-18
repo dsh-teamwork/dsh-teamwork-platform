@@ -30,6 +30,67 @@ func fresh(a map[string]any, area string) (int, any) {
 	return int(f["count"].(float64)), f["through"]
 }
 
+func TestOpeningOneMentionLeavesOtherDocumentsUnread(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{objects: objectstore.Local{Dir: t.TempDir()}})
+		teamID, owner, a, b, aID, bID := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID
+		create := func(title string) (string, string) {
+			space := must(t, owner.post(base+"/knowledge/spaces", map[string]string{"name": title}), 201)["id"].(string)
+			doc := must(t, owner.post(base+"/knowledge/documents", map[string]string{"spaceId": space, "title": title, "text": "@[A](" + aID + ") @[B](" + bID + ")"}), 201)
+			return space, doc["id"].(string)
+		}
+		s1, first := create("Plans")
+		s2, second := create("Reports")
+		mentions := func(who *browser) map[string]any {
+			return attentionOf(t, who.get("/api/attention"), teamID)["fresh"].(map[string]any)["knowledgeMentions"].(map[string]any)
+		}
+		m := mentions(b)
+		if m["count"] != float64(2) || m["documents"] == nil {
+			t.Fatal(m)
+		}
+		input := map[string]any{"area": "knowledgeMentions", "documentId": second, "through": m["through"]}
+		pb := e.pluginFor(b)
+		for range 2 {
+			must(t, pb.post(base+"/seen", input), 204)
+		}
+		m = mentions(b)
+		if m["count"] != float64(1) || m["seen"] != nil || mentions(a)["count"] != float64(2) {
+			t.Fatal(m)
+		}
+		rows := m["documents"].([]any)
+		if len(rows) != 1 || rows[0].(map[string]any)["spaceId"] != s1 || rows[0].(map[string]any)["documentId"] != first {
+			t.Fatal(rows)
+		}
+		list := must(t, b.get(base+"/knowledge/mentions"), 200)["documents"].([]any)
+		if len(list) != 2 {
+			t.Fatal(list)
+		}
+		for _, row := range list {
+			r := row.(map[string]any)
+			if (r["mentionSeen"] == true) != (r["spaceId"] == s2) {
+				t.Fatal(r)
+			}
+		}
+		input["documentId"] = ""
+		must(t, b.post(base+"/seen", input), 400)
+		input["documentId"] = first
+		input["area"] = "knowledgeEdits"
+		must(t, b.post(base+"/seen", input), 400)
+		input["area"] = "knowledgeMentions"
+		input["through"] = "2020-01-01T00:00:00Z"
+		must(t, b.post(base+"/seen", input), 204)
+		if mentions(b)["count"] != float64(1) {
+			t.Fatal("stale read cleared a newer mention")
+		}
+		input["through"] = m["through"]
+		must(t, b.post(base+"/seen", input), 204)
+		if m := mentions(b); m["count"] != float64(0) || m["through"] != nil || m["documents"] != nil {
+			t.Fatal(m)
+		}
+	})
+}
+
 func TestNewAgentEditsReachBeyondTheRecentFeed(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{objects: objectstore.Local{Dir: t.TempDir()}})
@@ -49,7 +110,12 @@ func TestNewAgentEditsReachBeyondTheRecentFeed(t *testing.T) {
 		if len(changes(owner, "")) != 30 || len(changes(reader, unseen)) != 0 {
 			t.Fatal("the general feed must remain bounded and a reader must not see the owner's updates")
 		}
-		n, through := fresh(attentionOf(t, owner.get("/api/attention"), teamID), "knowledgeEdits")
+		attention := attentionOf(t, owner.get("/api/attention"), teamID)
+		n, through := fresh(attention, "knowledgeEdits")
+		docs := attention["fresh"].(map[string]any)["knowledgeEdits"].(map[string]any)["documents"].([]any)
+		if len(docs) != 1 || docs[0].(map[string]any)["through"] != through {
+			t.Fatal(docs)
+		}
 		rows := changes(owner, unseen)
 		if n != 31 || len(rows) != n || rows[30].(map[string]any)["number"] != float64(2) {
 			t.Fatalf("attention counted %d edits, found %d in the owner's list", n, len(rows))

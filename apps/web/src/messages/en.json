@@ -2052,6 +2052,7 @@
       "title": "Knowledge",
       "attention": "Proposal to review",
       "newMention": "New mention",
+      "newEdit": "New edit by another member’s agent",
       "formattingNote": "Formatting",
       "nameSlash": "A name cannot contain a slash.",
       "nameHint": "Up to {max} characters.",

@@ -3,6 +3,7 @@ export interface Fresh {
   count: number;
   through: string | null;
   seen: string | null;
+  documents?: { spaceId: string; documentId: string; through: string }[];
 }
 
 export type SeenArea = 'artifactShares' | 'knowledgeMentions' | 'knowledgeEdits';

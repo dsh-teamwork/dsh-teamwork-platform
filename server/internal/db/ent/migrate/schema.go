@@ -608,6 +608,7 @@ var (
 	KnowledgeMentionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "seen", Type: field.TypeBool, Default: false},
 		{Name: "document_id", Type: field.TypeString, Size: 32},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
 	}
@@ -619,13 +620,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "knowledge_mentions_knowledge_documents_document",
-				Columns:    []*schema.Column{KnowledgeMentionsColumns[2]},
+				Columns:    []*schema.Column{KnowledgeMentionsColumns[3]},
 				RefColumns: []*schema.Column{KnowledgeDocumentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "knowledge_mentions_users_user",
-				Columns:    []*schema.Column{KnowledgeMentionsColumns[3]},
+				Columns:    []*schema.Column{KnowledgeMentionsColumns[4]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -634,12 +635,12 @@ var (
 			{
 				Name:    "knowledgemention_document_id_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{KnowledgeMentionsColumns[2], KnowledgeMentionsColumns[3]},
+				Columns: []*schema.Column{KnowledgeMentionsColumns[3], KnowledgeMentionsColumns[4]},
 			},
 			{
 				Name:    "knowledgemention_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{KnowledgeMentionsColumns[3], KnowledgeMentionsColumns[1]},
+				Columns: []*schema.Column{KnowledgeMentionsColumns[4], KnowledgeMentionsColumns[1]},
 			},
 		},
 	}

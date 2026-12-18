@@ -374,6 +374,8 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   Prefer a single labelled group to repeating a signal at every level.
   Never colour text or fill a surface with it. New information stays in the
   module: a 4px muted foreground dot with descriptive text or stronger type.
+  Align both kinds to the same trailing column in the sidebar. Within Knowledge,
+  a muted dot identifies the affected space and document, not just the module.
   Show one signal per destination, action before information. Name the reason
   for assistive technology. Use contextual icons, `--warning` text or progress
   bars for errors, configuration and budget status, never a notification dot.

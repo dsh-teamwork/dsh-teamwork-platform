@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-17 — Opening a document clears just its mention
+
+- **What:** Aligned sidebar dots point to spaces and documents with updates. Reading a document acknowledges its current mention across devices. The Mentions summary still clears its whole snapshot.
+- **Why:** Readers can follow a dot without losing track of mentions in other documents or of direct agent edits.
+- **Breaking:** None
+- **Upgrade:** Automatic migrations add `knowledge_mentions.seen`. Deploy the server before clients that send a document ID.
+- **Refs:** `docs/tech/architecture.md`, `docs/tech/knowledge.md`, `docs/design.md`
+
 ## 2026-12-17 — Only actions raise global badges
 
 - **What:** Amber identifies requests, approvals and edition actions. Direct shares, mentions and direct edits have separate synchronized marks. Narrowing team access and editing a pre-join mention do not notify readers. Owners can compare every new agent edit from a direct-edit space.

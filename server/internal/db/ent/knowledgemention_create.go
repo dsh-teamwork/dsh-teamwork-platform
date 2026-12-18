@@ -51,6 +51,20 @@ func (_c *KnowledgeMentionCreate) SetUserID(v string) *KnowledgeMentionCreate {
 	return _c
 }
 
+// SetSeen sets the "seen" field.
+func (_c *KnowledgeMentionCreate) SetSeen(v bool) *KnowledgeMentionCreate {
+	_c.mutation.SetSeen(v)
+	return _c
+}
+
+// SetNillableSeen sets the "seen" field if the given value is not nil.
+func (_c *KnowledgeMentionCreate) SetNillableSeen(v *bool) *KnowledgeMentionCreate {
+	if v != nil {
+		_c.SetSeen(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *KnowledgeMentionCreate) SetID(v string) *KnowledgeMentionCreate {
 	_c.mutation.SetID(v)
@@ -114,6 +128,10 @@ func (_c *KnowledgeMentionCreate) defaults() {
 		v := knowledgemention.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.Seen(); !ok {
+		v := knowledgemention.DefaultSeen
+		_c.mutation.SetSeen(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := knowledgemention.DefaultID()
 		_c.mutation.SetID(v)
@@ -140,6 +158,9 @@ func (_c *KnowledgeMentionCreate) check() error {
 		if err := knowledgemention.UserIDValidator(v); err != nil {
 			return &ValidationError{Name: "user_id", err: fmt.Errorf(`ent: validator failed for field "KnowledgeMention.user_id": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Seen(); !ok {
+		return &ValidationError{Name: "seen", err: errors.New(`ent: missing required field "KnowledgeMention.seen"`)}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := knowledgemention.IDValidator(v); err != nil {
@@ -191,6 +212,10 @@ func (_c *KnowledgeMentionCreate) createSpec() (*KnowledgeMention, *sqlgraph.Cre
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(knowledgemention.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.Seen(); ok {
+		_spec.SetField(knowledgemention.FieldSeen, field.TypeBool, value)
+		_node.Seen = value
 	}
 	if nodes := _c.mutation.DocumentIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -278,6 +303,18 @@ type (
 	}
 )
 
+// SetSeen sets the "seen" field.
+func (u *KnowledgeMentionUpsert) SetSeen(v bool) *KnowledgeMentionUpsert {
+	u.Set(knowledgemention.FieldSeen, v)
+	return u
+}
+
+// UpdateSeen sets the "seen" field to the value that was provided on create.
+func (u *KnowledgeMentionUpsert) UpdateSeen() *KnowledgeMentionUpsert {
+	u.SetExcluded(knowledgemention.FieldSeen)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -333,6 +370,20 @@ func (u *KnowledgeMentionUpsertOne) Update(set func(*KnowledgeMentionUpsert)) *K
 		set(&KnowledgeMentionUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetSeen sets the "seen" field.
+func (u *KnowledgeMentionUpsertOne) SetSeen(v bool) *KnowledgeMentionUpsertOne {
+	return u.Update(func(s *KnowledgeMentionUpsert) {
+		s.SetSeen(v)
+	})
+}
+
+// UpdateSeen sets the "seen" field to the value that was provided on create.
+func (u *KnowledgeMentionUpsertOne) UpdateSeen() *KnowledgeMentionUpsertOne {
+	return u.Update(func(s *KnowledgeMentionUpsert) {
+		s.UpdateSeen()
+	})
 }
 
 // Exec executes the query.
@@ -557,6 +608,20 @@ func (u *KnowledgeMentionUpsertBulk) Update(set func(*KnowledgeMentionUpsert)) *
 		set(&KnowledgeMentionUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetSeen sets the "seen" field.
+func (u *KnowledgeMentionUpsertBulk) SetSeen(v bool) *KnowledgeMentionUpsertBulk {
+	return u.Update(func(s *KnowledgeMentionUpsert) {
+		s.SetSeen(v)
+	})
+}
+
+// UpdateSeen sets the "seen" field to the value that was provided on create.
+func (u *KnowledgeMentionUpsertBulk) UpdateSeen() *KnowledgeMentionUpsertBulk {
+	return u.Update(func(s *KnowledgeMentionUpsert) {
+		s.UpdateSeen()
+	})
 }
 
 // Exec executes the query.

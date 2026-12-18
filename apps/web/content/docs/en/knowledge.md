@@ -41,8 +41,11 @@ space has them.
 - **Link:** type `[[` to link another document, then `#` for one of its
   headings. Paste an artifact's address to embed it.
 - **Mention:** type `@` and a name; the person sees it under **Mentions**.
-  A new mention gets a small grey dot, not an assignment. Keeping it in later
-  edits does not notify them again. Amber means a proposal awaits a decision;
+  Follow the grey dot from **Knowledge** to the space and document. Opening the
+  document marks only its mention as read across devices. Viewing the **Mentions**
+  summary clears the mentions it covers. Other updates, such as direct agent
+  edits, keep their own dots. Keeping a mention in later edits does not notify
+  the reader again. Amber means a proposal awaits a decision;
   reading the document does not decide it.
 - **Attach:** **Attach**, paste or drop a file: images show in the text, other
   files as a link. Up to 20 MiB each.

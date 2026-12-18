@@ -114,6 +114,7 @@ func (KnowledgeMention) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("document_id").MaxLen(32).Immutable(),
 		field.String("user_id").MaxLen(32).Immutable(),
+		field.Bool("seen").Default(false),
 	}
 }
 func (KnowledgeMention) Edges() []ent.Edge {

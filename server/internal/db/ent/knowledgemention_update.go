@@ -28,6 +28,20 @@ func (_u *KnowledgeMentionUpdate) Where(ps ...predicate.KnowledgeMention) *Knowl
 	return _u
 }
 
+// SetSeen sets the "seen" field.
+func (_u *KnowledgeMentionUpdate) SetSeen(v bool) *KnowledgeMentionUpdate {
+	_u.mutation.SetSeen(v)
+	return _u
+}
+
+// SetNillableSeen sets the "seen" field if the given value is not nil.
+func (_u *KnowledgeMentionUpdate) SetNillableSeen(v *bool) *KnowledgeMentionUpdate {
+	if v != nil {
+		_u.SetSeen(*v)
+	}
+	return _u
+}
+
 // Mutation returns the KnowledgeMentionMutation object of the builder.
 func (_u *KnowledgeMentionUpdate) Mutation() *KnowledgeMentionMutation {
 	return _u.mutation
@@ -89,6 +103,9 @@ func (_u *KnowledgeMentionUpdate) sqlSave(ctx context.Context) (_node int, err e
 			}
 		}
 	}
+	if value, ok := _u.mutation.Seen(); ok {
+		_spec.SetField(knowledgemention.FieldSeen, field.TypeBool, value)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -109,6 +126,20 @@ type KnowledgeMentionUpdateOne struct {
 	hooks     []Hook
 	mutation  *KnowledgeMentionMutation
 	modifiers []func(*sql.UpdateBuilder)
+}
+
+// SetSeen sets the "seen" field.
+func (_u *KnowledgeMentionUpdateOne) SetSeen(v bool) *KnowledgeMentionUpdateOne {
+	_u.mutation.SetSeen(v)
+	return _u
+}
+
+// SetNillableSeen sets the "seen" field if the given value is not nil.
+func (_u *KnowledgeMentionUpdateOne) SetNillableSeen(v *bool) *KnowledgeMentionUpdateOne {
+	if v != nil {
+		_u.SetSeen(*v)
+	}
+	return _u
 }
 
 // Mutation returns the KnowledgeMentionMutation object of the builder.
@@ -201,6 +232,9 @@ func (_u *KnowledgeMentionUpdateOne) sqlSave(ctx context.Context) (_node *Knowle
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.Seen(); ok {
+		_spec.SetField(knowledgemention.FieldSeen, field.TypeBool, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &KnowledgeMention{config: _u.config}

@@ -44,6 +44,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import { attentionLevel, sectionAttention } from '@dsh-teamwork/shared/attention';
 
 import { NameDialog } from '@/pages/team/knowledge/shared';
+import { knowledgeUpdates } from '@/pages/team/knowledge/attention';
 import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { AccountAvatarLink, AccountRow } from '@/components/account';
@@ -119,7 +120,7 @@ function MyDshNav({ teamId, current, onNavigate }: SubnavProps) {
  * Knowledge's spaces under its entry (lib/knowledge-nav.ts), each opening its
  * documents beside the sidebar, the open one selected. New space is an action beside the parent entry. Away from the knowledge page the tree is read once.
  */
-function KnowledgeNav({ teamId, current, onNavigate }: SubnavProps) {
+function KnowledgeNav({ teamId, current, onNavigate, fresh }: SubnavProps & { fresh?: Attention['fresh'] }) {
   const t = useTranslations('team');
   const nav = useKnowledgeNav();
   const ours = nav?.teamId === teamId ? nav : null;
@@ -141,6 +142,7 @@ function KnowledgeNav({ teamId, current, onNavigate }: SubnavProps) {
   if (!ours) return null;
   // Selected only while the knowledge page is open.
   const open = current === null ? '' : ours.current;
+  const updates = knowledgeUpdates(fresh, 'spaceId');
   return (
     <>
       {ours.spaces.map((space) => (
@@ -154,6 +156,11 @@ function KnowledgeNav({ teamId, current, onNavigate }: SubnavProps) {
         >
           <span className="min-w-0 truncate">{space.name}</span>
           {space.reading === 'members' && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label={t('knowledge.restricted')} />}
+          {updates.has(space.id) && (
+            <span className="ml-auto flex w-1.5 shrink-0 justify-center">
+              <span className="size-1 rounded-full bg-muted-foreground/70" role="img" aria-label={t(updates.get(space.id) === 'newMention' ? 'knowledge.newMention' : 'knowledge.newEdit')} />
+            </span>
+          )}
         </Link>
       ))}
     </>
@@ -511,7 +518,7 @@ function Navigation({ team, section, attention, managementHref, managing = false
     Subnav && !collapsed ? (
       <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate} dot={signal(key)}
         action={path === 'knowledge' ? <NewKnowledgeSpace teamId={team.id} onNavigate={onNavigate} /> : undefined}>
-        <Subnav teamId={team.id} current={section === path ? computer : null} onNavigate={onNavigate} />
+        <Subnav teamId={team.id} current={section === path ? computer : null} onNavigate={onNavigate} {...(path === 'knowledge' && { fresh: attention?.fresh })} />
       </NavFold>
     ) : (
       <NavLink
@@ -584,7 +591,7 @@ function NavLink({ to, onClick, current, icon: Icon, label, trailing, collapsed 
     <Link to={to} onClick={onClick} title={collapsed ? label : undefined} aria-current={current ? 'page' : undefined} className={cn(item, current && selected, collapsed && 'justify-center px-0 py-2.5')}>
       <Icon className="size-4 shrink-0" aria-hidden />
       <span className={collapsed ? 'sr-only' : 'min-w-0 truncate'}>{label}</span>
-      <span className={collapsed ? 'absolute right-1 top-1 flex' : 'ml-auto flex shrink-0 items-center'}>{trailing}</span>
+      <span className={collapsed ? 'absolute right-1 top-1 flex' : 'ml-auto flex w-1.5 shrink-0 justify-center'}>{trailing}</span>
     </Link>
   );
 }
@@ -593,7 +600,7 @@ function NavLink({ to, onClick, current, icon: Icon, label, trailing, collapsed 
 function NavFold({ to, label, icon: Icon, here, onNavigate, action, dot, children }: { to: string; label: string; icon: LucideIcon; here: boolean; onNavigate?: () => void; action?: ReactNode; dot?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <div className={cn('relative flex items-center rounded-md hover:bg-accent', here && 'font-medium')}>
+      <div className={cn('relative flex items-center rounded-md hover:bg-accent', here && 'font-medium', dot && 'pr-6')}>
         <Link
           to={to}
           onClick={onNavigate}
@@ -601,7 +608,7 @@ function NavFold({ to, label, icon: Icon, here, onNavigate, action, dot, childre
         >
           <Icon className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">{label}</span>
-          {dot}
+          {dot && <span className="absolute right-2.5 top-1/2 flex w-1.5 -translate-y-1/2 justify-center">{dot}</span>}
         </Link>
         {action}
       </div>

@@ -180,6 +180,28 @@ it('distinguishes new shares from decisions, including a section with both and a
   expect(container.querySelector('nav .bg-signal')).toBeNull();
 });
 
+it('aligns the Knowledge signal beside New space and only marks spaces with unread documents', async () => {
+  const spaces = ['a', 'b', 'c'].map(id => ({ id, name: id, reading: 'team' as const }));
+  publishKnowledgeNav({ teamId: 't1', spaces, canCreateSpace: true, current: '' });
+  const through = '2026-12-09T00:00:00.000Z';
+  const fresh = (spaceId: string) => ({ ...none, count: 1, through, documents: [{ spaceId, documentId: `${spaceId}-doc`, through }] });
+  const updates = { ...calm.fresh, knowledgeMentions: fresh('a'), knowledgeEdits: fresh('b') };
+  const dot = (path: string) => container.querySelector(`a[href="/teams/t1/knowledge${path}"] [role="img"]`);
+  await render('home', 'admin', { ...calm, fresh: updates });
+  expect(dot('')?.parentElement?.className).toContain('right-2.5');
+  expect(container.querySelector('a[aria-label="New space"]')).not.toBeNull();
+  expect(dot('/spaces/a')?.getAttribute('aria-label')).toBe('New mention');
+  expect(dot('/spaces/b')?.getAttribute('aria-label')).toContain('New edit');
+  expect(dot('/spaces/c')).toBeNull();
+  await render('home', 'admin', { ...calm, fresh: { ...updates, knowledgeMentions: none } });
+  expect(dot('/spaces/a')).toBeNull();
+  expect(dot('/spaces/b')).not.toBeNull();
+  expect(dot('')).not.toBeNull();
+  await render('home');
+  expect(dot('')).toBeNull();
+  expect(dot('/spaces/b')).toBeNull();
+});
+
 it('leads an admin into management by a dot when only an application waits', async () => {
   await render('home', 'admin', { ...calm, actions: { ...calm.actions, joinRequests: 1 } });
   expect(entry().getAttribute('href')).toBe('/teams/t1/members');

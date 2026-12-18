@@ -1971,6 +1971,8 @@ export interface paths {
                         area: "artifactShares" | "knowledgeMentions" | "knowledgeEdits";
                         /** Format: date-time */
                         through: string;
+                        /** @description Only for knowledgeMentions. Acknowledge this document's matching mention without moving the area mark. */
+                        documentId?: string;
                     };
                 };
             };
@@ -7386,6 +7388,8 @@ export interface components {
              * @description Start of the current mention on the mentions list
              */
             mentionedAt?: string;
+            /** @description This mention was acknowledged individually. The area mark applies separately. */
+            mentionSeen?: boolean;
         };
         KnowledgeRow: {
             id: string;
@@ -8236,9 +8240,16 @@ export interface components {
             count: number;
             /**
              * Format: date-time
-             * @description When the caller last marked the area seen, null if never; a row changed after it is new
+             * @description When the caller last marked the entire area seen, null if never
              */
             seen: string | null;
+            /** @description One entry per readable knowledge document with fresh items. Through is the latest such item's time in that document. */
+            documents?: {
+                spaceId: string;
+                documentId: string;
+                /** Format: date-time */
+                through: string;
+            }[];
             /**
              * Format: date-time
              * @description The newest fresh item's time, to mark the area seen through; null when nothing is fresh
