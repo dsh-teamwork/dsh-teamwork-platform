@@ -152,6 +152,17 @@ func (in *Instance) Bearer(userID string) string {
 	return token
 }
 
+// CLIBearer is a token for the account as the Teamwork CLI holds one, which
+// an edition's route opens only when registered with CLIRoute (ADR 0110).
+func (in *Instance) CLIBearer(userID string) string {
+	in.t.Helper()
+	token, _, err := in.srv.Auth.IssueBearer(context.Background(), userID, "password", auth.ClientCLI, "laptop")
+	if err != nil {
+		in.t.Fatal(err)
+	}
+	return token
+}
+
 // FirstPassword gives the account a password a team admin set, which its
 // owner must change before anything else opens.
 func (in *Instance) FirstPassword(userID string) {

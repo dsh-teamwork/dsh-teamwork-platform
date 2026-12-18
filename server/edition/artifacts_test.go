@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition/editiontest"
@@ -243,6 +244,69 @@ func TestEditionGuardsArtifactWrites(t *testing.T) {
 			if asked[i] != w {
 				t.Fatalf("write %d: %+v, want %+v", i, asked[i], w)
 			}
+		}
+	})
+}
+
+// The CLI's token opens an edition's route only where the edition marked it
+// for the CLI, and every identity says which client holds it.
+func TestEditionTellsTheClientAndOpensTheCLIWhereAsked(t *testing.T) {
+	whoOn := func(h edition.Host, agent bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+			open := h.Bearer
+			if agent {
+				open = h.AgentBearer
+			}
+			who, err := open(r.Context(), token)
+			if err != nil {
+				http.Error(w, err.Error(), 500)
+				return
+			}
+			if who == nil {
+				json.NewEncoder(w).Encode(map[string]string{})
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]string{"user": who.UserID, "client": who.Client})
+		}
+	}
+	var host edition.Host
+	ext := edition.Extension{Name: "clients", Mount: func(h edition.Host) (func(), error) {
+		host = h
+		h.Mux.HandleFunc("GET /plain", whoOn(h, false))
+		h.CLIRoute("GET /cli", whoOn(h, false))
+		h.CLIRoute("GET /cli-agent", whoOn(h, true))
+		return nil, nil
+	}}
+	editiontest.Each(t, []edition.Extension{ext}, editiontest.Options{}, func(t *testing.T, in *editiontest.Instance) {
+		ada := in.Account("ada@example.test")
+		teamID := in.Team(ada)
+		computer, _, err := host.MintComputerToken(context.Background(), ada, teamID, "cloud-1", time.Hour)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range []struct {
+			path, token, want string
+		}{
+			{"/plain", in.Bearer(ada), "plugin"},
+			{"/plain", in.CLIBearer(ada), ""},
+			{"/cli", in.Bearer(ada), "plugin"},
+			{"/cli", in.CLIBearer(ada), "cli"},
+			{"/cli-agent", in.CLIBearer(ada), "cli"},
+			{"/cli-agent", computer, "computer"},
+		} {
+			got := request(t, "GET", in.URL+c.path, c.token, "", nil)
+			if got["client"] != nil && got["client"] != c.want || got["client"] == nil && c.want != "" {
+				t.Fatalf("%s: %v, want client %q", c.path, got, c.want)
+			}
+			if c.want != "" && got["user"] != ada {
+				t.Fatalf("%s: %v", c.path, got)
+			}
+		}
+		req, _ := http.NewRequest("GET", in.URL+"/probe", nil)
+		req.AddCookie(in.Session(ada, "password"))
+		if who, err := host.Session(req); err != nil || who == nil || who.Client != "console" {
+			t.Fatalf("a browser session's client: %+v %v", who, err)
 		}
 	})
 }
