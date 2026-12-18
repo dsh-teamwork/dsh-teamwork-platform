@@ -21,10 +21,10 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
 
-## 2026-12-18 — An edition may give HTML artifacts a runtime
+## 2026-12-18 — An edition may extend artifacts
 
-- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. With none registered, as in the community edition, every file is served as stored and `/_rt/` is a 404.
-- **Why:** The hosted edition's live artifacts reach their host through a script that must run before anything the page wrote.
+- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. `Host.Artifact` reads an artifact as a member may, `Host.SubscribeArtifacts` hears each change in its transaction, and `Host.RegisterArtifactWriteGuard` may refuse a write the open rules admit. With none registered, as in the community edition, every file is served as stored, `/_rt/` is a 404 and every write is as before.
+- **Why:** The hosted edition's live artifacts reach their host through a script that must run before anything the page wrote, and keep comments and roles beside artifacts they do not own.
 - **Breaking:** None
 - **Upgrade:** Nothing
 - **Refs:** ADR 0111, `docs/tech/artifacts.md`

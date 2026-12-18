@@ -48,6 +48,10 @@ type Service struct {
 	ContentURL string
 	Now        func() time.Time
 
+	// Guard is an edition's say over a write the open rules admit
+	// (Host.RegisterArtifactWriteGuard); nil admits them all.
+	Guard func(context.Context, edition.ArtifactWrite) error
+
 	// runtime is the script an edition gave SetRuntime, nil for none.
 	runtime       []byte
 	runtimeDigest string
@@ -67,6 +71,14 @@ type Caller struct {
 	UserID string
 	TeamID string
 	Origin origin.Origin
+}
+
+// guard asks the edition's guard, if any, about a write the open rules admit.
+func (s *Service) guard(ctx context.Context, kind, teamID, artifactID, userID string) error {
+	if s.Guard == nil {
+		return nil
+	}
+	return s.Guard(ctx, edition.ArtifactWrite{Kind: kind, TeamID: teamID, ArtifactID: artifactID, UserID: userID})
 }
 
 // changed tells an edition of a change to an artifact, in its transaction

@@ -381,6 +381,13 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	}
 	if srv.Artifacts != nil {
 		host.SetArtifactRuntime = srv.Artifacts.SetRuntime
+		host.RegisterArtifactWriteGuard = func(guard func(context.Context, edition.ArtifactWrite) error) error {
+			if guard == nil || srv.Artifacts.Guard != nil {
+				return errors.New("invalid or duplicate artifact write guard")
+			}
+			srv.Artifacts.Guard = guard
+			return nil
+		}
 		host.Artifact = func(ctx context.Context, userID, teamID, artifactID string) (edition.ArtifactView, error) {
 			a, err := srv.Artifacts.Access(ctx, userID, teamID, artifactID)
 			return edition.ArtifactView{

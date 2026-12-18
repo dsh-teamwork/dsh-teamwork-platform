@@ -181,3 +181,68 @@ func TestEditionHearsArtifactChangesInTheirTransaction(t *testing.T) {
 		}
 	})
 }
+
+// An edition's guard has the last say over a write the open rules admit,
+// before anything is stored; the open rules still refuse first.
+func TestEditionGuardsArtifactWrites(t *testing.T) {
+	var asked []edition.ArtifactWrite
+	var owner string
+	ext := edition.Extension{Name: "guard", Mount: func(h edition.Host) (func(), error) {
+		return nil, h.RegisterArtifactWriteGuard(func(_ context.Context, w edition.ArtifactWrite) error {
+			asked = append(asked, w)
+			if w.UserID != owner {
+				return &edition.FundingError{Status: http.StatusForbidden, Code: "artifact_role"}
+			}
+			return nil
+		})
+	}}
+	var host edition.Host
+	editiontest.Each(t, []edition.Extension{ext, probe(&host)}, editiontest.Options{Env: map[string]string{"ARTIFACT_LOCAL_DIR": t.TempDir()}}, func(t *testing.T, in *editiontest.Instance) {
+		asked = nil
+		owner = in.Account("owner@example.test")
+		teamID := in.Team(owner)
+		reader := in.Account("reader@example.test")
+		in.Member(teamID, reader)
+		token := in.Bearer(owner)
+		base := in.URL + "/api/teams/" + teamID + "/artifacts"
+		body, kind := upload(`{"title":"Q4","kind":"html"}`, "<!doctype html>")
+		id := request(t, "POST", base, token, kind, body)["id"].(string)
+		if len(asked) != 0 {
+			t.Fatalf("publishing a new artifact asked the guard: %+v", asked)
+		}
+
+		// A reader of a private artifact is refused by the open rules, unasked.
+		body, kind = upload(`{"kind":"html","baseVersion":1}`, "<!doctype html><p>mine")
+		if status, _ := send(t, "POST", base+"/"+id+"/versions", in.Bearer(reader), kind, body); status != 404 || len(asked) != 0 {
+			t.Fatalf("an unadmitted reader: %d, asked %+v", status, asked)
+		}
+		request(t, "PUT", base+"/"+id+"/sharing", token, "application/json", []byte(`{"mode":"team","members":[]}`))
+		status, out := send(t, "POST", base+"/"+id+"/versions", in.Bearer(reader), kind, body)
+		if status != http.StatusForbidden || out["error"] != "artifact_role" {
+			t.Fatalf("a reader the guard refuses: %d %v", status, out)
+		}
+		if got, _ := host.Artifact(context.Background(), owner, teamID, id); got.CurrentVersion != 1 {
+			t.Fatalf("a refused version was stored: %+v", got)
+		}
+		request(t, "POST", base+"/"+id+"/versions", token, kind, body)
+		request(t, "POST", base+"/"+id+"/versions/1/restore", token, "application/json", []byte(`{}`))
+		request(t, "PATCH", base+"/"+id, token, "application/json", []byte(`{"title":"Q4, fixed"}`))
+
+		want := []edition.ArtifactWrite{
+			{Kind: edition.ArtifactShare, UserID: owner},
+			{Kind: edition.ArtifactAddVersion, UserID: reader},
+			{Kind: edition.ArtifactAddVersion, UserID: owner},
+			{Kind: edition.ArtifactRestore, UserID: owner},
+			{Kind: edition.ArtifactRename, UserID: owner},
+		}
+		if len(asked) != len(want) {
+			t.Fatalf("asked %+v", asked)
+		}
+		for i, w := range want {
+			w.TeamID, w.ArtifactID = teamID, id
+			if asked[i] != w {
+				t.Fatalf("write %d: %+v, want %+v", i, asked[i], w)
+			}
+		}
+	})
+}

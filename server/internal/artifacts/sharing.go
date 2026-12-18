@@ -121,6 +121,9 @@ func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID s
 	default:
 		return invalid("private, members or team", "mode")
 	}
+	if err := s.guard(ctx, edition.ArtifactShare, teamID, p.ID, c.UserID); err != nil {
+		return err
+	}
 	after := in.Mode
 	if in.Mode == "members" {
 		after = "members: " + strconv.Itoa(len(chosen))
@@ -198,6 +201,9 @@ func (s *Service) Rename(ctx context.Context, c Caller, teamID, artifactID, titl
 	if title == p.Title {
 		return nil
 	}
+	if err := s.guard(ctx, edition.ArtifactRename, teamID, p.ID, c.UserID); err != nil {
+		return err
+	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
 		if err := tx.Artifact.UpdateOneID(p.ID).Where(artifact.DeletedAtIsNil()).SetTitle(title).Exec(ctx); err != nil {
 			return err
@@ -215,6 +221,9 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 	}
 	if r != owner {
 		return Published{}, notOwner()
+	}
+	if err := s.guard(ctx, edition.ArtifactRestore, teamID, p.ID, c.UserID); err != nil {
+		return Published{}, err
 	}
 	old, err := s.version(ctx, p.ID, n)
 	if err != nil {
