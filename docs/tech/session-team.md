@@ -100,8 +100,10 @@ plugin stays in the panel and the CLI; installing stays in the panel.
      `assets.tsx` and `catalogue.tsx`, the assistant on the overview, the
      preset editor and import (`lib/preset-tools.ts`), and the new-session
      picker reduced to DSH's presets.
-   - Starter set: `internal/team/starter.json` holds only presets today; it
-     becomes starter skills or goes (open question 1).
+   - Starter set: deleted whole. `internal/team/starter.go` and
+     `starter.json`, `GET /teams/{teamId}/starter` and its use in the
+     console's catalogue pages go; its seven presets are not rewritten (see
+     below).
    - Plugin: the `TeamOverlay` preset registration in `src/client.ts` and
      `src/index.ts`, `src/preset-context.ts`, the panel's presets page and
      `PresetAvatar`, the snapshot schema's preset kind; the relay's session
@@ -126,15 +128,21 @@ Steps 2 to 4 change the snapshot and the plugin together, so the server, the
 plugin and the phone app land as one release; the order is for building,
 each step green on its own branch before the next starts.
 
-## Open questions
+## Settled while planning
 
-1. **The starter set**: rewrite its seven presets as starter skills, or drop
-   the starter set? Recommended: rewrite the ones whose method is the value
-   (research, progress report, experience capture, knowledge Q&A) as skills,
-   and drop the rest.
-2. **A team page starting a session in another folder**: decided here as a
-   session with no team, which `/teamwork` then asks about. A console that
-   should warn before doing so is a screen decision, left to the console.
+1. **The starter set is deleted, not rewritten.** Only two of its seven
+   presets were refined, the research analyst and the presentation master,
+   and what was refined is the plugin's bundled `teamwork-research` and
+   `teamwork-slides` skills, which every DSH with the plugin already has;
+   the presets only asked for them. Team knowledge Q&A is what `/teamwork`'s
+   knowledge actions and the knowledge guide already do, less its read-only
+   start. The writer, data analyst, progress report and experience capture
+   were written once and never revised.
+2. **A team page starting a session in another folder** starts a session with
+   no team, which `/teamwork` then asks about. Whether the console warns
+   first is a screen decision, left to the console.
+
+No question is open.
 
 ## How done is verified
 
