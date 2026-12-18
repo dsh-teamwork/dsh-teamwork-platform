@@ -228,7 +228,7 @@ const DSH_ERRORS: Record<string, RelayErrorCode> = {
   'session/model-unavailable': 'model_unavailable', 'session/provider-credentials-unavailable': 'model_unavailable',
   'session/provider-models-unavailable': 'model_unavailable', 'agent-preset/not-found': 'preset_unavailable',
   'agent-preset/invalid': 'preset_unavailable', 'agent-preset/locked': 'busy',
-  'teamwork/busy': 'busy', 'teamwork/not_found': 'not_found', 'teamwork/not_authenticated': 'not_authenticated',
+  'teamwork/busy': 'busy', 'teamwork/not_found': 'not_found', 'teamwork/outside_workspace': 'outside_workspace', 'teamwork/not_authenticated': 'not_authenticated',
   'teamwork/missing_tools': 'missing_tools', 'teamwork/preset_unavailable': 'preset_unavailable',
   'teamwork/image_model_unsupported': 'image_model_unsupported',
   'teamwork/file_type': 'file_type', 'teamwork/file_name': 'file_name', 'teamwork/file_too_large': 'file_too_large', 'teamwork/invalid_upload': 'invalid_upload',

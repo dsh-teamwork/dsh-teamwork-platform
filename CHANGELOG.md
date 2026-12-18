@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-18 — Say why a file outside the session's folder is not shown
+
+- **What:** Opening a file outside a session's working directory in the web console's sidebar now says the file is outside that directory and should be opened in DSH on that computer, instead of saying it was deleted or that the machine or session cannot be reached. The plugin answers such a path with the new relay error `outside_workspace` (whether or not the file exists); `not_found` now means only a missing file inside the directory. The boundary itself is unchanged.
+- **Why:** The old wording sent members looking for a deleted file or a lost connection when the file was simply outside what the console may read.
+- **Breaking:** None. An older plugin still answers `not_found`, and the console words it as before.
+- **Upgrade:** Rebuild the web console; update the plugin for the clearer message.
+- **Refs:** [Relay protocol](docs/tech/relay.md), `apps/web/src/pages/team/session-files.tsx`, `packages/relay-client`, the plugin's `src/phone-files.ts`.
+
 ## 2026-12-13 — Show preset names without repeating the team on the web
 
 - **What:** The new-session picker shows each preset name and any reason it is unavailable.

@@ -345,6 +345,7 @@ export type Measure = (name: TimingName, ms: number) => void;
 export type RelayErrorCode =
   | 'offline'
   | 'not_found'
+  | 'outside_workspace'
   | 'busy'
   | 'stale'
   | 'unavailable'
@@ -491,7 +492,8 @@ export interface RelayClient extends SlashPort {
   searchFiles(computerId: string, sessionId: string, query: string): Promise<{ matches: string[]; truncated: boolean }>;
   /**
    * A page of a text file under a session's working directory: its first 256 KiB, or the page from `page.offset` of
-   * `page.version`, which another version of the file refuses as `invalid_request`; a binary one is `not_text`.
+   * `page.version`, which another version of the file refuses as `invalid_request`; a binary one is `not_text`, and
+   * one outside the working directory `outside_workspace`.
    */
   readFile(computerId: string, sessionId: string, path: string, page?: { offset: number; version: string }): Promise<FileText>;
   /** A file's version and size, to notice a change; a plugin from before 0.23.0 is `configuration_unsupported`. */

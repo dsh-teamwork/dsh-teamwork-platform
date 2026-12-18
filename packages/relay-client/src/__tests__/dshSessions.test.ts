@@ -593,6 +593,7 @@ describe('a computer\'s sessions over any link', () => {
     expect(calls.at(-1)).toMatchObject({ method: 'teamwork/listFiles', args: { request: { sessionId: 's1', path: '' } } });
     expect((await sessions.readFile('c', 's1', 'a.md')).text).toBe('hi');
     expect(() => bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/not_text' } } })).toThrow(new RelayError('not_text'));
+    expect(() => bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/outside_workspace' } } })).toThrow(new RelayError('outside_workspace'));
     unwatch();
   });
 
