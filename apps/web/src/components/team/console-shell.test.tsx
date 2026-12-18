@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import messages from '@/messages/en.json';
 import { api, type Schemas, type Team } from '@/lib/api';
 import { publishKnowledgeNav } from '@/lib/knowledge-nav';
-import { ConsoleShell } from './console-shell';
+import { ConsoleShell, useHomeAssistant } from './console-shell';
 
 vi.mock('@/components/account', () => ({ AccountRow: () => null, AccountAvatarLink: () => <a href="/account" aria-label="Account" /> }));
 vi.mock('@/components/theme-toggle', () => ({ ThemeToggle: () => null }));
@@ -35,7 +35,7 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); container.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="location">{location.pathname}{location.search}</output>;
+  return <output data-testid="location" data-assistant={useHomeAssistant()?.path}>{location.pathname}{location.search}</output>;
 }
 const none = { count: 0, through: null, seen: null };
 const calm = { teamId: 't1', actions: { loops: 0, proposals: 0, joinRequests: 0 }, fresh: { artifactShares: none, knowledgeMentions: none, knowledgeEdits: none }, extensions: {} };
@@ -208,14 +208,22 @@ it('leads an admin into management by a dot when only an application waits', asy
   expect(entry().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('1 join request to review');
 });
 
-it('lists an edition page after the open entry it names, and the rest after My DSH', async () => {
-  const page = (path: string, after?: string) => ({ path, after, group: 'work', labels: { en: path, 'zh-CN': path }, icon: () => null, element: null });
-  edition.pages = [page('cloud'), page('assistant', 'home'), page('elsewhere', 'overview')];
+it('shares the Home row and destination only while the assistant is available', async () => {
+  vi.useFakeTimers();
+  const page = (path: string) => ({ path, group: 'work', labels: { en: path, 'zh-CN': path }, icon: () => null, element: null });
+  const visible = vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false);
+  edition.pages = [page('cloud'), { ...page('assistant'), homeAssistant: true, visible }, page('elsewhere')];
   await render('home', 'member');
+  expect(visible).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }), 'reader');
+  expect(container.querySelector('nav a[href$="/home"] + a[href$="/assistant"]')).not.toBeNull();
+  expect(container.querySelector('output')?.dataset.assistant).toBe('assistant');
   const work = [...container.querySelectorAll('nav a')].map((a) => a.getAttribute('href')?.replace('/teams/t1/', ''));
   expect(work.slice(0, 3)).toEqual(['home', 'assistant', 'loops']);
   const dsh = work.indexOf('my-dsh');
   expect(work.slice(dsh + 1, dsh + 3)).toEqual(['cloud', 'elsewhere']);
+  await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+  expect(container.querySelector('a[href$="/assistant"]')).toBeNull();
+  expect(container.querySelector('output')?.dataset.assistant).toBeUndefined();
 });
 const managementBar = () => [...container.querySelectorAll('button')].find((button) => button.textContent?.startsWith('Team management /'))?.textContent;
 it('names an open management page on the phone bar', async () => {

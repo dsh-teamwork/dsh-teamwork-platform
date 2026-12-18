@@ -6,6 +6,8 @@ import { IntlProvider } from 'use-intl';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import messages from '@/messages/en.json';
+import * as shell from '@/components/team/console-shell';
+import { Bot } from 'lucide-react';
 import { TeamHomePage } from './overview';
 
 const reads = vi.hoisted(() => ({ values: new Map<string, unknown>(), errors: new Map<string, Error>(), reload: vi.fn(), prefill: vi.fn(), failure: vi.fn(), dsh: { done: false, hosts: [] as { id: string; name: string; online: boolean; pairings: { id: string; current: boolean; status: string }[] }[] }, paths: [] as string[] }));
@@ -88,6 +90,13 @@ function availableAssistant() {
   reads.values.set('teams/t1/configs', [{ id: 'assistant-1', kind: 'preset', builtin: 'team-assistant', name: 'Team assistant', version: 1, updatedAt: '2026-12-08T10:00:00Z', data: {} }]);
   reads.dsh.hosts = [{ id: 'host-1', name: 'My DSH', online: true, pairings: [{ id: 'pair-1', current: true, status: 'confirmed' }] }];
 }
+it('opens the available assistant page without a preset or connected computer', () => {
+  const page = vi.spyOn(shell, 'useHomeAssistant').mockReturnValue({ path: 'assistant/:sessionId?', group: 'work', labels: { en: 'Assistant', 'zh-CN': 'Assistant' }, icon: Bot, element: null });
+  try {
+    render();
+    expect(container.querySelector('a[href="/teams/t1/assistant"]')?.textContent).toBe('Find team assistant');
+  } finally { page.mockRestore(); }
+});
 it('replaces the empty table with three useful assistant shortcuts and does nothing until clicked', () => {
   emptyWork(); availableAssistant(); render();
   expect(table()).toBeNull(); expect(reads.prefill).not.toHaveBeenCalled();

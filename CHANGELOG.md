@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-18 — Share the Home row with an available assistant
+
+- **What:** An edition can put its assistant beside Home and link to it from Ask the team assistant.
+- **Why:** Both entries follow the same team availability check. Without that page the preset still opens in My DSH.
+- **Breaking:** The unused generic placement option `after` is replaced by `homeAssistant`.
+- **Upgrade:** Update the edition page registration when rebuilding the console.
+- **Refs:** ADR 0043
+
 ## 2026-12-17 — Opening a document clears just its mention
 
 - **What:** Aligned sidebar dots point to spaces and documents with updates. Reading a document acknowledges its current mention across devices. The Mentions summary still clears its whole snapshot.
