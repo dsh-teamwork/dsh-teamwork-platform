@@ -73,13 +73,23 @@ plugin stays in the panel and the CLI; installing stays in the panel.
 
 ## Order of work
 
-1. **Spike: attaching by session, not by preset.** On DSH 0.3, prove that a
-   plugin can attach a team's skills, MCP servers and knowledge prompt section
-   to one agent without an agent preset, keyed on that agent's team, as
-   `src/skill-service.ts` already scopes a tool with `tools.include`. This
-   gates everything else: if DSH can only scope them per preset, the decision
-   needs another look before anything is deleted. The spike's code is thrown
-   away.
+1. **Spike: attaching by session, not by preset — done, it holds.** On a
+   real DSH 0.3.0-rc.1 host, with a model stub recording each request, a
+   plugin that answers `agent/created` with `createScope(ctx, agent)` and
+   registers through that scope's context (as DSH's own MCP client scopes the
+   tools an agent loads) gave one agent, and no other, a prompt section, a
+   skill, a tool and a stdio MCP server's tools. Sessions started in team A's
+   folder and in a folder inside it carried all four in the request their
+   turn sent; team B's carried B's knowledge section and none of A's; a
+   session in no team's folder kept the root section every session gets. The
+   agent's own section shadows the root one by name, as the preset's does
+   today. Each session ran on DSH's preset as chosen (`standard`, `minimal`)
+   with its own tools beside the team's, and disposing one agent's scope on
+   `agent/disposed` removed only that agent's contributions. One limit: a DSH
+   preset whose prompt is complete and has no skill tool, such as `minimal`,
+   receives the team's tools but neither the knowledge section nor the
+   skills, because that preset sends neither; the default `standard` sends
+   both. This is the member's choice of preset, not a gap to work around.
 2. **Workspace binding in the plugin.** Exclusive workspaces in
    `TeamWorkspaces.set` (refuse a folder another team holds; the shared
    default folder is no team's), the session team resolved at creation and
