@@ -552,7 +552,13 @@ function Navigation({ team, section, attention, managementHref, managing = false
       ...sections.flatMap((s) => {
         const entry = link(s.path, t(`nav.${s.key}`), s.icon, s.key, s.subnav);
         if (s.key === 'home' && assistant) {
-          return <div key="home" className={collapsed ? 'flex flex-col gap-0.5' : 'flex items-center gap-1 [&>a:first-child]:min-w-0 [&>a:first-child]:flex-1'}>{entry}{editionLink(assistant)}</div>;
+          const path = navPath(assistant);
+          return (
+            <div key="home" className={collapsed ? 'flex flex-col gap-0.5' : 'flex items-center gap-1 [&>a:first-child]:min-w-0 [&>a:first-child]:flex-1 [&>a:last-child]:size-8'}>
+              {entry}
+              <NavLink to={href(team.id, path)} onClick={onNavigate} current={section === path} collapsed icon={assistant.icon} label={assistant.labels[lang]} trailing={signal(path)} />
+            </div>
+          );
         }
         return s.editions ? [entry, ...rest] : entry;
       }),
