@@ -86,7 +86,7 @@ type Counts struct {
 
 const listSize = 50
 
-// List is a list of the team's artifacts, newest version first, 50 at a time from
+// List is a list of the team's artifacts, newest version or direct share first, 50 at a time from
 // before (a previous answer's next): the member's own ("mine") or those shared
 // with them by name or with the team ("shared"). An admin's lists are a member's
 // too (ADR 0106).
@@ -102,48 +102,72 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	default:
 		return List{}, invalid("mine or shared", "list")
 	}
-	shares, err := s.shares(c.UserID, teamID).Select(artifactmember.FieldArtifactID, artifactmember.FieldCreatedAt).All(ctx)
-	if err != nil {
-		return List{}, err
-	}
-	named := make([]string, 0, len(shares))
-	sharedAt := make(map[string]time.Time, len(shares))
-	for _, share := range shares {
-		named = append(named, share.ArtifactID)
-		sharedAt[share.ArtifactID] = share.CreatedAt.UTC()
-	}
 	query := func(list string) *ent.ArtifactQuery {
 		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtIsNil())
 		if list == "mine" {
 			return q.Where(artifact.OwnerID(c.UserID))
 		}
-		return q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
-			artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
+		return q.Where(artifact.OwnerIDNEQ(c.UserID), func(q *sql.Selector) {
+			m := sql.Table(artifactmember.Table)
+			q.LeftJoin(m).On(q.C(artifact.FieldID), m.C(artifactmember.FieldArtifactID)).OnP(sql.And(
+				sql.EQ(m.C(artifactmember.FieldUserID), c.UserID), sql.EQ(q.C(artifact.FieldSharing), artifact.SharingMembers)))
+			q.Where(sql.Or(sql.EQ(q.C(artifact.FieldSharing), artifact.SharingTeam), sql.NotNull(m.C(artifactmember.FieldID))))
+		})
 	}
 	out := List{Artifacts: []Summary{}}
+	var err error
 	if out.Counts.Mine, err = query("mine").Count(ctx); err != nil {
 		return List{}, err
 	}
 	if out.Counts.Shared, err = query("shared").Count(ctx); err != nil {
 		return List{}, err
 	}
-	q := query(which)
+	var at time.Time
+	var id string
 	if before != "" {
-		at, id, err := cursor(before)
+		at, id, err = cursor(before)
 		if err != nil {
 			return List{}, err
 		}
-		q = q.Where(artifact.Or(artifact.UpdatedAtLT(at), artifact.And(artifact.UpdatedAt(at), artifact.IDLT(id))))
 	}
-	rows, err := q.Order(ent.Desc(artifact.FieldUpdatedAt), ent.Desc(artifact.FieldID)).Limit(listSize + 1).All(ctx)
+	var page []struct {
+		ent.Artifact
+		SharedAt *time.Time `sql:"shared_at"`
+	}
+	err = query(which).Limit(listSize+1).Where(func(q *sql.Selector) {
+		// CASE works on all three databases and falls back to updated_at for a team share.
+		key, rowID := q.C(artifact.FieldUpdatedAt), q.C(artifact.FieldID)
+		if m, ok := q.JoinedTable(artifactmember.Table); ok {
+			grant := m.C(artifactmember.FieldCreatedAt)
+			q.AppendSelectAs(grant, "shared_at")
+			key = "CASE WHEN " + grant + " > " + key + " THEN " + grant + " ELSE " + key + " END"
+		}
+		if before != "" {
+			q.Where(sql.P(func(b *sql.Builder) {
+				b.WriteString("(").WriteString(key).WriteString(" < ").Arg(at).WriteString(" OR (").
+					WriteString(key).WriteString(" = ").Arg(at).WriteString(" AND ").Ident(rowID).WriteString(" < ").Arg(id).WriteString("))")
+			}))
+		}
+		q.OrderExpr(sql.Raw(key + " DESC")).OrderBy(sql.Desc(rowID))
+	}).Select().Scan(ctx, &page)
 	if err != nil {
 		return List{}, err
 	}
-	if len(rows) > listSize {
-		rows = rows[:listSize]
-		last := rows[listSize-1]
-		next := strconv.FormatInt(last.UpdatedAt.UnixMicro(), 10) + "." + last.ID
+	if len(page) > listSize {
+		page = page[:listSize]
+		last := page[listSize-1]
+		key := last.UpdatedAt
+		if last.SharedAt != nil && last.SharedAt.After(key) {
+			key = *last.SharedAt
+		}
+		// SQLite can retain sub-microsecond grant times. Dropping the remainder
+		// would skip the rest of a tie when a page ends inside it.
+		next := strconv.FormatInt(key.UnixNano(), 10) + "." + last.ID
 		out.Next = &next
+	}
+	rows := make([]*ent.Artifact, len(page))
+	for i := range page {
+		rows[i] = &page[i].Artifact
 	}
 	out.Artifacts, err = s.summaries(ctx, rows)
 	if which == "shared" {
@@ -152,8 +176,7 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 			if out.Artifacts[i].Sharing == string(artifact.SharingTeam) {
 				via = "team"
 			} else {
-				at := sharedAt[out.Artifacts[i].ID]
-				out.Artifacts[i].SharedAt = &at
+				out.Artifacts[i].SharedAt = page[i].SharedAt
 			}
 			out.Artifacts[i].Via = &via
 		}
@@ -190,11 +213,11 @@ func (s *Service) Fresh(ctx context.Context, c Caller, teamID string, seen time.
 
 func cursor(before string) (time.Time, string, error) {
 	at, id, ok := strings.Cut(before, ".")
-	us, err := strconv.ParseInt(at, 10, 64)
+	n, err := strconv.ParseInt(at, 10, 64)
 	if !ok || err != nil || id == "" {
 		return time.Time{}, "", invalid("A previous answer's next", "before")
 	}
-	return time.UnixMicro(us).UTC(), id, nil
+	return time.Unix(0, n).UTC(), id, nil
 }
 
 // Get is one artifact the member may read; the team's admin reads and governs

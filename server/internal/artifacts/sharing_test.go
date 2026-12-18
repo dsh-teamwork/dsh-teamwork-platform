@@ -1,9 +1,11 @@
 package artifacts
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
@@ -86,5 +88,54 @@ func TestExplicitShares(t *testing.T) {
 		check(alice, first, now)
 		db.Artifact.UpdateOneID(p.ID).SetDeletedAt(now).ExecX(ctx)
 		check(alice, zero, zero)
+	})
+}
+
+// An old artifact shared today must land on page one. The cursor uses the same
+// later-of key as the order, including when several grants share a timestamp.
+func TestSharedPageOrder(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		ctx, db := t.Context(), d.Client
+		id := db.Team.Create().SetName("Team").SaveX(ctx).ID
+		reader := Caller{UserID: db.User.Create().SetEmail("reader@example.test").SaveX(ctx).ID}
+		db.Membership.Create().SetTeamID(id).SetUserID(reader.UserID).SetRole(membership.RoleMember).ExecX(ctx)
+		s := Service{DB: db, Team: &team.Service{DB: db}}
+		at := time.Date(2026, 12, 1, 12, 0, 0, 123456789, time.UTC)
+		add := func(name string, version, grant time.Time) {
+			mode := artifact.SharingTeam
+			if !grant.IsZero() {
+				mode = artifact.SharingMembers
+			}
+			db.Artifact.Create().SetID(name).SetTeamID(id).SetOwnerID("owner").SetTitle(name).SetKind("html").
+				SetSharing(mode).SetCurrentVersion(1).SetUpdatedAt(version).ExecX(ctx)
+			if !grant.IsZero() {
+				db.ArtifactMember.Create().SetArtifactID(name).SetUserID(reader.UserID).SetAddedBy("owner").SetCreatedAt(grant).ExecX(ctx)
+			}
+		}
+		old := at.Add(-24 * time.Hour)
+		add("direct", old, at.Add(3*time.Hour))
+		add("team", at.Add(2*time.Hour), time.Time{})
+		add("updated", at.Add(time.Hour), old)
+		want := []string{"direct", "team", "updated"}
+		for i := listSize; i > 0; i-- {
+			name := fmt.Sprintf("tie%02d", i)
+			add(name, old, at)
+			want = append(want, name)
+		}
+		add("older", at.Add(-time.Hour), time.Time{})
+		want = append(want, "older")
+		first, err := s.List(ctx, reader, id, "shared", "")
+		if err != nil || first.Next == nil || len(first.Artifacts) != listSize || first.Counts.Shared != len(want) {
+			t.Fatalf("page one: %d rows, counts %+v, next %v, %v", len(first.Artifacts), first.Counts, first.Next, err)
+		}
+		second, err := s.List(ctx, reader, id, "shared", *first.Next)
+		if err != nil || second.Next != nil || len(second.Artifacts) != len(want)-listSize {
+			t.Fatalf("page two: %d rows, next %v, %v", len(second.Artifacts), second.Next, err)
+		}
+		for i, row := range append(first.Artifacts, second.Artifacts...) {
+			if row.ID != want[i] {
+				t.Fatalf("row %d: got %s, want %s", i, row.ID, want[i])
+			}
+		}
 	})
 }

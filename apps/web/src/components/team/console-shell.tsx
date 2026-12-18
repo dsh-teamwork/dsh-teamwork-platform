@@ -341,6 +341,7 @@ export function ConsoleShell({
     try { localStorage.setItem('team-sidebar-collapsed', String(next)); } catch { /* The control works without storage. */ }
     return next;
   });
+  const expandLabel = elsewhere.size ? `${t('nav.expandSidebar')} · ${t('nav.waitingElsewhere')}` : t('nav.expandSidebar');
   const [managementDrawer, setManagementDrawer] = useState(false);
   const navigation = useRef<HTMLElement>(null);
   const navigate = useNavigate();
@@ -384,9 +385,10 @@ export function ConsoleShell({
       <aside data-collapsed={collapsed} className={cn("hidden min-w-0 flex-col border-r bg-muted md:sticky md:top-0 md:h-dvh", managing ? "lg:flex" : "md:flex")}>
         <div className="group/team-header relative mb-4 flex h-[4.25rem] w-full shrink-0 items-center hover:bg-accent focus-within:bg-accent">
           {collapsed ? (
-            <button type="button" onClick={toggleSidebar} aria-label={t('nav.expandSidebar')} title={t('nav.expandSidebar')} aria-expanded={false}
+            <button type="button" onClick={toggleSidebar} aria-label={expandLabel} title={expandLabel} aria-expanded={false}
               className="group grid h-full w-full shrink-0 place-items-center hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
               <TeamIcon team={team} className="size-8 group-hover:hidden group-focus-visible:hidden" />
+              {elsewhere.size > 0 && <span aria-hidden className="absolute top-4 right-3 size-1.5 rounded-full bg-signal ring-2 ring-muted" />}
               <PanelLeftOpen className="hidden size-4 group-hover:block group-focus-visible:block" aria-hidden />
             </button>
           ) : <>
@@ -582,7 +584,7 @@ function NavLink({ to, onClick, current, icon: Icon, label, trailing, collapsed 
     <Link to={to} onClick={onClick} title={collapsed ? label : undefined} aria-current={current ? 'page' : undefined} className={cn(item, current && selected, collapsed && 'justify-center px-0 py-2.5')}>
       <Icon className="size-4 shrink-0" aria-hidden />
       <span className={collapsed ? 'sr-only' : 'min-w-0 truncate'}>{label}</span>
-      <span className={collapsed ? 'absolute right-1 top-1' : 'ml-auto flex shrink-0 items-center'}>{trailing}</span>
+      <span className={collapsed ? 'absolute right-1 top-1 flex' : 'ml-auto flex shrink-0 items-center'}>{trailing}</span>
     </Link>
   );
 }
