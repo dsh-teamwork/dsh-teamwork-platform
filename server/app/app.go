@@ -367,6 +367,14 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 	}
 	if srv.Artifacts != nil {
 		host.SetArtifactRuntime = srv.Artifacts.SetRuntime
+		host.Artifact = func(ctx context.Context, userID, teamID, artifactID string) (edition.ArtifactView, error) {
+			a, err := srv.Artifacts.Access(ctx, userID, teamID, artifactID)
+			return edition.ArtifactView{
+				ID: a.ID, TeamID: a.TeamID, OwnerID: a.OwnerID, Title: a.Title, Kind: a.Kind, Sharing: a.Sharing,
+				CurrentVersion: a.CurrentVersion, Archived: a.Archived, Standing: a.Standing,
+				Origin: edition.Origin(a.Origin),
+			}, err
+		}
 	}
 	stops := []func(){}
 	if cfg.ServiceRole != "manage" {
