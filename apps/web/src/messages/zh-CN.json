@@ -2087,6 +2087,7 @@
       "title": "知识库",
       "attention": "有修改建议待审核",
       "newMention": "新提及",
+      "newEdit": "其他成员的智能体有新修改",
       "formattingNote": "格式整理",
       "nameSlash": "名称不能包含斜杠。",
       "nameHint": "最多 {max} 个字符。",

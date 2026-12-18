@@ -61,6 +61,10 @@ func TestMentionLifetime(t *testing.T) {
 		if err != nil || a.Mentions.Count != 1 || a.Edits.Count != 0 {
 			t.Fatalf("independent edit mark: %+v, %v", a, err)
 		}
+		if err := s.ReadMention(ctx, reader, teamID, doc.ID, start); err != nil {
+			t.Fatal(err)
+		}
+		check(time.Time{}, 0, 1, team.Time(start))
 		fail := errors.New("rejected")
 		if err := s.write(ctx, doc.ID, 2, "writer", origin.FromConsole(), "", "none", func(*ent.Tx) error { return fail }); !errors.Is(err, fail) {
 			t.Fatal(err)
@@ -74,11 +78,17 @@ func TestMentionLifetime(t *testing.T) {
 		if _, err := s.Restore(ctx, Caller{UserID: "writer", Origin: origin.FromConsole()}, teamID, doc.ID, 1); err != nil {
 			t.Fatal(err)
 		}
+		if err := s.ReadMention(ctx, reader, teamID, doc.ID, start); err != nil {
+			t.Fatal(err)
+		}
 		check(start, 1, 1, team.Time(now))
 		if rows, err := s.Mentions(ctx, later, teamID); err != nil || len(rows) != 1 || rows[0].MentionedAt != team.Time(now) {
 			t.Fatalf("mention added back after joining: %+v, %v", rows, err)
 		}
 		db.KnowledgeSpace.UpdateOneID(sp.ID).SetReading("members").ExecX(ctx)
+		if err := s.ReadMention(ctx, reader, teamID, doc.ID, now); err == nil {
+			t.Fatal("a hidden document was acknowledged")
+		}
 		check(start, 0, 0, "")
 		db.KnowledgeSpace.UpdateOneID(sp.ID).SetReading("team").ExecX(ctx)
 		db.KnowledgeDocument.UpdateOneID(doc.ID).SetDeletedAt(now).ExecX(ctx)

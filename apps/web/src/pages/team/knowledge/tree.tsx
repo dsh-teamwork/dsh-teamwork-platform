@@ -29,12 +29,12 @@ import { nestSpace, type FolderNode, type KnowledgeDocumentSummary, type Knowled
 import { cn, personName } from '@/lib/utils';
 
 import { ActionMenu, NameDialog } from './shared';
-import type { DocumentDots } from './attention';
+import type { DocumentDots, KnowledgeSignal } from './attention';
 
-export function DocumentSignal({ level }: { level: 'action' | 'info' | undefined }) {
+export function DocumentSignal({ level }: { level: KnowledgeSignal | undefined }) {
   const t = useTranslations('team.knowledge');
   if (!level) return null;
-  const label = t(level === 'action' ? 'attention' : 'newMention');
+  const label = t(level === 'action' ? 'attention' : level);
   return <span role="img" title={label} aria-label={label} className={cn('shrink-0 rounded-full', level === 'action' ? 'size-1.5 bg-signal' : 'size-1 bg-muted-foreground/70')} />;
 }
 

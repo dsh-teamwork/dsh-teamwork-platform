@@ -12,7 +12,7 @@
  * out of the console's main bundle.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLocale, useTranslations } from 'use-intl';
 
@@ -37,10 +37,6 @@ import { KnowledgeTreePanel } from './tree';
 export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'deleted' | 'space' | 'spaceSettings' }) {
   const { team, me, reloadAttention, attention: summary } = useTeam();
   const { documentId = '', proposalId = '', spaceId = '' } = useParams();
-  // A proposal deep link or a document is not a visit to the list of mentions.
-  const seen = summary?.fresh.knowledgeMentions.seen;
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  if (documentId && !opened.has(documentId)) setOpened(new Set([...opened, documentId]));
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const t = useTranslations('team.knowledge');
@@ -52,7 +48,7 @@ export function KnowledgePage({ view }: { view?: 'proposals' | 'mentions' | 'del
   const mentions = useApi<{ documents: Schemas['KnowledgeFound'][] }>(`${base}/mentions`);
   const deleted = useApi<{ documents: Schemas['KnowledgeDeleted'][] }>(view === 'deleted' ? `${base}/deleted` : null);
   const changed = () => Promise.all([tree.reload(), waiting.reload(), mentions.reload(), deleted.reload(), reloadAttention()]);
-  const attention = documentDots(me, waiting.data?.proposals ?? [], mentions.data?.documents ?? [], seen, opened);
+  const attention = documentDots(me, waiting.data?.proposals ?? [], summary?.fresh);
 
   // The space open: the one chosen, or the one holding the open document.
   const openDocument = !view && documentId && tree.data ? findDocument(tree.data, documentId) : null;

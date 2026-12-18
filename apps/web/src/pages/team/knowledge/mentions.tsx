@@ -56,7 +56,7 @@ export function MentionsView({ team, tree }: { team: Team; tree: KnowledgeTree }
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
                   <span className="font-medium">{d.title}</span>
-                  {isNew(d.mentionedAt, seen) && <span className="text-xs text-muted-foreground">{tk('newMention')}</span>}
+                  {!d.mentionSeen && isNew(d.mentionedAt, seen) && <span className="text-xs text-muted-foreground">{tk('newMention')}</span>}
                   <span className="text-xs text-muted-foreground">{spaces.get(d.spaceId)} · {tk('home.version', { n: d.version })}</span>
                   <time dateTime={d.updatedAt} className="ml-auto text-xs text-muted-foreground">{format.relativeTime(new Date(d.updatedAt), new Date())}</time>
                 </span>

@@ -1,13 +1,16 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
 // Only actions (including edition actions) can leave a module. Looking at
@@ -105,8 +108,9 @@ func (s *Server) attention(w http.ResponseWriter, r *http.Request) error {
 // SeenInput is POST /api/teams/{teamId}/seen's body: the area looked at, and
 // the through the attention it showed gave for it.
 type SeenInput struct {
-	Area    string `json:"area"`
-	Through string `json:"through"`
+	Area       string          `json:"area"`
+	Through    string          `json:"through"`
+	DocumentID json.RawMessage `json:"documentId"`
 }
 
 func (s *Server) markSeen(w http.ResponseWriter, r *http.Request) error {
@@ -118,7 +122,18 @@ func (s *Server) markSeen(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	if err := s.Team.MarkSeen(r.Context(), c.user.ID, r.PathValue("teamId"), in.Area, in.Through); err != nil {
+	// Only omission means the entire area. An empty or null id must never clear other documents.
+	if in.DocumentID != nil {
+		var id string
+		at, err := time.Parse(time.RFC3339Nano, in.Through)
+		if err != nil || s.Knowledge == nil || in.Area != "knowledgeMentions" || json.Unmarshal(in.DocumentID, &id) != nil || id == "" {
+			return wire.E(http.StatusBadRequest, "invalid_request")
+		}
+		person := knowledge.Caller{UserID: c.user.ID, Origin: origin.Origin{Actor: origin.Person}}
+		if err := s.Knowledge.ReadMention(r.Context(), person, r.PathValue("teamId"), id, at); err != nil {
+			return err
+		}
+	} else if err := s.Team.MarkSeen(r.Context(), c.user.ID, r.PathValue("teamId"), in.Area, in.Through); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

@@ -30,6 +30,7 @@ type Found struct {
 	Snippet     string `json:"snippet"`
 	UpdatedAt   string `json:"updatedAt"`
 	MentionedAt string `json:"mentionedAt,omitempty"`
+	MentionSeen bool   `json:"mentionSeen,omitempty"`
 }
 
 // maxFound is the most documents one search answers with.
@@ -92,6 +93,17 @@ func (s *Service) Search(ctx context.Context, c Caller, teamID, q string) ([]Fou
 	return out, nil
 }
 
+// ReadMention acknowledges only the continuous mention the client displayed.
+// The API reports milliseconds; a stale read must not clear a later re-mention.
+func (s *Service) ReadMention(ctx context.Context, c Caller, teamID, documentID string, at time.Time) error {
+	if _, _, err := s.document(ctx, c, teamID, documentID); err != nil {
+		return err
+	}
+	at = at.UTC().Truncate(time.Millisecond)
+	return s.DB.KnowledgeMention.Update().Where(knowledgemention.UserID(c.UserID), knowledgemention.DocumentID(documentID),
+		knowledgemention.CreatedAtGTE(at), knowledgemention.CreatedAtLT(at.Add(time.Millisecond)), knowledgemention.Seen(false)).SetSeen(true).Exec(ctx)
+}
+
 // Mentions is every document the caller reads whose current text mentions
 // them, `@[Name](their-id)`, the owner property included; newest mention
 // first, with the line that mentions them.
@@ -110,12 +122,12 @@ func (s *Service) Mentions(ctx context.Context, c Caller, teamID string) ([]Foun
 	if err != nil {
 		return nil, err
 	}
-	times := map[string]string{}
+	byDoc := map[string]*ent.KnowledgeMention{}
 	var mentioned []string
 	for _, m := range mentions {
 		if _, ok := docs[m.DocumentID]; ok {
 			mentioned = append(mentioned, m.DocumentID)
-			times[m.DocumentID] = team.Time(m.CreatedAt)
+			byDoc[m.DocumentID] = m
 		}
 	}
 	if len(mentioned) == 0 {
@@ -136,7 +148,8 @@ func (s *Service) Mentions(ctx context.Context, c Caller, teamID string) ([]Foun
 				continue
 			}
 			heading, line := around(r.Text, at[0])
-			out = append(out, Found{ID: r.DocumentID, Title: d.summary.Title, SpaceID: d.space, Version: d.summary.CurrentVersion, Heading: heading, Snippet: line, UpdatedAt: d.summary.UpdatedAt, MentionedAt: times[r.DocumentID]})
+			m := byDoc[r.DocumentID]
+			out = append(out, Found{ID: r.DocumentID, Title: d.summary.Title, SpaceID: d.space, Version: d.summary.CurrentVersion, Heading: heading, Snippet: line, UpdatedAt: d.summary.UpdatedAt, MentionedAt: team.Time(m.CreatedAt), MentionSeen: m.Seen})
 			break
 		}
 	}
@@ -267,26 +280,51 @@ func (s *Service) Attention(ctx context.Context, c Caller, teamID string, mentio
 		return out, nil
 	}
 
-	rows, err := s.DB.KnowledgeMention.Query().Where(knowledgemention.UserID(c.UserID),
+	mentioned, edited := map[string]string{}, map[string]string{}
+	var ids []string
+	rows, err := s.DB.KnowledgeMention.Query().Where(knowledgemention.UserID(c.UserID), knowledgemention.Seen(false),
 		knowledgemention.HasDocumentWith(knowledgedocument.SpaceIDIn(read...), knowledgedocument.DeletedAtIsNil()),
 		knowledgemention.CreatedAtGTE(mentionsSeen.Truncate(time.Millisecond).Add(time.Millisecond))).
-		Select(knowledgemention.FieldCreatedAt).All(ctx)
+		Select(knowledgemention.FieldCreatedAt, knowledgemention.FieldDocumentID).All(ctx)
 	if err != nil {
 		return out, err
 	}
 	for _, r := range rows {
-		out.Mentions.Add(team.Time(r.CreatedAt), mentionsSeen)
+		ids = append(ids, r.DocumentID)
+		mentioned[r.DocumentID] = team.Time(r.CreatedAt)
+		out.Mentions.Add(mentioned[r.DocumentID], mentionsSeen)
 	}
 
 	// Versions another member's agent saved straight into a space the caller owns, after its first (ADR 0090).
 	if len(told) > 0 {
 		versions, err := s.agentEdits(c.UserID, told, editsSeen).
-			Select(knowledgeversion.FieldCreatedAt).All(ctx)
+			Select(knowledgeversion.FieldCreatedAt, knowledgeversion.FieldDocumentID).All(ctx)
 		if err != nil {
 			return out, err
 		}
 		for _, v := range versions {
-			out.Edits.Add(team.Time(v.CreatedAt), editsSeen)
+			if edited[v.DocumentID] == "" && mentioned[v.DocumentID] == "" {
+				ids = append(ids, v.DocumentID)
+			}
+			at := team.Time(v.CreatedAt)
+			out.Edits.Add(at, editsSeen)
+			edited[v.DocumentID] = max(edited[v.DocumentID], at)
+		}
+	}
+	// Locate both kinds of dot together, without loading the document tree or its text.
+	if len(ids) > 0 {
+		docs, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.IDIn(ids...), knowledgedocument.SpaceIDIn(read...), knowledgedocument.DeletedAtIsNil()).
+			Order(ent.Asc(knowledgedocument.FieldID)).Select(knowledgedocument.FieldID, knowledgedocument.FieldSpaceID).All(ctx)
+		if err != nil {
+			return out, err
+		}
+		for _, d := range docs {
+			if at := mentioned[d.ID]; at != "" {
+				out.Mentions.Documents = append(out.Mentions.Documents, team.FreshDocument{SpaceID: d.SpaceID, DocumentID: d.ID, Through: at})
+			}
+			if at := edited[d.ID]; at != "" {
+				out.Edits.Documents = append(out.Edits.Documents, team.FreshDocument{SpaceID: d.SpaceID, DocumentID: d.ID, Through: at})
+			}
 		}
 	}
 	return out, nil

@@ -80,6 +80,11 @@ func UserID(v string) predicate.KnowledgeMention {
 	return predicate.KnowledgeMention(sql.FieldEQ(FieldUserID, v))
 }
 
+// Seen applies equality check predicate on the "seen" field. It's identical to SeenEQ.
+func Seen(v bool) predicate.KnowledgeMention {
+	return predicate.KnowledgeMention(sql.FieldEQ(FieldSeen, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.KnowledgeMention {
 	return predicate.KnowledgeMention(sql.FieldEQ(FieldCreatedAt, v))
@@ -248,6 +253,16 @@ func UserIDEqualFold(v string) predicate.KnowledgeMention {
 // UserIDContainsFold applies the ContainsFold predicate on the "user_id" field.
 func UserIDContainsFold(v string) predicate.KnowledgeMention {
 	return predicate.KnowledgeMention(sql.FieldContainsFold(FieldUserID, v))
+}
+
+// SeenEQ applies the EQ predicate on the "seen" field.
+func SeenEQ(v bool) predicate.KnowledgeMention {
+	return predicate.KnowledgeMention(sql.FieldEQ(FieldSeen, v))
+}
+
+// SeenNEQ applies the NEQ predicate on the "seen" field.
+func SeenNEQ(v bool) predicate.KnowledgeMention {
+	return predicate.KnowledgeMention(sql.FieldNEQ(FieldSeen, v))
 }
 
 // HasDocument applies the HasEdge predicate on the "document" edge.

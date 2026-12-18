@@ -16870,6 +16870,7 @@ type KnowledgeMentionMutation struct {
 	typ             string
 	id              *string
 	created_at      *time.Time
+	seen            *bool
 	clearedFields   map[string]struct{}
 	document        *string
 	cleareddocument bool
@@ -17092,6 +17093,42 @@ func (m *KnowledgeMentionMutation) ResetUserID() {
 	m.user = nil
 }
 
+// SetSeen sets the "seen" field.
+func (m *KnowledgeMentionMutation) SetSeen(b bool) {
+	m.seen = &b
+}
+
+// Seen returns the value of the "seen" field in the mutation.
+func (m *KnowledgeMentionMutation) Seen() (r bool, exists bool) {
+	v := m.seen
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeen returns the old "seen" field's value of the KnowledgeMention entity.
+// If the KnowledgeMention object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KnowledgeMentionMutation) OldSeen(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeen is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeen requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeen: %w", err)
+	}
+	return oldValue.Seen, nil
+}
+
+// ResetSeen resets all changes to the "seen" field.
+func (m *KnowledgeMentionMutation) ResetSeen() {
+	m.seen = nil
+}
+
 // ClearDocument clears the "document" edge to the KnowledgeDocument entity.
 func (m *KnowledgeMentionMutation) ClearDocument() {
 	m.cleareddocument = true
@@ -17180,7 +17217,7 @@ func (m *KnowledgeMentionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KnowledgeMentionMutation) Fields() []string {
-	fields := make([]string, 0, 3)
+	fields := make([]string, 0, 4)
 	if m.created_at != nil {
 		fields = append(fields, knowledgemention.FieldCreatedAt)
 	}
@@ -17189,6 +17226,9 @@ func (m *KnowledgeMentionMutation) Fields() []string {
 	}
 	if m.user != nil {
 		fields = append(fields, knowledgemention.FieldUserID)
+	}
+	if m.seen != nil {
+		fields = append(fields, knowledgemention.FieldSeen)
 	}
 	return fields
 }
@@ -17204,6 +17244,8 @@ func (m *KnowledgeMentionMutation) Field(name string) (ent.Value, bool) {
 		return m.DocumentID()
 	case knowledgemention.FieldUserID:
 		return m.UserID()
+	case knowledgemention.FieldSeen:
+		return m.Seen()
 	}
 	return nil, false
 }
@@ -17219,6 +17261,8 @@ func (m *KnowledgeMentionMutation) OldField(ctx context.Context, name string) (e
 		return m.OldDocumentID(ctx)
 	case knowledgemention.FieldUserID:
 		return m.OldUserID(ctx)
+	case knowledgemention.FieldSeen:
+		return m.OldSeen(ctx)
 	}
 	return nil, fmt.Errorf("unknown KnowledgeMention field %s", name)
 }
@@ -17248,6 +17292,13 @@ func (m *KnowledgeMentionMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUserID(v)
+		return nil
+	case knowledgemention.FieldSeen:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeen(v)
 		return nil
 	}
 	return fmt.Errorf("unknown KnowledgeMention field %s", name)
@@ -17306,6 +17357,9 @@ func (m *KnowledgeMentionMutation) ResetField(name string) error {
 		return nil
 	case knowledgemention.FieldUserID:
 		m.ResetUserID()
+		return nil
+	case knowledgemention.FieldSeen:
+		m.ResetSeen()
 		return nil
 	}
 	return fmt.Errorf("unknown KnowledgeMention field %s", name)

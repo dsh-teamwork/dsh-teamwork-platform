@@ -878,6 +878,7 @@ paths:
               properties:
                 area: { type: string, enum: [artifactShares, knowledgeMentions, knowledgeEdits] }
                 through: { type: string, format: date-time }
+                documentId: { type: string, minLength: 1, description: Only for knowledgeMentions. Acknowledge this document's matching mention without moving the area mark. }
       responses:
         '204': { description: Marked }
         default: { $ref: '#/components/responses/Error' }
@@ -3186,6 +3187,7 @@ components:
         snippet: { type: string, description: 'The line found, at most 160 characters around it' }
         updatedAt: { type: string, format: date-time }
         mentionedAt: { type: string, format: date-time, description: Start of the current mention on the mentions list }
+        mentionSeen: { type: boolean, description: This mention was acknowledged individually. The area mark applies separately. }
     KnowledgeRow:
       type: object
       required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy, frontMatter]
@@ -4080,7 +4082,18 @@ components:
       additionalProperties: false
       properties:
         count: { type: integer, minimum: 0 }
-        seen: { type: string, format: date-time, nullable: true, description: "When the caller last marked the area seen, null if never; a row changed after it is new" }
+        seen: { type: string, format: date-time, nullable: true, description: "When the caller last marked the entire area seen, null if never" }
+        documents:
+          type: array
+          description: One entry per readable knowledge document with fresh items. Through is the latest such item's time in that document.
+          items:
+            type: object
+            required: [spaceId, documentId, through]
+            additionalProperties: false
+            properties:
+              spaceId: { type: string }
+              documentId: { type: string }
+              through: { type: string, format: date-time }
         through: { type: string, format: date-time, nullable: true, description: "The newest fresh item's time, to mark the area seen through; null when nothing is fresh" }
     TeamAttention:
       type: object

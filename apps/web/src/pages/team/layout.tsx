@@ -112,22 +112,36 @@ function MemberLayout() {
 /** Mount only with a successfully loaded list. Its whole-area summary covers even a paged or space-scoped
  * list. Later polls must not advance the snapshot; only a new visit can acknowledge a new summary. */
 export function FreshSummary({ area, initial }: { area: keyof Schemas['TeamAttention']['fresh']; initial?: Schemas['TeamAttention']['fresh']['knowledgeEdits'] }) {
-  const { team, attention, reloadAttention } = useTeam();
+  const { attention } = useTeam();
   const t = useTranslations('team.nav');
   const fresh = attention?.fresh[area];
   const [snapshot, setSnapshot] = useState(initial ?? fresh);
   if (!snapshot && fresh) setSnapshot(fresh);
-  const element = useRef<HTMLParagraphElement>(null);
+  const element = useVisibleSeen<HTMLParagraphElement>(area, snapshot?.through);
+  if (!snapshot?.count) return null;
+  return <p ref={element} className="text-sm text-muted-foreground">{t(area === 'artifactShares' ? 'newShares' : area === 'knowledgeMentions' ? 'newMentions' : 'newEdits', { n: snapshot.count })}</p>;
+}
+
+/** A poll may announce a mention in a newer version than the text on screen. */
+export function useDocumentMention(documentId: string, loadedAt?: string) {
+  const { attention } = useTeam();
+  const through = attention?.fresh.knowledgeMentions.documents?.find(d => d.documentId === documentId)?.through;
+  const ready = loadedAt && through && Date.parse(loadedAt) >= Date.parse(through);
+  return useVisibleSeen<HTMLElement>('knowledgeMentions', ready ? through : null, documentId);
+}
+
+function useVisibleSeen<T extends HTMLElement>(area: keyof Schemas['TeamAttention']['fresh'], through?: string | null, documentId?: string) {
+  const { team, reloadAttention } = useTeam();
+  const element = useRef<T>(null);
   useEffect(() => {
     const node = element.current;
-    if (!node || !snapshot?.through) return;
-    const through = snapshot.through;
+    if (!node || !through) return;
     let visible = false;
     let sent = false;
     const acknowledge = () => {
       if (sent || !visible || document.visibilityState !== 'visible') return;
       sent = true;
-      void api(`teams/${encodeURIComponent(team.id)}/seen`, { body: { area, through } }).then(reloadAttention, () => {
+      void api(`teams/${encodeURIComponent(team.id)}/seen`, { body: { area, through, documentId } }).then(reloadAttention, () => {
         // Leave the server's dot alone; retry on the next visit or foreground transition.
         sent = false;
       });
@@ -143,9 +157,8 @@ export function FreshSummary({ area, initial }: { area: keyof Schemas['TeamAtten
       observer.disconnect();
       document.removeEventListener('visibilitychange', acknowledge);
     };
-  }, [team.id, area, snapshot, reloadAttention]);
-  if (!snapshot?.count) return null;
-  return <p ref={element} className="text-sm text-muted-foreground">{t(area === 'artifactShares' ? 'newShares' : area === 'knowledgeMentions' ? 'newMentions' : 'newEdits', { n: snapshot.count })}</p>;
+  }, [team.id, area, through, documentId, reloadAttention]);
+  return element;
 }
 
 /** `/teams/{teamId}` itself: everyone, an admin included, enters on the workspace's home (ADR 0078). */

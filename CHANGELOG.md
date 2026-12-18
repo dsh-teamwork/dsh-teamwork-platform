@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
 
+## 2026-12-17 — Opening a document clears just its mention
+
+- **What:** Aligned sidebar dots point to spaces and documents with updates. Reading a document acknowledges its current mention across devices. The Mentions summary still clears its whole snapshot.
+- **Why:** Readers can follow a dot without losing track of mentions in other documents or of direct agent edits.
+- **Breaking:** None
+- **Upgrade:** Automatic migrations add `knowledge_mentions.seen`. Deploy the server before clients that send a document ID.
+- **Refs:** `docs/tech/architecture.md`, `docs/tech/knowledge.md`, `docs/design.md`
+
 ## 2026-12-17 — Only actions raise global badges
 
 - **What:** Amber identifies requests, approvals and edition actions. Direct shares, mentions and direct edits have separate synchronized marks. Narrowing team access and editing a pre-join mention do not notify readers. Owners can compare every new agent edit from a direct-edit space.

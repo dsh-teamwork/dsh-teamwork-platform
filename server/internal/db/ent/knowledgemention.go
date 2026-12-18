@@ -25,6 +25,8 @@ type KnowledgeMention struct {
 	DocumentID string `json:"document_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID string `json:"user_id,omitempty"`
+	// Seen holds the value of the "seen" field.
+	Seen bool `json:"seen,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the KnowledgeMentionQuery when eager-loading is set.
 	Edges        KnowledgeMentionEdges `json:"edges"`
@@ -69,6 +71,8 @@ func (*KnowledgeMention) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case knowledgemention.FieldSeen:
+			values[i] = new(sql.NullBool)
 		case knowledgemention.FieldID, knowledgemention.FieldDocumentID, knowledgemention.FieldUserID:
 			values[i] = new(sql.NullString)
 		case knowledgemention.FieldCreatedAt:
@@ -111,6 +115,12 @@ func (_m *KnowledgeMention) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
 			} else if value.Valid {
 				_m.UserID = value.String
+			}
+		case knowledgemention.FieldSeen:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field seen", values[i])
+			} else if value.Valid {
+				_m.Seen = value.Bool
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -166,6 +176,9 @@ func (_m *KnowledgeMention) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(_m.UserID)
+	builder.WriteString(", ")
+	builder.WriteString("seen=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Seen))
 	builder.WriteByte(')')
 	return builder.String()
 }

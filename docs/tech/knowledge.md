@@ -227,6 +227,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `GET …/knowledge/documents/{id}/attachments/{name}` | reader | Its bytes, sandboxed; an image or PDF inline, anything else downloaded |
   | `GET …/knowledge/search?q=` | member | The documents the caller reads whose title or current text holds `q`, with the line found, title matches first, at most 30 |
   | `GET …/knowledge/mentions` | member | Readable documents with an active mention of the caller; a link added before membership must be removed and added again to trigger a new mention |
+  | `POST …/seen` | member | Send `area: knowledgeMentions`, `documentId` and the displayed mention's `through` to mark just that mention read. The list keeps the row with `mentionSeen`; omit the ID only for the whole summary. |
   | `GET …/knowledge/changes` | member | The 30 newest readable versions, or with `?newEdits=true` all unread edits by other members' agents across the caller's own direct-edit spaces |
   | `GET …/knowledge/spaces/{id}/documents?folderId=` | reader | The documents directly in a folder, or at the root, with their front matter, for a table |
   | `GET`, `POST …/knowledge/documents/{id}/comments` | reader | Every comment, oldest first; a new thread on a quote of a version, or a reply |
