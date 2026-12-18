@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews · **Updated:** 2026-12-17
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; the edition seams are a plan · **Updated:** 2026-12-18
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -20,9 +20,9 @@ showing work; what a team keeps and maintains together as text is
 
 In order: what it is and is not (Goal, Non-goals, Terms); how it works
 (Architecture, Data model, Object storage, API, The view address, The plugin
-tool, The clients, Security); how it is run (Editions, Configuration and
-operations); and how it was built (How it was built, and what remains; Open
-questions; How done is verified).
+tool, The clients, Security); how it is run (Editions, What an edition may
+add, Configuration and operations); and how it was built (How it was built,
+and what remains; Open questions; How done is verified).
 
 ## Goal
 
@@ -51,7 +51,9 @@ the hosted one:
 - **A runtime inside the artifact.** No calls to a team model, no stored state,
   no "who is viewing", no comments. Each is a capability granted through the
   gateway or the API, with its own budget and audit questions; they come
-  after the static version is in use.
+  after the static version is in use. The community edition keeps none; an
+  edition may add one through the seams planned in "What an edition may
+  add".
 - **JSX compiled for the author.** An agent that wants React writes an HTML
   artifact that loads it from an allowed CDN.
 - **Editing in the browser.** Changes are made by an agent in a session, so
@@ -67,8 +69,9 @@ the hosted one:
   [knowledge](knowledge.md), not artifacts.
 - **A web host.** Limits are an artifact's, not a site's, and nothing runs on the
   server.
-- **Notifications.** An artifact shared with someone appears in their list; no
-  email, push or badge in this plan.
+- **Notifications.** An artifact shared with someone appears in their list,
+  and a new direct share is information in attention (ADR 0109); no email or
+  push.
 
 ## Terms
 
@@ -422,6 +425,32 @@ In the plugin repository, beside the other `teamwork_*` tools
 | The `artifact` item | `packages/relay-client` | Open |
 | The card, the viewer, Artifacts, Share | `apps/web` | Open |
 | The phone's viewer and Share, cloud computers, `artifacts.dshteam.work` | where `premium/` exists | Closed |
+
+## What an edition may add
+
+*Plan, not built.* The hosted edition plans comments on artifacts, sent by a
+person to their own agent, and a runtime a page talks to (where `premium/`
+exists, its live artifacts plan). Each piece it needs from this module is an
+open change made first, here, with a default that leaves the community
+edition exactly as it is:
+
+| Seam | Open change | Open default |
+| --- | --- | --- |
+| Access | `Host.Artifact(ctx, userID, teamID, artifactID)`: owner, title, sharing, current version, archived, the caller's standing (`owner`, `admin`, `reader`) and the current version's origin, from `Service.Readable` | — (read-only) |
+| Events | `Host.SubscribeArtifacts(handler)`: a version added, sharing changed, archived, restored, purged, a reader's access lost; in the change's transaction, as `SubscribeTeams` | No subscriber |
+| Runtime | `Host.SetArtifactRuntime(js)`: `Serve` adds one `<script src="/_rt/{digest}.js">` as the first child of an HTML entry's `<head>` (never an SVG or another file), the ETag covers both digests, and the content host answers `/_rt/`; `script-src 'self'` already admits it and `connect-src` is unchanged | Nothing injected, no `/_rt/` route |
+| Write guard | `Host.RegisterArtifactWriteGuard(fn)`, asked by adding or restoring a version, sharing and renaming, before their conditional update | Every reader may add a version, as today |
+| Client | `Identity.Client` (`console`, `app`, `plugin`, `cli`, `computer`), and `Host.CLIRoute(pattern)` for an edition route the CLI's token may open; the origin records `cli` | Edition routes refuse the CLI (ADR 0097) |
+| Web | `mountWeb` slots `artifacts.frame` (around `ArtifactFrame`), `artifacts.rail` (tabs in the stage's rail), `artifacts.header` | Today's viewer and stage |
+| Attention | `attention-rules.ts` maps an extension counted under `artifacts` onto the artifacts section as actions | — |
+
+The client seam changes what the CLI's sign-in opens, so it comes with an ADR
+that supersedes part of ADR 0097 (0110); the runtime seam with one that
+records how the "runtime inside the artifact" non-goal stays true of this
+edition (0111). The model call a page or a reader's question makes needs no
+seam: an edition mints a computer token for the reader and calls the gateway
+through `Host.Mux`, as the hosted team assistant does, so it is metered and
+budgeted as that member's.
 
 ## Configuration and operations
 
