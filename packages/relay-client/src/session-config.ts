@@ -46,11 +46,13 @@ const ModelSchema = z.object({
     .optional(),
 });
 const CatalogSchema = z.object({
-  default: ModelSelectionSchema,
+  default: ModelSelectionSchema.nullable(),
   groups: z.array(z.object({ id: z.string(), name: z.string(), models: ModelSchema.array() })),
   failures: z.array(z.object({ name: z.string() })).default([]),
 });
 const ConfigurationSchema = z.object({
+  teamworkSkillV1: z.literal(true).optional().catch(undefined),
+  nativeCommandsV1: z.literal(true).optional().catch(undefined),
   uploads: UploadLimitsSchema.nullish().catch(null),
   presets: PresetSchema.array(),
   /** Where the computer lets a session start: where DSH was started, then its workspaces. Older plugins send none. */
@@ -83,6 +85,10 @@ const ConfigurationSchema = z.object({
     })
     .nullable(),
 });
+
+/** The ownership decision only needs the configuration reply, not the model catalog or session inventory. */
+export type WorkspaceScope = Pick<SessionConfiguration, 'teamDirectories' | 'current'>;
+export const workspaceScopeOf = (reply: unknown): WorkspaceScope => ConfigurationSchema.pick({teamDirectories:true,current:true}).parse(reply);
 
 export function directoriesOf(value: unknown): { path: string; name: string }[] {
   const parsed = z

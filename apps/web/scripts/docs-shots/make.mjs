@@ -200,30 +200,12 @@ async function dshFlows({ out, state, c, L, dshUrl, work }) {
   await dsh.keyboard.press('Escape');
   console.log('  paired');
 
-  // A new session on the computer, from the browser: the team assistant, a team model, a first message.
+  // A new session on the computer, from the browser: the team workspace, team assistant and first message.
   await web.bringToFront();
   await web.reload();
   await web.waitForTimeout(5000);
-  const step = async (label, fn) => {
-    try {
-      await fn();
-    } catch (e) {
-      console.log(`  ${label} failed: ${e.message.split('\n')[0]}`);
-      await web.keyboard.press('Escape');
-    }
-  };
-  await step('preset', async () => {
-    await web.getByText(L.presetMenu).first().click();
-    await web.waitForTimeout(800);
-    await web.getByText(new RegExp(L.assistant)).last().click();
-    await web.waitForTimeout(800);
-  });
-  await step('model', async () => {
-    await web.getByText(L.defaultModel).first().click();
-    await web.waitForTimeout(800);
-    await web.getByText('deepseek-v4-pro', { exact: true }).last().click();
-    await web.waitForTimeout(800);
-  });
+  await web.getByText(L.presetMenu).first().click();
+  await web.getByText(new RegExp(L.assistant)).last().click();
   await web.locator('main textarea, main [contenteditable=true]').first().click();
   await web.keyboard.type(L.sessionPrompt, { delay: 15 });
   await web.waitForTimeout(800);
@@ -379,7 +361,7 @@ async function make(locale, upstream) {
     const added = await new Promise((ok) => dsh(['plugin', '--profile', 'web', 'add', `link:${plugin}`], { cwd: home, env, stdio: 'inherit' }).on('exit', ok));
     if (added !== 0) throw new Error('dsh could not link the plugin');
     const dshLog = join(work, 'dsh.log');
-    children.push(dsh(['web', '--no-open'], { cwd: project, env, stdio: ['ignore', openSync(dshLog, 'w'), openSync(dshLog, 'a')] }));
+    children.push(dsh(['web', '--no-open', '--port', '0'], { cwd: project, env, stdio: ['ignore', openSync(dshLog, 'w'), openSync(dshLog, 'a')] }));
     const dshUrl = await waitFor(() => readFileSync(dshLog, 'utf8'), (s) => /http:\/\/127\.0\.0\.1:\d+\/\?token=\S+/.exec(s)?.[0], 'DSH', 120);
     console.log(`${locale}: DSH at ${dshUrl.replace(/token=\S+/, 'token=…')}`);
 

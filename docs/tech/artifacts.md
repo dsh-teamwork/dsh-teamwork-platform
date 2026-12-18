@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews · **Updated:** 2026-12-09
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews · **Updated:** 2026-12-11
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -189,7 +189,8 @@ bytes per character the API allows.
 - **Collection**: after an artifact is deleted for good, each of its digests that no
   `artifact_files` row of the team still names is deleted. A failed delete is
   logged and leaves bytes behind; nothing else lists the store.
-- **Limits**: 16 MiB a version, 255 files, 5 MiB a file; paths are relative,
+- **Limits**: 64 MiB a version, 255 files, 32 MiB a file (enough for a
+  film's player, whose clips are a few megabytes a minute); paths are relative,
   `/`-separated, without `.`/`..` segments, backslashes or control
   characters, at most 255 bytes.
 - **A team holds at most 2 GiB of artifacts**, counted as the sizes of its
@@ -229,7 +230,7 @@ a 403, so its existence is not told.
   where: the plugin says its actor in `Teamwork-Actor` and an agent's
   session in `Teamwork-Session` (`internal/httpapi/origin.go`, as in
   [knowledge](knowledge.md)).
-- **Upload body**: `multipart/form-data`, at most 16 MiB plus headers. Part
+- **Upload body**: `multipart/form-data`, at most 64 MiB plus headers. Part
   `meta` (JSON): `title`, `kind`, `note`, and on a version `baseVersion`. Every
   other part is a file, its form name the path. The server checks the kind's
   entry exists (`index.html` or `index.svg`), the limits, and
@@ -273,11 +274,16 @@ a 403, so its existence is not told.
     allow-modals allow-downloads; default-src 'none'; script-src 'self' 'unsafe-inline'
     'unsafe-eval' <cdns>; style-src 'self' 'unsafe-inline' <cdns>; img-src
     'self' data: blob: <cdns>; font-src 'self' data: <cdns>; connect-src
-    <cdns>; media-src 'self' data: blob:; frame-src 'none'; form-action 'none';
+    <own> <cdns>; media-src 'self' data: blob:; frame-src 'none'; form-action 'none';
     base-uri 'none'; frame-ancestors <APP_URL>`, where `<cdns>` is
     `https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com`;
+    and `<own>` is the artifact's own folder, `<CONTENT_URL>/a/{token}/`: its
+    scripts may fetch its own files (a film's player reads its clips), and no
+    other path on the server, so never the API;
   - `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
-    `Cross-Origin-Resource-Policy: cross-origin`, `X-Robots-Tag: noindex`.
+    `Cross-Origin-Resource-Policy: cross-origin`,
+    `Access-Control-Allow-Origin: *` (the artifact's fetch of its own file
+    comes from origin `null`; no cookie is read), `X-Robots-Tag: noindex`.
     The policy is `cross-origin` because the sandbox gives the artifact an opaque
     origin: to the browser the artifact's own scripts and styles are then another
     site's, and `same-site` blocked every file but the entry. What keeps a

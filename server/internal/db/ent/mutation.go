@@ -29266,6 +29266,8 @@ type RelayHostMutation struct {
 	dsh_version         *string
 	os                  *relayhost.Os
 	plugin_version      *string
+	teams               *[]string
+	appendteams         []string
 	last_seen_at        *time.Time
 	presence_expires_at *time.Time
 	grant_id            *string
@@ -29657,6 +29659,71 @@ func (m *RelayHostMutation) ResetPluginVersion() {
 	delete(m.clearedFields, relayhost.FieldPluginVersion)
 }
 
+// SetTeams sets the "teams" field.
+func (m *RelayHostMutation) SetTeams(s []string) {
+	m.teams = &s
+	m.appendteams = nil
+}
+
+// Teams returns the value of the "teams" field in the mutation.
+func (m *RelayHostMutation) Teams() (r []string, exists bool) {
+	v := m.teams
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeams returns the old "teams" field's value of the RelayHost entity.
+// If the RelayHost object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayHostMutation) OldTeams(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeams is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeams requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeams: %w", err)
+	}
+	return oldValue.Teams, nil
+}
+
+// AppendTeams adds s to the "teams" field.
+func (m *RelayHostMutation) AppendTeams(s []string) {
+	m.appendteams = append(m.appendteams, s...)
+}
+
+// AppendedTeams returns the list of values that were appended to the "teams" field in this mutation.
+func (m *RelayHostMutation) AppendedTeams() ([]string, bool) {
+	if len(m.appendteams) == 0 {
+		return nil, false
+	}
+	return m.appendteams, true
+}
+
+// ClearTeams clears the value of the "teams" field.
+func (m *RelayHostMutation) ClearTeams() {
+	m.teams = nil
+	m.appendteams = nil
+	m.clearedFields[relayhost.FieldTeams] = struct{}{}
+}
+
+// TeamsCleared returns if the "teams" field was cleared in this mutation.
+func (m *RelayHostMutation) TeamsCleared() bool {
+	_, ok := m.clearedFields[relayhost.FieldTeams]
+	return ok
+}
+
+// ResetTeams resets all changes to the "teams" field.
+func (m *RelayHostMutation) ResetTeams() {
+	m.teams = nil
+	m.appendteams = nil
+	delete(m.clearedFields, relayhost.FieldTeams)
+}
+
 // SetLastSeenAt sets the "last_seen_at" field.
 func (m *RelayHostMutation) SetLastSeenAt(t time.Time) {
 	m.last_seen_at = &t
@@ -29825,7 +29892,7 @@ func (m *RelayHostMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RelayHostMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, relayhost.FieldCreatedAt)
 	}
@@ -29846,6 +29913,9 @@ func (m *RelayHostMutation) Fields() []string {
 	}
 	if m.plugin_version != nil {
 		fields = append(fields, relayhost.FieldPluginVersion)
+	}
+	if m.teams != nil {
+		fields = append(fields, relayhost.FieldTeams)
 	}
 	if m.last_seen_at != nil {
 		fields = append(fields, relayhost.FieldLastSeenAt)
@@ -29878,6 +29948,8 @@ func (m *RelayHostMutation) Field(name string) (ent.Value, bool) {
 		return m.Os()
 	case relayhost.FieldPluginVersion:
 		return m.PluginVersion()
+	case relayhost.FieldTeams:
+		return m.Teams()
 	case relayhost.FieldLastSeenAt:
 		return m.LastSeenAt()
 	case relayhost.FieldPresenceExpiresAt:
@@ -29907,6 +29979,8 @@ func (m *RelayHostMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldOs(ctx)
 	case relayhost.FieldPluginVersion:
 		return m.OldPluginVersion(ctx)
+	case relayhost.FieldTeams:
+		return m.OldTeams(ctx)
 	case relayhost.FieldLastSeenAt:
 		return m.OldLastSeenAt(ctx)
 	case relayhost.FieldPresenceExpiresAt:
@@ -29971,6 +30045,13 @@ func (m *RelayHostMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetPluginVersion(v)
 		return nil
+	case relayhost.FieldTeams:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeams(v)
+		return nil
 	case relayhost.FieldLastSeenAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -30028,6 +30109,9 @@ func (m *RelayHostMutation) ClearedFields() []string {
 	if m.FieldCleared(relayhost.FieldPluginVersion) {
 		fields = append(fields, relayhost.FieldPluginVersion)
 	}
+	if m.FieldCleared(relayhost.FieldTeams) {
+		fields = append(fields, relayhost.FieldTeams)
+	}
 	if m.FieldCleared(relayhost.FieldPresenceExpiresAt) {
 		fields = append(fields, relayhost.FieldPresenceExpiresAt)
 	}
@@ -30053,6 +30137,9 @@ func (m *RelayHostMutation) ClearField(name string) error {
 		return nil
 	case relayhost.FieldPluginVersion:
 		m.ClearPluginVersion()
+		return nil
+	case relayhost.FieldTeams:
+		m.ClearTeams()
 		return nil
 	case relayhost.FieldPresenceExpiresAt:
 		m.ClearPresenceExpiresAt()
@@ -30088,6 +30175,9 @@ func (m *RelayHostMutation) ResetField(name string) error {
 		return nil
 	case relayhost.FieldPluginVersion:
 		m.ResetPluginVersion()
+		return nil
+	case relayhost.FieldTeams:
+		m.ResetTeams()
 		return nil
 	case relayhost.FieldLastSeenAt:
 		m.ResetLastSeenAt()

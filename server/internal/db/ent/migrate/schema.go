@@ -1059,6 +1059,7 @@ var (
 		{Name: "dsh_version", Type: field.TypeString, Size: 160},
 		{Name: "os", Type: field.TypeEnum, Nullable: true, Enums: []string{"macos", "windows", "linux"}},
 		{Name: "plugin_version", Type: field.TypeString, Nullable: true, Size: 160},
+		{Name: "teams", Type: field.TypeJSON, Nullable: true},
 		{Name: "last_seen_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "presence_expires_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "grant_id", Type: field.TypeString, Nullable: true, Size: 32},
@@ -1077,7 +1078,7 @@ var (
 			{
 				Name:    "relay_hosts_presence",
 				Unique:  false,
-				Columns: []*schema.Column{RelayHostsColumns[9]},
+				Columns: []*schema.Column{RelayHostsColumns[10]},
 			},
 		},
 	}

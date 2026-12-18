@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -70,11 +71,17 @@ const cdns = "https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpk
 
 // Headers are what every response under /a/ carries (docs/tech/artifacts.md,
 // "The view address"): an opaque origin, nothing but its own files and the
-// allowed CDNs, framed by the console alone, and never cached unchecked.
-func Headers(h http.Header, appURL string) {
+// allowed CDNs, framed by the console alone, and never cached unchecked. own
+// is the artifact's own folder, the one address beside the CDNs its scripts
+// may fetch from (a film's player reads its clips), or empty where there is none.
+func Headers(h http.Header, appURL, own string) {
+	connect := cdns
+	if own != "" {
+		connect = own + " " + cdns
+	}
 	h.Set("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-forms allow-modals allow-downloads; default-src 'none'; "+
 		"script-src 'self' 'unsafe-inline' 'unsafe-eval' "+cdns+"; style-src 'self' 'unsafe-inline' "+cdns+
-		"; img-src 'self' data: blob: "+cdns+"; font-src 'self' data: "+cdns+"; connect-src "+cdns+
+		"; img-src 'self' data: blob: "+cdns+"; font-src 'self' data: "+cdns+"; connect-src "+connect+
 		"; media-src 'self' data: blob:; frame-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors "+appURL)
 	h.Del("X-Frame-Options") // frame-ancestors decides, and admits the console
 	h.Set("X-Content-Type-Options", "nosniff")
@@ -82,17 +89,28 @@ func Headers(h http.Header, appURL string) {
 	// cross-origin, not same-site: the sandbox gives the artifact an opaque origin, so its own files are another
 	// site's to the browser, and same-site would block all but the entry. The address is the capability.
 	h.Set("Cross-Origin-Resource-Policy", "cross-origin")
+	// For the same reason the artifact's fetch of its own file is a cross-origin request, from origin null. No
+	// cookie is read here, so * lets the holder of the address read what it may already load.
+	h.Set("Access-Control-Allow-Origin", "*")
 	h.Set("X-Robots-Tag", "noindex")
 	h.Set("Cache-Control", "private, no-cache")
 }
+
+// tokenChars is what a view token is written in (compact JWE): nothing that
+// could end a CSP source or start another directive.
+var tokenChars = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 
 // Serve answers GET /a/{token}/{path}: the file of the version the token
 // names, re-checking on every request that its reader still may read it.
 // Anything else is a 404 that says nothing.
 func (s *Service) Serve(w http.ResponseWriter, r *http.Request, appURL string) {
-	Headers(w.Header(), appURL)
 	rest := strings.TrimPrefix(r.URL.Path, "/a/")
 	token, file, ok := strings.Cut(rest, "/")
+	own := ""
+	if tokenChars.MatchString(token) {
+		own = s.ContentURL + "/a/" + token + "/"
+	}
+	Headers(w.Header(), appURL, own)
 	if !ok {
 		// Relative paths in the artifact resolve under the token only with the slash.
 		http.Redirect(w, r, "/a/"+token+"/", http.StatusFound)

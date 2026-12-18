@@ -1,6 +1,6 @@
 /**
  * My DSH (`/teams/{teamId}/my-dsh[/{hostId}[/{sessionId}]]`, docs/tech/relay.md, "My DSH in the web console"): the
- * member's own computers, the same in every team, in Workspace. The computers fold out under My DSH in the console's
+ * member's own computers enabled for the current team, in Workspace. The computers fold out under My DSH in the console's
  * sidebar (`MyDshNav` in console-shell.tsx); the page is the one open. Its column beside the sidebar names it, opens its
  * settings (`/teams/{teamId}/my-dsh/{hostId}/settings`: its name, its native DSH Web, every phone and browser of the
  * member's paired with it, each removable, ADR 0048, the open team's presets and plugins as the computer has them,
@@ -22,7 +22,7 @@
  */
 
 import { AlarmClock, ArrowLeft, Check, ExternalLink, Laptop, Loader, Monitor, MonitorSmartphone, RotateCw, Settings, ShieldCheck, Smartphone, Trash2, WifiOff, type LucideIcon } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -37,9 +37,12 @@ import { browserCanJoin, desktopWebAddress, myComputers, relayFor, removeCompute
 import { dshNavigationStart } from '@/lib/dsh-timing';
 import { cn } from '@/lib/utils';
 
-import { SignInSteps } from './connect-dsh';
-import { Conversation, DshColumns, PinGate, Presence, SessionList, useComputer, useRelayError } from './dsh-session';
+import { NoEnabledComputer, SignInSteps } from './connect-dsh';
+import { Conversation, DshColumns, PageConfigurationContext, PinGate, Presence, SessionList, useComputer, useConfiguration, useWorkspaceProjection, useRelayError } from './dsh-session';
 import { TasksPanel } from './dsh-tasks';
+import { savePreview, workspacePreview } from '@/lib/session-preview';
+import { teamWorkspaceIndex, ungroupedWorkspaceIndex } from '@/lib/team-workspaces';
+import { computerInTeam } from '@/lib/computer-team';
 import { useTeam } from './layout';
 
 /** Where this browser keeps the computer it opened last, for My DSH opened with none in the address. */
@@ -53,7 +56,6 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   const { team, me } = useTeam();
   const { hostId = '', sessionId = '', taskId = '' } = useParams();
   const t = useTranslations('team.myDsh');
-  const tt = useTranslations('team.dsh');
   const navigate = useNavigate();
   const base = `/teams/${team.id}/my-dsh`;
   const [visit, setVisit] = useState(() => ({ hostId, start: dshNavigationStart() }));
@@ -61,7 +63,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
     // The automatic first-host redirect belongs to the original visit. Picking a different host starts a new one.
     setVisit({ hostId, start: visit.hostId ? dshNavigationStart() : visit.start });
   }
-  const [hosts, setHosts] = useState<MyComputer[] | null>(null);
+  const [allHosts, setHosts] = useState<MyComputer[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -77,6 +79,8 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   // Whether each computer is online changes on its own: read the list again when one comes or goes.
   useComputersChanged(me, load);
 
+  const hosts = useMemo(() => allHosts?.filter(h => computerInTeam(h, team.id)) ?? null, [allHosts, team.id]);
+  const disabledHere = allHosts?.some(h => h.id === hostId && !computerInTeam(h, team.id));
   const host = hosts?.find((h) => h.id === hostId);
   // No computer in the address: open the one opened here last, else the first online, else the first, keeping what
   // the address asks of a new session there (`?preset=`).
@@ -101,37 +105,10 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
     }
   }, [host]);
 
-  // This browser's own confirmed pairing with the computer; the relay is spoken to through it, and only while the
-  // computer is online, since nothing on the other side could answer otherwise.
-  const paired = host?.pairings.find((p) => p.current && p.status === 'confirmed')?.id ?? '';
-  const computerId = host?.online ? paired : '';
-  const { sessions, preview, cachedWorkspaces, cacheScope, completionUnread, pin, failed: unreachable, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
-  // The relay saying the computer cannot be reached is news the list may not have yet: read it again now.
-  useEffect(() => {
-    if (unreachable) void load();
-  }, [unreachable, load]);
-  // Ready once the computer answered: its sessions read, or its PIN state says unlocked. Until then it is connecting.
-  const ready = computerId !== '' && !locked && (sessions !== null || pin?.kind === 'unlocked');
-  const showConversation = ready && !unreachable && !settings && !tasks;
-  const session = sessions?.find((s) => s.id === sessionId);
-  const twin = host ? twinOf(hosts ?? [], host) : null;
-  // Why the column lists no sessions yet; the right column says what to do about it.
-  const unavailable = !host
-    ? undefined
-    : !host.online
-      ? t('offlineList')
-      : !computerId
-        ? t('pairList')
-        : locked
-          ? tt('locked')
-          : unreachable
-            ? t('unreachableList')
-            : !ready
-              ? t('connectingList')
-              : undefined;
-
+  if (disabledHere) return <section className="m-auto max-w-lg px-4 py-10 text-center"><p role="status" className="text-sm text-muted-foreground">{t('teamDisabled', { team: team.name })}</p></section>;
   // No computer has signed in yet: no column of sessions, only how to sign one in, the same steps as Home's
   // (./connect-dsh.tsx). The list is read again meanwhile, so the page opens the computer once it signs in.
+  if (allHosts?.length && hosts?.length === 0) return <section className="m-auto max-w-lg px-4 py-10 text-center"><NoEnabledComputer /></section>;
   if (hosts?.length === 0) {
     return (
       <section className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 py-10 md:py-16">
@@ -146,24 +123,94 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
     );
   }
 
+  if (!host) return <section className="m-auto flex max-w-lg flex-col items-center gap-3 py-10 text-center">
+    {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+    <Laptop className="size-8 text-muted-foreground" aria-hidden /><h2 className="text-xl font-semibold tracking-tight">{t('introTitle')}</h2>
+    <p className="text-sm text-muted-foreground">{t('intro')}</p>
+  </section>;
+  return <ComputerPage key={JSON.stringify([me, team.id, hostId])} {...{settings,tasks,host,hosts,failed,base,load,sessionId,taskId,visit}} />;
+}
+
+function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,taskId,visit}: {
+  settings:boolean; tasks:boolean; host:MyComputer; hosts:MyComputer[] | null; failed:string | null; base:string;
+  load:()=>Promise<void>; sessionId:string; taskId:string; visit:{ start:number };
+}) {
+  const { team, teams } = useTeam();
+  const location = useLocation();
+  const t = useTranslations('team.myDsh');
+  const tt = useTranslations('team.dsh');
+  const navigate = useNavigate();
+  // This browser's own confirmed pairing with the computer; the relay is spoken to through it, and only while the
+  // computer is online, since nothing on the other side could answer otherwise.
+  const paired = host?.pairings.find((p) => p.current && p.status === 'confirmed')?.id ?? '';
+  const computerId = host?.online ? paired : '';
+  const { sessions: allSessions, preview: allPreview, cachedWorkspaces, cacheScope, completionUnread, pin, failed: unreachable, canRetry, reload, locked } = useComputer(computerId, settings || tasks ? '' : sessionId);
+  // The relay saying the computer cannot be reached is news the list may not have yet: read it again now.
+  useEffect(() => {
+    if (unreachable) void load();
+  }, [unreachable, load]);
+  // Ready once the computer answered: its sessions read, or its PIN state says unlocked. Until then it is connecting.
+  const ready = computerId !== '' && !locked && (allSessions !== null || pin?.kind === 'unlocked');
+  const showConversation = ready && !unreachable && !settings && !tasks;
+  const [attempt, retry] = useState(0);
+  const active = ready && !unreachable;
+  const configurationSession = settings || tasks ? '' : sessionId;
+  const pageConfig = useConfiguration(computerId, configurationSession, active, attempt, true);
+  const [,, inventoryFailed, inventory] = pageConfig;
+  // Team assignments belong to this computer, not to a session. This page is keyed by account/team/host;
+  // also discard its in-memory evidence on disconnect, lock, or a change of browser pairing.
+  const evidenceKey = active ? computerId : '';
+  const [evidence, setEvidence] = useState<{key:string; signature?:string; directories?:NonNullable<typeof inventory>['teamDirectories']; created?:{id:string;path:string}}>({key:evidenceKey});
+  const signature = inventory && JSON.stringify(inventory.teamDirectories);
+  if (evidence.key !== evidenceKey) setEvidence({key:evidenceKey});
+  else if (active && inventory && signature !== evidence.signature) setEvidence({...evidence,signature:signature!,directories:inventory.teamDirectories});
+  const sameComputer = active && evidence.key === evidenceKey ? evidence : undefined;
+  const directories = active ? inventory?.teamDirectories ?? sameComputer?.directories : undefined;
+  const created = sameComputer?.created?.id === sessionId ? sameComputer.created : undefined;
+  const liveRegistry = useWorkspaceProjection(active ? computerId : '');
+  useEffect(() => {
+    if (cacheScope && liveRegistry) savePreview(cacheScope, liveRegistry, workspacePreview);
+  }, [cacheScope, liveRegistry]);
+  const index = useMemo(() => directories && teamWorkspaceIndex(liveRegistry, directories, team.id), [directories, liveRegistry, team.id]);
+  const listIndex = useMemo(() => index ?? ungroupedWorkspaceIndex(liveRegistry), [index, liveRegistry]);
+  const previewIndex = useMemo(() => !liveRegistry && cacheScope && cachedWorkspaces
+    ? directories ? teamWorkspaceIndex(cachedWorkspaces, directories, team.id) : ungroupedWorkspaceIndex(cachedWorkspaces)
+    : listIndex, [directories, liveRegistry, cacheScope, cachedWorkspaces, team.id, listIndex]);
+  const sessions = useMemo(() => allSessions?.filter(listIndex.allowed) ?? null, [listIndex, allSessions]);
+  const preview = useMemo(() => allPreview?.filter(previewIndex.allowed) ?? null, [previewIndex, allPreview]);
+  const session = sessions?.find(s => s.id === sessionId);
+  const workspace = index?.workspaceFor(sessionId, allSessions?.find(s => s.id === sessionId)?.marks);
+  const needSessionPath = !!(showConversation && sessionId && index?.hasForeign && !workspace);
+  const path = workspace?.path ?? (inventory?.current?.sessionId === sessionId ? inventory.current.cwd : created?.path);
+  const foreign = index?.owners(path) ?? [];
+  const owner = teams?.find(t => foreign.includes(t.id));
+  const blocked = !!sessionId && foreign.length > 0;
+  const resolving = !directories || (needSessionPath && !path);
+  const twin = host ? twinOf(hosts ?? [], host) : null;
+  // Why the column lists no sessions yet; the right column says what to do about it.
+  const unavailable = !host.online
+      ? t('offlineList')
+      : !computerId
+        ? t('pairList')
+        : locked
+          ? tt('locked')
+          : unreachable
+            ? t('unreachableList')
+            : !ready
+              ? t('connectingList')
+              : undefined;
+
+
   return (
     <DshColumns
       contained={!showConversation}
-      header={host ? <ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} /> : <h1 className="truncate text-lg font-semibold tracking-tight">{t('title')}</h1>}
+      header={<ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} />}
       list={(onPick) =>
-        host ? (
-          <SessionList preview={preview} cachedWorkspaces={cachedWorkspaces} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
-        ) : null
+          <SessionList preview={preview} scopedProjection={(preview ? previewIndex : listIndex).projection} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
       }
     >
       {!showConversation && failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
-      {!host ? (
-        <section className="m-auto flex max-w-lg flex-col items-center gap-3 py-10 text-center">
-          <Laptop className="size-8 text-muted-foreground" aria-hidden />
-          <h2 className="text-xl font-semibold tracking-tight">{t('introTitle')}</h2>
-          <p className="text-sm text-muted-foreground">{t('intro')}</p>
-        </section>
-      ) : settings ? (
+      {settings ? (
         <SettingsView
           host={host}
           computerId={ready && !unreachable ? computerId : ''}
@@ -176,8 +223,17 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
         />
       ) : ready && !unreachable && tasks ? (
         <TasksPanel computerId={computerId} base={`${base}/${host.id}/tasks`} sessionsBase={`${base}/${host.id}`} taskId={taskId} sessions={sessions} />
+      ) : showConversation && blocked ? (
+        <section className="m-auto max-w-lg px-4 py-10 text-center text-sm">
+          <p role="status">{owner ? t('sessionOtherTeam', {team:owner.name}) : t('sessionOtherTeamUnknown')}</p>
+          {owner && <Link className="mt-3 inline-block font-medium text-brand hover:underline" to={`/teams/${encodeURIComponent(owner.id)}/my-dsh/${encodeURIComponent(host.id)}/${encodeURIComponent(sessionId)}${location.search}${location.hash}`}>{t('openTeam', {team:owner.name})}</Link>}
+        </section>
+      ) : showConversation && resolving ? (
+        <section className="m-auto max-w-lg px-4 py-10 text-center text-sm" role="status">
+          {inventoryFailed || (!!inventory && needSessionPath && !path) ? <>{t('scopeUnavailable')} <Button size="sm" variant="ghost" onClick={() => retry(a => a+1)}>{t('retry')}</Button></> : <Loader className="size-4 animate-spin" aria-label={t('checkingWorkspace')} />}
+        </section>
       ) : showConversation ? (
-        <Conversation
+        <PageConfigurationContext.Provider value={{computerId, sessionId:configurationSession, value:pageConfig}}><Conversation
           key={computerId}
           cacheScope={cacheScope}
           computerId={computerId}
@@ -187,8 +243,11 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
           notice={failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
           sessions={sessions}
           tasks={`${base}/${host.id}/tasks`}
-          started={(id) => { void reload(true); navigate(`${base}/${host.id}/${id}`); }}
-        />
+          started={(id, path) => {
+            if (path) setEvidence(old => old.key === evidenceKey ? {...old,created:{id,path}} : old);
+            void reload(true); navigate(`${base}/${host.id}/${id}`);
+          }}
+        /></PageConfigurationContext.Provider>
       ) : (
         <>
           <HostHeader host={host} twin={twin} />
@@ -215,10 +274,10 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
             <PinGate computerId={computerId} state={pin} lockedHint={t('lockedHint')} />
           ) : unreachable ? (
             <State icon={WifiOff} title={t('unreachableTitle', { name: host.name })} body={unreachable}>
-              <Button variant="outline" onClick={() => void reload()}>
+              {canRetry && <Button variant="outline" onClick={() => void reload()}>
                 <RotateCw className="size-4" aria-hidden />
                 {t('retry')}
-              </Button>
+              </Button>}
             </State>
           ) : (
             <State icon={Loader} spin title={t('connecting', { name: host.name })} body={t('connectingHelp')} />
@@ -477,7 +536,7 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
       setFailed(null);
     } catch (error) {
       // A plugin from before per-computer installs refuses the call.
-      setFailed(error instanceof RelayError && error.code === 'configuration_unsupported' ? t('catalogueTooOld') : word(error));
+      setFailed(error instanceof RelayError && error.code === 'configuration_unsupported' ? t('catalogueTooOld') : word(error, 'read'));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` and `t` are fresh closures each render.
   }, [computerId, me, team.id]);
@@ -604,7 +663,7 @@ function Pair({ host, paired }: { host: MyComputer; paired: (hostId: string | un
           if (next.status === 'confirmed') paired((await relay.listComputers()).find((c) => c.id === next.id)?.hostId);
         }
       } catch (error) {
-        if (live) setFailed(word(error));
+        if (live) setFailed(word(error, 'read'));
       }
     };
     void check();
@@ -625,7 +684,7 @@ function Pair({ host, paired }: { host: MyComputer; paired: (hostId: string | un
     try {
       setPairing(await relay.pair(value, t('deviceName')));
     } catch (error) {
-      setFailed(error instanceof RelayError && error.code === 'not_found' ? t('invalidCode') : word(error));
+      setFailed(error instanceof RelayError && error.code === 'not_found' ? t('invalidCode') : word(error, 'write'));
     } finally {
       setBusy(false);
     }
@@ -636,7 +695,7 @@ function Pair({ host, paired }: { host: MyComputer; paired: (hostId: string | un
       await relay.confirmPairing(id);
       setMatched(true);
     } catch (error) {
-      setFailed(word(error));
+      setFailed(word(error, 'write'));
     }
   }
 

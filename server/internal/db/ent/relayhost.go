@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -31,6 +32,8 @@ type RelayHost struct {
 	Os *relayhost.Os `json:"os,omitempty"`
 	// PluginVersion holds the value of the "plugin_version" field.
 	PluginVersion *string `json:"plugin_version,omitempty"`
+	// Teams holds the value of the "teams" field.
+	Teams []string `json:"teams,omitempty"`
 	// LastSeenAt holds the value of the "last_seen_at" field.
 	LastSeenAt time.Time `json:"last_seen_at,omitempty"`
 	// PresenceExpiresAt holds the value of the "presence_expires_at" field.
@@ -45,6 +48,8 @@ func (*RelayHost) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case relayhost.FieldTeams:
+			values[i] = new([]byte)
 		case relayhost.FieldID, relayhost.FieldUserID, relayhost.FieldClientID, relayhost.FieldName, relayhost.FieldDshVersion, relayhost.FieldOs, relayhost.FieldPluginVersion, relayhost.FieldGrantID:
 			values[i] = new(sql.NullString)
 		case relayhost.FieldCreatedAt, relayhost.FieldLastSeenAt, relayhost.FieldPresenceExpiresAt:
@@ -113,6 +118,14 @@ func (_m *RelayHost) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.PluginVersion = new(string)
 				*_m.PluginVersion = value.String
+			}
+		case relayhost.FieldTeams:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field teams", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Teams); err != nil {
+					return fmt.Errorf("unmarshal field teams: %w", err)
+				}
 			}
 		case relayhost.FieldLastSeenAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -194,6 +207,9 @@ func (_m *RelayHost) String() string {
 		builder.WriteString("plugin_version=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("teams=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Teams))
 	builder.WriteString(", ")
 	builder.WriteString("last_seen_at=")
 	builder.WriteString(_m.LastSeenAt.Format(time.ANSIC))

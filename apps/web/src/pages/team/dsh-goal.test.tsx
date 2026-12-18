@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'use-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { GoalProjection } from '@dsh-teamwork/relay-client';
+import { RelayError, type GoalProjection } from '@dsh-teamwork/relay-client';
 import messages from '@/messages/en.json';
 import { GoalDock, type GoalClient } from './dsh-goal';
 
@@ -56,6 +56,18 @@ describe('the web goal dock', () => {
     expect([...container.querySelectorAll('button')].at(-1)?.getAttribute('aria-label')).toBe('Resume goal');
     render({ ...projection('complete') });
     expect(container.querySelector('[data-testid="goal-dock"]')).toBeNull();
+  });
+
+  it.each([
+    [true, 'team_verification_pending'],
+    [false, 'verification_check_session'],
+    [undefined, 'verification_check_session'],
+  ] as const)('explains a pending write according to its acknowledgement: %s', async (retryable, key) => {
+    vi.mocked(client.resumeGoal).mockRejectedValueOnce(new RelayError('team_verification_pending', undefined, retryable));
+    render(projection('blocked'));
+    await click('Resume goal');
+    expect(container.querySelector('[role=alert]')?.textContent).toBe(messages.relayErrors[key]);
+    expect(client.resumeGoal).toHaveBeenCalledTimes(1);
   });
 
   it('edits the objective inline and sends every mutation with the current CAS ref', async () => {

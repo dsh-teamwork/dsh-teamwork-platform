@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'use-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ConversationAttachment } from '@dsh-teamwork/relay-client';
+import { RelayError, type ConversationAttachment } from '@dsh-teamwork/relay-client';
+import zh from '@/messages/zh-CN.json';
 import messages from '@/messages/en.json';
 import { SessionAttachments } from './session-attachments';
 
@@ -21,6 +22,28 @@ describe('message attachments', () => {
     act(() => root.unmount());
     container.remove();
   });
+
+  for (const [locale, words] of [['en', messages], ['zh-CN', zh]] as const) {
+    it.each([
+      [new RelayError('not_allowed'), 'not_allowed'],
+      [new RelayError('team_verification_pending', undefined, true), 'team_verification_pending'],
+      [new RelayError('team_verification_pending', undefined, false), 'team_verification_pending'],
+      [new RelayError('team_verification_pending'), 'team_verification_pending'],
+      [new RelayError('request_cancelled'), 'request_cancelled'],
+      [new RelayError('stale'), 'stale'],
+    ] as const)(`shows the matching ${locale} refusal and recovers on retry: %s`, async (error, key) => {
+      const readAttachment = vi.fn().mockRejectedValueOnce(error).mockResolvedValue(new TextEncoder().encode('ready now'));
+      await act(async () => root.render(<IntlProvider locale={locale} messages={words} timeZone="UTC">
+        <SessionAttachments client={{ readAttachment }} computerId="c" sessionId="s" files={[{ kind: 'file', attachmentId: 'id', name: 'test.txt', bytes: 4 }]} />
+      </IntlProvider>));
+      await act(async () => container.querySelector('button')!.click());
+      const alert = document.querySelector('[role=alert]')!;
+      expect(alert.textContent).toContain(words.relayErrors[key]);
+      await act(async () => alert.querySelector('button')!.click());
+      expect(document.body.textContent).toContain('ready now');
+      expect(document.querySelector('[role=alert]')).toBeNull();
+    });
+  }
 
   it('draws an uploaded image and opens a text attachment from its bytes', async () => {
     const image: ConversationAttachment = {

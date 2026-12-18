@@ -53,7 +53,7 @@ export function useTasks(computerId: string) {
       setFailed(null);
     } catch (error) {
       // A plugin from before automation tasks refuses the call.
-      setFailed(error instanceof RelayError && error.code === 'configuration_unsupported' ? t('pluginTooOld') : word(error));
+      setFailed(error instanceof RelayError && error.code === 'configuration_unsupported' ? t('pluginTooOld') : word(error, 'read'));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` and `t` are fresh closures each render.
   }, [client, computerId]);
@@ -73,7 +73,7 @@ function useTaskError() {
   const word = useRelayError();
   return (error: unknown) => {
     if (error instanceof RelayError && error.code === 'schedule_invalid' && error.detail && t.has(error.detail)) return t(error.detail);
-    return word(error);
+    return word(error, 'write');
   };
 }
 
@@ -321,7 +321,7 @@ function Deliveries({ computerId, task, sessionsBase, sessionTitle }: { computer
   const delivered = task.lastDelivery?.deliveredAt;
   useEffect(() => {
     let live = true;
-    client.taskHistory(computerId, task.id).then((page) => live && setHistory(page), (error) => live && setFailed(word(error)));
+    client.taskHistory(computerId, task.id).then((page) => live && setHistory(page), (error) => live && setFailed(word(error, 'read')));
     return () => { live = false; };
     // A new delivery is a new last delivery: read the first page again.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `word` is a fresh closure each render.
@@ -333,7 +333,7 @@ function Deliveries({ computerId, task, sessionsBase, sessionTitle }: { computer
       const next = await client.taskHistory(computerId, task.id, history.before);
       setHistory({ ...next, deliveries: [...history.deliveries, ...next.deliveries] });
     } catch (error) {
-      setFailed(word(error));
+      setFailed(word(error, 'read'));
     }
   }
 

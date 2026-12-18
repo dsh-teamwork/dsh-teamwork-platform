@@ -1,5 +1,6 @@
 import { Check, Goal, Pause, Pencil, Play, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
 
 import {
@@ -37,8 +38,10 @@ export function GoalDock({ computerId, sessionId, goal, activation, client }: Go
     setClearedGoalId(null);
   }, [goalId]);
 
+  const word = useRelayError();
   const wording = (error: unknown) => {
     if (error instanceof RelayError) {
+      if (error.code === 'request_cancelled' || error.code === 'not_allowed' || error.code === 'team_verification_pending') return word(error, 'write');
       if (error.code === 'stale') return t('errors.stale');
       if (error.code === 'not_found') return t('errors.missing');
       if (error.code === 'invalid_request') return t('errors.invalid');

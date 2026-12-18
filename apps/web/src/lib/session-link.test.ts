@@ -11,11 +11,17 @@ const version = {
   sessionId: 's/1',
   size: 1,
 };
-const computers = [{ id: 'h1', name: 'laptop' }, { id: 'h2', name: 'studio' }];
+const computers = [{ id: 'h1', name: 'laptop', teams:null }, { id: 'h2', name: 'studio', teams:null }];
 
 describe('sessionAddress', () => {
   it('opens the session on the computer the version names', () => {
     expect(sessionAddress('t1', 'me', version, computers)).toBe('/teams/t1/my-dsh/h2/s%2F1');
+  });
+
+  it('omits links into computers disabled for this team, but keeps unknown or participating computers', () => {
+    const host = computers[1]!;
+    for (const teams of [[], ['other']]) expect(sessionAddress('t1','me',version,[{...host,teams}])).toBeNull();
+    for (const teams of [null, ['t1']]) expect(sessionAddress('t1','me',version,[{...host,teams}])).toContain('/h2/');
   });
 
   it('gives no link for a version somebody else made, on a computer that is not the reader’s', () => {

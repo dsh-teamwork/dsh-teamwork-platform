@@ -28,6 +28,8 @@ const (
 	FieldOs = "os"
 	// FieldPluginVersion holds the string denoting the plugin_version field in the database.
 	FieldPluginVersion = "plugin_version"
+	// FieldTeams holds the string denoting the teams field in the database.
+	FieldTeams = "teams"
 	// FieldLastSeenAt holds the string denoting the last_seen_at field in the database.
 	FieldLastSeenAt = "last_seen_at"
 	// FieldPresenceExpiresAt holds the string denoting the presence_expires_at field in the database.
@@ -48,6 +50,7 @@ var Columns = []string{
 	FieldDshVersion,
 	FieldOs,
 	FieldPluginVersion,
+	FieldTeams,
 	FieldLastSeenAt,
 	FieldPresenceExpiresAt,
 	FieldGrantID,

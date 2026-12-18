@@ -20,11 +20,12 @@
 import { toolKey, visibleReasoning } from './conversation';
 import { goalEventOf, goalProjectionOf } from './goal';
 import { remindersOf } from './schedule';
-import type { ConversationAttachment, ConversationItem, FileTarget, Pending, PublishedArtifact, SessionChange, QueuedPrompt, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
+import type { ConversationAttachment, ConversationItem, FileTarget, Pending, QuestionReply, PublishedArtifact, SessionChange, QueuedPrompt, SessionState, SessionStatus, SessionSummary, SessionWorkspace, TodoItem, ToolResult } from './types';
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const TODO_STATUSES = new Set(['pending', 'in_progress', 'completed']);
+const TEAMWORK_RPC = /^teamwork-skill:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Reads native inbox occurrences without turning them into already-consumed conversation messages. */
 function queueItems(value: unknown, target: QueuedPrompt['target']): QueuedPrompt[] {
@@ -187,6 +188,45 @@ function toolArgs(args: unknown): Json {
   return {};
 }
 
+/** Only known display arguments: never stringify a call or copy write content into the row. */
+function callSummary(name: string, args: Json, target: unknown) {
+  if ((name === 'grep' || name === 'glob') && typeof args.pattern === 'string' && args.pattern.trim()) {
+    return typeof args.path === 'string' && args.path.trim() ? `${args.pattern} · ${args.path}` : args.pattern;
+  }
+  if ((name === 'job_output' || name === 'job_kill') && typeof args.job_id === 'string' && args.job_id.trim()) return args.job_id;
+  if (name === 'todo_write') {
+    const todos = todoListOf(args.todos);
+    if (todos) {
+      const counts = `${todos.filter(t => t.status === 'completed').length}/${todos.length}`;
+      const active = todos.filter(t => t.status === 'in_progress');
+      const first = active[0]?.content.trim();
+      const extra = active.length > 1 ? ` +${active.length - 1}` : '';
+      return first ? `${counts} · ${preview(first, TOOL_SUMMARY_LIMIT - counts.length - extra.length - 3)}${extra}` : counts;
+    }
+  }
+  return [args.command, target, args.query, args.url, args.description].find((value): value is string => typeof value === 'string');
+}
+
+function bridgeCut(text: string, length = text.length) {
+  return text.endsWith('…') && [1024, 4096, 16384, 65536].some(cap => length === cap || length === cap + 1);
+}
+
+/** Native file-mutation rows count decoded input, not disk bytes. Carry only numbers across pages. */
+function mutationInput(name: string, args: Json) {
+  if (name === 'edit') {
+    const { old_string: before, new_string: after } = args;
+    if (typeof before === 'string' && typeof after === 'string' && !bridgeCut(before) && !bridgeCut(after)) {
+      return { inputKB: Math.ceil((before.length + after.length) / 1024) };
+    }
+  }
+  const content = args.content;
+  if (name !== 'write' || typeof content !== 'string' || bridgeCut(content)) return;
+  // A terminating newline is not an extra line; count interior blanks without allocating a lines array.
+  let inputLines = 0;
+  for (let i = 0; i < content.length; i++) if (i === 0 || content[i - 1] === '\n') inputLines++;
+  return { inputKB: Math.ceil(content.length / 1024), inputLines };
+}
+
 function fileTarget(path: unknown, offset?: unknown): FileTarget | undefined {
   if (typeof path !== 'string' || !path.trim() || path.length > TOOL_SUMMARY_LIMIT || /[\u0000-\u001F\u007F]/.test(path)) return undefined;
   return typeof offset === 'number' && Number.isSafeInteger(offset) && offset > 0 ? { path, line: offset } : { path };
@@ -207,6 +247,8 @@ function toolResultOf(data: Json, message: Json): ToolResult {
     // is on an older page and the reader expands its result much later.
     output: preview(body, TOOL_OUTPUT_LIMIT),
     outputLength: body.length,
+    ...(Array.isArray(message.content) && message.content.length > 1 ? { joinedBlocks: true } : {}),
+    ...(meta.operation === 'create' ? { createdFile: true } : {}),
     ...(clipped ? { tail: body.slice(-512) } : {}),
     ...(typeof error.reason === 'string' && error.reason.length > TOOL_OUTPUT_LIMIT ? { reasonClipped: true } : {}),
     isError: message.isError === true,
@@ -215,6 +257,12 @@ function toolResultOf(data: Json, message: Json): ToolResult {
     ...(file ? { file } : {}),
     ...(artifact ? { artifact } : {}),
   };
+}
+
+/** DSH appends this line after stdout. Ignore the optional producer detail and any earlier lookalikes. */
+function jobStatusOf(ending: string) {
+  const status = /\n\[status: (\w+)(?:, [^\]\r\n]*)?\]$/.exec(ending)?.[1];
+  if (status === 'running' || status === 'stopping' || status === 'completed' || status === 'killed' || status === 'failed') return status;
 }
 
 export function settleTool(call: Extract<ConversationItem, { kind: 'tool' }>, outcome: ToolResult): typeof call {
@@ -226,13 +274,15 @@ export function settleTool(call: Extract<ConversationItem, { kind: 'tool' }>, ou
   const exit = command ? /(?:^|\r?\n)\[exit code: (-?\d+|null)\]\s*$/.exec(ending) : null;
   const signal = command && /(?:^|\n)\[killed by signal: [^\]\n]+\]\s*$/.test(ending);
   // The relay's frame limiter appends an ellipsis only at one of these string caps.
-  const bridgeClipped = ending.endsWith('…') && [1024, 4096, 16384, 65536].some((cap) => outcome.outputLength === cap || outcome.outputLength === cap + 1);
+  const bridgeClipped = bridgeCut(ending, outcome.outputLength);
   const truncated = bridgeClipped || /(?:^|\n)\[(?:output truncated;|some output was dropped from memory;)/.test(ending);
   const failed = outcome.isError || signal || (exit?.[1] != null && exit[1] !== '0');
   const exitCode = exit && exit[1] !== 'null' ? Number(exit[1])
     : command && outcome.output && !exit && !failed && !denied && !call.background && !truncated &&
       !/\[(?:still running|timed out|stopped|running in background)/i.test(ending) ? 0 : undefined;
   const status = denied ? 'denied' : failed ? 'failed' : 'done';
+  const jobStatus = call.name === 'job_output' && status === 'done' && !outcome.joinedBlocks && !bridgeClipped
+    ? jobStatusOf(ending) : undefined;
   const bodyLength = exit ? outcome.outputLength - ending.length + exit.index : outcome.outputLength;
   const body = command || status !== 'done'
     ? (outcome.reason ?? outcome.output.slice(0, bodyLength))
@@ -244,7 +294,10 @@ export function settleTool(call: Extract<ConversationItem, { kind: 'tool' }>, ou
   } : undefined;
   const file = call.file && (outcome.file
     ? { ...call.file, ...outcome.file } : call.file);
-  return { ...call, status, ...(file ? { file } : {}), ...(detail ? { detail } : {}) };
+  const { inputLines, ...row } = call;
+  const changes = call.name === 'write' && status === 'done' && outcome.createdFile && inputLines !== undefined
+    ? { added: inputLines, removed: 0 } : undefined;
+  return { ...row, status, ...changes, ...(jobStatus ? { jobStatus } : {}), ...(file ? { file } : {}), ...(detail ? { detail } : {}) };
 }
 
 /** The artifact a `teamwork_artifact` result's `meta` names, when it names one completely. */
@@ -308,6 +361,11 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Pa
       }
       if (source !== 'user') return [];
       const said = text(data.content);
+      const team = data.teamwork;
+      const teamwork = isObject(team) && typeof team.id === 'string' && team.id.trim() && typeof team.name === 'string' && team.name.trim()
+        ? { id: team.id, name: team.name, ...(typeof team.icon === 'string' || team.icon === null ? { icon: team.icon } : {}) }
+        : undefined;
+      const teamworkSkill = teamwork || (isObject(data.source) && typeof data.source.rpcId === 'string' && TEAMWORK_RPC.test(data.source.rpcId));
       const attachments = Array.isArray(data.content)
         ? data.content.flatMap<ConversationAttachment>((part) => {
             if (!isObject(part) || !['file', 'image'].includes(String(part.type)) || !isObject(part.attachment))
@@ -334,7 +392,8 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Pa
           })
         : [];
       return said || attachments.length
-        ? [{ type: 'item', item: { kind: 'user', id, text: said, ...(createdAt ? { createdAt } : {}), ...(attachments.length ? { attachments } : {}) } }]
+        ? [{ type: 'item', item: { kind: 'user', id, text: said, ...(teamworkSkill ? { teamworkSkill: true as const } : {}), ...(teamwork ? { teamwork } : {}),
+            ...(createdAt ? { createdAt } : {}), ...(attachments.length ? { attachments } : {}) } }]
         : [];
     }
     case 'assistant/message': {
@@ -376,11 +435,12 @@ export function eventsOf(event: unknown, state: Pick<SessionState, 'items'> & Pa
       const target = args.file_path ?? args.path;
       const file = key === 'tools.read' || key === 'tools.write' || key === 'tools.edit'
         ? fileTarget(target, key === 'tools.read' ? args.offset : undefined) : undefined;
-      const summary = [args.command, target, args.query, args.url, args.description].find((value): value is string => typeof value === 'string');
+      const summary = callSummary(name, args, target);
       const description = typeof args.description === 'string' && args.description !== summary ? args.description.trim() : '';
       const item: ConversationItem = {
         kind: 'tool', id: data.callId, name, status: 'running',
         summary: preview(summary ?? '', TOOL_SUMMARY_LIMIT),
+        ...mutationInput(name, args),
         ...(description ? { description: preview(description, TOOL_SUMMARY_LIMIT) } : {}),
         ...(typeof data.turn === 'number' ? { turn: data.turn } : {}),
         ...(file ? { file } : {}),
@@ -561,10 +621,12 @@ export function applyChange<S extends SessionState<unknown>>(state: S, change: S
 }
 
 /** One question of a `user-questions/request` batch. */
-export interface Question {
-  id: string;
-  question: string;
-  options: string[];
+export type Question = Omit<Extract<Pending, { kind: 'question' }>, 'kind' | 'progress'>;
+
+function localized(value: unknown, locale: string) {
+  if (!isObject(value)) return undefined;
+  const text = value[locale] ?? value.en;
+  return typeof text === 'string' ? text : undefined;
 }
 
 /** What the agent waits on, read from a `$events` waterfall; null for any other event. */
@@ -572,15 +634,72 @@ export type Waiting =
   | { kind: 'questions'; eventId: string; agentId: string; questions: Question[] }
   | { kind: 'approval'; eventId: string; agentId: string; toolName: string; reason: string };
 
+function readQuestions(items: unknown, locale: string): Question[] {
+    return (Array.isArray(items) ? items : []).flatMap((q): Question[] => {
+      if (!isObject(q) || typeof q.id !== 'string' || typeof q.question !== 'string') return [];
+      const intent = isObject(q.intent) ? q.intent : {};
+      const display = intent.kind === 'approval' && isObject(intent.display) ? intent.display : {};
+      const options: Question['options'] = [];
+      for (const o of Array.isArray(q.options) ? q.options : []) {
+        if (!isObject(o) || typeof o.label !== 'string') continue;
+        const action = intent.kind === 'approval' || intent.kind === 'plan-review'
+          ? o.label === intent.approve ? 'approve' : o.label === intent.always ? 'always' : o.label === intent.reject ? 'reject' : undefined : undefined;
+        options.push({ id: o.label, label: (action === 'approve' && localized(display.approve, locale)) || o.label,
+          ...(typeof o.description === 'string' && { description: o.description }), ...(action && { action }) });
+      }
+      const detail = localized(display.detail, locale) ?? q.detail;
+      return [{ id: q.id, question: localized(display.question, locale) ?? q.question, options,
+        ...(typeof q.header === 'string' && { header: q.header }), ...(typeof detail === 'string' && { detail }),
+        ...(isObject(intent.subject) && typeof intent.subject.name === 'string' && { subject: intent.subject.name }),
+        ...((intent.kind === 'approval' || intent.kind === 'plan-review') && { intent: intent.kind }),
+        ...(q.multiSelect === true && { multiSelect: true }) }];
+    });
+}
+
+/** Only the Host's continued ordinary questions may be answered after the live request disappears. */
+export function continuedQuestionsOf(projection: unknown, sessionId: string, locale: string, state: 'open' | 'continued' = 'continued') {
+  if (!isObject(projection) || !Array.isArray(projection.active)) return [];
+  return projection.active.flatMap(call => {
+    if (!isObject(call) || call.state !== state || typeof call.callId !== 'string' || !Array.isArray(call.questions)) return [];
+    const questions = readQuestions(call.questions, locale);
+    if (!questions.length || questions.length !== call.questions.length || questions.some(q => q.intent)) return [];
+    return [{ kind: 'questions' as const, agentId: sessionId, eventId: `continued:${encodeURIComponent(call.callId)}`, callId: call.callId, questions }];
+  });
+}
+
+type ContinuedCall = ReturnType<typeof continuedQuestionsOf>[number];
+
+/** A result must belong to the question tool and explicitly say pending; cancellation alone never reopens a decision. */
+export function lateQuestionEvent(event: unknown, sessionId: string, locale: string, open: Map<string, ContinuedCall>):
+  { add: ContinuedCall } | { remove: string } | undefined {
+  if (!isObject(event) || !isObject(event.data)) return;
+  const data = event.data;
+  if (event.type === 'user/message' && isObject(data.source) && data.source.kind === 'user-question-reply' && typeof data.source.callId === 'string') return { remove: data.source.callId };
+  const ptc = event.type === 'tool/ptc-dispatch';
+  if ((event.type === 'tool/call' || ptc) && data.name === 'ask_user_question') {
+    const callId = ptc ? data.subCallId : data.callId;
+    const items = toolArgs(data.arguments).questions;
+    if (typeof callId !== 'string' || !Array.isArray(items) || data.isError) return;
+    const questions = items.map(q => isObject(q) ? { ...q, multiSelect: q.multi_select === true } : q);
+    const [call] = continuedQuestionsOf({ active: [{ state: 'open', callId, questions }] }, sessionId, locale, 'open');
+    if (call) open.set(callId, call);
+  }
+  const message = ptc ? data : event.type === 'tool/result' && isObject(data.message) ? data.message : undefined;
+  if (!message) return;
+  const id = ptc ? data.subCallId : message.toolCallId;
+  if (typeof id !== 'string') return;
+  const call = open.get(id);
+  open.delete(id);
+  if (!call || data.error || message.isError || !Array.isArray(message.content)) return;
+  const text = message.content.find(b => isObject(b) && b.type === 'text')?.text;
+  if (typeof text === 'string' && toolArgs(text).pending === true) return { add: call };
+}
+
 export function waitingOf(frame: unknown, locale: string): Waiting | null {
   if (!isObject(frame) || frame.type !== 'waterfall' || typeof frame.eventId !== 'string' || typeof frame.agentId !== 'string') return null;
   const request = isObject(frame.request) ? frame.request : {};
   if (frame.event === 'user-questions/request') {
-    const questions = (Array.isArray(request.questions) ? request.questions : []).flatMap((q): Question[] => {
-      if (!isObject(q) || typeof q.id !== 'string' || typeof q.question !== 'string') return [];
-      const options = (Array.isArray(q.options) ? q.options : []).flatMap((o) => (isObject(o) && typeof o.label === 'string' ? [o.label] : []));
-      return [{ id: q.id, question: q.question, options }];
-    });
+    const questions = readQuestions(request.questions, locale);
     return questions.length ? { kind: 'questions', eventId: frame.eventId, agentId: frame.agentId, questions } : null;
   }
   if (frame.event === 'approval/request') {
@@ -598,12 +717,13 @@ export function waitingOf(frame: unknown, locale: string): Waiting | null {
 export function pendingOf(waiting: Waiting, answered: number): Pending {
   if (waiting.kind === 'approval') return { kind: 'approval', id: waiting.eventId, title: waiting.toolName, detail: waiting.reason };
   const q = waiting.questions[answered]!;
-  return { kind: 'question', id: `${waiting.eventId}#${answered}`, question: q.question, options: q.options.map((label) => ({ id: label, label })) };
+  return { ...q, kind: 'question', id: `${waiting.eventId}#${answered}`,
+    ...(waiting.questions.length > 1 && { progress: { current: answered + 1, total: waiting.questions.length } }) };
 }
 
 /** The value `$events/result` carries for a finished batch of answers, in DSH's `ask_user_question` shape. */
-export function questionsResult(waiting: Extract<Waiting, { kind: 'questions' }>, selected: string[]) {
-  return { answers: waiting.questions.map((q, i) => ({ id: q.id, selected: [selected[i]!] })) };
+export function questionsResult(waiting: Extract<Waiting, { kind: 'questions' }>, replies: QuestionReply[]) {
+  return { answers: waiting.questions.map((q, i) => ({ id: q.id, ...replies[i]! })) };
 }
 
 /** DSH's approval outcomes (`dsh-user-approval`): a one-shot grant or a rejection. */

@@ -86,11 +86,11 @@ it('delivers attachments through the same steering mode as a text-only prompt', 
   await deliverFiles({ ...options, text: 'Inspect these', mode: 'steer' });
   expect(relay.prompt).toHaveBeenCalledWith('p', 's', 'Inspect these', { requestId: 'stable-id', receipts: ['one.txt', 'two.txt'] }, 'steer');
 });
-it('retries an ambiguous submission with the same message id and no duplicate uploads', async () => {
+it.each([new RelayError('unavailable'), new RelayError('team_verification_pending', undefined, false)])('retains the message id and uploads after an ambiguous submission: %s', async (error) => {
   const { relay, options, draft } = setup();
   await uploadFiles(options);
-  relay.prompt.mockRejectedValueOnce(new RelayError('unavailable'));
-  await expect(deliverFiles(options)).rejects.toMatchObject({ code: 'unavailable' });
+  relay.prompt.mockRejectedValueOnce(error);
+  await expect(deliverFiles(options)).rejects.toBe(error);
   expect(draft.pending?.sent).toBe(true);
   await expect(deliverFiles({ ...options, text: 'edited' })).rejects.toMatchObject({ code: 'send_uncertain' });
   await expect(deliverFiles({ ...options, mode: 'steer' })).rejects.toMatchObject({ code: 'send_uncertain' });

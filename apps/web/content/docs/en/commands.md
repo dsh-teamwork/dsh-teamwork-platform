@@ -1,44 +1,46 @@
 ---
 title: Commands and CLI
-description: Every /teamwork command in DSH, and the teamwork dsh commands that sign a DSH in.
+description: Every /teamwork-cli command in DSH, and the teamwork dsh commands that sign a DSH in.
 ---
 
-`/teamwork` works with your team's content from DSH's command input, not your
+On updated installations, `/teamwork` is the explicit skill entry for a natural-language task. For the older command syntax, use `/teamwork-cli` in native DSH. The standalone terminal CLI is unchanged.
+
+`/teamwork-cli` works with your team's content from DSH's command input, not your
 shell. Its `members`, `knowledge`, `artifact` and `loop` commands take the same words and
 options as the [Teamwork CLI](/docs/coding-agents)'s, and act as an agent of the
 session: a change to a knowledge document is proposed, landing at once only in a
 space that takes an agent's changes directly, and
 a loop is only drafted, for you to send from the Teamwork panel. Leave out
 `--team` when you are in one team or the session runs a team's preset. Ids come
-from `/teamwork list`, and `/teamwork help` lists every command.
+from `/teamwork-cli list`, and `/teamwork-cli help` lists every command.
 
-Signing in and out, syncing, status and the device PIN are not `/teamwork`
+Signing in and out, syncing, status and the device PIN are not `/teamwork-cli`
 commands: use the Teamwork panel, or [`teamwork dsh`](#on-a-server-teamwork-dsh)
 from a shell on that computer.
 
 | Command | What it does |
 | --- | --- |
-| `/teamwork members` | The team's members, with the mention a document names each by. |
-| `/teamwork knowledge spaces` | The knowledge spaces you read, and whether an agent's change lands directly. |
-| `/teamwork knowledge search <query>` | Search the team's knowledge. |
-| `/teamwork knowledge read <id>` | Read a document. |
-| `/teamwork knowledge propose <id> --base-version <n> --file <path> --note <why>` | Propose a new version of a document. |
-| `/teamwork knowledge add --space <id> --title <title> --file <path> --note <why>` | Add a document, proposed where the space reviews an agent's change. |
-| `/teamwork artifact create --title <title> --directory <dir>` | Publish a folder as a shared page. |
-| `/teamwork artifact update <id> --base-version <n> --directory <dir>` | Publish a new version of it. |
-| `/teamwork loop list \| read <id> \| drafts` | Read the team's loops and your drafts. |
-| `/teamwork loop open \| reply` | Draft a new loop or a reply, to send from the panel. |
-| `/teamwork list` | List the team's resources and their ids. |
-| `/teamwork info [id]` | Show a preset's details and whether it is ready. |
-| `/teamwork new <id>` | Start a session from a preset. |
-| `/teamwork use <id>` | Use a team resource in a session that has not started. |
-| `/teamwork tools` | Show the tool names DSH can see. |
-| `/teamwork plugins` | Check how the team's plugins stand on this DSH. |
-| `/teamwork install <id>[@<version>]` | Preview a plugin installation; repeat with `confirm` to install. |
-| `/teamwork session [check]` | Show the session's state; `check` re-checks team access. |
-| `/teamwork continue <instruction>` | Send a follow-up after the readiness checks. |
-| `/teamwork cancel` | Ask the session to stop. |
-| `/teamwork retry` | Preview a recovery; `retry confirm` sends it. |
+| `/teamwork-cli members` | The team's members, with the mention a document names each by. |
+| `/teamwork-cli knowledge spaces` | The knowledge spaces you read, and whether an agent's change lands directly. |
+| `/teamwork-cli knowledge search <query>` | Search the team's knowledge. |
+| `/teamwork-cli knowledge read <id>` | Read a document. |
+| `/teamwork-cli knowledge propose <id> --base-version <n> --file <path> --note <why>` | Propose a new version of a document. |
+| `/teamwork-cli knowledge add --space <id> --title <title> --file <path> --note <why>` | Add a document, proposed where the space reviews an agent's change. |
+| `/teamwork-cli artifact create --title <title> --directory <dir>` | Publish a folder as a shared page. |
+| `/teamwork-cli artifact update <id> --base-version <n> --directory <dir>` | Publish a new version of it. |
+| `/teamwork-cli loop list \| read <id> \| drafts` | Read the team's loops and your drafts. |
+| `/teamwork-cli loop open \| reply` | Draft a new loop or a reply, to send from the panel. |
+| `/teamwork-cli list` | List the team's resources and their ids. |
+| `/teamwork-cli info [id]` | Show a preset's details and whether it is ready. |
+| `/teamwork-cli new <id>` | Start a session from a preset. |
+| `/teamwork-cli use <id>` | Use a team resource in a session that has not started. |
+| `/teamwork-cli tools` | Show the tool names DSH can see. |
+| `/teamwork-cli plugins` | Check how the team's plugins stand on this DSH. |
+| `/teamwork-cli install <id>[@<version>]` | Preview a plugin installation; repeat with `confirm` to install. |
+| `/teamwork-cli session [check]` | Show the session's state; `check` re-checks team access. |
+| `/teamwork-cli continue <instruction>` | Send a follow-up after the readiness checks. |
+| `/teamwork-cli cancel` | Ask the session to stop. |
+| `/teamwork-cli retry` | Preview a recovery; `retry confirm` sends it. |
 
 ## On a server: teamwork dsh
 
@@ -63,4 +65,3 @@ coding agent other than DSH ([other coding agents](/docs/coding-agents)).
 | `teamwork dsh device list` | Paired and waiting devices, with a waiting device's safety code. |
 | `teamwork dsh device accept <id>` | Accept a waiting device once it shows the same safety code; `reject <id>` refuses it. |
 | `teamwork dsh device revoke <id>` | Remove a paired device. |
-

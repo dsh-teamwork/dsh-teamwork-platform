@@ -2024,7 +2024,7 @@ func init() {
 	// relayhost.PluginVersionValidator is a validator for the "plugin_version" field. It is called by the builders before save.
 	relayhost.PluginVersionValidator = relayhostDescPluginVersion.Validators[0].(func(string) error)
 	// relayhostDescGrantID is the schema descriptor for grant_id field.
-	relayhostDescGrantID := relayhostFields[8].Descriptor()
+	relayhostDescGrantID := relayhostFields[9].Descriptor()
 	// relayhost.GrantIDValidator is a validator for the "grant_id" field. It is called by the builders before save.
 	relayhost.GrantIDValidator = relayhostDescGrantID.Validators[0].(func(string) error)
 	// relayhostDescID is the schema descriptor for id field.

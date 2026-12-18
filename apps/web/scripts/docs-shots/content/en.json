@@ -272,7 +272,6 @@
     "pair": "Pair",
     "presetMenu": "Desktop default",
     "assistant": "assistant",
-    "defaultModel": "Default model",
     "sessionPrompt": "What changed in the team this week, and what is waiting on me?",
     "presetsTab": "Presets",
     "byok": "BYOK model service",

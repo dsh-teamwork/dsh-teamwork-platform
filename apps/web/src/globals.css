@@ -823,6 +823,7 @@ body:has(.tide-story) {
   background: var(--card);
   box-shadow: 0 4px 16px color-mix(in oklab, var(--foreground) 12%, transparent);
 }
+.session-to-bottom[data-pending] { display: flex; align-items: center; gap: .375rem; padding-inline: .75rem; width: auto; }
 .session-to-bottom:hover { background: var(--accent); }
 .session-to-bottom svg { width: 1rem; height: 1rem; }
 

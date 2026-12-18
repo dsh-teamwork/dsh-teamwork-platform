@@ -12,6 +12,20 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
+func (s *Server) memberActivity(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.requireUser(r)
+	if err != nil {
+		return err
+	}
+	out, err := s.Team.MemberActivity(r.Context(), c.user.ID, r.PathValue("teamId"), r.PathValue("userId"), r.URL.Query().Get("cursor"))
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
 func (s *Server) createTeam(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.requireUser(r)
 	if err != nil {

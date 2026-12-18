@@ -185,7 +185,7 @@ export async function deliverFiles(options: {
     draft.uploaded.clear();
   } catch (error) {
     const code = error instanceof RelayError ? error.code : 'unavailable';
-    if (!['unavailable', 'offline'].includes(code)) pending.sent = false;
+    if (!['unavailable', 'offline'].includes(code) && !(error instanceof RelayError && code === 'team_verification_pending' && error.retryable !== true)) pending.sent = false;
     if (code === 'upload_expired') draft.uploaded.clear();
     throw error;
   }

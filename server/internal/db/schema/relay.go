@@ -51,6 +51,7 @@ func (RelayHost) Fields() []ent.Field {
 		field.String("dsh_version").MaxLen(runes(40)),
 		field.Enum("os").Values("macos", "windows", "linux").Optional().Nillable(),
 		field.String("plugin_version").Optional().Nillable().MaxLen(runes(40)),
+		field.Strings("teams").Optional(), // nil: an older plugin has not reported its enabled teams
 		field.Time("last_seen_at").SchemaType(mysqlTime),
 		relayAt("presence_expires_at"),
 		field.String("grant_id").Optional().Nillable().MaxLen(32),
