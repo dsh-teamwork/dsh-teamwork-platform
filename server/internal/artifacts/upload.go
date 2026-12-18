@@ -276,6 +276,9 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, artifactID s
 	if u.meta.BaseVersion != p.CurrentVersion {
 		return Published{}, wire.E(http.StatusConflict, "artifact_stale")
 	}
+	if err := s.guard(ctx, edition.ArtifactAddVersion, teamID, p.ID, author); err != nil {
+		return Published{}, err
+	}
 	title := p.Title
 	if u.meta.Title != "" {
 		title = u.meta.Title

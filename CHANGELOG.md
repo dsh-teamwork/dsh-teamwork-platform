@@ -5,10 +5,10 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
-## 2026-12-18 — An edition may give HTML artifacts a runtime
+## 2026-12-18 — An edition may extend artifacts
 
-- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. With none registered, as in the community edition, every file is served as stored and `/_rt/` is a 404.
-- **Why:** The hosted edition's live artifacts reach their host through a script that must run before anything the page wrote.
+- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. `Host.Artifact` reads an artifact as a member may, `Host.SubscribeArtifacts` hears each change in its transaction, and `Host.RegisterArtifactWriteGuard` may refuse a write the open rules admit. With none registered, as in the community edition, every file is served as stored, `/_rt/` is a 404 and every write is as before.
+- **Why:** The hosted edition's live artifacts reach their host through a script that must run before anything the page wrote, and keep comments and roles beside artifacts they do not own.
 - **Breaking:** None
 - **Upgrade:** Nothing
 - **Refs:** ADR 0111, `docs/tech/artifacts.md`
