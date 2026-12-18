@@ -1,6 +1,6 @@
 # Session team
 
-> **Status:** Plan · **Updated:** 2026-12-18
+> **Status:** Plan — steps 1 and 2 done · **Updated:** 2026-12-18
 
 How a DSH session comes to work for a team once team presets are gone
 ([ADR 0108](../adr/0108-a-sessions-team-is-its-workspace.md),
@@ -109,13 +109,19 @@ plugin stays in the panel and the CLI; installing stays in the panel.
    team, binding team A made the next turn's request carry A's tools, MCP
    tools and skills, and DSH announced the replaced knowledge section in the
    conversation rather than rewriting the system prompt.
-2. **Workspace binding in the plugin.** Exclusive workspaces in
-   `TeamWorkspaces.set` (refuse a folder another team holds; the shared
-   default folder is no team's), the session team resolved at creation or
-   bound by the member once (at creation or between turns, from DSH, the web
-   and the phone), stored, and every use of `activePreset(agent).teamId` moved to it:
-   knowledge, loops, artifacts, team skills and MCP servers, `/teamwork`'s
-   binding, `/teamwork-cli`'s team.
+2. **Workspace binding in the plugin — done.** `src/session-team.ts` holds
+   the resolution (real paths, innermost workspace), the stored binding
+   (`*.session-teams.json` beside the cache, bound once) and the attachment
+   of a team's skills, MCP servers and knowledge section to one agent's
+   scope; `TeamWorkspaces.set` refuses a folder another team holds or the
+   shared default folder, and `owned` drops a folder two teams claimed
+   before. Knowledge, loops, artifacts, `/teamwork` (whose
+   `teamwork/selectSkillTeam` now binds the session) and `/teamwork-cli`
+   read the session's team. Until step 4, a team preset's team still binds
+   a session that its folder leaves unbound. The web and phone clients bind
+   at creation by calling `teamwork/selectSkillTeam` after `session/create`
+   when the folder is not the team's; that lands with their new-session
+   change in step 4.
 3. **Administration in `/teamwork`**, as above, with its approvals; the
    assistant's tools and `ASSISTANT_GUIDE` deleted.
 4. **Presets removed.**
