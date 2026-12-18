@@ -1,6 +1,6 @@
 # 0108. A session's team is its workspace, and Teamwork has no presets
 
-> **Status:** Accepted · **Date:** 2026-12-18
+> **Status:** Accepted — a session outside every team workspace, and `/teamwork`'s team, superseded by [0109](0109-a-session-is-bound-to-a-team-once.md) · **Date:** 2026-12-18
 
 ## Context
 

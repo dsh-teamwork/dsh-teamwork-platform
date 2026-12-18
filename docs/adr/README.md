@@ -99,6 +99,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0106 — A workspace list is a member's view](0106-a-workspace-list-is-a-members-view.md) — no team-wide artifact or loop list, even for admins; admins still open by link.
 - [0107 — What waits on a person is the server's to say](0107-what-waits-is-the-servers-to-say.md) — one attention read for every client; seen marks synced across devices.
 - [0108 — A session's team is its workspace](0108-a-sessions-team-is-its-workspace.md) — no team presets or assistant; the starting folder binds the team; admins use `/teamwork`.
+- [0109 — A session is bound to a team once](0109-a-session-is-bound-to-a-team-once.md) — by its folder, or by its member at creation or later; never rebound.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 
