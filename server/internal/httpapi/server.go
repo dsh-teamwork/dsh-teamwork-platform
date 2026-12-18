@@ -218,6 +218,7 @@ func (s *Server) Handler() http.Handler {
 				return nil, s.Artifacts.Purge(r.Context(), c, r.PathValue("teamId"), r.PathValue("id"), r.URL.Query().Get("revision"))
 			}))
 			mux.HandleFunc("GET /a/", s.siteArtifacts)
+			mux.HandleFunc("GET /_rt/", s.siteArtifacts)
 		}
 
 	}

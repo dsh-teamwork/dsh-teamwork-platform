@@ -101,6 +101,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0108 — Teamwork is a remote MCP server, signed in by OAuth](0108-mcp-over-oauth.md) — `/mcp` runs the CLI's routes as tools; agents' sign-ins are read-only or read-write, for chosen teams.
 - [0108 — Team MCP templates are removed](0108-team-mcp-templates-are-removed.md) — the community edition shares no MCP server; the `mcp` kind and its rows go.
 - [0109 — Only actions leave their module](0109-only-actions-leave-their-module.md) — action counts, direct shares, continuous mentions and separate seen marks.
+- [0111 — An edition may give artifacts a runtime](0111-an-edition-may-give-artifacts-a-runtime.md) — one script injected after an HTML entry's doctype; the community edition injects none.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

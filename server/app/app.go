@@ -365,6 +365,9 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 			return meter.EnsurePolicy(ctx, teamID, actorID, usage.PolicyInput{Scope: in.Scope, Period: in.Period, Timezone: in.Timezone, Points: &in.Points, Enabled: true, Notify: "none"})
 		},
 	}
+	if srv.Artifacts != nil {
+		host.SetArtifactRuntime = srv.Artifacts.SetRuntime
+	}
 	stops := []func(){}
 	if cfg.ServiceRole != "manage" {
 		stops = append(stops, meter.StartMaintenance(), startCollecting(client, teams.Objects))

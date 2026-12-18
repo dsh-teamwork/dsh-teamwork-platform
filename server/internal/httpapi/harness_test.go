@@ -63,6 +63,7 @@ type options struct {
 	assist        loops.Assistant // the platform's model, a fake: none when nil
 	npmRegistry   string          // a fake registry's address; none read when empty
 	trust         *x509.CertPool  // the https servers a fetch may verify
+	runtime       []byte          // an edition's artifact runtime; none when nil
 }
 
 func start(t *testing.T, d *testdb.DB, o options) *env {
@@ -96,6 +97,11 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	srv.Google = o.google
 	srv.Subdomains = o.subdomains
 	srv.Artifacts = &artifacts.Service{DB: d.Client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: contentURL}
+	if o.runtime != nil {
+		if err := srv.Artifacts.SetRuntime(o.runtime); err != nil {
+			t.Fatal(err)
+		}
+	}
 	srv.Knowledge = &knowledge.Service{DB: d.Client, Team: teams, Store: teams.Objects}
 	srv.Loops = &loops.Service{DB: d.Client, Team: teams, Knowledge: srv.Knowledge, Artifacts: srv.Artifacts, Assist: o.assist}
 	if o.gatewayClient != nil {

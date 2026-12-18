@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
 
+## 2026-12-18 — An edition may give HTML artifacts a runtime
+
+- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. With none registered, as in the community edition, every file is served as stored and `/_rt/` is a 404.
+- **Why:** The hosted edition's live artifacts reach their host through a script that must run before anything the page wrote.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** ADR 0111, `docs/tech/artifacts.md`
+
 ## 2026-12-18 — Fill short conversation openings before showing the live history
 
 - **What:** The console and phone request twenty recent messages and two turns, then fill unused space with up to two earlier pages within 800 ms.

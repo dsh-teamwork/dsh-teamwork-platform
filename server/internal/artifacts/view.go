@@ -116,12 +116,16 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, appURL string) {
 		http.Redirect(w, r, "/a/"+token+"/", http.StatusFound)
 		return
 	}
-	f, err := s.file(r.Context(), token, file)
+	f, entry, err := s.file(r.Context(), token, file)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
+	inject := entry && s.runtime != nil
 	etag := `"` + f.Digest + `"`
+	if inject {
+		etag = `"` + f.Digest + "." + s.runtimeDigest + `"`
+	}
 	w.Header().Set("ETag", etag)
 	if r.Header.Get("If-None-Match") == etag {
 		w.WriteHeader(http.StatusNotModified)
@@ -134,6 +138,19 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, appURL string) {
 	}
 	defer body.Close()
 	w.Header().Set("Content-Type", f.ContentType)
+	if inject {
+		page, err := io.ReadAll(io.LimitReader(body, MaxFileSize))
+		if err != nil {
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		page = injectRuntime(page, s.runtimePath())
+		w.Header().Set("Content-Length", fmt.Sprint(len(page)))
+		if r.Method != http.MethodHead {
+			w.Write(page)
+		}
+		return
+	}
 	w.Header().Set("Content-Length", fmt.Sprint(f.Size))
 	if r.Method == http.MethodHead {
 		return
@@ -143,31 +160,32 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, appURL string) {
 
 // file is the file a view token and path name, if its reader may still read
 // it: a member of the team now, admitted by the artifact's sharing or an admin
-// of the team now.
-func (s *Service) file(ctx context.Context, token, path string) (*ent.ArtifactFile, error) {
+// of the team now. entry says it is an HTML artifact's entry, the one file
+// the runtime is injected into.
+func (s *Service) file(ctx context.Context, token, path string) (*ent.ArtifactFile, bool, error) {
 	claims, err := s.Sealer.Open(auth.ArtifactView, token)
 	if err != nil || claims.Artifact == "" || claims.Team == "" {
-		return nil, notFound()
+		return nil, false, notFound()
 	}
 	if _, err := s.Team.RequireMembership(ctx, claims.Sub, claims.Team, false); err != nil {
-		return nil, notFound()
+		return nil, false, notFound()
 	}
 	p, err := s.readable(ctx, claims.Sub, claims.Team, claims.Artifact, true)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	v, err := s.version(ctx, p.ID, claims.Version)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if path == "" {
 		path = entries[string(p.Kind)]
 	} else if !validPath(path) {
-		return nil, notFound()
+		return nil, false, notFound()
 	}
 	f, err := s.DB.ArtifactFile.Query().Where(artifactfile.VersionID(v.ID), artifactfile.Path(path)).Only(ctx)
 	if ent.IsNotFound(err) {
-		return nil, notFound()
+		return nil, false, notFound()
 	}
-	return f, err
+	return f, err == nil && string(p.Kind) == "html" && path == entries["html"], err
 }

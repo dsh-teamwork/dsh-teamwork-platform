@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; the edition seams are a plan · **Updated:** 2026-12-18
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; the edition seams other than the runtime are a plan · **Updated:** 2026-12-18
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -52,8 +52,8 @@ the hosted one:
   no "who is viewing", no comments. Each is a capability granted through the
   gateway or the API, with its own budget and audit questions; they come
   after the static version is in use. The community edition keeps none; an
-  edition may add one through the seams planned in "What an edition may
-  add".
+  edition may inject one (ADR 0111) and add the rest through the seams in
+  "What an edition may add".
 - **JSX compiled for the author.** An agent that wants React writes an HTML
   artifact that loads it from an allowed CDN.
 - **Editing in the browser.** Changes are made by an agent in a session, so
@@ -268,7 +268,8 @@ a 403, so its existence is not told.
   admits them; the version exists. Removing a member from the list or the
   team, making the artifact private or deleting it stops the next file, even in
   an artifact already open. One indexed query a file.
-- **Paths**: `/a/{token}/` serves the kind's entry;
+- **Paths**: `/a/{token}/` serves the kind's entry, with an edition's
+  runtime script after its doctype where one was given (ADR 0111);
   `/a/{token}/{path}` serves that file of the version; anything else is 404.
   Relative links in the artifact resolve under the token, so supporting files
   load with no cookie.
@@ -428,7 +429,7 @@ In the plugin repository, beside the other `teamwork_*` tools
 
 ## What an edition may add
 
-*Plan, not built.* The hosted edition plans comments on artifacts, sent by a
+*Plan, the runtime built.* The hosted edition plans comments on artifacts, sent by a
 person to their own agent, and a runtime a page talks to (where `premium/`
 exists, its live artifacts plan). Each piece it needs from this module is an
 open change made first, here, with a default that leaves the community
@@ -438,7 +439,7 @@ edition exactly as it is:
 | --- | --- | --- |
 | Access | `Host.Artifact(ctx, userID, teamID, artifactID)`: owner, title, sharing, current version, archived, the caller's standing (`owner`, `admin`, `reader`) and the current version's origin, from `Service.Readable` | — (read-only) |
 | Events | `Host.SubscribeArtifacts(handler)`: a version added, sharing changed, archived, restored, purged, a reader's access lost; in the change's transaction, as `SubscribeTeams` | No subscriber |
-| Runtime | `Host.SetArtifactRuntime(js)`: `Serve` adds one `<script src="/_rt/{digest}.js">` as the first thing the parser meets in an HTML entry, right after its doctype or at byte 0 when it has none, never inside a `<head>` a page script could come before (never an SVG or another file), the ETag covers both digests, and the content host answers `/_rt/`; `script-src 'self'` already admits it and `connect-src` is unchanged | Nothing injected, no `/_rt/` route |
+| Runtime (built, ADR 0111) | `Host.SetArtifactRuntime(js)`: `Serve` adds one `<script src="/_rt/{digest}.js">` to an HTML artifact's `index.html` right after its doctype, or at the start (after a byte order mark) when it has none (`internal/artifacts/runtime.go`), never to another file; the ETag names both digests; `/_rt/{digest}.js` is served beside `/a/`, immutable; `script-src 'self'` already admits it and `connect-src` is unchanged | Nothing injected, `/_rt/` a 404 |
 | Write guard | `Host.RegisterArtifactWriteGuard(fn)`, asked by adding or restoring a version, sharing and renaming, before their conditional update | Every reader may add a version, as today |
 | Client | `Identity.Client` (`console`, `app`, `plugin`, `cli`, `computer`), and `Host.CLIRoute(pattern)` for an edition route the CLI's token may open; the origin records `cli` | Edition routes refuse the CLI (ADR 0097) |
 | Web | `mountWeb` slots `artifacts.frame` (around `ArtifactFrame`), `artifacts.rail` (tabs in the stage's rail), `artifacts.header` | Today's viewer and stage |

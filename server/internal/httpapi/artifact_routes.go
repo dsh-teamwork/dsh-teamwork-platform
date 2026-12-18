@@ -117,7 +117,7 @@ func (s *Server) viewArtifact(w http.ResponseWriter, r *http.Request) error {
 
 // contentHost sends a request for CONTENT_URL's host, where it is not
 // APP_URL's, to the artifacts alone (docs/tech/artifacts.md, "The view address"):
-// /a/, a robots.txt refusing every crawler, and 404 for anything else. It
+// /a/, the page runtime at /_rt/, a robots.txt refusing every crawler, and 404 for anything else. It
 // is the host the server listens as, not one a request may name freely: any
 // other host goes on to the site, which serves no artifact.
 func (s *Server) contentHost(next http.Handler) http.Handler {
@@ -138,6 +138,8 @@ func (s *Server) contentHost(next http.Handler) http.Handler {
 		switch {
 		case (r.Method == http.MethodGet || r.Method == http.MethodHead) && strings.HasPrefix(r.URL.Path, "/a/"):
 			s.Artifacts.Serve(w, r, app)
+		case (r.Method == http.MethodGet || r.Method == http.MethodHead) && strings.HasPrefix(r.URL.Path, "/_rt/"):
+			s.Artifacts.ServeRuntime(w, r, app)
 		case r.Method == http.MethodGet && r.URL.Path == "/robots.txt":
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.Write([]byte("User-agent: *\nDisallow: /\n"))
@@ -148,11 +150,16 @@ func (s *Server) contentHost(next http.Handler) http.Handler {
 	})
 }
 
-// siteArtifacts is /a/ on APP_URL's host: the artifacts themselves where CONTENT_URL
-// is APP_URL, and a 404 where they have a host of their own.
+// siteArtifacts is /a/ and /_rt/ on APP_URL's host: the artifacts and their
+// runtime where CONTENT_URL is APP_URL, and a 404 where they have a host of
+// their own.
 func (s *Server) siteArtifacts(w http.ResponseWriter, r *http.Request) {
 	if s.Config.ContentURL != "" && s.Config.ContentURL != s.Config.AppURL {
 		http.NotFound(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/_rt/") {
+		s.Artifacts.ServeRuntime(w, r, s.Config.AppURL)
 		return
 	}
 	s.Artifacts.Serve(w, r, s.Config.AppURL)
