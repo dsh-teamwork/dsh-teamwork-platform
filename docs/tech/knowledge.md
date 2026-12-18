@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-09
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-18
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -434,9 +434,11 @@ tables. Cheap: the limits, the console's screens, the editor library.
   edition's, review included, since one team needs all of it to let agents
   write safely. What a company needs is closed: Lark imports and the Lark
   bot, the organisation's roles and directory, audit and its export,
-  notifications delivered by push or email
+  notifications pushed to the phone
   ([ADR 0062](../adr/0062-only-an-edition-delivers-notifications.md)), and
-  semantic search on hosted models.
+  semantic search on hosted models. Emailed notifications are open: one
+  team needs them, and a server with `SMTP_URL` already sends mail without
+  any credential of the hosted service's.
 
 ## Order of work
 
@@ -510,7 +512,8 @@ tables. Cheap: the limits, the console's screens, the editor library.
   agents propose well.
 - **Closed-edition work**: Lark imports and the Lark bot answering from
   knowledge with citations, the organisation's roles mapped onto space
-  editors, audit, pushed and emailed notifications, semantic search.
+  editors, audit, pushed notifications, semantic search. Emailed
+  notifications are the community edition's ("Editions").
 
 ## Open questions
 
