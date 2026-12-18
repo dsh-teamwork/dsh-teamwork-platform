@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-18 — An edition may extend artifacts
 
-- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. `Host.Artifact` reads an artifact as a member may, `Host.SubscribeArtifacts` hears each change in its transaction, `Host.RegisterArtifactWriteGuard` may refuse a write the open rules admit, `Identity.Client` names the client of a request, and `Host.CLIRoute` opens one edition route to the CLI's token. With none registered, as in the community edition, every file is served as stored, `/_rt/` is a 404 and every write is as before.
+- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. `Host.Artifact` reads an artifact as a member may, `Host.SubscribeArtifacts` hears each change in its transaction, `Host.RegisterArtifactWriteGuard` may refuse a write the open rules admit, `Identity.Client` names the client of a request, `Host.CLIRoute` opens one edition route to the CLI's token, and `mountWeb({ artifacts })` lets an edition wrap the artifact frame and add rail tabs and a header item. With none registered, as in the community edition, every file is served as stored, `/_rt/` is a 404 and every write is as before.
 - **Why:** The hosted edition's live artifacts reach their host through a script that must run before anything the page wrote, and keep comments and roles beside artifacts they do not own.
 - **Breaking:** None
 - **Upgrade:** Nothing

@@ -1953,6 +1953,7 @@
       "more": "Show more",
       "openPage": "Open in Artifacts",
       "openSessionLink": "Open the session that made it",
+      "details": "Details",
       "provenance": "Where it came from",
       "madeBy": "{name}'s agent",
       "onComputer": "on {computer}",
