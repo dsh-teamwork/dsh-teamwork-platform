@@ -46,6 +46,10 @@ type Service struct {
 	// ContentURL is the origin /a/ is served from, without a trailing slash.
 	ContentURL string
 	Now        func() time.Time
+
+	// runtime is the script an edition gave SetRuntime, nil for none.
+	runtime       []byte
+	runtimeDigest string
 }
 
 func (s *Service) now() time.Time {

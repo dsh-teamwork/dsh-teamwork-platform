@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-18 — An edition may give HTML artifacts a runtime
+
+- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. With none registered, as in the community edition, every file is served as stored and `/_rt/` is a 404.
+- **Why:** The hosted edition's live artifacts reach their host through a script that must run before anything the page wrote.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** ADR 0111, `docs/tech/artifacts.md`
+
 ## 2026-12-18 — Share the Home row with an available assistant
 
 - **What:** An edition can put an icon-only assistant shortcut beside Home and link to it from Ask the team assistant.
