@@ -228,7 +228,7 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
           <DropdownMenu.Content align="start" side="top" sideOffset={8} collisionPadding={12}
             onCloseAutoFocus={event => { event.preventDefault(); if (!document.querySelector('[role="dialog"]')) area.current?.focus(); }}
             className="z-50 max-h-(--radix-dropdown-menu-content-available-height) w-64 max-w-[90vw] overflow-y-auto rounded-xl border bg-card p-1 text-card-foreground shadow-lg">
-            <DropdownMenu.Label className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{binding.fixed ? t('cross.preset') : t('choose')}</DropdownMenu.Label>
+            <DropdownMenu.Label className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{binding.fixed ? t('cross.team') : t('choose')}</DropdownMenu.Label>
             <DropdownMenu.RadioGroup value={chosen} onValueChange={value => { setChosen(value); setNotice(''); }} className="max-h-[min(36dvh,16rem)] overflow-y-auto">
               {binding.teams.filter(item => !binding.fixed || item.id === binding.teamId).map(item => <DropdownMenu.RadioItem key={item.id} value={item.id} textValue={item.name}
                 className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm outline-none data-[highlighted]:bg-accent data-[state=checked]:font-medium">

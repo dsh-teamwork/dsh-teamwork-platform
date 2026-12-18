@@ -1,6 +1,6 @@
 # 0105. Team presets depend on nothing
 
-> **Status:** Superseded by 0108 · **Date:** 2026-12-08
+> **Status:** Superseded by 0112 · **Date:** 2026-12-08
 
 ## Context
 

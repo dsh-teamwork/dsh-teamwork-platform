@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-17
+> **Status:** Current · **Updated:** 2026-12-18
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -79,7 +79,7 @@ by `apps/web/src/lib/theme.ts` and the instance console's own
 script sets it before the first paint. Grounds
 and text are a neutral grey (hue 286, chroma under 0.02): white grounds and
 near-black text in light, near-black grounds and white text in dark. Colour
-appears in four places only: the mark, the preset avatars and team icons
+appears in four places only: the mark, the page icons and team icons
 (each in its own plate and accent), the two accents, and the outcome colours.
 
 ### Brand colours
@@ -184,10 +184,8 @@ borrows another's glyph, and a glyph never stands for a second idea.
 | Loops | A person with a check and an AI spark | `loops`, drawn for Teamwork |
 | Knowledge | `LibraryBig` for the module and a space; `FileText` for a document without an icon of its own | lucide |
 | Artifacts | `Shapes` | lucide |
-| Presets | DSH's `agent-preset` | DSH, so a member sees the mark DSH shows |
 | Plugins | DSH's `plugin-pinwheel` | DSH |
 | Skills | DSH's `skill` | DSH |
-| MCP servers | A plug | `mcp`, drawn on DSH's grid, since DSH has none |
 
 The glyphs no library has live in `packages/shared/src/concept-icons.ts`; the
 console draws them through `apps/web/src/components/concept-icon.tsx`, which
@@ -225,32 +223,25 @@ Those colours are the second exception to "never a literal colour": DSH's
 artwork, kept as data, the same in both themes, never a token and never used
 for anything but a file's kind. A file is never named by its icon alone.
 
-### Preset avatars
+### Emblems
 
-A preset's face is one of a fixed library of avatars,
-`packages/shared/src/avatars.ts`, which the web console, the phone app and the
-DSH plugin's panel all draw (`apps/web/src/components/preset-avatar.tsx`, the
-app's own, and the plugin's from a byte-for-byte copy that
-`server/e2e/avatars_test.go` holds equal), so a preset looks the same
-everywhere. **An avatar is an abstract emblem of a
-role**: two or three flat shapes — circles, arcs, rounded bars — composed to
-suggest what the role does (a balance for legal, a stack of coins for finance,
-work laid out in time for project management), in **Paper** and one accent on
-a plate with the logo's corner (22 %). It is neither a stock app glyph (a
-magnifier, a gear), which makes a preset read as a menu item, nor a drawing of
-a person or a character, which at this size reads as clip art.
+A knowledge page's drawn icon is an **abstract
+emblem**: two or three flat shapes — circles, arcs, rounded bars — composed to
+suggest what it stands for (a winding way to a goal for a roadmap, layers for
+architecture), in **Paper** and one accent on a plate with the logo's corner
+(22 %), its tones from `ART_STYLE` in `packages/shared/src/page-art.ts`. It is
+neither a stock app glyph (a magnifier, a gear), which makes it read as a menu
+item, nor a drawing of a person or a character, which at this size reads as
+clip art.
 
-- **Each role has its own plate and one accent.** Plates are deep, muted
+- **Each emblem has its own plate and one accent.** Plates are deep, muted
   tones (dark enough that the paper figure always reads) and accents the
-  lighter colour of its attribute; no two neighbouring roles share a hue
-  family. The team assistant keeps the brand's navy and amber.
-- **Flat fills, rarely a stroke**, three tones per avatar (paper, plate as a
+  lighter colour of its attribute; no two neighbouring emblems share a hue
+  family.
+- **Flat fills, rarely a stroke**, three tones per emblem (paper, plate as a
   cut-out, accent), on a 32-unit square; shapes stay clear of the plate's
   rounded corners, so no client clips. Each must read at 20 px, so a detail
   smaller than about 1.5 units is left out.
-- These hexes, in that file, are an exception to "never a literal colour":
-  like the share card, the avatar is drawn outside the stylesheet and the same
-  in both themes, as the logo is.
 
 ### Team icons
 
@@ -284,21 +275,20 @@ icons'.
 
 ### Entity identity and lists
 
-Knowledge documents, shared pages, presets and plugins use the same information
+Knowledge documents, shared pages, plugins and skills use the same information
 hierarchy on the web console, the phone app and the DSH plugin. A compact
 navigation row may omit secondary facts, but it never substitutes a different
 meaning for the entity's identity.
 
 - **Entity first.** The title is the primary text. Beside it, a document draws
-  its own `PageIcon` (emoji included), a preset its `PresetAvatar`, a plugin the
+  its own `PageIcon` (emoji included), a plugin the
   Puzzle glyph and a shared page the Shapes glyph. A document's default is
   FileText. Bot marks an agent's action in the metadata; it is never the
   document's icon. A type glyph never appears without the entity's name.
 - **People are recognisable.** Where the API names an author, owner or updater,
   use their `Avatar` (`PersonAvatar` on the phone and in the plugin), with their
   display name in a content list when space permits. Never use an email as their
-  name or a generic person glyph instead of their avatar. A preset's role avatar
-  is not its publisher's avatar. A team-owned preset or plugin may use the
+  name or a generic person glyph instead of their avatar. A team-owned item may use the
   `TeamIcon`; a former member is named as such rather than assigned another
   member's identity.
 - **Metadata has a stable reading order.** The second line begins with the
@@ -334,9 +324,9 @@ meaning for the entity's identity.
 
 A knowledge page's icon and cover are Teamwork's own before they are anyone's
 (`packages/shared/src/page-art.ts`, drawn by `AvatarArt` in
-`packages/knowledge-ui/src/art.tsx`, which the console's preset avatars draw with too).
+`packages/knowledge-ui/src/art.tsx`).
 
-- **The 24 icons speak the preset avatars' language** above: an abstract
+- **The 24 icons are emblems** (above): an abstract
   emblem of a kind of page (a winding way to a goal for a roadmap, layers for
   architecture, a signal that jumps for an incident) in paper and one accent
   on its own plate. A page may also take any emoji instead.
@@ -357,7 +347,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
 
 - **Never a literal colour.** No Tailwind palette step (`text-gray-600`,
   `text-green-600`) in a page and no hex in a component; a colour is a token.
-  Four exceptions: the share card, the preset avatars and team icons, which render
+  Four exceptions: the share card, the page icons and team icons, which render
   outside the stylesheet and use the hexes their sources name, Google's
   four-colour G on the sign-in button, whose colours Google's branding fixes,
   and a file's kind, drawn in DSH's colours (Icons, above).
@@ -453,7 +443,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   the lower right scrolls to the team overview at −5 m. The overview asks
   how the whole team can make the most of DSH and introduces access,
   collaboration, governance, and team assets in page order.
-  *Collaborate* shows a market research preset moving from a member's share
+  *Collaborate* shows a market research skill moving from a member's share
   to an admin's recommendation and to the members who add it. *Team assets* shows how teams can keep
   workflows from marketing, operations, and research. Its sample history lists
   each resource's type, version, publisher, and time, newest first.
@@ -501,7 +491,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   at the top, the reader's own and the same for an admin as for a member
   (home, my usage, an edition's work pages); for the admin, *Team
   management* at the foot: the team overview, then *Team resources* (models,
-  then a page each for DSH presets, DSH plugins and skills, ADR
+  then a page each for DSH plugins and skills, ADR
   0103), members, *Spend* (team usage, budgets) and team settings. Groups have
   quiet labels in the management column. Each catalogue page marks the team's
   recommendations with a navy tag and a recommendation behind its latest
@@ -581,8 +571,8 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   email* with a wide six-digit field, another email and a new code. Below
   `lg` the plate is dropped and the logo sits above the title.
 - **`/teams` is the console's front page**: the site's top bar (`components/site-frame.tsx`, shared with `/account`), the teams as
-  cards (each with the team's icon, `components/team-icon.tsx`, and a member's home, presets
-  and plugins and usage, or an admin's overview, models and members, a click away) grouped by role, a welcome with the first steps when
+  cards (each with the team's icon, `components/team-icon.tsx`, and a member's home
+  and usage, or an admin's overview, models and members, a click away) grouped by role, a welcome with the first steps when
   there are none, and creating or joining a team in a dialog.
 - **Outcomes in the console** use `--success` / `--warning` / `--info` /
   `--destructive`, and every mutation reports through a `sonner` toast.

@@ -16,7 +16,7 @@ func TestAutoLeaveTrialTeamOnCreateAndJoin(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		ctx := context.Background()
 		s := &Service{DB: d.Client, AutoLeaveTeam: "demo"}
-		demo, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo", Locale: "en"})
+		demo, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -26,7 +26,7 @@ func TestAutoLeaveTrialTeamOnCreateAndJoin(t *testing.T) {
 		}
 		assertMembership(t, ctx, d.Client, user.ID, demo.ID, true, "joining the demo itself must not auto-leave")
 
-		created, err := s.CreateTeam(ctx, user.ID, wire.CreateTeam{Name: "Own team"}, "en")
+		created, err := s.CreateTeam(ctx, user.ID, wire.CreateTeam{Name: "Own team"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -78,19 +78,19 @@ func TestAnOperatorKeepsTheTrialTeam(t *testing.T) {
 				}
 				return nil
 			}}
-		demo, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo", Locale: "en"})
+		demo, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		operator := d.Client.User.Create().SetEmail("ops@example.test").SetVerifiedEmail("ops@example.test").SaveX(ctx)
-		own, err := s.CreateTeam(ctx, operator.ID, wire.CreateTeam{Name: "Operations"}, "en")
+		own, err := s.CreateTeam(ctx, operator.ID, wire.CreateTeam{Name: "Operations"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err := s.JoinMember(ctx, operator.ID, demo.ID); err != nil {
 			t.Fatalf("an operator in a team could not join the trial: %v", err)
 		}
-		if _, err := s.CreateTeam(ctx, operator.ID, wire.CreateTeam{Name: "Second"}, "en"); err != nil {
+		if _, err := s.CreateTeam(ctx, operator.ID, wire.CreateTeam{Name: "Second"}); err != nil {
 			t.Fatal(err)
 		}
 		assertMembership(t, ctx, d.Client, operator.ID, demo.ID, true, "an operator keeps the trial")
@@ -100,7 +100,7 @@ func TestAnOperatorKeepsTheTrialTeam(t *testing.T) {
 		}
 
 		unverified := d.Client.User.Create().SetEmail("pending@example.test").SaveX(ctx)
-		if _, err := s.CreateTeam(ctx, unverified.ID, wire.CreateTeam{Name: "Claimed"}, "en"); err != nil {
+		if _, err := s.CreateTeam(ctx, unverified.ID, wire.CreateTeam{Name: "Claimed"}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := s.JoinMember(ctx, unverified.ID, demo.ID); code(err) != wire.TrialFormalMember {
@@ -126,14 +126,14 @@ func TestAutoLeaveRunsInsideTheCreationTransaction(t *testing.T) {
 			}
 			return nil
 		}}
-		if _, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo", Locale: "en"}); err != nil {
+		if _, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo"}); err != nil {
 			t.Fatal(err)
 		}
 		user := d.Client.User.Create().SetEmail("member@example.test").SaveX(ctx)
 		if _, err := s.JoinMember(ctx, user.ID, "demo"); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.CreateTeam(ctx, user.ID, wire.CreateTeam{Name: "Own team"}, "en"); err != nil {
+		if _, err := s.CreateTeam(ctx, user.ID, wire.CreateTeam{Name: "Own team"}); err != nil {
 			t.Fatal(err)
 		}
 		if !subscribed {

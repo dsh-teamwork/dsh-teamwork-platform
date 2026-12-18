@@ -37,6 +37,7 @@ import {
   modelDetail,
   pinPrompt,
   RelayError,
+  bindSessionTeam,
   sessionReads,
   rowsOf,
   queueDockState,
@@ -66,7 +67,6 @@ import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { ARTIFACT_ICON, ArtifactViewer } from '@/components/artifact-viewer';
 import { TeamIcon } from '@/components/team-icon';
-import { PresetAvatar } from '@/components/preset-avatar';
 import { ProviderMark } from '@/components/provider-mark';
 import { Button } from '@/components/ui/button';
 import { CodePrompt, CodeSlots } from '@/components/ui/code-entry';
@@ -76,8 +76,6 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { dshNavigationStart, dshTiming } from '@/lib/dsh-timing';
 import { listPreviewRows, readPreview, recentMessages, savePreview, workspacePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
-import type { TeamConfig } from '@/lib/api';
-import { useApi } from '@/lib/use-api';
 import { otherWorkspaceTeams } from '@/lib/team-workspaces';
 import { usePreview } from '@/lib/use-preview';
 import { relayFor } from '@/lib/relay';
@@ -110,6 +108,7 @@ export type SessionClient = Pick<
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
   | 'watchPin' | 'unlock' | 'setPin'
   | 'listTasks' | 'watchTasks' | 'createTask' | 'updateTask' | 'deleteTask' | 'runTask' | 'taskHistory'
+  | 'skillContext' | 'selectSkillTeam'
 > & Partial<SlashPort>;
 
 /** A client a page provides in place of this browser's relay, for computers it reaches another way. */
@@ -981,8 +980,7 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
   const { team } = useTeam();
   const workspaceId = sessionId ? null : search.get('workspace');
   const workspace = workspaceId ? { id: workspaceId, title: search.get('workspaceName') || workspaceId } : undefined;
-  // A team preset or model the new session starts with, by its configuration's id or readable model id.
-  const preset = sessionId ? undefined : search.get('preset') ?? undefined;
+  // A team model the new session starts with, by its readable model id.
   const model = sessionId ? undefined : search.get('model') ?? undefined;
   const [born, setBorn] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -1008,7 +1006,6 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
       sessions={sessions}
       icon={icon}
       workspace={workspace}
-      preset={preset}
       modelId={model}
       started={(id, path) => {
         setBorn(id);
@@ -1023,7 +1020,7 @@ export function Conversation({ cacheScope, computerId, sessionId, title, name, s
  * `tasks`, the computer's automation tasks' address where it has them, adds the session's tasks to its header and
  * names the task behind each delivery.
  */
-function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace: workspaceLink, preset: askedPreset, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; preset?: string; modelId?: string }) {
+function SessionView({ cacheScope, computerId, sessionId, title, name, started, tasks, notice, sessions, icon: HeroIcon = Laptop, workspace: workspaceLink, modelId }: { cacheScope?: PreviewScope | null; computerId: string; sessionId: string; title: string; name: string; started: (sessionId: string, path?:string) => void; tasks?: string; notice?: ReactNode; sessions?: readonly SessionSummary[] | null; icon?: LucideIcon; workspace?: { id: string; title: string }; modelId?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const word = useRelayError();
@@ -1100,21 +1097,10 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   }, [cacheScope, id, hasSnapshot, state.items, unavailable]);
   const [rawConfig, setConfig, configUnavailable] = useConfiguration(computerId, id, !id || hasSnapshot || unavailable);
   const config = useMemo(() => rawConfig && teamConfiguration(rawConfig, team.id), [rawConfig, team.id]);
-  const originalDefault = rawConfig?.presets.find(item => item.isDefault);
-  const validDefault = config?.presets.find(item => item.isDefault && !item.blocked);
-  const replaceDefault = !!originalDefault && !validDefault;
-  const needsAssistant = !id && config?.presets.some(item => presetTeam(item) === team.id && !item.blocked);
-  const assets = useApi<TeamConfig[]>(needsAssistant ? `teams/${team.id}/configs` : null);
-  const assistant = assets.data?.find(item => item.kind === 'preset' && item.builtin === 'team-assistant' && !item.assetArchived);
-  const allowedPreset = (id: string | undefined) => config?.presets.find(item => item.id === id && !item.blocked)?.id;
-  const assistantPending = !!needsAssistant && !assets.data && !assets.error;
-  const automaticPreset = assistantPending ? undefined : allowedPreset(assistant && `team:${team.id}:${assistant.id}`) ??
-    (validDefault && presetTeam(validDefault) === team.id ? validDefault.id : config?.presets.find(item => !presetTeam(item) && !item.blocked)?.id);
-  // No manual choice yet, an explicit desktop default (empty), or a specific preset.
-  const [manualPreset, setManualPreset] = useState<string>();
-  const desktopDefault = manualPreset === '' && !!validDefault;
-  const chosenPreset = desktopDefault ? undefined : (manualPreset !== undefined ? allowedPreset(manualPreset) :
-    allowedPreset(askedPreset && `team:${team.id}:${askedPreset}`)) ?? automaticPreset;
+  // DSH's own presets (ADR 0108): its default unless the member picks another, which must be one it can run.
+  const [manualPreset, setManualPreset] = useState('');
+  const chosenPreset = manualPreset ? config?.presets.find(item => item.id === manualPreset && !item.blocked)?.id : undefined;
+  const defaultBlocked = !!config?.presets.some(item => item.isDefault && item.blocked);
   const options = { ...draftOptions, cwd: config?.directories.find(item => item.path === draftOptions.cwd)?.path, agentPreset: chosenPreset };
   const registry = useWorkspaceProjection(workspaceLink && !id ? computerId : '');
   const workspace = workspaceLink && registry?.items.find(item => item.id === workspaceLink.id && config?.directories.some(d => d.path === item.path));
@@ -1190,7 +1176,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
     const ok = await act(async () => {
       if (!config) throw new RelayError('unavailable');
       if (!directory && !workspace) throw new RelayError('no_directory');
-      if (!options.agentPreset && !desktopDefault && (replaceDefault || assistantPending || !!rawConfig?.presets.length)) throw new RelayError('preset_unavailable');
+      if (!options.agentPreset && (manualPreset || defaultBlocked)) throw new RelayError('preset_unavailable');
       if ((defaultModelHidden && !options.model) || (options.model && !config.models.some(m => m.provider === options.model!.provider && m.id === options.model!.model))) throw new RelayError('model_unavailable');
       const byId = !options.cwd && workspace;
       const chosen = { cwd: byId ? undefined : directory!, workspaceId: byId ? byId.id : undefined, agentPreset: options.agentPreset, teamId: team.id };
@@ -1198,6 +1184,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       const created = files.files.length ? await files.target(chosen) : await relay.createSession(computerId, chosen);
       if (options.model) await relay.selectModel(computerId, created.id, options.model);
       if (options.permission) await relay.selectPermission(computerId, created.id, options.permission);
+      // Started from this team's page, the session works for this team even outside its workspace (ADR 0109).
+      await bindSessionTeam(relay, computerId, created.id, team.id);
       // The session exists from here: it is followed and in the address, and a failed send is retried in it.
       setId(created.id);
       started(created.id, byId ? byId.path : directory!);
@@ -1322,7 +1310,6 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
               <Folder className="size-3.5 shrink-0" aria-hidden />
               <span className="max-w-40 truncate">{directoryTitle}</span>
               <span aria-hidden>·</span>
-              {preset && <PresetAvatar avatar={preset.avatar} name={presetName} className="size-4" />}
               <span className="max-w-40 truncate">{presetName}</span>
             </p>
           )}
@@ -1563,15 +1550,10 @@ function visibleProvider(provider: string, teamId: string) {
   return !provider.startsWith(TEAM_PROVIDER_PREFIX) || provider === teamProvider(teamId);
 }
 
-function presetTeam(preset: SessionConfiguration['presets'][number]) {
-  return preset.teamId ?? /^team:([^:]+):/.exec(preset.id)?.[1];
-}
-
 function teamConfiguration(config: SessionConfiguration, teamId: string): SessionConfiguration {
   const own = config.teamDirectories[teamId];
   return { ...config, teamDirectories: own ? { [teamId]: own } : {},
     directories: config.directories.filter(d => !otherWorkspaceTeams(d.path, config.teamDirectories, teamId).length),
-    presets: config.presets.filter(p => !presetTeam(p) || presetTeam(p) === teamId),
     models: config.models.filter(m => visibleProvider(m.provider, teamId)),
   };
 }
@@ -1602,16 +1584,16 @@ function StartSettings({ config, disabled, value, onChange, onPreset, workspace,
   });
   const fallback = config.presets.find((item) => item.isDefault && !item.blocked);
   const fallbackName = fallback ? presetDisplayName(fallback, (id) => t(`agentPresets.${id}`)) : undefined;
+  // DSH's default first, then every preset it offers; one its computer cannot run yet is shown, with why, and cannot
+  // be chosen.
   const presets = [
-    ...(fallback ? [{ value: '', label: [t('desktopDefault'), fallbackName].filter(Boolean).join(' · '), icon: fallback && <PresetAvatar avatar={fallback.avatar} name={fallbackName!} className="size-4" /> }] : []),
-    // A preset its computer cannot run yet (a missing tool or plugin) is shown, with why, and cannot be chosen.
-    ...config.presets.map((item) => {
+    ...(fallback ? [{ value: '', label: [t('desktopDefault'), fallbackName].filter(Boolean).join(' · ') }] : []),
+    ...config.presets.filter((item) => item !== fallback).map((item) => {
       const name = presetDisplayName(item, (id) => t(`agentPresets.${id}`));
       return {
         value: item.id,
         label: [name, item.blocked && word(new RelayError(item.blocked as RelayErrorCode), 'read')].filter(Boolean).join(' · '),
         disabled: !!item.blocked,
-        icon: <PresetAvatar avatar={item.avatar} name={name} className="size-4" />,
       };
     }),
   ];

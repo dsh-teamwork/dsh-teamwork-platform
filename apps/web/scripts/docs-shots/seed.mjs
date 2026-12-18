@@ -147,14 +147,7 @@ export async function seed(base, locale, c, upstream) {
     await admin.put(`/teams/${teamId}/model-rates/${cfg.id}`, { revision: 0, basis: 'cost', input, cacheRead, cacheWrite, output });
   }
 
-  // Starter presets, two recommended, and a pinned plugin.
-  const starter = await admin.get(`/teams/${teamId}/starter`);
-  for (const id of c.starter) {
-    const s = starter.find((x) => x.id === id);
-    if (!s) continue;
-    const preset = await admin.post(`/teams/${teamId}/configs`, { kind: 'preset', name: s.name, data: s.data });
-    if (id === 'writer' || id === 'knowledge-qa') await admin.put(`/teams/${teamId}/recommendations/${preset.id}`, { version: preset.version });
-  }
+  // A pinned plugin.
   const kit = await admin.post(`/teams/${teamId}/configs`, { kind: 'plugin', name: 'Office Kit', data: { package: '@deepseek-ai/dsh-office-kit', version: '0.2.2-rc.2' } });
   await admin.put(`/teams/${teamId}/recommendations/${kit.id}`, { version: kit.version });
 

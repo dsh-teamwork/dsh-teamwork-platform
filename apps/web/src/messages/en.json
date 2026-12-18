@@ -179,13 +179,13 @@
       "title": "One team, three ways in.",
       "desktop": {
         "title": "Desktop and terminal",
-        "alt": "The Teamwork panel in DSH Desktop, listing the team assistant and three team presets",
-        "description": "Start with team models and presets in DSH Desktop or your terminal."
+        "alt": "The Teamwork panel in DSH Desktop, listing the team's plugins and skills",
+        "description": "Start with team models, skills and knowledge in DSH Desktop or your terminal."
       },
       "console": {
         "title": "Web console",
-        "alt": "The team console's overview: nothing waiting, calls, points and budget, the team's presets and plugins, and a connected DSH",
-        "description": "Manage the team in the browser: models, presets, members and usage."
+        "alt": "The team console's overview: nothing waiting, calls, points and budget, the team's plugins and skills, and a connected DSH",
+        "description": "Manage the team in the browser: models, members, plugins and usage."
       },
       "phone": {
         "title": "Mobile app",
@@ -199,8 +199,8 @@
       "depth": "−50 m",
       "label": "Collaborate · shared workflows",
       "title": "Turn good practices into team workflows",
-      "shareTitle": "A member shares a preset",
-      "shareBody": "Publish a market research preset you have tested in DSH, from the console or by asking the team assistant.",
+      "shareTitle": "A member shares a skill",
+      "shareBody": "Publish a market research skill you have tested in DSH, from its Teamwork panel or the console.",
       "recommendTitle": "An admin recommends it",
       "recommendBody": "Pick the version every member’s DSH gets. A later update waits until the admin moves the recommendation.",
       "addTitle": "Members add what they use",
@@ -222,9 +222,9 @@
       "depth": "−1000 m",
       "label": "Deep · what the team keeps",
       "title": "Build a library of team workflows",
-      "lede": "Turn market research, operations reports and interview notes into reusable presets and plugins. Members publish updates, and each teammate can choose which version to use. Admins can pin a default and switch it back to an earlier version.",
+      "lede": "Turn market research, operations reports and interview notes into reusable skills and plugins. Members publish updates, and each teammate can choose which version to use. Admins can recommend a version and switch it back to an earlier one.",
       "caption": "Example team asset publication history.",
-      "preset": "Preset",
+      "skill": "Skill",
       "plugin": "Plugin",
       "approval": "Published by {reviewer}",
       "workflows": {
@@ -274,7 +274,7 @@
         },
         "sharing": {
           "label": "Team resource sharing",
-          "open": "Share and sync team models, agent presets, and plugins",
+          "open": "Share and sync team models, plugins and skills",
           "hosted": "Same as Community"
         },
         "models": {
@@ -306,7 +306,7 @@
       "title": "Before you start",
       "install": {
         "question": "Is the plugin easy to install? Will it affect my DSH setup?",
-        "answer": "Install Teamwork from the DSH plugin manager, restart DSH, and sign in. Team models, presets, and plugins work alongside your personal settings without overwriting them or requiring changes to DSH itself."
+        "answer": "Install Teamwork from the DSH plugin manager, restart DSH, and sign in. Team models, plugins and skills work alongside your personal settings without overwriting them or requiring changes to DSH itself."
       },
       "pricing": {
         "question": "How is Teamwork priced?",
@@ -417,7 +417,7 @@
     "delete": "Delete account",
     "deleteHint": "Your profile, your sign-in and your place in every team. What you did in a team you leave (usage, published versions) stays with that team.",
     "deleteBlocked": "You administer these teams with other people in them. Make someone else the admin of each before you delete your account:",
-    "deleteTeams": "These teams have only you in them and are deleted with your account, with their models, presets, plugins, usage and history:",
+    "deleteTeams": "These teams have only you in them and are deleted with your account, with their models, plugins, skills, usage and history:",
     "deleteTitle": "Delete your account?",
     "deleteDescription": "This cannot be undone. Your DSH stops syncing at its next request.",
     "deleteConfirm": "Type {email} to confirm",
@@ -473,8 +473,8 @@
     "list": {
       "title": "Your teams",
       "members": "{count, plural, one {# member} other {# members}}",
-      "subtitle": "Open a team to manage its models, presets and members, or start another one.",
-      "subtitleEmpty": "A team is where your DSH setup is shared: its models, presets, plugins and budget.",
+      "subtitle": "Open a team to manage its models, plugins and members, or start another one.",
+      "subtitleEmpty": "A team is where your DSH setup is shared: its models, plugins, skills and budget.",
       "createAction": "Create team",
       "joinAction": "Join with an invitation",
       "cancel": "Cancel",
@@ -484,7 +484,7 @@
       "welcomeBody": "Create a team and you become its admin. Joining someone else's? Use the invitation link they sent you.",
       "welcomeBodyPasswords": "Create a team and you become its admin. Joining someone else's? Ask its admin to add you; you will get a first password.",
       "step1Title": "Connect your DSH",
-      "step1Body": "Install the Teamwork plugin and sign in: the team's models and presets sync to it.",
+      "step1Body": "Install the Teamwork plugin and sign in: the team's models sync to it.",
       "step2Title": "Carry on anywhere",
       "step2Body": "Pair a browser or the phone app with your computer.",
       "step3Title": "Bring people in",
@@ -514,7 +514,6 @@
       "updates": "Recent team updates",
       "kind": {
         "model": "Model",
-        "preset": "Preset",
         "plugin": "Plugin",
         "skill": "Skill"
       },
@@ -554,7 +553,7 @@
       },
       "dsh": {
         "title": "Connect your DSH",
-        "lede": "The team's models and presets sync to your DSH by themselves. Sign it in once on your computer, then carry on from a browser or your phone too.",
+        "lede": "The team's models sync to your DSH by themselves. Sign it in once on your computer, then carry on from a browser or your phone too.",
         "signIn": {
           "title": "Sign in to Teamwork from DSH on your computer",
           "install": "In DSH desktop, open Plugins → Add plugin and install this package (<link>other ways to install</link>):",
@@ -587,7 +586,7 @@
       "openLibrary": "Open My DSH",
       "start": {
         "title": "Start work",
-        "note": "Pick up your work or start with the team assistant",
+        "note": "Pick up your work or start a new session in the team workspace",
         "mine": "My loops",
         "waiting": "Loops to finish",
         "columns": {
@@ -597,14 +596,14 @@
           "updated": "Updated"
         },
         "askAssistant": "Find team assistant",
+        "newSession": "New session",
         "quick": {
           "title": "No open loops? Pick a starting point.",
-          "hint": "Work with your team assistant to understand the context and decide what to do next.",
-          "unsent": "A new assistant session opens with your question filled in. Nothing is sent until you confirm.",
-          "noAssistant": "This team has no team assistant configured. Ask an admin to make one available.",
+          "hint": "Start a session in the team workspace to understand the context and decide what to do next.",
+          "unsent": "A new session in the team workspace opens with your question filled in. Nothing is sent until you confirm.",
           "connect": "Connect and pair your DSH to use these shortcuts.",
           "connectAction": "Open My DSH",
-          "failed": "Could not prepare the assistant session. Please try again.",
+          "failed": "Could not prepare the session. Please try again.",
           "progress": {
             "title": "Catch up on the team",
             "description": "Recent progress, decisions and blockers.",
@@ -718,9 +717,9 @@
     },
     "deleteTeam": {
       "title": "Delete team",
-      "hint": "Delete the team with everyone in it, its models, presets, history and usage. This cannot be undone.",
+      "hint": "Delete the team with everyone in it, its models, plugins, history and usage. This cannot be undone.",
       "dialogTitle": "Delete {name}?",
-      "description": "{count, plural, one {You are its only member.} other {Its # members lose it at once.}} Its models, presets, plugins, versions, usage and budgets are deleted with it, and it disappears from everyone's DSH at the next sync. This cannot be undone.",
+      "description": "{count, plural, one {You are its only member.} other {Its # members lose it at once.}} Its models, plugins, skills, versions, usage and budgets are deleted with it, and it disappears from everyone's DSH at the next sync. This cannot be undone.",
       "confirm": "Type the team's name, {name}, to confirm",
       "submit": "Delete team",
       "cancel": "Cancel",
@@ -773,7 +772,6 @@
       "myDsh": "My DSH",
       "artifacts": "Artifacts",
       "knowledge": "Knowledge",
-      "presets": "DSH presets",
       "plugins": "DSH plugins",
       "skills": "Skills",
       "settings": "Team settings"
@@ -792,7 +790,6 @@
       "me": "Me",
       "formerMember": "Former member",
       "users": "{count, plural, =0 {No one has it yet} one {# person has it} other {# people have it}}",
-      "export": "Export JSON",
       "withdrawnNotice": "Withdrawn. It stays on the computers that have it and installs nowhere new.",
       "withdraw": "Withdraw",
       "withdrawConfirm": "Withdraw “{name}”? It leaves the list; whoever uses it keeps it.",
@@ -800,15 +797,12 @@
       "cancel": "Cancel",
       "needs": {
         "title": "What it needs",
-        "tools": "Tools",
         "none": "None",
         "package": "Package",
         "provides": "Tools it provides",
         "skillName": "Folder",
         "files": "Files",
-        "fileCount": "{count, plural, one {# file} other {# files}}",
-        "sandbox": "Sandbox",
-        "readOnly": "Starts read-only"
+        "fileCount": "{count, plural, one {# file} other {# files}}"
       },
       "versions": {
         "title": "Versions",
@@ -820,20 +814,13 @@
         "hide": "Hide"
       },
       "upload": {
-        "importPreset": "Import a preset",
         "uploadPlugin": "Upload a plugin",
         "uploadVersion": "Upload a new version",
-        "publicationHint": "Once checked it is in Presets, plugins and skills. Publishing from DSH installs it on that computer; every other computer installs it from its own DSH's Teamwork panel.",
-        "importHint": "Inspect the file, then review, adjust and publish it in the complete editor.",
+        "publicationHint": "Once checked it is in Plugins and skills. Publishing from DSH installs it on that computer; every other computer installs it from its own DSH's Teamwork panel.",
         "publish": "Share with the team",
         "published": "Published. Members install it from the Teamwork panel in their own DSH; nothing installs by itself.",
         "assetDescription": "Description",
         "replaceFile": "Choose another file",
-        "dropPreset": "Drop a preset file here, or click to choose one",
-        "readingPreset": "Reading the preset…",
-        "presetLimit": "A preset exported as JSON, up to 64 KiB.",
-        "invalidFile": "That file is not a preset JSON file of up to 64 KiB.",
-        "invalidFieldAt": "Check this field in the file: {path}",
         "resourceName": "Name",
         "prompt": "Role prompt",
         "cancel": "Cancel",
@@ -867,10 +854,6 @@
     },
     "assets": {
       "kinds": {
-        "preset": {
-          "title": "DSH presets",
-          "description": "Roles the team shares for DSH: the team's own and every member's. A recommendation puts one at the top of everyone's list and installs nothing; each member installs a preset in their own DSH."
-        },
         "plugin": {
           "title": "DSH plugins",
           "description": "DSH plugins pinned at one version: the team's own and every member's. A recommendation installs nothing; each member installs a plugin in their own DSH and confirms it there."
@@ -881,9 +864,6 @@
         }
       },
       "history": "Version history",
-      "addMore": "More ways to add",
-      "newPreset": "New team preset",
-      "importPreset": "Import a preset",
       "addNpm": "Add from npm",
       "filters": {
         "all": "All",
@@ -896,8 +876,7 @@
       "state": {
         "recommended": "Recommended v{version}",
         "notRecommended": "Not recommended",
-        "behind": "v{latest} published, team recommends v{version}",
-        "everyDsh": "On every member's DSH"
+        "behind": "v{latest} published, team recommends v{version}"
       },
       "sort": {
         "label": "Sort",
@@ -923,17 +902,6 @@
         "unrecommend": "Stop recommending",
         "recommendedToast": "Recommended v{version} to the team.",
         "unrecommendedToast": "No longer recommended; it stays where it is installed."
-      },
-      "starter": {
-        "open": "Starter set",
-        "title": "Import from the starter set",
-        "hint": "Presets that come with Teamwork, in your language. An import becomes the team's own preset at version 1, yours to edit; recommending it shows it to members as recommended. It installs nothing.",
-        "import": "Import",
-        "importRecommend": "Import and recommend",
-        "imported": "Imported",
-        "importedToast": "Imported {name}",
-        "recommendedToast": "Imported and recommended {name}",
-        "taken": "A member's preset has this name"
       }
     },
     "catalog": {
@@ -1063,74 +1031,11 @@
       "teamwork_artifact": "Publish an artifact",
       "teamwork_knowledge": "Propose a change to a knowledge document"
     },
-    "avatars": {
-      "assistant": "Team assistant",
-      "finance": "Finance",
-      "admin": "Administration",
-      "hr": "Human resources",
-      "marketing": "Marketing",
-      "sales": "Sales and business",
-      "engineer": "Engineering",
-      "product": "Product",
-      "legal": "Legal",
-      "design": "Design",
-      "support": "Customer support",
-      "operations": "Operations",
-      "project": "Project management",
-      "training": "Training",
-      "developer": "Software development",
-      "researcher": "Research",
-      "analyst": "Data analysis",
-      "writer": "Writing"
-    },
-    "presets": {
-      "description": "One-line description",
-      "templatesTitle": "Start from a template",
-      "templatesHint": "Once added it is your preset to change as you like; later changes to the template never overwrite it.",
-      "useTemplate": "Use template",
-      "deliverable": "Deliverable",
-      "deliverableHint": "Members see it in the preset’s details in DSH.",
-      "instructions": "Instructions for members",
-      "instructionsHint": "Where to run it, what to prepare first.",
-      "persona": "Persona and method",
-      "personaHint": "Write it in three parts: persona, method, deliverable. It is added after the member’s own prompt, never in place of it.",
-      "newTitle": "New preset",
-      "editTitle": "Edit preset",
-      "fromTemplate": "From the “{name}” template. Members get it at their next sync once saved.",
-      "editorHint": "Members get it at their next sync once saved; each change adds a version.",
-      "invalidFields": "Fix these fields before publishing:",
-      "fieldIssue": "Check this value.",
-      "tab": {
-        "basics": "Basics",
-        "tools": "Tools and plugins",
-        "persona": "Persona and method"
-      },
-      "avatar": "Avatar",
-      "name": "Name",
-      "descriptionHint": "Members see this line in DSH’s preset list.",
-      "tools": "DSH tools",
-      "toolsHint": "Required: the preset cannot be picked without it. Optional: used when present, with a note when not.",
-      "tool": {
-        "required": "Required",
-        "optional": "Optional",
-        "off": "Off"
-      },
-      "otherTool": "Not a DSH tool; a plugin’s, for example",
-      "addTool": "Another tool name",
-      "add": "Add",
-      "cancel": "Cancel",
-      "save": "Save",
-      "create": "Add to team",
-      "saved": "Saved. Members get it at their next sync.",
-      "added": "Added “{name}”.",
-      "readOnly": "Start sessions read-only",
-      "readOnlyHint": "Its sessions start in DSH’s read-only sandbox: they read files and run commands that change nothing. The member can still relax it with /permission."
-    },
     "plugins": {
       "pin": "Pin a plugin",
       "name": "Name",
       "tools": "Tools it provides",
-      "toolsHint": "Optional. The tool names it registers in DSH, one per line, so a preset missing one can point here.",
+      "toolsHint": "Optional. The tool names it registers in DSH, one per line.",
       "editTitle": "Edit plugin",
       "dialogHint": "Members install it on their own computers; pinning installs nothing.",
       "about": "Description",
@@ -1147,10 +1052,9 @@
     },
     "history": {
       "title": "Version history",
-      "hint": "Every published version of the team's presets and plugins, newest first. Compare one with what is live, export it, or restore it as a new version.",
+      "hint": "Every published version of the team's plugins and skills, newest first. Compare one with what is live, export it, or restore it as a new version.",
       "kind": "Kind",
       "allKinds": "All kinds",
-      "presets": "Presets",
       "plugins": "Plugins",
       "skills": "Skills",
       "resourceId": "Resource",
@@ -1413,7 +1317,7 @@
         "prepare": "Send to set up the session first. Review your team and model before submitting the task.",
         "hint": "Describe your team task",
         "cross": {
-          "preset": "Current preset",
+          "team": "This session's team",
           "others": "Other teams · without AI",
           "scope": "This task goes directly to the selected team, not to a model. It does not include your chat or draft. Results stay in this window.",
           "operation": "Action",
@@ -1804,7 +1708,7 @@
       "webHelp": "Opens this computer's own DSH Web in a new tab, through Teamwork.",
       "webOff": "Turn on Native DSH Web in the computer's Teamwork panel, while the computer is online.",
       "devicesTitle": "Paired devices",
-      "catalogueTitle": "Presets, plugins and skills from {team}",
+      "catalogueTitle": "Plugins and skills from {team}",
       "catalogueHelp": "What this computer has installed from the team. Install, update or remove them in the computer's Teamwork panel in DSH.",
       "catalogueClosed": "Pair this browser with the computer and unlock it to see what it has installed from the team.",
       "catalogueEmpty": "Nothing from the team is installed on this computer yet. Install it from the Teamwork panel in DSH.",
@@ -2991,7 +2895,7 @@
     "cannot_reset_self": "Change your own password from the password page.",
     "member_in_other_team": "That person is also in another team, so only they can change their password.",
     "provider_exists": "Your team already has a provider with that name.",
-    "provider_in_use": "A team model or preset still uses this provider.",
+    "provider_in_use": "A team model still uses this provider.",
     "provider_keys_unavailable": "Provider keys cannot be read or stored on this server: PROVIDER_KEYS_SECRET is missing or has changed.",
     "config_owned": "Your role or asset ownership does not allow this change.",
     "funding_unavailable": "Hosted models are temporarily unavailable.",
@@ -3154,7 +3058,6 @@
     "device_verification_required": "This browser has not joined that machine.",
     "no_directory": "The machine has no project folder to start in.",
     "not_authenticated": "The machine is not signed in to the team.",
-    "missing_tools": "The machine is missing tools this preset needs.",
     "preset_unavailable": "That preset is not available on the machine.",
     "model_unavailable": "This session’s model can’t be used here: none is chosen, it has no key on this computer, or the team removed it. Choose another in the model menu below the message box.",
     "unavailable": "The machine could not be reached. Try again.",

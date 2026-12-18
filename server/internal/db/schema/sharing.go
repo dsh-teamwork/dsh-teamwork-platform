@@ -33,7 +33,7 @@ func (ConfigRevision) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32).Immutable(), field.String("config_id").MaxLen(32).Immutable(),
 		field.Int("version").Immutable(),
-		field.String("builtin").MaxLen(40).Default("").Immutable(), field.Enum("kind").Values("model", "preset", "plugin", "skill").Immutable(),
+		field.Enum("kind").Values("model", "plugin", "skill").Immutable(),
 		field.String("name").MaxLen(runes(120)).Immutable(), field.JSON("data", json.RawMessage{}).Immutable(),
 		field.String("author_id").MaxLen(32).Default("").Immutable(), field.String("reviewer_id").MaxLen(32).Default("").Immutable(),
 		field.String("note").MaxLen(runes(2000)).Default("").Immutable(),
@@ -80,11 +80,10 @@ func (SkillArchive) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("team_id", "author_id")}
 }
 
-// AssetInstall is one preset or plugin on one of a member's computers (a
-// relay host), put there from that computer's DSH panel or its settings page
+// AssetInstall is one plugin on one of a member's computers (a relay host),
+// put there from that computer's DSH panel or its settings page
 // (docs/adr/0098-installs-are-per-computer.md). It follows the item's latest
-// version or pins one; nothing else reaches a computer but the team's models
-// and the team assistant.
+// version or pins one.
 type AssetInstall struct{ ent.Schema }
 
 func (AssetInstall) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} }

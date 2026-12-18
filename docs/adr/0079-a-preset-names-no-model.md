@@ -1,6 +1,6 @@
 # 0079. A preset names no model
 
-> **Status:** Superseded by 0108 · **Date:** 2026-11-30
+> **Status:** Superseded by 0112 · **Date:** 2026-11-30
 
 ## Context
 

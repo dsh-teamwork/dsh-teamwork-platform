@@ -1,17 +1,15 @@
 /**
- * Team management's catalogue, one page per kind in this order: presets (`/teams/{teamId}/presets`), plugins
- * (`…/plugins`) and skills (`…/skills`), the admin's alone (ADR 0077). Each lists every item of
+ * Team management's catalogue, one page per kind in this order: plugins (`/teams/{teamId}/plugins`) and skills (`…/skills`), the admin's alone (ADR 0077). Each lists every item of
  * its kind, the team's own and every member's, and says whether the team recommends it (and whether the
  * recommendation is behind its latest version) or it is withdrawn; opened, an item is recommended, moved to a newer
  * version, stopped, withdrawn, or, for the team's own, edited and deleted. A recommendation is a label naming a
  * version: it installs nothing, since a computer has only what its member installed on it from DSH (ADR 0098). The
- * team's own presets are made here, imported from a file or the starter set the server ships, its plugins pinned from
- * npm and its skills published from an archive; every publication is in the version
+ * team's own plugins are pinned from npm and its skills published from an archive; every publication is in the version
  * history. Members share theirs from DSH's Teamwork panel or the Teamwork CLI.
  */
 
 import { isBehind, isRecommended } from '@dsh-teamwork/shared';
-import { ChevronDown, Download, History, MoreHorizontal, Package, Plus, Upload } from 'lucide-react';
+import { History, MoreHorizontal, Plus, Upload } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useLayoutEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -19,21 +17,19 @@ import { useFormatter, useNow, useTranslations } from 'use-intl';
 
 import { AssetAuthor } from '@/components/asset-author';
 import { Failure } from '@/components/page';
-import { PresetAvatar } from '@/components/preset-avatar';
 import { PageHeader } from '@/components/team/console-shell';
 import { useMutation, useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { api, type Schemas, type TeamConfig } from '@/lib/api';
+import { api, type TeamConfig } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
-import { authorOf, Confirm, Group, identityOf, ItemIcon, matches, Needs, Panel, Tags, Versions, type Catalogue, type Item, type Plugin, type Preset } from './catalogue';
-import { downloadPreset, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
+import { authorOf, Confirm, Group, identityOf, ItemIcon, matches, Needs, Panel, Tags, Versions, type Catalogue, type Item, type Plugin } from './catalogue';
+import { PluginDialog, SkillDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
-import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
 
 type Filter = 'all' | 'behind' | 'team' | 'recommended' | 'shared' | 'withdrawn';
 const FILTERS: Filter[] = ['all', 'behind', 'team', 'recommended', 'shared', 'withdrawn'];
@@ -52,10 +48,8 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('updated');
-  const [editing, setEditing] = useState<{ draft: Draft; preset?: Preset; imported?: boolean } | null>(null);
   const [uploading, setUploading] = useState<{ kind: Item['kind']; target?: Item } | null>(null);
   const [npm, setNpm] = useState<Plugin | true | null>(null);
-  const [starter, setStarter] = useState(false);
   const reload = () => Promise.all([configs.reload(), catalogue.reload()]);
   const { pending, run } = useMutation(reload);
   const setParam = (key: string, value: string | null) =>
@@ -109,34 +103,7 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
                 {t('history')}
               </Link>
             </Button>
-            {kind === 'preset' ? (
-              // One split button keeps the header on the title's line: a new preset, and the two other ways to add one.
-              <div className="flex">
-                <Button className="rounded-r-none" onClick={() => setEditing({ draft: blankDraft() })}>
-                  <Plus />
-                  {t('newPreset')}
-                </Button>
-                <DropdownMenu.Root modal={false}>
-                  <DropdownMenu.Trigger asChild>
-                    <Button className="rounded-l-none border-l border-l-primary-foreground/20 px-2" aria-label={t('addMore')} title={t('addMore')}>
-                      <ChevronDown />
-                    </Button>
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Portal>
-                    <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-40 rounded-lg border bg-card p-1 text-sm text-card-foreground shadow-lg">
-                      <DropdownMenu.Item onSelect={() => setStarter(true)} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent">
-                        <Package className="size-4" aria-hidden />
-                        {t('starter.open')}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Item onSelect={() => setUploading({ kind: 'preset' })} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent">
-                        <Upload className="size-4" aria-hidden />
-                        {t('importPreset')}
-                      </DropdownMenu.Item>
-                    </DropdownMenu.Content>
-                  </DropdownMenu.Portal>
-                </DropdownMenu.Root>
-              </div>
-            ) : kind === 'plugin' ? (
+            {kind === 'plugin' ? (
               <Button onClick={() => setNpm(true)}>
                 <Plus />
                 {t('addNpm')}
@@ -217,22 +184,10 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
           run={run}
           close={() => setParam('item', null)}
           edit={() => {
-            if (open.kind === 'preset') setEditing({ draft: presetDraft(open), preset: open });
-            else if (open.kind === 'skill') setUploading({ kind: open.kind, target: open });
+            if (open.kind === 'skill') setUploading({ kind: open.kind, target: open });
             else if (open.data.packageId) setUploading({ kind: 'plugin', target: open });
             else setNpm(open);
           }}
-        />
-      )}
-      {editing && (
-        <PresetEditor
-          teamId={team.id}
-          memberAsset={false}
-          reload={reload}
-          initial={editing.draft}
-          preset={editing.preset}
-          imported={editing.imported}
-          onClose={() => setEditing(null)}
         />
       )}
       {uploading?.kind === 'plugin' && (
@@ -248,79 +203,8 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
           onClose={() => setUploading(null)}
         />
       )}
-      {uploading?.kind === 'preset' && (
-        <PresetDialog
-          onClose={() => setUploading(null)}
-          onImport={(draft) => {
-            setUploading(null);
-            setEditing({ draft, imported: true });
-          }}
-        />
-      )}
-      {starter && <StarterDialog teamId={team.id} presets={live.filter((i): i is Preset => i.kind === 'preset')} reload={reload} onClose={() => setStarter(false)} />}
       {npm && <NpmPluginDialog teamId={team.id} reload={reload} plugin={npm === true ? undefined : npm} others={items.filter((i): i is Plugin => i.kind === 'plugin')} onClose={() => setNpm(null)} />}
     </>
-  );
-}
-
-/**
- * The starter set (`GET /teams/{teamId}/starter`): presets the server ships, in the admin's language. Importing one
- * publishes it as the team's own at version 1, as a new preset would be, and may recommend that version at once;
- * an import is the same POST as any preset, so the history records it. A name is unique in a team, so one whose name
- * a team preset already has shows as imported, and one a member's preset holds as taken.
- */
-function StarterDialog({ teamId, presets, reload, onClose }: { teamId: string; presets: Preset[]; reload: () => Promise<unknown>; onClose: () => void }) {
-  const t = useTranslations('team.assets.starter');
-  const word = useTeamError();
-  const starter = useApi<Schemas['StarterItem'][]>(`teams/${teamId}/starter`);
-  const { pending, run } = useMutation(reload);
-  const importItem = (item: Schemas['StarterItem'], recommend: boolean) =>
-    run(async () => {
-      const created = await api<TeamConfig>(`teams/${teamId}/configs`, { method: 'POST', body: { memberAsset: false, kind: item.kind, name: item.name, data: item.data } });
-      // A failed recommendation leaves the import in place; the reload shows it, and its row can recommend it.
-      if (recommend) await api(`teams/${teamId}/recommendations/${created.id}`, { method: 'PUT', body: { version: created.version } });
-    }, t(recommend ? 'recommendedToast' : 'importedToast', { name: item.name }));
-
-  return (
-    <Dialog open onOpenChange={(next) => !next && !pending && onClose()}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('hint')}</DialogDescription>
-        </DialogHeader>
-        {!starter.data ? (
-          starter.error ? <p className="text-sm text-destructive">{word(starter.error)}</p> : null
-        ) : (
-          <ul className="flex flex-col">
-            {starter.data.map((item) => {
-              const held = presets.find((p) => p.name === item.name);
-              return (
-                <li key={item.id} className="flex flex-col gap-3 border-t py-3 first:border-t-0 sm:flex-row sm:items-start">
-                  <PresetAvatar avatar={item.data.avatar} name={item.name} className="size-10 shrink-0" />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-xs font-medium text-muted-foreground">{item.area}</span>
-                    <span className="text-sm font-medium">{item.name}</span>
-                    <span className="text-sm text-muted-foreground">{item.persona}</span>
-                  </span>
-                  {held ? (
-                    <span className="shrink-0 text-xs text-muted-foreground">{t(held.assetOwnerId ? 'taken' : 'imported')}</span>
-                  ) : (
-                    <span className="flex shrink-0 flex-wrap gap-2">
-                      <Button size="sm" variant="outline" disabled={pending} onClick={() => void importItem(item, false)}>
-                        {t('import')}
-                      </Button>
-                      <Button size="sm" disabled={pending} onClick={() => void importItem(item, true)}>
-                        {t('importRecommend')}
-                      </Button>
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -336,9 +220,6 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
   const format = useFormatter();
   const now = useNow();
   const about = item.data.description || identityOf(item);
-  // The team assistant is on every member's DSH without asking (docs/tech/team-catalogue.md), so nobody installs or
-  // is recommended it.
-  const everywhere = isEverywhere(item);
   return (
     <li className="flex items-center gap-3 border-t pr-4 first:border-t-0 hover:bg-accent">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
@@ -356,14 +237,15 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
             <span aria-hidden>·</span>
             <span className="tabular-nums">v{item.version}</span>
             <span aria-hidden>·</span>
-            <span>{everywhere ? t('state.everyDsh') : tl('users', { count: users })}</span>
+            <span>{tl('users', { count: users })}</span>
             <span aria-hidden>·</span>
             <time dateTime={item.updatedAt}>{format.relativeTime(new Date(item.updatedAt), now)}</time>
           </span>
         </span>
       </button>
       <span className="flex w-32 shrink-0 items-center justify-end gap-2 text-xs">
-        {item.assetArchived || everywhere ? null : isBehind(item) ? (
+        {item.assetArchived ? null : isBehind(item) ? (
+          // Amber, as a dot: this recommendation waits on the admin (docs/design.md, "Component rules").
           <Button size="sm" variant="outline" disabled={pending} onClick={recommend} title={t('state.behind', { latest: item.version, version: item.recommendedVersion ?? 0 })}>
             {t('manage.recommendVersion', { version: item.version })}
           </Button>
@@ -377,11 +259,6 @@ function Row({ item, users, pending, onOpen, recommend }: { item: Item; users: n
       </span>
     </li>
   );
-}
-
-/** Whether the item is on every member's DSH without asking: the team assistant. */
-function isEverywhere(item: Item) {
-  return item.kind === 'preset' && item.builtin === 'team-assistant';
 }
 
 /** One item in full, beside the list: what it needs, and what the team does with it. */
@@ -409,7 +286,7 @@ function Details(props: {
 
   // The one thing an admin most likely came to do is a button; the rest wait in the menu beside it.
   const primary =
-    !item.assetArchived && !isEverywhere(item) && (!recommended || isBehind(item))
+    !item.assetArchived && (!recommended || isBehind(item))
       ? {
           label: recommended ? t('manage.recommendVersion', { version: item.version }) : t('manage.recommend'),
           run: () => void recommend(item.version, t('manage.recommendedToast', { version: item.version })),
@@ -420,7 +297,6 @@ function Details(props: {
   const more: { label: string; run: () => void; destructive?: boolean }[] = [
     ...(!item.assetArchived && recommended ? [{ label: t('manage.unrecommend'), run: () => void recommend(0, t('manage.unrecommendedToast')) }] : []),
     ...(!item.assetOwnerId && primary?.label !== t('manage.edit') ? [{ label: t('manage.edit'), run: props.edit }] : []),
-    ...(item.kind === 'preset' ? [{ label: tl('export'), run: () => downloadPreset(item) }] : []),
     ...(item.assetOwnerId && !item.assetArchived ? [{ label: tl('withdraw'), run: () => setConfirm('withdraw'), destructive: true }] : []),
     ...(!item.assetOwnerId ? [{ label: t('manage.delete'), run: () => setConfirm('delete'), destructive: true }] : []),
   ];
@@ -458,7 +334,6 @@ function Details(props: {
                       onSelect={m.run}
                       className={cn('flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-accent', m.destructive && 'text-destructive')}
                     >
-                      {m.label === tl('export') && <Download className="size-4" aria-hidden />}
                       {m.label}
                     </DropdownMenu.Item>
                   ))}
@@ -476,7 +351,7 @@ function Details(props: {
                 <Tags mine={false} recommended={recommended > 0} withdrawn={!!item.assetArchived} />
               </span>
               <span className="text-xs font-normal text-muted-foreground">
-                {props.author} · v{item.version} · {isEverywhere(item) ? t('state.everyDsh') : tl('users', { count: catalogue.users[item.id] ?? 0 })}
+                {props.author} · v{item.version} · {tl('users', { count: catalogue.users[item.id] ?? 0 })}
               </span>
             </span>
           </DialogTitle>

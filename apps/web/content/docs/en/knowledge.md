@@ -88,7 +88,7 @@ to record something and it writes too:
 - In a space set to **Reviewed first**, or one you only read, it makes a
   proposal for an editor to decide.
 
-The **Experience capture** preset turns a session or notes into such proposals.
+Ask a session that works for the team to turn a session or notes into such proposals.
 
 ### Admins and space owners
 

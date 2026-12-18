@@ -14,10 +14,10 @@ import (
 )
 
 // Installs are per computer (docs/adr/0098-installs-are-per-computer.md): a
-// preset or plugin reaches a member's computer only once it is installed
-// there, from that computer's DSH panel or its settings page, which asks the
-// plugin over the relay. The team's models and the team assistant are the two
-// things on every member's DSH without asking.
+// plugin or skill reaches a member's computer only once it is
+// installed there, from that computer's DSH panel or its settings page, which
+// asks the plugin over the relay. The team's models are on every member's DSH
+// without asking.
 
 // InstallInput is how one computer keeps an item: following its latest
 // version, or pinned to one.
@@ -34,23 +34,19 @@ type Install struct {
 	Version  int    `json:"version,omitempty"`
 }
 
-// installable is a preset or plugin of the team that a member installs; the
-// team assistant is already on every DSH.
+// installable is a plugin or skill of the team that a member installs.
 func (s *Service) installable(ctx context.Context, teamID, configID string) (*ent.TeamConfig, error) {
-	config, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ID(configID), teamconfig.KindIn(teamconfig.KindPreset, teamconfig.KindPlugin, teamconfig.KindSkill)).Only(ctx)
+	config, err := s.DB.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.ID(configID), teamconfig.KindIn(teamconfig.KindPlugin, teamconfig.KindSkill)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, wire.E(http.StatusNotFound, "config_not_found")
 	}
 	if err != nil {
 		return nil, err
 	}
-	if builtinName(config.Builtin) != "" {
-		return nil, wire.E(http.StatusBadRequest, "invalid_request")
-	}
 	return config, nil
 }
 
-// InstallOn installs one preset or plugin on the calling computer (host, the
+// InstallOn installs one item on the calling computer (host, the
 // relay host of the caller's plugin sign-in), or changes how it keeps it.
 func (s *Service) InstallOn(ctx context.Context, userID, teamID, configID, host string, in InstallInput) error {
 	mode := assetinstall.Mode(in.Mode)
@@ -121,7 +117,7 @@ func (s *Service) Uninstall(ctx context.Context, userID, teamID, configID, host 
 
 // HostOfGrant is the computer (relay host) that last connected with a plugin
 // sign-in, or "" for one that has not connected yet, which then receives the
-// team's models and the assistant alone.
+// team's models alone.
 func (s *Service) HostOfGrant(ctx context.Context, userID, grant string) (string, error) {
 	if grant == "" {
 		return "", nil
@@ -136,7 +132,7 @@ func (s *Service) HostOfGrant(ctx context.Context, userID, grant string) (string
 	return host.ID, nil
 }
 
-// Recommend labels a preset or plugin as the team's recommendation at one
+// Recommend labels an item as the team's recommendation at one
 // version, or clears it with version 0. It installs nothing anywhere.
 func (s *Service) Recommend(ctx context.Context, userID, teamID, configID string, version int) error {
 	if version < 0 {
@@ -175,7 +171,7 @@ func (s *Service) Recommend(ctx context.Context, userID, teamID, configID string
 }
 
 // checkRevision holds a pinned version to what publishing it would require
-// today: a member preset routes through a team model and its references exist.
+// today: its references exist.
 func (s *Service) checkRevision(ctx context.Context, teamID, configID string, version int) error {
 	revision, err := s.DB.ConfigRevision.Query().Where(configrevision.TeamID(teamID), configrevision.ConfigID(configID), configrevision.Version(version)).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -244,8 +240,8 @@ func (s *Service) Catalogue(ctx context.Context, userID, teamID, host string) (C
 	return result, nil
 }
 
-// effectiveConfigs is what one member's computer syncs: the team's models and
-// the assistant, and what is installed on that computer (host, "" for one not
+// effectiveConfigs is what one member's computer syncs: the team's models,
+// and what is installed on that computer (host, "" for one not
 // yet known, which has nothing installed).
 func (s *Service) effectiveConfigs(ctx context.Context, team *ent.Team, userID, host string) ([]*ent.TeamConfig, error) {
 	installs := map[string]*ent.AssetInstall{}
@@ -260,7 +256,7 @@ func (s *Service) effectiveConfigs(ctx context.Context, team *ent.Team, userID, 
 	}
 	configs := make([]*ent.TeamConfig, 0, len(team.Edges.Configs))
 	for _, config := range team.Edges.Configs {
-		if config.Kind == teamconfig.KindModel || builtinName(config.Builtin) != "" {
+		if config.Kind == teamconfig.KindModel {
 			configs = append(configs, config)
 			continue
 		}

@@ -56,20 +56,6 @@ func (_c *ConfigRevisionCreate) SetVersion(v int) *ConfigRevisionCreate {
 	return _c
 }
 
-// SetBuiltin sets the "builtin" field.
-func (_c *ConfigRevisionCreate) SetBuiltin(v string) *ConfigRevisionCreate {
-	_c.mutation.SetBuiltin(v)
-	return _c
-}
-
-// SetNillableBuiltin sets the "builtin" field if the given value is not nil.
-func (_c *ConfigRevisionCreate) SetNillableBuiltin(v *string) *ConfigRevisionCreate {
-	if v != nil {
-		_c.SetBuiltin(*v)
-	}
-	return _c
-}
-
 // SetKind sets the "kind" field.
 func (_c *ConfigRevisionCreate) SetKind(v configrevision.Kind) *ConfigRevisionCreate {
 	_c.mutation.SetKind(v)
@@ -189,10 +175,6 @@ func (_c *ConfigRevisionCreate) defaults() {
 		v := configrevision.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
-	if _, ok := _c.mutation.Builtin(); !ok {
-		v := configrevision.DefaultBuiltin
-		_c.mutation.SetBuiltin(v)
-	}
 	if _, ok := _c.mutation.AuthorID(); !ok {
 		v := configrevision.DefaultAuthorID
 		_c.mutation.SetAuthorID(v)
@@ -234,14 +216,6 @@ func (_c *ConfigRevisionCreate) check() error {
 	}
 	if _, ok := _c.mutation.Version(); !ok {
 		return &ValidationError{Name: "version", err: errors.New(`ent: missing required field "ConfigRevision.version"`)}
-	}
-	if _, ok := _c.mutation.Builtin(); !ok {
-		return &ValidationError{Name: "builtin", err: errors.New(`ent: missing required field "ConfigRevision.builtin"`)}
-	}
-	if v, ok := _c.mutation.Builtin(); ok {
-		if err := configrevision.BuiltinValidator(v); err != nil {
-			return &ValidationError{Name: "builtin", err: fmt.Errorf(`ent: validator failed for field "ConfigRevision.builtin": %w`, err)}
-		}
 	}
 	if _, ok := _c.mutation.Kind(); !ok {
 		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "ConfigRevision.kind"`)}
@@ -351,10 +325,6 @@ func (_c *ConfigRevisionCreate) createSpec() (*ConfigRevision, *sqlgraph.CreateS
 		_spec.SetField(configrevision.FieldVersion, field.TypeInt, value)
 		_node.Version = value
 	}
-	if value, ok := _c.mutation.Builtin(); ok {
-		_spec.SetField(configrevision.FieldBuiltin, field.TypeString, value)
-		_node.Builtin = value
-	}
 	if value, ok := _c.mutation.Kind(); ok {
 		_spec.SetField(configrevision.FieldKind, field.TypeEnum, value)
 		_node.Kind = value
@@ -463,9 +433,6 @@ func (u *ConfigRevisionUpsertOne) UpdateNewValues() *ConfigRevisionUpsertOne {
 		}
 		if _, exists := u.create.mutation.Version(); exists {
 			s.SetIgnore(configrevision.FieldVersion)
-		}
-		if _, exists := u.create.mutation.Builtin(); exists {
-			s.SetIgnore(configrevision.FieldBuiltin)
 		}
 		if _, exists := u.create.mutation.Kind(); exists {
 			s.SetIgnore(configrevision.FieldKind)
@@ -713,9 +680,6 @@ func (u *ConfigRevisionUpsertBulk) UpdateNewValues() *ConfigRevisionUpsertBulk {
 			}
 			if _, exists := b.mutation.Version(); exists {
 				s.SetIgnore(configrevision.FieldVersion)
-			}
-			if _, exists := b.mutation.Builtin(); exists {
-				s.SetIgnore(configrevision.FieldBuiltin)
 			}
 			if _, exists := b.mutation.Kind(); exists {
 				s.SetIgnore(configrevision.FieldKind)

@@ -62,10 +62,10 @@ const introLink = 'inline-flex items-center text-sm text-muted-foreground underl
 
 /** The deep floor's layers, newest on top: an example of what a team keeps, drawn darker as it settles. */
 const STRATA = [
-  { workflow: 'marketResearch', version: 'v5', kind: 'preset', approvedAt: '2026-11-17T14:20:00Z', shade: 'bg-foreground/[0.03]' },
+  { workflow: 'marketResearch', version: 'v5', kind: 'skill', approvedAt: '2026-11-17T14:20:00Z', shade: 'bg-foreground/[0.03]' },
   { workflow: 'surveyExport', version: '1.4.0', kind: 'plugin', approvedAt: '2026-11-16T16:45:00Z', shade: 'bg-foreground/[0.06]' },
-  { workflow: 'operationsBrief', version: 'v3', kind: 'preset', approvedAt: '2026-11-16T09:30:00Z', shade: 'bg-foreground/[0.09]' },
-  { workflow: 'interviewNotes', version: 'v2', kind: 'preset', approvedAt: '2026-11-13T15:10:00Z', shade: 'bg-foreground/[0.12]' },
+  { workflow: 'operationsBrief', version: 'v3', kind: 'skill', approvedAt: '2026-11-16T09:30:00Z', shade: 'bg-foreground/[0.09]' },
+  { workflow: 'interviewNotes', version: 'v2', kind: 'skill', approvedAt: '2026-11-13T15:10:00Z', shade: 'bg-foreground/[0.12]' },
   { workflow: 'spreadsheetCleanup', version: '2.1.0', kind: 'plugin', approvedAt: '2026-11-12T11:05:00Z', shade: 'bg-foreground/[0.15]' },
 ] as const;
 

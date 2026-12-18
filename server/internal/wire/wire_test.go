@@ -2,15 +2,11 @@ package wire_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
-
-// A preset as an admin writes it: a prompt and tools, and no model.
-const preset = `"kind":"preset","name":"Review","data":{"description":"Review code","requiredTools":["Read"],"optionalTools":%s,"systemPrompt":"Do not interpolate {{text}}"%s}`
 
 func config(t *testing.T, body string) error {
 	t.Helper()
@@ -21,49 +17,10 @@ func config(t *testing.T, body string) error {
 	return c.Validate()
 }
 
-func presetWith(optionalTools, extra string) string {
-	return "{" + fmt.Sprintf(preset, optionalTools, extra) + "}"
-}
-
-func TestPresetParses(t *testing.T) {
-	var c wire.ConfigInput
-	if err := json.Unmarshal([]byte(presetWith(`["Shell"]`, "")), &c); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.Validate(); err != nil {
-		t.Fatalf("preset: %v", err)
-	}
-	if c.Preset == nil || c.Preset.SystemPrompt != "Do not interpolate {{text}}" || len(c.Preset.OptionalTools) != 1 {
-		t.Fatalf("parsed preset: %+v", c.Preset)
-	}
-}
-
-// A preset names no model, as DSH's own agent presets do (ADR 0079): every
-// field that once chose one is refused, not silently kept.
-func TestPresetNamesNoModel(t *testing.T) {
-	for _, field := range []string{`"modelConfigId":"m"`, `"inheritModel":true`, `"provider":"kimi"`, `"model":"legacy"`, `"contextWindow":8192`, `"maxTokens":1024`} {
-		if config(t, presetWith(`["Shell"]`, ","+field)) == nil {
-			t.Fatalf("accepted a preset with %s", field)
-		}
-	}
-}
-
-// A preset keeps an avatar id of any known shape, so a newer client's avatar survives an older server.
-func TestPresetAvatarIsAnIdShape(t *testing.T) {
-	var c wire.ConfigInput
-	if err := json.Unmarshal([]byte(presetWith(`["Shell"]`, `,"avatar":"flask"`)), &c); err != nil || c.Validate() != nil || c.Preset.Avatar != "flask" {
-		t.Fatalf("preset with an avatar: %v %+v", err, c.Preset)
-	}
-	for _, bad := range []string{`"Flask"`, `"../x"`, `"a b"`, `"` + strings.Repeat("a", 41) + `"`} {
-		if config(t, presetWith(`["Shell"]`, `,"avatar":`+bad)) == nil {
-			t.Fatalf("accepted avatar %s", bad)
-		}
-	}
-}
-
-func TestConfigInputRefusesDuplicates(t *testing.T) {
-	if config(t, presetWith(`["Read"]`, "")) == nil {
-		t.Fatal("accepted a tool listed as both required and optional")
+// No configuration is a preset any more (ADR 0112): the kind is refused.
+func TestPresetIsNotAKind(t *testing.T) {
+	if config(t, `{"kind":"preset","name":"p","data":{"systemPrompt":"x","requiredTools":[],"optionalTools":[]}}`) == nil {
+		t.Fatal("accepted a preset")
 	}
 }
 
@@ -72,10 +29,6 @@ func TestConfigInputRefusesUndeclaredFields(t *testing.T) {
 	for _, body := range []string{
 		`{"kind":"model","name":"m","data":{"provider":"p","model":"m","apiKey":"k"}}`,
 		`{"kind":"plugin","name":"p","data":{"package":"x","version":"1.0.0","url":"https://x"}}`,
-		// A preset depends on no plugin or skill (ADR 0105).
-		`{"kind":"preset","name":"p","data":{"pluginDependencies":[{"pluginConfigId":"p1","version":"1.0.0"}]}}`,
-		`{"kind":"preset","name":"p","data":{"skills":[{"configId":"s1","version":1}]}}`,
-		`{"kind":"preset","name":"p","data":{"mcpServers":[{"configId":"m1","version":1}]}}`,
 	} {
 		if config(t, body) == nil {
 			t.Errorf("accepted %s", body)
@@ -127,12 +80,11 @@ func TestUpdateConfigNamesItsVersion(t *testing.T) {
 		}
 		return u.Validate()
 	}
-	if update(presetWith(`["Shell"]`, "")) == nil {
+	plugin := `{"kind":"plugin","name":"p","data":{"package":"@a/b","version":"1.0.0"}`
+	if update(plugin+"}") == nil {
 		t.Fatal("accepted an edit without a version")
 	}
-	withVersion := presetWith(`["Shell"]`, "")
-	withVersion = withVersion[:len(withVersion)-1] + `,"version":1}`
-	if err := update(withVersion); err != nil {
+	if err := update(plugin + `,"version":1}`); err != nil {
 		t.Fatalf("refused an edit with a version: %v", err)
 	}
 }

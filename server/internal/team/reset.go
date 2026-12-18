@@ -43,7 +43,7 @@ type preparedVersion struct {
 }
 
 // ResetTeamContent replaces everything a member can change with a small seed.
-// The team, its members, built-in assistant, models, budgets, usage and wallet
+// The team, its members, models, budgets, usage and wallet
 // stay in place, and every member edits the seeded spaces, as JoinMember
 // makes a later joiner do. Seed bytes are stored outside the database transaction; no
 // network or object-store work happens inside it.
@@ -95,7 +95,7 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 	if _, err = tx.ResourceSubmission.Delete().Where(resourcesubmission.TeamID(teamID)).Exec(ctx); err != nil {
 		return 0, err
 	}
-	memberConfigs, err := tx.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.KindNEQ(teamconfig.KindModel), teamconfig.BuiltinIsNil()).All(ctx)
+	memberConfigs, err := tx.TeamConfig.Query().Where(teamconfig.TeamID(teamID), teamconfig.KindNEQ(teamconfig.KindModel)).All(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -108,7 +108,7 @@ func (s *Service) ResetTeamContent(ctx context.Context, teamID, ownerID string, 
 			return 0, err
 		}
 	}
-	if _, err = tx.TeamConfig.Delete().Where(teamconfig.TeamID(teamID), teamconfig.KindNEQ(teamconfig.KindModel), teamconfig.BuiltinIsNil()).Exec(ctx); err != nil {
+	if _, err = tx.TeamConfig.Delete().Where(teamconfig.TeamID(teamID), teamconfig.KindNEQ(teamconfig.KindModel)).Exec(ctx); err != nil {
 		return 0, err
 	}
 	packages, err := tx.PluginPackage.Query().Where(pluginpackage.TeamID(teamID)).All(ctx)
@@ -285,8 +285,8 @@ func prepareSeed(seed edition.TeamSeed) ([]preparedConfig, []preparedArtifact, e
 		if err := unique(c.ID); err != nil {
 			return nil, nil, err
 		}
-		if c.Kind != "preset" && c.Kind != "plugin" {
-			return nil, nil, fmt.Errorf("seed configuration %s is not a preset or plugin", c.ID)
+		if c.Kind != "plugin" {
+			return nil, nil, fmt.Errorf("seed configuration %s is not a plugin", c.ID)
 		}
 		input := wire.ConfigInput{Kind: c.Kind, Name: c.Name, Data: c.Data}
 		if err := input.Validate(); err != nil {

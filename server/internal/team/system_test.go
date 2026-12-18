@@ -34,11 +34,11 @@ func TestSystemTeamAndJoinMember(t *testing.T) {
 			changes = append(changes, change)
 			return nil
 		}}
-		created, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "DSH Teamwork", Name: "Whale Studio", Locale: "en"})
+		created, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "DSH Teamwork", Name: "Whale Studio"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		again, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "DSH Teamwork", Name: "Whale Studio", Locale: "en"})
+		again, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "DSH Teamwork", Name: "Whale Studio"})
 		if err != nil || again.ID != created.ID {
 			t.Fatalf("idempotent create: %#v, %v", again, err)
 		}
@@ -52,9 +52,9 @@ func TestSystemTeamAndJoinMember(t *testing.T) {
 		if len(changes) != 1 || changes[0].Kind != edition.TeamCreated || !changes[0].System {
 			t.Fatalf("creation events: %#v", changes)
 		}
-		assistant, err := d.Client.TeamConfig.Query().Where(teamconfig.TeamID(created.ID), teamconfig.KindEQ(teamconfig.KindPreset)).Count(ctx)
-		if err != nil || assistant != 1 {
-			t.Fatalf("built-in assistant: %d, %v", assistant, err)
+		configs, err := d.Client.TeamConfig.Query().Where(teamconfig.TeamID(created.ID)).Count(ctx)
+		if err != nil || configs != 0 {
+			t.Fatalf("a new system team's configurations: %d, %v", configs, err)
 		}
 
 		user := d.Client.User.Create().SetEmail("member@example.test").SaveX(ctx)
@@ -77,7 +77,7 @@ func TestSystemTeamAndJoinMember(t *testing.T) {
 			t.Fatalf("join events: %#v", changes)
 		}
 
-		if _, err := s.CreateTeam(ctx, user.ID, wire.CreateTeam{Name: "Own team"}, "en"); err != nil {
+		if _, err := s.CreateTeam(ctx, user.ID, wire.CreateTeam{Name: "Own team"}); err != nil {
 			t.Fatal(err)
 		}
 		if len(changes) != 3 || changes[2].System {
@@ -85,10 +85,10 @@ func TestSystemTeamAndJoinMember(t *testing.T) {
 		}
 		personal := d.Client.User.Create().SetID("external-user").SaveX(ctx)
 		d.Client.Identity.Create().SetProvider("feishu").SetSubject("subject").SetUserID(personal.ID).ExecX(ctx)
-		if _, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "not-system", OwnerID: personal.ID, OwnerName: "Person", Name: "Bad", Locale: "en"}); err == nil {
+		if _, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "not-system", OwnerID: personal.ID, OwnerName: "Person", Name: "Bad"}); err == nil {
 			t.Fatal("an account with a sign-in door became a system owner")
 		}
-		if _, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "../bad", OwnerID: "system-user", OwnerName: "System", Name: "Bad", Locale: "en"}); err == nil {
+		if _, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "../bad", OwnerID: "system-user", OwnerName: "System", Name: "Bad"}); err == nil {
 			t.Fatal("an unsafe team id was accepted")
 		}
 	})
@@ -99,7 +99,7 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		ctx := context.Background()
 		store := objectstore.Local{Dir: t.TempDir()}
 		s := &Service{DB: d.Client, Objects: store}
-		demo, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "DSH Teamwork", Name: "Whale Studio", Locale: "en"})
+		demo, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "DSH Teamwork", Name: "Whale Studio"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,7 +107,7 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		if _, err := s.JoinMember(ctx, user.ID, demo.ID); err != nil {
 			t.Fatal(err)
 		}
-		other, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "other", OwnerID: "other-owner", OwnerName: "Other", Name: "Other", Locale: "en"})
+		other, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "other", OwnerID: "other-owner", OwnerName: "Other", Name: "Other"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -118,7 +118,7 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 
 		model := d.Client.TeamConfig.Create().SetTeamID(demo.ID).SetKind(teamconfig.KindModel).SetName("Hosted").
 			SetData(json.RawMessage(`{"provider":"hosted","model":"deepseek-flash"}`)).SaveX(ctx)
-		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, "", wire.ConfigInput{Kind: "preset", Name: "Member preset", Data: json.RawMessage(`{}`)}, false); err != nil {
+		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, "", wire.ConfigInput{Kind: "plugin", Name: "Member plugin", Data: json.RawMessage(`{"package":"@member/tool","version":"1.0.0"}`)}, false); err != nil {
 			t.Fatal(err)
 		}
 		d.Client.AssetInstall.Create().SetTeamID(demo.ID).SetUserID(user.ID).SetConfigID(seed.Configs[0].ID).SetHostID("laptop").SetMode(assetinstall.ModeLatest).SaveX(ctx)
@@ -152,8 +152,8 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		if _, err := d.Client.TeamConfig.Get(ctx, model.ID); err != nil {
 			t.Fatalf("model was reset: %v", err)
 		}
-		if n, _ := d.Client.TeamConfig.Query().Where(teamconfig.TeamID(demo.ID), teamconfig.KindEQ(teamconfig.KindPreset)).Count(ctx); n != 2 {
-			t.Fatalf("expected assistant and seed preset, got %d", n)
+		if n, _ := d.Client.TeamConfig.Query().Where(teamconfig.TeamID(demo.ID), teamconfig.KindEQ(teamconfig.KindPlugin)).Count(ctx); n != 1 {
+			t.Fatalf("expected the seed plugin alone, got %d", n)
 		}
 		if n, _ := d.Client.Artifact.Query().Where(artifact.TeamID(demo.ID)).Count(ctx); n != 1 {
 			t.Fatalf("demo artifacts: %d", n)
@@ -226,7 +226,7 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		d.Client.KnowledgeComment.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetAuthorID(user.ID).SetVersion(1).SetBody("kept").SaveX(ctx)
 		d.Client.KnowledgeProposal.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetBaseVersion(1).
 			SetAuthorID(user.ID).SetText("kept proposal").SaveX(ctx)
-		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, "", wire.ConfigInput{Kind: "preset", Name: "Member preset", Data: json.RawMessage(`{}`)}, false); err != nil {
+		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, "", wire.ConfigInput{Kind: "plugin", Name: "Member plugin", Data: json.RawMessage(`{"package":"@member/tool","version":"1.0.0"}`)}, false); err != nil {
 			t.Fatal(err)
 		}
 		d.Client.AssetInstall.Create().SetTeamID(demo.ID).SetUserID(user.ID).SetConfigID(seed.Configs[0].ID).SetHostID("laptop").SetMode(assetinstall.ModeLatest).SaveX(ctx)
@@ -245,8 +245,8 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		}
 		assertObject(t, ctx, store, demo.ID, "pages", keptObject, true)
 		assertObject(t, ctx, store, demo.ID, "knowledge", keptAttachment, true)
-		if n, _ := d.Client.TeamConfig.Query().Where(teamconfig.TeamID(demo.ID), teamconfig.KindEQ(teamconfig.KindPreset)).Count(ctx); n != 2 {
-			t.Fatalf("the member preset survived a preserving reset: %d", n)
+		if n, _ := d.Client.TeamConfig.Query().Where(teamconfig.TeamID(demo.ID), teamconfig.KindEQ(teamconfig.KindPlugin)).Count(ctx); n != 1 {
+			t.Fatalf("the member plugin survived a preserving reset: %d", n)
 		}
 		if n, _ := d.Client.AssetInstall.Query().Where(assetinstall.TeamID(demo.ID)).Count(ctx); n != 0 {
 			t.Fatalf("installs survived a preserving reset: %d", n)
@@ -260,7 +260,7 @@ func TestResetTeamContentRollsBackInvalidContent(t *testing.T) {
 		ctx := context.Background()
 		store := objectstore.Local{Dir: t.TempDir()}
 		s := &Service{DB: d.Client, Objects: store}
-		demo, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "DSH Teamwork", Name: "Whale Studio", Locale: "en"})
+		demo, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "DSH Teamwork", Name: "Whale Studio"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -271,7 +271,7 @@ func TestResetTeamContentRollsBackInvalidContent(t *testing.T) {
 		invalid := testSeed()
 		invalid.Configs[0].Data = json.RawMessage(`{"sandbox":"no-network"}`)
 		if _, err := s.ResetTeamContent(ctx, demo.ID, demo.OwnerID, invalid); err == nil {
-			t.Fatal("an invalid preset was accepted")
+			t.Fatal("an invalid plugin was accepted")
 		}
 		document, err := d.Client.KnowledgeDocument.Get(ctx, seed.Spaces[0].Documents[0].ID)
 		if err != nil || document.Title != seed.Spaces[0].Documents[0].Title {
@@ -282,7 +282,7 @@ func TestResetTeamContentRollsBackInvalidContent(t *testing.T) {
 
 func testSeed() edition.TeamSeed {
 	return edition.TeamSeed{Version: 1,
-		Configs: []edition.TeamConfigSeed{{ID: "seed-preset", Kind: "preset", Name: "Weekly report", Data: json.RawMessage(`{}`)}},
+		Configs: []edition.TeamConfigSeed{{ID: "seed-plugin", Kind: "plugin", Name: "Weekly report", Data: json.RawMessage(`{"package":"@demo/weekly-report","version":"1.0.0"}`)}},
 		Spaces: []edition.KnowledgeSpaceSeed{{ID: "seed-space", Name: "Studio", Templates: "seed-templates", Edits: "review",
 			Folders: []edition.KnowledgeFolderSeed{{ID: "seed-decisions", Name: "Decisions"}, {ID: "seed-templates", Parent: "seed-decisions", Name: "Templates"}},
 			Documents: []edition.KnowledgeDocumentSeed{{ID: "seed-document", Folder: "seed-decisions", Title: "Overview",

@@ -18,7 +18,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./attention": "./src/attention-rules.ts",
-    "./avatars": "./src/avatars.ts",
     "./concept-icons": "./src/concept-icons.ts",
     "./knowledge-diff": "./src/knowledge-diff.ts",
     "./knowledge-format": "./src/knowledge-format.ts",

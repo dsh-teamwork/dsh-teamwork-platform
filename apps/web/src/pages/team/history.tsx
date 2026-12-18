@@ -84,7 +84,6 @@ function History({ team }: { team: Team }) {
           value={kind}
           options={[
             { value: '', label: t('allKinds') },
-            { value: 'preset', label: t('presets') },
             { value: 'plugin', label: t('plugins') },
             { value: 'skill', label: t('skills') },
           ]}

@@ -22,8 +22,6 @@ const (
 	FieldConfigID = "config_id"
 	// FieldVersion holds the string denoting the version field in the database.
 	FieldVersion = "version"
-	// FieldBuiltin holds the string denoting the builtin field in the database.
-	FieldBuiltin = "builtin"
 	// FieldKind holds the string denoting the kind field in the database.
 	FieldKind = "kind"
 	// FieldName holds the string denoting the name field in the database.
@@ -49,7 +47,6 @@ var Columns = []string{
 	FieldTeamID,
 	FieldConfigID,
 	FieldVersion,
-	FieldBuiltin,
 	FieldKind,
 	FieldName,
 	FieldData,
@@ -76,10 +73,6 @@ var (
 	TeamIDValidator func(string) error
 	// ConfigIDValidator is a validator for the "config_id" field. It is called by the builders before save.
 	ConfigIDValidator func(string) error
-	// DefaultBuiltin holds the default value on creation for the "builtin" field.
-	DefaultBuiltin string
-	// BuiltinValidator is a validator for the "builtin" field. It is called by the builders before save.
-	BuiltinValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// DefaultAuthorID holds the default value on creation for the "author_id" field.
@@ -106,7 +99,6 @@ type Kind string
 // Kind values.
 const (
 	KindModel  Kind = "model"
-	KindPreset Kind = "preset"
 	KindPlugin Kind = "plugin"
 	KindSkill  Kind = "skill"
 )
@@ -118,7 +110,7 @@ func (k Kind) String() string {
 // KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
 func KindValidator(k Kind) error {
 	switch k {
-	case KindModel, KindPreset, KindPlugin, KindSkill:
+	case KindModel, KindPlugin, KindSkill:
 		return nil
 	default:
 		return fmt.Errorf("configrevision: invalid enum value for kind field: %q", k)
@@ -176,11 +168,6 @@ func ByConfigID(opts ...sql.OrderTermOption) OrderOption {
 // ByVersion orders the results by the version field.
 func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVersion, opts...).ToFunc()
-}
-
-// ByBuiltin orders the results by the builtin field.
-func ByBuiltin(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldBuiltin, opts...).ToFunc()
 }
 
 // ByKind orders the results by the kind field.

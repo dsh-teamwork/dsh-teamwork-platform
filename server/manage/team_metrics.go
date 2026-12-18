@@ -37,7 +37,7 @@ func teamMetrics(view string) func(*api, http.ResponseWriter, *http.Request, act
 		}
 		if view == "resources" {
 			sources = nil
-			for _, kind := range []string{"preset", "plugin", "skill"} {
+			for _, kind := range []string{"plugin", "skill"} {
 				filter := "kind = '" + kind + "'"
 				sources = append(sources, metricSource{kind, "team_configs", filter + " AND NOT asset_archived AND NOT asset_owner_withdrawn", "team_configs WHERE " + filter, "config_revisions WHERE version > 1 AND " + filter})
 			}

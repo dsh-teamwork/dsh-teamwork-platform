@@ -18,7 +18,6 @@ func TestPluginKeepsTheSharedSources(t *testing.T) {
 	// Each file, and the directory of the plugin's repository its copy lives in.
 	for name, dir := range map[string]string{
 		"attention-rules.ts": filepath.Join("src", "web"),
-		"avatars.ts":         filepath.Join("src", "web"),
 		"team-icons.ts":      filepath.Join("src", "web"),
 		"person-avatars.ts":  filepath.Join("src", "web"),
 		"concept-icons.ts":   filepath.Join("ui", "src"),

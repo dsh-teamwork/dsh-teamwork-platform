@@ -1,107 +1,48 @@
-# Team assistant and shared resources
+# Shared resources
 
-> **Status:** Current · **Updated:** 2026-12-08
+> **Status:** Current · **Updated:** 2026-12-18
 
-New teams receive a Teamwork assistant. Members publish presets and plugins
-directly to their team's catalog, which the console calls **Presets and
-plugins**. A member installs an item on each of their computers, where it
+Members publish plugins and skills directly to their team's
+catalogue. A member installs an item on each of their computers, where it
 follows its latest version or stays pinned to one; an admin may mark an item
 recommended at one version, which installs nothing
 ([ADR 0098](../adr/0098-installs-are-per-computer.md)). Immutable publication
-history backs both.
+history backs both. A team has no presets and no built-in assistant
+([ADR 0112](../adr/0112-a-sessions-team-is-its-workspace.md)): a session runs
+on DSH's own preset, and what a team brings reaches it through the session's
+team ([session team](session-team.md)).
 
-## Ownership and provisioning
+## Ownership
 
-The community server owns authorization, submissions, publication history and
-private packages. Members share from DSH's Teamwork panel or the Teamwork CLI and install on each computer from its panel (a computer's settings in My DSH only show what it has); the console has no member catalogue (ADR 0103). Team management's four catalogue pages (`apps/web/src/pages/team/assets.tsx`, one per kind) are where an administrator recommends, withdraws, edits the team's own items and opens the version history. A preset's details export portable JSON, and an import opens the complete editor rather than publishing directly. Server field issues remain with the draft for correction.
-The DSH plugin owns local inspection, package preparation, authenticated
-package download and host-approved assistant tools. Its panel's Plugins tab
-also lists readable profile-installed bundles and offers Share to Teamwork:
-the host resolves the package by name and version, prepares an exact preview
-without uploading, publishes after the member's confirmation and attempts a
-sync. Browser requests never carry a local directory. The Presets tab follows
-the same pattern: its local list contains only user-authored native presets,
-not DSH built-ins or `team:` registrations. Persona-only conversions can be
-shared after an exact preview; custom compositions retain a diagnostic. Closed editions reuse
-these features through their merged community server.
+The community server owns authorization, publication history and private
+packages. Members share from DSH's Teamwork panel or the Teamwork CLI and
+install on each computer from its panel (a computer's settings in My DSH only
+show what it has); the console has no member catalogue (ADR 0103). Team
+management's catalogue pages (`apps/web/src/pages/team/assets.tsx`, one per
+kind) are where an administrator recommends, withdraws, edits the team's own
+items and opens the version history. Server field issues remain with the
+draft for correction.
 
-Team creation writes the team, founding membership, built-in assistant and its
-initial history in one transaction. The immutable `builtin=team-assistant`
-marker is unique per team and independent of the display name. The initial
-name retains the full creation-time team name and is written in the creator's
-language, chosen as the console's pages choose theirs (profile, then cookie,
-then `Accept-Language`): `<team> assistant` or the Chinese form, with a
-description in the same language (`server/internal/team/assistant.json`). The
-prompt stays English and asks for answers in the user's language. Config names
-accept 120 characters. Renaming a team does not rename its
-assistant. Sync never creates duplicates or recreates deleted presets.
-Existing teams are not automatically changed.
+The DSH plugin owns local inspection, package preparation and authenticated
+package download. Its panel's Plugins page also lists readable
+profile-installed bundles and offers Share to Teamwork: the host resolves the
+package by name and version, prepares an exact preview without uploading,
+publishes after the member's confirmation and attempts a sync. Browser
+requests never carry a local directory. Closed editions reuse these features
+through their merged community server.
 
-A preset names no model (ADR 0079): choosing one, the assistant included,
-leaves the session's model as it is. With no model available the host reports
-setup guidance.
-
-The assistant is first in the Teamwork preset list. Its prompt is editable,
-but permissions and approvals are enforced outside the prompt. The plugin adds
-its own guide ahead of that prompt (`ASSISTANT_GUIDE` in the plugin's
-`src/preset-context.ts`): proactive, within the member's role, a complete
-preset drafted before it is proposed or changed, and the Teamwork tools as the
-only way to act on the team. It ships with the plugin, so a team created
-before it gets it as well. Management tools derive their destination from the
-active preset's team. Preset preparation and publication are also available in
-any signed-in session: the active team wins, otherwise the member's only team is
-inferred, or an explicit team id is validated against the member's actual teams.
-A team-bound session cannot publish across its team. Changing a panel filter does
-not retarget a conversation. Started conversations keep the existing
-preset-generation protections.
-
-`teamwork_prepare_preset` converts a native preset only when every plugin entry
-and configuration matches the host default except the persona prefix. A custom
-composition is refused rather than losing behavior. Publication accepts the same
-portable JSON as the console, with ownership set by the host, then attempts sync
-and returns the version, console link and separate publication, selection and
-sync states. A failed sync never becomes a second publication attempt.
-
-## Assistant operations
-
-`teamwork_query` reads status, configuration, membership, providers, usage,
-budgets, submissions and history, or syncs configuration. Filters take each
-route's own query names (`since`/`until` for usage and its export, `state`
-for submissions), and one a route would ignore is refused. Server authorization determines
-whether usage is personal or team-wide; reference points, settled amounts,
-reservations, token limits and unknown usage retain their existing meanings
-([usage and budgets](usage-budgets.md)).
-
-The write tools use DSH's real approval pipeline, including in a permissive
-session. Model arguments cannot substitute for host approval. A pending
-approval is bound to the account epoch and destination team, plus the active
-preset generation when one exists; a changed binding refuses execution. Other
-tool policies and guards remain in force.
-
-| Tool | Operation |
-| --- | --- |
-| `teamwork_prepare_plugin` | Pack a directory inside the session workspace without lifecycle scripts; inspect the actual archive locally |
-| `teamwork_share_plugin` | Confirm the file list/digest, publish the prepared archive to the bound team |
-| `teamwork_prepare_preset` | Convert a persona-only native preset into a draft without uploading |
-| `teamwork_share_preset` | Publish exact preset contents from any signed-in session, or an update naming its config id and base version; attempt sync and return the version and console link |
-| `teamwork_manage` | Supported config changes, revision-checked budgets, member removal, team configuration restoration |
-| `teamwork_export_usage` | Export authorized usage to a private local CSV file |
-| `teamwork_new_session` | Create a new session from a preset of the bound team without starting a task |
-| `teamwork_install` | Confirm and install an exact published plugin through the host manager |
-
-Provider credentials and newly generated account passwords use secure console
-forms, not chat. Login tokens stay in the host. Existing local plugin
-installations are protected; replacing/upgrading them uses the local DSH
-plugin manager and its confirmation flow. Publishing a new plugin version
-does not silently install it on anyone's computer.
-
-Outcomes distinguish preparation, publication, selection, sync and
-installation. Treat preset prompts and package contents as data. No tool reaches an unrestricted authenticated
-HTTP proxy or receives the platform Bearer token.
+Team creation writes the team, its founding membership and its icon in one
+transaction; it seeds no resource. An administrator manages the team from
+`/teamwork` or the console ([session team](session-team.md), "Administration
+in `/teamwork`"). Provider credentials and newly generated account passwords
+use secure console forms, not chat. Existing local plugin installations are
+protected; replacing or upgrading them uses the local DSH plugin manager and
+its confirmation flow. Publishing a new plugin version does not silently
+install it on anyone's computer.
 
 ## Team asset publication and selection
 
-Member-owned presets and plugins enter their team's catalog after validation.
+Member-owned plugins and skills enter their team's catalogue after validation.
 The asset keeps its owner and logical config ID. Writes validate the base
 version and same-team references. The catalog change, immutable revision and
 package publication commit together. A new asset published from a computer's DSH is installed on that computer in the publication transaction; one published from the browser is installed nowhere. Owners and team admins can archive a config, which
@@ -112,11 +53,9 @@ per team, member, item and computer (a relay host, `docs/tech/relay.md`), in
 one of two modes: `latest` follows the item's current version and `pinned`
 keeps one version. `GET /api/configs` finds the caller's computer through the
 relay host whose `grant_id` is the plugin token's sign-in, and delivers the
-team's models, the team assistant (how a member reaches Teamwork from DSH, on
-every computer) and the presets and plugins installed there. A computer not
-known yet (one that has not connected to the relay, a browser, a cloud
-computer's token) gets models and the assistant alone. A preset depends on no
-plugin (ADR 0105), so installing one installs nothing else. The rows go with the computer, the member's membership, the item,
+team's models and the items installed there. A computer not known yet (one
+that has not connected to the relay, a browser, a cloud computer's token)
+gets models alone. Installing an item installs nothing else. The rows go with the computer, the member's membership, the item,
 the account and the team.
 
 `PUT /installs/{id}` with `{mode, version}` and `DELETE /installs/{id}` name
@@ -131,7 +70,7 @@ still see, and, for a plugin, which computer is asking.
 
 An administrator's recommendation is `team_configs.recommended_version`,
 set with `PUT /recommendations/{id}` (`{version}`, 0 clears it), on any
-preset or plugin that is not withdrawn. It is a label naming a version, never
+item that is not withdrawn. It is a label naming a version, never
 an install, and a recommendation behind the latest version waits on the
 administrator to move it. Setting it leaves the item's update time alone, and
 its history is the item's.

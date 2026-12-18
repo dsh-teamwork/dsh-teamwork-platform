@@ -39,10 +39,8 @@ func (s *Service) UpdateConfig(ctx context.Context, userID, teamID, configID str
 	return s.publishDirect(ctx, userID, teamID, "", configID, in.Version, in.ConfigInput, asMember)
 }
 
-// DeleteConfig removes a configuration no preset of the team still uses: a
-// model a preset references, or a plugin a preset pins, stays until those
-// presets change, as a provider stays while a model calls it. An owned model
-// goes the same way, and its edition hears ModelRemoved.
+// DeleteConfig removes a configuration, or withdraws a member's item. An
+// owned model goes the same way, and its edition hears ModelRemoved.
 func (s *Service) DeleteConfig(ctx context.Context, userID, teamID, configID string) error {
 	tx, err := s.DB.Tx(ctx)
 	if err != nil {

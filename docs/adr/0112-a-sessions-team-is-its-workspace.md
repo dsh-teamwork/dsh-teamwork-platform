@@ -1,14 +1,13 @@
-# 0108. A session's team is its workspace, and Teamwork has no presets
+# 0112. A session's team is its workspace, and Teamwork has no presets
 
-> **Status:** Accepted — a session outside every team workspace, and `/teamwork`'s team, superseded by [0109](0109-a-session-is-bound-to-a-team-once.md) · **Date:** 2026-12-18
+> **Status:** Accepted — a session outside every team workspace, and `/teamwork`'s team, superseded by [0113](0113-a-session-is-bound-to-a-team-once.md) · **Date:** 2026-12-18
 
 ## Context
 
 A team preset did two jobs at once. It was a persona (a prompt and the tools
 it asks for, ADR 0105), and it was the only way a session in DSH came to
 belong to a team: the preset fixed which team the Teamwork tools write to,
-narrowed knowledge to that team's copy, attached the team's skills and MCP
-servers, and opened the session in the team's workspace. Every team was given
+narrowed knowledge to that team's copy, attached the team's skills, and opened the session in the team's workspace. Every team was given
 a built-in assistant preset (ADR 0029) so that this entry existed on every
 computer without an install (ADR 0098).
 
@@ -45,7 +44,7 @@ assistant, and the team's administration an agent may do moves into
   fall back to another team.
 - **What the preset used to bind follows the session's team**: the
   destination of every Teamwork tool, the knowledge the session reads, and the
-  team skills and MCP servers installed on that computer.
+  team skills installed on that computer.
 - **`/teamwork` resolves its team** as the session's workspace team, fixed
   and not switchable; otherwise the team chosen for that session; otherwise it
   asks. This replaces "a team preset" as the first source in the skill's
@@ -79,7 +78,7 @@ every DSH unasked: only the team's models do.
   teams, or a session whose team moved with its directory, would leak one
   team's code or conversation into another's knowledge. Both are refused by
   construction, and the end-to-end suite holds them.
-- Team skills and MCP servers are attached per session by its team instead of
+- Team skills are attached per session by its team instead of
   per preset, which needs DSH to scope them to an agent without a preset; the
   plan settles that first ([session team](../tech/session-team.md)).
 - A team can no longer push one prompt to every member, nor start a session

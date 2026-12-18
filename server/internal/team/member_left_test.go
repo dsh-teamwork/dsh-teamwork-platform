@@ -35,7 +35,7 @@ func TestAnEditionHearsAMemberLeave(t *testing.T) {
 		admin := d.Client.User.Create().SetEmail("admin@example.test").SaveX(ctx)
 		ada := d.Client.User.Create().SetEmail("ada@example.test").SaveX(ctx)
 		bob := d.Client.User.Create().SetEmail("bob@example.test").SaveX(ctx)
-		team, err := s.CreateTeam(ctx, admin.ID, wire.CreateTeam{Name: "Team"}, "en")
+		team, err := s.CreateTeam(ctx, admin.ID, wire.CreateTeam{Name: "Team"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -67,14 +67,14 @@ func TestAnEditionHearsAMemberLeave(t *testing.T) {
 		}
 
 		// Leaving the trial team on creating another is a leave too.
-		if _, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo", Locale: "en"}); err != nil {
+		if _, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo"}); err != nil {
 			t.Fatal(err)
 		}
 		carol := d.Client.User.Create().SetEmail("carol@example.test").SaveX(ctx)
 		if _, err := s.JoinMember(ctx, carol.ID, "demo"); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.CreateTeam(ctx, carol.ID, wire.CreateTeam{Name: "Own"}, "en"); err != nil {
+		if _, err := s.CreateTeam(ctx, carol.ID, wire.CreateTeam{Name: "Own"}); err != nil {
 			t.Fatal(err)
 		}
 		if last := left[len(left)-1]; len(left) != 3 || last != (edition.TeamChange{Kind: edition.MemberLeft, TeamID: "demo", UserID: carol.ID, ActorID: carol.ID}) {

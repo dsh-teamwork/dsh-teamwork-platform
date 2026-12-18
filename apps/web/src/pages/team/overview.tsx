@@ -12,8 +12,8 @@
  * the overview with `scope=team`.
  *
  * Both open with connecting the reader's own DSH until it is done
- * (./connect-dsh.tsx): a new team already has a preset, and on the hosted
- * service its models, so the first thing anyone needs is their DSH signed in.
+ * (./connect-dsh.tsx): on the hosted service a new team already has its
+ * models, so the first thing anyone needs is their DSH signed in.
  */
 
 import { formatPoints } from '@dsh-teamwork/shared';
@@ -29,7 +29,6 @@ import { Avatar } from '@/components/account';
 import { ARTIFACT_ICON, SharingBadge } from '@/components/artifact-viewer';
 import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
-import { PresetAvatar } from '@/components/preset-avatar';
 import { ProviderMark } from '@/components/provider-mark';
 import { PageHeader, useHomeAssistant } from '@/components/team/console-shell';
 import { useTeamError } from '@/components/team/use-mutation';
@@ -72,7 +71,7 @@ export function TeamHomePage() {
       <ConnectDsh dsh={dsh} base={base} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-8">
-          <StartWork base={base} assistant={configs.data.find((c): c is Extract<TeamConfig, { kind: 'preset' }> => c.kind === 'preset' && c.builtin === 'team-assistant' && !c.assetArchived)} dsh={dsh} />
+          <StartWork base={base} dsh={dsh} />
           <ModelServices models={configs.data.filter((c): c is HomeModel => c.kind === 'model')} base={base} />
           <KnowledgeLately base={base} />
           <ArtifactsLately base={base} />
@@ -107,18 +106,21 @@ function Section({ title, note, more, action, children }: { title: string; note?
   );
 }
 
-/** One row per request, even when it is both the member's own and waiting for their next step. */
-function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract<TeamConfig, { kind: 'preset' }>; dsh: OwnDsh }) {
+/**
+ * One row per request, even when it is both the member's own and waiting for their next step. With none, its
+ * shortcuts start a session in the team's workspace on the member's paired DSH, on DSH's own default preset.
+ */
+function StartWork({ base, dsh }: { base: string; dsh: OwnDsh }) {
   const { team } = useTeam();
   const t = useTranslations('team.overview.start');
   const navigate = useNavigate();
   const host = dsh.hosts?.find(h => h.online && h.pairings.some(p => p.current && p.status === 'confirmed'));
   const pairing = host?.pairings.find(p => p.current && p.status === 'confirmed');
-  const assistantPath = `${base}/my-dsh${host ? `/${encodeURIComponent(host.id)}` : ''}?${new URLSearchParams({ preset: assistant?.id ?? '' })}`;
+  const sessionPath = `${base}/my-dsh${host ? `/${encodeURIComponent(host.id)}` : ''}`;
   const hosted = useHomeAssistant();
   const launch = (prompt: string) => {
-    if (!assistant || !host || !pairing) return;
-    try { prefillNewSession(pairing.id, prompt); navigate(assistantPath); }
+    if (!host || !pairing) return;
+    try { prefillNewSession(pairing.id, prompt); navigate(sessionPath); }
     catch { toast.error(t('quick.failed')); }
   };
   const tl = useTranslations('team.loops');
@@ -146,18 +148,13 @@ function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract
     rows.set(id, { id, title: d.loop?.title || d.title, owner: d.loop?.owner, href: `${base}/loops/drafts/${encodeURIComponent(d.id)}`, status: tl(d.actor === 'agent' ? 'draft.byAgent' : 'draft.byYou'), StatusIcon: FileText, updatedAt: d.updatedAt, mine: !!old?.mine, waiting: true, draft: true });
   }
   const shown = [...rows.values()].sort((a, b) => Number(b.waiting) - Number(a.waiting) || Number(b.draft) - Number(a.draft) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 10);
-  return <Section title={t('title')} note={t('note')} action={hosted || assistant ? (
-    <Link to={hosted ? `${base}/${navPath(hosted)}` : assistantPath} className="inline-flex items-center gap-2 text-sm leading-5 text-brand hover:underline">
-      {hosted ? <hosted.icon className="size-4" aria-hidden /> : assistant && <PresetAvatar avatar={assistant.data.avatar} name={assistant.name} className="size-5" />}
-      {t('askAssistant')}
-    </Link>
-  ) : <Button size="sm" variant="ghost" disabled title={t('quick.noAssistant')}>{t('askAssistant')}</Button>}>
+  return <Section title={t('title')} note={t('note')} action={hosted ? <Link to={`${base}/${navPath(hosted)}`} className="inline-flex items-center gap-2 text-sm leading-5 text-brand hover:underline"><hosted.icon className="size-4" aria-hidden />{t('askAssistant')}</Link> : <Link to={sessionPath} className="text-sm leading-5 text-brand hover:underline">{t('newSession')}</Link>}>
     {!!error && <div className="flex flex-col items-start gap-2"><Failure message={word(error)} /><Button size="sm" variant="ghost" onClick={() => { void mine.reload(); void waiting.reload(); void drafts.reload(); }}>{t('retry')}</Button></div>}
     {loaded && !error && shown.length === 0 ? <div className="@container flex flex-col gap-3">
-      <div className="grid gap-3 @lg:grid-cols-3">{(['progress', 'pending', 'today'] as const).map(id => <button key={id} type="button" disabled={!assistant || !host} onClick={() => launch(t(`quick.${id}.prompt`))} className="group flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-4 text-left transition-colors enabled:hover:border-foreground/30 enabled:hover:bg-accent/40 disabled:opacity-50">
+      <div className="grid gap-3 @lg:grid-cols-3">{(['progress', 'pending', 'today'] as const).map(id => <button key={id} type="button" disabled={!host} onClick={() => launch(t(`quick.${id}.prompt`))} className="group flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-4 text-left transition-colors enabled:hover:border-foreground/30 enabled:hover:bg-accent/40 disabled:opacity-50">
         <Bot className="size-4 text-muted-foreground" aria-hidden /><span className="text-sm font-medium">{t(`quick.${id}.title`)}</span><span className="text-xs leading-relaxed text-muted-foreground">{t(`quick.${id}.description`)}</span><ArrowRight className="mt-auto size-3.5 self-end text-muted-foreground" aria-hidden />
       </button>)}</div>
-      {!assistant ? !hosted && <p className="text-xs text-muted-foreground">{t('quick.noAssistant')}</p> : !host ? <p className="text-xs text-muted-foreground">{t('quick.connect')} <Link to={assistantPath} className="text-brand hover:underline">{t('quick.connectAction')}</Link></p> : null}
+      {!host && <p className="text-xs text-muted-foreground">{t('quick.connect')} <Link to={sessionPath} className="text-brand hover:underline">{t('quick.connectAction')}</Link></p>}
     </div> : <div className="overflow-x-auto rounded-lg border">
       <table className="w-full min-w-[32rem] text-left text-sm" aria-label={t('title')}>
         <thead className="border-b bg-muted/40 text-xs text-muted-foreground"><tr>
@@ -371,8 +368,8 @@ export function TeamOverviewPage() {
   if (!configs.data) return configs.error ? <Failure message={word(configs.error)} /> : null;
   const models = configs.data.filter((c) => c.kind === 'model').length;
   const base = `/teams/${team.id}`;
-  // What a new team still lacks. Its preset is there from the start (the team assistant), and on the hosted service
-  // its models too, so often only the members remain. A model is ready once it has a rate: no call reaches it before
+  // What a new team still lacks. On the hosted service its models are there from the start, so often only the
+  // members remain. A model is ready once it has a rate: no call reaches it before
   // (ADR 0050); a hosted model is priced by the service.
   const steps = [
     { key: 'model', hint: models > 0 ? 'hintRates' : 'hint', done: models > 0 && (teamSummary?.unpricedModels.length ?? 0) === 0, href: `${base}/models` },
@@ -602,7 +599,6 @@ function Resources({ configs, base, team }: { configs: TeamConfig[]; base: strin
   const t = useTranslations('team');
   const kinds = [
     { kind: 'model', path: 'models', label: 'nav.models' },
-    { kind: 'preset', path: 'presets', label: 'nav.presets' },
     { kind: 'plugin', path: 'plugins', label: 'nav.plugins' },
     { kind: 'skill', path: 'skills', label: 'nav.skills' },
   ] as const;

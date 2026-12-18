@@ -3,14 +3,14 @@ title: 概览
 description: DSH Teamwork 是什么、各部分如何配合，以及先读哪一页。
 ---
 
-DSH Teamwork 是 DeepSeek Harness（DSH）的团队协作空间。管理员在网页控制台接入一次团队模型，每位成员的 DSH 就通过本服务器调用它们，密钥只保存在服务器上。团队还可以共享预设、插件和技能，一起维护知识文档，保存 Agent 发布的共享页面，并用协作事项互相提请求。
+DSH Teamwork 是 DeepSeek Harness（DSH）的团队协作空间。管理员在网页控制台接入一次团队模型，每位成员的 DSH 就通过本服务器调用它们，密钥只保存在服务器上。团队还可以共享插件和技能，一起维护知识文档，保存 Agent 发布的共享页面，并用协作事项互相提请求。
 
 ![控制台首页：等你处理的事、团队模型、最近的知识文档和你的 DSH](/docs-media/zh-CN/home.webp)
 
 ## 从哪里开始
 
 - **加入团队：** [安装插件并登录](/docs/install)，然后[在 DSH 里用团队](/docs/use-in-dsh)。
-- **搭建团队：** [接入模型、设置预算](/docs/models)，再[共享预设和插件](/docs/team-resources)，[邀请成员](/docs/members)。
+- **搭建团队：** [接入模型、设置预算](/docs/models)，再[共享插件和技能](/docs/team-resources)，[邀请成员](/docs/members)。
 - **和团队协作：** [知识文档](/docs/knowledge)、[协作事项](/docs/loops)、[共享页面](/docs/artifacts)，也可以[在 Claude Code、Codex 或 OpenCode 里](/docs/coding-agents)。
 - **不在电脑前：** [从浏览器或手机 App 使用你的 DSH](/docs/my-dsh)。
 - **自己部署服务器：** [自行部署](/docs/self-hosting)。
@@ -36,7 +36,7 @@ DSH Teamwork 是 DeepSeek Harness（DSH）的团队协作空间。管理员在�
 | --- | --- |
 | 团队模型 | 管理员发布的模型，成员无需密钥即可调用 |
 | 积分 | 团队衡量模型费用的单位：按参考价，1 元等于 1000 积分 |
-| 预设 | 团队共享的角色：提示词和它需要的工具 |
+| 团队工作区 | 团队会话开启的文件夹；在这里开启的会话为该团队工作 |
 | 知识文档 | 放在空间里的文档，成员和他们的 Agent 都能读 |
 | 协作事项 | 发给同事的请求，一直跟踪到发起人关闭为止 |
 | 共享页面 | Agent 发布的页面：报告、演示文稿、看板等 |

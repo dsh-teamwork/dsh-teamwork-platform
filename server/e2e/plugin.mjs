@@ -75,7 +75,8 @@ const snapshot = await client.sync();
 assert.equal(snapshot.teams.length, 1);
 assert.equal(snapshot.teams[0].teamId, team.id);
 assert.deepEqual(snapshot.teams[0].configs.filter(c=>c.kind==='model').map(c => [c.id, c.modelId]), [[model.id, 'stub-model']]);
-assert.equal(snapshot.teams[0].configs.filter(c=>c.builtin==='team-assistant' && c.kind==='preset').length,1);
+// A team brings no presets and no assistant (docs/adr/0112-a-sessions-team-is-its-workspace.md).
+assert.ok(snapshot.teams[0].configs.every(c=>['model','plugin','skill'].includes(c.kind)));
 
 // A team model, called the way DSH calls it through the plugin: its team in the path, its model id as the model.
 const call = () =>
@@ -155,15 +156,6 @@ try {
 
 // Team MCP servers are not team configurations (docs/adr/0108-team-mcp-templates-are-removed.md): one is refused.
 await assert.rejects(browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Team docs',memberAsset:true,data:{serverName:'team-docs',url:'https://mcp.example.com/mcp'}}),/400/);
-// A starter preset that starts read-only reaches the plugin's snapshot with its sandbox (docs/tech/team-catalogue.md).
-{
- const {snapshotSchema}=await import(pathToFileURL(join(PLUGIN,'lib/client.js')).href);
- const qa=(await browser(`teams/${team.id}/starter`)).find(item=>item.data.sandbox==='read-only');
- assert.ok(qa,'the starter set holds a read-only preset');
- const imported=await browser(`teams/${team.id}/configs`,{kind:qa.kind,name:qa.name,data:qa.data});
- const parsed=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[imported]}]});
- assert.equal(parsed.teams[0].configs[0].data.sandbox,'read-only');
-}
 
 // An artifact, as the plugin's teamwork_artifact tool publishes one (docs/tech/artifacts.md): its own file collection and upload,
 // then the browser opens both versions through view addresses, and finds the first unchanged.
@@ -223,7 +215,7 @@ try {
  // The agent copies the synced file into its workspace, changes it, and proposes it through the tool.
  let tool;
  // The plugin also asks DSH to hold a deletion or a wider access for the member (`ctx.on('tools/pre-execute')`), which this run never reaches.
- registerKnowledgeTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,preset:()=>({teamId:team.id})});
+ registerKnowledgeTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,team:()=>team.id});
  const copy=join(knowledgeSpace,'Runbook.md');
  await writeFile(copy,(await readFile(file,'utf8')).replace('Run the restart script.','Drain traffic first, then run the restart script.'));
  const exec={agent:{session:{header:{id:'session-e2e',cwd:knowledgeSpace}}},signal:new AbortController().signal};
@@ -325,7 +317,7 @@ try {
  const adminId=members.find(m=>m.userId!==added.userId).userId;
 
  let tool;
- registerLoopTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,preset:()=>({teamId:team.id})});
+ registerLoopTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,team:()=>team.id});
  const exec={agent:{session:{header:{id:'session-loop',cwd:tmpdir()}}},signal:new AbortController().signal};
  const panel=(method,path,body)=>client.teamApi(method,path,'',body,{actor:'person'});
  const kept=await tool.execute({action:'open',kind:'review',title:'Check the runbook',body:'Is the restart step right?',to:[`@${boHandle}`]},exec);

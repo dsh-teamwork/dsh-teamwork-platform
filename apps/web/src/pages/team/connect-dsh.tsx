@@ -1,7 +1,7 @@
 /**
  * Connecting a person's own DSH, shared by the pages that lead to it: Home and the team overview open with
  * `ConnectDsh` until it is done, My DSH shows `SignInSteps` while no computer has signed in, and the toolbox says
- * where its presets and plugins show up. Done is read from the person's computers on the relay (`GET /relay/hosts`),
+ * where its models and plugins show up. Done is read from the person's computers on the relay (`GET /relay/hosts`),
  * not from calls, so a page moves on as soon as DSH signs in.
  */
 

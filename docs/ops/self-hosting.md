@@ -1,6 +1,6 @@
 # Self-hosting the community server
 
-> **Status:** Current · **Updated:** 2026-12-10
+> **Status:** Current · **Updated:** 2026-12-18
 
 Run a community instance, connect a member's DSH, and retain the database,
 private plugin bytes and secrets across upgrades.
@@ -115,7 +115,7 @@ The same storage keeps the pictures members upload as their avatars, under
 
 For S3-compatible private storage, configure the supported `ARTIFACT_S3_*`
 settings and follow the verified offline migration in
-[team assistant storage](../tech/team-assistant.md#private-plugin-packages).
+[shared resources storage](../tech/shared-resources.md#private-plugin-packages).
 The service never falls back to local disk after S3 is explicitly selected.
 The database keeps package metadata; a database backup alone cannot recreate
 private archives. The same store keeps the files of artifacts
@@ -137,13 +137,13 @@ or placing services on different origins.
 
 ## Verify the installation
 
-1. Open the console, create the first account and a demonstration team. Check
-   that the new team's assistant preset exists.
+1. Open the console, create the first account and a demonstration team.
 2. Add a test provider/model and a member. Sign in as that member in DSH, sync,
-   select a preset and create a session. A model call should reach your chosen
-   provider through the gateway.
-3. Submit a demonstration preset as a member. Verify the member has no publish
-   action; approve as the team admin and confirm it appears after sync.
+   and choose **New session** on the team's home in the Teamwork panel. A model
+   call with the team's model should reach your chosen provider through the
+   gateway.
+3. Share a small skill as the member from the panel's **Skills** page, and
+   confirm it appears in the admin's **Skills** page in the console.
 4. Submit a harmless private plugin, review the archive identity/digest and
    approve it. An authenticated member download must match the recorded digest.
 5. Open publication history, compare revisions and export a resource backup.

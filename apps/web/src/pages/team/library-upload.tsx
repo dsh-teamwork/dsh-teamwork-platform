@@ -1,5 +1,5 @@
 /**
- * Sharing a preset, plugin or skill: a preset exported as JSON, a plugin's npm archive inspected first, or a skill's
+ * Sharing a plugin or skill: a plugin's npm archive inspected first, or a skill's
  * archive, which the server reads (docs/tech/team-catalogue.md, "Skills").
  */
 
@@ -18,27 +18,10 @@ import { api, ApiError, uploadPackage, uploadSkillArchive, type Schemas, type Te
 import { inspectPluginArchive, PluginArchiveError, type PluginPreview } from '@/lib/plugin-archive';
 import { droppedFolder, folderFiles, skillArchive, SkillPackError, type SkillFile } from '@/lib/skill-archive';
 import { cn } from '@/lib/utils';
-import { importedDraft, PresetImportError, type Draft } from './presets';
 
 type PluginConfig = Extract<TeamConfig, { kind: 'plugin' }>;
 type SkillConfig = Extract<TeamConfig, { kind: 'skill' }>;
 type Reload = () => Promise<unknown>;
-
-/** The portable shape shared by the console and the plugin's publication tool. */
-export function presetExport(preset: Extract<TeamConfig, { kind: 'preset' }>) {
-  return JSON.stringify({ kind: 'preset', name: preset.name, data: preset.data }, null, 2);
-}
-
-export function downloadPreset(preset: Extract<TeamConfig, { kind: 'preset' }>) {
-  const url = URL.createObjectURL(new Blob([presetExport(preset)], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `teamwork-preset-${preset.id}.json`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 /** A file picked by click or dropped on the box; a dropped folder, where `folder` takes one. */
 function DropZone({ accept, label, hint, pick, folder, children }: { accept: string; label: string; hint: string; pick: (file: File) => void; folder?: (entry: FileSystemDirectoryEntry) => void; children?: ReactNode }) {
@@ -75,49 +58,6 @@ function DropZone({ accept, label, hint, pick, folder, children }: { accept: str
         }}
       />
     </label>
-  );
-}
-
-/** Read a preset export, then hand its complete draft to the existing editor for review and publication. */
-export function PresetDialog({ target, onImport, onClose }: { target?: Extract<TeamConfig, { kind: 'preset' }>; onImport: (draft: Draft) => void; onClose: () => void }) {
-  const t = useTranslations('team.library.upload');
-  const [reading, setReading] = useState(false);
-  const [invalid, setInvalid] = useState<string | null>(null);
-
-  async function read(file: File) {
-    if (reading) return;
-    setReading(true);
-    setInvalid(null);
-    try {
-      if (file.size > 65536) throw Error('too large');
-      const draft = importedDraft(JSON.parse(await file.text()));
-      onImport(target ? { ...draft, name: target.name } : draft);
-    } catch (error) {
-      setInvalid(error instanceof PresetImportError ? error.path : '');
-    } finally {
-      setReading(false);
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && !reading && onClose()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{t(target ? 'uploadVersion' : 'importPreset')}</DialogTitle>
-          <DialogDescription>{t('importHint')}</DialogDescription>
-          {target && <p className="text-sm font-medium">{target.name} · v{target.version}</p>}
-        </DialogHeader>
-        <DropZone accept=".json,application/json" label={t(reading ? 'readingPreset' : 'dropPreset')} hint={t('presetLimit')} pick={(file) => void read(file)} />
-        {invalid !== null && (
-          <p role="alert" className="text-sm text-destructive">
-            {invalid ? t('invalidFieldAt', { path: invalid }) : t('invalidFile')}
-          </p>
-        )}
-        <DialogFooter>
-          <Button variant="outline" disabled={reading} onClick={onClose}>{t('cancel')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

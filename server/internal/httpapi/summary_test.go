@@ -44,10 +44,6 @@ func TestTeamSummaryIsScopedToTheCaller(t *testing.T) {
 		d.Client.UsageRequest.Create().SetTeamID(teamID).SetUserID(memberID).SetConfigID("").
 			SetProvider("").SetModel("").SetStream(false).SetMeter("sandbox").SetState(usagerequest.StatePending).SetPointUnits(units).ExecX(ctx)
 
-		// A member's submission waiting for review.
-		preset := map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"systemPrompt": "Review carefully"}}
-		must(t, member.post(path+"/configs", preset), 201)
-
 		// A team cap of 100 points with 90 already spent this month: past the 80% notice.
 		must(t, admin.send("PUT", path+"/budgets", budgetBody("team", "", "100", 0)), 200)
 		now := time.Now().UTC()

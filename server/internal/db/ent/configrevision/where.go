@@ -84,11 +84,6 @@ func Version(v int) predicate.ConfigRevision {
 	return predicate.ConfigRevision(sql.FieldEQ(FieldVersion, v))
 }
 
-// Builtin applies equality check predicate on the "builtin" field. It's identical to BuiltinEQ.
-func Builtin(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldEQ(FieldBuiltin, v))
-}
-
 // Name applies equality check predicate on the "name" field. It's identical to NameEQ.
 func Name(v string) predicate.ConfigRevision {
 	return predicate.ConfigRevision(sql.FieldEQ(FieldName, v))
@@ -317,71 +312,6 @@ func VersionLT(v int) predicate.ConfigRevision {
 // VersionLTE applies the LTE predicate on the "version" field.
 func VersionLTE(v int) predicate.ConfigRevision {
 	return predicate.ConfigRevision(sql.FieldLTE(FieldVersion, v))
-}
-
-// BuiltinEQ applies the EQ predicate on the "builtin" field.
-func BuiltinEQ(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldEQ(FieldBuiltin, v))
-}
-
-// BuiltinNEQ applies the NEQ predicate on the "builtin" field.
-func BuiltinNEQ(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldNEQ(FieldBuiltin, v))
-}
-
-// BuiltinIn applies the In predicate on the "builtin" field.
-func BuiltinIn(vs ...string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldIn(FieldBuiltin, vs...))
-}
-
-// BuiltinNotIn applies the NotIn predicate on the "builtin" field.
-func BuiltinNotIn(vs ...string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldNotIn(FieldBuiltin, vs...))
-}
-
-// BuiltinGT applies the GT predicate on the "builtin" field.
-func BuiltinGT(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldGT(FieldBuiltin, v))
-}
-
-// BuiltinGTE applies the GTE predicate on the "builtin" field.
-func BuiltinGTE(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldGTE(FieldBuiltin, v))
-}
-
-// BuiltinLT applies the LT predicate on the "builtin" field.
-func BuiltinLT(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldLT(FieldBuiltin, v))
-}
-
-// BuiltinLTE applies the LTE predicate on the "builtin" field.
-func BuiltinLTE(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldLTE(FieldBuiltin, v))
-}
-
-// BuiltinContains applies the Contains predicate on the "builtin" field.
-func BuiltinContains(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldContains(FieldBuiltin, v))
-}
-
-// BuiltinHasPrefix applies the HasPrefix predicate on the "builtin" field.
-func BuiltinHasPrefix(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldHasPrefix(FieldBuiltin, v))
-}
-
-// BuiltinHasSuffix applies the HasSuffix predicate on the "builtin" field.
-func BuiltinHasSuffix(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldHasSuffix(FieldBuiltin, v))
-}
-
-// BuiltinEqualFold applies the EqualFold predicate on the "builtin" field.
-func BuiltinEqualFold(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldEqualFold(FieldBuiltin, v))
-}
-
-// BuiltinContainsFold applies the ContainsFold predicate on the "builtin" field.
-func BuiltinContainsFold(v string) predicate.ConfigRevision {
-	return predicate.ConfigRevision(sql.FieldContainsFold(FieldBuiltin, v))
 }
 
 // KindEQ applies the EQ predicate on the "kind" field.

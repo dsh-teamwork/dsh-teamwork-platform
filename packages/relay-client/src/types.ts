@@ -356,7 +356,6 @@ export type RelayErrorCode =
   | 'configuration_unsupported'
   | 'model_unavailable'
   | 'not_authenticated'
-  | 'missing_tools'
   | 'preset_changed'
   | 'preset_unavailable'
   | 'invalid_request'
@@ -574,22 +573,21 @@ export interface RelayClient extends SlashPort {
   runTask(computerId: string, taskId: string): Promise<AutomationTask>;
   /** One page of a task's deliveries, newest first; `before` is the previous page's cursor. */
   taskHistory(computerId: string, taskId: string, before?: string): Promise<TaskHistory>;
-  /** A team's presets and plugins as the computer has them, recommended first (the server's ADR 0098). */
+  /** A team's plugins and skills as the computer has them, recommended first (the server's ADR 0098). */
   listCatalogue(computerId: string, teamId: string): Promise<CatalogueItem[]>;
 }
 
-/** How a computer keeps a team preset or plugin: always the latest version, or one version pinned. */
+/** How a computer keeps a team plugin or skill: always the latest version, or one version pinned. */
 export type CatalogueKeep = { mode: 'latest' } | { mode: 'pinned'; version: number };
 
-/** A team preset or plugin as a computer's catalogue lists it (the plugin's `teamwork/catalogue`). */
+/** A team plugin or skill as a computer's catalogue lists it (the plugin's `teamwork/catalogue`). */
 export interface CatalogueItem {
   id: string;
-  kind: 'preset' | 'plugin' | 'skill';
+  kind: 'plugin' | 'skill';
   name: string;
   description: string;
   /** Its latest version. */
   version: number;
-  avatar?: string;
   /** Who shares it; empty for the team's own. */
   author: string;
   /** Members who have it on a computer. */

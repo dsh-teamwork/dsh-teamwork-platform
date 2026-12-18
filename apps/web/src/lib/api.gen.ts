@@ -680,7 +680,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Read how many members have each preset and plugin, where the caller has each, and withdrawn items the caller still sees */
+        /** Read how many members have each plugin and skill, where the caller has each, and withdrawn items the caller still sees */
         get: {
             parameters: {
                 query?: never;
@@ -712,50 +712,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teams/{teamId}/starter": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * Read the starter set the server ships, in the reader's language
-         * @description Items an admin imports into the team's name, publishing each with POST /configs as any team-owned item, or a member starts a preset of their own from. Reading it changes nothing.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The starter set */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StarterItem"][];
-                    };
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/teams/{teamId}/installs/{configId}": {
         parameters: {
             query?: never;
@@ -768,8 +724,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Install a preset or plugin on the calling computer, following its latest version or pinned to one
-         * @description For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is 409 host_unknown (ADR 0098). The caller's other computers are unchanged. A withdrawn item keeps an install it has and takes no new one (409 config_conflict); the team assistant takes none.
+         * Install a plugin or skill on the calling computer, following its latest version or pinned to one
+         * @description For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is 409 host_unknown (ADR 0098). The caller's other computers are unchanged. A withdrawn item keeps an install it has and takes no new one (409 config_conflict).
          */
         put: {
             parameters: {
@@ -798,7 +754,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** Take a preset or plugin off the calling computer */
+        /** Take a plugin or skill off the calling computer */
         delete: {
             parameters: {
                 query?: never;
@@ -838,7 +794,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Recommend a preset or plugin at one version, or clear it, as an administrator
+         * Recommend a plugin or skill at one version, or clear it, as an administrator
          * @description A label and a place in the catalogue; it installs nothing (ADR 0098).
          */
         put: {
@@ -886,7 +842,7 @@ export interface paths {
         };
         /**
          * What the plugin syncs — every team the caller is in, with what reaches the calling computer
-         * @description The team's models and the team assistant, and the presets and plugins installed on the calling computer (ADR 0098); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the models and the assistant alone. A computer token receives its one team alone.
+         * @description The team's models, and the plugins and skills installed on the calling computer (ADR 0098); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the models alone. A computer token receives its one team alone.
          */
         get: {
             parameters: {
@@ -6551,7 +6507,7 @@ export interface paths {
             parameters: {
                 query?: {
                     configId?: string;
-                    kind?: "model" | "preset" | "plugin" | "skill";
+                    kind?: "model" | "plugin" | "skill";
                     authorId?: string;
                     from?: string;
                     to?: string;
@@ -8218,23 +8174,6 @@ export interface components {
             /** @description A hosted model its service has taken out of service; only that service sets it, and an admin's model is refused with it */
             offline?: boolean;
         };
-        /** @description What a preset composes over the member's own DSH, its prompt and the tools it asks for. It names no model; a session chooses its model apart from its preset (ADR 0079). It depends on no plugin or skill, which are installed on their own (ADR 0105). */
-        PresetData: {
-            /** @description A preset avatar's id from the clients' library (packages/shared); a client draws an id it does not know, or none, as one picked from the preset's id. */
-            avatar?: string;
-            description?: string;
-            instructions?: string;
-            outputDescription?: string;
-            /** @description Tools a session on the preset needs, by DSH's name; not checked against a list, and a session whose DSH lacks one does not start */
-            requiredTools?: string[];
-            optionalTools?: string[];
-            systemPrompt?: string;
-            /**
-             * @description The sandbox mode a session on the preset starts in; DSH enforces it and the member may relax it. Absent for the session's own.
-             * @enum {string}
-             */
-            sandbox?: "read-only";
-        };
         PluginData: {
             packageId?: string;
             sha256?: string;
@@ -8285,7 +8224,7 @@ export interface components {
         Catalogue: {
             /** @description The calling computer (relay host), when the caller is a plugin the relay has seen */
             host?: string;
-            /** @description Members with each preset and plugin on a computer, by configuration id */
+            /** @description Members with each item on a computer, by configuration id */
             users: {
                 [key: string]: number;
             };
@@ -8293,42 +8232,29 @@ export interface components {
             installs: components["schemas"]["Install"][];
             archived: components["schemas"]["Config"][];
         };
-        StarterItem: {
-            id: string;
-            /** @enum {string} */
-            kind: "preset";
-            name: string;
-            /** @description What it is for, shown on its card */
-            area: string;
-            /** @description Who it acts as, shown on its card */
-            persona: string;
-            data: components["schemas"]["PresetData"];
-        };
         ConfigInput: {
             /** @description Create a member-owned asset in the team directory. */
             memberAsset?: boolean;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill";
+            kind: "model" | "plugin" | "skill";
             name: string;
             /** @description A model's id in DSH and on the gateway, unique in the team (ADR 0080); only for a model. Left out, a new model's is derived from data.model and an edited one keeps its own; another model holding it is 409 model_id_taken. */
             modelId?: string;
-            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"];
+            data: components["schemas"]["ModelData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"];
         };
         Config: {
             assetArchived?: boolean;
             /** @description Account ID of the member who owns this asset. */
             assetOwnerId?: string;
-            /** @enum {string} */
-            builtin?: "team-assistant";
             /** @description Protected route owner; absent for ordinary BYOK configurations. */
             owner?: string;
             id: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill";
+            kind: "model" | "plugin" | "skill";
             name: string;
             /** @description A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model. */
             modelId?: string;
-            /** @description The kind's data (ModelData, PresetData, PluginData or SkillData) as stored. */
+            /** @description The kind's data (ModelData, PluginData or SkillData) as stored. */
             data: {
                 [key: string]: unknown;
             };
@@ -8527,7 +8453,7 @@ export interface components {
             id: string;
             configId: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill";
+            kind: "model" | "plugin" | "skill";
             name: string;
             data: {
                 [key: string]: unknown;

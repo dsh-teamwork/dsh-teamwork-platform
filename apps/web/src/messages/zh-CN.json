@@ -179,13 +179,13 @@
       "title": "一个团队，三个入口。",
       "desktop": {
         "title": "桌面与终端 · 开始工作",
-        "alt": "DSH 桌面版里的 Teamwork 面板，列出团队助理和三个团队预设",
-        "description": "在熟悉的 DSH 桌面或终端里用团队模型和预设，直接开工。"
+        "alt": "DSH 桌面版里的 Teamwork 面板，列出团队的插件和技能",
+        "description": "在熟悉的 DSH 桌面或终端里用团队模型、技能和知识，直接开工。"
       },
       "console": {
         "title": "浏览器 · 工作与管理",
-        "alt": "团队控制台概览：没有待处理事项，调用次数、积分和预算，团队的预设和插件，以及已接入的 DSH",
-        "description": "在网页里管理团队：模型、预设、成员和用量。"
+        "alt": "团队控制台概览：没有待处理事项，调用次数、积分和预算，团队的插件和技能，以及已接入的 DSH",
+        "description": "在网页里管理团队：模型、成员、插件和用量。"
       },
       "phone": {
         "title": "手机 · 随时跟进",
@@ -199,8 +199,8 @@
       "depth": "−50 m",
       "label": "协同 · 共享工作流",
       "title": "把好做法变成团队工作流",
-      "shareTitle": "成员分享预设",
-      "shareBody": "把在 DSH 里验证过的「市场调研」预设分享给团队，在网页上发布，或让团队助理代劳。",
+      "shareTitle": "成员分享技能",
+      "shareBody": "把在 DSH 里验证过的「市场调研」技能分享给团队，在 DSH 的 Teamwork 面板或网页上发布。",
       "recommendTitle": "管理员推荐给全队",
       "recommendBody": "选定一个版本，进入每位成员的 DSH。作者再发新版，管理员看过改动后才更新推荐。",
       "addTitle": "成员按需添加",
@@ -222,9 +222,9 @@
       "depth": "−1000 m",
       "label": "深海 · 团队留下什么",
       "title": "沉淀团队工作流资产",
-      "lede": "把市场调研、运营周报和访谈纪要整理成可复用的预设和插件。成员上传更新，团队成员可以选择使用哪个版本。管理员可以设置团队默认版本，并按需回滚。",
+      "lede": "把市场调研、运营周报和访谈纪要整理成可复用的技能和插件。成员上传更新，团队成员可以选择使用哪个版本。管理员可以推荐版本，并按需回滚。",
       "caption": "团队资产发布历史示例。",
-      "preset": "预设",
+      "skill": "技能",
       "plugin": "插件",
       "approval": "由{reviewer}发布",
       "workflows": {
@@ -274,7 +274,7 @@
         },
         "sharing": {
           "label": "团队资源共享",
-          "open": "共享和同步团队模型、Agent 预设与插件",
+          "open": "共享和同步团队模型、插件与技能",
           "hosted": "同社区版"
         },
         "models": {
@@ -306,7 +306,7 @@
       "title": "动手之前，你可能想问",
       "install": {
         "question": "插件安装麻烦吗？会影响原来的 DSH 吗？",
-        "answer": "在 DSH 的插件管理里安装 Teamwork，重启后即可登录。无需修改 DSH，团队的模型、预设和插件与个人配置并存，不会覆盖原有设置。"
+        "answer": "在 DSH 的插件管理里安装 Teamwork，重启后即可登录。无需修改 DSH，团队的模型、插件和技能与个人配置并存，不会覆盖原有设置。"
       },
       "pricing": {
         "question": "Teamwork 怎么收费？",
@@ -417,7 +417,7 @@
     "delete": "删除账号",
     "deleteHint": "删除你的资料、登录方式，以及你在每个团队中的成员身份。你在离开的团队里留下的记录（用量、已发布的版本）仍归该团队。",
     "deleteBlocked": "以下团队由你管理，且还有其他成员。删除账号前，请先把每个团队的管理员转给别人：",
-    "deleteTeams": "以下团队只有你一人，会随账号一起删除，包括其中的模型、预设、插件、用量和历史：",
+    "deleteTeams": "以下团队只有你一人，会随账号一起删除，包括其中的模型、插件、技能、用量和历史：",
     "deleteTitle": "删除你的账号？",
     "deleteDescription": "此操作无法撤销。你的 DSH 会在下一次请求时停止同步。",
     "deleteConfirm": "输入 {email} 以确认",
@@ -473,8 +473,8 @@
     "list": {
       "title": "我的团队",
       "members": "{count} 人",
-      "subtitle": "进入团队管理它的模型、预设和成员，或者再创建一个团队。",
-      "subtitleEmpty": "团队是共享 DSH 配置的地方：模型、预设、插件和预算都在这里。",
+      "subtitle": "进入团队管理它的模型、插件和成员，或者再创建一个团队。",
+      "subtitleEmpty": "团队是共享 DSH 配置的地方：模型、插件、技能和预算都在这里。",
       "createAction": "创建团队",
       "joinAction": "用邀请加入",
       "cancel": "取消",
@@ -484,7 +484,7 @@
       "welcomeBody": "创建团队后你就是它的管理员。要加入别人的团队？使用对方发给你的邀请链接。",
       "welcomeBodyPasswords": "创建团队后你就是它的管理员。要加入别人的团队？请对方管理员为你添加账号，你会收到初始密码。",
       "step1Title": "接入你的 DSH",
-      "step1Body": "安装 Teamwork 插件并登录，团队的模型和预设会自动同步。",
+      "step1Body": "安装 Teamwork 插件并登录，团队的模型会自动同步。",
       "step2Title": "随处继续",
       "step2Body": "把浏览器或手机 App 和你的电脑配对。",
       "step3Title": "邀请成员加入",
@@ -514,7 +514,6 @@
       "updates": "团队最近更新",
       "kind": {
         "model": "模型",
-        "preset": "预设",
         "plugin": "插件",
         "skill": "技能"
       },
@@ -554,7 +553,7 @@
       },
       "dsh": {
         "title": "接入你的 DSH",
-        "lede": "团队的模型和预设会自动同步到你的 DSH。在电脑上登录一次，之后也能在浏览器或手机上继续。",
+        "lede": "团队的模型会自动同步到你的 DSH。在电脑上登录一次，之后也能在浏览器或手机上继续。",
         "signIn": {
           "title": "在电脑上的 DSH 里登录 Teamwork",
           "install": "在 DSH 桌面版的「插件 → 添加插件」中安装这个包（<link>其他安装方式</link>）：",
@@ -587,7 +586,7 @@
       "openLibrary": "打开我的 DSH",
       "start": {
         "title": "开始工作",
-        "note": "继续推进事项，或和团队助理开始新工作",
+        "note": "继续推进事项，或在团队工作区开始新会话",
         "mine": "我的事项",
         "waiting": "待完成事项",
         "columns": {
@@ -597,14 +596,14 @@
           "updated": "更新时间"
         },
         "askAssistant": "找团队助理",
+        "newSession": "新会话",
         "quick": {
           "title": "暂无进行中的事项，从这里开始工作",
-          "hint": "和团队助理一起了解情况、梳理重点，找到下一步。",
-          "unsent": "会打开团队助理会话并填好问题；由你检查后发送，不会自动执行。",
-          "noAssistant": "团队尚未配置团队助理，请联系管理员启用。",
+          "hint": "在团队工作区开一个会话，了解情况、梳理重点，找到下一步。",
+          "unsent": "会在团队工作区打开新会话并填好问题；由你检查后发送，不会自动执行。",
           "connect": "连接并配对你的 DSH 后，即可使用这些快捷入口。",
           "connectAction": "打开我的 DSH",
-          "failed": "暂时无法准备助理会话，请重试。",
+          "failed": "暂时无法准备会话，请重试。",
           "progress": {
             "title": "了解团队近况",
             "description": "看看最近的进展、决定和阻塞。",
@@ -718,9 +717,9 @@
     },
     "deleteTeam": {
       "title": "删除团队",
-      "hint": "删除团队及其所有成员关系、模型、预设、历史和用量。此操作无法撤销。",
+      "hint": "删除团队及其所有成员关系、模型、插件、历史和用量。此操作无法撤销。",
       "dialogTitle": "删除 {name}？",
-      "description": "{count, plural, one {你是它唯一的成员。} other {它的 # 位成员会立即失去这个团队。}}它的模型、预设、插件、版本、用量和预算会一并删除，下次同步时会从所有人的 DSH 中消失。此操作无法撤销。",
+      "description": "{count, plural, one {你是它唯一的成员。} other {它的 # 位成员会立即失去这个团队。}}它的模型、插件、技能、版本、用量和预算会一并删除，下次同步时会从所有人的 DSH 中消失。此操作无法撤销。",
       "confirm": "输入团队名称 {name} 以确认",
       "submit": "删除团队",
       "cancel": "取消",
@@ -773,7 +772,6 @@
       "myDsh": "我的 DSH",
       "artifacts": "共享页面",
       "knowledge": "知识文档",
-      "presets": "DSH 预设",
       "plugins": "DSH 插件",
       "skills": "Skill 技能",
       "settings": "团队设置"
@@ -792,7 +790,6 @@
       "me": "我",
       "formerMember": "已离开的成员",
       "users": "{count, plural, =0 {还没有人安装} other {# 人已安装}}",
-      "export": "导出 JSON",
       "withdrawnNotice": "已撤回。已安装它的电脑会保留，不能再安装到新的电脑。",
       "withdraw": "下架",
       "withdrawConfirm": "下架「{name}」？它会从列表里消失，已在用的人保留。",
@@ -800,15 +797,12 @@
       "cancel": "取消",
       "needs": {
         "title": "它需要什么",
-        "tools": "工具",
         "none": "无",
         "package": "包",
         "provides": "提供的工具",
         "skillName": "文件夹",
         "files": "文件",
-        "fileCount": "{count} 个文件",
-        "sandbox": "沙箱",
-        "readOnly": "以只读模式开始"
+        "fileCount": "{count} 个文件"
       },
       "versions": {
         "title": "版本",
@@ -820,20 +814,13 @@
         "hide": "收起"
       },
       "upload": {
-        "importPreset": "导入预设",
         "uploadPlugin": "上传插件",
         "uploadVersion": "上传新版本",
-        "publicationHint": "检查通过后会出现在「预设、插件和技能」中。从 DSH 发布会安装到那台电脑；其他电脑在各自 DSH 的 Teamwork 面板里安装。",
-        "importHint": "先检查文件内容，再在完整编辑器里确认、修改并发布。",
+        "publicationHint": "检查通过后会出现在「插件和技能」中。从 DSH 发布会安装到那台电脑；其他电脑在各自 DSH 的 Teamwork 面板里安装。",
         "publish": "分享给团队",
         "published": "已发布。成员在各自 DSH 的 Teamwork 面板里安装；不会自动安装。",
         "assetDescription": "描述",
         "replaceFile": "换一个文件",
-        "dropPreset": "把预设文件拖到这里，或点击选择",
-        "readingPreset": "正在读取预设…",
-        "presetLimit": "导出为 JSON 的预设，不超过 64 KiB。",
-        "invalidFile": "这不是不超过 64 KiB 的预设 JSON 文件。",
-        "invalidFieldAt": "请检查文件中的字段：{path}",
         "resourceName": "名称",
         "prompt": "角色提示词",
         "cancel": "取消",
@@ -867,10 +854,6 @@
     },
     "assets": {
       "kinds": {
-        "preset": {
-          "title": "DSH 预设",
-          "description": "团队共享的 DSH 角色预设：团队自有的和每位成员分享的。推荐会把它排到每个人列表的最前面，但不会安装；成员在自己的 DSH 里手动安装。"
-        },
         "plugin": {
           "title": "DSH 插件",
           "description": "按固定版本提供的 DSH 插件：团队自有的和每位成员分享的。推荐不会安装；成员在自己的 DSH 里安装并确认。"
@@ -881,9 +864,6 @@
         }
       },
       "history": "版本记录",
-      "addMore": "更多添加方式",
-      "newPreset": "新建团队预设",
-      "importPreset": "导入预设",
       "addNpm": "按 npm 包添加",
       "filters": {
         "all": "全部",
@@ -896,8 +876,7 @@
       "state": {
         "recommended": "已推荐 v{version}",
         "notRecommended": "未推荐",
-        "behind": "已发布 v{latest}，团队推荐 v{version}",
-        "everyDsh": "每位成员的 DSH 自带"
+        "behind": "已发布 v{latest}，团队推荐 v{version}"
       },
       "sort": {
         "label": "排序",
@@ -923,17 +902,6 @@
         "unrecommend": "取消推荐",
         "recommendedToast": "已把 v{version} 推荐给全队。",
         "unrecommendedToast": "已不再推荐；已安装的电脑会保留它。"
-      },
-      "starter": {
-        "open": "入门预设",
-        "title": "从入门预设导入",
-        "hint": "Teamwork 自带的预设，按你的语言提供。导入后成为团队自己的预设（版本 1），可以随意修改；推荐后成员会看到它被推荐。导入不会安装到任何电脑。",
-        "import": "导入",
-        "importRecommend": "导入并推荐",
-        "imported": "已导入",
-        "importedToast": "已导入 {name}",
-        "recommendedToast": "已导入并推荐 {name}",
-        "taken": "已有成员的预设使用这个名称"
       }
     },
     "catalog": {
@@ -1063,74 +1031,11 @@
       "teamwork_artifact": "发布页面",
       "teamwork_knowledge": "建议修改知识库"
     },
-    "avatars": {
-      "assistant": "团队助理",
-      "finance": "财务",
-      "admin": "行政",
-      "hr": "人力资源",
-      "marketing": "市场",
-      "sales": "商务",
-      "engineer": "工程师",
-      "product": "产品",
-      "legal": "法务",
-      "design": "设计",
-      "support": "客服",
-      "operations": "运营",
-      "project": "项目管理",
-      "training": "培训",
-      "developer": "软件开发",
-      "researcher": "研究",
-      "analyst": "数据分析",
-      "writer": "写作"
-    },
-    "presets": {
-      "description": "一句话说明",
-      "templatesTitle": "从模板新建",
-      "templatesHint": "带入后就是你自己的预设，可以随意修改；模板以后更新不会覆盖它。",
-      "useTemplate": "使用模板",
-      "deliverable": "交付",
-      "deliverableHint": "成员在 DSH 的预设详情里看得到。",
-      "instructions": "给成员的使用说明",
-      "instructionsHint": "例如：在哪个目录运行、需要先准备什么。",
-      "persona": "人设与工作方法",
-      "personaHint": "按「人设 / 工作方法 / 交付」三段写。作为独立段落追加在成员本地提示词之后，不替换它。",
-      "newTitle": "新建预设",
-      "editTitle": "编辑预设",
-      "fromTemplate": "来自模板「{name}」。保存后成员下次同步就能用到。",
-      "editorHint": "保存后成员下次同步就能用到；修改会让版本号加一。",
-      "invalidFields": "请修正这些字段后再发布：",
-      "fieldIssue": "这个字段无效，请检查。",
-      "tab": {
-        "basics": "基本",
-        "tools": "工具与插件",
-        "persona": "人设与方法"
-      },
-      "avatar": "头像",
-      "name": "名称",
-      "descriptionHint": "成员在 DSH 的预设列表里看到这句话。",
-      "tools": "DSH 工具",
-      "toolsHint": "必需：缺了就不能选这个预设。可选：有就用，没有时给提示。",
-      "tool": {
-        "required": "必需",
-        "optional": "可选",
-        "off": "不用"
-      },
-      "otherTool": "不是 DSH 自带的工具，例如插件提供的",
-      "addTool": "其他工具名",
-      "add": "添加",
-      "cancel": "取消",
-      "save": "保存",
-      "create": "添加到团队",
-      "saved": "已保存，成员下次同步后生效。",
-      "added": "已添加「{name}」。",
-      "readOnly": "以只读模式开始会话",
-      "readOnlyHint": "用它开始的会话处于 DSH 的只读沙箱中：可以读文件、运行不改动任何东西的命令。成员仍可用 /permission 放宽。"
-    },
     "plugins": {
       "pin": "固定插件",
       "name": "名称",
       "tools": "提供的工具",
-      "toolsHint": "可选。它在 DSH 里注册的工具名，每行一个，缺这个工具的预设会提示到这里安装。",
+      "toolsHint": "可选。它在 DSH 里注册的工具名，每行一个。",
       "editTitle": "编辑插件",
       "dialogHint": "成员在自己的电脑上安装；固定不会安装任何东西。",
       "about": "简介",
@@ -1147,10 +1052,9 @@
     },
     "history": {
       "title": "版本记录",
-      "hint": "团队预设和插件发布过的每个版本，最新的在前。可以与线上版本对比、导出，或恢复成一个新版本。",
+      "hint": "团队插件和技能发布过的每个版本，最新的在前。可以与线上版本对比、导出，或恢复成一个新版本。",
       "kind": "类型",
       "allKinds": "全部类型",
-      "presets": "预设",
       "plugins": "插件",
       "skills": "技能",
       "resourceId": "资源",
@@ -1413,7 +1317,7 @@
         "prepare": "首次发送将先创建会话。核对团队和模型后，再提交任务。",
         "hint": "输入你想让团队助手完成的任务",
         "cross": {
-          "preset": "当前预设团队",
+          "team": "本会话的团队",
           "others": "其他团队 · 不使用模型",
           "scope": "仅将此处填写的内容发送给所选团队，不调用模型，不带入会话或草稿。结果只在此窗口显示。",
           "operation": "操作",
@@ -1804,7 +1708,7 @@
       "webHelp": "通过 Teamwork 在新标签页中打开这台电脑自己的 DSH Web。",
       "webOff": "电脑在线时，在它的 Teamwork 面板中打开「原生 DSH Web」开关。",
       "devicesTitle": "已配对设备",
-      "catalogueTitle": "来自 {team} 的预设、插件和技能",
+      "catalogueTitle": "来自 {team} 的插件和技能",
       "catalogueHelp": "这台电脑从团队安装的内容。安装、更新和移除，都请在这台电脑 DSH 的 Teamwork 面板里操作。",
       "catalogueClosed": "将此浏览器与这台电脑配对并解锁后，即可查看它从团队安装的内容。",
       "catalogueEmpty": "这台电脑还没有安装团队的内容，可以在 DSH 的 Teamwork 面板里安装。",
@@ -2991,7 +2895,7 @@
     "cannot_reset_self": "请在修改密码页面修改你自己的密码。",
     "member_in_other_team": "对方也在其他团队中，只能由本人修改密码。",
     "provider_exists": "你的团队已经有同名的提供方。",
-    "provider_in_use": "仍有团队模型或预设在使用这个提供方。",
+    "provider_in_use": "仍有团队模型在使用这个提供方。",
     "provider_keys_unavailable": "本服务器无法读取或保存提供方密钥：PROVIDER_KEYS_SECRET 未设置或已更改。",
     "config_owned": "当前角色或资产归属不允许这项修改。",
     "funding_unavailable": "托管模型暂不可用。",
@@ -3154,7 +3058,6 @@
     "device_verification_required": "这个浏览器还没有加入那台机器。",
     "no_directory": "机器上没有可用的项目文件夹。",
     "not_authenticated": "机器没有登录到团队。",
-    "missing_tools": "机器缺少这个预设需要的工具。",
     "preset_unavailable": "机器上没有这个预设。",
     "model_unavailable": "这个会话的模型在这里用不了：可能还没选模型、这台电脑上没有它的密钥，或已被团队移除。请在输入框下方的模型菜单里换一个。",
     "unavailable": "无法连接到机器，请重试。",

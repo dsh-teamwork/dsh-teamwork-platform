@@ -138,7 +138,6 @@ func (s *Server) Handler() http.Handler {
 		post("/api/teams/{teamId}/join-requests/{id}/{decision}", s.decideJoinRequest)
 		get("/api/teams/{teamId}/configs", s.listConfigs)
 		get("/api/teams/{teamId}/catalogue", s.catalogue)
-		get("/api/teams/{teamId}/starter", s.starter)
 		write("PUT", "/api/teams/{teamId}/installs/{configId}", s.install)
 		write("DELETE", "/api/teams/{teamId}/installs/{configId}", s.uninstall)
 		write("PUT", "/api/teams/{teamId}/recommendations/{configId}", s.recommend)

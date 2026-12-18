@@ -12,7 +12,6 @@ export { KnowledgeDiff, KnowledgeInlineDiff } from './diff';
 export { configureKnowledgeUI, type MemberResolver, type Mermaid } from './blocks';
 export type { Quote } from './comments';
 export type { Linkable, Mentionable } from './slash';
-export { AvatarArt } from './art';
 export { PageIcon, PageTop, coverLook, type CoverLook } from './page-top';
 export { PropertiesForm, PropertiesRow, ownerName, type Member } from './properties';
 export { headingsOf, Outline, type OutlineHeading } from './outline';

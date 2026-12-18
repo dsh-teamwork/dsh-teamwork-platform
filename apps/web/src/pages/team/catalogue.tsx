@@ -1,7 +1,6 @@
 /**
- * The parts Team management's three catalogue pages share (./assets.tsx: presets, plugins and skills,
- * each at its own path): who shares an item, its icon and labels, what it needs and which presets bring it, and its
- * versions. Nothing here installs: a computer has only what its member installed on it (ADR 0098), from its Teamwork
+ * The parts Team management's two catalogue pages share (./assets.tsx: plugins and skills, each at
+ * its own path): who shares an item, its icon and labels, what it needs, and its versions. Nothing here installs: a computer has only what its member installed on it (ADR 0098), from its Teamwork
  * panel in DSH or its settings in My DSH (./my-dsh.tsx).
  */
 
@@ -9,19 +8,15 @@ import { useState, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 
 import { PluginIcon, SkillIcon } from '@/components/concept-icon';
-import { PresetAvatar } from '@/components/preset-avatar';
 import { Button } from '@/components/ui/button';
 import { type ConfigOf, type Schemas, type Team, type TeamConfig } from '@/lib/api';
 import { diffResource } from '@/lib/config-diff';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
-import { Tools } from './presets';
-
-export type Preset = ConfigOf<'preset'>;
 export type Plugin = ConfigOf<'plugin'>;
 export type Skill = ConfigOf<'skill'>;
-export type Item = Preset | Plugin | Skill;
+export type Item = Plugin | Skill;
 export type Catalogue = Omit<Schemas['Catalogue'], 'archived'> & { archived: TeamConfig[] };
 
 /** Who shares an item, as a list names them: the team, the reader, a member, or someone who has left. */
@@ -51,14 +46,12 @@ export function Group({ title, action, children }: { title: string; action?: Rea
 }
 
 /**
- * An item's mark: a preset's avatar; a plugin's or skill's own icon, which the server read from its
+ * An item's mark: a plugin's or skill's own icon, which the server read from its
  * source (ADR 0104), drawn as an image so an SVG runs nothing; otherwise its kind's icon.
  */
 export function ItemIcon({ item, className }: { item: Item; className?: string }) {
   const Icon = item.kind === 'skill' ? SkillIcon : PluginIcon;
-  return item.kind === 'preset' ? (
-    <PresetAvatar avatar={item.data.avatar} name={item.name} className={className ?? 'size-9'} />
-  ) : item.data.icon ? (
+  return item.data.icon ? (
     <img src={item.data.icon} alt="" className={cn('size-9 shrink-0 rounded-lg object-contain', className)} />
   ) : (
     <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground', className)}>
@@ -79,9 +72,8 @@ export function Tags({ mine, recommended, withdrawn }: { mine: boolean; recommen
   );
 }
 
-/** What a plugin or skill is under its team name: the npm package, or the folder DSH and OpenCode know the skill by; empty for a preset. */
+/** What a plugin or skill is under its team name: the npm package, or the folder DSH and OpenCode know the skill by. */
 export function identityOf(item: Item): string {
-  if (item.kind === 'preset') return '';
   return item.kind === 'plugin' ? `${item.data.package}@${item.data.version}` : item.data.name;
 }
 
@@ -112,14 +104,11 @@ export function Panel({ title, team = false, children }: { title: string; team?:
   );
 }
 
-/** What the item asks of the reader's DSH: a preset's tools and sandbox, a skill's files, a plugin's package. */
+/** What the item asks of the reader's DSH: a skill's files, a plugin's package. */
 export function Needs({ item }: { item: Item }) {
   const t = useTranslations('team.library.needs');
   const rows: [string, ReactNode][] = [];
-  if (item.kind === 'preset') {
-    rows.push([t('tools'), item.data.requiredTools.length || item.data.optionalTools.length ? <Tools required={item.data.requiredTools} optional={item.data.optionalTools} /> : t('none')]);
-    if (item.data.sandbox === 'read-only') rows.push([t('sandbox'), t('readOnly')]);
-  } else if (item.kind === 'skill') {
+  if (item.kind === 'skill') {
     rows.push([t('skillName'), <span className="font-mono text-xs [overflow-wrap:anywhere]">{item.data.name}</span>]);
     rows.push([
       t('files'),
@@ -143,6 +132,24 @@ export function Needs({ item }: { item: Item }) {
         ))}
       </dl>
     </Panel>
+  );
+}
+
+/** Tool names, required ones solid and optional ones dashed. */
+export function Tools({ required, optional }: { required: string[]; optional: string[] }) {
+  return (
+    <span className="flex flex-wrap gap-1">
+      {required.map((name) => (
+        <span key={name} className="rounded border bg-muted px-1.5 font-mono text-xs">
+          {name}
+        </span>
+      ))}
+      {optional.map((name) => (
+        <span key={name} className="rounded border border-dashed px-1.5 font-mono text-xs text-muted-foreground">
+          {name}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -185,9 +192,9 @@ export function Versions({ item, names, teamId }: { item: Item; names: ReadonlyM
 }
 
 /** What a member has no use for: the mark drawn beside the name, and where the package's or skill's archive is kept. */
-const HIDDEN = new Set(['name', 'avatar', 'packageId', 'archiveId', 'sha256']);
+const HIDDEN = new Set(['name', 'packageId', 'archiveId', 'sha256']);
 
-/** A preset, plugin or skill version in full, each field as the history shows it (lib/config-diff.ts reads the values). */
+/** A plugin or skill version in full, each field as the history shows it (lib/config-diff.ts reads the values). */
 function VersionPreview({ config, names }: { config: Item; names: ReadonlyMap<string, string> }) {
   const td = useTranslations('team.diff');
   const fields = diffResource(null, { name: config.name, data: config.data }, names).filter((f) => !HIDDEN.has(f.key));

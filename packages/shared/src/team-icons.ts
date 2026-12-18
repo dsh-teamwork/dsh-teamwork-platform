@@ -98,7 +98,7 @@ export function teamIcon(icon: string | null | undefined, team: { id: string; na
 
 /** The background a team that chose none shows, picked from its id. */
 export function pickTeamIcon(seed: string): TeamIconArt {
-  // FNV-1a over the UTF-16 code units, as the preset avatars pick theirs.
+  // FNV-1a over the UTF-16 code units, as the person avatars pick theirs.
   let hash = 0x811c9dc5;
   for (let i = 0; i < seed.length; i++) hash = Math.imul(hash ^ seed.charCodeAt(i), 0x01000193) >>> 0;
   return TEAM_ICONS[hash % TEAM_ICONS.length]!;

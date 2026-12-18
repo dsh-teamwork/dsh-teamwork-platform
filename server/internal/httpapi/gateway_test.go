@@ -217,18 +217,18 @@ func TestGatewayUpstreamFailures(t *testing.T) {
 	})
 }
 
-// Only a model is a route: a preset's id is refused like a missing one, and
+// Only a model is a route: a plugin's id is refused like a missing one, and
 // nothing is called (ADR 0079).
-func TestGatewayRefusesAPresetID(t *testing.T) {
+func TestGatewayRefusesAPluginID(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{allowPrivate: true})
 		u := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { answerJSON(w, `{"choices":[]}`) })
 		admin := e.admin("a@x.io")
 		teamA, _ := stubTeam(t, admin, u, "sk-a")
-		preset := must(t, admin.post("/api/teams/"+teamA+"/configs", map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{}}), 201)["id"].(string)
-		refused(t, "a preset's id as the model", call(e.pluginFor(admin), preset, false), 403, "model_forbidden")
+		plugin := must(t, admin.post("/api/teams/"+teamA+"/configs", map[string]any{"kind": "plugin", "name": "Tool", "data": map[string]any{"package": "@a/tool", "version": "1.0.0"}}), 201)["id"].(string)
+		refused(t, "a plugin's id as the model", call(e.pluginFor(admin), plugin, false), 403, "model_forbidden")
 		if u.hits() != 0 {
-			t.Fatal("upstream was called for a preset's id")
+			t.Fatal("upstream was called for a plugin's id")
 		}
 	})
 }

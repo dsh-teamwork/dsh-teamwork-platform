@@ -31,8 +31,6 @@ type TeamConfig struct {
 	Name string `json:"name,omitempty"`
 	// ModelID holds the value of the "model_id" field.
 	ModelID *string `json:"model_id,omitempty"`
-	// Builtin holds the value of the "builtin" field.
-	Builtin *string `json:"builtin,omitempty"`
 	// Data holds the value of the "data" field.
 	Data json.RawMessage `json:"data,omitempty"`
 	// RouteOwner holds the value of the "route_owner" field.
@@ -86,7 +84,7 @@ func (*TeamConfig) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case teamconfig.FieldVersion, teamconfig.FieldRecommendedVersion:
 			values[i] = new(sql.NullInt64)
-		case teamconfig.FieldID, teamconfig.FieldTeamID, teamconfig.FieldKind, teamconfig.FieldName, teamconfig.FieldModelID, teamconfig.FieldBuiltin, teamconfig.FieldRouteOwner, teamconfig.FieldRouteReference, teamconfig.FieldAssetOwnerID:
+		case teamconfig.FieldID, teamconfig.FieldTeamID, teamconfig.FieldKind, teamconfig.FieldName, teamconfig.FieldModelID, teamconfig.FieldRouteOwner, teamconfig.FieldRouteReference, teamconfig.FieldAssetOwnerID:
 			values[i] = new(sql.NullString)
 		case teamconfig.FieldCreatedAt, teamconfig.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -147,13 +145,6 @@ func (_m *TeamConfig) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ModelID = new(string)
 				*_m.ModelID = value.String
-			}
-		case teamconfig.FieldBuiltin:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field builtin", values[i])
-			} else if value.Valid {
-				_m.Builtin = new(string)
-				*_m.Builtin = value.String
 			}
 		case teamconfig.FieldData:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -263,11 +254,6 @@ func (_m *TeamConfig) String() string {
 	builder.WriteString(", ")
 	if v := _m.ModelID; v != nil {
 		builder.WriteString("model_id=")
-		builder.WriteString(*v)
-	}
-	builder.WriteString(", ")
-	if v := _m.Builtin; v != nil {
-		builder.WriteString("builtin=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

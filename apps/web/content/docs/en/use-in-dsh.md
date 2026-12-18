@@ -1,12 +1,11 @@
 ---
 title: Use your team in DSH
-description: Team models, presets, plugins and skills in your DSH, and how to share your own.
+description: Team models, sessions, plugins and skills in your DSH, and how to share your own.
 ---
 
 Once you are signed in, the team's models appear among your models and the
 **Teamwork** panel lists everything else the team shares. Nothing but the
-models and the team assistant arrives by itself: you choose what to install,
-computer by computer.
+models arrives by itself: you choose what to install, computer by computer.
 
 ## Use a team model
 
@@ -18,23 +17,17 @@ that apply to you and what you spent, by model and by day.
 A model with reasoning efforts shows them beside the model, set to the model's
 own default until you change them.
 
-## Start from a team preset
+## Start a session for the team
 
-![The Teamwork panel's Presets page in DSH](/docs-media/en/panel-presets.webp)
+1. Open **Teamwork** and choose **New session** on the team's home. It opens in
+   the team's workspace, on DSH's default preset.
+2. Choose a model, a team model or your own, and send your first message.
 
-1. Open **Teamwork → Presets**. Recommended presets come first; each card says
-   whether this computer has it.
-2. Choose **Install here** on the one you want. It follows the latest version;
-   **Stay on vN** holds this computer at the version it has.
-3. Start a session with it: **New session** and pick the preset, or
-   `/teamwork-cli new <id>` in the command input.
-
-A preset is a prompt and the tools it asks for, over your own DSH. It brings no
-plugin or skill, and keeps the model you chose. If a tool it needs
-is missing, DSH says so before you start. A session keeps the preset version it
-started with; start a new session to use an update. A preset the team set to
-start read-only, such as team knowledge Q&A, starts in DSH's read-only sandbox;
-relax it with `/permission` when you mean to change files.
+A session started in the team's workspace, or in a folder inside it, works for
+that team: it has the team's skills and knowledge, and `/teamwork`
+acts for it. A session started anywhere else works for no team until you pick
+one with `/teamwork`; it then keeps that team for good. The preset is always
+DSH's own: choose any of yours, as you would without Teamwork.
 
 ## Install plugins and skills
 
@@ -47,17 +40,17 @@ here**, **Follow latest** and **Uninstall** for this computer alone.
   `/teamwork-cli plugins` and `/teamwork-cli install <id>` do the same from the
   command input.
 - **Skills** are folders an agent reads when their description fits the task.
-  Once installed, every session on that computer can use one.
+  Once installed, every session on that computer that works for the team can
+  use one.
 - **MCP servers** are not shared through the team: add the ones you use in
   DSH's own settings, with your own credentials.
 
-## Ask the team assistant
+## Ask `/teamwork`
 
-Every team has an assistant preset. Start a session with it, or choose **Find
-team assistant** on the console's Home, and ask about the team's resources,
-your usage, budgets or members. Describe a preset you want and it drafts the
-whole thing, shows it to you, and publishes it once you agree. Anything it would
-change asks for your approval first.
+In a session that works for the team, `/teamwork` answers questions about the
+team's knowledge, resources, your usage and budgets. An admin can also ask it
+to manage members, invitations, budgets, models and the catalogue; anything it
+would change is shown exactly and waits for your approval.
 
 ## Share what works
 
@@ -65,8 +58,6 @@ Share from the page of its kind in the Teamwork panel. What you share is
 published in your name for the whole team to see; it installs nowhere, and the
 admin may recommend it.
 
-- **Presets:** **Local presets** lists your own presets. One whose only change
-  from the default is its persona can be shared after a preview.
 - **Plugins:** **Local plugins** lists the plugins in this profile; choose
   **Share to team**, or **Update in team** when your version is newer. You see
   the exact archive before anything is uploaded.
@@ -139,5 +130,5 @@ the Teamwork panel only changes which one you browse.
 usage** in the console shows which limit applies. Otherwise ask the admin; a
 model without a rate cannot be called.
 
-**I want a preset on every computer.** Install it on each: installation is per
+**I want a skill on every computer.** Install it on each: installation is per
 computer, so a laptop and a server can hold different things.

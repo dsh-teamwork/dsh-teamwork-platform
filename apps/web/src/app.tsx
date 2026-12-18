@@ -185,7 +185,6 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
       { path: 'overview', element: <TeamOverviewPage /> },
       { path: 'models', element: <TeamModelsPage /> },
       // One page per kind, in this order; the key starts each one afresh.
-      { path: 'presets', element: <TeamAssetsPage key="preset" kind="preset" /> },
       { path: 'plugins', element: <TeamAssetsPage key="plugin" kind="plugin" /> },
       { path: 'skills', element: <TeamAssetsPage key="skill" kind="skill" /> },
       { path: 'history', element: <TeamHistoryPage /> },

@@ -350,8 +350,7 @@ var (
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 		{Name: "config_id", Type: field.TypeString, Size: 32},
 		{Name: "version", Type: field.TypeInt},
-		{Name: "builtin", Type: field.TypeString, Size: 40, Default: ""},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "plugin", "skill"}},
 		{Name: "name", Type: field.TypeString, Size: 480},
 		{Name: "data", Type: field.TypeJSON},
 		{Name: "author_id", Type: field.TypeString, Size: 32, Default: ""},
@@ -1429,10 +1428,9 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "plugin", "skill"}},
 		{Name: "name", Type: field.TypeString, Size: 480},
 		{Name: "model_id", Type: field.TypeString, Nullable: true, Size: 256},
-		{Name: "builtin", Type: field.TypeString, Nullable: true, Size: 40},
 		{Name: "data", Type: field.TypeJSON},
 		{Name: "route_owner", Type: field.TypeString, Size: 40, Default: ""},
 		{Name: "route_reference", Type: field.TypeString, Size: 100, Default: ""},
@@ -1451,7 +1449,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "team_configs_teams_configs",
-				Columns:    []*schema.Column{TeamConfigsColumns[15]},
+				Columns:    []*schema.Column{TeamConfigsColumns[14]},
 				RefColumns: []*schema.Column{TeamsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1460,17 +1458,12 @@ var (
 			{
 				Name:    "teamconfig_team_id_kind_asset_owner_id_name",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[15], TeamConfigsColumns[3], TeamConfigsColumns[11], TeamConfigsColumns[4]},
-			},
-			{
-				Name:    "teamconfig_team_id_builtin",
-				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[15], TeamConfigsColumns[6]},
+				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[3], TeamConfigsColumns[10], TeamConfigsColumns[4]},
 			},
 			{
 				Name:    "teamconfig_team_id_model_id",
 				Unique:  true,
-				Columns: []*schema.Column{TeamConfigsColumns[15], TeamConfigsColumns[5]},
+				Columns: []*schema.Column{TeamConfigsColumns[14], TeamConfigsColumns[5]},
 			},
 		},
 	}

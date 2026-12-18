@@ -3,7 +3,7 @@
  * member's own computers enabled for the current team, in Workspace. The computers fold out under My DSH in the console's
  * sidebar (`MyDshNav` in console-shell.tsx); the page is the one open. Its column beside the sidebar names it, opens its
  * settings (`/teams/{teamId}/my-dsh/{hostId}/settings`: its name, its native DSH Web, every phone and browser of the
- * member's paired with it, each removable, ADR 0048, the open team's presets and plugins as the computer has them,
+ * member's paired with it, each removable, ADR 0048, the open team's plugins and skills as the computer has them,
  * each installed or removed there alone, ADR 0098, and removing the computer), and lists its sessions once this
  * browser is paired with it, grouped as DSH's own sidebar groups them. The column beside that pairs this browser (the code from the
  * computer's Teamwork panel, then the safety code), asks for the computer's PIN, and holds the conversation. An offline
@@ -83,7 +83,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   const disabledHere = allHosts?.some(h => h.id === hostId && !computerInTeam(h, team.id));
   const host = hosts?.find((h) => h.id === hostId);
   // No computer in the address: open the one opened here last, else the first online, else the first, keeping what
-  // the address asks of a new session there (`?preset=`).
+  // the address asks of a new session there (`?model=`).
   const { search } = useLocation();
   useEffect(() => {
     if (hostId || !hosts?.length) return;
@@ -516,9 +516,9 @@ function SettingsView({ host, computerId, back, changed, removed }: { host: MyCo
 }
 
 /**
- * The open team's presets, plugins and skills installed on this computer (ADR 0098), read through the computer's own
- * plugin. The browser only shows them: installing, following and removing are done in the computer's Teamwork panel
- * in DSH (ADR 0106). `computerId` is empty until this browser reaches the computer, paired and unlocked.
+ * The open team's plugins and skills installed on this computer (ADR 0098), read through the
+ * computer's own plugin. The browser only shows them: installing, following and removing are done in the computer's
+ * Teamwork panel in DSH (ADR 0106). `computerId` is empty until this browser reaches the computer, paired and unlocked.
  */
 function TeamCatalogue({ computerId }: { computerId: string }) {
   const { team, me } = useTeam();
@@ -589,8 +589,8 @@ function TeamCatalogue({ computerId }: { computerId: string }) {
   );
 }
 
-const KIND_ORDER = ['preset', 'plugin', 'skill'] as const;
-const KIND_LABEL = { preset: 'presets', plugin: 'plugins', skill: 'skills' } as const;
+const KIND_ORDER = ['plugin', 'skill'] as const;
+const KIND_LABEL = { plugin: 'plugins', skill: 'skills' } as const;
 
 /** The computer's name, as the console, the phones and native DSH Web's bar show it; it holds when it reconnects. */
 function Rename({ host, renamed }: { host: MyComputer; renamed: () => void }) {

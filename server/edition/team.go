@@ -10,7 +10,6 @@ type SystemTeamInput struct {
 	OwnerID   string
 	OwnerName string
 	Name      string
-	Locale    string
 }
 
 // SystemTeam is a provisioned team and its sign-in-less owner.
@@ -39,8 +38,7 @@ type TeamSeed struct {
 	Artifacts                []ArtifactSeed
 }
 
-// TeamConfigSeed is a team-owned preset or plugin. Built-in configurations,
-// such as the team assistant, are left alone by a reset.
+// TeamConfigSeed is a team-owned plugin.
 type TeamConfigSeed struct {
 	ID   string
 	Kind string

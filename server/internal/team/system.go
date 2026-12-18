@@ -54,7 +54,7 @@ func (s *Service) CreateSystemTeam(ctx context.Context, in edition.SystemTeamInp
 	if !ent.IsNotFound(err) {
 		return edition.SystemTeam{}, err
 	}
-	created, err := s.createInTx(ctx, tx, owner.ID, teamInput, in.Locale, true, in.ID)
+	created, err := s.createInTx(ctx, tx, owner.ID, teamInput, true, in.ID)
 	if err != nil {
 		return edition.SystemTeam{}, err
 	}
