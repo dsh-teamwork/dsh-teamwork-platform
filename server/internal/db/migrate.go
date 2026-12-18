@@ -148,8 +148,16 @@ func migrateUntil(ctx context.Context, conn *sql.DB, d, until string, extra ...S
 	return nil
 }
 
+// Backfills run after the SQL and commit with the migration record. Keys are
+// schema_migrations versions, including the set prefix for edition migrations.
+var backfills = map[string]func(context.Context, *sql.Tx, string) error{
+	"20261218031924": backfillMentions, // SQLite
+	"20261218031930": backfillMentions, // Postgres
+	"20261218032003": backfillMentions, // MySQL
+}
+
 func apply(ctx context.Context, c *sql.Conn, d string, m migration) error {
-	mentions := m.name == m.version+"_attention_areas" && !strings.Contains(m.version, ":")
+	backfill := backfills[m.version]
 	record := func(exec func(context.Context, string, ...any) (sql.Result, error)) error {
 		q := "INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, ?, ?)"
 		if d == dialect.Postgres {
@@ -165,7 +173,7 @@ func apply(ctx context.Context, c *sql.Conn, d string, m migration) error {
 				return err
 			}
 		}
-		if !mentions {
+		if backfill == nil {
 			return record(c.ExecContext)
 		}
 	}
@@ -181,8 +189,8 @@ func apply(ctx context.Context, c *sql.Conn, d string, m migration) error {
 			}
 		}
 	}
-	if mentions {
-		if err := backfillMentions(ctx, tx, d); err != nil {
+	if backfill != nil {
+		if err := backfill(ctx, tx, d); err != nil {
 			return err
 		}
 	}

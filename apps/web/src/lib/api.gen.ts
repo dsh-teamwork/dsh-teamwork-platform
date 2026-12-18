@@ -5092,10 +5092,13 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The newest versions saved to documents the caller reads, newest first, at most 30 */
+        /** Versions saved to documents the caller reads, newest first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Return every version counted by knowledgeEdits since the caller's seen mark across their direct-edit spaces, instead of the latest 30 versions by any actor. */
+                    newEdits?: boolean;
+                };
                 header?: never;
                 path: {
                     teamId: string;
@@ -7731,7 +7734,7 @@ export interface components {
             via: "you" | "team" | null;
             /**
              * Format: date-time
-             * @description When this direct share began on the shared list
+             * @description When a direct share granted new access. Omitted for access retained after narrowing a team share.
              */
             sharedAt?: string;
         };

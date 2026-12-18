@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -73,6 +74,10 @@ func (s *Service) governedAccess(ctx context.Context, c Caller, teamID, artifact
 }
 
 func notOwner() error { return wire.E(http.StatusForbidden, "artifact_not_owner") }
+
+// Reserve the Unix epoch for access retained when a team share is narrowed.
+// It predates every artifact, so it neither bumps the list nor signals a new grant.
+var retainedAccess = time.Unix(0, 0).UTC()
 
 // SetSharing sets an artifact's sharing: private, chosen members of its team, or
 // the whole team. The owner sets any; an admin only narrows it, admitting no
@@ -163,6 +168,9 @@ func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID s
 		}
 		rows := make([]*ent.ArtifactMemberCreate, 0, len(chosen))
 		at := s.now()
+		if p.Sharing == artifact.SharingTeam {
+			at = retainedAccess
+		}
 		for id := range chosen {
 			rows = append(rows, tx.ArtifactMember.Create().SetArtifactID(p.ID).SetUserID(id).SetAddedBy(c.UserID).SetCreatedAt(at))
 		}

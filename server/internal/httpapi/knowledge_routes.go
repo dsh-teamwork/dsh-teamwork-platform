@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
@@ -188,7 +189,16 @@ func (s *Server) knowledgeRoutes(get, post func(string, handler), write func(str
 		return map[string]any{"documents": found}, err
 	})(s))
 	get("/api/teams/{teamId}/knowledge/changes", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {
-		changes, err := k.Changes(r.Context(), c, team(r))
+		var since *time.Time
+		if r.URL.Query().Get("newEdits") == "true" {
+			seen, err := s.Team.Seen(r.Context(), c.UserID, team(r))
+			if err != nil {
+				return nil, err
+			}
+			mark := seen["knowledgeEdits"]
+			since = &mark
+		}
+		changes, err := k.Changes(r.Context(), c, team(r), since)
 		return map[string]any{"changes": changes}, err
 	})(s))
 	get("/api/teams/{teamId}/knowledge/spaces/{id}/documents", knowledgeRoute(plugin, 200, func(r *http.Request, c knowledge.Caller) (any, error) {

@@ -45,6 +45,12 @@ func TestAttentionUpgrade(t *testing.T) {
 			if err := db.Migrate(ctx, conn, target.Dialect); err != nil {
 				t.Fatal(err)
 			}
+			if name == "mysql" {
+				// Force the DDL and the backfill to run again over populated tables.
+				if _, err := conn.ExecContext(ctx, `DELETE FROM schema_migrations WHERE version = '20261218032003'`); err != nil {
+					t.Fatal(err)
+				}
+			}
 			if err := db.Migrate(ctx, conn, target.Dialect); err != nil {
 				t.Fatal(err)
 			}

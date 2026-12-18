@@ -22,12 +22,13 @@ func TestMentionLifetime(t *testing.T) {
 			db.User.Create().SetID(id).ExecX(ctx)
 			db.Membership.Create().SetTeamID(teamID).SetUserID(id).SetRole("member").ExecX(ctx)
 		}
+		db.User.Create().SetID("later").ExecX(ctx)
 		sp := db.KnowledgeSpace.Create().SetTeamID(teamID).SetName("Docs").SetCreatedBy("writer").SetOwnerID("reader").SaveX(ctx)
 		reader := Caller{UserID: "reader", Origin: origin.FromConsole()}
 		var doc *ent.KnowledgeDocument
 		if err := s.inTx(ctx, func(tx *ent.Tx) error {
 			var err error
-			doc, err = makeDocument(ctx, tx, teamID, sp.ID, "", "Title", "@[A](reader) @[B](reader) @[X](unknown)", "", "writer", origin.FromConsole(), now)
+			doc, err = makeDocument(ctx, tx, teamID, sp.ID, "", "Title", "@[A](reader) @[B](reader) @[X](unknown) @[L](later)", "", "writer", origin.FromConsole(), now)
 			return err
 		}); err != nil {
 			t.Fatal(err)
@@ -44,11 +45,16 @@ func TestMentionLifetime(t *testing.T) {
 			}
 		}
 		check(time.Time{}, 1, 0, team.Time(start))
+		db.Membership.Create().SetTeamID(teamID).SetUserID("later").SetRole("member").ExecX(ctx)
+		later := Caller{UserID: "later", Origin: origin.FromConsole()}
 		now = now.Add(time.Minute)
 		agent := origin.FromConsole()
 		agent.Actor = origin.Agent
-		if err := s.write(ctx, doc.ID, 1, "writer", agent, "", "edited @[renamed](reader)", nil); err != nil {
+		if err := s.write(ctx, doc.ID, 1, "writer", agent, "", "edited @[renamed](reader) @[L](later)", nil); err != nil {
 			t.Fatal(err)
+		}
+		if rows, err := s.Mentions(ctx, later, teamID); err != nil || len(rows) != 0 {
+			t.Fatalf("unrelated edit revived a pre-join mention: %+v, %v", rows, err)
 		}
 		check(start, 0, 1, team.Time(start))
 		a, err := s.Attention(ctx, reader, teamID, time.Time{}, now)
@@ -69,6 +75,9 @@ func TestMentionLifetime(t *testing.T) {
 			t.Fatal(err)
 		}
 		check(start, 1, 1, team.Time(now))
+		if rows, err := s.Mentions(ctx, later, teamID); err != nil || len(rows) != 1 || rows[0].MentionedAt != team.Time(now) {
+			t.Fatalf("mention added back after joining: %+v, %v", rows, err)
+		}
 		db.KnowledgeSpace.UpdateOneID(sp.ID).SetReading("members").ExecX(ctx)
 		check(start, 0, 0, "")
 		db.KnowledgeSpace.UpdateOneID(sp.ID).SetReading("team").ExecX(ctx)

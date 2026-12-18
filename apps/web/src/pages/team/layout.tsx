@@ -111,11 +111,11 @@ function MemberLayout() {
 
 /** Mount only with a successfully loaded list. Its whole-area summary covers even a paged or space-scoped
  * list. Later polls must not advance the snapshot; only a new visit can acknowledge a new summary. */
-export function FreshSummary({ area }: { area: keyof Schemas['TeamAttention']['fresh'] }) {
+export function FreshSummary({ area, initial }: { area: keyof Schemas['TeamAttention']['fresh']; initial?: Schemas['TeamAttention']['fresh']['knowledgeEdits'] }) {
   const { team, attention, reloadAttention } = useTeam();
   const t = useTranslations('team.nav');
   const fresh = attention?.fresh[area];
-  const [snapshot, setSnapshot] = useState(fresh);
+  const [snapshot, setSnapshot] = useState(initial ?? fresh);
   if (!snapshot && fresh) setSnapshot(fresh);
   const element = useRef<HTMLParagraphElement>(null);
   useEffect(() => {

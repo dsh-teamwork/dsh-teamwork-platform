@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -27,6 +28,37 @@ func count(a map[string]any, key string) int {
 func fresh(a map[string]any, area string) (int, any) {
 	f := a["fresh"].(map[string]any)[area].(map[string]any)
 	return int(f["count"].(float64)), f["through"]
+}
+
+func TestNewAgentEditsReachBeyondTheRecentFeed(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{objects: objectstore.Local{Dir: t.TempDir()}})
+		teamID, owner, editor, reader, editorID, _ := knowledgeTeam(t, e)
+		base := "/api/teams/" + teamID + "/knowledge"
+		space := must(t, owner.post(base+"/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
+		must(t, owner.send("PUT", base+"/spaces/"+space+"/access", map[string]any{"reading": "team", "readers": []string{}, "editors": []string{editorID}}), 200)
+		doc := must(t, owner.post(base+"/documents", map[string]any{"spaceId": space, "title": "Deploys", "text": "Start"}), 201)["id"].(string)
+		agent := e.pluginFor(editor)
+		for v := 1; v <= 31; v++ {
+			must(t, agent.post(base+"/documents/"+doc+"/proposals", map[string]any{"baseVersion": v, "text": strconv.Itoa(v)}), 201)
+		}
+		changes := func(who *browser, query string) []any {
+			return must(t, who.get(base+"/changes"+query), 200)["changes"].([]any)
+		}
+		const unseen = "?newEdits=true"
+		if len(changes(owner, "")) != 30 || len(changes(reader, unseen)) != 0 {
+			t.Fatal("the general feed must remain bounded and a reader must not see the owner's updates")
+		}
+		n, through := fresh(attentionOf(t, owner.get("/api/attention"), teamID), "knowledgeEdits")
+		rows := changes(owner, unseen)
+		if n != 31 || len(rows) != n || rows[30].(map[string]any)["number"] != float64(2) {
+			t.Fatalf("attention counted %d edits, found %d in the owner's list", n, len(rows))
+		}
+		must(t, owner.post("/api/teams/"+teamID+"/seen", map[string]any{"area": "knowledgeEdits", "through": through}), 204)
+		if len(changes(owner, unseen)) != 0 {
+			t.Fatal("seen edits still listed as new")
+		}
+	})
 }
 
 // What waits on a person lasts until it is dealt with; what is new to them

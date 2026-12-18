@@ -153,25 +153,41 @@ type Change struct {
 	VersionView
 }
 
-// maxChanges is the most versions one list of changes holds.
+// maxChanges bounds the general feed, never the edits behind a seen mark.
 const maxChanges = 30
 
-// Changes is the newest versions saved to documents the caller reads, newest
-// first, at most maxChanges: who saved each, from where and with which note,
-// so a reader sees what moved since they last looked without opening each
-// document's history.
-func (s *Service) Changes(ctx context.Context, c Caller, teamID string) ([]Change, error) {
+func (s *Service) agentEdits(owner string, spaces []any, seen time.Time) *ent.KnowledgeVersionQuery {
+	return s.DB.KnowledgeVersion.Query().Where(inSpaces(spaces), knowledgeversion.ActorEQ(knowledgeversion.ActorAgent),
+		knowledgeversion.AuthorIDNEQ(owner), knowledgeversion.NumberGT(1),
+		knowledgeversion.CreatedAtGTE(seen.Truncate(time.Millisecond).Add(time.Millisecond)))
+}
+
+// Changes lists recent readable versions, or all new direct edits when given the owner's seen mark.
+func (s *Service) Changes(ctx context.Context, c Caller, teamID string, editsSeen *time.Time) ([]Change, error) {
 	tree, err := s.Tree(ctx, c, teamID)
 	if err != nil {
 		return nil, err
 	}
 	spaces, docs := treeDocuments(tree)
 	out := []Change{}
+	if editsSeen != nil {
+		spaces = nil
+		for _, sp := range tree.Spaces {
+			if sp.OwnerID == c.UserID && sp.Edits == string(knowledgespace.EditsDirect) {
+				spaces = append(spaces, sp.ID)
+			}
+		}
+	}
 	if len(spaces) == 0 {
 		return out, nil
 	}
-	rows, err := s.DB.KnowledgeVersion.Query().Where(inSpaces(spaces)).
-		Order(ent.Desc(knowledgeversion.FieldCreatedAt), ent.Desc(knowledgeversion.FieldNumber)).Limit(maxChanges).
+	var query *ent.KnowledgeVersionQuery
+	if editsSeen == nil {
+		query = s.DB.KnowledgeVersion.Query().Where(inSpaces(spaces)).Limit(maxChanges)
+	} else {
+		query = s.agentEdits(c.UserID, spaces, *editsSeen)
+	}
+	rows, err := query.Order(ent.Desc(knowledgeversion.FieldCreatedAt), ent.Desc(knowledgeversion.FieldNumber)).
 		Select(knowledgeversion.FieldDocumentID, knowledgeversion.FieldNumber, knowledgeversion.FieldAuthorID, knowledgeversion.FieldActor, knowledgeversion.FieldClient,
 			knowledgeversion.FieldComputer, knowledgeversion.FieldSessionID, knowledgeversion.FieldNote, knowledgeversion.FieldCreatedAt).All(ctx)
 	if err != nil {
@@ -264,9 +280,7 @@ func (s *Service) Attention(ctx context.Context, c Caller, teamID string, mentio
 
 	// Versions another member's agent saved straight into a space the caller owns, after its first (ADR 0090).
 	if len(told) > 0 {
-		versions, err := s.DB.KnowledgeVersion.Query().Where(inSpaces(told), knowledgeversion.ActorEQ(knowledgeversion.ActorAgent),
-			knowledgeversion.AuthorIDNEQ(c.UserID), knowledgeversion.NumberGT(1),
-			knowledgeversion.CreatedAtGTE(editsSeen.Truncate(time.Millisecond).Add(time.Millisecond))).
+		versions, err := s.agentEdits(c.UserID, told, editsSeen).
 			Select(knowledgeversion.FieldCreatedAt).All(ctx)
 		if err != nil {
 			return out, err

@@ -39,7 +39,9 @@ func backfillMentions(ctx context.Context, tx *sql.Tx, d string) error {
 	insert := `INSERT INTO knowledge_mentions (id, created_at, document_id, user_id)
 		SELECT ?, ?, d.id, m.user_id FROM knowledge_documents d JOIN memberships m ON m.team_id = d.team_id
 		WHERE d.id = ? AND m.user_id = ?`
-	if d == dialect.Postgres {
+	if d == dialect.MySQL {
+		insert += ` ON DUPLICATE KEY UPDATE id = knowledge_mentions.id`
+	} else if d == dialect.Postgres {
 		versions = `SELECT created_at, text FROM knowledge_versions WHERE document_id = $1 ORDER BY number DESC`
 		insert = `INSERT INTO knowledge_mentions (id, created_at, document_id, user_id)
 			SELECT $1, $2, d.id, m.user_id FROM knowledge_documents d JOIN memberships m ON m.team_id = d.team_id

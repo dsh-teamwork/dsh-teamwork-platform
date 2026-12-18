@@ -63,6 +63,20 @@ func TestExplicitShares(t *testing.T) {
 		if list(alice, "shared").SharedAt != nil || list(writer, "mine").SharedAt != nil {
 			t.Fatal("a team share or owned artifact has a personal grant time")
 		}
+		// Narrowing retains access, even for a reader who has never visited the list.
+		for _, actor := range []Caller{writer, manager} {
+			share(actor, "members", alice.UserID)
+			check(alice, zero, zero)
+			now = now.Add(time.Minute)
+			share(writer, "members", alice.UserID, bob.UserID)
+			check(alice, zero, zero)
+			check(bob, zero, now)
+			if a := list(alice, "shared"); a.SharedAt != nil || a.Via == nil || *a.Via != "you" {
+				t.Fatalf("retained access must not look newly granted: %+v", a)
+			}
+			share(writer, "team")
+		}
+		share(writer, "private")
 		share(writer, "members", alice.UserID)
 		first := now
 		check(alice, first.Add(-time.Minute), first)

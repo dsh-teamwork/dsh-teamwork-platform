@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-09
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-17
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -226,8 +226,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `POST …/knowledge/documents/{id}/attachments` | reader | One file (multipart, part `file`); the same name and bytes again is 200, other bytes `knowledge_name_taken` |
   | `GET …/knowledge/documents/{id}/attachments/{name}` | reader | Its bytes, sandboxed; an image or PDF inline, anything else downloaded |
   | `GET …/knowledge/search?q=` | member | The documents the caller reads whose title or current text holds `q`, with the line found, title matches first, at most 30 |
-  | `GET …/knowledge/mentions` | member | The documents the caller reads whose current text mentions them |
-  | `GET …/knowledge/changes` | member | The newest versions of documents the caller reads, newest first, at most 30, each with its document's title and space |
+  | `GET …/knowledge/mentions` | member | Readable documents with an active mention of the caller; a link added before membership must be removed and added again to trigger a new mention |
+  | `GET …/knowledge/changes` | member | The 30 newest readable versions, or with `?newEdits=true` all unread edits by other members' agents across the caller's own direct-edit spaces |
   | `GET …/knowledge/spaces/{id}/documents?folderId=` | reader | The documents directly in a folder, or at the root, with their front matter, for a table |
   | `GET`, `POST …/knowledge/documents/{id}/comments` | reader | Every comment, oldest first; a new thread on a quote of a version, or a reply |
   | `PATCH`, `DELETE …/knowledge/comments/{id}` | the thread's author or an editor | Resolve or reopen a thread; delete a comment, a thread with its replies |

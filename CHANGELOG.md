@@ -23,7 +23,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-17 — Only actions raise global badges
 
-- **What:** Amber identifies requests, approvals and edition actions. New direct shares, mentions and direct edits have local indicators and separate synchronized marks. Continuous mentions and grants keep their start time.
+- **What:** Amber identifies requests, approvals and edition actions. Direct shares, mentions and direct edits have separate synchronized marks. Narrowing team access and editing a pre-join mention do not notify readers. Owners can compare every new agent edit from a direct-edit space.
 - **Why:** Viewing updates cannot settle work, and drafts, budget warnings and later edits should not repeat notifications.
 - **Breaking:** The attention response now has `actions`, `fresh` and `extensions`; seen areas are `artifactShares`, `knowledgeMentions` and `knowledgeEdits`.
 - **Upgrade:** Upgrade the server, plugin and clients together. Automatic migrations carry over seen marks and initialize mention relations.

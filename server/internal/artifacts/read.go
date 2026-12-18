@@ -175,8 +175,8 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 			via := "you"
 			if out.Artifacts[i].Sharing == string(artifact.SharingTeam) {
 				via = "team"
-			} else {
-				out.Artifacts[i].SharedAt = page[i].SharedAt
+			} else if at := page[i].SharedAt; at != nil && !at.Equal(retainedAccess) {
+				out.Artifacts[i].SharedAt = at
 			}
 			out.Artifacts[i].Via = &via
 		}
@@ -194,13 +194,14 @@ func (s *Service) shares(userID, teamID string) *ent.ArtifactMemberQuery {
 	})
 }
 
-// Fresh counts new grants to this reader, never team-wide shares or version updates.
+// Fresh counts new grants to this reader, never retained access or version updates.
 func (s *Service) Fresh(ctx context.Context, c Caller, teamID string, seen time.Time) (team.Fresh, error) {
 	var out team.Fresh
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return out, err
 	}
-	shares, err := s.shares(c.UserID, teamID).Where(artifactmember.CreatedAtGTE(seen.Truncate(time.Millisecond).Add(time.Millisecond))).
+	shares, err := s.shares(c.UserID, teamID).Where(artifactmember.CreatedAtNEQ(retainedAccess),
+		artifactmember.CreatedAtGTE(seen.Truncate(time.Millisecond).Add(time.Millisecond))).
 		Select(artifactmember.FieldCreatedAt).All(ctx)
 	if err != nil {
 		return out, err

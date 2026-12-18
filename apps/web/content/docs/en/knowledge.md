@@ -79,8 +79,9 @@ space you may read, and finds what it needs without being pointed at it. Ask it
 to record something and it writes too:
 
 - In a space set to **Saved directly** (the default), the change is saved at
-  once if you edit that space, and the space's owner sees it on the Knowledge
-  home with a way to undo it.
+  once if you can edit that space. On the home page of a space they own with
+  this setting, owners can compare new agent edits across all such spaces.
+  Opening someone else's space does not mark those edits as seen.
 - In a space set to **Reviewed first**, or one you only read, it makes a
   proposal for an editor to decide.
 

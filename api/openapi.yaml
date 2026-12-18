@@ -2043,7 +2043,12 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: The newest versions saved to documents the caller reads, newest first, at most 30
+      summary: Versions saved to documents the caller reads, newest first
+      parameters:
+        - name: newEdits
+          in: query
+          description: Return every version counted by knowledgeEdits since the caller's seen mark across their direct-edit spaces, instead of the latest 30 versions by any actor.
+          schema: { type: boolean, default: false }
       responses:
         '200':
           description: The versions, each with its document
@@ -3401,7 +3406,7 @@ components:
         updatedAt: { type: string, format: date-time }
         updatedBy: { $ref: '#/components/schemas/ArtifactPerson' }
         via: { type: string, enum: [you, team], nullable: true }
-        sharedAt: { type: string, format: date-time, description: When this direct share began on the shared list }
+        sharedAt: { type: string, format: date-time, description: When a direct share granted new access. Omitted for access retained after narrowing a team share. }
     ArtifactList:
       type: object
       required: [artifacts, next, counts]
