@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; the edition seams other than the runtime and access are a plan · **Updated:** 2026-12-18
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; the write guard, client, web and attention seams are a plan · **Updated:** 2026-12-18
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -429,7 +429,7 @@ In the plugin repository, beside the other `teamwork_*` tools
 
 ## What an edition may add
 
-*Plan; the runtime and access built.* The hosted edition plans comments on artifacts, sent by a
+*Plan; the runtime, access and events built.* The hosted edition plans comments on artifacts, sent by a
 person to their own agent, and a runtime a page talks to (where `premium/`
 exists, its live artifacts plan). Each piece it needs from this module is an
 open change made first, here, with a default that leaves the community
@@ -438,7 +438,7 @@ edition exactly as it is:
 | Seam | Open change | Open default |
 | --- | --- | --- |
 | Access (built) | `Host.Artifact(ctx, userID, teamID, artifactID)`: owner, title, kind, sharing, current version, archived, the member's standing (`owner`, `admin`, `reader`) and the current version's origin, by the rule `GET …/artifacts/{id}` applies (`Service.Access`); one the member may not read is `artifact_not_found` | — (read-only) |
-| Events | `Host.SubscribeArtifacts(handler)`: a version added, sharing changed, archived, restored, purged, a reader's access lost; in the change's transaction, as `SubscribeTeams` | No subscriber |
+| Events (built) | `Host.SubscribeArtifacts(handler)`: a version added (a publish, a new version or a restore, with its number), sharing changed, archived, restored, purged (by its owner or an admin, or with its owner's account where it was private); in the change's transaction, as `SubscribeTeams`, and refusing one rolls the change back. A reader who lost access is re-read through `Host.Artifact` after a sharing change, and a team's deletion or a member leaving is `SubscribeTeams`' | No subscriber |
 | Runtime (built, ADR 0111) | `Host.SetArtifactRuntime(js)`: `Serve` adds one `<script src="/_rt/{digest}.js">` to an HTML artifact's `index.html` right after its doctype, or at the start (after a byte order mark) when it has none (`internal/artifacts/runtime.go`), never to another file; the ETag names both digests; `/_rt/{digest}.js` is served beside `/a/`, immutable; `script-src 'self'` already admits it and `connect-src` is unchanged | Nothing injected, `/_rt/` a 404 |
 | Write guard | `Host.RegisterArtifactWriteGuard(fn)`, asked by adding or restoring a version, sharing and renaming, before their conditional update | Every reader may add a version, as today |
 | Client | `Identity.Client` (`console`, `app`, `plugin`, `cli`, `computer`), and `Host.CLIRoute(pattern)` for an edition route the CLI's token may open; the origin records `cli` | Edition routes refuse the CLI (ADR 0097) |

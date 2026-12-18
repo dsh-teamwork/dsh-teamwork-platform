@@ -262,6 +262,20 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		}
 		return nil
 	}
+	var artifactHandlers []struct {
+		owner  string
+		handle edition.ArtifactChangeHandler
+	}
+	teams.ArtifactChanged = func(ctx context.Context, db *ent.Client, change edition.ArtifactChange) error {
+		for _, subscriber := range artifactHandlers {
+			if err := usage.Participate(db, change.TeamID, subscriber.owner, func(tx edition.SQLExecutor) error {
+				return subscriber.handle(ctx, tx, change)
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	var push edition.SendPush
 	console := edition.AdminConsole{Base: "/manage"}
 	var webFiles fs.FS
@@ -404,6 +418,20 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 				handle edition.TeamChangeHandler
 			}{e.Name, handle})
 			return nil
+		}
+		if srv.Artifacts != nil {
+			subscribedArtifacts := false
+			host.SubscribeArtifacts = func(handle edition.ArtifactChangeHandler) error {
+				if handle == nil || subscribedArtifacts {
+					return errors.New("invalid or duplicate artifact subscription")
+				}
+				subscribedArtifacts = true
+				artifactHandlers = append(artifactHandlers, struct {
+					owner  string
+					handle edition.ArtifactChangeHandler
+				}{e.Name, handle})
+				return nil
+			}
 		}
 		s, err := e.Mount(host)
 		if err != nil {

@@ -2,6 +2,7 @@ package artifacts
 
 import (
 	"context"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"net/http"
 	"strconv"
 	"strings"
@@ -163,6 +164,9 @@ func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID s
 				return err
 			}
 		}
+		if err := s.changed(ctx, tx, edition.ArtifactSharingChanged, teamID, p.ID, c.UserID, 0); err != nil {
+			return err
+		}
 		if len(chosen) == 0 {
 			return nil
 		}
@@ -241,7 +245,10 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 		for i, f := range files {
 			rows[i] = tx.ArtifactFile.Create().SetVersionID(v.ID).SetTeamID(teamID).SetPath(f.Path).SetContentType(f.ContentType).SetSize(f.Size).SetDigest(f.Digest)
 		}
-		return tx.ArtifactFile.CreateBulk(rows...).Exec(ctx)
+		if err := tx.ArtifactFile.CreateBulk(rows...).Exec(ctx); err != nil {
+			return err
+		}
+		return s.changed(ctx, tx, edition.ArtifactVersionAdded, teamID, p.ID, c.UserID, next)
 	})
 	if err != nil {
 		return Published{}, err
@@ -270,6 +277,9 @@ func (s *Service) Archive(ctx context.Context, c Caller, teamID, artifactID stri
 		}
 		if n == 0 {
 			return notFound()
+		}
+		if err := s.changed(ctx, tx, edition.ArtifactArchived, teamID, p.ID, c.UserID, 0); err != nil {
+			return err
 		}
 		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionDeleted, "", "")
 	})

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"io"
 	"log/slog"
 	"mime"
@@ -353,7 +354,10 @@ func (s *Service) commit(ctx context.Context, teamID string, u *upload, head fun
 		for i, f := range u.files {
 			rows[i] = tx.ArtifactFile.Create().SetVersionID(v.ID).SetTeamID(teamID).SetPath(f.path).SetContentType(f.contentType).SetSize(f.size).SetDigest(f.digest)
 		}
-		return tx.ArtifactFile.CreateBulk(rows...).Exec(ctx)
+		if err := tx.ArtifactFile.CreateBulk(rows...).Exec(ctx); err != nil {
+			return err
+		}
+		return s.changed(ctx, tx, edition.ArtifactVersionAdded, teamID, artifactID, author, number)
 	})
 	if err != nil {
 		var we *wire.Error
