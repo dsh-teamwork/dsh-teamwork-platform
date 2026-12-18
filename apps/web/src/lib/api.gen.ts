@@ -8271,7 +8271,7 @@ export interface components {
                 knowledgeMentions: components["schemas"]["Fresh"];
                 knowledgeEdits: components["schemas"]["Fresh"];
             };
-            /** @description Action counts by edition page path for this member only */
+            /** @description Action counts by edition page path, or by the open section key artifacts, for this member only */
             extensions: {
                 [key: string]: number;
             };

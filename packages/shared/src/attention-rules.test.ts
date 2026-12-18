@@ -17,6 +17,13 @@ it('keeps information local and counts only destinations available to this clien
   expect(attentionLevel(sectionAttention(team, 'artifacts'))).toBe('info');
 });
 
+it("counts an edition's artifacts key as actions on the artifacts section, beside its shares", () => {
+  const live = { ...team, extensions: { artifacts: 2 } };
+  expect(sectionAttention(live, 'artifacts')).toEqual({ actions: 2, info: 5 });
+  expect(attentionLevel(sectionAttention(live, 'artifacts'))).toBe('action');
+  expect(actionCount(live, ['artifacts', 'artifacts'])).toBe(2);
+});
+
 it('reveals remaining updates after a decision without keeping a global badge', () => {
   expect(attentionLevel(sectionAttention(team, 'knowledge'))).toBe('action');
   const done = { ...team, actions: { ...team.actions, proposals: 0 } };

@@ -4049,7 +4049,7 @@ components:
             knowledgeEdits: { $ref: '#/components/schemas/Fresh' }
         extensions:
           type: object
-          description: Action counts by edition page path for this member only
+          description: Action counts by edition page path, or by the open section key artifacts, for this member only
           additionalProperties: { type: integer, minimum: 0 }
     Attention:
       type: object

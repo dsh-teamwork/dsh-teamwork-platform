@@ -33,7 +33,8 @@ export function sectionAttention(team: TeamAttention | undefined, key: string): 
     case 'loops': return { actions: actions.loops, info: 0 };
     case 'members': return { actions: actions.joinRequests, info: 0 };
     case 'knowledge': return { actions: actions.proposals, info: fresh.knowledgeMentions.count + fresh.knowledgeEdits.count };
-    case 'artifacts': return { actions: 0, info: fresh.artifactShares.count };
+    // An edition's own count under `artifacts` (a thread waiting on the member) is an action on the open section.
+    case 'artifacts': return { actions: typeof extensions.artifacts === 'number' ? extensions.artifacts : 0, info: fresh.artifactShares.count };
     default: return { actions: typeof extensions[key] === 'number' ? extensions[key] : 0, info: 0 };
   }
 }
