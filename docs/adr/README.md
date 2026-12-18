@@ -104,6 +104,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0110 — An edition may open its routes to the CLI](0110-an-edition-may-open-its-routes-to-the-cli.md) — `Host.CLIRoute` opens one edition route to the CLI; `Identity.Client` names each client.
 - [0111 — An edition may give artifacts a runtime](0111-an-edition-may-give-artifacts-a-runtime.md) — one script injected after an HTML entry's doctype; the community edition injects none.
 - [0108 — A session's team is its workspace](0108-a-sessions-team-is-its-workspace.md) — no team presets or assistant; the starting folder binds the team; admins use `/teamwork`.
+- [0109 — A session is bound to a team once](0109-a-session-is-bound-to-a-team-once.md) — by its folder, or by its member at creation or later; never rebound.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

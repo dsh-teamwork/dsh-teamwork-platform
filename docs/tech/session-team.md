@@ -3,8 +3,9 @@
 > **Status:** Plan · **Updated:** 2026-12-18
 
 How a DSH session comes to work for a team once team presets are gone
-([ADR 0108](../adr/0108-a-sessions-team-is-its-workspace.md)): by the
-workspace it starts in. This is also the order of work that removes team
+([ADR 0108](../adr/0108-a-sessions-team-is-its-workspace.md),
+[ADR 0109](../adr/0109-a-session-is-bound-to-a-team-once.md)): by the
+workspace it starts in, or by its member, once. This is also the order of work that removes team
 presets and the team assistant, and moves an administrator's work into
 `/teamwork`, across this repository, the plugin (`../dsh-teamwork`) and the
 premium edition.
@@ -15,6 +16,10 @@ premium edition.
   a team's workspace works for that team; its preset is DSH's own, default
   first.
 - `/teamwork` in such a session is bound to that team without asking.
+- A session in any other folder, a member's own repository for instance, can
+  be bound to one of the member's teams when it is created or later, and then
+  has that team's skills, MCP servers and knowledge as a team workspace's
+  session does.
 - An administrator reads and changes the team's settings through `/teamwork`,
   each change approved in DSH, except secrets and privileges.
 - Nothing in the product names a team preset or a team assistant.
@@ -24,7 +29,8 @@ premium edition.
 - No replacement persona mechanism. A team's way of working is a team skill;
   a member's persona is their own DSH preset.
 - No administration through the Teamwork CLI (ADR 0097 stands).
-- No switching a session between teams, and no folder shared by teams.
+- No rebinding a session to another team or to none, and no folder shared
+  by teams.
 - No compatibility with stored presets: the stage is Building, so their rows
   are removed by a migration rather than carried.
 
@@ -32,21 +38,30 @@ premium edition.
 
 | | Today | After |
 | --- | --- | --- |
-| Which team a session works for | The team preset it runs (`activePreset(agent)` in the plugin's `src/index.ts`) | The team whose workspace holds the session's starting folder (`agent.session.header.cwd`), fixed at creation |
+| Which team a session works for | The team preset it runs (`activePreset(agent)` in the plugin's `src/index.ts`) | The team whose workspace holds the session's starting folder (`agent.session.header.cwd`); elsewhere none, until the member binds one, once |
 | Where the team's workspace is | The dedicated folder (`localAccess.workspacePath`) or the member's chosen default (`TeamWorkspaces`), which may be the shared default folder and may serve several teams | The same two, made exclusive: one folder, at most one team; the shared default folder is no team's |
-| `/teamwork`'s team (`src/skill-binding.ts`, `fixedTeam`) | Team preset, then the session's choice, then ask | Workspace team, then the session's choice, then ask |
+| `/teamwork`'s team (`src/skill-binding.ts`, `fixedTeam`) | Team preset, then the session's choice, then ask | The session's team; with none, it asks, and the answer binds the session |
 | Knowledge scope, tool destination (`ordinaryPreset` for knowledge, loops and artifacts) | The preset's team | The session's team |
 | Team skills and MCP servers in a session | Attached by `src/preset-context.ts` when a team preset is applied | Attached to every session whose team they belong to |
-| Web and phone new session | Team presets offered, the assistant picked first (`apps/web/src/pages/team/dsh-session.tsx`) | DSH's own presets, DSH's default first; a team page starts in the team's workspace |
+| Web and phone new session | Team presets offered, the assistant picked first (`apps/web/src/pages/team/dsh-session.tsx`) | DSH's own presets, DSH's default first; a team page starts in the team's workspace; another folder offers the member's teams, none by default |
 
 Resolution of the session's team, from the starting folder: resolve it and
 every team workspace on that computer through real paths (the existing
 link-refusing checks in `src/team-workspaces.ts` apply); the team whose
 workspace contains it wins, the innermost when two nest; no match is no team.
-The team is stored with the session's other Teamwork state and read back,
-never recomputed, so a later `cd`, a renamed folder or a changed default
-leaves it as it was. A disabled team or a lost membership refuses the
-session's team operations.
+A session that resolves to no team may be bound by its member: at creation
+(the start request already carries `teamId` from the web console), or later
+between turns through the call `/teamwork`'s team choice uses today
+(`teamwork/selectSkillTeam`, which becomes the session's binding and is
+refused once one exists). Only a person's action reaches it; binding while a
+turn runs waits for the turn to end. The binding then attaches the team's
+contributions to the agent's scope exactly as creation does.
+
+The team, resolved or bound, is stored with the session's other Teamwork
+state and read back, never recomputed, so a later `cd`, a renamed folder or a
+changed default leaves it as it was, and a resumed session has it again. It
+replaces the separate per-session choice `src/skill-binding.ts` keeps today.
+A disabled team or a lost membership refuses the session's team operations.
 
 ## Administration in `/teamwork`
 
@@ -90,10 +105,15 @@ plugin stays in the panel and the CLI; installing stays in the panel.
    receives the team's tools but neither the knowledge section nor the
    skills, because that preset sends neither; the default `standard` sends
    both. This is the member's choice of preset, not a gap to work around.
+   Binding a session already under way works too: after one turn with no
+   team, binding team A made the next turn's request carry A's tools, MCP
+   tools and skills, and DSH announced the replaced knowledge section in the
+   conversation rather than rewriting the system prompt.
 2. **Workspace binding in the plugin.** Exclusive workspaces in
    `TeamWorkspaces.set` (refuse a folder another team holds; the shared
-   default folder is no team's), the session team resolved at creation and
-   stored, and every use of `activePreset(agent).teamId` moved to it:
+   default folder is no team's), the session team resolved at creation or
+   bound by the member once (at creation or between turns, from DSH, the web
+   and the phone), stored, and every use of `activePreset(agent).teamId` moved to it:
    knowledge, loops, artifacts, team skills and MCP servers, `/teamwork`'s
    binding, `/teamwork-cli`'s team.
 3. **Administration in `/teamwork`**, as above, with its approvals; the
@@ -148,9 +168,11 @@ each step green on its own branch before the next starts.
    knowledge actions and the knowledge guide already do, less its read-only
    start. The writer, data analyst, progress report and experience capture
    were written once and never revised.
-2. **A team page starting a session in another folder** starts a session with
-   no team, which `/teamwork` then asks about. Whether the console warns
-   first is a screen decision, left to the console.
+2. **A session outside every team workspace** has no team until its member
+   binds one (ADR 0109), so a team's skills and MCP servers reach a member's
+   own repository without installing them for every session or binding the
+   repository to the team. A team page that starts a session in another
+   folder offers its own team first.
 
 No question is open.
 
@@ -158,8 +180,10 @@ No question is open.
 
 - The plugin's end-to-end suite (`go test -tags e2e ./e2e` in `server/`): a
   session started in a team's workspace, and in a folder inside it, works for
-  that team; one started elsewhere works for none; a `cd` into another team's
-  workspace leaves its team unchanged; a folder another team holds is refused
+  that team; one started elsewhere works for none until bound, and once bound
+  at creation or after a turn has that team's skills and MCP servers in its
+  next request; a bound session refuses a second binding; a `cd` into
+  another team's workspace leaves its team unchanged; a folder another team holds is refused
   as a workspace; a disabled team refuses the session's team operations.
 - `/teamwork` in a team workspace is bound without a prompt; an
   administrator's budget change waits for its approval and is refused in a
@@ -168,6 +192,6 @@ No question is open.
 - `GET /api/configs` carries no preset; a new team has no assistant; the
   migration applies on SQLite, Postgres and MySQL and `db:drift` is clean.
 - The console and the phone start a session on DSH's default preset in the
-  team's workspace.
+  team's workspace, and can bind a session in another folder to a team.
 - `grep -ri preset` across the three repositories finds only DSH's own
   presets.
