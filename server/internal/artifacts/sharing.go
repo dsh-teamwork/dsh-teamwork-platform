@@ -74,26 +74,6 @@ func (s *Service) governedAccess(ctx context.Context, c Caller, teamID, artifact
 
 func notOwner() error { return wire.E(http.StatusForbidden, "artifact_not_owner") }
 
-// admitted is who a sharing lets read besides the owner: nil with all=true
-// for the whole team.
-func (s *Service) admitted(ctx context.Context, p *ent.Artifact) (ids map[string]bool, all bool, err error) {
-	switch p.Sharing {
-	case artifact.SharingTeam:
-		return nil, true, nil
-	case artifact.SharingMembers:
-		rows, err := s.DB.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).All(ctx)
-		if err != nil {
-			return nil, false, err
-		}
-		ids = map[string]bool{}
-		for _, r := range rows {
-			ids[r.UserID] = true
-		}
-		return ids, false, nil
-	}
-	return map[string]bool{}, false, nil
-}
-
 // SetSharing sets an artifact's sharing: private, chosen members of its team, or
 // the whole team. The owner sets any; an admin only narrows it, admitting no
 // one it did not admit before: an owner's page is shown to others by its owner.
@@ -135,33 +115,43 @@ func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID s
 	default:
 		return invalid("private, members or team", "mode")
 	}
-	if r == admin {
-		before, all, err := s.admitted(ctx, p)
-		if err != nil {
-			return err
-		}
-		widened := in.Mode == "team" && !all
-		for id := range chosen {
-			widened = widened || (!all && !before[id])
-		}
-		if widened {
-			return wire.E(http.StatusForbidden, "artifact_sharing_widened")
-		}
-	}
-	before, err := s.reach(ctx, p)
-	if err != nil {
-		return err
-	}
 	after := in.Mode
 	if in.Mode == "members" {
 		after = "members: " + strconv.Itoa(len(chosen))
 	}
 	return withTx(ctx, s.DB, func(tx *ent.Tx) error {
-		if err := tx.Artifact.UpdateOneID(p.ID).Where(artifact.DeletedAtIsNil()).SetSharing(artifact.Sharing(in.Mode)).Exec(ctx); err != nil {
+		// Serialize edits on the artifact before checking what an admin can narrow.
+		err := tx.Artifact.UpdateOneID(p.ID).Where(artifact.DeletedAtIsNil(), artifact.SharingEQ(p.Sharing)).SetSharing(artifact.Sharing(in.Mode)).Exec(ctx)
+		if ent.IsNotFound(err) {
+			return wire.E(http.StatusConflict, "resource_changed")
+		}
+		if err != nil {
 			return err
 		}
-		if _, err := tx.ArtifactMember.Delete().Where(artifactmember.ArtifactID(p.ID)).Exec(ctx); err != nil {
+		current, err := tx.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).All(ctx)
+		if err != nil {
 			return err
+		}
+		before := string(p.Sharing)
+		if p.Sharing == artifact.SharingMembers {
+			before = "members: " + strconv.Itoa(len(current))
+		}
+		// Keep existing grants (including their original creation time and grantor).
+		var removed []string
+		for _, grant := range current {
+			if p.Sharing == artifact.SharingMembers && chosen[grant.UserID] {
+				delete(chosen, grant.UserID)
+			} else {
+				removed = append(removed, grant.ID)
+			}
+		}
+		if r == admin && p.Sharing != artifact.SharingTeam && (in.Mode == "team" || len(chosen) > 0) {
+			return wire.E(http.StatusForbidden, "artifact_sharing_widened")
+		}
+		if len(removed) > 0 {
+			if _, err := tx.ArtifactMember.Delete().Where(artifactmember.IDIn(removed...)).Exec(ctx); err != nil {
+				return err
+			}
 		}
 		if before != after {
 			if err := s.record(ctx, tx.Client(), c, p, teamactivity.ActionSharing, before, after); err != nil {
@@ -172,8 +162,9 @@ func (s *Service) SetSharing(ctx context.Context, c Caller, teamID, artifactID s
 			return nil
 		}
 		rows := make([]*ent.ArtifactMemberCreate, 0, len(chosen))
+		at := s.now()
 		for id := range chosen {
-			rows = append(rows, tx.ArtifactMember.Create().SetArtifactID(p.ID).SetUserID(id).SetAddedBy(c.UserID))
+			rows = append(rows, tx.ArtifactMember.Create().SetArtifactID(p.ID).SetUserID(id).SetAddedBy(c.UserID).SetCreatedAt(at))
 		}
 		return tx.ArtifactMember.CreateBulk(rows...).Exec(ctx)
 	})

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
+
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
@@ -40,6 +42,8 @@ type Summary struct {
 	// Via is how an artifact shared with the reader reached them: "you" by name,
 	// "team" with everyone; null on their own.
 	Via *string `json:"via"`
+	// SharedAt is when this reader was added by name, only on their shared list.
+	SharedAt *time.Time `json:"sharedAt,omitempty"`
 }
 
 // VersionView is one version as an artifact's detail lists it.
@@ -98,9 +102,23 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	default:
 		return List{}, invalid("mine or shared", "list")
 	}
-	query, err := s.lists(ctx, c, teamID)
+	shares, err := s.shares(c.UserID, teamID).Select(artifactmember.FieldArtifactID, artifactmember.FieldCreatedAt).All(ctx)
 	if err != nil {
 		return List{}, err
+	}
+	named := make([]string, 0, len(shares))
+	sharedAt := make(map[string]time.Time, len(shares))
+	for _, share := range shares {
+		named = append(named, share.ArtifactID)
+		sharedAt[share.ArtifactID] = share.CreatedAt.UTC()
+	}
+	query := func(list string) *ent.ArtifactQuery {
+		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtIsNil())
+		if list == "mine" {
+			return q.Where(artifact.OwnerID(c.UserID))
+		}
+		return q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
+			artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
 	}
 	out := List{Artifacts: []Summary{}}
 	if out.Counts.Mine, err = query("mine").Count(ctx); err != nil {
@@ -133,6 +151,9 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 			via := "you"
 			if out.Artifacts[i].Sharing == string(artifact.SharingTeam) {
 				via = "team"
+			} else {
+				at := sharedAt[out.Artifacts[i].ID]
+				out.Artifacts[i].SharedAt = &at
 			}
 			out.Artifacts[i].Via = &via
 		}
@@ -140,47 +161,30 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	return out, err
 }
 
-// lists is the query for each of the caller's lists in teamID: "mine", or
-// "shared" with them by name or with the team.
-func (s *Service) lists(ctx context.Context, c Caller, teamID string) (func(which string) *ent.ArtifactQuery, error) {
-	named, err := s.DB.ArtifactMember.Query().Where(artifactmember.UserID(c.UserID)).Select(artifactmember.FieldArtifactID).Strings(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return func(which string) *ent.ArtifactQuery {
-		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtIsNil())
-		if which == "mine" {
-			return q.Where(artifact.OwnerID(c.UserID))
-		}
-		return q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
-			artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
-	}, nil
+// shares is the reader's current, explicit grants on live artifacts in this team.
+func (s *Service) shares(userID, teamID string) *ent.ArtifactMemberQuery {
+	return s.DB.ArtifactMember.Query().Where(artifactmember.UserID(userID), func(q *sql.Selector) {
+		a := sql.Table(artifact.Table)
+		q.Join(a).On(q.C(artifactmember.FieldArtifactID), a.C(artifact.FieldID)).Where(sql.And(
+			sql.EQ(a.C(artifact.FieldTeamID), teamID), sql.NEQ(a.C(artifact.FieldOwnerID), userID),
+			sql.EQ(a.C(artifact.FieldSharing), artifact.SharingMembers), sql.IsNull(a.C(artifact.FieldDeletedAt))))
+	})
 }
 
-// Fresh is what is new to the caller among the artifacts shared with them
-// since seen (docs/tech/architecture.md, "Attention"): those that changed
-// after it, compared to the millisecond the API writes.
+// Fresh counts new grants to this reader, never team-wide shares or version updates.
 func (s *Service) Fresh(ctx context.Context, c Caller, teamID string, seen time.Time) (team.Fresh, error) {
 	var out team.Fresh
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return out, err
 	}
-	query, err := s.lists(ctx, c, teamID)
+	shares, err := s.shares(c.UserID, teamID).Where(artifactmember.CreatedAtGTE(seen.Truncate(time.Millisecond).Add(time.Millisecond))).
+		Select(artifactmember.FieldCreatedAt).All(ctx)
 	if err != nil {
 		return out, err
 	}
-	newer := func() *ent.ArtifactQuery {
-		return query("shared").Where(artifact.UpdatedAtGTE(seen.Truncate(time.Millisecond).Add(time.Millisecond)))
+	for _, share := range shares {
+		out.Add(team.Time(share.CreatedAt), seen)
 	}
-	if out.Count, err = newer().Count(ctx); err != nil || out.Count == 0 {
-		return out, err
-	}
-	last, err := newer().Order(ent.Desc(artifact.FieldUpdatedAt)).First(ctx)
-	if err != nil {
-		return out, err
-	}
-	through := team.Time(last.UpdatedAt)
-	out.Through = &through
 	return out, nil
 }
 

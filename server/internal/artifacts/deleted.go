@@ -25,15 +25,6 @@ func (s *Service) record(ctx context.Context, db *ent.Client, c Caller, p *ent.A
 		SubjectID: p.ID, Title: p.Title, Action: action, Before: before, After: after})
 }
 
-// reach is an artifact's sharing in short, for a record of its change.
-func (s *Service) reach(ctx context.Context, p *ent.Artifact) (string, error) {
-	if p.Sharing != artifact.SharingMembers {
-		return string(p.Sharing), nil
-	}
-	n, err := s.DB.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).Count(ctx)
-	return "members: " + strconv.Itoa(n), err
-}
-
 // ArchiveListSize is the most archived artifacts a list returns, the newest first.
 const ArchiveListSize = 200
 

@@ -2026,7 +2026,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What waits on the caller in every team they are in, for the amber dots every client draws (docs/tech/architecture.md, "Attention"). Counts last until the thing is dealt with; an area's fresh items until the caller marks it seen. */
+        /** Actions can raise global badges until resolved. Fresh information stays in its module until seen. */
         get: {
             parameters: {
                 query?: never;
@@ -2081,7 +2081,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        area: "artifacts" | "knowledge";
+                        area: "artifactShares" | "knowledgeMentions" | "knowledgeEdits";
                         /** Format: date-time */
                         through: string;
                     };
@@ -7491,6 +7491,11 @@ export interface components {
             snippet: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Start of the current mention on the mentions list
+             */
+            mentionedAt?: string;
         };
         KnowledgeRow: {
             id: string;
@@ -7724,6 +7729,11 @@ export interface components {
             updatedBy: components["schemas"]["ArtifactPerson"];
             /** @enum {string|null} */
             via: "you" | "team" | null;
+            /**
+             * Format: date-time
+             * @description When this direct share began on the shared list
+             */
+            sharedAt?: string;
         };
         ArtifactList: {
             artifacts: components["schemas"]["ArtifactSummary"][];
@@ -8369,20 +8379,23 @@ export interface components {
         };
         TeamAttention: {
             teamId: string;
-            /** @description Loops waiting on the caller and not snoozed, and their drafts */
-            loops: number;
-            /** @description Pending knowledge proposals the caller may decide that someone else made */
-            proposals: number;
-            /** @description Budget windows the caller sees near their limit */
-            usage: number;
-            /** @description Applications to join; zero unless the caller is the team's admin */
-            joinRequests: number;
-            /** @description Unpriced models, failed budget mail and windows near their limit; zero unless the caller is the team's admin */
-            overview: number;
-            /** @description Artifacts shared with the caller that changed since they last looked */
-            artifacts: components["schemas"]["Fresh"];
-            /** @description Documents mentioning the caller, and versions another member's agent saved into a space they own, since they last looked */
-            knowledge: components["schemas"]["Fresh"];
+            actions: {
+                /** @description Unsnoozed loops awaiting a reply or closure */
+                loops: number;
+                /** @description Pending proposals by others the caller may decide */
+                proposals: number;
+                /** @description Applications the caller may decide */
+                joinRequests: number;
+            };
+            fresh: {
+                artifactShares: components["schemas"]["Fresh"];
+                knowledgeMentions: components["schemas"]["Fresh"];
+                knowledgeEdits: components["schemas"]["Fresh"];
+            };
+            /** @description Action counts by edition page path for this member only */
+            extensions: {
+                [key: string]: number;
+            };
         };
         Attention: {
             teams: components["schemas"]["TeamAttention"][];

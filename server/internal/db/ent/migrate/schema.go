@@ -643,6 +643,45 @@ var (
 			},
 		},
 	}
+	// KnowledgeMentionsColumns holds the columns for the "knowledge_mentions" table.
+	KnowledgeMentionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "document_id", Type: field.TypeString, Size: 32},
+		{Name: "user_id", Type: field.TypeString, Size: 32},
+	}
+	// KnowledgeMentionsTable holds the schema information for the "knowledge_mentions" table.
+	KnowledgeMentionsTable = &schema.Table{
+		Name:       "knowledge_mentions",
+		Columns:    KnowledgeMentionsColumns,
+		PrimaryKey: []*schema.Column{KnowledgeMentionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "knowledge_mentions_knowledge_documents_document",
+				Columns:    []*schema.Column{KnowledgeMentionsColumns[2]},
+				RefColumns: []*schema.Column{KnowledgeDocumentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "knowledge_mentions_users_user",
+				Columns:    []*schema.Column{KnowledgeMentionsColumns[3]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "knowledgemention_document_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{KnowledgeMentionsColumns[2], KnowledgeMentionsColumns[3]},
+			},
+			{
+				Name:    "knowledgemention_user_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeMentionsColumns[3], KnowledgeMentionsColumns[1]},
+			},
+		},
+	}
 	// KnowledgeProposalsColumns holds the columns for the "knowledge_proposals" table.
 	KnowledgeProposalsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
@@ -1276,7 +1315,7 @@ var (
 	SeenMarksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "area", Type: field.TypeEnum, Enums: []string{"artifacts", "knowledge"}},
+		{Name: "area", Type: field.TypeEnum, Enums: []string{"artifactShares", "knowledgeMentions", "knowledgeEdits"}},
 		{Name: "seen_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
@@ -1640,6 +1679,7 @@ var (
 		KnowledgeCommentsTable,
 		KnowledgeDocumentsTable,
 		KnowledgeFoldersTable,
+		KnowledgeMentionsTable,
 		KnowledgeProposalsTable,
 		KnowledgeSpacesTable,
 		KnowledgeSpaceMembersTable,
@@ -1758,6 +1798,12 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	KnowledgeFoldersTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	KnowledgeMentionsTable.ForeignKeys[0].RefTable = KnowledgeDocumentsTable
+	KnowledgeMentionsTable.ForeignKeys[1].RefTable = UsersTable
+	KnowledgeMentionsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

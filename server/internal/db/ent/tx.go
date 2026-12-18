@@ -54,6 +54,8 @@ type Tx struct {
 	KnowledgeDocument *KnowledgeDocumentClient
 	// KnowledgeFolder is the client for interacting with the KnowledgeFolder builders.
 	KnowledgeFolder *KnowledgeFolderClient
+	// KnowledgeMention is the client for interacting with the KnowledgeMention builders.
+	KnowledgeMention *KnowledgeMentionClient
 	// KnowledgeProposal is the client for interacting with the KnowledgeProposal builders.
 	KnowledgeProposal *KnowledgeProposalClient
 	// KnowledgeSpace is the client for interacting with the KnowledgeSpace builders.
@@ -269,6 +271,7 @@ func (tx *Tx) init() {
 	tx.KnowledgeComment = NewKnowledgeCommentClient(tx.config)
 	tx.KnowledgeDocument = NewKnowledgeDocumentClient(tx.config)
 	tx.KnowledgeFolder = NewKnowledgeFolderClient(tx.config)
+	tx.KnowledgeMention = NewKnowledgeMentionClient(tx.config)
 	tx.KnowledgeProposal = NewKnowledgeProposalClient(tx.config)
 	tx.KnowledgeSpace = NewKnowledgeSpaceClient(tx.config)
 	tx.KnowledgeSpaceMember = NewKnowledgeSpaceMemberClient(tx.config)

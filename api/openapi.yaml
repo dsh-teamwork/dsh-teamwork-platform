@@ -852,8 +852,7 @@ paths:
   /attention:
     get:
       summary: >-
-        What waits on the caller in every team they are in, for the amber dots every client draws (docs/tech/architecture.md,
-        "Attention"). Counts last until the thing is dealt with; an area's fresh items until the caller marks it seen.
+        Actions can raise global badges until resolved. Fresh information stays in its module until seen.
       responses:
         '200':
           description: Each team's attention, in the order GET /api/teams lists them
@@ -877,7 +876,7 @@ paths:
               required: [area, through]
               additionalProperties: false
               properties:
-                area: { type: string, enum: [artifacts, knowledge] }
+                area: { type: string, enum: [artifactShares, knowledgeMentions, knowledgeEdits] }
                 through: { type: string, format: date-time }
       responses:
         '204': { description: Marked }
@@ -3181,6 +3180,7 @@ components:
         heading: { type: string, description: The heading above the line found; empty above the first }
         snippet: { type: string, description: 'The line found, at most 160 characters around it' }
         updatedAt: { type: string, format: date-time }
+        mentionedAt: { type: string, format: date-time, description: Start of the current mention on the mentions list }
     KnowledgeRow:
       type: object
       required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy, frontMatter]
@@ -3401,6 +3401,7 @@ components:
         updatedAt: { type: string, format: date-time }
         updatedBy: { $ref: '#/components/schemas/ArtifactPerson' }
         via: { type: string, enum: [you, team], nullable: true }
+        sharedAt: { type: string, format: date-time, description: When this direct share began on the shared list }
     ArtifactList:
       type: object
       required: [artifacts, next, counts]
@@ -4078,17 +4079,30 @@ components:
         through: { type: string, format: date-time, nullable: true, description: "The newest fresh item's time, to mark the area seen through; null when nothing is fresh" }
     TeamAttention:
       type: object
-      required: [teamId, loops, proposals, usage, joinRequests, overview, artifacts, knowledge]
+      required: [teamId, actions, fresh, extensions]
       additionalProperties: false
       properties:
         teamId: { type: string }
-        loops: { type: integer, minimum: 0, description: "Loops waiting on the caller and not snoozed, and their drafts" }
-        proposals: { type: integer, minimum: 0, description: Pending knowledge proposals the caller may decide that someone else made }
-        usage: { type: integer, minimum: 0, description: Budget windows the caller sees near their limit }
-        joinRequests: { type: integer, minimum: 0, description: "Applications to join; zero unless the caller is the team's admin" }
-        overview: { type: integer, minimum: 0, description: "Unpriced models, failed budget mail and windows near their limit; zero unless the caller is the team's admin" }
-        artifacts: { allOf: [{ $ref: '#/components/schemas/Fresh' }], description: Artifacts shared with the caller that changed since they last looked }
-        knowledge: { allOf: [{ $ref: '#/components/schemas/Fresh' }], description: "Documents mentioning the caller, and versions another member's agent saved into a space they own, since they last looked" }
+        actions:
+          type: object
+          required: [loops, proposals, joinRequests]
+          additionalProperties: false
+          properties:
+            loops: { type: integer, minimum: 0, description: Unsnoozed loops awaiting a reply or closure }
+            proposals: { type: integer, minimum: 0, description: Pending proposals by others the caller may decide }
+            joinRequests: { type: integer, minimum: 0, description: Applications the caller may decide }
+        fresh:
+          type: object
+          required: [artifactShares, knowledgeMentions, knowledgeEdits]
+          additionalProperties: false
+          properties:
+            artifactShares: { $ref: '#/components/schemas/Fresh' }
+            knowledgeMentions: { $ref: '#/components/schemas/Fresh' }
+            knowledgeEdits: { $ref: '#/components/schemas/Fresh' }
+        extensions:
+          type: object
+          description: Action counts by edition page path for this member only
+          additionalProperties: { type: integer, minimum: 0 }
     Attention:
       type: object
       required: [teams]

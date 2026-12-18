@@ -238,6 +238,8 @@ type Host struct {
 	// RegisterTeamWriteGuard installs an edition's admission guard for content
 	// writes. The generation fence still applies after admission. Mount-only.
 	RegisterTeamWriteGuard func(func(context.Context, string) error) error
+	// RegisterAttention adds action counts by edition page path during Mount.
+	RegisterAttention func(string, AttentionCounts) error
 	// RegisterAutoLeaveTeam marks an edition's trial team: creating or joining
 	// another team removes the person's membership of it in that transaction,
 	// and a person in another team may not join it (CanJoinTrial). An operator
@@ -373,3 +375,7 @@ func Registered() []Extension {
 	defer mu.Unlock()
 	return append([]Extension(nil), extensions...)
 }
+
+// AttentionCounts receives the signed-in member and all their team IDs once per
+// request. It returns only the counts for this member, keyed by team ID.
+type AttentionCounts func(context.Context, string, []string) (map[string]int, error)

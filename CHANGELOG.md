@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
 
+## 2026-12-17 — Only actions raise global badges
+
+- **What:** Amber identifies requests, approvals and edition actions. New direct shares, mentions and direct edits have local indicators and separate synchronized marks. Continuous mentions and grants keep their start time.
+- **Why:** Viewing updates cannot settle work, and drafts, budget warnings and later edits should not repeat notifications.
+- **Breaking:** The attention response now has `actions`, `fresh` and `extensions`; seen areas are `artifactShares`, `knowledgeMentions` and `knowledgeEdits`.
+- **Upgrade:** Upgrade the server, plugin and clients together. Automatic migrations carry over seen marks and initialize mention relations.
+- **Refs:** ADR 0109, `docs/tech/architecture.md`, `docs/design.md`
+
 ## 2026-12-15 — An edition reads a team's recommended skills
 
 - **What:** `edition.Host.TeamSkills` lists a team's recommended skills, each at the version an admin recommends, for one of its members; `GET /api/teams/{teamId}/skill-archives/{id}/download` accepts a computer token for its own team.

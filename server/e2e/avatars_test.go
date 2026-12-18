@@ -9,20 +9,19 @@ import (
 	"testing"
 )
 
-// The plugin's panel draws preset avatars, team icons, people's faces and the concepts' icons
-// from its own copies of the shared libraries, since it cannot import the package; the copies
-// must stay exact, so the panel, the web console and the phone draw the same ones.
-func TestPluginKeepsTheSharedArt(t *testing.T) {
+// The separately distributed plugin uses the same art and attention rules as web and mobile.
+func TestPluginKeepsTheSharedSources(t *testing.T) {
 	plugin := os.Getenv("DSH_TEAMWORK_PLUGIN")
 	if plugin == "" {
 		plugin = filepath.Join(here(), "..", "..", "..", "dsh-teamwork")
 	}
 	// Each file, and the directory of the plugin's repository its copy lives in.
 	for name, dir := range map[string]string{
-		"avatars.ts":        filepath.Join("src", "web"),
-		"team-icons.ts":     filepath.Join("src", "web"),
-		"person-avatars.ts": filepath.Join("src", "web"),
-		"concept-icons.ts":  filepath.Join("ui", "src"),
+		"attention-rules.ts": filepath.Join("src", "web"),
+		"avatars.ts":         filepath.Join("src", "web"),
+		"team-icons.ts":      filepath.Join("src", "web"),
+		"person-avatars.ts":  filepath.Join("src", "web"),
+		"concept-icons.ts":   filepath.Join("ui", "src"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			source, err := os.ReadFile(filepath.Join(here(), "..", "..", "packages", "shared", "src", name))

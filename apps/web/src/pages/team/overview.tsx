@@ -447,8 +447,6 @@ function Waiting({ summary, base }: { summary?: Summary; base: string }) {
   return (
     <section aria-labelledby="waiting" className="overflow-hidden rounded-lg border">
       <h2 id="waiting" className="flex items-center gap-2 border-b bg-muted px-4 py-2.5 text-sm font-semibold">
-        {/* The page's one amber mark: something here waits on the reader (docs/design.md). */}
-        <span aria-hidden className="size-1.5 rounded-full bg-signal" />
         {t('title')}
         <span className="font-normal text-muted-foreground tabular-nums">{items.length}</span>
       </h2>

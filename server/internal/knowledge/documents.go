@@ -3,6 +3,7 @@ package knowledge
 import (
 	"context"
 	"net/http"
+	"regexp"
 	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
@@ -10,7 +11,9 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgedocument"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgefolder"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgemention"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/teamactivity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge/frontmatter"
@@ -172,7 +175,59 @@ func makeDocument(ctx context.Context, tx *ent.Tx, teamID, spaceID, folderID, ti
 	if err != nil {
 		return nil, err
 	}
-	return d, newVersion(tx, d.ID, 1, author, from).SetNote(n).SetText(body).SetCreatedAt(at).Exec(ctx)
+	if err := newVersion(tx, d.ID, 1, author, from).SetNote(n).SetText(body).SetCreatedAt(at).Exec(ctx); err != nil {
+		return nil, err
+	}
+	return d, syncMentions(ctx, tx, d.ID, body, at)
+}
+
+var mentionLink = regexp.MustCompile(`@\[[^\]\n]*\]\(([a-zA-Z0-9_-]{1,32})\)`)
+
+// syncMentions runs in the version transaction. Keep an existing mention's
+// time even when its label changes; a removal followed by a new link starts
+// it again. Only actual teammates can be added, never arbitrary Markdown ids.
+func syncMentions(ctx context.Context, tx *ent.Tx, documentID, body string, at time.Time) error {
+	current, err := tx.KnowledgeMention.Query().Where(knowledgemention.DocumentID(documentID)).All(ctx)
+	if err != nil {
+		return err
+	}
+	added := map[string]bool{}
+	for _, match := range mentionLink.FindAllStringSubmatch(body, -1) {
+		added[match[1]] = true
+	}
+	var removed []string
+	for _, m := range current {
+		if !added[m.UserID] {
+			removed = append(removed, m.ID)
+		}
+		delete(added, m.UserID)
+	}
+	if len(removed) != 0 {
+		if _, err := tx.KnowledgeMention.Delete().Where(knowledgemention.IDIn(removed...)).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	if len(added) == 0 {
+		return nil
+	}
+	teamID, err := tx.KnowledgeDocument.Query().Where(knowledgedocument.ID(documentID)).Select(knowledgedocument.FieldTeamID).String(ctx)
+	if err != nil {
+		return err
+	}
+	people, err := tx.Membership.Query().Where(membership.TeamID(teamID)).Select(membership.FieldUserID).Strings(ctx)
+	if err != nil {
+		return err
+	}
+	var creates []*ent.KnowledgeMentionCreate
+	for _, id := range people {
+		if added[id] {
+			creates = append(creates, tx.KnowledgeMention.Create().SetDocumentID(documentID).SetUserID(id).SetCreatedAt(at))
+		}
+	}
+	if len(creates) == 0 {
+		return nil
+	}
+	return tx.KnowledgeMention.CreateBulk(creates...).Exec(ctx)
 }
 
 // Get is a document the caller reads, with the text of version n, or of its
@@ -307,6 +362,9 @@ func (s *Service) write(ctx context.Context, documentID string, base int, author
 		if ent.IsConstraintError(err) {
 			return stale()
 		}
+		return err
+	}
+	if err := syncMentions(ctx, tx, documentID, body, at); err != nil {
 		return err
 	}
 	if after != nil {
