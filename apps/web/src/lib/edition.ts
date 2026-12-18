@@ -31,17 +31,14 @@ export interface TeamPage {
    * members' DSHs), Members, Spend and Settings (ADR 0043, 0077).
    */
   group: TeamGroup;
-  /**
-   * The path of the open entry in its group it follows (`home`); omitted, or naming none of that group's entries, it
-   * takes the group's place for an edition's pages (Workspace's is after My DSH) or its end.
-   */
-  after?: string;
+  /** Share the Home row and handle its Ask assistant link when visible. */
+  homeAssistant?: boolean;
   /**
    * Whether the entry is listed in this team, for a page some teams have
    * (an edition's per-team switch); omitted, it is listed in every team. The
    * page itself still answers what its API allows: this is navigation only.
    */
-  visible?: (team: Team) => Promise<boolean>;
+  visible?: (team: Team, account: string) => Promise<boolean>;
   /**
    * Whether the page fills the whole area beside the sidebar (below the top
    * bar on a phone), edge to edge, full height and without the console's

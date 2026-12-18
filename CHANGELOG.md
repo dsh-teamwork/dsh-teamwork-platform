@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
 
+## 2026-12-18 — Share the Home row with an available assistant
+
+- **What:** An edition can put its assistant beside Home and link to it from Ask the team assistant.
+- **Why:** Both entries follow the same team availability check. Without that page the preset still opens in My DSH.
+- **Breaking:** The unused generic placement option `after` is replaced by `homeAssistant`.
+- **Upgrade:** Update the edition page registration when rebuilding the console.
+- **Refs:** ADR 0043
+
 ## 2026-12-17 — Opening a document clears just its mention
 
 - **What:** Aligned sidebar dots point to spaces and documents with updates. Reading a document acknowledges its current mention across devices. The Mentions summary still clears its whole snapshot.

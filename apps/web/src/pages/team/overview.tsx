@@ -31,7 +31,7 @@ import { CopyButton } from '@/components/copy-button';
 import { Failure } from '@/components/page';
 import { PresetAvatar } from '@/components/preset-avatar';
 import { ProviderMark } from '@/components/provider-mark';
-import { PageHeader } from '@/components/team/console-shell';
+import { PageHeader, useHomeAssistant } from '@/components/team/console-shell';
 import { useTeamError } from '@/components/team/use-mutation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -115,6 +115,7 @@ function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract
   const host = dsh.hosts?.find(h => h.online && h.pairings.some(p => p.current && p.status === 'confirmed'));
   const pairing = host?.pairings.find(p => p.current && p.status === 'confirmed');
   const assistantPath = `${base}/my-dsh${host ? `/${encodeURIComponent(host.id)}` : ''}?${new URLSearchParams({ preset: assistant?.id ?? '' })}`;
+  const hosted = useHomeAssistant();
   const launch = (prompt: string) => {
     if (!assistant || !host || !pairing) return;
     try { prefillNewSession(pairing.id, prompt); navigate(assistantPath); }
@@ -145,13 +146,18 @@ function StartWork({ base, assistant, dsh }: { base: string; assistant?: Extract
     rows.set(id, { id, title: d.loop?.title || d.title, owner: d.loop?.owner, href: `${base}/loops/drafts/${encodeURIComponent(d.id)}`, status: tl(d.actor === 'agent' ? 'draft.byAgent' : 'draft.byYou'), StatusIcon: FileText, updatedAt: d.updatedAt, mine: !!old?.mine, waiting: true, draft: true });
   }
   const shown = [...rows.values()].sort((a, b) => Number(b.waiting) - Number(a.waiting) || Number(b.draft) - Number(a.draft) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 10);
-  return <Section title={t('title')} note={t('note')} action={assistant ? <Link to={assistantPath} className="text-sm leading-5 text-brand hover:underline"><PresetAvatar avatar={assistant.data.avatar} name={assistant.name} className="mr-2 inline-block size-5 align-middle" /><span className="relative top-0.5">{t('askAssistant')}</span></Link> : <Button size="sm" variant="ghost" disabled title={t('quick.noAssistant')}>{t('askAssistant')}</Button>}>
+  return <Section title={t('title')} note={t('note')} action={hosted || assistant ? (
+    <Link to={hosted ? `${base}/${navPath(hosted)}` : assistantPath} className="inline-flex items-center gap-2 text-sm leading-5 text-brand hover:underline">
+      {hosted ? <hosted.icon className="size-4" aria-hidden /> : assistant && <PresetAvatar avatar={assistant.data.avatar} name={assistant.name} className="size-5" />}
+      {t('askAssistant')}
+    </Link>
+  ) : <Button size="sm" variant="ghost" disabled title={t('quick.noAssistant')}>{t('askAssistant')}</Button>}>
     {!!error && <div className="flex flex-col items-start gap-2"><Failure message={word(error)} /><Button size="sm" variant="ghost" onClick={() => { void mine.reload(); void waiting.reload(); void drafts.reload(); }}>{t('retry')}</Button></div>}
     {loaded && !error && shown.length === 0 ? <div className="@container flex flex-col gap-3">
       <div className="grid gap-3 @lg:grid-cols-3">{(['progress', 'pending', 'today'] as const).map(id => <button key={id} type="button" disabled={!assistant || !host} onClick={() => launch(t(`quick.${id}.prompt`))} className="group flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-4 text-left transition-colors enabled:hover:border-foreground/30 enabled:hover:bg-accent/40 disabled:opacity-50">
         <Bot className="size-4 text-muted-foreground" aria-hidden /><span className="text-sm font-medium">{t(`quick.${id}.title`)}</span><span className="text-xs leading-relaxed text-muted-foreground">{t(`quick.${id}.description`)}</span><ArrowRight className="mt-auto size-3.5 self-end text-muted-foreground" aria-hidden />
       </button>)}</div>
-      {!assistant ? <p className="text-xs text-muted-foreground">{t('quick.noAssistant')}</p> : !host ? <p className="text-xs text-muted-foreground">{t('quick.connect')} <Link to={assistantPath} className="text-brand hover:underline">{t('quick.connectAction')}</Link></p> : null}
+      {!assistant ? !hosted && <p className="text-xs text-muted-foreground">{t('quick.noAssistant')}</p> : !host ? <p className="text-xs text-muted-foreground">{t('quick.connect')} <Link to={assistantPath} className="text-brand hover:underline">{t('quick.connectAction')}</Link></p> : null}
     </div> : <div className="overflow-x-auto rounded-lg border">
       <table className="w-full min-w-[32rem] text-left text-sm" aria-label={t('title')}>
         <thead className="border-b bg-muted/40 text-xs text-muted-foreground"><tr>

@@ -37,7 +37,7 @@ import {
   X,
 } from 'lucide-react';
 import { Dialog, DropdownMenu } from 'radix-ui';
-import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
@@ -276,20 +276,29 @@ const extraPages = () => editionTeamPages().filter((page) => !PATHS.includes(nav
  * An edition's extra pages this person sees in this team: an admin's need the admin, and one with `visible` waits for
  * its answer, unlisted until then.
  */
+const VisiblePages = createContext<TeamPage[]>([]);
+export function useHomeAssistant() {
+  return useContext(VisiblePages).find(page => page.homeAssistant);
+}
+
 function useTeamPages(team: Team): TeamPage[] {
-  const [shown, setShown] = useState<{ teamId: string; pages: TeamPage[] }>({ teamId: '', pages: [] });
+  const account = useSession().session.user?.id;
+  const [shown, setShown] = useState<{ teamId: string; account: string; pages: TeamPage[] }>();
   useEffect(() => {
+    if (!account) return;
     let live = true;
-    const answer = (visible?: (team: Team) => Promise<boolean>) => (visible ? visible(team).catch(() => false) : Promise.resolve(true));
-    const candidates = extraPages().filter((page) => page.group === 'work' || team.role === 'admin');
-    Promise.all(candidates.map((page) => answer(page.visible))).then((pages) => {
-      if (live) setShown({ teamId: team.id, pages: candidates.filter((_, i) => pages[i]) });
-    });
-    return () => {
-      live = false;
+    const gated = extraPages().filter(page => page.visible && (page.group === 'work' || team.role === 'admin'));
+    if (!gated.length) return;
+    const load = async () => {
+      const answers = await Promise.all(gated.map(page => page.visible!(team, account).catch(() => false)));
+      if (live) setShown({ teamId: team.id, account, pages: gated.filter((_, i) => answers[i]) });
     };
-  }, [team]);
-  return shown.teamId === team.id ? shown.pages : [];
+    void load();
+    const timer = window.setInterval(load, 30_000);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [team, account]);
+  const allowed = shown?.teamId === team.id && shown.account === account ? shown.pages : [];
+  return extraPages().filter(page => (page.group === 'work' || team.role === 'admin') && (!page.visible || allowed.includes(page)));
 }
 
 /** The section the path is in, so switching team keeps the person on the same kind of page. */
@@ -387,6 +396,7 @@ export function ConsoleShell({
   }, [team.role, managing, managementHref, navigate]);
 
   return (
+    <VisiblePages.Provider value={pages}>
     <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", managing ? "md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
       {/* Its dividers run edge to edge, so the sidebar's parts pad themselves rather than the sidebar padding them. */}
       <aside data-collapsed={collapsed} className={cn("hidden min-w-0 flex-col border-r bg-muted md:sticky md:top-0 md:h-dvh", managing ? "lg:flex" : "md:flex")}>
@@ -476,6 +486,7 @@ export function ConsoleShell({
       <NewKnowledgeSpaceDialog key={team.id} teamId={team.id} />
       <main className={fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN}>{children}</main>
     </div>
+    </VisiblePages.Provider>
   );
 }
 
@@ -500,7 +511,7 @@ function Navigation({ team, section, attention, managementHref, managing = false
   // History belongs to the catalogue page of the kind it shows and has no navigation entry of its own.
   if (managementOnly && section === 'history') section = HISTORY_PAGE[kindParam ?? ''] ?? 'presets';
   const computer = computerOf(useLocation().pathname, team.id);
-  const pages = useTeamPages(team);
+  const pages = useContext(VisiblePages);
   const admin = team.role === 'admin';
   const shortcut = isMac() ? '⌥M' : 'Alt+M';
 
@@ -535,14 +546,16 @@ function Navigation({ team, section, attention, managementHref, managing = false
   const editionLink = (page: TeamPage) => link(navPath(page), page.labels[lang], page.icon, navPath(page), page.subnav);
   const group = ({ key, sections }: (typeof GROUPS)[number]) => {
     const own = pages.filter((page) => page.group === key);
-    const placed = (page: TeamPage) => sections.some((s) => s.path === page.after);
-    const rest = own.filter((page) => !placed(page)).map(editionLink);
+    const assistant = own.find(page => page.homeAssistant);
+    const rest = own.filter(page => page !== assistant).map(editionLink);
     const entries = [
-      ...sections.flatMap((s) => [
-        link(s.path, t(`nav.${s.key}`), s.icon, s.key, s.subnav),
-        ...own.filter((page) => page.after === s.path).map(editionLink),
-        ...(s.editions ? rest : []),
-      ]),
+      ...sections.flatMap((s) => {
+        const entry = link(s.path, t(`nav.${s.key}`), s.icon, s.key, s.subnav);
+        if (s.key === 'home' && assistant) {
+          return <div key="home" className={collapsed ? 'flex flex-col gap-0.5' : 'flex items-center gap-1 [&>a:first-child]:min-w-0 [&>a:first-child]:flex-1'}>{entry}{editionLink(assistant)}</div>;
+        }
+        return s.editions ? [entry, ...rest] : entry;
+      }),
       ...(sections.some((s) => s.editions) ? [] : rest),
     ];
     return (
