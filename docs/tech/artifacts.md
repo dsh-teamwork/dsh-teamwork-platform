@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; the attention seam is a plan · **Updated:** 2026-12-18
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; every edition seam is built · **Updated:** 2026-12-18
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -443,7 +443,7 @@ edition exactly as it is:
 | Write guard (built) | `Host.RegisterArtifactWriteGuard(fn)`, asked once the open rules admit adding or restoring a version, sharing or renaming, before anything is stored; it refuses with a code and status (`edition.FundingError`). Publishing a new artifact is not asked | Every reader may add a version, as today |
 | Client (built, ADR 0110) | `Identity.Client` (`console`, `app`, `plugin`, `cli`, `computer`), and `Host.CLIRoute(pattern, handler)` for an edition route the CLI's token may open; the open origin still records `plugin` for the CLI, an edition's own rows may record `cli` | Edition routes refuse the CLI (ADR 0097) |
 | Web (built) | `mountWeb({ artifacts })` (`EditionArtifacts` in `apps/web/src/lib/edition.ts`): `frame` wraps every `ArtifactFrame`, beside a conversation and on the stage, given the iframe's ref, the artifact and the version shown; `rail` adds tabs after the stage rail's own, which then reads Details; `header` draws in the stage's header before its buttons | Today's viewer and stage, the rail without tabs |
-| Attention | `attention-rules.ts` maps an extension counted under `artifacts` onto the artifacts section as actions | — |
+| Attention (built) | `Host.RegisterAttention("artifacts", fn)`; `attention-rules.ts` (and the plugin's copy) reads `extensions.artifacts` as actions on the artifacts section, beside its shares as information | No count, the section's shares only |
 
 The client seam changes what the CLI's sign-in opens, so it comes with an ADR
 that supersedes part of ADR 0097 (0110); the runtime seam with one that
