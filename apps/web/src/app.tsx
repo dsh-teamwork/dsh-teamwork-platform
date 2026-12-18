@@ -19,10 +19,12 @@ import { CardPage, Loading } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { startAnalytics } from '@/lib/analytics';
 import {
+  type EditionArtifacts,
   type EditionCommunity,
   type EditionModels,
   type EditionSecurity,
   replacing,
+  setEditionArtifacts,
   setEditionCommunity,
   setEditionModels,
   setEditionSecurity,
@@ -135,9 +137,11 @@ export interface WebExtension {
   security?: EditionSecurity;
   /** Where its users talk with its makers, in each language: the footer of the console's pages outside a team links to it (`EditionCommunity`). */
   community?: (locale: Locale) => EditionCommunity;
+  /** What it adds to an artifact's frame, the stage's rail and its header (`EditionArtifacts`). */
+  artifacts?: EditionArtifacts;
 }
 
-export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, teamNotice, teamsFilter, security, community }: WebExtension = {}) {
+export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, teamNotice, teamsFilter, security, community, artifacts }: WebExtension = {}) {
   const locale = currentLocale();
   document.documentElement.lang = locale;
   void startAnalytics();
@@ -149,6 +153,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
   setEditionTeamsFilter(teamsFilter);
   setEditionSecurity(security);
   setEditionCommunity(community);
+  setEditionArtifacts(artifacts);
   window.addEventListener('vite:preloadError', reloadOnStaleChunk);
 
   // Workspace, for everyone in the team; Team management, for its admin, who alone

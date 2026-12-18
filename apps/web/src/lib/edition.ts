@@ -5,10 +5,10 @@
  */
 
 import type { LucideIcon } from 'lucide-react';
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, ReactNode, RefObject } from 'react';
 import type { RouteObject } from 'react-router';
 
-import type { Team, TeamSummary } from '@/lib/api';
+import type { Schemas, Team, TeamSummary } from '@/lib/api';
 import type { Locale } from '@/lib/locale';
 
 /** The console's navigation groups: Workspace for everyone, the others Team management's, for the team's admin alone (ADR 0077). */
@@ -166,3 +166,42 @@ export interface EditionSecurity {
 let security: EditionSecurity | undefined;
 export const editionSecurity = () => security;
 export function setEditionSecurity(value: EditionSecurity | undefined) { security = value; }
+
+/** The artifact and the version an edition's artifact slot is drawn for. */
+export interface ArtifactSlotProps {
+  teamId: string;
+  artifact: Schemas['ArtifactDetail'];
+  /** The version shown. */
+  version: number;
+}
+
+/**
+ * What an edition adds to an artifact's view (docs/tech/artifacts.md, "What an edition may add"): the open edition
+ * adds nothing, and the viewer and stage are as they are.
+ */
+export interface EditionArtifacts {
+  /**
+   * Wraps every frame that shows a version, beside a conversation and on the stage: it renders `children`, the
+   * frame, where the frame goes, and reaches the page through `frame` (its runtime's port, ADR 0111). Anything it
+   * draws over the page it positions itself; the frame keeps the layout it was given.
+   */
+  frame?: ComponentType<ArtifactSlotProps & { frame: RefObject<HTMLIFrameElement | null>; children: ReactNode }>;
+  /** Tabs in the stage's rail, after the open one; with none the rail has no tabs. */
+  rail?: readonly ArtifactRailTab[];
+  /** Drawn in the stage's header, before its own buttons. */
+  header?: ComponentType<ArtifactSlotProps>;
+}
+
+export interface ArtifactRailTab {
+  id: string;
+  labels: Record<Locale, string>;
+  element: ComponentType<ArtifactSlotProps>;
+}
+
+let artifacts: EditionArtifacts = {};
+
+export const editionArtifacts = () => artifacts;
+
+export function setEditionArtifacts(value: EditionArtifacts | undefined) {
+  artifacts = value ?? {};
+}
