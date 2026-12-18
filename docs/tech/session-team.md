@@ -1,6 +1,6 @@
 # Session team
 
-> **Status:** Plan — steps 1 and 2 done · **Updated:** 2026-12-18
+> **Status:** Plan — steps 1 to 3 done · **Updated:** 2026-12-18
 
 How a DSH session comes to work for a team once team presets are gone
 ([ADR 0108](../adr/0108-a-sessions-team-is-its-workspace.md),
@@ -122,8 +122,22 @@ plugin stays in the panel and the CLI; installing stays in the panel.
    at creation by calling `teamwork/selectSkillTeam` after `session/create`
    when the folder is not the team's; that lands with their new-session
    change in step 4.
-3. **Administration in `/teamwork`**, as above, with its approvals; the
-   assistant's tools and `ASSISTANT_GUIDE` deleted.
+3. **Administration in `/teamwork` — done.** The plugin's
+   `src/skill-admin.ts` holds the reads and changes above as `admin_`
+   actions of `teamwork_task`, listed in its parameters only while the
+   snapshot reads the member as the session team's admin and refused before
+   any request otherwise. Models come with their providers' names and
+   addresses, never a key; members and join requests with no email address;
+   the catalogue with how many members have each item. Each change goes
+   through `askSkillApproval` (`src/skill-approval.ts`, the knowledge
+   update's approval made general), which shows the exact request and fails
+   closed for a permission mode that never asks or a subagent; it runs at
+   most once per task, action and target, and an invitation's link is shown
+   on its first run only. A model edit reads the model before it claims the
+   change and sends the version it read. `src/assistant-tools.ts`,
+   `ASSISTANT_GUIDE` and the client calls only they used are deleted;
+   sharing a preset or plugin stays in the panel until step 4 takes
+   presets.
 4. **Presets removed.**
    - Server: `preset` out of `internal/wire`'s kinds, the configuration
      routes, the catalogue, installs, recommendations, history and export;
