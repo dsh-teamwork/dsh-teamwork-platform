@@ -3673,7 +3673,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version first, 50 at a time */
+        /** The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version or direct share first, 50 at a time */
         get: {
             parameters: {
                 query?: {

@@ -224,51 +224,27 @@ func (s *Service) Attention(ctx context.Context, c Caller, teamID string, mentio
 	if err != nil {
 		return out, err
 	}
-	var read []string
+	var read, decide []string
 	var told []any
 	for _, sp := range spaces {
 		if !stand[sp.ID].read {
 			continue
 		}
 		read = append(read, sp.ID)
+		if stand[sp.ID].editor(c) == nil {
+			decide = append(decide, sp.ID)
+		}
 		if sp.OwnerID == c.UserID && sp.Edits == knowledgespace.EditsDirect {
 			told = append(told, sp.ID)
 		}
 	}
 
 	// Proposals someone else made that the caller may decide, as Proposals marks them, on documents not archived.
-	pending, err := s.DB.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(teamID), knowledgeproposal.StateEQ(knowledgeproposal.StatePending),
-		knowledgeproposal.AuthorIDNEQ(c.UserID)).Select(knowledgeproposal.FieldSpaceID, knowledgeproposal.FieldDocumentID).All(ctx)
-	if err != nil {
-		return out, err
-	}
-	var onDocs []string
-	for _, p := range pending {
-		if p.DocumentID != "" {
-			onDocs = append(onDocs, p.DocumentID)
-		}
-	}
-	docs, err := s.DB.KnowledgeDocument.Query().Where(knowledgedocument.IDIn(onDocs...)).
-		Select(knowledgedocument.FieldSpaceID, knowledgedocument.FieldDeletedAt).All(ctx)
-	if err != nil {
-		return out, err
-	}
-	live := map[string]string{}
-	for _, d := range docs {
-		if d.DeletedAt == nil {
-			live[d.ID] = d.SpaceID
-		}
-	}
-	for _, p := range pending {
-		spaceID := p.SpaceID
-		if p.DocumentID != "" {
-			var ok bool
-			if spaceID, ok = live[p.DocumentID]; !ok {
-				continue
-			}
-		}
-		if a, ok := stand[spaceID]; ok && a.editor(c) == nil {
-			out.ToDecide++
+	if len(decide) > 0 {
+		out.ToDecide, err = s.DB.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(teamID), knowledgeproposal.StateEQ(knowledgeproposal.StatePending),
+			knowledgeproposal.AuthorIDNEQ(c.UserID), proposalsIn(decide)).Count(ctx)
+		if err != nil {
+			return out, err
 		}
 	}
 	if len(read) == 0 {

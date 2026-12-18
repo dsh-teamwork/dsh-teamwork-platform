@@ -39,9 +39,9 @@ function LocationProbe() {
 }
 const none = { count: 0, through: null, seen: null };
 const calm = { teamId: 't1', actions: { loops: 0, proposals: 0, joinRequests: 0 }, fresh: { artifactShares: none, knowledgeMentions: none, knowledgeEdits: none }, extensions: {} };
-async function render(path: string, role: Team['role'] = 'admin', attention: Schemas['TeamAttention'] = calm) {
+async function render(path: string, role: Team['role'] = 'admin', attention: Schemas['TeamAttention'] = calm, elsewhere = new Set<string>()) {
   await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter initialEntries={[`/teams/t1/${path}`]}>
-    <ConsoleShell team={{ ...team, role }} teams={[]} attention={attention}><h1>Page content</h1><LocationProbe /></ConsoleShell>
+    <ConsoleShell team={{ ...team, role }} teams={[]} attention={attention} elsewhere={elsewhere}><h1>Page content</h1><LocationProbe /></ConsoleShell>
   </MemoryRouter></IntlProvider>));
 }
 const entry = () => container.querySelector<HTMLAnchorElement>('a[aria-keyshortcuts="Alt+M"]')!;
@@ -118,6 +118,16 @@ it('restores the collapsed preference after a remount', async () => {
   await render('home');
   expect(container.querySelector('aside')?.dataset.collapsed).toBe('true');
   expect(container.querySelector('button[aria-label="Expand the sidebar"]')).not.toBeNull();
+});
+
+it('keeps other-team actions and local updates visible on the collapsed icon rail', async () => {
+  localStorage.setItem('team-sidebar-collapsed', 'true');
+  await render('home', 'member', { ...calm, actions: { ...calm.actions, loops: 1 }, fresh: { ...calm.fresh, artifactShares: { ...none, count: 1 } } }, new Set(['t2']));
+  const rail = container.querySelector('aside[data-collapsed="true"]')!;
+  expect(rail.querySelector('button[aria-label*="another team"] .bg-signal')).not.toBeNull();
+  for (const section of ['loops', 'artifacts']) {
+    expect(rail.querySelector(`a[href="/teams/t1/${section}"] .absolute.flex > [role="img"]`)).not.toBeNull();
+  }
 });
 
 it('opens the new-space dialog globally without navigating away from management', async () => {

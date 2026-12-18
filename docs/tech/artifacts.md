@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews · **Updated:** 2026-12-11
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews · **Updated:** 2026-12-17
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -211,7 +211,7 @@ a 403, so its existence is not told.
 | --- | --- | --- |
 | `POST /api/teams/{teamId}/artifacts` | plugin or computer token | Creates an artifact at version 1, `private` |
 | `POST /api/teams/{teamId}/artifacts/{id}/versions` | the same | Adds a version on top of `baseVersion`, if the author may read the artifact |
-| `GET /api/teams/{teamId}/artifacts?list=mine\|shared&before=` | session or Bearer | The reader's own or those shared with them, an admin's too ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)); 50 at a time, newest version first |
+| `GET /api/teams/{teamId}/artifacts?list=mine\|shared&before=` | session or Bearer | The reader's own or those shared with them, an admin's too ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)); 50 at a time, newest version or direct share first |
 | `GET /api/teams/{teamId}/artifacts/{id}` | session or Bearer | For a reader or the team's admin: the artifact, its versions (author, time, note, where made), and its members |
 | `PATCH /api/teams/{teamId}/artifacts/{id}` | owner | `{ title }` |
 | `PUT /api/teams/{teamId}/artifacts/{id}/sharing` | owner, or an admin narrowing | `{ mode, members? }`, the whole list at once |
