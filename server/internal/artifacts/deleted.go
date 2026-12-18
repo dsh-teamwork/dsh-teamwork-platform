@@ -3,6 +3,7 @@ package artifacts
 import (
 	"context"
 	"fmt"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 	"strconv"
@@ -113,6 +114,9 @@ func (s *Service) Undelete(ctx context.Context, c Caller, teamID, artifactID str
 		if n == 0 {
 			return notFound()
 		}
+		if err := s.changed(ctx, tx, edition.ArtifactRestored, teamID, p.ID, c.UserID, 0); err != nil {
+			return err
+		}
 		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionRestored, "", "")
 	})
 }
@@ -171,6 +175,9 @@ func (s *Service) purgeOne(ctx context.Context, c Caller, teamID string, p *ent.
 		}
 		job, err = objectstore.QueueCleanup(ctx, tx, teamID, objectKind, digests)
 		if err != nil {
+			return err
+		}
+		if err := s.changed(ctx, tx, edition.ArtifactPurged, teamID, p.ID, c.UserID, 0); err != nil {
 			return err
 		}
 		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionPurged, "", "")

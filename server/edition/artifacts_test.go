@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -13,8 +15,9 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition/editiontest"
 )
 
-// request sends what the plugin or the console would, with a Bearer token.
-func request(t *testing.T, method, url, token, contentType string, body []byte) map[string]any {
+// send is what the plugin or the console would send, with a Bearer token:
+// the status and the JSON answer.
+func send(t *testing.T, method, url, token, contentType string, body []byte) (int, map[string]any) {
 	t.Helper()
 	req, _ := http.NewRequest(method, url, bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -24,12 +27,30 @@ func request(t *testing.T, method, url, token, contentType string, body []byte) 
 		t.Fatal(err)
 	}
 	defer res.Body.Close()
-	if res.StatusCode >= 300 {
-		t.Fatalf("%s %s: %d", method, url, res.StatusCode)
-	}
 	var out map[string]any
 	json.NewDecoder(res.Body).Decode(&out)
+	return res.StatusCode, out
+}
+
+// request is send that expects success.
+func request(t *testing.T, method, url, token, contentType string, body []byte) map[string]any {
+	t.Helper()
+	status, out := send(t, method, url, token, contentType, body)
+	if status >= 300 {
+		t.Fatalf("%s %s: %d %v", method, url, status, out)
+	}
 	return out
+}
+
+// upload is the plugin's publish of one index.html: its multipart body and type.
+func upload(meta, page string) ([]byte, string) {
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	w.WriteField("meta", meta)
+	part, _ := w.CreateFormFile("index.html", "index.html")
+	part.Write([]byte(page))
+	w.Close()
+	return body.Bytes(), w.FormDataContentType()
 }
 
 // An edition reads an artifact for a member by the rule every artifact route
@@ -46,15 +67,10 @@ func TestEditionReadsAnArtifactAsItsMemberMay(t *testing.T) {
 		outsider := in.Account("outsider@example.test")
 		in.Team(outsider)
 
-		var body bytes.Buffer
-		w := multipart.NewWriter(&body)
-		w.WriteField("meta", `{"title":"Q4","kind":"html"}`)
-		part, _ := w.CreateFormFile("index.html", "index.html")
-		part.Write([]byte("<!doctype html><h1>Q4</h1>"))
-		w.Close()
+		body, kind := upload(`{"title":"Q4","kind":"html"}`, "<!doctype html><h1>Q4</h1>")
 		base := in.URL + "/api/teams/" + teamID + "/artifacts"
 		token := in.Bearer(owner)
-		id := request(t, "POST", base, token, w.FormDataContentType(), body.Bytes())["id"].(string)
+		id := request(t, "POST", base, token, kind, body)["id"].(string)
 
 		got, err := host.Artifact(ctx, owner, teamID, id)
 		if err != nil || got.Standing != "owner" || got.OwnerID != owner || got.Title != "Q4" || got.Kind != "html" || got.Sharing != "private" || got.CurrentVersion != 1 || got.Archived || got.Origin.Client != "plugin" {
@@ -75,6 +91,93 @@ func TestEditionReadsAnArtifactAsItsMemberMay(t *testing.T) {
 		request(t, "POST", base+"/"+id+"/archive", token, "application/json", []byte(`{}`))
 		if got, err := host.Artifact(ctx, owner, teamID, id); err != nil || !got.Archived {
 			t.Fatalf("archived: %+v %v", got, err)
+		}
+	})
+}
+
+// An edition hears each change to an artifact inside its transaction, and
+// refusing one rolls the change back.
+func TestEditionHearsArtifactChangesInTheirTransaction(t *testing.T) {
+	var heard []edition.ArtifactChange
+	refuse := ""
+	ext := edition.Extension{Name: "listener", Mount: func(h edition.Host) (func(), error) {
+		return nil, h.SubscribeArtifacts(func(_ context.Context, _ edition.SQLExecutor, c edition.ArtifactChange) error {
+			if c.Kind == refuse {
+				return errors.New("refused")
+			}
+			heard = append(heard, c)
+			return nil
+		})
+	}}
+	var host edition.Host
+	editiontest.Each(t, []edition.Extension{ext, probe(&host)}, editiontest.Options{Env: map[string]string{"ARTIFACT_LOCAL_DIR": t.TempDir()}}, func(t *testing.T, in *editiontest.Instance) {
+		heard, refuse = nil, ""
+		owner := in.Account("owner@example.test")
+		teamID := in.Team(owner)
+		token := in.Bearer(owner)
+		base := in.URL + "/api/teams/" + teamID + "/artifacts"
+		body, kind := upload(`{"title":"Q4","kind":"html"}`, "<!doctype html><h1>Q4</h1>")
+		id := request(t, "POST", base, token, kind, body)["id"].(string)
+		body, kind = upload(`{"kind":"html","baseVersion":1}`, "<!doctype html><h1>Q4, fixed</h1>")
+		request(t, "POST", base+"/"+id+"/versions", token, kind, body)
+		request(t, "POST", base+"/"+id+"/versions/1/restore", token, "application/json", []byte(`{}`))
+		request(t, "PUT", base+"/"+id+"/sharing", token, "application/json", []byte(`{"mode":"team","members":[]}`))
+		request(t, "POST", base+"/"+id+"/archive", token, "application/json", []byte(`{}`))
+		request(t, "POST", base+"/deleted/"+id+"/restore", token, "application/json", []byte(`{}`))
+
+		refuse = edition.ArtifactArchived
+		if status, _ := send(t, "POST", base+"/"+id+"/archive", token, "application/json", []byte(`{}`)); status < 500 {
+			t.Fatalf("a refused archive answered %d", status)
+		}
+		if got, err := host.Artifact(context.Background(), owner, teamID, id); err != nil || got.Archived {
+			t.Fatalf("the refused archive was kept: %+v %v", got, err)
+		}
+		refuse = ""
+		request(t, "POST", base+"/"+id+"/archive", token, "application/json", []byte(`{}`))
+		revision := request(t, "GET", base+"/deleted", token, "", nil)["artifacts"].([]any)[0].(map[string]any)["revision"].(string)
+		request(t, "DELETE", base+"/deleted/"+id+"?revision="+url.QueryEscape(revision), token, "", nil)
+
+		want := []edition.ArtifactChange{
+			{Kind: edition.ArtifactVersionAdded, Version: 1},
+			{Kind: edition.ArtifactVersionAdded, Version: 2},
+			{Kind: edition.ArtifactVersionAdded, Version: 3},
+			{Kind: edition.ArtifactSharingChanged},
+			{Kind: edition.ArtifactArchived},
+			{Kind: edition.ArtifactRestored},
+			{Kind: edition.ArtifactArchived},
+			{Kind: edition.ArtifactPurged},
+		}
+		if len(heard) != len(want) {
+			t.Fatalf("heard %+v", heard)
+		}
+		for i, w := range want {
+			w.TeamID, w.ArtifactID, w.ActorID = teamID, id, owner
+			if heard[i] != w {
+				t.Fatalf("change %d: %+v, want %+v", i, heard[i], w)
+			}
+		}
+
+		// A private artifact goes with its owner's account, and the edition hears it.
+		heard = nil
+		other := in.Account("other@example.test")
+		in.Member(teamID, other)
+		body, kind = upload(`{"title":"Mine","kind":"html"}`, "<!doctype html>")
+		mine := request(t, "POST", base, in.Bearer(other), kind, body)["id"].(string)
+		heard = nil
+		req, _ := http.NewRequest("DELETE", in.URL+"/api/profile", strings.NewReader(`{"confirm":"other@example.test"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", in.URL)
+		req.AddCookie(in.Session(other, "password"))
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode >= 300 {
+			t.Fatalf("deleting the account: %d", res.StatusCode)
+		}
+		if len(heard) != 1 || heard[0] != (edition.ArtifactChange{Kind: edition.ArtifactPurged, TeamID: teamID, ArtifactID: mine, ActorID: other}) {
+			t.Fatalf("account deletion: %+v", heard)
 		}
 	})
 }

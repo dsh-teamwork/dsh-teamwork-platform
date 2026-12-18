@@ -252,6 +252,11 @@ type Host struct {
 	// not admit gets the public artifact_not_found. An archived artifact is
 	// still read, marked Archived. Nil on a process that serves no artifact.
 	Artifact func(ctx context.Context, userID, teamID, artifactID string) (ArtifactView, error)
+	// SubscribeArtifacts runs inside a change to an artifact (ArtifactChange),
+	// in the change's transaction, as SubscribeTeams does, under the same
+	// rules: own tables only, no network I/O, an error rolls the change back.
+	// Mount-only, at most once; nil on a process that serves no artifact.
+	SubscribeArtifacts func(ArtifactChangeHandler) error
 	// SetArtifactRuntime gives every HTML artifact's entry one script, served
 	// at /_rt/{digest}.js beside /a/ and loaded before anything the page wrote
 	// (ADR 0111). Mount-only, at most once; nil on a process that serves no
@@ -275,6 +280,30 @@ type ArtifactView struct {
 	Standing                                  string
 	Origin                                    Origin
 }
+
+// ArtifactChange is a committed change to one artifact. VersionAdded is a new
+// current version, Version its number: a publish, a new version or a restore
+// of an older one (the first version of a new artifact included).
+// SharingChanged is a new sharing, which may have taken readers away: an
+// edition re-reads who may still read it through Host.Artifact. Archived and
+// Restored move it to the archive and back; Purged deletes it for good, by its
+// owner or an admin, or with its owner's account where it was private. A
+// team's deletion is TeamDeleted alone (SubscribeTeams). ActorID is the
+// account that made the change.
+type ArtifactChange struct {
+	Kind, TeamID, ArtifactID, ActorID string
+	Version                           int
+}
+
+const (
+	ArtifactVersionAdded   = "version_added"
+	ArtifactSharingChanged = "sharing_changed"
+	ArtifactArchived       = "archived"
+	ArtifactRestored       = "restored"
+	ArtifactPurged         = "purged"
+)
+
+type ArtifactChangeHandler func(context.Context, SQLExecutor, ArtifactChange) error
 
 // Origin is a change's provenance (ADR 0090): "person" or "agent", the
 // client ("console", "app", "plugin", "computer"), and for an agent the

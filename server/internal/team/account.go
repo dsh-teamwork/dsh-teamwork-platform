@@ -110,6 +110,9 @@ func (s *Service) DeleteAccount(ctx context.Context, userID, confirm string) err
 		if err != nil {
 			return err
 		}
+		if err := s.ChangedArtifact(ctx, tx.Client(), edition.ArtifactChange{Kind: edition.ArtifactPurged, TeamID: p.TeamID, ArtifactID: p.ID, ActorID: userID}); err != nil {
+			return err
+		}
 		objects = append(objects, files...)
 	}
 	if _, err := tx.ArtifactMember.Delete().Where(artifactmember.UserID(userID)).Exec(ctx); err != nil {

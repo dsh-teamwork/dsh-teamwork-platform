@@ -6,6 +6,7 @@ package artifacts
 
 import (
 	"context"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"net/http"
 	"time"
 
@@ -66,6 +67,12 @@ type Caller struct {
 	UserID string
 	TeamID string
 	Origin origin.Origin
+}
+
+// changed tells an edition of a change to an artifact, in its transaction
+// (Host.SubscribeArtifacts).
+func (s *Service) changed(ctx context.Context, tx *ent.Tx, kind, teamID, artifactID, actorID string, version int) error {
+	return s.Team.ChangedArtifact(ctx, tx.Client(), edition.ArtifactChange{Kind: kind, TeamID: teamID, ArtifactID: artifactID, ActorID: actorID, Version: version})
 }
 
 func notFound() error { return wire.E(http.StatusNotFound, "artifact_not_found") }

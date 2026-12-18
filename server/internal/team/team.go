@@ -38,7 +38,10 @@ type Service struct {
 	Passwords        bool
 	Now              func() time.Time
 	Changed          func(context.Context, *ent.Client, edition.TeamChange) error
-	Content          *contentfence.Fence
+	// ArtifactChanged tells an edition of a change to an artifact, in db, the
+	// change's transaction (Host.SubscribeArtifacts); nil for none.
+	ArtifactChanged func(context.Context, *ent.Client, edition.ArtifactChange) error
+	Content         *contentfence.Fence
 	// AutoLeaveTeam is an edition's trial team: a person who creates or joins
 	// any other team leaves it in the same transaction. Joining it and system
 	// provisioning never trigger the rule.
@@ -56,6 +59,14 @@ func (s *Service) changed(ctx context.Context, db *ent.Client, change edition.Te
 		return nil
 	}
 	return s.Changed(ctx, db, change)
+}
+
+// ChangedArtifact runs ArtifactChanged, if any, in db.
+func (s *Service) ChangedArtifact(ctx context.Context, db *ent.Client, change edition.ArtifactChange) error {
+	if s.ArtifactChanged == nil {
+		return nil
+	}
+	return s.ArtifactChanged(ctx, db, change)
 }
 
 func (s *Service) autoLeave(ctx context.Context, db *ent.Client, change *edition.TeamChange) error {
