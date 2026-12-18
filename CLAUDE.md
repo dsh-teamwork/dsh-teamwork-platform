@@ -482,7 +482,8 @@ agent, made by a team admin in the browser, stored as an HMAC and metered as
 no member's, and opens that team's chat completions route and model list
 alone (`completions` and `models` in `internal/httpapi/team_routes.go`). The **Teamwork CLI's** token (ADR 0097)
 is a plugin grant with `client` `cli`, for that agent: it opens `cliRoutes`
-in `internal/httpapi/identity.go` and nothing else, never the gateway.
+in `internal/httpapi/identity.go` and an edition's routes mounted with
+`Host.CLIRoute` (ADR 0110), nothing else, never the gateway.
 
 **The DSH plugin signs in through the website** (`docs/adr/0001-plugin-sign-in.md`).
 Signing in from DSH's Teamwork panel (or `teamwork dsh login`) listens on `http://127.0.0.1:<port>` and prints

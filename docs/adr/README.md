@@ -87,7 +87,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0094 — Agents draft loops, and the platform briefs them](0094-agents-draft-loops-and-the-platform-briefs-them.md) — an agent keeps drafts its person sends; an operator-configured model writes briefs and digests.
 - [0095 — Teamwork serves coding agents other than DSH](0095-teamwork-serves-other-harnesses.md) — gateway keys and a CLI, Chat Completions only, supported once a pinned run passes.
 - [0096 — Gateway keys](0096-gateway-keys.md) — superseded by 0101: a member's key, billed as theirs.
-- [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway or an edition.
+- [0097 — What the CLI opens](0097-what-the-cli-opens.md) — the Teamwork CLI's sign-in opens an allow-list; never the gateway; an edition's routes only through `CLIRoute` (0110).
 - [0098 — Installs are per computer](0098-installs-are-per-computer.md) — only models and the assistant arrive unasked; a computer has what was installed on it.
 - [0099 — The CLI publishes and installs skills](0099-the-cli-publishes-and-installs-skills.md) — the CLI's token writes skills alone; OpenCode installs stay local.
 - [0100 — Team MCP servers are templates](0100-team-mcp-servers-are-templates.md) — superseded by 0108: headers named credentials each member kept locally.
@@ -100,6 +100,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0107 — What waits on a person is the server's to say](0107-what-waits-is-the-servers-to-say.md) — one attention read for every client; seen marks synced across devices.
 - [0108 — Team MCP templates are removed](0108-team-mcp-templates-are-removed.md) — the community edition shares no MCP server; the `mcp` kind and its rows go.
 - [0109 — Only actions leave their module](0109-only-actions-leave-their-module.md) — action counts, direct shares, continuous mentions and separate seen marks.
+- [0110 — An edition may open its routes to the CLI](0110-an-edition-may-open-its-routes-to-the-cli.md) — `Host.CLIRoute` opens one edition route to the CLI; `Identity.Client` names each client.
 - [0111 — An edition may give artifacts a runtime](0111-an-edition-may-give-artifacts-a-runtime.md) — one script injected after an HTML entry's doctype; the community edition injects none.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.

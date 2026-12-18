@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; the client, web and attention seams are a plan · **Updated:** 2026-12-18
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; the web and attention seams are a plan · **Updated:** 2026-12-18
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -441,7 +441,7 @@ edition exactly as it is:
 | Events (built) | `Host.SubscribeArtifacts(handler)`: a version added (a publish, a new version or a restore, with its number), sharing changed, archived, restored, purged (by its owner or an admin, or with its owner's account where it was private); in the change's transaction, as `SubscribeTeams`, and refusing one rolls the change back. A reader who lost access is re-read through `Host.Artifact` after a sharing change, and a team's deletion or a member leaving is `SubscribeTeams`' | No subscriber |
 | Runtime (built, ADR 0111) | `Host.SetArtifactRuntime(js)`: `Serve` adds one `<script src="/_rt/{digest}.js">` to an HTML artifact's `index.html` right after its doctype, or at the start (after a byte order mark) when it has none (`internal/artifacts/runtime.go`), never to another file; the ETag names both digests; `/_rt/{digest}.js` is served beside `/a/`, immutable; `script-src 'self'` already admits it and `connect-src` is unchanged | Nothing injected, `/_rt/` a 404 |
 | Write guard (built) | `Host.RegisterArtifactWriteGuard(fn)`, asked once the open rules admit adding or restoring a version, sharing or renaming, before anything is stored; it refuses with a code and status (`edition.FundingError`). Publishing a new artifact is not asked | Every reader may add a version, as today |
-| Client | `Identity.Client` (`console`, `app`, `plugin`, `cli`, `computer`), and `Host.CLIRoute(pattern)` for an edition route the CLI's token may open; the origin records `cli` | Edition routes refuse the CLI (ADR 0097) |
+| Client (built, ADR 0110) | `Identity.Client` (`console`, `app`, `plugin`, `cli`, `computer`), and `Host.CLIRoute(pattern, handler)` for an edition route the CLI's token may open; the open origin still records `plugin` for the CLI, an edition's own rows may record `cli` | Edition routes refuse the CLI (ADR 0097) |
 | Web | `mountWeb` slots `artifacts.frame` (around `ArtifactFrame`), `artifacts.rail` (tabs in the stage's rail), `artifacts.header` | Today's viewer and stage |
 | Attention | `attention-rules.ts` maps an extension counted under `artifacts` onto the artifacts section as actions | — |
 

@@ -35,7 +35,12 @@ type Identity struct {
 	// Team is the one team a computer token acts in (ADR 0038), set only by
 	// AgentBearer; empty for every other identity, which may act in any team
 	// its account is in.
-	Team   string `json:"-"`
+	Team string `json:"-"`
+	// Client is what holds the credential: "console" (the browser's
+	// session), "app" (the phone app's token, which acts for its person),
+	// "plugin" (DSH's), "cli" (the Teamwork CLI's, on a route registered
+	// with CLIRoute alone) or "computer" (a cloud computer's).
+	Client string `json:"-"`
 	UserID string
 	Email  string
 	Via    string
@@ -131,8 +136,14 @@ type Host struct {
 	// AgentBearer opens what an agent's DSH holds: a plugin's token, as Bearer
 	// does, or a cloud computer's token (ADR 0038), whose Identity names its
 	// one team in Team. The caller re-reads that membership as it would any
-	// other. The Teamwork CLI's token opens neither.
+	// other. The Teamwork CLI's token opens neither, except on a route
+	// registered with CLIRoute.
 	AgentBearer func(ctx context.Context, token string) (*Identity, error)
+	// CLIRoute adds a route, as Mux.Handle does, that the Teamwork CLI's token
+	// may open too (ADR 0110): on it, Bearer and AgentBearer open that token,
+	// with Client "cli". Everywhere else they read it as nobody (ADR 0097).
+	// Mount-only.
+	CLIRoute func(pattern string, h http.Handler)
 	// Session is the browser's session on r, or nil.
 	Session func(r *http.Request) (*Identity, error)
 	// MintComputerToken seals a token for the plugin in a cloud computer

@@ -291,7 +291,8 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 		OnSignOut: func(f func(context.Context, *edition.Identity) error) {
 			srv.SignOutHandlers = append(srv.SignOutHandlers, f)
 		},
-		Bearer: srv.BearerIdentity, AgentBearer: srv.AgentBearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
+		CLIRoute: srv.CLIRoute,
+		Bearer:   srv.BearerIdentity, AgentBearer: srv.AgentBearerIdentity, Session: srv.SessionIdentity, SameOrigin: srv.SameOrigin,
 		MintComputerToken: srv.MintComputerToken,
 		CheckAddress:      network.Check, OutboundClient: network.Client,
 		SetPush: func(send edition.SendPush) error {

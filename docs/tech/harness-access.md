@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness · **Updated:** 2026-12-14
+> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness · **Updated:** 2026-12-18
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -235,7 +235,8 @@ then replaying its request through the gateway:
   (ADR 0099); since loops, the team (for the handles a draft names,
   without the members' emails an admin's view carries), the member's loops and one loop, and listing, keeping and changing their
   loop drafts, never a step or sending one. The gateway refuses it, and
-  `BearerIdentity` reads it as nobody, so no edition route or relay opens.
+  `BearerIdentity` reads it as nobody, so no relay and no edition route opens
+  but one the edition mounts with `Host.CLIRoute` (ADR 0110).
   `TestCLIToken` walks every OpenAPI route.
 - It is an agent's token under the knowledge and loop rules (ADR 0084):
   `Teamwork-Actor: person`, which the plugin's panel sends for its person,
