@@ -75,7 +75,8 @@ const snapshot = await client.sync();
 assert.equal(snapshot.teams.length, 1);
 assert.equal(snapshot.teams[0].teamId, team.id);
 assert.deepEqual(snapshot.teams[0].configs.filter(c=>c.kind==='model').map(c => [c.id, c.modelId]), [[model.id, 'stub-model']]);
-assert.equal(snapshot.teams[0].configs.filter(c=>c.builtin==='team-assistant' && c.kind==='preset').length,1);
+// A team brings no presets and no assistant (docs/adr/0108-a-sessions-team-is-its-workspace.md).
+assert.ok(snapshot.teams[0].configs.every(c=>['model','plugin','skill','mcp'].includes(c.kind)));
 
 // A team model, called the way DSH calls it through the plugin: its team in the path, its model id as the model.
 const call = () =>
@@ -166,8 +167,8 @@ try {
  const snapshot=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[server]}]});
  const store=new Map(),registered=new Map();
  const mcp=new TeamMcp(join(mcpSpace,'teamwork-mcp.json'),message=>assert.fail(message));
- mcp.attachPreset(`${team.id}-other`,()=>assert.fail('connector reached another team'));
- mcp.attachPreset(team.id,(name,entry)=>{registered.set(name,entry);return()=>registered.delete(name);});
+ mcp.attachSession(`${team.id}-other`,()=>assert.fail('connector reached another team'));
+ mcp.attachSession(team.id,(name,entry)=>{registered.set(name,entry);return()=>registered.delete(name);});
  await mcp.attach({register:()=>assert.fail('connector registered globally'),list:()=>[]},
   {describe:async ref=>({configured:store.has(ref)}),set:async(ref,value)=>{store.set(ref,value);},unset:async ref=>{store.delete(ref);}});
  await mcp.apply(snapshot);
@@ -178,12 +179,6 @@ try {
  assert.deepEqual(registered.get('team-docs').headers,{Authorization:`Bearer \${credential:${name}}`});
  assert.ok(!JSON.stringify(await browser(`teams/${team.id}/configs`)).includes('mcp-secret'));
  console.log('team MCP e2e ok: a template published, a literal secret refused, registered once its credential was set');
- // A starter preset that starts read-only reaches the plugin's snapshot with its sandbox (docs/tech/team-catalogue.md).
- const qa=(await browser(`teams/${team.id}/starter`)).find(item=>item.data.sandbox==='read-only');
- assert.ok(qa,'the starter set holds a read-only preset');
- const imported=await browser(`teams/${team.id}/configs`,{kind:qa.kind,name:qa.name,data:qa.data});
- const parsed=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[imported]}]});
- assert.equal(parsed.teams[0].configs[0].data.sandbox,'read-only');
 } finally {await rm(mcpSpace,{recursive:true,force:true});}
 
 // An artifact, as the plugin's teamwork_artifact tool publishes one (docs/tech/artifacts.md): its own file collection and upload,
@@ -244,7 +239,7 @@ try {
  // The agent copies the synced file into its workspace, changes it, and proposes it through the tool.
  let tool;
  // The plugin also asks DSH to hold a deletion or a wider access for the member (`ctx.on('tools/pre-execute')`), which this run never reaches.
- registerKnowledgeTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,preset:()=>({teamId:team.id})});
+ registerKnowledgeTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,team:()=>team.id});
  const copy=join(knowledgeSpace,'Runbook.md');
  await writeFile(copy,(await readFile(file,'utf8')).replace('Run the restart script.','Drain traffic first, then run the restart script.'));
  const exec={agent:{session:{header:{id:'session-e2e',cwd:knowledgeSpace}}},signal:new AbortController().signal};
@@ -346,7 +341,7 @@ try {
  const adminId=members.find(m=>m.userId!==added.userId).userId;
 
  let tool;
- registerLoopTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,preset:()=>({teamId:team.id})});
+ registerLoopTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,team:()=>team.id});
  const exec={agent:{session:{header:{id:'session-loop',cwd:tmpdir()}}},signal:new AbortController().signal};
  const panel=(method,path,body)=>client.teamApi(method,path,'',body,{actor:'person'});
  const kept=await tool.execute({action:'open',kind:'review',title:'Check the runbook',body:'Is the restart step right?',to:[`@${boHandle}`]},exec);

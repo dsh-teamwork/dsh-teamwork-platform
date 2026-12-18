@@ -3,7 +3,7 @@ import { CoverageNote, MetricState, MetricTrend, type MetricHeader } from '../co
 import { useApi } from '../lib/use-api';
 import { t } from '../lib/copy';
 
-const labels = { documents: 'opsTeamDocuments', pages: 'opsTeamPages', loops: 'opsTeamLoops', preset: 'opsTeamPreset', plugin: 'opsTeamPlugin', skill: 'opsTeamSkill', mcp: 'opsTeamMcp' } as const;
+const labels = { documents: 'opsTeamDocuments', pages: 'opsTeamPages', loops: 'opsTeamLoops', plugin: 'opsTeamPlugin', skill: 'opsTeamSkill', mcp: 'opsTeamMcp' } as const;
 type Section = { kind: keyof typeof labels; current: number; days: { date: string; value: number; activity: number }[] };
 
 export function TeamMetrics({ view, from, to, header }: { view: 'resources' | 'collaboration'; from: string; to: string; header: MetricHeader }) {

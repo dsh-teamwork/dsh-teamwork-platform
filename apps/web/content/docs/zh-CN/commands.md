@@ -5,7 +5,7 @@ description: DSH 中所有 /teamwork-cli 命令，以及为 DSH 登录的 teamwo
 
 更新后，`/teamwork` 是显式调用技能的入口，后面用自然语言描述任务。原来的子命令写法请在原生 DSH 中改用 `/teamwork-cli`。终端里的独立 CLI 不变。
 
-`/teamwork-cli` 用于在 DSH 的命令输入框（不是系统终端）中处理团队内容。其中 `members`、`knowledge`、`artifact` 和 `loop` 命令的写法和选项与 [Teamwork CLI](/docs/coding-agents) 相同，以会话中 agent 的身份执行：对知识文档的修改以修改建议提交，只有在直接接受 agent 修改的空间里才立即生效；协作事项只保存为草稿，由你在 Teamwork 面板中发出。只属于一个团队、或会话使用某个团队的预设时，可以省略 `--team`。ID 可以通过 `/teamwork-cli list` 查看，`/teamwork-cli help` 列出全部命令。
+`/teamwork-cli` 用于在 DSH 的命令输入框（不是系统终端）中处理团队内容。其中 `members`、`knowledge`、`artifact` 和 `loop` 命令的写法和选项与 [Teamwork CLI](/docs/coding-agents) 相同，以会话中 agent 的身份执行：对知识文档的修改以修改建议提交，只有在直接接受 agent 修改的空间里才立即生效；协作事项只保存为草稿，由你在 Teamwork 面板中发出。只属于一个团队、或会话为某个团队工作时，可以省略 `--team`。ID 可以通过 `/teamwork-cli list` 查看，`/teamwork-cli help` 列出全部命令。
 
 登录、退出、同步、状态和设备 PIN 不是 `/teamwork-cli` 命令：请使用 Teamwork 面板，或在那台电脑的终端中使用 [`teamwork dsh`](#在服务器上-teamwork-dsh)。
 
@@ -21,10 +21,8 @@ description: DSH 中所有 /teamwork-cli 命令，以及为 DSH 登录的 teamwo
 | `/teamwork-cli artifact update <id> --base-version <n> --directory <dir>` | 发布它的新版本。 |
 | `/teamwork-cli loop list \| read <id> \| drafts` | 查看团队的协作事项和你的草稿。 |
 | `/teamwork-cli loop open \| reply` | 起草新事项或回复，由你在面板中发出。 |
-| `/teamwork-cli list` | 列出团队资源及其 ID。 |
-| `/teamwork-cli info [id]` | 查看预设详情及是否就绪。 |
-| `/teamwork-cli new <id>` | 用预设新建会话。 |
-| `/teamwork-cli use <id>` | 在尚未开始的会话中使用团队资源。 |
+| `/teamwork-cli list` | 列出你可用的模型，以及会话所属团队的插件、技能和 MCP 服务器。 |
+| `/teamwork-cli use <id>` | 在这个会话中使用团队模型。 |
 | `/teamwork-cli tools` | 查看 DSH 可见的工具名称。 |
 | `/teamwork-cli plugins` | 检查团队插件在这台 DSH 上的状态。 |
 | `/teamwork-cli install <id>[@<version>]` | 预览插件安装；加上 `confirm` 再次运行即安装。 |

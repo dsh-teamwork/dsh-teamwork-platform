@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-12-10
+> **Status:** Current · **Updated:** 2026-12-18
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -460,8 +460,8 @@ use, so DSH sees each phone as a separate client.
   the pairing did not open, expecting each refused.
 
 `teamwork/configuration` takes `{ args: { request: { sessionId? } } }` and returns
-the native preset roster enriched with team id/name/version, tool and plugin
-dependency states, plus the loaded session's actual directory, preset and model,
+DSH's own presets (a preset that fails to load is listed blocked), plus the
+loaded session's actual directory, preset and model,
 the folders a session may start in (`directories`), and each synced team's
 default workspace (`teamDirectories`, team id to one of `directories`). The
 member sets that default in the plugin's panel, under My teams
@@ -925,7 +925,7 @@ to reach a DSH, beside, in the hosted edition, Cloud DSH.
   again (a new `clientId`). Each host records `grant_id`, the sign-in its last
   hello came with ([ADR 0060](../adr/0060-plugin-tokens-are-revocable-grants.md)),
   and the same transaction deletes that grant and what was installed on that
-  computer (`asset_installs`, docs/tech/team-assistant.md), so a connected computer is
+  computer (`asset_installs`, docs/tech/shared-resources.md), so a connected computer is
   removed too: its socket closes with 4401 at once and its plugin finds itself
   signed out at its next sync. One that signs in again is recorded anew, under
   a new id, with nothing paired. Its phones hear `revoked` at once, and the desktop

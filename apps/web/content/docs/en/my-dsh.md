@@ -46,12 +46,12 @@ sign-in screen first and enters the address members open.
 
 Type `/` in the web composer to see shortcuts for this session. Use the arrow keys and Tab to complete a choice, or Escape to close the list. Selecting an item does not run it. On a compatible computer, `/teamwork Find the design notes` explicitly asks the Teamwork skill to handle one task. Review the team and model before submitting. A new session is set up first. Commands and skills cannot take attachments here. If the computer does not support the request, the console keeps the draft instead of sending it as a message.
 
-![A new session in the browser: the team workspace, team assistant and first message](/docs-media/en/my-dsh-new-session.webp)
+![A new session in the browser: the team workspace, the preset and the first message](/docs-media/en/my-dsh-new-session.webp)
 
 1. Open the computer under **My DSH**, then **New session**.
 2. Above the message box, choose the folder and the preset; in its bottom row,
    the model, its reasoning effort, and what the agent may do (**Read only**,
-   **Workspace write** or **Full access**). The web console offers this team’s default workspace, presets and models, alongside ordinary folders, DSH’s own presets and local models. To choose another team’s items, open that team’s console. If an existing session uses another team’s model, its name remains visible, but it is not a menu option. If no models are available, you can still choose the folder and preset.
+   **Workspace write** or **Full access**). The web console offers this team’s default workspace and models, alongside ordinary folders, DSH’s own presets (its default first) and local models. A session started from a team’s console works for that team. To choose another team’s items, open that team’s console. If an existing session uses another team’s model, its name remains visible, but it is not a menu option. If no models are available, you can still choose the folder and preset.
 3. Type the first message and send it. The paperclip adds files: text, code,
    logs, CSV, JSON, PDF and, with a model that reads them, images.
 
@@ -76,7 +76,7 @@ When DSH asks a question, answer on the question card rather than sending a chat
   code, images, PDFs and Excel open as previews; Word and PowerPoint too when
   the computer has Office Kit.
 - **The session list** has search (Ctrl/⌘+K), pins, renames and archive. Right
-  click a session, or press and hold it in the app. In a team console, the list and search omit sessions in another team’s default workspace. An old link takes you to a notice with a link to that team’s console. Ordinary folders and default folders shared with the current team stay visible, regardless of the session’s preset. This filter does not apply to the phone app.
+  click a session, or press and hold it in the app. In a team console, the list and search omit sessions in another team’s default workspace. An old link takes you to a notice with a link to that team’s console. Ordinary folders stay visible. This filter does not apply to the phone app.
 
 ## Schedule work
 

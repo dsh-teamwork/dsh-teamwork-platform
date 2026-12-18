@@ -19,10 +19,9 @@ version kept, private to you until you share it.
 3. To change it, ask the agent in the same session. Each change adds a version;
    the earlier ones stay.
 
-Some team presets publish by themselves: the presentation master publishes a
-deck that presents full screen and exports to PDF and PowerPoint; the research
-analyst, a report with numbered citations; progress report, a summary of a
-repository's recent history.
+Two skills that come with the plugin publish by themselves: `teamwork-slides`
+publishes a deck that presents full screen and exports to PDF and PowerPoint;
+`teamwork-research`, a report with numbered citations.
 
 ## Read and compare versions
 

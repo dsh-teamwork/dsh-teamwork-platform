@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-09
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-18
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -57,7 +57,7 @@ The names below are the code's as well as the docs', in every repository.
 - **Document**: one Markdown file with a title, in a space or a folder.
   Always "document" in code, never "doc", "note" or "page"
   ([ADR 0069](../adr/0069-pages-become-artifacts.md)). To people and agents
-  both words work: the plugin's tool descriptions and the preset context say
+  both words work: the plugin's tool descriptions and the knowledge section say
   "documents (pages)", so an agent asked for the team's page on a subject
   looks in knowledge.
 - **Version**: an immutable copy of a document's text and attachments,
@@ -263,8 +263,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   naming another document or version. A stale proposal is answered with the
   current version and its text, for the agent to reapply. It has no action
   that writes a version or changes access. Reading needs no tool: a system
-  prompt section in every session (`knowledgeGuide` in
-  `src/preset-context.ts`) names the copy's absolute path, says it is
+  prompt section in a session with a team (`knowledgeGuide` in
+  `src/session-team.ts`) names the copy's absolute path, says it is
   read-only, to grep it rather than list it, to cite, to name a conflict and
   an answer it does not hold, and to change a document only by proposing,
   and calls the documents "documents (pages)".
@@ -424,9 +424,8 @@ tables. Cheap: the limits, the console's screens, the editor library.
   other change answers `knowledge_space_reviews`; a reader's agent proposes
   in either. An editor
   accepts a proposal (a new version under the proposer's name, with its
-  origin) or declines it with a reason, as a member's preset submission is
-  reviewed ([team assistant](team-assistant.md), "Submissions and
-  approval"). Spaces made before ADR 0081 are `review`.
+  origin) or declines it with a reason. Spaces made before ADR 0081 are
+  `review`.
 - **Agents read the synced copy** with their own file tools, so the server
   needs no search index to serve them; the console finds a document by its
   title in the first version.
@@ -475,8 +474,8 @@ tables. Cheap: the limits, the console's screens, the editor library.
      saves. Minified, Milkdown is about 140 kB gzip, TipTap 163 kB.
    - **What the base contradicting itself means.** Agents surface conflicts
      well, so a conflict is a signal worth keeping: review dates
-     ("After these") are the remedy, and the first version's preset
-     context tells the agent to name a conflict rather than pick a side
+     ("After these") are the remedy, and the knowledge section of a
+     team session tells the agent to name a conflict rather than pick a side
      silently.
 2. **The first version (built 2026-11-24)**: spaces
    with their readers and editors, and folders; documents and versions,

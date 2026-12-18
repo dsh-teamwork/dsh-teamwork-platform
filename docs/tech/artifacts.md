@@ -320,8 +320,8 @@ In the plugin repository, beside the other `teamwork_*` tools
     (a folder in the session's folder holding the entry and its files);
   - `update`: `artifactId`, `baseVersion`, `note`, and `content` or `directory`;
   - `open`: `artifactId`, and `directory` to write the current version into.
-- **Which team**: the team of the session's active preset, as the other
-  `teamwork_*` tools decide it; with no team preset, the member's only team;
+- **Which team**: the session's team ([session team](session-team.md)), as
+  the other `teamwork_*` tools decide it; with none, the member's only team;
   otherwise the tool refuses and lists the member's teams for the agent to
   name one (`teamId`). `update` and `open` use the artifact's own team.
 - **Reading files**: only inside the session's folder, after resolving

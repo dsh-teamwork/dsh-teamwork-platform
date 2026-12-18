@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness · **Updated:** 2026-12-10
+> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness; team presets since removed · **Updated:** 2026-12-18
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -293,7 +293,10 @@ and its end-to-end test, and passes the gate before it is pushed.
 | M6 | Team MCP servers | platform, plugin | M3, M5, S2; M2 for the CLI part |
 | M7 | Built-in presets | platform, plugin | M4 |
 
-M1, M2 and M3 run in parallel; M5 and M6 are where they meet.
+M1, M2 and M3 run in parallel; M5 and M6 are where they meet. Team presets
+went later ([ADR 0108](../adr/0108-a-sessions-team-is-its-workspace.md)):
+M4's starter set, M7's built-in presets and every preset M3 installs are
+removed, and the record below describes them as they shipped.
 
 ### M0: spikes
 
@@ -361,7 +364,7 @@ writes rather than asking, and no npm release yet.
    computer.
 4. Console: *Catalogue* without install controls, the settings page section,
    the Install button.
-5. [Team assistant](team-assistant.md) rewritten for the new rule.
+5. [Shared resources](shared-resources.md) rewritten for the new rule.
 6. Tests: the migration keeps what every computer had; a recommendation
    installs nothing; installing on one computer leaves the others.
 

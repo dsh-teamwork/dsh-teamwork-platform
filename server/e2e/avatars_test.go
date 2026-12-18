@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// The plugin's panel draws preset avatars, team icons, people's faces and the concepts' icons
+// The plugin's panel draws team icons, people's faces and the concepts' icons
 // from its own copies of the shared libraries, since it cannot import the package; the copies
 // must stay exact, so the panel, the web console and the phone draw the same ones.
 func TestPluginKeepsTheSharedArt(t *testing.T) {
@@ -19,7 +19,6 @@ func TestPluginKeepsTheSharedArt(t *testing.T) {
 	}
 	// Each file, and the directory of the plugin's repository its copy lives in.
 	for name, dir := range map[string]string{
-		"avatars.ts":        filepath.Join("src", "web"),
 		"team-icons.ts":     filepath.Join("src", "web"),
 		"person-avatars.ts": filepath.Join("src", "web"),
 		"concept-icons.ts":  filepath.Join("ui", "src"),

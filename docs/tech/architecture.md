@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-11
+> **Status:** Current · **Updated:** 2026-12-18
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -51,11 +51,11 @@ operator (`Host.IsPlatformAdmin`: a verified email on `ADMIN_EMAILS`), who
 keeps both. `Host.OpenLoop` opens an ordinary ask as a member on the
 edition's behalf, outside that member's hourly limit.
 
-A seeded content reset (`edition.TeamSeed`: presets and plugins, knowledge
+A seeded content reset (`edition.TeamSeed`: plugins, knowledge
 spaces with folders, a templates folder, documents with their version history,
 comment threads and a pending agent proposal, and artifacts with their
 versions) replaces member content in place, or, with
-`PreservePublishedContent`, only the presets, plugins, installs, submissions
+`PreservePublishedContent`, only the plugins, installs, submissions
 and skill archives, and increments
 `teams.content_generation`; it never deletes the team, memberships, models,
 usage or financial records. A write admits the generation and checks it before
@@ -71,9 +71,12 @@ site; the premium edition serves its cloud computers' DSH web there.
 
 ## Data flow
 
-New teams receive a built-in assistant preset in their creation transaction.
-Like every preset it names no model (ADR 0079). The plugin exposes team-bound read/sync tools. The [team assistant plan](team-assistant.md)
-describes reviewed sharing, private packages, publication history and restoration.
+A team brings models, plugins, skills and MCP servers, and no presets
+([ADR 0108](../adr/0108-a-sessions-team-is-its-workspace.md)): a session runs
+on DSH's own preset and works for the team whose workspace it starts in, or
+the one its member binds it to, once ([session team](session-team.md)).
+[Shared resources](shared-resources.md) describes sharing, private packages,
+publication history and restoration.
 
 ```
 DSH + plugin ──Bearer──► server /api/configs, /api/llm/*  ──► ent ──► SQLite, Postgres or MySQL
@@ -89,19 +92,18 @@ prerendered public pages ([ADR 0014](../adr/0014-one-go-binary.md)).
 The plugin (`@dsh-teamwork/dsh-teamwork`, its own repository) never reaches the
 database or a provider directly. It syncs `GET /api/configs` — every team the
 member is in ([ADR 0013](../adr/0013-one-person-many-teams.md)) — into a local
-cache, registers each team's models and presets in DSH next to the member's
+cache, registers each team's models in DSH next to the member's
 own, and sends every team-model call to the gateway with its Bearer token.
 
 A member works with the team from DSH in two ways: the `/teamwork` command and,
 in DSH's web shell, a Teamwork entry in the sidebar. The panel signs in, shows
-the team, its role and sync state, and applies the team's presets, models and
-pinned plugins to a session. It calls the plugin's own host routes
+the team, its role and sync state, starts a session in the team's workspace,
+and installs the team's plugins, skills and MCP servers on this computer. It calls the plugin's own host routes
 (`api/teamwork/*`), which run the same functions as the command, so the Bearer
 token never reaches the browser. Publishing and members also have pages in the web
 console, one page per task under `/teams/{teamId}`: the member's `home`, the admin's `overview`, `models`
-(providers from `packages/shared/src/provider-catalog.ts`, and team models), `presets` (from
-the server's starter set, `GET /api/teams/{teamId}/starter`, or blank), `plugins`, `members`, `sharing` and `history`. The panel links
-there for management; separate host-approved agent tools call the same authorized server operations. Its components
+(providers from `packages/shared/src/provider-catalog.ts`, and team models), `plugins`, `skills`, `mcp`, `members`, `sharing` and `history`. The panel links
+there for management, and an administrator can also manage the team from `/teamwork`. Its components
 come from `@dsh-teamwork/ui`, the shared component library kept in the plugin
 repository's `ui/` until it moves to `dsh-teamwork/dsh-teamwork-ui`.
 
@@ -129,7 +131,7 @@ Instance administration is shared by all editions: [system management](system-ma
 | `identities` | Each door that reached an account: `provider`, `subject` | `(provider, subject)` unique; an account is joined by email only on an email the door verified |
 | `teams` | A name, its icon (`tw:{id}` for a drawn background, an uploaded picture's address, or none; ADR 0086) and `content_generation`, incremented by a seeded reset | A write admitted at an older generation cannot commit after the reset |
 | `memberships` | Who is in which team, as `admin` or `member` | `(user_id, team_id)` is the key: a person may be in several teams, once in each (ADR 0013) |
-| `team_configs` | `kind` (`model`, `preset`, `plugin`), `name`, `model_id` (a model's id in DSH and on the gateway), `data`, `version` | Unique per team, kind and name, and per team and `model_id` (ADR 0080); `data` validated by `wire.ConfigInput` on every write; an edit names its `version` |
+| `team_configs` | `kind` (`model`, `plugin`, `skill`, `mcp`), `name`, `model_id` (a model's id in DSH and on the gateway), `data`, `version` | Unique per team, kind and name, and per team and `model_id` (ADR 0080); `data` validated by `wire.ConfigInput` on every write; an edit names its `version` |
 | `invites` | A single-use token hash, issuer, expiry and use | Never stores the token; redemption is an application, not admission (ADR 0096) |
 | `team_join_requests` | Latest application per team and user, inviter, invitation, submission and decision | `(team_id, user_id)` unique; only a conditional pending-to-approved decision creates membership |
 | `verification_codes` | Emailed codes, as an HMAC under `AUTH_SECRET` | Ten minutes, at most five checks |
@@ -138,16 +140,12 @@ Instance administration is shared by all editions: [system management](system-ma
 | `passwords` | One scrypt hash per user and a must-change mark | Only where `SMTP_URL` is unset; the hash names its own parameters |
 | `schema_migrations` | Every migration applied, with its checksum | Append-only; a changed checksum stops the start |
 
-A preset names no model, as DSH's own agent presets do (ADR 0079): a
-session chooses its model apart from its preset. It depends on no plugin,
-skill or MCP server (ADR 0105): it is a prompt and the tools it asks for.
-
 
 Resource sharing adds `resource_submissions` (frozen proposals and decisions),
 `config_revisions` (immutable publication content) and `plugin_packages`
 (private archive metadata). Package bytes live under the persistent data
 directory. Config writes, approval and history commit together; history is
-retained after deletion. The [team assistant reference](team-assistant.md)
+retained after deletion. [Shared resources](shared-resources.md)
 describes access checks, export and restoration.
 
 An account is deleted by its owner (ADR 0039): refused while it administers a

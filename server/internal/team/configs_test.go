@@ -77,7 +77,7 @@ func TestAssignModelIDsFillsOnlyModelsWithout(t *testing.T) {
 		model("newer", a.ID, "deepseek-v4-pro", 2).ExecX(ctx)
 		model("older", a.ID, "deepseek-v4-pro", 1).ExecX(ctx)
 		model("elsewhere", b.ID, "deepseek-v4-pro", 3).ExecX(ctx)
-		d.Client.TeamConfig.Create().SetTeamID(a.ID).SetKind(teamconfig.KindPreset).SetName("Preset").SetData([]byte(`{}`)).ExecX(ctx)
+		d.Client.TeamConfig.Create().SetTeamID(a.ID).SetKind(teamconfig.KindPlugin).SetName("Plugin").SetData([]byte(`{}`)).ExecX(ctx)
 
 		n, err := s.AssignModelIDs(ctx)
 		if err != nil || n != 3 {

@@ -295,9 +295,6 @@ func (_u *TeamConfigUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if _u.mutation.ModelIDCleared() {
 		_spec.ClearField(teamconfig.FieldModelID, field.TypeString)
 	}
-	if _u.mutation.BuiltinCleared() {
-		_spec.ClearField(teamconfig.FieldBuiltin, field.TypeString)
-	}
 	if value, ok := _u.mutation.Data(); ok {
 		_spec.SetField(teamconfig.FieldData, field.TypeJSON, value)
 	}
@@ -667,9 +664,6 @@ func (_u *TeamConfigUpdateOne) sqlSave(ctx context.Context) (_node *TeamConfig, 
 	}
 	if _u.mutation.ModelIDCleared() {
 		_spec.ClearField(teamconfig.FieldModelID, field.TypeString)
-	}
-	if _u.mutation.BuiltinCleared() {
-		_spec.ClearField(teamconfig.FieldBuiltin, field.TypeString)
 	}
 	if value, ok := _u.mutation.Data(); ok {
 		_spec.SetField(teamconfig.FieldData, field.TypeJSON, value)

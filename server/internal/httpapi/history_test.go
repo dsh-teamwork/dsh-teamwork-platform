@@ -18,7 +18,7 @@ func TestHistoryRestorePublishesNewVersionAndRetainsDeletedIdentity(t *testing.T
 		admin := e.admin("admin@x.io")
 		teamID := newTeam(t, admin, "Restore")
 		base := "/api/teams/" + teamID
-		config := map[string]any{"kind": "preset", "name": "Original", "data": map[string]any{"systemPrompt": "Original prompt"}}
+		config := map[string]any{"kind": "plugin", "name": "Original", "data": map[string]any{"package": "@a/original", "version": "1.0.0"}}
 		c := must(t, admin.post(base+"/configs", config), 201)
 		id := c["id"].(string)
 		history := jsonArray(t, admin.get(base+"/history?configId="+id))
@@ -31,31 +31,20 @@ func TestHistoryRestorePublishesNewVersionAndRetainsDeletedIdentity(t *testing.T
 		if len(history) != 3 || history[0].(map[string]any)["version"] != float64(3) || history[2].(map[string]any)["name"] != "Original" {
 			t.Fatalf("history: %v", history)
 		}
-		// A deleted built-in assistant restores its stable identity and increments history.
-		rows := jsonArray(t, admin.get(base+"/configs"))
-		var builtin string
-		for _, v := range rows {
-			r := v.(map[string]any)
-			if r["builtin"] == "team-assistant" {
-				builtin = r["id"].(string)
-			}
-		}
-		old = jsonArray(t, admin.get(base+"/history?configId="+builtin))[0].(map[string]any)
-		must(t, admin.send("DELETE", base+"/configs/"+builtin, nil), 204)
-		must(t, admin.post(base+"/history/"+old["id"].(string)+"/restore", map[string]any{"baseVersion": 0, "note": "Recover assistant"}), 200)
-		rows = jsonArray(t, admin.get(base+"/configs"))
+		// A deleted item restores under its own id, as its next version.
+		must(t, admin.send("DELETE", base+"/configs/"+id, nil), 204)
+		must(t, admin.post(base+"/history/"+old["id"].(string)+"/restore", map[string]any{"baseVersion": 0, "note": "Recover it"}), 200)
 		found := false
-		for _, v := range rows {
+		for _, v := range jsonArray(t, admin.get(base+"/configs")) {
 			r := v.(map[string]any)
-			if r["id"] == builtin {
-				found = r["builtin"] == "team-assistant" && r["version"] == float64(2)
-			}
+			found = found || r["id"] == id && r["version"] == float64(4) && r["name"] == "Original"
 		}
 		if !found {
-			t.Fatal("restore lost builtin identity")
+			t.Fatal("restore lost the item's identity")
 		}
 	})
 }
+
 func TestBackupContainsExactPrivatePackage(t *testing.T) {
 	eachPackageStore(t, func(t *testing.T, store objectstore.Store) {
 		testdb.Each(t, func(t *testing.T, d *testdb.DB) {

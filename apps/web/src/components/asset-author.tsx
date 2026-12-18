@@ -1,4 +1,4 @@
-/** Who publishes a preset, plugin or skill: the team's icon, or the member's avatar and display name. */
+/** Who publishes a plugin, skill or MCP server: the team's icon, or the member's avatar and display name. */
 import { useTranslations } from 'use-intl';
 
 import { Avatar } from '@/components/account';

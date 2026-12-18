@@ -7,19 +7,19 @@
 [![CI](https://github.com/dsh-teamwork/dsh-teamwork-platform/actions/workflows/ci.yaml/badge.svg)](https://github.com/dsh-teamwork/dsh-teamwork-platform/actions/workflows/ci.yaml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-**集中发布团队的 DSH 模型、预设和插件。**
+**集中发布团队的 DSH 模型、插件、技能和 MCP 服务器。**
 
 这里是 [DSH Teamwork](https://www.dshteamwork.com) 的开源社区版服务器与网页控制台。管理员发布共享资源，成员通过 [DSH 插件](https://github.com/dsh-teamwork/dsh-teamwork)连接。团队模型经过服务端网关调用，供应商密钥保留在服务器上。
 
-![演示团队的中文预设页面](docs/tech/images/team-presets-zh.png)
+![演示团队的中文主页](apps/web/public/docs-media/zh-CN/home.webp)
 
 ## 团队可以使用的功能
 
 | 能力 | 社区版提供的功能 |
 | --- | --- |
-| 团队资源 | 共享模型、原生智能体预设和精确插件版本；一个人可以加入多个团队。 |
-| 团队助理 | 新团队带有绑定该团队的助理，操作受成员／管理员权限及 DSH 审批约束。 |
-| 团队资产 | 成员上传预设和插件到团队目录，管理员选择团队默认版本。 |
+| 团队资源 | 共享模型、精确插件版本、技能和 MCP 服务器；一个人可以加入多个团队。 |
+| 团队工作区 | 在团队工作区开始的会话为该团队工作：使用团队的技能、MCP 服务器和知识库，预设仍是成员自己的 DSH 预设。 |
+| 团队资产 | 成员上传插件和技能到团队目录，管理员选择团队默认版本。 |
 | 版本与备份 | 保留发布历史，支持对比、资源导出及历史恢复。 |
 | 使用量与预算 | 使用量报表、模型参考价格，以及团队／成员／供应商限额；参考积分不是现金钱包。 |
 | 私有插件存储 | 本地目录或兼容 S3 的私有存储、认证下载与摘要校验。 |
@@ -56,7 +56,7 @@ docker compose logs server
 
 不用 Docker 时，`npx @dsh-teamwork/server`（需要 Node.js 18 或更高版本）或[发布页](https://github.com/dsh-teamwork/dsh-teamwork-platform/releases/latest)上的二进制会在 `127.0.0.1:3800` 运行同一个服务器，数据保存在 `~/.dsh-teamwork`。[自建运维指南](docs/ops/self-hosting.md)（英文）涵盖配置、存储、首个账号、升级、验证和备份。
 
-## 连接 DSH 并使用助理
+## 连接 DSH 并开始团队会话
 
 **DSH 桌面版：**在应用内 **Plugins → Add plugin（插件 → 添加插件）** 安装 `@dsh-teamwork/dsh-teamwork`，启用并按提示重启。
 
@@ -67,9 +67,9 @@ dsh plugin --profile web add @dsh-teamwork/dsh-teamwork
 dsh web
 ```
 
-在 Teamwork 登录面板选择自建服务器，授权并同步。选择团队助理预设，用可用模型新建会话，要求它查询团队配置或个人使用量。新团队会获得助理，已有团队不会被自动补建。
+在 Teamwork 登录面板选择自建服务器，授权并同步。在团队工作区新建会话（其他会话在 `/teamwork` 询问团队时绑定一次），再选择团队模型。用 `/teamwork` 查询团队配置或个人使用量。
 
-成员可上传预设和插件，管理员可管理团队默认、配置和预算，也可恢复历史配置。供应商密钥和初始账号密码使用网页安全表单输入。命令和本机审批行为见[插件使用指南](https://github.com/dsh-teamwork/dsh-teamwork/blob/main/docs/zh-CN/guide.md)。
+成员可上传插件和技能，管理员可管理团队默认、配置和预算，也可恢复历史配置。供应商密钥和初始账号密码使用网页安全表单输入。命令和本机审批行为见[插件使用指南](https://github.com/dsh-teamwork/dsh-teamwork/blob/main/docs/zh-CN/guide.md)。
 
 ## 数据与管理
 
@@ -78,7 +78,7 @@ dsh web
 - 完整运维备份需包含数据库、私有插件文件和生成的密钥。资源导出不能替代完整服务器备份。
 - 实例管理员由 `ADMIN_EMAILS` 明确指定，与团队成员身份独立，通过获授权账号访问 `/manage`。`SERVICE_ROLE` 支持合并、用户和管理进程；提供插件文件的多个进程需要访问同一份保留数据。
 
-两种存储均使用 `teams/{teamId}/plugins/{packageId}.tgz`。启动时会校验并复制数据库引用的旧平铺文件，再对外提供成员服务，保留原文件；`--migrate-artifact-paths` 可离线执行该过程。升级或回滚前请阅读[存储迁移说明](docs/tech/team-assistant.md#private-plugin-packages)。
+两种存储均使用 `teams/{teamId}/plugins/{packageId}.tgz`。启动时会校验并复制数据库引用的旧平铺文件，再对外提供成员服务，保留原文件；`--migrate-artifact-paths` 可离线执行该过程。升级或回滚前请阅读[存储迁移说明](docs/tech/shared-resources.md#private-plugin-packages)。
 
 [文档索引](docs/README.md)（英文）提供架构、团队资源契约、使用量核算、存储和管理说明。
 

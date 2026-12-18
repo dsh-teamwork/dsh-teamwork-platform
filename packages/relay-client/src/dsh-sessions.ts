@@ -121,11 +121,10 @@ const KeepSchema = z.union([
 
 const CatalogueItemSchema = z.object({
   id: z.string(),
-  kind: z.enum(['preset', 'plugin', 'skill', 'mcp']),
+  kind: z.enum(['plugin', 'skill', 'mcp']),
   name: z.string(),
   description: z.string(),
   version: z.number(),
-  avatar: z.string().optional(),
   author: z.string(),
   users: z.number(),
   recommended: z.number(),
@@ -144,8 +143,8 @@ function catalogueOf(value: unknown): CatalogueItem[] {
   return value.flatMap((item) => {
     const read = CatalogueItemSchema.safeParse(item);
     if (!read.success) return [];
-    const { avatar, installed, mcp, ...rest } = read.data;
-    return [{ ...rest, ...(avatar ? { avatar } : {}), ...(installed ? { installed } : {}), ...(mcp ? { mcp: { ...mcp, ...(mcp.held ? { held: mcp.held } : {}) } } : {}) }];
+    const { installed, mcp, ...rest } = read.data;
+    return [{ ...rest, ...(installed ? { installed } : {}), ...(mcp ? { mcp: { ...mcp, ...(mcp.held ? { held: mcp.held } : {}) } } : {}) }];
   });
 }
 
@@ -229,7 +228,7 @@ const DSH_ERRORS: Record<string, RelayErrorCode> = {
   'session/provider-models-unavailable': 'model_unavailable', 'agent-preset/not-found': 'preset_unavailable',
   'agent-preset/invalid': 'preset_unavailable', 'agent-preset/locked': 'busy',
   'teamwork/busy': 'busy', 'teamwork/not_found': 'not_found', 'teamwork/not_authenticated': 'not_authenticated',
-  'teamwork/missing_tools': 'missing_tools', 'teamwork/preset_unavailable': 'preset_unavailable',
+  'teamwork/preset_unavailable': 'preset_unavailable',
   'teamwork/image_model_unsupported': 'image_model_unsupported',
   'teamwork/file_type': 'file_type', 'teamwork/file_name': 'file_name', 'teamwork/file_too_large': 'file_too_large', 'teamwork/invalid_upload': 'invalid_upload',
   'teamwork/upload_expired': 'upload_expired', 'teamwork/upload_failed': 'upload_failed', 'session/attachment-invalid': 'upload_expired',

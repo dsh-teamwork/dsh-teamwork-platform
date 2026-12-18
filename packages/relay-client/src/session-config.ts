@@ -27,15 +27,9 @@ export interface SessionOptions {
 const PresetSchema = z.object({
   id: z.string(),
   name: z.string(),
-  /** The team preset's avatar id (`@dsh-teamwork/shared`, avatars.ts); a DSH's own preset, or an older plugin, sends none. */
-  avatar: z.string().optional(),
   description: z.string(),
   isDefault: z.boolean(),
-  teamId: z.string().optional(),
-  teamName: z.string().optional(),
-  version: z.number().optional(),
   blocked: z.string().nullable(),
-  tools: z.array(z.object({ name: z.string(), required: z.boolean(), state: z.string() })),
 });
 const ModelSchema = z.object({
   id: z.string(),

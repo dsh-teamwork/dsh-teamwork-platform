@@ -11,7 +11,7 @@ options as the [Teamwork CLI](/docs/coding-agents)'s, and act as an agent of the
 session: a change to a knowledge document is proposed, landing at once only in a
 space that takes an agent's changes directly, and
 a loop is only drafted, for you to send from the Teamwork panel. Leave out
-`--team` when you are in one team or the session runs a team's preset. Ids come
+`--team` when you are in one team or the session works for a team. Ids come
 from `/teamwork-cli list`, and `/teamwork-cli help` lists every command.
 
 Signing in and out, syncing, status and the device PIN are not `/teamwork-cli`
@@ -30,10 +30,8 @@ from a shell on that computer.
 | `/teamwork-cli artifact update <id> --base-version <n> --directory <dir>` | Publish a new version of it. |
 | `/teamwork-cli loop list \| read <id> \| drafts` | Read the team's loops and your drafts. |
 | `/teamwork-cli loop open \| reply` | Draft a new loop or a reply, to send from the panel. |
-| `/teamwork-cli list` | List the team's resources and their ids. |
-| `/teamwork-cli info [id]` | Show a preset's details and whether it is ready. |
-| `/teamwork-cli new <id>` | Start a session from a preset. |
-| `/teamwork-cli use <id>` | Use a team resource in a session that has not started. |
+| `/teamwork-cli list` | List the models you may use, and the session's team's plugins, skills and MCP servers. |
+| `/teamwork-cli use <id>` | Use a team model in this session. |
 | `/teamwork-cli tools` | Show the tool names DSH can see. |
 | `/teamwork-cli plugins` | Check how the team's plugins stand on this DSH. |
 | `/teamwork-cli install <id>[@<version>]` | Preview a plugin installation; repeat with `confirm` to install. |

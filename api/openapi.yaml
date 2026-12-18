@@ -265,7 +265,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: Read how many members have each preset and plugin, where the caller has each, and withdrawn items the caller still sees
+      summary: Read how many members have each plugin, skill and MCP server, where the caller has each, and withdrawn items the caller still sees
       responses:
         '200':
           description: The catalogue beside the configurations
@@ -273,31 +273,16 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Catalogue' }
         default: { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/starter:
-    parameters:
-      - { name: teamId, in: path, required: true, schema: { type: string } }
-    get:
-      summary: Read the starter set the server ships, in the reader's language
-      description: >-
-        Items an admin imports into the team's name, publishing each with POST /configs as any team-owned item, or a
-        member starts a preset of their own from. Reading it changes nothing.
-      responses:
-        '200':
-          description: The starter set
-          content:
-            application/json:
-              schema: { type: array, items: { $ref: '#/components/schemas/StarterItem' } }
-        default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/installs/{configId}:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: configId, in: path, required: true, schema: { type: string } }
     put:
-      summary: Install a preset or plugin on the calling computer, following its latest version or pinned to one
+      summary: Install a plugin, skill or MCP server on the calling computer, following its latest version or pinned to one
       description: >-
         For a DSH plugin, whose token names its computer once it has connected to the relay; any other caller is
         409 host_unknown (ADR 0098). The caller's other computers are unchanged. A withdrawn item keeps an install it
-        has and takes no new one (409 config_conflict); the team assistant takes none.
+        has and takes no new one (409 config_conflict).
       requestBody:
         required: true
         content:
@@ -307,7 +292,7 @@ paths:
         '204': { description: Installed }
         default: { $ref: '#/components/responses/Error' }
     delete:
-      summary: Take a preset or plugin off the calling computer
+      summary: Take a plugin, skill or MCP server off the calling computer
       responses:
         '204': { description: Uninstalled }
         default: { $ref: '#/components/responses/Error' }
@@ -316,7 +301,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: configId, in: path, required: true, schema: { type: string } }
     put:
-      summary: Recommend a preset or plugin at one version, or clear it, as an administrator
+      summary: Recommend a plugin, skill or MCP server at one version, or clear it, as an administrator
       description: A label and a place in the catalogue; it installs nothing (ADR 0098).
       requestBody:
         required: true
@@ -335,9 +320,8 @@ paths:
     get:
       summary: What the plugin syncs — every team the caller is in, with what reaches the calling computer
       description: >-
-        The team's models and the team assistant, and the presets and plugins installed on the calling computer
-        (ADR 0098); a computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the
-        models and the assistant alone. A computer token receives its one team alone.
+        The team's models, and the plugins, skills and MCP servers installed on the calling computer (ADR 0098); a
+        computer the relay does not know yet, a browser and a computer token (ADR 0038) receive the models alone. A computer token receives its one team alone.
       responses:
         '200':
           description: The snapshot
@@ -2534,7 +2518,7 @@ paths:
       summary: Immutable publication history for team members, newest first
       parameters:
         - { name: configId, in: query, schema: { type: string } }
-        - { name: kind, in: query, schema: { type: string, enum: [model, preset, plugin, skill, mcp] } }
+        - { name: kind, in: query, schema: { type: string, enum: [model, plugin, skill, mcp] } }
         - { name: authorId, in: query, schema: { type: string } }
         - { name: from, in: query, schema: { type: string, format: date-time } }
         - { name: to, in: query, schema: { type: string, format: date-time } }
@@ -3833,25 +3817,6 @@ components:
         contextWindow: { $ref: '#/components/schemas/Tokens' }
         maxTokens: { $ref: '#/components/schemas/Tokens' }
         offline: { type: boolean, description: "A hosted model its service has taken out of service; only that service sets it, and an admin's model is refused with it" }
-    PresetData:
-      type: object
-      additionalProperties: false
-      description: What a preset composes over the member's own DSH, its prompt and the tools it asks for. It names no model; a session chooses its model apart from its preset (ADR 0079). It depends on no plugin, skill or MCP server, which are installed on their own (ADR 0105).
-      properties:
-        avatar:
-          type: string
-          pattern: '^[a-z][a-z0-9-]{0,39}$'
-          description: A preset avatar's id from the clients' library (packages/shared); a client draws an id it does not know, or none, as one picked from the preset's id.
-        description: { type: string }
-        instructions: { type: string }
-        outputDescription: { type: string }
-        requiredTools: { type: array, items: { type: string }, description: "Tools a session on the preset needs, by DSH's name; not checked against a list, and a session whose DSH lacks one does not start" }
-        optionalTools: { type: array, items: { type: string } }
-        systemPrompt: { type: string }
-        sandbox:
-          type: string
-          enum: [read-only]
-          description: The sandbox mode a session on the preset starts in; DSH enforces it and the member may relax it. Absent for the session's own.
     McpData:
       type: object
       description: >-
@@ -3931,25 +3896,15 @@ components:
       required: [users, installs, archived]
       properties:
         host: { type: string, description: "The calling computer (relay host), when the caller is a plugin the relay has seen" }
-        users: { type: object, description: "Members with each preset and plugin on a computer, by configuration id", additionalProperties: { type: integer, minimum: 0 } }
+        users: { type: object, description: "Members with each item on a computer, by configuration id", additionalProperties: { type: integer, minimum: 0 } }
         installs: { type: array, description: "The caller's installs on each of their computers", items: { $ref: '#/components/schemas/Install' } }
         archived: { type: array, items: { $ref: '#/components/schemas/Config' } }
-    StarterItem:
-      type: object
-      required: [id, kind, name, area, persona, data]
-      properties:
-        id: { type: string }
-        kind: { type: string, enum: [preset] }
-        name: { type: string }
-        area: { type: string, description: "What it is for, shown on its card" }
-        persona: { type: string, description: "Who it acts as, shown on its card" }
-        data: { $ref: '#/components/schemas/PresetData' }
     ConfigInput:
       type: object
       required: [kind, name, data]
       properties:
         memberAsset: { type: boolean, description: Create a member-owned asset in the team directory. }
-        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
+        kind: { type: string, enum: [model, plugin, skill, mcp] }
         name: { type: string, minLength: 1, maxLength: 120 }
         modelId:
           type: string
@@ -3958,7 +3913,6 @@ components:
         data:
           oneOf:
             - { $ref: '#/components/schemas/ModelData' }
-            - { $ref: '#/components/schemas/PresetData' }
             - { $ref: '#/components/schemas/PluginData' }
             - { $ref: '#/components/schemas/SkillData' }
             - { $ref: '#/components/schemas/McpData' }
@@ -3968,16 +3922,15 @@ components:
       properties:
         assetArchived: { type: boolean }
         assetOwnerId: { type: string, description: Account ID of the member who owns this asset. }
-        builtin: { type: string, enum: [team-assistant] }
         owner: { type: string, description: Protected route owner; absent for ordinary BYOK configurations. }
         id: { type: string }
-        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
+        kind: { type: string, enum: [model, plugin, skill, mcp] }
         name: { type: string }
         modelId: { type: string, description: "A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model." }
         data:
           type: object
           additionalProperties: true
-          description: The kind's data (ModelData, PresetData, PluginData, SkillData or McpData) as stored.
+          description: The kind's data (ModelData, PluginData, SkillData or McpData) as stored.
         version: { type: integer, minimum: 1 }
         updatedAt: { type: string, format: date-time }
         recommendedVersion: { type: integer, minimum: 1, description: The version an administrator recommends; absent for none. }
@@ -4141,7 +4094,7 @@ components:
       properties:
         id: { type: string }
         configId: { type: string }
-        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
+        kind: { type: string, enum: [model, plugin, skill, mcp] }
         name: { type: string }
         data: { type: object, additionalProperties: true }
         version: { type: integer, minimum: 1 }

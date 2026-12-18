@@ -189,7 +189,7 @@ describe('a computer\'s sessions over any link', () => {
     let enabled = ['team-a', 'team-b'];
     const calls = vi.spyOn(link, 'call').mockImplementation(async (computer, method) => {
       if (method === 'session/list') return { items: [] };
-      if (method === 'teamwork/configuration') return { presets: [{ id:'local',name:'Local',description:'',isDefault:true,blocked:null,tools:[] }], current:null, directories:['/local'] };
+      if (method === 'teamwork/configuration') return { presets: [{ id:'local',name:'Local',description:'',isDefault:true,blocked:null }], current:null, directories:['/local'] };
       return { default:null,groups:(computer === 'other' ? ['other-team'] : enabled).map(id => ({id,name:id,models:[{id:'model',name:'Model'}]})) };
     });
     const sessions = createDshSessions(link, {locale: () => 'en', nextId: () => 'id'});
@@ -655,7 +655,7 @@ describe('a computer\'s sessions over any link', () => {
       async call(_computer, method, args) {
         calls.push({ method, args });
         if (method === 'teamwork/catalogue') return [
-          { id: 'p1', kind: 'preset', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
+          { id: 'p1', kind: 'plugin', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
           { id: 'g1', kind: 'plugin', name: 'lint', description: 'lint@1.0.0', version: 1, author: 'Ana', users: 0, recommended: 0, withdrawn: true },
           { id: 'x1', kind: 'agent', name: 'Later', description: '', version: 1, author: '', users: 0, recommended: 0, withdrawn: false },
         ];
@@ -666,7 +666,7 @@ describe('a computer\'s sessions over any link', () => {
     };
     const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
     expect(await sessions.listCatalogue('c', 't1')).toEqual([
-      { id: 'p1', kind: 'preset', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
+      { id: 'p1', kind: 'plugin', name: 'Reviewer', description: '', version: 3, author: '', users: 2, recommended: 2, installed: { mode: 'pinned', version: 2 }, withdrawn: false },
       { id: 'g1', kind: 'plugin', name: 'lint', description: 'lint@1.0.0', version: 1, author: 'Ana', users: 0, recommended: 0, withdrawn: true },
     ]);
     expect(calls.map((call) => [call.method, call.args])).toEqual([['teamwork/catalogue', { request: { teamId: 't1' } }]]);

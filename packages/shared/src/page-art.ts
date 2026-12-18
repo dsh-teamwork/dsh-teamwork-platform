@@ -1,13 +1,48 @@
 /**
- * A knowledge page's icon and cover, drawn for Teamwork (docs/design.md, "Page icons and covers"): the icons in the
- * preset avatars' own language (`./avatars.ts`: two or three flat shapes in paper and one accent on a plate with the
- * logo's corner, abstract rather than a stock glyph), and the covers as wide artworks the console serves
+ * A knowledge page's icon and cover, drawn for Teamwork (docs/design.md, "Page icons and covers"): the icons as two or
+ * three flat shapes in paper and one accent on a plate with the logo's corner, abstract rather than a stock glyph, and
+ * the covers as wide artworks the console serves
  * (`apps/web/public/knowledge-covers/{id}.svg`). A page names one in its front matter as `icon: tw:{id}` or
  * `cover: tw:{id}` (`./knowledge-properties.ts`); an icon may also be any emoji typed instead. The ids are the stored
  * contract: a drawing may change, an id once published is never renamed or reused.
  */
 
-import type { PresetAvatar, PresetAvatarLayer } from './avatars';
+/**
+ * An icon is drawn on a 32-unit square: the plate is the whole square with the logo's corner, then each layer in
+ * order, filled and/or stroked in one of three tones (paper, the icon's plate as a cut-out, or its accent) with round
+ * caps and joins. Shapes stay clear of the plate's rounded corners, so no client needs a clip. Nothing here knows the
+ * DOM or React Native.
+ */
+export type ArtTone = 'figure' | 'plate' | 'accent';
+
+export interface ArtLayer {
+  d: string;
+  fill?: ArtTone;
+  stroke?: ArtTone;
+  /** Stroke width in units of the 32-unit square; 1 when omitted. */
+  width?: number;
+}
+
+export interface PageIcon {
+  id: string;
+  plate: string;
+  accent: string;
+  layers: readonly ArtLayer[];
+}
+
+/** The square every icon is drawn on, and the paper its shapes are drawn in. */
+export const ART_STYLE = {
+  size: 32,
+  /** The logo's corner: 22 % of the side. */
+  radius: 7,
+  /** Paper: the mark's fluke (docs/design.md, "Brand colours"). */
+  figure: '#F8F5EF',
+} as const;
+
+/** The colour a layer's tone is painted in, for this icon. */
+export function artColor(icon: PageIcon, tone: ArtTone): string {
+  return tone === 'figure' ? ART_STYLE.figure : tone === 'plate' ? icon.plate : icon.accent;
+}
 
 /** The prefix a page's front matter names one of these with, as against an emoji or an attached image. */
 export const PAGE_ART = 'tw:';
@@ -15,13 +50,13 @@ export const PAGE_ART = 'tw:';
 const circle = (cx: number, cy: number, r: number) => `M${cx + r} ${cy}A${r} ${r} 0 1 1 ${cx - r} ${cy}A${r} ${r} 0 1 1 ${cx + r} ${cy}Z`;
 const box = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
-const paper = (d: string): PresetAvatarLayer => ({ d, fill: 'figure' });
-const accent = (d: string): PresetAvatarLayer => ({ d, fill: 'accent' });
-const cut = (d: string): PresetAvatarLayer => ({ d, fill: 'plate' });
-const line = (d: string, tone: 'figure' | 'accent' | 'plate', width: number): PresetAvatarLayer => ({ d, stroke: tone, width });
+const paper = (d: string): ArtLayer => ({ d, fill: 'figure' });
+const accent = (d: string): ArtLayer => ({ d, fill: 'accent' });
+const cut = (d: string): ArtLayer => ({ d, fill: 'plate' });
+const line = (d: string, tone: 'figure' | 'accent' | 'plate', width: number): ArtLayer => ({ d, stroke: tone, width });
 
-/** The page icons, drawn on the avatars' 32-unit square and by the avatars' renderer. */
-export const PAGE_ICONS: readonly PresetAvatar[] = [
+/** The page icons. */
+export const PAGE_ICONS: readonly PageIcon[] = [
   // A page: a sheet with its corner turned.
   { id: 'page', plate: '#1E2F6D', accent: '#E8A33D', layers: [paper('M10 7H19L24 12V25H10Z'), accent('M19 7L24 12H19Z'), cut(box(13, 15, 8, 1.8, 0.9)), cut(box(13, 19, 5.5, 1.8, 0.9))] },
   // A handbook: two leaves, open.
@@ -89,7 +124,7 @@ export const PAGE_COVERS: readonly PageCover[] = [
 ];
 
 /** The icon a page names (`tw:{id}`), or undefined for an emoji or one this client does not know. */
-export function pageIcon(icon: string): PresetAvatar | undefined {
+export function pageIcon(icon: string): PageIcon | undefined {
   return icon.startsWith(PAGE_ART) ? PAGE_ICONS.find((i) => i.id === icon.slice(PAGE_ART.length)) : undefined;
 }
 

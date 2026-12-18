@@ -65,7 +65,7 @@ In **Team management → Team settings**, the admin can:
 - **Change its icon.** Pick another background, or **Upload a picture** and
   crop it; **Use the default** goes back to the initials.
 - **Delete the team.** Type its name to confirm. Everyone loses it at once, with
-  its models, presets, knowledge, usage and budgets. This cannot be undone.
+  its models, resources, knowledge, usage and budgets. This cannot be undone.
 
 ## Your account
 

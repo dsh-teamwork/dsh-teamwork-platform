@@ -15,8 +15,6 @@ console (`apps/web`) and the DSH plugin. See `docs/tech/knowledge.md`, "Architec
   passes its own loader to `configureKnowledgeUI({ loadMermaid })`.
 - **Covers** are Teamwork's artwork at `/knowledge-covers/{id}.svg`, the
   console's; elsewhere pass `configureKnowledgeUI({ coverUrl })`.
-- **`@dsh-teamwork/knowledge-ui/art`** is `AvatarArt` alone, for a host that
-  draws preset avatars or page icons without the editor.
 - **React** 18.2 or later is a peer dependency.
 
 ## In the console

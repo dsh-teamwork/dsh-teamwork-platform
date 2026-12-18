@@ -76,7 +76,8 @@ func TestAssetInstallsKeepWhatEachComputerReceived(t *testing.T) {
 			exec("INSERT INTO asset_exclusions (id, created_at, team_id, user_id, config_id, host_id) VALUES (?, ?, ?, ?, ?, ?)",
 				"x1", now, "team", "alice", "pinned", "aliceDesktop123456789")
 
-			if err := db.Migrate(ctx, conn, target.Dialect); err != nil {
+			// Up to the migration under test: a later one removes the presets.
+			if err := db.MigrateUntil(ctx, conn, target.Dialect, "20261208075700"); err != nil {
 				t.Fatal(err)
 			}
 			rows, err := conn.QueryContext(ctx, "SELECT id, user_id, config_id, host_id, mode, version FROM asset_installs")

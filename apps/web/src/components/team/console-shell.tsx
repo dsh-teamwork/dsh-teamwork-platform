@@ -47,7 +47,7 @@ import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { AccountAvatarLink, AccountRow } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
-import { LoopsIcon, McpIcon, PluginIcon, PresetIcon, SkillIcon } from '@/components/concept-icon';
+import { LoopsIcon, McpIcon, PluginIcon, SkillIcon } from '@/components/concept-icon';
 import { TeamIcon } from '@/components/team-icon';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { api, type Schemas, type Team, type TeamSummary } from '@/lib/api';
@@ -57,7 +57,7 @@ import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/session';
 import { COMPUTERS_REFRESH_MS, myComputers } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'mcp' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
+type SectionKey = 'home' | 'overview' | 'plugins' | 'skills' | 'mcp' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
 type Attention = Schemas['TeamAttention'];
 
@@ -261,7 +261,6 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
     key: 'resources',
     sections: [
       { path: 'models', key: 'models', icon: Cpu },
-      { path: 'presets', key: 'presets', icon: PresetIcon },
       { path: 'plugins', key: 'plugins', icon: PluginIcon },
       { path: 'skills', key: 'skills', icon: SkillIcon },
       { path: 'mcp', key: 'mcp', icon: McpIcon },
@@ -315,7 +314,7 @@ const href = (teamId: string, path: string) => (path ? `/teams/${teamId}/${path}
 
 /**
  * Whether the path is one of Team management's pages: its groups' pages, the version history (a management page with
- * no entry of its own, opened from Presets and plugins) and an edition's pages outside Workspace.
+ * no entry of its own, opened from each catalogue page) and an edition's pages outside Workspace.
  */
 function isManagement(pathname: string, teamId: string): boolean {
   const rest = pathname.slice(`/teams/${teamId}`.length).replace(/^\//, '').split('/')[0] ?? '';
@@ -487,7 +486,7 @@ export function ConsoleShell({
 }
 
 /** The catalogue page whose kind the version history shows (`history?kind=`). */
-const HISTORY_PAGE: Record<string, string> = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' };
+const HISTORY_PAGE: Record<string, string> = { plugin: 'plugins', skill: 'skills', mcp: 'mcp' };
 
 /** Workspace navigation and the route-driven management column share the same page registry. */
 function Navigation({ team, section, attention, managementHref, managing = false, managementOnly = false, collapsed = false, onNavigate }: {
@@ -505,7 +504,7 @@ function Navigation({ team, section, attention, managementHref, managing = false
   const lang = locale === 'zh-CN' ? 'zh-CN' : 'en';
   const kindParam = useSearchParams()[0].get('kind');
   // History belongs to the catalogue page of the kind it shows and has no navigation entry of its own.
-  if (managementOnly && section === 'history') section = HISTORY_PAGE[kindParam ?? ''] ?? 'presets';
+  if (managementOnly && section === 'history') section = HISTORY_PAGE[kindParam ?? ''] ?? 'plugins';
   const computer = computerOf(useLocation().pathname, team.id);
   const pages = useTeamPages(team);
   const admin = team.role === 'admin';

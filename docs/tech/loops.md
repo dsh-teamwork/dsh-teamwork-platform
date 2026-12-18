@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-09
+> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-18
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -357,7 +357,7 @@ In `../dsh-teamwork`:
   `knowledge-tool.ts`) with `list`, `read`, `open` and `reply`. `open` and
   `reply` keep drafts for the member to edit and send, never send themselves.
   The tool result names links recipients may not read. There is no `forward`,
-  `decline` or `complete` action; the team assistant's guide names the tool.
+  `decline` or `complete` action.
 - **The panel** (`src/web/Loops.tsx`) shows **Waiting for you** at the top of
   the home, read when the home is shown: first the member's drafts (checked
   and sent in a dialog that edits the body, discarded, or opened on the

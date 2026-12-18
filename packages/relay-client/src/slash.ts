@@ -70,11 +70,25 @@ export function slashCandidates<T extends SlashCandidate>(text: string, catalog:
 const skillTeam = z.object({ id: z.string().min(1), name: z.string(), icon: z.string().nullish() });
 export const SkillContextSchema = z.object({
   revision: z.string().min(1), teams: z.array(skillTeam),
-  // Separate, one-task destinations never change the preset's own allowed bindings.
+  // Separate, one-task destinations never change the session's own team.
   crossTeams: z.array(skillTeam).optional(),
   teamId: z.string().min(1).optional(), fixed: z.boolean(), modelLabel: z.string(), requiresDisclosure: z.boolean(),
 });
 export type SkillContext = z.infer<typeof SkillContextSchema>;
+
+/**
+ * Binds a session just created to the team it was started for (the server's ADR 0109), once its model is chosen: a
+ * session whose folder is a team's workspace is already bound and stays as it is, and one the member cannot bind to
+ * that team is left unbound. Bound, the session has the team's skills, MCP servers and knowledge.
+ */
+export async function bindSessionTeam(
+  relay: { skillContext(computerId: string, sessionId: string): Promise<SkillContext>; selectSkillTeam(computerId: string, sessionId: string, teamId: string, expectedRevision: string): Promise<SkillContext> },
+  computerId: string, sessionId: string, teamId: string,
+): Promise<void> {
+  const context = await relay.skillContext(computerId, sessionId);
+  if (context.fixed || !context.teams.some(team => team.id === teamId)) return;
+  await relay.selectSkillTeam(computerId, sessionId, teamId, context.revision);
+}
 export const CrossTeamRequestSchema = z.strictObject({
   teamId: z.string().min(1), bindingRevision: z.string().min(1), requestId: z.string().min(1),
   operation: z.enum(['knowledge_search', 'knowledge_read', 'knowledge_spaces', 'members', 'knowledge_create', 'artifact_publish']),

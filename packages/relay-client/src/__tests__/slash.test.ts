@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDshSessions, type DshLink } from '../dsh-sessions';
 import { configurationOf } from '../session-config';
-import { parseSlashInput, slashCandidates } from '../slash';
+import { bindSessionTeam, parseSlashInput, slashCandidates } from '../slash';
 
 describe('slash drafts', () => {
   it.each(['', ' /teamwork find', 'explain /teamwork', '> /teamwork', '```\n/teamwork do it\n```',
@@ -96,6 +96,20 @@ describe('explicit skill and command calls', () => {
     const client = sessions(call);
     expect(await client.skillContext('c', 's')).toEqual(fixed);
     expect(await client.skillContext('c', 's')).toEqual({ ...fixed, crossTeams });
+  });
+
+  it('binds a new session to its team once, and leaves one its folder already bound', async () => {
+    const open = { revision: 'r', teams: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], fixed: false, modelLabel: 'p/m', requiresDisclosure: true };
+    const relay = { skillContext: vi.fn(async () => open), selectSkillTeam: vi.fn(async () => ({ ...open, teamId: 'a', fixed: true })) };
+    await bindSessionTeam(relay, 'c', 's', 'a');
+    expect(relay.selectSkillTeam.mock.calls).toEqual([['c', 's', 'a', 'r']]);
+
+    relay.selectSkillTeam.mockClear();
+    relay.skillContext.mockResolvedValueOnce({ ...open, teams: [{ id: 'b', name: 'B' }], fixed: true });
+    await bindSessionTeam(relay, 'c', 's', 'a');
+    relay.skillContext.mockResolvedValueOnce({ ...open, teams: [{ id: 'b', name: 'B' }] });
+    await bindSessionTeam(relay, 'c', 's', 'a');
+    expect(relay.selectSkillTeam).not.toHaveBeenCalled();
   });
 
   it.each(['knowledge_search', 'knowledge_read', 'knowledge_spaces', 'members', 'knowledge_create', 'artifact_publish'] as const)(

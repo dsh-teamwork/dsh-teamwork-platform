@@ -117,7 +117,7 @@ func TestSkillsArePublishedFromArchives(t *testing.T) {
 		second := must(t, cli.post(base+"/skill-archives", string(skillArchive(t, map[string]string{"SKILL.md": skillManifest}))), 201)
 		mine := map[string]any{"archiveId": second["id"], "sha256": second["sha256"], "name": second["name"], "description": second["description"]}
 		must(t, cli.post(base+"/configs", map[string]any{"kind": "skill", "name": "My release notes", "data": mine}), 201)
-		refused(t, "a preset from the CLI", cli.post(base+"/configs", map[string]any{"kind": "preset", "name": "Planted", "data": map[string]any{}}), 403, "cli_forbidden")
+		refused(t, "a plugin from the CLI", cli.post(base+"/configs", map[string]any{"kind": "plugin", "name": "Planted", "data": map[string]any{"package": "@a/planted", "version": "1.0.0"}}), 403, "cli_forbidden")
 		if r := cli.get(base + "/skill-archives/" + id + "/download"); r.status != 200 {
 			t.Fatalf("the CLI downloads a published skill: %d", r.status)
 		}

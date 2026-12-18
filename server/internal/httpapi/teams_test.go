@@ -116,7 +116,7 @@ func TestInvitedMemberReadsButCannotWriteUntilRemoved(t *testing.T) {
 
 		refused(t, "a member publishing", member.post("/api/teams/"+teamID+"/configs", model("Protected")), 403, "admin_required")
 		config := must(t, admin.post("/api/teams/"+teamID+"/configs", model("Protected")), 201)
-		if ids := configIDs(t, member.get("/api/teams/"+teamID+"/configs")); len(ids) != 2 || !slices.Contains(ids, config["id"].(string)) {
+		if ids := configIDs(t, member.get("/api/teams/"+teamID+"/configs")); len(ids) != 1 || !slices.Contains(ids, config["id"].(string)) {
 			t.Fatalf("member reads %v", ids)
 		}
 		if role := must(t, member.get("/api/teams/"+teamID), 200)["role"]; role != "member" {
@@ -183,10 +183,10 @@ func TestAnotherTeamsAdminCannotTouchThisTeamsConfig(t *testing.T) {
 		refused(t, "a config of another team, patched", other.send("PATCH", "/api/teams/"+elsewhere+"/configs/"+own, hijack), 409, "config_conflict")
 		must(t, other.send("DELETE", "/api/teams/"+elsewhere+"/configs/"+own, nil), 204)
 		configs := jsonArray(t, admin.get("/api/teams/"+teamID+"/configs"))
-		if len(configs) != 2 || configs[1].(map[string]any)["builtin"] != "team-assistant" || configs[0].(map[string]any)["name"] != "Isolated" {
+		if len(configs) != 1 || configs[0].(map[string]any)["name"] != "Isolated" {
 			t.Fatalf("this team's configs after another admin's writes: %v", configs)
 		}
-		if got := jsonArray(t, other.get("/api/teams/"+elsewhere+"/configs")); len(got) != 1 || got[0].(map[string]any)["builtin"] != "team-assistant" {
+		if got := jsonArray(t, other.get("/api/teams/"+elsewhere+"/configs")); len(got) != 0 {
 			t.Fatalf("the other team gained %v", got)
 		}
 	})
@@ -245,24 +245,13 @@ func TestInvitationRaceAdmitsOneAndRevokedAdmitsNone(t *testing.T) {
 	})
 }
 
-// A preset depends on no plugin, skill or MCP server (ADR 0105): one that
-// names any is refused, and a plugin is deleted whatever presets there are.
-func TestPresetsDependOnNothing(t *testing.T) {
+// A team has no presets (ADR 0108): one is refused like any unknown kind.
+func TestAPresetIsRefused(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})
 		admin := e.admin("admin@x.io")
-		teamID := newTeam(t, admin, "Test team")
-		configs := "/api/teams/" + teamID + "/configs"
-		plugin := must(t, admin.post(configs, map[string]any{"kind": "plugin", "name": "Tool", "data": map[string]any{"package": "@a/tool", "version": "1.0.0"}}), 201)["id"].(string)
-		for field, value := range map[string]any{
-			"pluginDependencies": []any{map[string]any{"pluginConfigId": plugin, "version": "1.0.0"}},
-			"skills":             []any{map[string]any{"configId": plugin, "version": 1}},
-			"mcpServers":         []any{map[string]any{"configId": plugin, "version": 1}},
-		} {
-			refused(t, field, admin.post(configs, map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{field: value}}), 400, "invalid_request")
-		}
-		must(t, admin.post(configs, map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"systemPrompt": "Review it.", "requiredTools": []string{"read"}}}), 201)
-		must(t, admin.send("DELETE", configs+"/"+plugin, nil), 204)
+		configs := "/api/teams/" + newTeam(t, admin, "Test team") + "/configs"
+		refused(t, "a preset", admin.post(configs, map[string]any{"kind": "preset", "name": "Review", "data": map[string]any{"systemPrompt": "Review it."}}), 400, "invalid_request")
 	})
 }
 

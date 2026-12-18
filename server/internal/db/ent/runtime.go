@@ -706,30 +706,24 @@ func init() {
 	configrevisionDescConfigID := configrevisionFields[1].Descriptor()
 	// configrevision.ConfigIDValidator is a validator for the "config_id" field. It is called by the builders before save.
 	configrevision.ConfigIDValidator = configrevisionDescConfigID.Validators[0].(func(string) error)
-	// configrevisionDescBuiltin is the schema descriptor for builtin field.
-	configrevisionDescBuiltin := configrevisionFields[3].Descriptor()
-	// configrevision.DefaultBuiltin holds the default value on creation for the builtin field.
-	configrevision.DefaultBuiltin = configrevisionDescBuiltin.Default.(string)
-	// configrevision.BuiltinValidator is a validator for the "builtin" field. It is called by the builders before save.
-	configrevision.BuiltinValidator = configrevisionDescBuiltin.Validators[0].(func(string) error)
 	// configrevisionDescName is the schema descriptor for name field.
-	configrevisionDescName := configrevisionFields[5].Descriptor()
+	configrevisionDescName := configrevisionFields[4].Descriptor()
 	// configrevision.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	configrevision.NameValidator = configrevisionDescName.Validators[0].(func(string) error)
 	// configrevisionDescAuthorID is the schema descriptor for author_id field.
-	configrevisionDescAuthorID := configrevisionFields[7].Descriptor()
+	configrevisionDescAuthorID := configrevisionFields[6].Descriptor()
 	// configrevision.DefaultAuthorID holds the default value on creation for the author_id field.
 	configrevision.DefaultAuthorID = configrevisionDescAuthorID.Default.(string)
 	// configrevision.AuthorIDValidator is a validator for the "author_id" field. It is called by the builders before save.
 	configrevision.AuthorIDValidator = configrevisionDescAuthorID.Validators[0].(func(string) error)
 	// configrevisionDescReviewerID is the schema descriptor for reviewer_id field.
-	configrevisionDescReviewerID := configrevisionFields[8].Descriptor()
+	configrevisionDescReviewerID := configrevisionFields[7].Descriptor()
 	// configrevision.DefaultReviewerID holds the default value on creation for the reviewer_id field.
 	configrevision.DefaultReviewerID = configrevisionDescReviewerID.Default.(string)
 	// configrevision.ReviewerIDValidator is a validator for the "reviewer_id" field. It is called by the builders before save.
 	configrevision.ReviewerIDValidator = configrevisionDescReviewerID.Validators[0].(func(string) error)
 	// configrevisionDescNote is the schema descriptor for note field.
-	configrevisionDescNote := configrevisionFields[9].Descriptor()
+	configrevisionDescNote := configrevisionFields[8].Descriptor()
 	// configrevision.DefaultNote holds the default value on creation for the note field.
 	configrevision.DefaultNote = configrevisionDescNote.Default.(string)
 	// configrevision.NoteValidator is a validator for the "note" field. It is called by the builders before save.
@@ -2571,42 +2565,38 @@ func init() {
 	teamconfigDescModelID := teamconfigFields[3].Descriptor()
 	// teamconfig.ModelIDValidator is a validator for the "model_id" field. It is called by the builders before save.
 	teamconfig.ModelIDValidator = teamconfigDescModelID.Validators[0].(func(string) error)
-	// teamconfigDescBuiltin is the schema descriptor for builtin field.
-	teamconfigDescBuiltin := teamconfigFields[4].Descriptor()
-	// teamconfig.BuiltinValidator is a validator for the "builtin" field. It is called by the builders before save.
-	teamconfig.BuiltinValidator = teamconfigDescBuiltin.Validators[0].(func(string) error)
 	// teamconfigDescRouteOwner is the schema descriptor for route_owner field.
-	teamconfigDescRouteOwner := teamconfigFields[6].Descriptor()
+	teamconfigDescRouteOwner := teamconfigFields[5].Descriptor()
 	// teamconfig.DefaultRouteOwner holds the default value on creation for the route_owner field.
 	teamconfig.DefaultRouteOwner = teamconfigDescRouteOwner.Default.(string)
 	// teamconfig.RouteOwnerValidator is a validator for the "route_owner" field. It is called by the builders before save.
 	teamconfig.RouteOwnerValidator = teamconfigDescRouteOwner.Validators[0].(func(string) error)
 	// teamconfigDescRouteReference is the schema descriptor for route_reference field.
-	teamconfigDescRouteReference := teamconfigFields[7].Descriptor()
+	teamconfigDescRouteReference := teamconfigFields[6].Descriptor()
 	// teamconfig.DefaultRouteReference holds the default value on creation for the route_reference field.
 	teamconfig.DefaultRouteReference = teamconfigDescRouteReference.Default.(string)
 	// teamconfig.RouteReferenceValidator is a validator for the "route_reference" field. It is called by the builders before save.
 	teamconfig.RouteReferenceValidator = teamconfigDescRouteReference.Validators[0].(func(string) error)
 	// teamconfigDescVersion is the schema descriptor for version field.
-	teamconfigDescVersion := teamconfigFields[8].Descriptor()
+	teamconfigDescVersion := teamconfigFields[7].Descriptor()
 	// teamconfig.DefaultVersion holds the default value on creation for the version field.
 	teamconfig.DefaultVersion = teamconfigDescVersion.Default.(int)
 	// teamconfigDescAssetOwnerID is the schema descriptor for asset_owner_id field.
-	teamconfigDescAssetOwnerID := teamconfigFields[9].Descriptor()
+	teamconfigDescAssetOwnerID := teamconfigFields[8].Descriptor()
 	// teamconfig.DefaultAssetOwnerID holds the default value on creation for the asset_owner_id field.
 	teamconfig.DefaultAssetOwnerID = teamconfigDescAssetOwnerID.Default.(string)
 	// teamconfig.AssetOwnerIDValidator is a validator for the "asset_owner_id" field. It is called by the builders before save.
 	teamconfig.AssetOwnerIDValidator = teamconfigDescAssetOwnerID.Validators[0].(func(string) error)
 	// teamconfigDescAssetArchived is the schema descriptor for asset_archived field.
-	teamconfigDescAssetArchived := teamconfigFields[10].Descriptor()
+	teamconfigDescAssetArchived := teamconfigFields[9].Descriptor()
 	// teamconfig.DefaultAssetArchived holds the default value on creation for the asset_archived field.
 	teamconfig.DefaultAssetArchived = teamconfigDescAssetArchived.Default.(bool)
 	// teamconfigDescAssetOwnerWithdrawn is the schema descriptor for asset_owner_withdrawn field.
-	teamconfigDescAssetOwnerWithdrawn := teamconfigFields[11].Descriptor()
+	teamconfigDescAssetOwnerWithdrawn := teamconfigFields[10].Descriptor()
 	// teamconfig.DefaultAssetOwnerWithdrawn holds the default value on creation for the asset_owner_withdrawn field.
 	teamconfig.DefaultAssetOwnerWithdrawn = teamconfigDescAssetOwnerWithdrawn.Default.(bool)
 	// teamconfigDescRecommendedVersion is the schema descriptor for recommended_version field.
-	teamconfigDescRecommendedVersion := teamconfigFields[12].Descriptor()
+	teamconfigDescRecommendedVersion := teamconfigFields[11].Descriptor()
 	// teamconfig.DefaultRecommendedVersion holds the default value on creation for the recommended_version field.
 	teamconfig.DefaultRecommendedVersion = teamconfigDescRecommendedVersion.Default.(int)
 	// teamconfigDescID is the schema descriptor for id field.

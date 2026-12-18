@@ -7,7 +7,7 @@
 What an agent publishes from a session for people to see is called a page
 ([`docs/tech/artifacts.md`](../tech/artifacts.md), then `pages.md`), and "artifact" names the plugin
 archives a member submits and installed plugins download
-([`docs/tech/team-assistant.md`](../tech/team-assistant.md), "Private plugin
+([`docs/tech/shared-resources.md`](../tech/shared-resources.md), "Private plugin
 artifacts"). With knowledge beside it
 ([ADR 0068](0068-knowledge-is-its-own-module.md)), "page" is the word a
 person or an agent reaches for when they mean a document in a knowledge

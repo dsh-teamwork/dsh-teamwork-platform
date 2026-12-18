@@ -16,9 +16,8 @@ on a Mac).
 
 Choose **Create team** on the teams page and give it a name. You become its
 admin, and the team opens on its **Team overview**, which tracks what it still
-lacks: connecting your own DSH, a model, a preset, members. Every new team gets
-a **team assistant** preset, and on the hosted service its platform models
-too.
+lacks: a model and members. On the hosted service, a new team gets its
+platform models too.
 
 ## Connect a provider
 

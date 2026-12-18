@@ -1,31 +1,14 @@
 ---
 title: Team resources
-description: For admins. Publish presets, plugins, skills and MCP servers, recommend what members share, and keep each version.
+description: For admins. Publish plugins, skills and MCP servers, recommend what members share, and keep each version.
 ---
 
 **Team resources** in Team management gives each kind its own page: **DSH
-presets**, **DSH plugins**, **Skills** and **MCP servers**. Each lists the team's
+plugins**, **Skills** and **MCP servers**. Each lists the team's
 own items and everything a member shared. Nothing is installed by publishing or
 recommending: each member installs what they want, on the computer they want it
-on ([Use your team in DSH](/docs/use-in-dsh)).
-
-![DSH presets: the team's own and members', with recommendations first](/docs-media/en/presets.webp)
-
-## Add presets
-
-A preset is a role the team shares: a prompt, the tools it needs and the way it
-works. It names no model; members choose that in the session.
-
-1. Open **DSH presets**.
-2. Choose **New team preset**, or open its menu for **Starter set**: writer,
-   data analyst, research analyst, presentation master, progress report,
-   experience capture and team knowledge Q&A, in your language. You can
-   recommend each in the same step.
-3. Give it an avatar and save. Members see it in the Teamwork panel at their
-   next sync.
-
-A preset may **start its sessions read-only**, as team knowledge Q&A does: DSH's
-sandbox then lets them run nothing that writes until the member relaxes it.
+on ([Use your team in DSH](/docs/use-in-dsh)). A team shares no presets:
+members use DSH's own, and a team's way of working is best shared as a skill.
 
 ## Pin plugins
 
@@ -69,13 +52,14 @@ unless a member chose to stay on a version.
 
 ## Common questions
 
-**Why don't members see a preset I added?** They do, in the Teamwork panel,
+**Why don't members see a skill I added?** They do, in the Teamwork panel,
 after the plugin's next sync (within a minute). It is installed on a computer
 only when its member chooses **Install here**.
 
-**Does a preset bring its plugins?** No. A preset depends on no plugin, skill or
-MCP server; members install those on their own pages.
+**Which sessions use a team's skills and MCP servers?** A session that works
+for the team: one started in the team's workspace, or one its member bound to
+the team with `/teamwork`.
 
-**Can the team assistant do this for me?** Yes. Ask it to draft a preset or
-change the team's configuration; it shows each change and asks before applying
-it.
+**Can I do this from DSH?** Yes. In a session that works for the team, ask
+`/teamwork` for members, usage, budgets, models or the catalogue, or to change
+them; it shows each change exactly and asks before applying it.

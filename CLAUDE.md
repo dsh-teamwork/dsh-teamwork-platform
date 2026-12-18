@@ -1,7 +1,7 @@
 # DSH Teamwork
 
 The team collaboration space for DeepSeek Harness (DSH). **What ships today is
-team configuration**: a team admin publishes models, presets and plugin pins
+team configuration**: a team admin publishes models, plugin pins, skills and MCP servers
 once; every member's DSH pulls them through the `@dsh-teamwork/dsh-teamwork`
 plugin (its own repository, `../dsh-teamwork`) and calls team models through
 this server, so provider keys never leave it. **The direction is wider**
@@ -375,8 +375,8 @@ api/openapi.yaml     the wire contract
 packages/shared      the languages and the rule that picks one, the model
                      providers' marks and the rule that picks one, the
                      providers a console offers to add (named as Models.dev
-                     names them), the preset avatars, how a team's preset
-                     or plugin reaches a member's DSH, and a knowledge
+                     names them), the page art, how a team's plugin, skill
+                     or MCP server reaches a member's DSH, and a knowledge
                      document's format, properties, tree and line
                      difference, shared by the
                      console, an edition's console and the closed mobile app

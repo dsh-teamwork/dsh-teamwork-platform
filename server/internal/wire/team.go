@@ -60,11 +60,6 @@ const (
 var semver = regexp.MustCompile(`^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$`)
 var npmPackage = regexp.MustCompile(`^(?:@[a-z0-9-]+/)?[a-z0-9][a-z0-9._-]*$`)
 
-// avatarID is the shape of a preset avatar's id. The library itself is the
-// clients' (packages/shared/src/avatars.ts), and a client draws an id it does
-// not know as a fallback, so the server checks only the shape.
-var avatarID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
-
 func length(s string) int { return utf8.RuneCountInString(s) }
 
 // name is the trimmed name rule: 1 to 100 characters.
@@ -183,63 +178,6 @@ func (m *ModelData) validate(is *Issues) {
 	tokens(is, m.MaxTokens, "data", "maxTokens")
 	if !modelmeta.ValidReasoningEfforts(m.ReasoningEfforts) {
 		is.Add("Distinct supported reasoning efforts", "data", "reasoningEfforts")
-	}
-}
-
-// PresetData is what a preset composes over the member's own DSH: its
-// prompt and the tools it asks for. It names no model, as DSH's own agent
-// presets do not, and depends on no plugin, skill or MCP server: those are
-// installed on their own (ADR 0105). A tool name is not checked against a
-// list; a session whose DSH lacks a required one does not start.
-type PresetData struct {
-	Avatar            string   `json:"avatar,omitempty"`
-	Description       string   `json:"description"`
-	Instructions      string   `json:"instructions"`
-	OutputDescription string   `json:"outputDescription"`
-	RequiredTools     []string `json:"requiredTools"`
-	OptionalTools     []string `json:"optionalTools"`
-	SystemPrompt      string   `json:"systemPrompt"`
-	// Sandbox is the mode a session on the preset starts in: "read-only",
-	// which DSH's sandbox enforces and the member may relax, or "" for the
-	// session's own (docs/tech/team-catalogue.md).
-	Sandbox string `json:"sandbox,omitempty"`
-}
-
-func toolList(is *Issues, list []string, field string) []string {
-	if len(list) > 50 {
-		is.Add("At most 50", "data", field)
-	}
-	out := make([]string, 0, len(list))
-	for i, t := range list {
-		t = strings.TrimSpace(t)
-		if length(t) < 1 || length(t) > 100 {
-			is.Add("Between 1 and 100 characters", "data", field, i)
-		}
-		out = append(out, t)
-	}
-	return out
-}
-
-func (p *PresetData) validate(is *Issues) {
-	if p.Avatar != "" && !avatarID.MatchString(p.Avatar) {
-		is.Add("A preset avatar's id", "data", "avatar")
-	}
-	maxLen(is, p.Description, 500, "data", "description")
-	maxLen(is, p.Instructions, 4000, "data", "instructions")
-	maxLen(is, p.OutputDescription, 2000, "data", "outputDescription")
-	maxLen(is, p.SystemPrompt, 20_000, "data", "systemPrompt")
-	if p.Sandbox != "" && p.Sandbox != "read-only" {
-		is.Add("read-only, or none", "data", "sandbox")
-	}
-	p.RequiredTools = toolList(is, p.RequiredTools, "requiredTools")
-	p.OptionalTools = toolList(is, p.OptionalTools, "optionalTools")
-	tools := map[string]bool{}
-	for _, t := range append(append([]string{}, p.RequiredTools...), p.OptionalTools...) {
-		if tools[t] {
-			is.Add("A tool is listed twice.", "data", "requiredTools")
-			break
-		}
-		tools[t] = true
 	}
 }
 
@@ -483,7 +421,6 @@ type ConfigInput struct {
 	Data    json.RawMessage `json:"data"`
 
 	Model  *ModelData  `json:"-"`
-	Preset *PresetData `json:"-"`
 	Plugin *PluginData `json:"-"`
 	Skill  *SkillData  `json:"-"`
 	Mcp    *McpData    `json:"-"`
@@ -514,11 +451,6 @@ func (c *ConfigInput) Validate() error {
 		if strict(c.Model) {
 			c.Model.validate(&is)
 		}
-	case "preset":
-		c.Preset = &PresetData{}
-		if strict(c.Preset) {
-			c.Preset.validate(&is)
-		}
 	case "plugin":
 		c.Plugin = &PluginData{}
 		if strict(c.Plugin) {
@@ -535,7 +467,7 @@ func (c *ConfigInput) Validate() error {
 			c.Mcp.validate(&is)
 		}
 	default:
-		is.Add("One of model, preset, plugin, skill, mcp", "kind")
+		is.Add("One of model, plugin, skill, mcp", "kind")
 	}
 	return is.Err()
 }
@@ -547,8 +479,6 @@ func (c *ConfigInput) Canonical() json.RawMessage {
 	switch {
 	case c.Model != nil:
 		v = c.Model
-	case c.Preset != nil:
-		v = c.Preset
 	case c.Plugin != nil:
 		v = c.Plugin
 	case c.Skill != nil:

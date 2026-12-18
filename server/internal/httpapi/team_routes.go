@@ -8,7 +8,6 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/gateway"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -35,12 +34,7 @@ func (s *Server) createTeam(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	// The language the console is showing the creator, by the pages' own rule.
-	profile := ""
-	if c.user.Locale != nil {
-		profile = *c.user.Locale
-	}
-	created, err := s.Team.CreateTeam(r.Context(), c.user.ID, in, web.ViewerLocale(r, profile))
+	created, err := s.Team.CreateTeam(r.Context(), c.user.ID, in)
 	if err != nil {
 		return err
 	}
@@ -97,9 +91,9 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	// A computer gets the team's models, the assistant and what is installed on
-	// it; one the relay does not know yet, a browser or a computer token, the
-	// models and the assistant alone (docs/adr/0098-installs-are-per-computer.md).
+	// A computer gets the team's models and what is installed on it; one the
+	// relay does not know yet, a browser or a computer token, the models alone
+	// (docs/adr/0098-installs-are-per-computer.md).
 	host, err := s.Team.HostOfGrant(r.Context(), c.user.ID, c.grant)
 	if err != nil {
 		return err
