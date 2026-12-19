@@ -122,6 +122,12 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, appURL string) {
 		return
 	}
 	inject := entry && s.runtime != nil
+	if inject {
+		// Eligibility is checked before conditional GET: a cached runtime must not
+		// survive withdrawal. A failed lookup still permits the ordinary page.
+		eligible, lookupErr := s.runtimeEligible(r.Context(), f.TeamID)
+		inject = lookupErr == nil && eligible
+	}
 	etag := `"` + f.Digest + `"`
 	if inject {
 		etag = `"` + f.Digest + "." + s.runtimeDigest + `"`

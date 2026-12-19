@@ -98,7 +98,7 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	srv.Subdomains = o.subdomains
 	srv.Artifacts = &artifacts.Service{DB: d.Client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: contentURL}
 	if o.runtime != nil {
-		if err := srv.Artifacts.SetRuntime(o.runtime); err != nil {
+		if err := srv.Artifacts.SetRuntime(o.runtime, func(context.Context, string) (bool, error) { return true, nil }); err != nil {
 			t.Fatal(err)
 		}
 	}

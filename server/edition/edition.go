@@ -282,11 +282,11 @@ type Host struct {
 	// *FundingError for a code and status the caller sees. Mount-only, at
 	// most once; nil on a process that serves no artifact.
 	RegisterArtifactWriteGuard func(func(context.Context, ArtifactWrite) error) error
-	// SetArtifactRuntime gives every HTML artifact's entry one script, served
+	// SetArtifactRuntime gives eligible HTML artifact entries one script, served
 	// at /_rt/{digest}.js beside /a/ and loaded before anything the page wrote
 	// (ADR 0111). Mount-only, at most once; nil on a process that serves no
 	// artifact. Without it a file is served as it was stored.
-	SetArtifactRuntime func(js []byte) error
+	SetArtifactRuntime func(js []byte, eligible func(context.Context, string) (bool, error)) error
 	// SubscribeTeams runs inside a team creation, a member join, a member
 	// leaving or being removed, a team's deletion, an account's, or an admin
 	// removing an owned model (TeamChange). Handlers access only their own tables, perform no

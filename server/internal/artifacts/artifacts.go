@@ -53,8 +53,9 @@ type Service struct {
 	Guard func(context.Context, edition.ArtifactWrite) error
 
 	// runtime is the script an edition gave SetRuntime, nil for none.
-	runtime       []byte
-	runtimeDigest string
+	runtime         []byte
+	runtimeDigest   string
+	runtimeEligible func(context.Context, string) (bool, error)
 }
 
 func (s *Service) now() time.Time {

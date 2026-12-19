@@ -2,6 +2,7 @@ package artifacts
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -14,12 +15,13 @@ import (
 // entry loads from /_rt/{digest}.js. The community edition gives none, and
 // then every file is served exactly as it was stored.
 
-// SetRuntime keeps js as the runtime every HTML entry loads from now on. It
+// SetRuntime keeps js as the runtime each eligible HTML entry loads from now on. It
 // is called once, while an edition mounts, before the server serves.
-func (s *Service) SetRuntime(js []byte) error {
-	if len(js) == 0 || s.runtime != nil {
+func (s *Service) SetRuntime(js []byte, eligible func(context.Context, string) (bool, error)) error {
+	if eligible == nil || len(js) == 0 || s.runtime != nil {
 		return errors.New("invalid or duplicate artifact runtime")
 	}
+	s.runtimeEligible = eligible
 	sum := sha256.Sum256(js)
 	s.runtime, s.runtimeDigest = bytes.Clone(js), hex.EncodeToString(sum[:])
 	return nil
