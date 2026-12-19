@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
 
+## 2026-12-19 — Select page extensions per team and viewer
+
+- **What:** Editions can decide runtime eligibility before conditional requests, select tabs per page, distinguish interactive attention readers, check an app grant without extending it and send idempotent requests.
+- **Why:** Ordinary pages must work without optional controls or cached scripts after an access change.
+- **Breaking:** Editions supply eligibility when registering a runtime, use `useRail` and accept the interactive argument in attention readers.
+- **Upgrade:** Rebuild the server and console together. No database change.
+- **Refs:** `docs/tech/artifacts.md`, ADR 0111.
+
 ## 2026-12-19 — Reference context in a session with @
 
 - **What:** The web composer offers workspace paths, other sessions, knowledge documents and artifacts. References travel in the message, not as uploads.

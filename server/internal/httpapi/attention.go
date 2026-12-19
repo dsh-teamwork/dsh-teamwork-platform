@@ -89,7 +89,7 @@ func (s *Server) attention(w http.ResponseWriter, r *http.Request) error {
 			ids[i] = a.TeamID
 		}
 		for path, read := range s.AttentionReaders {
-			counts, err := read(ctx, c.user.ID, ids)
+			counts, err := read(ctx, c.user.ID, ids, !c.bearer || c.app)
 			if err != nil {
 				return err
 			}

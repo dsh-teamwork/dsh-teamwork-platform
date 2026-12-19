@@ -477,4 +477,5 @@ func Registered() []Extension {
 
 // AttentionCounts receives the signed-in member and all their team IDs once per
 // request. It returns only the counts for this member, keyed by team ID.
-type AttentionCounts func(context.Context, string, []string) (map[string]int, error)
+// The last argument is true only for the web console and the phone app.
+type AttentionCounts func(ctx context.Context, user string, teams []string, interactive bool) (map[string]int, error)

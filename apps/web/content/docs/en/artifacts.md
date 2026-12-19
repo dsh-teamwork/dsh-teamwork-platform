@@ -71,3 +71,9 @@ shared with them.
 
 **On the phone?** Tap an artifact card to open it in a sheet; the browser icon
 opens the same version in your browser.
+
+## Discuss a shared page
+
+On the hosted service, teams with Cloud DSH access can comment on pages. Mentioning someone does not run an agent. If your role and team settings allow it, ask the team assistant privately or select discussions to send. Review any proposed page change, public reply or resolution before you approve it. Your own computer can be offline.
+
+If the team loses access, you can still read existing discussions on pages you can open. Publishing and sharing ordinary pages do not require Cloud DSH.
