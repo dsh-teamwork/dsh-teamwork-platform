@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-12-18
+> **Status:** Current · **Updated:** 2026-12-19
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -440,6 +440,8 @@ use, so DSH sees each phone as a separate client.
   - calls: `session/list`, `session/search`, `session/create`, `session/prompt`,
     `session/state`, `session/page`, `session/cancel`, `session/modelCatalog`,
     `teamwork/configuration`, `teamwork/selectModel`, `teamwork/selectPermission`,
+    `fileReferences/list`, `sessionReferenceResolver/candidates`,
+    `teamwork/skillContext`, `teamwork/selectSkillTeam`,
     `teamwork/listFiles`, `teamwork/searchFiles`, `teamwork/readFile`, `teamwork/readDocument`,
     `teamwork/readAttachment`, `teamwork/statFile`, `teamwork/changes`, `teamwork/changeDiff`,
     `userQuestions/answer`, `$events/result`, and the list's actions:
@@ -512,6 +514,8 @@ sandbox or skips approval, and the client confirms it once.
 switches an idle session by running DSH's own `/permission` command in the
 plugin's process, as DSH's picker does. The picker sits at the composer's foot beside the paperclip, as in DSH's input
 bar, and a new session's choice is applied once it is created.
+
+[Composer references](composer-references.md) use native discovery with `{ args: { agentId, query } }`. Team documents and artifacts use the team's existing routes, not file access through this bridge.
 
 **A session's files** are read, never written: `teamwork/listFiles`
 (`{ sessionId, path }`), `teamwork/searchFiles` (`{ sessionId, query }`, by

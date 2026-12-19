@@ -90,8 +90,8 @@ as uploads. Discovery never submits a message.
 ## Tokens
 
 - Files and sessions use DSH's tokens unchanged. `packages/relay-client`
-  parses and formats them with DSH's own browser-safe grammar entries rather
-  than a copy, so a change upstream is one dependency bump.
+  uses the browser-safe DSH grammar for file completion and validates decoded
+  session IDs against the native encoder.
 - Team assets use DSH's `@[label](uri)` shape with two schemes of ours:
   `teamwork-knowledge:<documentId>` and `teamwork-artifact:<artifactId>`. DSH
   leaves an unknown scheme as text, so the token reaches the agent intact.
@@ -104,17 +104,19 @@ as uploads. Discovery never submits a message.
 - Session candidates follow the console's team rule: in a team console, a
   session in another team's default workspace is not offered, as the session
   list already omits it.
-- No new server route, and nothing outside the open core.
+- No new server route. The cloud bridge also permits these discovery calls.
 
 ## Knowledge and artifacts
 
 - Candidates come from the server's existing routes, called by the console and
   the app directly, not through the relay: `GET /api/teams/{teamId}/knowledge/search`
-  and `GET /api/teams/{teamId}/artifacts`.
+  for typed searches, `knowledge/changes` for recent documents and
+  `GET /api/teams/{teamId}/artifacts` for owned and shared pages.
 - The agent reads on demand, as DSH does for a file: the plugin's system
-  prompt (`preset-context.ts`, beside the existing knowledge guidance) says
+  prompt (`session-team.ts`) says
   what the two schemes mean, and the agent opens them with `teamwork_knowledge`
-  and `teamwork_artifact`, citing as knowledge already requires.
+  and `teamwork_artifact`. Artifact reads return at most 64 KiB of the current
+  version's entry as untrusted text, without executing it or writing files.
 - **The team boundary.** Only the session's team's assets are offered; a
   session with no team offers the current team. Selecting a team item in an
   existing unbound session requires confirmation before binding it permanently. The plugin's tools
