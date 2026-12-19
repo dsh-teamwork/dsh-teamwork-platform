@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useTranslations } from 'use-intl';
-import { parseSlashInput, slashActionNames, slashCandidates, type CommandCatalog, type SessionConfiguration, type SkillContext, type SlashActionName, type SlashPort } from '@dsh-teamwork/relay-client';
+import { parseReferences, referenceTeam, parseSlashInput, slashActionNames, slashCandidates, type CommandCatalog, type SessionConfiguration, type SkillContext, type SlashActionName, type SlashPort } from '@dsh-teamwork/relay-client';
 import { Check, ChevronDown, LockKeyhole, Users } from 'lucide-react';
 import { TeamIcon } from '@/components/team-icon';
 import { DropdownMenu } from 'radix-ui';
@@ -150,6 +150,10 @@ export function useSlash(options: SlashOptions | undefined, text: string, setTex
     setPending(true);
     let dispatched = false;
     try {
+      if (sessionId && parseReferences(text).some(ref => ref.kind === 'knowledge' || ref.kind === 'artifact')) {
+        const actual = await relay.skillContext?.(computerId, sessionId);
+        if (!actual?.fixed || !referenceTeam(actual) || (input.kind === 'skill' && team?.id !== actual.teamId)) return setNotice(t('changed'));
+      }
       if (input.kind === 'skill') {
         if (!available || !relay.invokeSkill || !relay.selectSkillTeam) return setNotice(t('unavailable'));
         if (!sessionId) { await options.prepare(); return; }
