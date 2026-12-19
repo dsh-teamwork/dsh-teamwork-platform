@@ -158,7 +158,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
             two versions are framed on a muted ground so the line between them is clear. */}
         <div className={cn('flex min-w-0 flex-[999_1_560px] flex-col gap-3', against !== null && 'bg-muted p-3 md:p-6')}>
           {against === null ? (
-            <Stage teamId={team.id} artifact={artifact} n={shown} view={view} bare />
+            <Stage teamId={team.id} artifact={artifact} n={shown} view={view} bare openTab={(id) => { setRail(true); setTab(id); }} />
           ) : (
             <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
               {[against, shown].map((n, side) => (
@@ -331,12 +331,14 @@ function TitleEditor({ title, onSave }: { title: string; onSave: (title: string)
   );
 }
 
-/** One version filling the stage: bare, with no frame of its own, or framed beside another. */
-function Stage({ teamId, artifact, n, view, bare }: { teamId: string; artifact: Detail; n: number; view: ReturnType<typeof useArtifactView>; bare?: boolean }) {
+/** One version filling the stage: bare, with no frame of its own, or framed beside another; only the bare one opens the rail. */
+function Stage({ teamId, artifact, n, view, bare, openTab }: {
+  teamId: string; artifact: Detail; n: number; view: ReturnType<typeof useArtifactView>; bare?: boolean; openTab?: (id: string) => void;
+}) {
   const t = useTranslations('team.artifacts');
   if (view.failed) return <p role="alert" className={cn('text-sm text-destructive', bare && 'p-6')}>{t('loadFailed')}</p>;
   if (!view.url) return <p className={cn('text-sm text-muted-foreground', bare && 'p-6')}>{t('loading')}</p>;
-  return <ArtifactFrame teamId={teamId} artifact={artifact} version={n} url={view.url} className={cn('min-h-[70vh] flex-1', bare ? 'rounded-none border-0' : 'shadow-sm')} />;
+  return <ArtifactFrame teamId={teamId} artifact={artifact} version={n} url={view.url} openTab={openTab} className={cn('min-h-[70vh] flex-1', bare ? 'rounded-none border-0' : 'shadow-sm')} />;
 }
 
 /** The version set beside the one shown, with a view address of its own. */

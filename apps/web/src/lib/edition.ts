@@ -183,9 +183,14 @@ export interface EditionArtifacts {
   /**
    * Wraps every frame that shows a version, beside a conversation and on the stage: it renders `children`, the
    * frame, where the frame goes, and reaches the page through `frame` (its runtime's port, ADR 0111). Anything it
-   * draws over the page it positions itself; the frame keeps the layout it was given.
+   * draws over the page it positions itself; the frame keeps the layout it was given. On the stage, where the rail
+   * is, `openTab` opens the rail at one of the edition's own tabs; beside a conversation it is unset.
    */
-  frame?: ComponentType<ArtifactSlotProps & { frame: RefObject<HTMLIFrameElement | null>; children: ReactNode }>;
+  frame?: ComponentType<ArtifactSlotProps & {
+    frame: RefObject<HTMLIFrameElement | null>;
+    openTab?: (id: string) => void;
+    children: ReactNode;
+  }>;
   /** Tabs in the stage's rail, after the open one; with none the rail has no tabs. */
   rail?: readonly ArtifactRailTab[];
   /** Drawn in the stage's header, before its own buttons. */
