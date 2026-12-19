@@ -76,15 +76,16 @@ export function useArtifactView(base: string, n: number | undefined) {
 
 /**
  * A version in its sandbox: the same flags the server's own CSP sandbox grants, so a deck can present and save. An
- * edition's `artifacts.frame` wraps it (lib/edition.ts), given `openTab` where the frame sits on the stage.
+ * edition's `artifacts.frame` wraps it (lib/edition.ts), given `openTab` and `reload` where the frame sits on the stage.
  */
-export function ArtifactFrame({ teamId, artifact, version, url, className, openTab }: {
+export function ArtifactFrame({ teamId, artifact, version, url, className, openTab, reload }: {
   teamId: string;
   artifact: Detail;
   version: number;
   url: string;
   className?: string;
   openTab?: (id: string) => void;
+  reload?: () => void;
 }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const Wrap = editionArtifacts().frame;
@@ -100,7 +101,7 @@ export function ArtifactFrame({ teamId, artifact, version, url, className, openT
       className={cn('w-full rounded-lg border bg-white', className)}
     />
   );
-  return Wrap ? <Wrap teamId={teamId} artifact={artifact} version={version} frame={ref} openTab={openTab}>{frame}</Wrap> : frame;
+  return Wrap ? <Wrap teamId={teamId} artifact={artifact} version={version} frame={ref} openTab={openTab} reload={reload}>{frame}</Wrap> : frame;
 }
 
 export function ArtifactViewer({ teamId, artifactId, version }: {
