@@ -271,7 +271,7 @@ export type Pending =
   | { kind: 'approval'; id: string; callId?: string; title: string; detail: string };
 
 export type QuestionReply = { selected: string[]; custom?: string };
-export type Answer = ({ kind: 'question' } & QuestionReply) | { kind: 'approval'; approve: boolean; fullAccessOffer?: { callId: string; id: string; preset: string } };
+export type Answer = ({ kind: 'question' } & QuestionReply) | { kind: 'approval'; approve: boolean; fullAccessOffer?: NonNullable<import('./session-config').SessionConfiguration['permissions']>['fullAccessOffer'] };
 
 /** Where DSH places a prompt: after the current Turn, or beside its current Step as steering. */
 export type PromptMode = 'queue' | 'steer';
