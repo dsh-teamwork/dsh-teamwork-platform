@@ -1500,6 +1500,8 @@
         "operationFailed": "Could not update the queued message. Try again."
       },
       "stopEsc": "Stop (Esc Esc)",
+      "fullAccessSession": "Switch this session to Full access",
+      "fullAccessWarning": "The agent can change files outside the workspace and run commands without asking again.",
       "allow": "Allow",
       "deny": "Deny",
       "promptPlaceholder": "Message the agent",

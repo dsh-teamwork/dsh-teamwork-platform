@@ -21,6 +21,14 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Apply the `oauth_grants` migration: `plugin_grants` gains `access`, `team_scope`, `oauth_client` and `refresh_hash`, and the tables `grant_teams` and `oauth_clients` are new. `APP_URL` must be the address MCP clients reach, as it already is for sign-in. Rebuild the web console.
 - **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md), [Harness access](docs/tech/harness-access.md), [Other coding agents](apps/web/content/docs/en/coding-agents.md)
 
+## 2026-12-18 — Offer Full access for repeated approval requests
+
+- **What:** When the computer offers it, a member can explicitly switch the current session to Full access while approving a repeated request.
+- **Why:** Avoid repeated interruptions without changing the default permission or other sessions.
+- **Breaking:** None
+- **Upgrade:** Use a Teamwork plugin that offers session permission changes during approval.
+- **Refs:** `packages/relay-client`, `apps/web/src/pages/team/dsh-session.tsx`
+
 ## 2026-12-18 — Share the Home row with an available assistant
 
 - **What:** An edition can put an icon-only assistant shortcut beside Home and link to it from Ask the team assistant.

@@ -68,6 +68,7 @@ const ConfigurationSchema = z.object({
     .object({
       current: z.string().nullable(),
       defaultPreset: z.string(),
+      fullAccessOffer: z.object({ callId: z.string().min(1), id: z.string().min(1), preset: z.string().min(1) }).optional(),
       options: z.array(z.object({ id: z.string(), name: z.string(), description: z.string().optional(), risky: z.boolean() })),
     })
     .nullable()
