@@ -741,14 +741,18 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       };
     },
 
-    async older(computerId, sessionId) {
-      const followed = [...follows].find((f) => f.computerId === computerId && f.sessionId === sessionId);
-      const before = followed?.state.earlier;
-      if (before == null) return;
-      const page = historyOf(await call(computerId, 'session/page', { request: { address: { kind: 'session', sessionId }, beforeSeq: before, maxMessages: HISTORY_PAGE } }));
-      // Another read got there first: the items it read stay as they are.
-      if (followed!.state.earlier !== before) return;
-      tellFollowers(computerId, sessionId, { type: 'older', items: page.items, earlier: page.earlier });
+    async older(computerId, sessionId, signal) {
+      const follow = [...follows].find(f => f.computerId === computerId && f.sessionId === sessionId && f.ready);
+      if (signal?.aborted || !follow || follow.state.earlier === null) return;
+      const before = follow.state.earlier;
+      const opening = follow.opening;
+      const response = await call(computerId, 'session/page', { request: { address: { kind: 'session', sessionId }, beforeSeq: before, maxMessages: HISTORY_PAGE } });
+      // A reconnect may reuse both the follow object and the cursor. Only update this exact stream.
+      if (signal?.aborted || !follows.has(follow) || !follow.ready || follow.opening !== opening || follow.state.earlier !== before) return;
+      const page = historyOf(response);
+      const event: SessionEvent = { type: 'older', items: page.items, earlier: page.earlier };
+      follow.state = applySessionEvent(follow.state, event);
+      follow.emit(event);
     },
 
     getGoal,
