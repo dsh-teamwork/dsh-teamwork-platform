@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-18 — Fill short conversation openings before showing the live history
+
+- **What:** The console and phone request twenty recent messages and two turns, then fill unused space with up to two earlier pages within 800 ms.
+- **Why:** Folded steps could leave most of the screen empty. Showing the opening together avoids repeated jumps.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `docs/tech/relay.md`
+
 ## 2026-12-18 — Offer Full access for repeated approval requests
 
 - **What:** When the computer offers it, a member can explicitly switch the current session to Full access while approving a repeated request.

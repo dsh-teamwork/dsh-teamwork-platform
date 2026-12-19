@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyWorkspaceFrame, bridgeValue, createDshSessions, RETRY_MS, type DshLink } from '../dsh-sessions';
 import { RelayError, type SessionEvent } from '../types';
-import { applySessionEvent, EMPTY_SESSION } from '../session';
+import { applySessionEvent, createOpeningFill, EMPTY_SESSION, OPENING_WINDOW } from '../session';
 import { base64 } from '../secure-channel';
 import { chunks } from './markdown-fixture.json';
 
@@ -45,6 +45,58 @@ function fakeLink() {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 afterEach(() => vi.useRealTimers());
+
+describe('opening history', () => {
+  it('waits for new measured cursors and reveals once after at most two pages', () => {
+    const read = vi.fn((signal: AbortSignal) => new Promise<void>(resolve => signal.addEventListener('abort', () => resolve())));
+    const finish = vi.fn();
+    const fill = createOpeningFill({ read, finish });
+    fill.measure(0, 0, 100);
+    expect(read).not.toHaveBeenCalled();
+    fill.measure(20, 600, 100);
+    fill.measure(30, 600, 100);
+    expect(read).toHaveBeenCalledTimes(1);
+    fill.measure(90, 600, 70);
+    fill.measure(90, 600, 70);
+    expect(finish).not.toHaveBeenCalled();
+    fill.measure(200, 600, 40);
+    fill.stop();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls.every(([signal]) => signal.aborted)).toBe(true);
+    expect(finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares one deadline across both reads and does not restart after timing out', () => {
+    vi.useFakeTimers();
+    const read = vi.fn(async () => {});
+    const finish = vi.fn();
+    const fill = createOpeningFill({ read, finish });
+    vi.advanceTimersByTime(900);
+    fill.measure(100, 500, 80);
+    vi.advanceTimersByTime(799);
+    fill.measure(150, 500, 40);
+    expect(finish).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(finish).toHaveBeenCalledOnce();
+    fill.measure(200, 500, 30);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips a full or exhausted opening, reveals on failure and stays silent after disposal', async () => {
+    const read = vi.fn(async () => { throw new Error('offline'); });
+    const finish = vi.fn();
+    createOpeningFill({ read, finish }).measure(500, 500, 10);
+    createOpeningFill({ read, finish }).measure(100, 500, null);
+    expect(read).not.toHaveBeenCalled();
+    expect(finish).toHaveBeenCalledTimes(2);
+    const disposed = createOpeningFill({ read, finish });
+    disposed.measure(100, 500, 10);
+    disposed.dispose();
+    createOpeningFill({ read, finish }).measure(100, 500, 10);
+    await tick();
+    expect(finish).toHaveBeenCalledTimes(3);
+  });
+});
 
 describe('a computer\'s sessions over any link', () => {
   it.each([
@@ -263,7 +315,6 @@ describe('a computer\'s sessions over any link', () => {
   it('receives the requested conversation window while events are connecting and pages from its first record', async () => {
     const { link } = fakeLink();
     let finishEvents!: (value: string) => void;
-    const window = { minMessages: 8, minTurns: 2 };
     const open = vi.fn<DshLink['open']>(async (_id, endpoint, _args, receive) => {
       if (endpoint === '$events') return new Promise(resolve => { finishEvents = resolve; });
       receive({ type: 'item', value: { type: 'snapshot', hasMore: true, records: [{ event: { type: 'turn/start', seq: 24 } }] } });
@@ -272,16 +323,45 @@ describe('a computer\'s sessions over any link', () => {
     const call = vi.fn<DshLink['call']>(async () => ({ records: [], hasMore: false }));
     const sessions = createDshSessions({ ...link, open, call }, { locale: () => 'en', nextId: () => 'id' });
     const seen = vi.fn();
-    const stop = sessions.follow('computer', 'session', seen, window);
+    const stop = sessions.follow('computer', 'session', seen, OPENING_WINDOW);
     await tick();
     expect(seen).toHaveBeenCalledWith(expect.objectContaining({ type: 'snapshot', state: expect.objectContaining({ earlier: 24 }) }));
     expect(open).toHaveBeenCalledWith('computer', 'session/follow', expect.objectContaining({
-      request: expect.objectContaining({ turnWindow: window, assistantStream: true })
+      request: expect.objectContaining({ turnWindow: { minMessages: 20, minTurns: 2 }, assistantStream: true })
     }), expect.any(Function));
     await sessions.older('computer', 'session');
     expect(call).toHaveBeenCalledWith('computer', 'session/page', { request: { address: { kind: 'session', sessionId: 'session' }, beforeSeq: 24, maxMessages: 50 } });
     finishEvents('events');
     stop();
+  });
+
+  it('discards history after abort, reopening at the same cursor, or another reader advancing it', async () => {
+    const { link, opened } = fakeLink();
+    const call = vi.fn<DshLink['call']>(async () => ({ records: [], hasMore: false }));
+    const sessions = createDshSessions({ ...link, call }, { locale: () => 'en', nextId: () => 'id' });
+    const seen: SessionEvent[] = [];
+    function subscribe() {
+      const stop = sessions.follow('c', 's', event => seen.push(event), OPENING_WINDOW);
+      opened.filter(stream => stream.endpoint === 'session/follow').at(-1)!.onBody({
+        type: 'item', value: { type: 'snapshot', hasMore: true, records: [{ event: { type: 'turn/start', seq: 24 } }] },
+      });
+      return stop;
+    }
+    const stop = subscribe();
+    const controller = new AbortController();
+    const cancelled = sessions.older('c', 's', controller.signal);
+    controller.abort();
+    await cancelled;
+    await sessions.older('c', 's', controller.signal);
+    const stale = sessions.older('c', 's');
+    stop();
+    const close = subscribe();
+    await stale;
+    expect(seen.filter(event => event.type === 'older')).toHaveLength(0);
+    await Promise.all([sessions.older('c', 's'), sessions.older('c', 's')]);
+    expect(seen.filter(event => event.type === 'older')).toHaveLength(1);
+    expect(call.mock.calls.filter(([, method]) => method === 'session/page')).toHaveLength(4);
+    close();
   });
 
   it('cancels the parallel conversation stream if its events subscription is refused', async () => {

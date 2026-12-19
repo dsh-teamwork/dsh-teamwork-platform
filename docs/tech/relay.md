@@ -1,6 +1,6 @@
 # Relay and pairing
 
-> **Status:** Current · **Updated:** 2026-12-14
+> **Status:** Current · **Updated:** 2026-12-18
 
 How a phone or a browser reaches a DSH through the server, end to end
 encrypted ([ADR 0044](../adr/0044-the-relay-and-shared-dshs-are-open.md); the
@@ -371,7 +371,7 @@ said is shortened only in a newest record that alone does not fit. The current
 `todos` projection and a live `todo/write` are whole-list state, not transcript
 output, so fitting a frame never shortens their task strings. A client can request DSH's native `turnWindow` to open with recent turns. The clients read the history before a snapshot with
 `session/page` (`beforeSeq`, 50 messages, as DSH's own opening window), from
-the member's "Show earlier messages". A durable user or assistant item keeps its
+automatic opening fill or the member's "Show earlier messages". A durable user or assistant item keeps its
 event's `time` as an ISO `createdAt`, in live events, snapshots and older pages.
 
 A follow opening's `projections.values.todos` is the agent session's current
@@ -805,8 +805,10 @@ stream; a late subscriber gets its current snapshot and closing one tab removes 
 are per tab. No relay takeover rule, pairing credential, PIN or server-side admission check changes.
 Browsers without SharedWorker use the single-tab client. Cloud sessions keep their per-page connections.
 
-The console shares concurrent inventory reads. An open conversation requests at least eight messages and two turns,
-then pages earlier history. Recent list metadata and message text are kept in tab memory and encrypted IndexedDB,
+The console shares concurrent inventory reads. The console and phone request an opening window of at least twenty messages
+and two turns. If the measured conversation is shorter than its viewport, they stage up to two earlier pages before
+revealing the live timeline, with a single 800 ms budget from the first extra read. Expired pages are discarded.
+Recent list metadata and message text are kept in tab memory and encrypted IndexedDB,
 scoped to origin, member, team, route and computer. The cache keeps up to 64 entries of 256 KiB each. A current
 access confirmation admits previews for fifteen minutes after saving. The live reply replaces the preview, and
 sign-out and inventory removal clear the corresponding copies. Pending decisions and running state come from DSH.

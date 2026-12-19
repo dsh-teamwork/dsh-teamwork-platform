@@ -545,9 +545,9 @@ export interface RelayClient extends SlashPort {
   clearGoal(computerId: string, sessionId: string, ref: GoalRef): Promise<void>;
   /**
    * Reads the history before a followed session's oldest item (its `earlier`), delivered to its followers as an
-   * `older` event. Does nothing when the session is not followed or begins at its start.
+   * `older` event. An aborted read or a changed subscription discards the response.
    */
-  older(computerId: string, sessionId: string): Promise<void>;
+  older(computerId: string, sessionId: string, signal?: AbortSignal): Promise<void>;
   /** Sends the member's message after the current Turn, or as steering beside its current Step. */
   prompt(
     computerId: string,
