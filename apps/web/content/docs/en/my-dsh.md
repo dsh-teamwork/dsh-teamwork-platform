@@ -67,7 +67,7 @@ too.
 
 When DSH asks a question, answer on the question card rather than sending a chat message. Choose the applicable options or write a reply, then select **Submit answer**. **Skip question** leaves that question unanswered; it never grants permission. A timed question can still be answered if DSH keeps it open for a later reply. For a permission request, read the subject and scope and choose one of the offered actions.
 
-Starting with the second Full access request in a session, supported computers offer **Switch this session to Full access**. Check it and select **Allow** to let the agent modify files outside the workspace and run commands without asking each time. Leave it unchecked (the default) to allow only this operation. Denying never changes permissions.
+Starting with the second Full access request in a session, supported computers offer **Switch this session to Full access**. Check it and select **Allow and switch** to let the agent modify files outside the workspace and run commands without asking each time. Leave it unchecked (the default) to allow only this operation. Denying never changes permissions.
 
 - **Steps** fold under one line per reply; open one to see its command, file
   and output.

@@ -1467,6 +1467,7 @@
       "stopEsc": "Stop (Esc Esc)",
       "fullAccessSession": "Switch this session to Full access",
       "fullAccessWarning": "The agent can change files outside the workspace and run commands without asking again.",
+      "allowAndSwitch": "Allow and switch",
       "allow": "Allow",
       "deny": "Deny",
       "promptPlaceholder": "Message the agent",

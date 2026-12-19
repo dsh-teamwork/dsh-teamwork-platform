@@ -1077,7 +1077,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       } else if (waiting.kind === 'approval' && answer.kind === 'approval') {
         if (answer.approve && answer.fullAccessOffer) {
           const { preset, id, callId } = answer.fullAccessOffer;
-          if (!callId || callId !== waiting.callId || !id || !preset) throw new RelayError('stale');
+          if (!callId || callId !== waiting.callId || !id || preset !== 'danger-full-access') throw new RelayError('stale');
           const current = await selectPermission(computerId, sessionId, preset, id);
           if (current !== preset || events.get(computerId) !== watched || watched?.waiting.get(eventId) !== live ||
               pendingFor(computerId, sessionId)?.id !== pendingId) throw new RelayError('stale');

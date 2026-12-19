@@ -1467,6 +1467,7 @@
       "stopEsc": "停止（Esc Esc）",
       "fullAccessSession": "将当前会话切换为完全访问",
       "fullAccessWarning": "之后可在工作区外修改文件、运行命令，无需逐次确认。",
+      "allowAndSwitch": "允许并切换",
       "allow": "允许",
       "deny": "拒绝",
       "promptPlaceholder": "给智能体发消息",

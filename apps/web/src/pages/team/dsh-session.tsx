@@ -1498,7 +1498,7 @@ function ApprovalActions({ computerId, sessionId, callId, busy, onAnswer }: {
     let live = true;
     relay.configuration(computerId, sessionId).then(config => {
       const offered = config.permissions?.fullAccessOffer;
-      if (live) setOffer(offered?.callId === callId ? offered : undefined);
+      if (live) setOffer(config.current?.sessionId === sessionId && offered?.callId === callId ? offered : undefined);
     }, () => { if (live) setOffer(undefined); });
     return () => { live = false; };
   }, [relay, computerId, sessionId, callId]);
@@ -1508,7 +1508,7 @@ function ApprovalActions({ computerId, sessionId, callId, busy, onAnswer }: {
       <span>{t('fullAccessSession')}<span className="block text-xs text-muted-foreground">{t('fullAccessWarning')}</span></span>
     </label>}
     <div className="flex gap-2">
-      <Button size="sm" disabled={busy} onClick={() => onAnswer(true, checked ? offer : undefined)}>{t('allow')}</Button>
+      <Button size="sm" disabled={busy} onClick={() => onAnswer(true, checked ? offer : undefined)}>{t(checked && offer ? 'allowAndSwitch' : 'allow')}</Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => onAnswer(false)}>{t('deny')}</Button>
     </div>
   </>;

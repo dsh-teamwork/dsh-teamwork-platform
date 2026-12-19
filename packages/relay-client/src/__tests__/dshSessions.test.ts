@@ -22,7 +22,10 @@ function fakeLink() {
       if (method === 'session/rename') return { title: 'Release notes', seq: 4 };
       if (method === 'session/search') return { items: [{ sessionId: 's1', snippet: 'Fix it now' }], hasMore: false };
       if (method === 'session/create') return { sessionId: 'created' };
-      if (method === 'teamwork/selectPermission') return { current: 'read-only' };
+      if (method === 'teamwork/selectPermission') {
+        const { request } = args as { request: { offerId?: string } };
+        return { current: request.offerId === 'valid' ? 'danger-full-access' : 'read-only' };
+      }
       if (method === 'teamwork/listFiles') return { path: '', entries: [{ name: 'src', kind: 'directory' }], truncated: false };
       if (method === 'teamwork/readFile') return { path: 'a.md', text: 'hi', bytes: 2, truncated: false };
       if (method.startsWith('workspace/')) return {};
@@ -317,7 +320,7 @@ describe('a computer\'s sessions over any link', () => {
     await sessions.answer('cloud', 's1', 'e1', { kind: 'approval', approve: true });
     expect(calls.at(-1)).toMatchObject({ method: '$events/result', args: { clientId: 'client-1', eventId: 'e1' } });
     expect(seen.at(-1)).toEqual({ type: 'pending', pending: null });
-    const offer = { callId: 'tool', id: 'offer', preset: 'full-access' };
+    const offer = { callId: 'tool', id: 'offer', preset: 'danger-full-access' } as const;
     const ask = (eventId: string) => events.onBody({ type: 'item', streamId: events.streamId, value: {
       type: 'waterfall', eventId, agentId: 's1', event: 'approval/request', request: { toolName: 'bash', callId: 'tool' },
     } });
@@ -331,7 +334,7 @@ describe('a computer\'s sessions over any link', () => {
     await sessions.answer('cloud', 's1', 'e2', { kind: 'approval', approve: false, fullAccessOffer: offer });
     expect(calls.slice(before + 1)).toMatchObject([{ method: '$events/result', args: { outcome: { value: 'rejected' } } }]);
     ask('e3');
-    await sessions.answer('cloud', 's1', 'e3', { kind: 'approval', approve: true, fullAccessOffer: { ...offer, preset: 'read-only' } });
+    await sessions.answer('cloud', 's1', 'e3', { kind: 'approval', approve: true, fullAccessOffer: { ...offer, id: 'valid' } });
     expect(calls.slice(-2).map(c => c.method)).toEqual(['teamwork/selectPermission', '$events/result']);
     stop();
   });
