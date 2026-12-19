@@ -25,7 +25,9 @@ import { PageIcon } from '@dsh-teamwork/knowledge-ui/page-icon';
 
 import { activityLink, useActivityLine, type Activity } from './deleted';
 import { NameDialog } from './shared';
-import { NewDocumentDialog } from './tree';
+import { DocumentSignal, NewDocumentDialog } from './tree';
+import type { DocumentDots } from './attention';
+import { FreshSummary, useTeam } from '../layout';
 import { personName } from '@/lib/utils';
 
 function Reading({ space }: { space: KnowledgeSpace }) {
@@ -178,7 +180,6 @@ function Waiting({ team, me, tree, pending, changes, activity, deleted, onChange
     <section className="flex flex-col overflow-hidden rounded-xl border">
       <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
         <h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
-          {toDecide.length > 0 && <span className="size-1.5 rounded-full bg-signal" aria-hidden />}
           {t('home.waiting')}
         </h2>
         {/* Global lists stay on the all-space home; a space card only shows its own work. */}
@@ -270,8 +271,41 @@ function Waiting({ team, me, tree, pending, changes, activity, deleted, onChange
   );
 }
 
+/** A single mark covers all owned spaces. Keep every comparison available after acknowledging it. */
+function NewAgentEdits({ tree }: { tree: KnowledgeTree }) {
+  const { team, attention } = useTeam();
+  const t = useTranslations('team.knowledge.home');
+  const word = useTeamError();
+  const fresh = attention?.fresh.knowledgeEdits;
+  const [snapshot, setSnapshot] = useState(fresh);
+  if (!snapshot && fresh) setSnapshot(fresh);
+  const { data, error } = useApi<{ changes: Schemas['KnowledgeChange'][] }>(snapshot?.count ? `teams/${encodeURIComponent(team.id)}/knowledge/changes?newEdits=true` : null);
+  if (error) return <p role="alert" className="text-sm text-destructive">{word(error)}</p>;
+  if (!data || !snapshot?.through) return null;
+  const through = Date.parse(snapshot.through);
+  const edits = data.changes.filter((c) => Date.parse(c.createdAt) <= through);
+  if (!edits.length) return null;
+  const spaces = new Map(tree.spaces.map((s) => [s.id, s.name]));
+  return (
+    <section className="flex flex-col gap-2">
+      {edits.length === snapshot.count && <FreshSummary area="knowledgeEdits" initial={snapshot} />}
+      <ul className="max-h-64 divide-y overflow-y-auto rounded-lg border text-sm">
+        {edits.map((c) => (
+          <li key={`${c.documentId}-${c.number}`}>
+            <Link to={`/teams/${team.id}/knowledge/${c.documentId}?compare=${c.number}`} target="_blank" rel="noopener" className="flex flex-wrap items-baseline gap-x-2 px-4 py-2 hover:bg-accent/50">
+              <span className="[overflow-wrap:anywhere]">{t('savedByAgent', { name: personName(c.author), title: c.title })}</span>
+              <span className="text-xs text-muted-foreground">{spaces.get(c.spaceId)} · {t('version', { n: c.number })}</span>
+              <span className="ml-auto text-xs text-brand">{t('seeChange')}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function SpaceHome({ team, me, tree, space, attention, pending, onChanged }: {
-  team: Team; me: string; tree: KnowledgeTree; space: KnowledgeSpace; attention: ReadonlySet<string>;
+  team: Team; me: string; tree: KnowledgeTree; space: KnowledgeSpace; attention: DocumentDots;
   pending: Schemas['KnowledgeProposal'][]; onChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('team.knowledge');
@@ -285,6 +319,10 @@ export function SpaceHome({ team, me, tree, space, attention, pending, onChanged
   const navigate = useNavigate();
   const [naming, setNaming] = useState<'document' | 'folder' | null>(null);
   const changes = useApi<{ changes: Schemas['KnowledgeChange'][] }>(`${base}/changes`);
+  const { attention: summary } = useTeam();
+  const mentions = summary?.fresh.knowledgeMentions.count ?? 0;
+  const proposals = summary?.actions.proposals ?? 0;
+  const nav = useTranslations('team.nav');
   const activity = useApi<{ entries: Activity[] }>(`${base}/activity`);
   const deleted = useApi<{ documents: Schemas['KnowledgeDeleted'][] }>(space.canEdit ? `${base}/deleted` : null);
   const reloadSpace = () => Promise.all([changes.reload(), activity.reload(), deleted.reload(), onChanged()]);
@@ -310,6 +348,11 @@ export function SpaceHome({ team, me, tree, space, attention, pending, onChanged
           </Button>
         </div>}
       </div>
+      {(proposals > 0 || mentions > 0) && <div className="flex flex-wrap gap-4 text-sm">
+        {proposals > 0 && <Link to={`${page}/proposals`} className="font-medium text-brand hover:underline">{t('proposals.waiting', { n: proposals })}</Link>}
+        {mentions > 0 && <Link to={`${page}/mentions`} className="text-muted-foreground hover:underline">{nav('newMentions', { n: mentions })}</Link>}
+      </div>}
+      {space.ownerId === me && space.edits === 'direct' && <NewAgentEdits key={space.id} tree={tree} />}
       {recent.length > 0 && <label className="flex h-10 items-center gap-2 rounded-lg border px-3 text-muted-foreground shadow-xs focus-within:ring-2 focus-within:ring-ring">
         <Search className="size-4 shrink-0" aria-hidden />
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
@@ -330,7 +373,7 @@ export function SpaceHome({ team, me, tree, space, attention, pending, onChanged
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="truncate font-medium">{d.title}</span>
-                        {attention.has(d.id) && <span className="size-1.5 shrink-0 rounded-full bg-signal" title={t('attention')} aria-hidden="true" />}
+                        <DocumentSignal level={attention.get(d.id)} />
                       </span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                         <span className="flex min-w-0 items-center gap-1.5">

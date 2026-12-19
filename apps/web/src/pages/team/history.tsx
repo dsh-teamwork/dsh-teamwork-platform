@@ -87,7 +87,6 @@ function History({ team }: { team: Team }) {
             { value: 'preset', label: t('presets') },
             { value: 'plugin', label: t('plugins') },
             { value: 'skill', label: t('skills') },
-            { value: 'mcp', label: t('mcp') },
           ]}
           change={filter(setKind)}
         />

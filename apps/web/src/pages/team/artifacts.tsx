@@ -7,7 +7,8 @@
  */
 
 import { ArrowLeft, Check, Copy, LayoutGrid, List as ListIcon, MessageSquare, Search } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isNew } from '@dsh-teamwork/shared/attention';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -22,7 +23,7 @@ import { cn, personName } from '@/lib/utils';
 
 import { ArtifactStage } from './artifact-stage';
 import { DeletedArtifacts } from './artifacts-deleted';
-import { useSeen, useTeam } from './layout';
+import { FreshSummary, useTeam } from './layout';
 
 type List = Schemas['ArtifactList'];
 type Summary = Schemas['ArtifactSummary'];
@@ -39,8 +40,6 @@ export function ArtifactsPage() {
   const base = `/teams/${team.id}/artifacts`;
   const back = list === 'mine' ? base : `${base}?list=${list}`;
   const listed = useArtifactList(team.id, list);
-  // Opening what others shared is looking at it: its tab's dot, and the sidebar's, go on every client.
-  useSeen('artifacts', !artifactId && !deleted && list === 'shared');
 
   if (artifactId === SAMPLE_ID) return <SampleStage back={back} />;
   if (artifactId) {
@@ -68,12 +67,14 @@ function useArtifactList(teamId: string, list: string) {
   const path = `teams/${encodeURIComponent(teamId)}/artifacts?list=${list}`;
   const [state, setState] = useState<{ path: string; items: Summary[]; next: string | null; counts?: List['counts']; error?: unknown } | null>(null);
   const [loading, setLoading] = useState(false);
+  const latest = useRef(0);
   const reload = useCallback(async () => {
+    const read = ++latest.current;
     try {
       const page = await api<List>(path);
-      setState({ path, items: page.artifacts, next: page.next, counts: page.counts });
+      if (read === latest.current) setState({ path, items: page.artifacts, next: page.next, counts: page.counts });
     } catch (error) {
-      setState({ path, items: [], next: null, error });
+      if (read === latest.current) setState({ path, items: [], next: null, error });
     }
   }, [path]);
   useEffect(() => {
@@ -84,10 +85,11 @@ function useArtifactList(teamId: string, list: string) {
   const shown = current ?? (state?.path.startsWith(`teams/${encodeURIComponent(teamId)}/`) ? state : null);
   const more = async () => {
     if (!current?.next) return;
+    const read = ++latest.current;
     setLoading(true);
     try {
       const page = await api<List>(`${path}&before=${encodeURIComponent(current.next)}`);
-      setState({ path, items: [...current.items, ...page.artifacts], next: page.next, counts: page.counts });
+      if (read === latest.current) setState({ path, items: [...current.items, ...page.artifacts], next: page.next, counts: page.counts });
     } finally {
       setLoading(false);
     }
@@ -107,7 +109,15 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
   const t = useTranslations('team.artifacts');
   const tt = useTranslations('team');
   const format = useFormatter();
-  const fresh = useTeam().attention?.artifacts.count ?? 0;
+  const fresh = useTeam().attention?.fresh.artifactShares;
+  const [seen, setSeen] = useState<string | null>();
+  const shared = list === 'shared' && !deleted && !listed.stale && !listed.error && !!listed.items;
+  if (!shared && seen !== undefined) setSeen(undefined);
+  if (shared && fresh && seen === undefined) setSeen(fresh.seen);
+  const title = (p: Summary) => <span className="flex min-w-0 items-center gap-2">
+    <span className="truncate font-medium group-hover:underline">{p.title}</span>
+    {isNew(p.sharedAt, seen) && <span className="shrink-0 text-xs text-muted-foreground">{t('newShare')}</span>}
+  </span>;
   const [query, setQuery] = useState('');
   const suffix = list === 'mine' ? '' : `?list=${list}`;
   const [layout, setLayout] = useState<'list' | 'grid'>(() => (localStorage.getItem(LAYOUT_KEY) === 'grid' ? 'grid' : 'list'));
@@ -153,7 +163,7 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
               >
                 {t(`lists.${l}`)}
                 {listed.counts?.[l] != null && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{listed.counts[l]}</span>}
-                {l === 'shared' && fresh > 0 && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-signal align-middle" role="img" aria-label={tt('nav.waiting')} />}
+                {l === 'shared' && !!fresh?.count && <span className="ml-1.5 inline-block size-1 rounded-full bg-muted-foreground/70 align-middle" role="img" title={tt('nav.newShares', { n: fresh.count })} aria-label={tt('nav.newShares', { n: fresh.count })} />}
               </Link>
             ))}
             <Link
@@ -186,6 +196,7 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
           </div>}
         </div>
         {deleted ? <DeletedArtifacts teamId={teamId} onChanged={() => void listed.reload()} /> : <>
+        {shared && !query.trim() && <FreshSummary area="artifactShares" />}
         {listed.error ? <p role="alert" className="text-sm text-destructive">{t('loadFailed')}</p> : null}
         {listed.items?.length === 0 && !listed.error && !listed.stale && (list === 'mine' ? <FirstArtifact /> : <p className="text-sm text-muted-foreground">{t(`empty.${list}`)}</p>)}
         {shown && shown.length === 0 && listed.items && listed.items.length > 0 && <p className="text-sm text-muted-foreground">{t('noMatch')}</p>}
@@ -196,7 +207,7 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
                 <Link to={`${base}/${p.id}${suffix}`} className="group flex flex-col gap-2.5 rounded-lg">
                   <Preview artifact={p} />
                   <span className="flex min-w-0 flex-col gap-1 px-0.5">
-                    <span className="truncate font-medium group-hover:underline">{p.title}</span>
+                    {title(p)}
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <Avatar id={p.updatedBy.id} name={p.updatedBy.name} email={p.updatedBy.handle} image={p.updatedBy.image} size="xs" />
@@ -223,7 +234,7 @@ function ArtifactList({ lists, list, deleted, teamId, base, listed }: {
                       <Icon className="size-5" aria-hidden />
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="truncate font-medium">{p.title}</span>
+                      {title(p)}
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1.5">
                           <Avatar id={p.updatedBy.id} name={p.updatedBy.name} email={p.updatedBy.handle} image={p.updatedBy.image} size="xs" />

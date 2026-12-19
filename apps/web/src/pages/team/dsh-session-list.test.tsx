@@ -939,7 +939,6 @@ describe('the native-shaped Web session list', () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
-      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
     };
     const slash = { computerId: 'computer', sessionId: 's1', running: false, relay: {}, actions: {}, prepare: vi.fn(async () => true), ...overrides };
     await act(async () => root.render(<IntlProvider locale="en" messages={messages}>
@@ -981,6 +980,39 @@ describe('the native-shaped Web session list', () => {
     await type('Explain /teamwork');
     await submit();
     expect(send).toHaveBeenCalledWith('Explain /teamwork', 'queue');
+  });
+
+  it('runs a page\'s own command with what follows its name and sends any other draft as a message', async () => {
+    const send = vi.fn(async () => true);
+    const run = vi.fn(async () => true);
+    const files: ComponentProps<typeof Composer>['files'] = {
+      files: [], limits: null, progress: null, failed: null,
+      add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
+    };
+    const catalog = [{ name: 'plan', group: 'Built in', description: 'Plan first' }, { name: 'compact', group: 'Built in', description: 'Shorten' }];
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}>
+      <Composer busy={false} rows={2} placeholder="Message" files={files} send={send} commands={{ catalog, run }} cardClassName="rounded-[28px]" />
+    </IntlProvider>));
+    const input = container.querySelector('textarea')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+    const type = (text: string) => act(async () => { setter.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    const key = (name: string) => act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); });
+    expect(input.closest('.rounded-\\[28px\\]')).not.toBeNull();
+    await type('/');
+    expect([...container.querySelectorAll('[role="option"]')].map(o => o.textContent)).toEqual(['/planPlan first', '/compactShorten']);
+    expect(container.querySelector('[role="listbox"]')?.textContent).toContain('Built in');
+    await key('ArrowDown');
+    await key('ArrowDown');
+    await key('Tab');
+    expect(input.value).toBe('/plan ');
+    await type('/plan  the launch ');
+    await key('Enter');
+    expect(run).toHaveBeenCalledWith('plan', 'the launch');
+    expect(input.value).toBe('');
+    await type('/elsewhere is a path');
+    await key('Enter');
+    expect(send).toHaveBeenCalledWith('/elsewhere is a path', 'queue');
+    expect(run).toHaveBeenCalledOnce();
   });
 
   it('shows the team icon and name above an explicit skill draft and keeps fixed teams read-only', async () => {
@@ -1138,7 +1170,6 @@ describe('the native-shaped Web session list', () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
-      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
     };
     await act(async () => root.render(
       <IntlProvider locale="en" messages={messages}>
@@ -1152,7 +1183,6 @@ describe('the native-shaped Web session list', () => {
     const files: ComponentProps<typeof Composer>['files'] = {
       files: [], limits: null, progress: null, failed: null,
       add: vi.fn(async () => {}), remove: vi.fn(), preview: vi.fn(() => undefined),
-      target: vi.fn(async () => { throw new Error('unused'); }), retarget: vi.fn(), send: vi.fn(async () => {}),
     };
     localStorage.setItem('dsh-teamwork:composer:computer.s1', 'Saved draft');
     const send = vi.fn(async () => true);

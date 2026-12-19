@@ -1,35 +1,33 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/knowledge"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/loops"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/origin"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// TeamAttention is what waits on a person in one team, for the amber dots
-// every client draws (docs/tech/architecture.md, "Attention"). The counts
-// last until the thing is dealt with; the Fresh areas until the person looks.
+// Only actions (including edition actions) can leave a module. Looking at
+// information advances a separate mark for each area, never an action.
 type TeamAttention struct {
-	TeamID string `json:"teamId"`
-	// Loops waiting on them and not put off, and their drafts.
-	Loops int `json:"loops"`
-	// Proposals they may decide that someone else made.
-	Proposals int `json:"proposals"`
-	// Windows they see near their limit.
-	Usage int `json:"usage"`
-	// For an admin: applications to join, and the overview's problems
-	// (unpriced models, failed budget mail, windows near their limit).
-	JoinRequests int `json:"joinRequests"`
-	Overview     int `json:"overview"`
-	// Artifacts shared with them, and knowledge that mentions them or that
-	// another member's agent saved into a space they own, changed since they
-	// last looked.
-	Artifacts team.Fresh `json:"artifacts"`
-	Knowledge team.Fresh `json:"knowledge"`
+	TeamID  string `json:"teamId"`
+	Actions struct {
+		Loops        int `json:"loops"`
+		Proposals    int `json:"proposals"`
+		JoinRequests int `json:"joinRequests"`
+	} `json:"actions"`
+	Fresh struct {
+		ArtifactShares    team.Fresh `json:"artifactShares"`
+		KnowledgeMentions team.Fresh `json:"knowledgeMentions"`
+		KnowledgeEdits    team.Fresh `json:"knowledgeEdits"`
+	} `json:"fresh"`
+	Extensions map[string]int `json:"extensions"`
 }
 
 // Attention is GET /api/attention's answer: every team the caller is in.
@@ -52,41 +50,55 @@ func (s *Server) attention(w http.ResponseWriter, r *http.Request) error {
 	person := origin.Origin{Actor: origin.Person}
 	out := Attention{Teams: make([]TeamAttention, 0, len(teams))}
 	for _, t := range teams {
-		a := TeamAttention{TeamID: t.ID}
+		a := TeamAttention{TeamID: t.ID, Extensions: make(map[string]int)}
 		admin := t.Role == "admin"
 		seen, err := s.Team.Seen(ctx, c.user.ID, t.ID)
 		if err != nil {
 			return err
 		}
 		if s.Loops != nil {
-			if a.Loops, err = s.Loops.Waiting(ctx, loops.Caller{UserID: c.user.ID, Origin: person}, t.ID); err != nil {
+			if a.Actions.Loops, err = s.Loops.Waiting(ctx, loops.Caller{UserID: c.user.ID, Origin: person}, t.ID); err != nil {
 				return err
 			}
 		}
 		if s.Knowledge != nil {
-			k, err := s.Knowledge.Attention(ctx, knowledge.Caller{UserID: c.user.ID, Origin: person}, t.ID, seen["knowledge"])
+			k, err := s.Knowledge.Attention(ctx, knowledge.Caller{UserID: c.user.ID, Origin: person}, t.ID, seen["knowledgeMentions"], seen["knowledgeEdits"])
 			if err != nil {
 				return err
 			}
-			a.Proposals, a.Knowledge = k.ToDecide, k.New.Since(seen["knowledge"])
+			a.Actions.Proposals = k.ToDecide
+			a.Fresh.KnowledgeMentions = k.Mentions.Since(seen["knowledgeMentions"])
+			a.Fresh.KnowledgeEdits = k.Edits.Since(seen["knowledgeEdits"])
 		}
 		if s.Artifacts != nil {
-			if a.Artifacts, err = s.Artifacts.Fresh(ctx, artifacts.Caller{UserID: c.user.ID, Origin: person}, t.ID, seen["artifacts"]); err != nil {
+			if a.Fresh.ArtifactShares, err = s.Artifacts.Fresh(ctx, artifacts.Caller{UserID: c.user.ID, Origin: person}, t.ID, seen["artifactShares"]); err != nil {
 				return err
 			}
-			a.Artifacts = a.Artifacts.Since(seen["artifacts"])
+			a.Fresh.ArtifactShares = a.Fresh.ArtifactShares.Since(seen["artifactShares"])
 		}
-		alerts, err := s.Usage.Alerts(ctx, t.ID, c.user.ID, admin)
-		if err != nil {
-			return err
-		}
-		a.Usage, a.Overview = alerts.Own, alerts.Team
 		if admin {
-			if a.JoinRequests, err = s.Team.PendingJoinRequests(ctx, t.ID); err != nil {
+			if a.Actions.JoinRequests, err = s.Team.PendingJoinRequests(ctx, t.ID); err != nil {
 				return err
 			}
 		}
 		out.Teams = append(out.Teams, a)
+	}
+	if len(out.Teams) > 0 && len(s.AttentionReaders) > 0 {
+		ids := make([]string, len(out.Teams))
+		for i, a := range out.Teams {
+			ids[i] = a.TeamID
+		}
+		for path, read := range s.AttentionReaders {
+			counts, err := read(ctx, c.user.ID, ids)
+			if err != nil {
+				return err
+			}
+			for _, a := range out.Teams {
+				if n := counts[a.TeamID]; n > 0 {
+					a.Extensions[path] = n
+				}
+			}
+		}
 	}
 	noStore(w)
 	writeJSON(w, http.StatusOK, out)
@@ -96,8 +108,9 @@ func (s *Server) attention(w http.ResponseWriter, r *http.Request) error {
 // SeenInput is POST /api/teams/{teamId}/seen's body: the area looked at, and
 // the through the attention it showed gave for it.
 type SeenInput struct {
-	Area    string `json:"area"`
-	Through string `json:"through"`
+	Area       string          `json:"area"`
+	Through    string          `json:"through"`
+	DocumentID json.RawMessage `json:"documentId"`
 }
 
 func (s *Server) markSeen(w http.ResponseWriter, r *http.Request) error {
@@ -109,7 +122,18 @@ func (s *Server) markSeen(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	if err := s.Team.MarkSeen(r.Context(), c.user.ID, r.PathValue("teamId"), in.Area, in.Through); err != nil {
+	// Only omission means the entire area. An empty or null id must never clear other documents.
+	if in.DocumentID != nil {
+		var id string
+		at, err := time.Parse(time.RFC3339Nano, in.Through)
+		if err != nil || s.Knowledge == nil || in.Area != "knowledgeMentions" || json.Unmarshal(in.DocumentID, &id) != nil || id == "" {
+			return wire.E(http.StatusBadRequest, "invalid_request")
+		}
+		person := knowledge.Caller{UserID: c.user.ID, Origin: origin.Origin{Actor: origin.Person}}
+		if err := s.Knowledge.ReadMention(r.Context(), person, r.PathValue("teamId"), id, at); err != nil {
+			return err
+		}
+	} else if err := s.Team.MarkSeen(r.Context(), c.user.ID, r.PathValue("teamId"), in.Area, in.Through); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

@@ -351,7 +351,7 @@ var (
 		{Name: "config_id", Type: field.TypeString, Size: 32},
 		{Name: "version", Type: field.TypeInt},
 		{Name: "builtin", Type: field.TypeString, Size: 40, Default: ""},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill", "mcp"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill"}},
 		{Name: "name", Type: field.TypeString, Size: 480},
 		{Name: "data", Type: field.TypeJSON},
 		{Name: "author_id", Type: field.TypeString, Size: 32, Default: ""},
@@ -601,6 +601,46 @@ var (
 				Name:    "knowledgefolder_space_id_parent_id_name",
 				Unique:  true,
 				Columns: []*schema.Column{KnowledgeFoldersColumns[2], KnowledgeFoldersColumns[3], KnowledgeFoldersColumns[4]},
+			},
+		},
+	}
+	// KnowledgeMentionsColumns holds the columns for the "knowledge_mentions" table.
+	KnowledgeMentionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "seen", Type: field.TypeBool, Default: false},
+		{Name: "document_id", Type: field.TypeString, Size: 32},
+		{Name: "user_id", Type: field.TypeString, Size: 32},
+	}
+	// KnowledgeMentionsTable holds the schema information for the "knowledge_mentions" table.
+	KnowledgeMentionsTable = &schema.Table{
+		Name:       "knowledge_mentions",
+		Columns:    KnowledgeMentionsColumns,
+		PrimaryKey: []*schema.Column{KnowledgeMentionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "knowledge_mentions_knowledge_documents_document",
+				Columns:    []*schema.Column{KnowledgeMentionsColumns[3]},
+				RefColumns: []*schema.Column{KnowledgeDocumentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "knowledge_mentions_users_user",
+				Columns:    []*schema.Column{KnowledgeMentionsColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "knowledgemention_document_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{KnowledgeMentionsColumns[3], KnowledgeMentionsColumns[4]},
+			},
+			{
+				Name:    "knowledgemention_user_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{KnowledgeMentionsColumns[4], KnowledgeMentionsColumns[1]},
 			},
 		},
 	}
@@ -1220,7 +1260,7 @@ var (
 	SeenMarksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "area", Type: field.TypeEnum, Enums: []string{"artifacts", "knowledge"}},
+		{Name: "area", Type: field.TypeEnum, Enums: []string{"artifactShares", "knowledgeMentions", "knowledgeEdits"}},
 		{Name: "seen_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
@@ -1333,7 +1373,7 @@ var (
 		{Name: "id", Type: field.TypeString, Size: 32},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill", "mcp"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"model", "preset", "plugin", "skill"}},
 		{Name: "name", Type: field.TypeString, Size: 480},
 		{Name: "model_id", Type: field.TypeString, Nullable: true, Size: 256},
 		{Name: "builtin", Type: field.TypeString, Nullable: true, Size: 40},
@@ -1583,6 +1623,7 @@ var (
 		KnowledgeCommentsTable,
 		KnowledgeDocumentsTable,
 		KnowledgeFoldersTable,
+		KnowledgeMentionsTable,
 		KnowledgeProposalsTable,
 		KnowledgeSpacesTable,
 		KnowledgeSpaceMembersTable,
@@ -1694,6 +1735,12 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	KnowledgeFoldersTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	KnowledgeMentionsTable.ForeignKeys[0].RefTable = KnowledgeDocumentsTable
+	KnowledgeMentionsTable.ForeignKeys[1].RefTable = UsersTable
+	KnowledgeMentionsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

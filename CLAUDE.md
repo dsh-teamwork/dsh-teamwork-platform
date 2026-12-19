@@ -408,7 +408,7 @@ response they see against it, and the console's types are generated from it
 repository restates the snapshot shape in `../dsh-teamwork/src/client.ts`; a
 change to `GET /api/configs` changes it in the same working session. It also
 keeps byte-for-byte copies of `packages/shared/src/avatars.ts`,
-`team-icons.ts` and `person-avatars.ts` in `../dsh-teamwork/src/web/`, which the
+`team-icons.ts`, `person-avatars.ts` and `attention-rules.ts` in `../dsh-teamwork/src/web/`, which the
 plugin's end-to-end suite holds equal (`server/e2e/avatars_test.go`).
 
 ### Teams and the model gateway
@@ -472,14 +472,18 @@ Bearer, both JWE under keys derived from `AUTH_SECRET`, each kind under its
 own, so one never opens as the other. A **computer token** (ADR 0038) is a
 third kind, minted only by an edition for a cloud computer's plugin: one
 member, one team, an hour, accepted by `GET /api/configs`, the gateway and
-the routes an agent works through, knowledge's, artifacts' and loops', and
-by no other (`requirePlugin` in `internal/httpapi/identity.go`). A **gateway key**
+the routes an agent works through, knowledge's, artifacts' and loops', its
+team's members without their emails, its member's own summary and its team's
+skill archives, and an edition's routes that open it through
+`Host.AgentBearer`, which names its team, and by no other (`requirePlugin` and
+`requirePluginTeam` in `internal/httpapi/identity.go`). A **gateway key**
 (`dshtw_…`, ADR 0101) is a team's key to its gateway for another coding
 agent, made by a team admin in the browser, stored as an HMAC and metered as
 no member's, and opens that team's chat completions route and model list
 alone (`completions` and `models` in `internal/httpapi/team_routes.go`). The **Teamwork CLI's** token (ADR 0097)
 is a plugin grant with `client` `cli`, for that agent: it opens `cliRoutes`
-in `internal/httpapi/identity.go` and nothing else, never the gateway.
+in `internal/httpapi/identity.go` and an edition's routes mounted with
+`Host.CLIRoute` (ADR 0110), nothing else, never the gateway.
 
 **The DSH plugin signs in through the website** (`docs/adr/0001-plugin-sign-in.md`).
 Signing in from DSH's Teamwork panel (or `teamwork dsh login`) listens on `http://127.0.0.1:<port>` and prints

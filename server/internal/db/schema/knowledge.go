@@ -2,6 +2,7 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 )
@@ -102,6 +103,28 @@ func (KnowledgeDocument) Indexes() []ent.Index {
 		index.Fields("team_id", "updated_at"),
 		index.Fields("deleted_at"),
 	}
+}
+
+// KnowledgeMention records one uninterrupted mention in the current version.
+// Its creation time stays put through edits and moves only on a new mention.
+type KnowledgeMention struct{ ent.Schema }
+
+func (KnowledgeMention) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+func (KnowledgeMention) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("document_id").MaxLen(32).Immutable(),
+		field.String("user_id").MaxLen(32).Immutable(),
+		field.Bool("seen").Default(false),
+	}
+}
+func (KnowledgeMention) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("document", KnowledgeDocument.Type).Field("document_id").Unique().Required().Immutable().Annotations(cascade),
+		edge.To("user", User.Type).Field("user_id").Unique().Required().Immutable().Annotations(cascade),
+	}
+}
+func (KnowledgeMention) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("document_id", "user_id").Unique(), index.Fields("user_id", "created_at")}
 }
 
 // KnowledgeVersion is one immutable text of a document.

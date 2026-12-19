@@ -1100,7 +1100,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** A team the caller is in, their role and its members */
+        /** A team the caller is in, their role and its members. Also a computer token for its own team, which, like the CLI's, reads no member's email. */
         get: {
             parameters: {
                 query?: never;
@@ -1913,7 +1913,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What waits on the caller in every team they are in, for the amber dots every client draws (docs/tech/architecture.md, "Attention"). Counts last until the thing is dealt with; an area's fresh items until the caller marks it seen. */
+        /** Actions can raise global badges until resolved. Fresh information stays in its module until seen. */
         get: {
             parameters: {
                 query?: never;
@@ -1968,9 +1968,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        area: "artifacts" | "knowledge";
+                        area: "artifactShares" | "knowledgeMentions" | "knowledgeEdits";
                         /** Format: date-time */
                         through: string;
+                        /** @description Only for knowledgeMentions. Acknowledge this document's matching mention without moving the area mark. */
+                        documentId?: string;
                     };
                 };
             };
@@ -2734,7 +2736,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Read what waits on the caller and the last 30 days' usage, the caller's own or, for an admin, the team's */
+        /** Read what waits on the caller and the last 30 days' usage, the caller's own or, for an admin, the team's. Also a computer token for its own team, its member's own (scope=team is refused it). */
         get: {
             parameters: {
                 query?: {
@@ -3628,7 +3630,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Download a skill archive a publication names, or one's own, after a live membership check */
+        /**
+         * Download a skill archive a publication names, or one's own, after a live membership check
+         * @description Session, plugin or CLI token, or a computer token for its own team.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -3670,7 +3675,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version first, 50 at a time */
+        /** The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version or direct share first, 50 at a time */
         get: {
             parameters: {
                 query?: {
@@ -4976,10 +4981,13 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The newest versions saved to documents the caller reads, newest first, at most 30 */
+        /** Versions saved to documents the caller reads, newest first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Return every version counted by knowledgeEdits since the caller's seen mark across their direct-edit spaces, instead of the latest 30 versions by any actor. */
+                    newEdits?: boolean;
+                };
                 header?: never;
                 path: {
                     teamId: string;
@@ -6430,7 +6438,7 @@ export interface paths {
             parameters: {
                 query?: {
                     configId?: string;
-                    kind?: "model" | "preset" | "plugin" | "skill" | "mcp";
+                    kind?: "model" | "preset" | "plugin" | "skill";
                     authorId?: string;
                     from?: string;
                     to?: string;
@@ -7375,6 +7383,13 @@ export interface components {
             snippet: string;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Start of the current mention on the mentions list
+             */
+            mentionedAt?: string;
+            /** @description This mention was acknowledged individually. The area mark applies separately. */
+            mentionSeen?: boolean;
         };
         KnowledgeRow: {
             id: string;
@@ -7608,6 +7623,11 @@ export interface components {
             updatedBy: components["schemas"]["ArtifactPerson"];
             /** @enum {string|null} */
             via: "you" | "team" | null;
+            /**
+             * Format: date-time
+             * @description When a direct share granted new access. Omitted for access retained after narrowing a team share.
+             */
+            sharedAt?: string;
         };
         ArtifactList: {
             artifacts: components["schemas"]["ArtifactSummary"][];
@@ -8063,7 +8083,7 @@ export interface components {
             /** @description A hosted model its service has taken out of service; only that service sets it, and an admin's model is refused with it */
             offline?: boolean;
         };
-        /** @description What a preset composes over the member's own DSH, its prompt and the tools it asks for. It names no model; a session chooses its model apart from its preset (ADR 0079). It depends on no plugin, skill or MCP server, which are installed on their own (ADR 0105). */
+        /** @description What a preset composes over the member's own DSH, its prompt and the tools it asks for. It names no model; a session chooses its model apart from its preset (ADR 0079). It depends on no plugin or skill, which are installed on their own (ADR 0105). */
         PresetData: {
             /** @description A preset avatar's id from the clients' library (packages/shared); a client draws an id it does not know, or none, as one picked from the preset's id. */
             avatar?: string;
@@ -8079,25 +8099,6 @@ export interface components {
              * @enum {string}
              */
             sandbox?: "read-only";
-        };
-        /** @description A team MCP server as a template (ADR 0100): remote, over Streamable HTTP. A header holds no secret: its value names ${credential:REF} references to values each member keeps on their own computer, unless the header is Accept, Content-Type, MCP-Protocol-Version or User-Agent. */
-        McpData: {
-            serverName: string;
-            /** @enum {string} */
-            transport?: "streamable-http";
-            /** @description https, or http to localhost; no user, password or secret-looking query */
-            url: string;
-            headers?: {
-                [key: string]: string;
-            };
-            credentials?: {
-                ref: string;
-                label: string;
-                help?: string;
-            }[];
-            description?: string;
-            /** @description The server's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server when it is published, with no credential: the first its initialize answer lists, else its site's /favicon.ico, then its registrable domain's; absent when none is found. The server writes it: a value sent is replaced (ADR 0104). */
-            icon?: string;
         };
         PluginData: {
             packageId?: string;
@@ -8172,11 +8173,11 @@ export interface components {
             /** @description Create a member-owned asset in the team directory. */
             memberAsset?: boolean;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
+            kind: "model" | "preset" | "plugin" | "skill";
             name: string;
             /** @description A model's id in DSH and on the gateway, unique in the team (ADR 0080); only for a model. Left out, a new model's is derived from data.model and an edited one keeps its own; another model holding it is 409 model_id_taken. */
             modelId?: string;
-            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"] | components["schemas"]["McpData"];
+            data: components["schemas"]["ModelData"] | components["schemas"]["PresetData"] | components["schemas"]["PluginData"] | components["schemas"]["SkillData"];
         };
         Config: {
             assetArchived?: boolean;
@@ -8188,11 +8189,11 @@ export interface components {
             owner?: string;
             id: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
+            kind: "model" | "preset" | "plugin" | "skill";
             name: string;
             /** @description A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model. */
             modelId?: string;
-            /** @description The kind's data (ModelData, PresetData, PluginData, SkillData or McpData) as stored. */
+            /** @description The kind's data (ModelData, PresetData, PluginData or SkillData) as stored. */
             data: {
                 [key: string]: unknown;
             };
@@ -8239,9 +8240,16 @@ export interface components {
             count: number;
             /**
              * Format: date-time
-             * @description When the caller last marked the area seen, null if never; a row changed after it is new
+             * @description When the caller last marked the entire area seen, null if never
              */
             seen: string | null;
+            /** @description One entry per readable knowledge document with fresh items. Through is the latest such item's time in that document. */
+            documents?: {
+                spaceId: string;
+                documentId: string;
+                /** Format: date-time */
+                through: string;
+            }[];
             /**
              * Format: date-time
              * @description The newest fresh item's time, to mark the area seen through; null when nothing is fresh
@@ -8250,20 +8258,23 @@ export interface components {
         };
         TeamAttention: {
             teamId: string;
-            /** @description Loops waiting on the caller and not snoozed, and their drafts */
-            loops: number;
-            /** @description Pending knowledge proposals the caller may decide that someone else made */
-            proposals: number;
-            /** @description Budget windows the caller sees near their limit */
-            usage: number;
-            /** @description Applications to join; zero unless the caller is the team's admin */
-            joinRequests: number;
-            /** @description Unpriced models, failed budget mail and windows near their limit; zero unless the caller is the team's admin */
-            overview: number;
-            /** @description Artifacts shared with the caller that changed since they last looked */
-            artifacts: components["schemas"]["Fresh"];
-            /** @description Documents mentioning the caller, and versions another member's agent saved into a space they own, since they last looked */
-            knowledge: components["schemas"]["Fresh"];
+            actions: {
+                /** @description Unsnoozed loops awaiting a reply or closure */
+                loops: number;
+                /** @description Pending proposals by others the caller may decide */
+                proposals: number;
+                /** @description Applications the caller may decide */
+                joinRequests: number;
+            };
+            fresh: {
+                artifactShares: components["schemas"]["Fresh"];
+                knowledgeMentions: components["schemas"]["Fresh"];
+                knowledgeEdits: components["schemas"]["Fresh"];
+            };
+            /** @description Action counts by edition page path, or by the open section key artifacts, for this member only */
+            extensions: {
+                [key: string]: number;
+            };
         };
         Attention: {
             teams: components["schemas"]["TeamAttention"][];
@@ -8371,7 +8382,7 @@ export interface components {
             id: string;
             configId: string;
             /** @enum {string} */
-            kind: "model" | "preset" | "plugin" | "skill" | "mcp";
+            kind: "model" | "preset" | "plugin" | "skill";
             name: string;
             data: {
                 [key: string]: unknown;

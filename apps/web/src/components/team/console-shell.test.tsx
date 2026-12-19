@@ -6,25 +6,28 @@ import { IntlProvider } from 'use-intl';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import messages from '@/messages/en.json';
-import { api, type Team } from '@/lib/api';
+import { api, type Schemas, type Team } from '@/lib/api';
 import { publishKnowledgeNav } from '@/lib/knowledge-nav';
-import { ConsoleShell, dotOn } from './console-shell';
+import { ConsoleShell, useHomeAssistant } from './console-shell';
 
 vi.mock('@/components/account', () => ({ AccountRow: () => null, AccountAvatarLink: () => <a href="/account" aria-label="Account" /> }));
 vi.mock('@/components/theme-toggle', () => ({ ThemeToggle: () => null }));
 const presence = vi.hoisted(() => ({ change:vi.fn(), computers:vi.fn() }));
 vi.mock('@/lib/relay', () => ({ COMPUTERS_REFRESH_MS: 10_000, useComputersChanged: presence.change, myComputers: presence.computers }));
 vi.mock('@/lib/session', () => ({ useSession: () => ({ session: { user: { id: 'reader' } } }) }));
-vi.mock('@/lib/edition', () => ({ editionTeamPages: () => [], editionTeamNotice: () => null, navPath: (p: { path: string }) => p.path }));
+const edition = vi.hoisted(() => ({ pages: [] as unknown[] }));
+vi.mock('@/lib/edition', () => ({ editionTeamPages: () => edition.pages, editionTeamNotice: () => null, navPath: (p: { path: string }) => p.path }));
 vi.mock('@/lib/api', () => ({ api: vi.fn(() => Promise.resolve({ spaces: [], canCreateSpace: false })) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let container: HTMLDivElement;
 let root: Root;
 const team = { id: 't1', name: 'Test team', role: 'admin', members: [], icon: null } as unknown as Team;
 beforeEach(() => {
+  edition.pages = [];
   presence.computers.mockResolvedValue([]);
   sessionStorage.clear();
   localStorage.clear();
+  edition.pages = [];
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ hosts: [] }) })));
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
@@ -32,13 +35,13 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); container.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="location">{location.pathname}{location.search}</output>;
+  return <output data-testid="location" data-assistant={useHomeAssistant()?.path}>{location.pathname}{location.search}</output>;
 }
 const none = { count: 0, through: null, seen: null };
-const calm = { teamId: 't1', loops: 0, proposals: 0, usage: 0, joinRequests: 0, overview: 0, artifacts: none, knowledge: none };
-async function render(path: string, role: Team['role'] = 'admin', attention = { ...calm, overview: 1 }) {
+const calm = { teamId: 't1', actions: { loops: 0, proposals: 0, joinRequests: 0 }, fresh: { artifactShares: none, knowledgeMentions: none, knowledgeEdits: none }, extensions: {} };
+async function render(path: string, role: Team['role'] = 'admin', attention: Schemas['TeamAttention'] = calm, elsewhere = new Set<string>()) {
   await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter initialEntries={[`/teams/t1/${path}`]}>
-    <ConsoleShell team={{ ...team, role }} teams={[]} attention={attention}><h1>Page content</h1><LocationProbe /></ConsoleShell>
+    <ConsoleShell team={{ ...team, role }} teams={[]} attention={attention} elsewhere={elsewhere}><h1>Page content</h1><LocationProbe /></ConsoleShell>
   </MemoryRouter></IntlProvider>));
 }
 const entry = () => container.querySelector<HTMLAnchorElement>('a[aria-keyshortcuts="Alt+M"]')!;
@@ -117,6 +120,16 @@ it('restores the collapsed preference after a remount', async () => {
   expect(container.querySelector('button[aria-label="Expand the sidebar"]')).not.toBeNull();
 });
 
+it('keeps other-team actions and local updates visible on the collapsed icon rail', async () => {
+  localStorage.setItem('team-sidebar-collapsed', 'true');
+  await render('home', 'member', { ...calm, actions: { ...calm.actions, loops: 1 }, fresh: { ...calm.fresh, artifactShares: { ...none, count: 1 } } }, new Set(['t2']));
+  const rail = container.querySelector('aside[data-collapsed="true"]')!;
+  expect(rail.querySelector('button[aria-label*="another team"] .bg-signal')).not.toBeNull();
+  for (const section of ['loops', 'artifacts']) {
+    expect(rail.querySelector(`a[href="/teams/t1/${section}"] .absolute.flex > [role="img"]`)).not.toBeNull();
+  }
+});
+
 it('opens the new-space dialog globally without navigating away from management', async () => {
   publishKnowledgeNav({ teamId: 't1', spaces: [], canCreateSpace: true, current: '' });
   await render('members');
@@ -151,20 +164,76 @@ it('creates a space from a global dialog and only then navigates to it', async (
   expect(container.querySelector('a[href="/teams/t1/knowledge/spaces/space-new"]')).not.toBeNull();
 });
 
-it('puts the dot on the entry where something waits or is new to the reader', () => {
+it('distinguishes new shares from decisions, including a section with both and an edition page', async () => {
   const fresh = { count: 2, through: '2026-12-09T00:00:00.000Z', seen: null };
-  expect(dotOn('loops', { ...calm, loops: 1 })).toBe(true);
-  expect(dotOn('knowledge', { ...calm, proposals: 1 })).toBe(true);
-  expect(dotOn('knowledge', { ...calm, knowledge: fresh })).toBe(true);
-  expect(dotOn('artifacts', { ...calm, artifacts: fresh })).toBe(true);
-  expect(dotOn('myUsage', { ...calm, usage: 1 })).toBe(true);
-  expect(dotOn('members', { ...calm, joinRequests: 1 })).toBe(true);
-  expect(dotOn('overview', { ...calm, overview: 1 })).toBe(true);
-  for (const key of ['loops', 'knowledge', 'artifacts', 'myUsage', 'members', 'overview', 'home', 'myDsh'] as const) expect(dotOn(key, calm)).toBe(false);
-  expect(dotOn('loops', undefined)).toBe(false);
+  edition.pages = [{ path: 'reviews', group: 'work', labels: { en: 'Reviews' }, icon: () => null }];
+  const updates = { ...calm, fresh: { ...calm.fresh, artifactShares: fresh, knowledgeMentions: fresh } };
+  await render('home', 'admin', { ...updates, actions: { ...calm.actions, proposals: 1 }, extensions: { reviews: 1 } });
+  const dot = (section: string) => container.querySelector(`a[href="/teams/t1/${section}"] [role="img"]`);
+  expect(dot('artifacts')?.className).toContain('bg-muted-foreground');
+  expect(dot('knowledge')?.className).toContain('bg-signal');
+  expect(dot('knowledge')?.getAttribute('aria-label')).toBe('1 proposal waits on you · 2 new updates');
+  expect(dot('reviews')?.className).toContain('bg-signal');
+  expect(entry().querySelector('[role="img"]')).toBeNull();
+  await render('home', 'admin', updates);
+  expect(dot('knowledge')?.className).toContain('bg-muted-foreground');
+  expect(container.querySelector('nav .bg-signal')).toBeNull();
+});
+
+it('aligns the Knowledge signal beside New space and only marks spaces with unread documents', async () => {
+  const spaces = ['a', 'b', 'c'].map(id => ({ id, name: id, reading: 'team' as const }));
+  publishKnowledgeNav({ teamId: 't1', spaces, canCreateSpace: true, current: '' });
+  const through = '2026-12-09T00:00:00.000Z';
+  const fresh = (spaceId: string) => ({ ...none, count: 1, through, documents: [{ spaceId, documentId: `${spaceId}-doc`, through }] });
+  const updates = { ...calm.fresh, knowledgeMentions: fresh('a'), knowledgeEdits: fresh('b') };
+  const dot = (path: string) => container.querySelector(`a[href="/teams/t1/knowledge${path}"] [role="img"]`);
+  await render('home', 'admin', { ...calm, fresh: updates });
+  expect(dot('')?.parentElement?.className).toContain('right-2.5');
+  expect(container.querySelector('a[aria-label="New space"]')).not.toBeNull();
+  expect(dot('/spaces/a')?.getAttribute('aria-label')).toBe('New mention');
+  expect(dot('/spaces/b')?.getAttribute('aria-label')).toContain('New edit');
+  expect(dot('/spaces/c')).toBeNull();
+  await render('home', 'admin', { ...calm, fresh: { ...updates, knowledgeMentions: none } });
+  expect(dot('/spaces/a')).toBeNull();
+  expect(dot('/spaces/b')).not.toBeNull();
+  expect(dot('')).not.toBeNull();
+  await render('home');
+  expect(dot('')).toBeNull();
+  expect(dot('/spaces/b')).toBeNull();
 });
 
 it('leads an admin into management by a dot when only an application waits', async () => {
-  await render('home', 'admin', { ...calm, joinRequests: 1 });
-  expect(entry().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Something waits on you');
+  await render('home', 'admin', { ...calm, actions: { ...calm.actions, joinRequests: 1 } });
+  expect(entry().getAttribute('href')).toBe('/teams/t1/members');
+  expect(entry().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('1 join request to review');
+});
+
+it('shares the Home row and destination only while the assistant is available', async () => {
+  vi.useFakeTimers();
+  const page = (path: string) => ({ path, group: 'work', labels: { en: path, 'zh-CN': path }, icon: () => null, element: null });
+  const visible = vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false);
+  edition.pages = [page('cloud'), { ...page('assistant'), homeAssistant: true, visible }, page('elsewhere')];
+  await render('home', 'member');
+  expect(visible).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }), 'reader');
+  const shortcut = container.querySelector('nav a[href$="/home"] + a[href$="/assistant"]');
+  expect(shortcut?.getAttribute('title')).toBe('assistant');
+  expect(shortcut?.querySelector('.sr-only')?.textContent).toBe('assistant');
+  expect(container.querySelector('output')?.dataset.assistant).toBe('assistant');
+  const work = [...container.querySelectorAll('nav a')].map((a) => a.getAttribute('href')?.replace('/teams/t1/', ''));
+  expect(work.slice(0, 3)).toEqual(['home', 'assistant', 'loops']);
+  const dsh = work.indexOf('my-dsh');
+  expect(work.slice(dsh + 1, dsh + 3)).toEqual(['cloud', 'elsewhere']);
+  await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+  expect(container.querySelector('a[href$="/assistant"]')).toBeNull();
+  expect(container.querySelector('output')?.dataset.assistant).toBeUndefined();
+});
+const managementBar = () => [...container.querySelectorAll('button')].find((button) => button.textContent?.startsWith('Team management /'))?.textContent;
+it('names an open management page on the phone bar', async () => {
+  await render('members');
+  expect(managementBar()).toBe('Team management / Members');
+});
+it('names an edition management page on the phone bar by its own label', async () => {
+  edition.pages = [{ path: 'team-connectors', element: null, labels: { en: 'Connectors', 'zh-CN': 'Connectors' }, icon: () => null, group: 'resources' }];
+  await render('team-connectors');
+  expect(managementBar()).toBe('Team management / Connectors');
 });

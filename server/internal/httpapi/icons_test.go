@@ -5,15 +5,11 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/base64"
-	"encoding/json"
-	"image"
-	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
@@ -168,90 +164,6 @@ func TestSkillIconsComeFromTheFolder(t *testing.T) {
 			if (icon == svgURL()) != c.icon || (!c.icon && icon != nil) {
 				t.Fatalf("%s: icon %v", c.name, icon)
 			}
-		}
-	})
-}
-
-// An MCP server's icon is asked of the server with no credential: the icons
-// its initialize answer lists, light before dark, else its site's favicon;
-// a page that is not an image is no icon, a stream left open is not waited
-// on, and an edit keeping the address asks nothing again.
-func TestMcpIconsComeFromTheServer(t *testing.T) {
-	var pngIcon bytes.Buffer
-	png.Encode(&pngIcon, image.NewRGBA(image.Rect(0, 0, 1, 1)))
-	var asked atomic.Int32
-	var leaked atomic.Bool
-	declaring := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked.Add(1)
-		if r.Header.Get("Authorization") != "" {
-			leaked.Store(true)
-		}
-		switch {
-		case r.Method == http.MethodPost && r.URL.Path == "/mcp":
-			w.Header().Set("Content-Type", "text/event-stream")
-			w.Header().Set("Mcp-Session-Id", "s1")
-			answer, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "result": map[string]any{"serverInfo": map[string]any{"name": "docs", "version": "1",
-				"icons": []map[string]any{{"src": "/dark.png", "theme": "dark"}, {"src": svgURL(), "theme": "light"}}}}})
-			w.Write([]byte("event: message\ndata: " + string(answer) + "\n\n"))
-			// A server may keep its stream open after answering.
-			w.(http.Flusher).Flush()
-			<-r.Context().Done()
-		case r.Method == http.MethodDelete:
-		default:
-			http.NotFound(w, r)
-		}
-	}))
-	defer declaring.Close()
-	locked := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/favicon.ico" {
-			w.Write(pngIcon.Bytes())
-			return
-		}
-		w.WriteHeader(http.StatusUnauthorized)
-	}))
-	defer locked.Close()
-	pageOnly := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/favicon.ico" {
-			w.Write([]byte("<!doctype html><html><body>Not found</body></html>"))
-			return
-		}
-		w.WriteHeader(http.StatusUnauthorized)
-	}))
-	defer pageOnly.Close()
-
-	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
-		e := start(t, d, options{allowPrivate: true, mcpIcons: true})
-		admin := e.admin("admin@x.io")
-		teamID := newTeam(t, admin, "Icons")
-		base := "/api/teams/" + teamID
-		server := func(name, address string) map[string]any {
-			data := docsServer()
-			data["serverName"], data["url"], data["icon"] = name, address, "data:image/png;base64,AAAA"
-			return map[string]any{"kind": "mcp", "name": name, "data": data}
-		}
-		iconOf := func(config map[string]any) any { return config["data"].(map[string]any)["icon"] }
-
-		began := time.Now()
-		declared := must(t, admin.post(base+"/configs", server("declared", declaring.URL+"/mcp")), 201)
-		if time.Since(began) > 3*time.Second {
-			t.Fatalf("waited %v on a stream left open", time.Since(began))
-		}
-		if iconOf(declared) != svgURL() || leaked.Load() {
-			t.Fatalf("declared: icon %v, credential sent %v", iconOf(declared), leaked.Load())
-		}
-		before := asked.Load()
-		renamed := server("declared", declaring.URL+"/mcp")
-		renamed["name"], renamed["version"] = "Renamed", declared["version"]
-		if got := must(t, admin.send("PATCH", base+"/configs/"+declared["id"].(string), renamed), 200); iconOf(got) != svgURL() || asked.Load() != before {
-			t.Fatalf("rename: icon %v, requests %d → %d", iconOf(got), before, asked.Load())
-		}
-
-		favicon := must(t, admin.post(base+"/configs", server("favicon", locked.URL+"/mcp")), 201)
-		if want := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngIcon.Bytes()); iconOf(favicon) != want {
-			t.Fatalf("favicon: icon %v", iconOf(favicon))
-		}
-		if none := must(t, admin.post(base+"/configs", server("page", pageOnly.URL+"/mcp")), 201); iconOf(none) != nil {
-			t.Fatalf("page: icon %v", iconOf(none))
 		}
 	})
 }

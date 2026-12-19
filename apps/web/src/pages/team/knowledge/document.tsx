@@ -51,6 +51,7 @@ import { findDocument, folderPaths, resolveWikiLink, type KnowledgeTree } from '
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
+import { useDocumentMention } from '../layout';
 import { AttachmentPicker, AttachmentList, shownInline, useAttach, useFileSize, type Attachment } from './attachments';
 import { CommentsPanel, QuoteButton, threadsOf, type Comment } from './comments';
 import { ArtifactPicker, PREVIEW, useArtifactCards } from './embed-artifact';
@@ -603,6 +604,9 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
     }, archiveWords('purged', { title: doc.title }));
   }
 
+  const latest = doc?.versions.find((v) => v.number === doc.version);
+  const reading = current && !error && !showHistory && !compare && !doc.archived && (!editing || editing.base === doc.version);
+  const article = useDocumentMention(documentId, reading ? latest?.createdAt : undefined);
   if (error) {
     const gone = error instanceof ApiError && error.status === 404;
     return <p role="alert" className="px-5 py-6 text-sm text-muted-foreground md:px-7">{gone ? t('unavailable') : word(error)}</p>;
@@ -612,7 +616,6 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   const space = where?.space;
   const folders = space ? folderPaths(space) : [];
   const folder = folders.find((f) => f.id === doc.folderId);
-  const latest = doc.versions.find((v) => v.number === doc.version);
   const viewing = (next: Record<string, string>) => setParams(next);
   // The page's icon and cover, as the text on screen has them, and what an editor changes them with.
   const top = (editing ? readProperties(editing.frontMatter) : properties) ?? NO_PROPERTIES;
@@ -622,7 +625,7 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
 
   return (
     // A width container, so a cover spans the whole page while the title stays in the column (page-top.tsx).
-    <article className="@container flex min-w-0 flex-1 flex-col">
+    <article ref={article} className="@container flex min-w-0 flex-1 flex-col">
       <AttachmentPicker picker={picker} onFiles={(chosen) => void attach(chosen, false)} />
       {/* Laid out as a DSH session's header: where the document lives and what it is now, and what to do with it,
           pinned while the text scrolls under it. */}

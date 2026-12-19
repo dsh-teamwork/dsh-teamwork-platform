@@ -237,6 +237,18 @@ func (f KnowledgeFolderFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Va
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeFolderMutation", m)
 }
 
+// The KnowledgeMentionFunc type is an adapter to allow the use of ordinary
+// function as KnowledgeMention mutator.
+type KnowledgeMentionFunc func(context.Context, *ent.KnowledgeMentionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f KnowledgeMentionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KnowledgeMentionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KnowledgeMentionMutation", m)
+}
+
 // The KnowledgeProposalFunc type is an adapter to allow the use of ordinary
 // function as KnowledgeProposal mutator.
 type KnowledgeProposalFunc func(context.Context, *ent.KnowledgeProposalMutation) (ent.Value, error)

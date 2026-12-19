@@ -61,7 +61,7 @@ type options struct {
 	google        *auth.Google
 	assist        loops.Assistant // the platform's model, a fake: none when nil
 	npmRegistry   string          // a fake registry's address; none read when empty
-	mcpIcons      bool            // ask a published MCP server for its icon
+	runtime       []byte          // an edition's artifact runtime; none when nil
 }
 
 func start(t *testing.T, d *testdb.DB, o options) *env {
@@ -76,7 +76,6 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	teams := &team.Service{DB: d.Client, Keys: keys, Network: network, Auth: authn, Passwords: o.smtp == ""}
 	teams.Objects = o.objects
 	teams.NpmRegistry = o.npmRegistry
-	teams.McpIcons = o.mcpIcons
 	if teams.Objects == nil {
 		teams.Objects = objectstore.Local{Dir: t.TempDir()}
 	}
@@ -96,6 +95,11 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	srv.Google = o.google
 	srv.Subdomains = o.subdomains
 	srv.Artifacts = &artifacts.Service{DB: d.Client, Store: teams.Objects, Team: teams, Sealer: authn.Sealer, ContentURL: contentURL}
+	if o.runtime != nil {
+		if err := srv.Artifacts.SetRuntime(o.runtime); err != nil {
+			t.Fatal(err)
+		}
+	}
 	srv.Knowledge = &knowledge.Service{DB: d.Client, Team: teams, Store: teams.Objects}
 	srv.Loops = &loops.Service{DB: d.Client, Team: teams, Knowledge: srv.Knowledge, Artifacts: srv.Artifacts, Assist: o.assist}
 	if o.gatewayClient != nil {

@@ -29,6 +29,14 @@ import { nestSpace, type FolderNode, type KnowledgeDocumentSummary, type Knowled
 import { cn, personName } from '@/lib/utils';
 
 import { ActionMenu, NameDialog } from './shared';
+import type { DocumentDots, KnowledgeSignal } from './attention';
+
+export function DocumentSignal({ level }: { level: KnowledgeSignal | undefined }) {
+  const t = useTranslations('team.knowledge');
+  if (!level) return null;
+  const label = t(level === 'action' ? 'attention' : level);
+  return <span role="img" title={label} aria-label={label} className={cn('shrink-0 rounded-full', level === 'action' ? 'size-1.5 bg-signal' : 'size-1 bg-muted-foreground/70')} />;
+}
 
 /** A round icon button in the column's header, as DSH's column draws its own. */
 const columnButton = (active: boolean) => cn(
@@ -54,7 +62,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
   /** Which of the lists above the tree is open, if one is. */
   open: 'proposals' | 'mentions' | 'deleted' | '';
   /** Documents with a pending proposal or a mention for the reader. */
-  attention: ReadonlySet<string>;
+  attention: DocumentDots;
   /** The same recently-deleted answer shown by the page beside this tree. */
   deleted?: Schemas['KnowledgeDeleted'][];
   deletedError?: unknown;
@@ -105,7 +113,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
     >
       <PageIcon icon={d.icon} small fallback={<FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />} />
       <span className="min-w-0 flex-1 truncate">{d.title}</span>
-      {attention.has(d.id) && <span className="size-1.5 shrink-0 rounded-full bg-signal" title={t('attention')} aria-hidden="true" />}
+      <DocumentSignal level={attention.get(d.id)} />
     </Link>
   );
 

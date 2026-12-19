@@ -66,7 +66,7 @@ func (TeamConfig) Mixin() []ent.Mixin { return []ent.Mixin{Base{}, Updated{}} }
 func (TeamConfig) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("team_id").MaxLen(32),
-		field.Enum("kind").Values("model", "preset", "plugin", "skill", "mcp"),
+		field.Enum("kind").Values("model", "preset", "plugin", "skill"),
 		field.String("name").MaxLen(runes(120)),
 		// A model's id in DSH and on the gateway's wire, unique in its team (ADR 0080).
 		field.String("model_id").MaxLen(runes(64)).Optional().Nillable(),
@@ -159,7 +159,7 @@ func (TeamJoinRequest) Indexes() []ent.Index {
 
 // SeenMark is how far one person has looked at one of a team's areas
 // that shows what is new to them (docs/tech/architecture.md, "Attention"):
-// what changed after seen_at carries the amber dot on every client, and
+// what changed after seen_at is new on every client, and
 // looking on one clears it on all. It only moves forward.
 type SeenMark struct{ ent.Schema }
 
@@ -168,7 +168,7 @@ func (SeenMark) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("user_id").MaxLen(32).Immutable(),
 		field.String("team_id").MaxLen(32).Immutable(),
-		field.Enum("area").Values("artifacts", "knowledge").Immutable(),
+		field.Enum("area").Values("artifactShares", "knowledgeMentions", "knowledgeEdits").Immutable(),
 		field.Time("seen_at").SchemaType(mysqlTime),
 	}
 }

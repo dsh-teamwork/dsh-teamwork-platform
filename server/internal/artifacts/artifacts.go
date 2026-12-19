@@ -6,6 +6,7 @@ package artifacts
 
 import (
 	"context"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"net/http"
 	"time"
 
@@ -46,6 +47,14 @@ type Service struct {
 	// ContentURL is the origin /a/ is served from, without a trailing slash.
 	ContentURL string
 	Now        func() time.Time
+
+	// Guard is an edition's say over a write the open rules admit
+	// (Host.RegisterArtifactWriteGuard); nil admits them all.
+	Guard func(context.Context, edition.ArtifactWrite) error
+
+	// runtime is the script an edition gave SetRuntime, nil for none.
+	runtime       []byte
+	runtimeDigest string
 }
 
 func (s *Service) now() time.Time {
@@ -62,6 +71,20 @@ type Caller struct {
 	UserID string
 	TeamID string
 	Origin origin.Origin
+}
+
+// guard asks the edition's guard, if any, about a write the open rules admit.
+func (s *Service) guard(ctx context.Context, kind, teamID, artifactID, userID string) error {
+	if s.Guard == nil {
+		return nil
+	}
+	return s.Guard(ctx, edition.ArtifactWrite{Kind: kind, TeamID: teamID, ArtifactID: artifactID, UserID: userID})
+}
+
+// changed tells an edition of a change to an artifact, in its transaction
+// (Host.SubscribeArtifacts).
+func (s *Service) changed(ctx context.Context, tx *ent.Tx, kind, teamID, artifactID, actorID string, version int) error {
+	return s.Team.ChangedArtifact(ctx, tx.Client(), edition.ArtifactChange{Kind: kind, TeamID: teamID, ArtifactID: artifactID, ActorID: actorID, Version: version})
 }
 
 func notFound() error { return wire.E(http.StatusNotFound, "artifact_not_found") }

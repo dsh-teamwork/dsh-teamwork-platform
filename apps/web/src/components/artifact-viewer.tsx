@@ -7,13 +7,14 @@
  */
 
 import { Copy, ExternalLink, Lock, Maximize2, Shapes, Users, UsersRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/ui/button';
 import { api, ApiError, type Schemas } from '@/lib/api';
+import { editionArtifacts } from '@/lib/edition';
 import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
@@ -73,12 +74,26 @@ export function useArtifactView(base: string, n: number | undefined) {
   return { url: view && view.n === n ? view.data.url : undefined, failed };
 }
 
-/** A version in its sandbox: the same flags the server's own CSP sandbox grants, so a deck can present and save. */
-export function ArtifactFrame({ title, url, className }: { title: string; url: string; className?: string }) {
-  return (
+/**
+ * A version in its sandbox: the same flags the server's own CSP sandbox grants, so a deck can present and save. An
+ * edition's `artifacts.frame` wraps it (lib/edition.ts), given `openTab` and `reload` where the frame sits on the stage.
+ */
+export function ArtifactFrame({ teamId, artifact, version, url, className, openTab, reload }: {
+  teamId: string;
+  artifact: Detail;
+  version: number;
+  url: string;
+  className?: string;
+  openTab?: (id: string) => void;
+  reload?: () => void;
+}) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const Wrap = editionArtifacts().frame;
+  const frame = (
     <iframe
+      ref={ref}
       key={url}
-      title={title}
+      title={artifact.title}
       src={url}
       sandbox="allow-scripts allow-popups allow-forms allow-modals allow-downloads"
       allow="fullscreen"
@@ -86,6 +101,7 @@ export function ArtifactFrame({ title, url, className }: { title: string; url: s
       className={cn('w-full rounded-lg border bg-white', className)}
     />
   );
+  return Wrap ? <Wrap teamId={teamId} artifact={artifact} version={version} frame={ref} openTab={openTab} reload={reload}>{frame}</Wrap> : frame;
 }
 
 export function ArtifactViewer({ teamId, artifactId, version }: {
@@ -155,8 +171,8 @@ export function ArtifactViewer({ teamId, artifactId, version }: {
       </div>
       {view.failed ? (
         <p role="alert" className="p-4 text-sm text-destructive">{t('loadFailed')}</p>
-      ) : view.url ? (
-        <ArtifactFrame title={artifact.title} url={view.url} className="min-h-0 flex-1 rounded-none border-0" />
+      ) : view.url && shown ? (
+        <ArtifactFrame teamId={teamId} artifact={artifact} version={shown} url={view.url} className="min-h-0 flex-1 rounded-none border-0" />
       ) : (
         <p className="p-4 text-sm text-muted-foreground">{t('loading')}</p>
       )}

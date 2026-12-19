@@ -2,12 +2,16 @@ package artifacts
 
 import (
 	"context"
+	"io"
 	"strconv"
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
+
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactfile"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
@@ -40,6 +44,8 @@ type Summary struct {
 	// Via is how an artifact shared with the reader reached them: "you" by name,
 	// "team" with everyone; null on their own.
 	Via *string `json:"via"`
+	// SharedAt is when this reader was added by name, only on their shared list.
+	SharedAt *time.Time `json:"sharedAt,omitempty"`
 }
 
 // VersionView is one version as an artifact's detail lists it.
@@ -82,7 +88,7 @@ type Counts struct {
 
 const listSize = 50
 
-// List is a list of the team's artifacts, newest version first, 50 at a time from
+// List is a list of the team's artifacts, newest version or direct share first, 50 at a time from
 // before (a previous answer's next): the member's own ("mine") or those shared
 // with them by name or with the team ("shared"). An admin's lists are a member's
 // too (ADR 0106).
@@ -98,34 +104,72 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	default:
 		return List{}, invalid("mine or shared", "list")
 	}
-	query, err := s.lists(ctx, c, teamID)
-	if err != nil {
-		return List{}, err
+	query := func(list string) *ent.ArtifactQuery {
+		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtIsNil())
+		if list == "mine" {
+			return q.Where(artifact.OwnerID(c.UserID))
+		}
+		return q.Where(artifact.OwnerIDNEQ(c.UserID), func(q *sql.Selector) {
+			m := sql.Table(artifactmember.Table)
+			q.LeftJoin(m).On(q.C(artifact.FieldID), m.C(artifactmember.FieldArtifactID)).OnP(sql.And(
+				sql.EQ(m.C(artifactmember.FieldUserID), c.UserID), sql.EQ(q.C(artifact.FieldSharing), artifact.SharingMembers)))
+			q.Where(sql.Or(sql.EQ(q.C(artifact.FieldSharing), artifact.SharingTeam), sql.NotNull(m.C(artifactmember.FieldID))))
+		})
 	}
 	out := List{Artifacts: []Summary{}}
+	var err error
 	if out.Counts.Mine, err = query("mine").Count(ctx); err != nil {
 		return List{}, err
 	}
 	if out.Counts.Shared, err = query("shared").Count(ctx); err != nil {
 		return List{}, err
 	}
-	q := query(which)
+	var at time.Time
+	var id string
 	if before != "" {
-		at, id, err := cursor(before)
+		at, id, err = cursor(before)
 		if err != nil {
 			return List{}, err
 		}
-		q = q.Where(artifact.Or(artifact.UpdatedAtLT(at), artifact.And(artifact.UpdatedAt(at), artifact.IDLT(id))))
 	}
-	rows, err := q.Order(ent.Desc(artifact.FieldUpdatedAt), ent.Desc(artifact.FieldID)).Limit(listSize + 1).All(ctx)
+	var page []struct {
+		ent.Artifact
+		SharedAt *time.Time `sql:"shared_at"`
+	}
+	err = query(which).Limit(listSize+1).Where(func(q *sql.Selector) {
+		// CASE works on all three databases and falls back to updated_at for a team share.
+		key, rowID := q.C(artifact.FieldUpdatedAt), q.C(artifact.FieldID)
+		if m, ok := q.JoinedTable(artifactmember.Table); ok {
+			grant := m.C(artifactmember.FieldCreatedAt)
+			q.AppendSelectAs(grant, "shared_at")
+			key = "CASE WHEN " + grant + " > " + key + " THEN " + grant + " ELSE " + key + " END"
+		}
+		if before != "" {
+			q.Where(sql.P(func(b *sql.Builder) {
+				b.WriteString("(").WriteString(key).WriteString(" < ").Arg(at).WriteString(" OR (").
+					WriteString(key).WriteString(" = ").Arg(at).WriteString(" AND ").Ident(rowID).WriteString(" < ").Arg(id).WriteString("))")
+			}))
+		}
+		q.OrderExpr(sql.Raw(key + " DESC")).OrderBy(sql.Desc(rowID))
+	}).Select().Scan(ctx, &page)
 	if err != nil {
 		return List{}, err
 	}
-	if len(rows) > listSize {
-		rows = rows[:listSize]
-		last := rows[listSize-1]
-		next := strconv.FormatInt(last.UpdatedAt.UnixMicro(), 10) + "." + last.ID
+	if len(page) > listSize {
+		page = page[:listSize]
+		last := page[listSize-1]
+		key := last.UpdatedAt
+		if last.SharedAt != nil && last.SharedAt.After(key) {
+			key = *last.SharedAt
+		}
+		// SQLite can retain sub-microsecond grant times. Dropping the remainder
+		// would skip the rest of a tie when a page ends inside it.
+		next := strconv.FormatInt(key.UnixNano(), 10) + "." + last.ID
 		out.Next = &next
+	}
+	rows := make([]*ent.Artifact, len(page))
+	for i := range page {
+		rows[i] = &page[i].Artifact
 	}
 	out.Artifacts, err = s.summaries(ctx, rows)
 	if which == "shared" {
@@ -133,6 +177,8 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 			via := "you"
 			if out.Artifacts[i].Sharing == string(artifact.SharingTeam) {
 				via = "team"
+			} else if at := page[i].SharedAt; at != nil && !at.Equal(retainedAccess) {
+				out.Artifacts[i].SharedAt = at
 			}
 			out.Artifacts[i].Via = &via
 		}
@@ -140,57 +186,41 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, which, before stri
 	return out, err
 }
 
-// lists is the query for each of the caller's lists in teamID: "mine", or
-// "shared" with them by name or with the team.
-func (s *Service) lists(ctx context.Context, c Caller, teamID string) (func(which string) *ent.ArtifactQuery, error) {
-	named, err := s.DB.ArtifactMember.Query().Where(artifactmember.UserID(c.UserID)).Select(artifactmember.FieldArtifactID).Strings(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return func(which string) *ent.ArtifactQuery {
-		q := s.DB.Artifact.Query().Where(artifact.TeamID(teamID), artifact.DeletedAtIsNil())
-		if which == "mine" {
-			return q.Where(artifact.OwnerID(c.UserID))
-		}
-		return q.Where(artifact.OwnerIDNEQ(c.UserID), artifact.Or(artifact.SharingEQ(artifact.SharingTeam),
-			artifact.And(artifact.SharingEQ(artifact.SharingMembers), artifact.IDIn(named...))))
-	}, nil
+// shares is the reader's current, explicit grants on live artifacts in this team.
+func (s *Service) shares(userID, teamID string) *ent.ArtifactMemberQuery {
+	return s.DB.ArtifactMember.Query().Where(artifactmember.UserID(userID), func(q *sql.Selector) {
+		a := sql.Table(artifact.Table)
+		q.Join(a).On(q.C(artifactmember.FieldArtifactID), a.C(artifact.FieldID)).Where(sql.And(
+			sql.EQ(a.C(artifact.FieldTeamID), teamID), sql.NEQ(a.C(artifact.FieldOwnerID), userID),
+			sql.EQ(a.C(artifact.FieldSharing), artifact.SharingMembers), sql.IsNull(a.C(artifact.FieldDeletedAt))))
+	})
 }
 
-// Fresh is what is new to the caller among the artifacts shared with them
-// since seen (docs/tech/architecture.md, "Attention"): those that changed
-// after it, compared to the millisecond the API writes.
+// Fresh counts new grants to this reader, never retained access or version updates.
 func (s *Service) Fresh(ctx context.Context, c Caller, teamID string, seen time.Time) (team.Fresh, error) {
 	var out team.Fresh
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return out, err
 	}
-	query, err := s.lists(ctx, c, teamID)
+	shares, err := s.shares(c.UserID, teamID).Where(artifactmember.CreatedAtNEQ(retainedAccess),
+		artifactmember.CreatedAtGTE(seen.Truncate(time.Millisecond).Add(time.Millisecond))).
+		Select(artifactmember.FieldCreatedAt).All(ctx)
 	if err != nil {
 		return out, err
 	}
-	newer := func() *ent.ArtifactQuery {
-		return query("shared").Where(artifact.UpdatedAtGTE(seen.Truncate(time.Millisecond).Add(time.Millisecond)))
+	for _, share := range shares {
+		out.Add(team.Time(share.CreatedAt), seen)
 	}
-	if out.Count, err = newer().Count(ctx); err != nil || out.Count == 0 {
-		return out, err
-	}
-	last, err := newer().Order(ent.Desc(artifact.FieldUpdatedAt)).First(ctx)
-	if err != nil {
-		return out, err
-	}
-	through := team.Time(last.UpdatedAt)
-	out.Through = &through
 	return out, nil
 }
 
 func cursor(before string) (time.Time, string, error) {
 	at, id, ok := strings.Cut(before, ".")
-	us, err := strconv.ParseInt(at, 10, 64)
+	n, err := strconv.ParseInt(at, 10, 64)
 	if !ok || err != nil || id == "" {
 		return time.Time{}, "", invalid("A previous answer's next", "before")
 	}
-	return time.UnixMicro(us).UTC(), id, nil
+	return time.Unix(0, n).UTC(), id, nil
 }
 
 // Get is one artifact the member may read; the team's admin reads and governs
@@ -316,4 +346,71 @@ func deref(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+// Access is one artifact as an edition reads it (Host.Artifact): who owns
+// it, what it is, its current version and where that came from, and how the
+// caller stands to it, "owner", "admin" or "reader", by the same rule as Get.
+// An archived artifact is still reached, marked so; one the caller can
+// neither read nor govern is artifact_not_found.
+type Access struct {
+	ID             string
+	TeamID         string
+	OwnerID        string
+	Title          string
+	Kind           string
+	Sharing        string
+	CurrentVersion int
+	Archived       bool
+	Standing       string
+	Origin         origin.Origin
+}
+
+// Access reads an artifact for userID in teamID, re-reading the membership.
+func (s *Service) Access(ctx context.Context, userID, teamID, artifactID string) (Access, error) {
+	p, r, err := s.governedAccess(ctx, Caller{UserID: userID}, teamID, artifactID, true)
+	if err != nil {
+		return Access{}, err
+	}
+	v, err := s.version(ctx, p.ID, p.CurrentVersion)
+	if err != nil {
+		return Access{}, err
+	}
+	return Access{
+		ID: p.ID, TeamID: p.TeamID, OwnerID: p.OwnerID, Title: p.Title, Kind: string(p.Kind), Sharing: string(p.Sharing),
+		CurrentVersion: p.CurrentVersion, Archived: p.DeletedAt != nil,
+		Standing: map[role]string{owner: "owner", admin: "admin", other: "reader"}[r],
+		Origin:   origin.Origin{Actor: string(v.Actor), Client: string(v.Client), Computer: v.Computer, Session: v.SessionID},
+	}, nil
+}
+
+// File reads one file of version n of an artifact for userID in teamID, by
+// Access's rule, so an edition can read what a page declares of itself (an
+// artifact.json beside its index.html). A version or path the artifact does
+// not hold is artifact_not_found, as one the member may not read.
+func (s *Service) File(ctx context.Context, userID, teamID, artifactID string, n int, path string) ([]byte, error) {
+	p, _, err := s.governedAccess(ctx, Caller{UserID: userID}, teamID, artifactID, true)
+	if err != nil {
+		return nil, err
+	}
+	if !validPath(path) {
+		return nil, notFound()
+	}
+	v, err := s.version(ctx, p.ID, n)
+	if err != nil {
+		return nil, err
+	}
+	f, err := s.DB.ArtifactFile.Query().Where(artifactfile.VersionID(v.ID), artifactfile.Path(path)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, notFound()
+	}
+	if err != nil {
+		return nil, err
+	}
+	body, err := s.Store.OpenObject(ctx, f.TeamID, objectKind, f.Digest)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+	return io.ReadAll(io.LimitReader(body, MaxFileSize))
 }

@@ -463,7 +463,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: A team the caller is in, their role and its members
+      summary: "A team the caller is in, their role and its members. Also a computer token for its own team, which, like the CLI's, reads no member's email."
       responses:
         '200':
           description: The team
@@ -798,8 +798,7 @@ paths:
   /attention:
     get:
       summary: >-
-        What waits on the caller in every team they are in, for the amber dots every client draws (docs/tech/architecture.md,
-        "Attention"). Counts last until the thing is dealt with; an area's fresh items until the caller marks it seen.
+        Actions can raise global badges until resolved. Fresh information stays in its module until seen.
       responses:
         '200':
           description: Each team's attention, in the order GET /api/teams lists them
@@ -823,8 +822,9 @@ paths:
               required: [area, through]
               additionalProperties: false
               properties:
-                area: { type: string, enum: [artifacts, knowledge] }
+                area: { type: string, enum: [artifactShares, knowledgeMentions, knowledgeEdits] }
                 through: { type: string, format: date-time }
+                documentId: { type: string, minLength: 1, description: Only for knowledgeMentions. Acknowledge this document's matching mention without moving the area mark. }
       responses:
         '204': { description: Marked }
         default: { $ref: '#/components/responses/Error' }
@@ -1129,7 +1129,7 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: Read what waits on the caller and the last 30 days' usage, the caller's own or, for an admin, the team's
+      summary: "Read what waits on the caller and the last 30 days' usage, the caller's own or, for an admin, the team's. Also a computer token for its own team, its member's own (scope=team is refused it)."
       parameters:
         - name: scope
           in: query
@@ -1489,6 +1489,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     get:
       summary: Download a skill archive a publication names, or one's own, after a live membership check
+      description: Session, plugin or CLI token, or a computer token for its own team.
       responses:
         '200':
           description: The archive's exact bytes
@@ -1520,7 +1521,7 @@ paths:
               schema: { $ref: '#/components/schemas/ArtifactPublished' }
         default: { $ref: '#/components/responses/Error' }
     get:
-      summary: The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version first, 50 at a time
+      summary: The caller's own artifacts (mine) or artifacts shared with them (shared), for an admin too (ADR 0106); newest version or direct share first, 50 at a time
       parameters:
         - { name: list, in: query, schema: { type: string, enum: [mine, shared] } }
         - { name: before, in: query, schema: { type: string } }
@@ -1989,7 +1990,12 @@ paths:
     parameters:
       - { name: teamId, in: path, required: true, schema: { type: string } }
     get:
-      summary: The newest versions saved to documents the caller reads, newest first, at most 30
+      summary: Versions saved to documents the caller reads, newest first
+      parameters:
+        - name: newEdits
+          in: query
+          description: Return every version counted by knowledgeEdits since the caller's seen mark across their direct-edit spaces, instead of the latest 30 versions by any actor.
+          schema: { type: boolean, default: false }
       responses:
         '200':
           description: The versions, each with its document
@@ -2534,7 +2540,7 @@ paths:
       summary: Immutable publication history for team members, newest first
       parameters:
         - { name: configId, in: query, schema: { type: string } }
-        - { name: kind, in: query, schema: { type: string, enum: [model, preset, plugin, skill, mcp] } }
+        - { name: kind, in: query, schema: { type: string, enum: [model, preset, plugin, skill] } }
         - { name: authorId, in: query, schema: { type: string } }
         - { name: from, in: query, schema: { type: string, format: date-time } }
         - { name: to, in: query, schema: { type: string, format: date-time } }
@@ -2787,8 +2793,8 @@ components:
       type: http
       scheme: bearer
       description: >-
-        A plugin token. GET /api/configs, the model gateway, knowledge and artifacts also accept a computer token
-        (ADR 0038), limited to its one team. With either, a request to knowledge or artifacts says who acted (ADR 0090):
+        A plugin token. GET /api/configs, the model gateway, knowledge, artifacts, loops, GET /api/teams/{teamId} and
+        its summary also accept a computer token (ADR 0038), limited to its one team. With either, a request to knowledge or artifacts says who acted (ADR 0090):
         `Teamwork-Actor: person | agent` (an agent when absent), `Teamwork-Session` (an agent's session, at most 128
         characters), and `Teamwork-Computer` (the computer's name, used when the relay has not seen the plugin's DSH).
         Each change records them with the client the credential tells.
@@ -3126,6 +3132,8 @@ components:
         heading: { type: string, description: The heading above the line found; empty above the first }
         snippet: { type: string, description: 'The line found, at most 160 characters around it' }
         updatedAt: { type: string, format: date-time }
+        mentionedAt: { type: string, format: date-time, description: Start of the current mention on the mentions list }
+        mentionSeen: { type: boolean, description: This mention was acknowledged individually. The area mark applies separately. }
     KnowledgeRow:
       type: object
       required: [id, folderId, title, icon, currentVersion, updatedAt, updatedBy, frontMatter]
@@ -3346,6 +3354,7 @@ components:
         updatedAt: { type: string, format: date-time }
         updatedBy: { $ref: '#/components/schemas/ArtifactPerson' }
         via: { type: string, enum: [you, team], nullable: true }
+        sharedAt: { type: string, format: date-time, description: When a direct share granted new access. Omitted for access retained after narrowing a team share. }
     ArtifactList:
       type: object
       required: [artifacts, next, counts]
@@ -3836,7 +3845,7 @@ components:
     PresetData:
       type: object
       additionalProperties: false
-      description: What a preset composes over the member's own DSH, its prompt and the tools it asks for. It names no model; a session chooses its model apart from its preset (ADR 0079). It depends on no plugin, skill or MCP server, which are installed on their own (ADR 0105).
+      description: What a preset composes over the member's own DSH, its prompt and the tools it asks for. It names no model; a session chooses its model apart from its preset (ADR 0079). It depends on no plugin or skill, which are installed on their own (ADR 0105).
       properties:
         avatar:
           type: string
@@ -3852,31 +3861,6 @@ components:
           type: string
           enum: [read-only]
           description: The sandbox mode a session on the preset starts in; DSH enforces it and the member may relax it. Absent for the session's own.
-    McpData:
-      type: object
-      description: >-
-        A team MCP server as a template (ADR 0100): remote, over Streamable HTTP. A header holds no secret: its value
-        names ${credential:REF} references to values each member keeps on their own computer, unless the header is
-        Accept, Content-Type, MCP-Protocol-Version or User-Agent.
-      required: [serverName, url]
-      additionalProperties: false
-      properties:
-        serverName: { type: string, pattern: '^[a-z0-9]+([-_][a-z0-9]+)*$', maxLength: 64 }
-        transport: { type: string, enum: [streamable-http] }
-        url: { type: string, description: 'https, or http to localhost; no user, password or secret-looking query' }
-        headers: { type: object, additionalProperties: { type: string } }
-        credentials:
-          type: array
-          items:
-            type: object
-            required: [ref, label]
-            additionalProperties: false
-            properties:
-              ref: { type: string, pattern: '^[A-Za-z_][A-Za-z0-9_]{0,63}$' }
-              label: { type: string }
-              help: { type: string }
-        description: { type: string }
-        icon: { type: string, description: "The server's own icon as an SVG, PNG, JPEG, WebP or ICO data URL, read by the server when it is published, with no credential: the first its initialize answer lists, else its site's /favicon.ico, then its registrable domain's; absent when none is found. The server writes it: a value sent is replaced (ADR 0104)." }
     PluginData:
       type: object
       required: [package, version]
@@ -3949,7 +3933,7 @@ components:
       required: [kind, name, data]
       properties:
         memberAsset: { type: boolean, description: Create a member-owned asset in the team directory. }
-        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
+        kind: { type: string, enum: [model, preset, plugin, skill] }
         name: { type: string, minLength: 1, maxLength: 120 }
         modelId:
           type: string
@@ -3961,7 +3945,6 @@ components:
             - { $ref: '#/components/schemas/PresetData' }
             - { $ref: '#/components/schemas/PluginData' }
             - { $ref: '#/components/schemas/SkillData' }
-            - { $ref: '#/components/schemas/McpData' }
     Config:
       type: object
       required: [id, kind, name, data, version, updatedAt]
@@ -3971,13 +3954,13 @@ components:
         builtin: { type: string, enum: [team-assistant] }
         owner: { type: string, description: Protected route owner; absent for ordinary BYOK configurations. }
         id: { type: string }
-        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
+        kind: { type: string, enum: [model, preset, plugin, skill] }
         name: { type: string }
         modelId: { type: string, description: "A model's id in DSH and the gateway's `model`, unique in its team (ADR 0080); only on a model." }
         data:
           type: object
           additionalProperties: true
-          description: The kind's data (ModelData, PresetData, PluginData, SkillData or McpData) as stored.
+          description: The kind's data (ModelData, PresetData, PluginData or SkillData) as stored.
         version: { type: integer, minimum: 1 }
         updatedAt: { type: string, format: date-time }
         recommendedVersion: { type: integer, minimum: 1, description: The version an administrator recommends; absent for none. }
@@ -4029,21 +4012,45 @@ components:
       additionalProperties: false
       properties:
         count: { type: integer, minimum: 0 }
-        seen: { type: string, format: date-time, nullable: true, description: "When the caller last marked the area seen, null if never; a row changed after it is new" }
+        seen: { type: string, format: date-time, nullable: true, description: "When the caller last marked the entire area seen, null if never" }
+        documents:
+          type: array
+          description: One entry per readable knowledge document with fresh items. Through is the latest such item's time in that document.
+          items:
+            type: object
+            required: [spaceId, documentId, through]
+            additionalProperties: false
+            properties:
+              spaceId: { type: string }
+              documentId: { type: string }
+              through: { type: string, format: date-time }
         through: { type: string, format: date-time, nullable: true, description: "The newest fresh item's time, to mark the area seen through; null when nothing is fresh" }
     TeamAttention:
       type: object
-      required: [teamId, loops, proposals, usage, joinRequests, overview, artifacts, knowledge]
+      required: [teamId, actions, fresh, extensions]
       additionalProperties: false
       properties:
         teamId: { type: string }
-        loops: { type: integer, minimum: 0, description: "Loops waiting on the caller and not snoozed, and their drafts" }
-        proposals: { type: integer, minimum: 0, description: Pending knowledge proposals the caller may decide that someone else made }
-        usage: { type: integer, minimum: 0, description: Budget windows the caller sees near their limit }
-        joinRequests: { type: integer, minimum: 0, description: "Applications to join; zero unless the caller is the team's admin" }
-        overview: { type: integer, minimum: 0, description: "Unpriced models, failed budget mail and windows near their limit; zero unless the caller is the team's admin" }
-        artifacts: { allOf: [{ $ref: '#/components/schemas/Fresh' }], description: Artifacts shared with the caller that changed since they last looked }
-        knowledge: { allOf: [{ $ref: '#/components/schemas/Fresh' }], description: "Documents mentioning the caller, and versions another member's agent saved into a space they own, since they last looked" }
+        actions:
+          type: object
+          required: [loops, proposals, joinRequests]
+          additionalProperties: false
+          properties:
+            loops: { type: integer, minimum: 0, description: Unsnoozed loops awaiting a reply or closure }
+            proposals: { type: integer, minimum: 0, description: Pending proposals by others the caller may decide }
+            joinRequests: { type: integer, minimum: 0, description: Applications the caller may decide }
+        fresh:
+          type: object
+          required: [artifactShares, knowledgeMentions, knowledgeEdits]
+          additionalProperties: false
+          properties:
+            artifactShares: { $ref: '#/components/schemas/Fresh' }
+            knowledgeMentions: { $ref: '#/components/schemas/Fresh' }
+            knowledgeEdits: { $ref: '#/components/schemas/Fresh' }
+        extensions:
+          type: object
+          description: Action counts by edition page path, or by the open section key artifacts, for this member only
+          additionalProperties: { type: integer, minimum: 0 }
     Attention:
       type: object
       required: [teams]
@@ -4141,7 +4148,7 @@ components:
       properties:
         id: { type: string }
         configId: { type: string }
-        kind: { type: string, enum: [model, preset, plugin, skill, mcp] }
+        kind: { type: string, enum: [model, preset, plugin, skill] }
         name: { type: string }
         data: { type: object, additionalProperties: true }
         version: { type: integer, minimum: 1 }

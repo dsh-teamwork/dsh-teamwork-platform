@@ -41,6 +41,12 @@ space has them.
 - **Link:** type `[[` to link another document, then `#` for one of its
   headings. Paste an artifact's address to embed it.
 - **Mention:** type `@` and a name; the person sees it under **Mentions**.
+  Follow the grey dot from **Knowledge** to the space and document. Opening the
+  document marks only its mention as read across devices. Viewing the **Mentions**
+  summary clears the mentions it covers. Other updates, such as direct agent
+  edits, keep their own dots. Keeping a mention in later edits does not notify
+  the reader again. Amber means a proposal awaits a decision;
+  reading the document does not decide it.
 - **Attach:** **Attach**, paste or drop a file: images show in the text, other
   files as a link. Up to 20 MiB each.
 - **Properties:** **Add a property** above the text sets the owner, status, tags
@@ -76,8 +82,9 @@ space you may read, and finds what it needs without being pointed at it. Ask it
 to record something and it writes too:
 
 - In a space set to **Saved directly** (the default), the change is saved at
-  once if you edit that space, and the space's owner sees it on the Knowledge
-  home with a way to undo it.
+  once if you can edit that space. On the home page of a space they own with
+  this setting, owners can compare new agent edits across all such spaces.
+  Opening someone else's space does not mark those edits as seen.
 - In a space set to **Reviewed first**, or one you only read, it makes a
   proposal for an editor to decide.
 

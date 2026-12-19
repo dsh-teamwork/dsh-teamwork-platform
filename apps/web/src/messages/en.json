@@ -90,7 +90,7 @@
       "copy": "Paste this code into the terminal:",
       "expiry": "The code works for two minutes, and only for the CLI that asked for it.",
       "failed": "Authorization failed. Sign in again, or run teamwork login again.",
-      "scope": "For 30 days, the CLI will work through your account in {count, plural, =0 {your teams} one {your team} other {all # teams you are in}}: read knowledge and propose changes to it, keep your artifacts, publish and install team skills and MCP servers, and read loops and draft them for you to send. It cannot call the team's models, take a step in a loop, send a draft or change any team setting.",
+      "scope": "For 30 days, the CLI will work through your account in {count, plural, =0 {your teams} one {your team} other {all # teams you are in}}: read knowledge and propose changes to it, keep your artifacts, publish and install team skills, and read loops and draft them for you to send. It cannot call the team's models, take a step in a loop, send a draft or change any team setting.",
       "invalid": "This link is incomplete. Run teamwork login again."
     }
   },
@@ -484,8 +484,8 @@
         "skill": "Skill"
       },
       "waiting": {
-        "title": "Waiting on you",
-        "none": "Nothing waits on you.",
+        "title": "Team status",
+        "none": "No issues to report.",
         "unpricedModels": "{count, plural, one {# model has} other {# models have}} no rates: members cannot call {count, plural, one {it} other {them}}",
         "reviews": "{count, plural, one {# submission waits} other {# submissions wait}} for your review",
         "reviewsMine": "{count, plural, one {# of your submissions is} other {# of your submissions are}} awaiting review",
@@ -723,6 +723,13 @@
       "expandSidebar": "Expand the sidebar",
       "waiting": "Something waits on you",
       "waitingElsewhere": "Something waits on you in another team",
+      "loopsWaiting": "{n, plural, one {# loop to answer or close} other {# loops to answer or close}}",
+      "joinWaiting": "{n, plural, one {# join request to review} other {# join requests to review}}",
+      "actions": "{n, plural, one {# item to confirm} other {# items to confirm}}",
+      "updates": "{n, plural, one {# new update} other {# new updates}}",
+      "newShares": "{n, plural, one {# artifact shared directly with you} other {# artifacts shared directly with you}} since your last visit",
+      "newMentions": "{n, plural, one {# new mention} other {# new mentions}} across all spaces",
+      "newEdits": "{n, plural, one {# new edit} other {# new edits}} saved directly by other members’ agents across your spaces",
       "fold": "Hide the computers under {name}",
       "unfold": "Show the computers under {name}",
       "myUsage": "My usage",
@@ -734,7 +741,6 @@
       "presets": "DSH presets",
       "plugins": "DSH plugins",
       "skills": "Skills",
-      "mcp": "MCP servers",
       "settings": "Team settings"
     },
     "library": {
@@ -766,9 +772,6 @@
         "skillName": "Folder",
         "files": "Files",
         "fileCount": "{count, plural, one {# file} other {# files}}",
-        "serverName": "Server",
-        "url": "Address",
-        "credentials": "Credentials",
         "sandbox": "Sandbox",
         "readOnly": "Starts read-only"
       },
@@ -785,7 +788,7 @@
         "importPreset": "Import a preset",
         "uploadPlugin": "Upload a plugin",
         "uploadVersion": "Upload a new version",
-        "publicationHint": "Once checked it is in Presets, plugins, skills and MCP servers. Publishing from DSH installs it on that computer; every other computer installs it from its own DSH's Teamwork panel.",
+        "publicationHint": "Once checked it is in Presets, plugins and skills. Publishing from DSH installs it on that computer; every other computer installs it from its own DSH's Teamwork panel.",
         "importHint": "Inspect the file, then review, adjust and publish it in the complete editor.",
         "publish": "Share with the team",
         "published": "Published. Members install it from the Teamwork panel in their own DSH; nothing installs by itself.",
@@ -823,27 +826,9 @@
         "dropSkill": "Drop a skill folder or archive here, or click to choose an archive",
         "pickSkillFolder": "Or choose a folder",
         "skillLimit": "SKILL.md at its root: up to 5 MiB compressed, 20 MiB expanded and 200 files.",
-        "newSkill": "A new skill",
-        "publishMcp": "Share an MCP server",
-        "mcpHint": "A remote server, shared as a template. Each member enters their own keys on their own computer; no key reaches the team.",
-        "mcpPasteInvalid": "That is not a remote MCP server’s configuration in JSON.",
-        "mcpSecretsRemoved": "{count, plural, one {# secret was taken out and replaced by a credential} other {# secrets were taken out and replaced by credentials}}. Each member enters their own.",
-        "mcpServerName": "Server name in DSH and OpenCode",
-        "mcpUrl": "Address",
-        "mcpDescription": "Description",
-        "mcpHeaders": "Headers (optional), one per line",
-        "mcpHeadersHint": "Paste them as they are: a key in a header becomes a credential each member fills in.",
-        "mcpCredentials": "Credentials each member enters",
-        "mcpCredentialsHint": "Say what each one is and where a member gets it.",
-        "mcpCredentialLabel": "What {ref} is",
-        "mcpCredentialHelp": "Where to get {ref} (optional)",
-        "mcpInvalid": "Check these fields:",
-        "mcpUrlHint": "Its Streamable HTTP address, or paste its configuration from DSH, Claude Code, Cursor or OpenCode.",
-        "mcpFilled": "Filled in from the configuration.",
-        "mcpMore": "More options"
+        "newSkill": "A new skill"
       },
-      "publishSkill": "Publish a skill",
-      "publishMcp": "Share an MCP server"
+      "publishSkill": "Publish a skill"
     },
     "assets": {
       "kinds": {
@@ -858,10 +843,6 @@
         "skill": {
           "title": "Skills",
           "description": "Skills the team and its members share, each a folder with a SKILL.md. A recommendation installs nothing; each member installs a skill in their own DSH or with the Teamwork CLI."
-        },
-        "mcp": {
-          "title": "MCP servers",
-          "description": "Remote MCP servers the team and its members share, as templates that hold no credential. A recommendation installs nothing; each member installs a server in their own DSH and enters their own credentials there."
         }
       },
       "history": "Version history",
@@ -1171,8 +1152,7 @@
         "direct": "Published",
         "approved": "Approved submission"
       },
-      "restored": "Team configuration restored.",
-      "mcp": "MCP servers"
+      "restored": "Team configuration restored."
     },
     "diff": {
       "field": "Field",
@@ -1786,8 +1766,8 @@
       "webHelp": "Opens this computer's own DSH Web in a new tab, through Teamwork.",
       "webOff": "Turn on Native DSH Web in the computer's Teamwork panel, while the computer is online.",
       "devicesTitle": "Paired devices",
-      "catalogueTitle": "Presets, plugins, skills and MCP servers from {team}",
-      "catalogueHelp": "What this computer has installed from the team. Install, update or remove them, and enter an MCP server's credentials, in the computer's Teamwork panel in DSH.",
+      "catalogueTitle": "Presets, plugins and skills from {team}",
+      "catalogueHelp": "What this computer has installed from the team. Install, update or remove them in the computer's Teamwork panel in DSH.",
       "catalogueClosed": "Pair this browser with the computer and unlock it to see what it has installed from the team.",
       "catalogueEmpty": "Nothing from the team is installed on this computer yet. Install it from the Teamwork panel in DSH.",
       "catalogueTooOld": "Update DSH Teamwork on this computer to see what it has installed from the team here.",
@@ -1795,8 +1775,7 @@
       "cataloguePinned": "Pinned to v{version}",
       "catalogueLatest": "Following latest",
       "catalogueWithdrawn": "Withdrawn",
-      "catalogueUsers": "{count, plural, one {# member} other {# members}}",
-      "mcpWaiting": "Waiting in DSH"
+      "catalogueUsers": "{count, plural, one {# member} other {# members}}"
     },
     "tasks": {
       "title": "Automation tasks",
@@ -1927,6 +1906,7 @@
         "mine": "Mine",
         "shared": "Shared with me"
       },
+      "newShare": "New share",
       "empty": {
         "mine": "No artifacts yet.",
         "shared": "Nobody has shared an artifact with you yet."
@@ -1973,6 +1953,7 @@
       "more": "Show more",
       "openPage": "Open in Artifacts",
       "openSessionLink": "Open the session that made it",
+      "details": "Details",
       "provenance": "Where it came from",
       "madeBy": "{name}'s agent",
       "onComputer": "on {computer}",
@@ -2070,7 +2051,9 @@
     },
     "knowledge": {
       "title": "Knowledge",
-      "attention": "Needs your attention",
+      "attention": "Proposal to review",
+      "newMention": "New mention",
+      "newEdit": "New edit by another member’s agent",
       "formattingNote": "Formatting",
       "nameSlash": "A name cannot contain a slash.",
       "nameHint": "Up to {max} characters.",
@@ -2378,8 +2361,8 @@
         "noNote": "No note",
         "byAgent": "{name}'s agent",
         "version": "version {n}",
-        "waiting": "Waiting on you",
-        "nothingWaiting": "Nothing waits on you.",
+        "waiting": "Proposals and updates",
+        "nothingWaiting": "No proposals or updates.",
         "proposedBy": "{name} suggests a change to {title}",
         "proposedByAgent": "{name}'s agent suggests a change to {title}",
         "mentioned": "You are mentioned in {title}",

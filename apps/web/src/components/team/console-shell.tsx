@@ -37,17 +37,19 @@ import {
   X,
 } from 'lucide-react';
 import { Dialog, DropdownMenu } from 'radix-ui';
-import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
+import { attentionLevel, sectionAttention } from '@dsh-teamwork/shared/attention';
 
 import { NameDialog } from '@/pages/team/knowledge/shared';
+import { knowledgeUpdates } from '@/pages/team/knowledge/attention';
 import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { AccountAvatarLink, AccountRow } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
-import { LoopsIcon, McpIcon, PluginIcon, PresetIcon, SkillIcon } from '@/components/concept-icon';
+import { LoopsIcon, PluginIcon, PresetIcon, SkillIcon } from '@/components/concept-icon';
 import { TeamIcon } from '@/components/team-icon';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { api, type Schemas, type Team, type TeamSummary } from '@/lib/api';
@@ -57,29 +59,9 @@ import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/session';
 import { COMPUTERS_REFRESH_MS, myComputers } from '@/lib/relay';
 
-type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'mcp' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
+type SectionKey = 'home' | 'overview' | 'presets' | 'plugins' | 'skills' | 'myUsage' | 'gatewayKeys' | 'models' | 'members' | 'settings' | 'usage' | 'budgets' | 'myDsh' | 'artifacts' | 'knowledge' | 'loops';
 
 type Attention = Schemas['TeamAttention'];
-
-/**
- * Whether the reader's amber dot is on a section's entry (docs/tech/architecture.md, "Attention"): what waits on them
- * there until they deal with it, or what is new to them there until they look.
- */
-export function dotOn(key: SectionKey, a?: Attention): boolean {
-  if (!a) return false;
-  switch (key) {
-    case 'loops': return a.loops > 0;
-    case 'artifacts': return a.artifacts.count > 0;
-    case 'knowledge': return a.proposals > 0 || a.knowledge.count > 0;
-    case 'myUsage': return a.usage > 0;
-    case 'overview': return a.overview > 0;
-    case 'members': return a.joinRequests > 0;
-    default: return false;
-  }
-}
-
-/** Whether anything in Team management waits on its admin, for the dot on the way in. */
-const managementDot = (a?: Attention) => GROUPS.slice(1).some((g) => g.sections.some((s) => dotOn(s.key, a)));
 
 /** A page in the navigation: its path and icon, and whether it fills the area beside the sidebar, as `TeamPage.fill` does. */
 interface Section {
@@ -138,7 +120,7 @@ function MyDshNav({ teamId, current, onNavigate }: SubnavProps) {
  * Knowledge's spaces under its entry (lib/knowledge-nav.ts), each opening its
  * documents beside the sidebar, the open one selected. New space is an action beside the parent entry. Away from the knowledge page the tree is read once.
  */
-function KnowledgeNav({ teamId, current, onNavigate }: SubnavProps) {
+function KnowledgeNav({ teamId, current, onNavigate, fresh }: SubnavProps & { fresh?: Attention['fresh'] }) {
   const t = useTranslations('team');
   const nav = useKnowledgeNav();
   const ours = nav?.teamId === teamId ? nav : null;
@@ -160,6 +142,7 @@ function KnowledgeNav({ teamId, current, onNavigate }: SubnavProps) {
   if (!ours) return null;
   // Selected only while the knowledge page is open.
   const open = current === null ? '' : ours.current;
+  const updates = knowledgeUpdates(fresh, 'spaceId');
   return (
     <>
       {ours.spaces.map((space) => (
@@ -173,6 +156,11 @@ function KnowledgeNav({ teamId, current, onNavigate }: SubnavProps) {
         >
           <span className="min-w-0 truncate">{space.name}</span>
           {space.reading === 'members' && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label={t('knowledge.restricted')} />}
+          {updates.has(space.id) && (
+            <span className="ml-auto flex w-1.5 shrink-0 justify-center">
+              <span className="size-1 rounded-full bg-muted-foreground/70" role="img" aria-label={t(updates.get(space.id) === 'newMention' ? 'knowledge.newMention' : 'knowledge.newEdit')} />
+            </span>
+          )}
         </Link>
       ))}
     </>
@@ -264,7 +252,6 @@ const GROUPS: { key: TeamGroup | 'manage'; sections: Section[] }[] = [
       { path: 'presets', key: 'presets', icon: PresetIcon },
       { path: 'plugins', key: 'plugins', icon: PluginIcon },
       { path: 'skills', key: 'skills', icon: SkillIcon },
-      { path: 'mcp', key: 'mcp', icon: McpIcon },
     ],
   },
   { key: 'members', sections: [{ path: 'members', key: 'members', icon: Users }] },
@@ -289,20 +276,29 @@ const extraPages = () => editionTeamPages().filter((page) => !PATHS.includes(nav
  * An edition's extra pages this person sees in this team: an admin's need the admin, and one with `visible` waits for
  * its answer, unlisted until then.
  */
+const VisiblePages = createContext<TeamPage[]>([]);
+export function useHomeAssistant() {
+  return useContext(VisiblePages).find(page => page.homeAssistant);
+}
+
 function useTeamPages(team: Team): TeamPage[] {
-  const [shown, setShown] = useState<{ teamId: string; pages: TeamPage[] }>({ teamId: '', pages: [] });
+  const account = useSession().session.user?.id;
+  const [shown, setShown] = useState<{ teamId: string; account: string; pages: TeamPage[] }>();
   useEffect(() => {
+    if (!account) return;
     let live = true;
-    const answer = (visible?: (team: Team) => Promise<boolean>) => (visible ? visible(team).catch(() => false) : Promise.resolve(true));
-    const candidates = extraPages().filter((page) => page.group === 'work' || team.role === 'admin');
-    Promise.all(candidates.map((page) => answer(page.visible))).then((pages) => {
-      if (live) setShown({ teamId: team.id, pages: candidates.filter((_, i) => pages[i]) });
-    });
-    return () => {
-      live = false;
+    const gated = extraPages().filter(page => page.visible && (page.group === 'work' || team.role === 'admin'));
+    if (!gated.length) return;
+    const load = async () => {
+      const answers = await Promise.all(gated.map(page => page.visible!(team, account).catch(() => false)));
+      if (live) setShown({ teamId: team.id, account, pages: gated.filter((_, i) => answers[i]) });
     };
-  }, [team]);
-  return shown.teamId === team.id ? shown.pages : [];
+    void load();
+    const timer = window.setInterval(load, 30_000);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [team, account]);
+  const allowed = shown?.teamId === team.id && shown.account === account ? shown.pages : [];
+  return extraPages().filter(page => (page.group === 'work' || team.role === 'admin') && (!page.visible || allowed.includes(page)));
 }
 
 /** The section the path is in, so switching team keeps the person on the same kind of page. */
@@ -341,7 +337,7 @@ export function ConsoleShell({
 }: {
   team: Team;
   teams: TeamSummary[];
-  /** What waits on the reader in this team, for the amber dots beside its entries; absent until read. */
+  /** Actions and local updates for this team's entries; absent until read. */
   attention?: Attention;
   /** The reader's other teams where something waits on them, for the team switcher's dots. */
   elsewhere?: ReadonlySet<string>;
@@ -361,10 +357,15 @@ export function ConsoleShell({
     try { localStorage.setItem('team-sidebar-collapsed', String(next)); } catch { /* The control works without storage. */ }
     return next;
   });
+  const expandLabel = elsewhere.size ? `${t('nav.expandSidebar')} · ${t('nav.waitingElsewhere')}` : t('nav.expandSidebar');
   const [managementDrawer, setManagementDrawer] = useState(false);
   const navigation = useRef<HTMLElement>(null);
   const navigate = useNavigate();
   const pages = useTeamPages(team);
+  const lang = useLocale() === 'zh-CN' ? 'zh-CN' : 'en';
+  // The phone's management bar names the page it is on: an open one by its key, an edition's by its own label.
+  const openSection = GROUPS.flatMap((g) => g.sections).find((s) => s.path === section);
+  const managementTitle = openSection ? t(`nav.${openSection.key}`) : pages.find((page) => navPath(page) === section)?.labels[lang] ?? t('nav.overview');
   const managementPaths = useMemo(() => [...GROUPS.slice(1).flatMap((g) => g.sections.map((s) => s.path)), ...pages.filter((p) => p.group !== 'work').map(navPath)], [pages]);
   const memoryKey = `team-management:${team.id}`;
   let remembered = 'overview';
@@ -372,7 +373,7 @@ export function ConsoleShell({
     const saved = sessionStorage.getItem(memoryKey);
     if (saved && managementPaths.includes(saved)) remembered = saved;
   } catch { /* Storage can be unavailable in private browsing. */ }
-  const managementHref = managing ? pathname : href(team.id, remembered);
+  const managementHref = managing ? pathname : href(team.id, attention?.actions.joinRequests ? 'members' : remembered);
   useEffect(() => {
     if (managing && managementPaths.includes(section)) {
       try { sessionStorage.setItem(memoryKey, section); } catch { /* Navigation still works without storage. */ }
@@ -395,14 +396,16 @@ export function ConsoleShell({
   }, [team.role, managing, managementHref, navigate]);
 
   return (
+    <VisiblePages.Provider value={pages}>
     <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", managing ? "md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
       {/* Its dividers run edge to edge, so the sidebar's parts pad themselves rather than the sidebar padding them. */}
       <aside data-collapsed={collapsed} className={cn("hidden min-w-0 flex-col border-r bg-muted md:sticky md:top-0 md:h-dvh", managing ? "lg:flex" : "md:flex")}>
         <div className="group/team-header relative mb-4 flex h-[4.25rem] w-full shrink-0 items-center hover:bg-accent focus-within:bg-accent">
           {collapsed ? (
-            <button type="button" onClick={toggleSidebar} aria-label={t('nav.expandSidebar')} title={t('nav.expandSidebar')} aria-expanded={false}
+            <button type="button" onClick={toggleSidebar} aria-label={expandLabel} title={expandLabel} aria-expanded={false}
               className="group grid h-full w-full shrink-0 place-items-center hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
               <TeamIcon team={team} className="size-8 group-hover:hidden group-focus-visible:hidden" />
+              {elsewhere.size > 0 && <span aria-hidden className="absolute top-4 right-3 size-1.5 rounded-full bg-signal ring-2 ring-muted" />}
               <PanelLeftOpen className="hidden size-4 group-hover:block group-focus-visible:block" aria-hidden />
             </button>
           ) : <>
@@ -465,7 +468,7 @@ export function ConsoleShell({
         </aside>
         <Dialog.Root open={managementDrawer} onOpenChange={setManagementDrawer}>
           <Dialog.Trigger className="flex items-center gap-2 border-b px-4 py-3 text-sm font-medium md:hidden">
-            <Menu className="size-4" aria-hidden />{t('nav.groups.manage')} / {t(`nav.${GROUPS.flatMap(g => g.sections).find(s => s.path === section)?.key ?? 'overview'}`)}
+            <Menu className="size-4" aria-hidden />{t('nav.groups.manage')} / {managementTitle}
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/30 md:hidden" />
@@ -483,11 +486,12 @@ export function ConsoleShell({
       <NewKnowledgeSpaceDialog key={team.id} teamId={team.id} />
       <main className={fill ? 'flex min-w-0 flex-1 flex-col md:min-h-dvh' : PAGE_COLUMN}>{children}</main>
     </div>
+    </VisiblePages.Provider>
   );
 }
 
 /** The catalogue page whose kind the version history shows (`history?kind=`). */
-const HISTORY_PAGE: Record<string, string> = { preset: 'presets', plugin: 'plugins', skill: 'skills', mcp: 'mcp' };
+const HISTORY_PAGE: Record<string, string> = { preset: 'presets', plugin: 'plugins', skill: 'skills' };
 
 /** Workspace navigation and the route-driven management column share the same page registry. */
 function Navigation({ team, section, attention, managementHref, managing = false, managementOnly = false, collapsed = false, onNavigate }: {
@@ -507,17 +511,25 @@ function Navigation({ team, section, attention, managementHref, managing = false
   // History belongs to the catalogue page of the kind it shows and has no navigation entry of its own.
   if (managementOnly && section === 'history') section = HISTORY_PAGE[kindParam ?? ''] ?? 'presets';
   const computer = computerOf(useLocation().pathname, team.id);
-  const pages = useTeamPages(team);
+  const pages = useContext(VisiblePages);
   const admin = team.role === 'admin';
   const shortcut = isMac() ? '⌥M' : 'Alt+M';
 
-  // Amber, as a dot: something waits on the reader here (docs/design.md, "Component rules").
-  const signal = <span className="size-1.5 shrink-0 rounded-full bg-signal" role="img" aria-label={t('nav.waiting')} />;
-  const link = (path: string, label: string, icon: LucideIcon, dot = false, Subnav?: ComponentType<SubnavProps>) =>
+  const signal = (key: string) => {
+    const summary = sectionAttention(attention, key);
+    const level = attentionLevel(summary);
+    if (level === 'none') return null;
+    const label = [
+      summary.actions && t(key === 'loops' ? 'nav.loopsWaiting' : key === 'knowledge' ? 'knowledge.proposals.waiting' : key === 'members' ? 'nav.joinWaiting' : 'nav.actions', { n: summary.actions }),
+      summary.info && t(key === 'artifacts' ? 'nav.newShares' : 'nav.updates', { n: summary.info }),
+    ].filter(Boolean).join(' · ');
+    return <span className={cn('shrink-0 rounded-full', level === 'action' ? 'size-1.5 bg-signal' : 'size-1 bg-muted-foreground/70')} role="img" title={label} aria-label={label} />;
+  };
+  const link = (path: string, label: string, icon: LucideIcon, key: string, Subnav?: ComponentType<SubnavProps>) =>
     Subnav && !collapsed ? (
-      <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate} dot={dot && signal}
+      <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate} dot={signal(key)}
         action={path === 'knowledge' ? <NewKnowledgeSpace teamId={team.id} onNavigate={onNavigate} /> : undefined}>
-        <Subnav teamId={team.id} current={section === path ? computer : null} onNavigate={onNavigate} />
+        <Subnav teamId={team.id} current={section === path ? computer : null} onNavigate={onNavigate} {...(path === 'knowledge' && { fresh: attention?.fresh })} />
       </NavFold>
     ) : (
       <NavLink
@@ -528,17 +540,29 @@ function Navigation({ team, section, attention, managementHref, managing = false
         collapsed={collapsed}
         icon={icon}
         label={label}
-        trailing={dot && signal}
+        trailing={signal(key)}
       />
     );
-  const editionLinks = (key: string) => pages.filter((page) => page.group === key).map((page) => link(navPath(page), page.labels[lang], page.icon, false, page.subnav));
+  const editionLink = (page: TeamPage) => link(navPath(page), page.labels[lang], page.icon, navPath(page), page.subnav);
   const group = ({ key, sections }: (typeof GROUPS)[number]) => {
+    const own = pages.filter((page) => page.group === key);
+    const assistant = own.find(page => page.homeAssistant);
+    const rest = own.filter(page => page !== assistant).map(editionLink);
     const entries = [
-      ...sections.flatMap((s) => [
-        link(s.path, t(`nav.${s.key}`), s.icon, dotOn(s.key, attention), s.subnav),
-        ...(s.editions ? editionLinks(key) : []),
-      ]),
-      ...(sections.some((s) => s.editions) ? [] : editionLinks(key)),
+      ...sections.flatMap((s) => {
+        const entry = link(s.path, t(`nav.${s.key}`), s.icon, s.key, s.subnav);
+        if (s.key === 'home' && assistant) {
+          const path = navPath(assistant);
+          return (
+            <div key="home" className={collapsed ? 'flex flex-col gap-0.5' : 'flex items-center gap-1 [&>a:first-child]:min-w-0 [&>a:first-child]:flex-1 [&>a:last-child]:size-8'}>
+              {entry}
+              <NavLink to={href(team.id, path)} onClick={onNavigate} current={section === path} collapsed icon={assistant.icon} label={assistant.labels[lang]} trailing={signal(path)} />
+            </div>
+          );
+        }
+        return s.editions ? [entry, ...rest] : entry;
+      }),
+      ...(sections.some((s) => s.editions) ? [] : rest),
     ];
     return (
       <div key={key} className="flex flex-col gap-0.5">
@@ -563,7 +587,7 @@ function Navigation({ team, section, attention, managementHref, managing = false
             )}>
             <ShieldCheck className="size-4 shrink-0" aria-hidden />
             <span className={collapsed ? 'sr-only' : 'flex-1'}>{t('nav.groups.manage')}</span>
-            {managementDot(attention) && <span className={cn('size-1.5 rounded-full bg-signal', collapsed && 'absolute right-2 top-3')} role="img" aria-label={t('nav.waiting')} />}
+            {!managing && !!attention?.actions.joinRequests && <span className={collapsed ? 'absolute right-2 top-3 flex' : 'flex'}>{signal('members')}</span>}
             {!collapsed && <kbd className="rounded border border-current/25 px-1 text-[11px] opacity-65" aria-hidden>{shortcut}</kbd>}
           </Link>
       )}
@@ -586,7 +610,7 @@ function NavLink({ to, onClick, current, icon: Icon, label, trailing, collapsed 
     <Link to={to} onClick={onClick} title={collapsed ? label : undefined} aria-current={current ? 'page' : undefined} className={cn(item, current && selected, collapsed && 'justify-center px-0 py-2.5')}>
       <Icon className="size-4 shrink-0" aria-hidden />
       <span className={collapsed ? 'sr-only' : 'min-w-0 truncate'}>{label}</span>
-      <span className={collapsed ? 'absolute right-1 top-1' : 'ml-auto flex shrink-0 items-center'}>{trailing}</span>
+      <span className={collapsed ? 'absolute right-1 top-1 flex' : 'ml-auto flex w-1.5 shrink-0 justify-center'}>{trailing}</span>
     </Link>
   );
 }
@@ -595,7 +619,7 @@ function NavLink({ to, onClick, current, icon: Icon, label, trailing, collapsed 
 function NavFold({ to, label, icon: Icon, here, onNavigate, action, dot, children }: { to: string; label: string; icon: LucideIcon; here: boolean; onNavigate?: () => void; action?: ReactNode; dot?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <div className={cn('relative flex items-center rounded-md hover:bg-accent', here && 'font-medium')}>
+      <div className={cn('relative flex items-center rounded-md hover:bg-accent', here && 'font-medium', dot && 'pr-6')}>
         <Link
           to={to}
           onClick={onNavigate}
@@ -603,7 +627,7 @@ function NavFold({ to, label, icon: Icon, here, onNavigate, action, dot, childre
         >
           <Icon className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">{label}</span>
-          {dot}
+          {dot && <span className="absolute right-2.5 top-1/2 flex w-1.5 -translate-y-1/2 justify-center">{dot}</span>}
         </Link>
         {action}
       </div>

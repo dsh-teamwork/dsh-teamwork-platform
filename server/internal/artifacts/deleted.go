@@ -3,6 +3,7 @@ package artifacts
 import (
 	"context"
 	"fmt"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 	"strconv"
@@ -23,15 +24,6 @@ import (
 func (s *Service) record(ctx context.Context, db *ent.Client, c Caller, p *ent.Artifact, action teamactivity.Action, before, after string) error {
 	return activity.Record(ctx, db, p.TeamID, c.UserID, c.Origin, s.now(), activity.Entry{Subject: teamactivity.SubjectArtifact,
 		SubjectID: p.ID, Title: p.Title, Action: action, Before: before, After: after})
-}
-
-// reach is an artifact's sharing in short, for a record of its change.
-func (s *Service) reach(ctx context.Context, p *ent.Artifact) (string, error) {
-	if p.Sharing != artifact.SharingMembers {
-		return string(p.Sharing), nil
-	}
-	n, err := s.DB.ArtifactMember.Query().Where(artifactmember.ArtifactID(p.ID)).Count(ctx)
-	return "members: " + strconv.Itoa(n), err
 }
 
 // ArchiveListSize is the most archived artifacts a list returns, the newest first.
@@ -122,6 +114,9 @@ func (s *Service) Undelete(ctx context.Context, c Caller, teamID, artifactID str
 		if n == 0 {
 			return notFound()
 		}
+		if err := s.changed(ctx, tx, edition.ArtifactRestored, teamID, p.ID, c.UserID, 0); err != nil {
+			return err
+		}
 		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionRestored, "", "")
 	})
 }
@@ -180,6 +175,9 @@ func (s *Service) purgeOne(ctx context.Context, c Caller, teamID string, p *ent.
 		}
 		job, err = objectstore.QueueCleanup(ctx, tx, teamID, objectKind, digests)
 		if err != nil {
+			return err
+		}
+		if err := s.changed(ctx, tx, edition.ArtifactPurged, teamID, p.ID, c.UserID, 0); err != nil {
 			return err
 		}
 		return s.record(ctx, tx.Client(), c, p, teamactivity.ActionPurged, "", "")

@@ -5,6 +5,86 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-18 — An edition may extend artifacts
+
+- **What:** `Host.SetArtifactRuntime` makes `/a/` put one `<script src="/_rt/{digest}.js">` after an HTML artifact entry's doctype, and serves that script beside `/a/`. `Host.Artifact` reads an artifact as a member may and `Host.ArtifactFile` one file of one of its versions, `Host.SubscribeArtifacts` hears each change in its transaction, `Host.RegisterArtifactWriteGuard` may refuse a write the open rules admit, `Identity.Client` names the client of a request, `Host.CLIRoute` opens one edition route to the CLI's token, and `mountWeb({ artifacts })` lets an edition wrap the artifact frame and add rail tabs and a header item; an edition's attention count under `artifacts` is an action on the artifacts section. With none registered, as in the community edition, every file is served as stored, `/_rt/` is a 404 and every write is as before.
+- **Why:** The hosted edition's live artifacts reach their host through a script that must run before anything the page wrote, and keep comments and roles beside artifacts they do not own.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** ADRs 0110 and 0111, `docs/tech/artifacts.md`
+
+## 2026-12-18 — Share the Home row with an available assistant
+
+- **What:** An edition can put an icon-only assistant shortcut beside Home and link to it from Ask the team assistant.
+- **Why:** Both entries follow the same team availability check. Without that page the preset still opens in My DSH.
+- **Breaking:** The unused generic placement option `after` is replaced by `homeAssistant`.
+- **Upgrade:** Update the edition page registration when rebuilding the console.
+- **Refs:** ADR 0043
+
+## 2026-12-17 — Opening a document clears just its mention
+
+- **What:** Aligned sidebar dots point to spaces and documents with updates. Reading a document acknowledges its current mention across devices. The Mentions summary still clears its whole snapshot.
+- **Why:** Readers can follow a dot without losing track of mentions in other documents or of direct agent edits.
+- **Breaking:** None
+- **Upgrade:** Automatic migrations add `knowledge_mentions.seen`. Deploy the server before clients that send a document ID.
+- **Refs:** `docs/tech/architecture.md`, `docs/tech/knowledge.md`, `docs/design.md`
+
+## 2026-12-17 — Only actions raise global badges
+
+- **What:** Amber identifies requests, approvals and edition actions. Direct shares, mentions and direct edits have separate synchronized marks. Narrowing team access and editing a pre-join mention do not notify readers. Owners can compare every new agent edit from a direct-edit space.
+- **Why:** Viewing updates cannot settle work, and drafts, budget warnings and later edits should not repeat notifications.
+- **Breaking:** The attention response now has `actions`, `fresh` and `extensions`; seen areas are `artifactShares`, `knowledgeMentions` and `knowledgeEdits`.
+- **Upgrade:** Upgrade the server, plugin and clients together. Automatic migrations carry over seen marks and initialize mention relations.
+- **Refs:** ADR 0109, `docs/tech/architecture.md`, `docs/design.md`
+
+## 2026-12-15 — An edition reads a team's recommended skills
+
+- **What:** `edition.Host.TeamSkills` lists a team's recommended skills, each at the version an admin recommends, for one of its members; `GET /api/teams/{teamId}/skill-archives/{id}/download` accepts a computer token for its own team.
+- **Why:** An agent that is no computer's, such as a closed edition's team assistant, offers the team's skills and reads their archives as its member.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `server/internal/team/skills.go` (`RecommendedSkills`), `server/edition/edition.go`, ADR 0038
+
+## 2026-12-15 — A computer token reads its team's members and its member's budget
+
+- **What:** `GET /api/teams/{teamId}` and `GET /api/teams/{teamId}/summary` accept a computer token for its own team: the members without emails, and the member's own summary (never `scope=team`).
+- **Why:** A cloud computer's agent drafts a loop to members by handle, which needs the team's members, and an edition's agent answers what its member has left to spend.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `server/internal/httpapi/identity.go` (`requirePluginTeam`), ADR 0038
+
+## 2026-12-15 — Count an edition's Team resources on the team overview
+
+- **What:** `TeamPage.count` lets an edition's page in Team resources say how many it holds; the team overview's resources card shows it beside the models, presets, plugins and skills, opening the page. The community edition has no such page, so its card is unchanged.
+- **Why:** The closed edition's team connectors are a team resource, and the overview counted every other one.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/lib/edition.ts`, `apps/web/src/pages/team/overview.tsx`
+
+## 2026-12-15 — Name an edition's page in the phone's Team management bar
+
+- **What:** At phone width, the bar above Team management names the page an edition added there (such as the closed edition's Connectors or Balance) by its own label, instead of *Team overview*.
+- **Why:** Every page an edition put in a management group read as the overview.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`
+
+## 2026-12-14 — Remove team MCP servers
+
+- **What:** The `mcp` kind of a team configuration is gone: the server refuses `kind: mcp`, `GET /api/configs` and every catalogue read carry no MCP server, `McpData` leaves the API, and Team management loses its MCP servers page, form and history filter. Migration `20261214155312_no_mcp_kind` deletes every `mcp` configuration with its revisions, installs and submissions, and MySQL's two `kind` enums lose the value. The server no longer asks an MCP server for its icon, the CLI may publish skills alone, the relay client's catalogue item has no `mcp` state, and the `/docs` pages say MCP servers are added in each member's own DSH.
+- **Why:** A template shared an address but left every member to make and paste a key on every computer, and could not hold servers that sign in with OAuth. Running servers for a team with each member's grant is the closed edition's connectors (ADR 0108).
+- **Breaking:** Published MCP templates are deleted on upgrade, with no export (they held no secret). An older plugin or CLI finds no MCP server to install, and `teamwork mcp publish` is refused `cli_forbidden`.
+- **Upgrade:** The migration runs at start. Ship the plugin release that drops its templates with this one.
+- **Refs:** `docs/adr/0108-team-mcp-templates-are-removed.md`, `docs/tech/team-catalogue.md`
+
+## 2026-12-14 — Editions hear a member leave, open computer tokens and check addresses
+
+- **What:** `edition.Host` gains `AgentBearer`, which opens a plugin's token or a computer token and names a computer token's one team in the new `Identity.Team`; `Bearer` is unchanged. `SubscribeTeams` handlers hear `MemberLeft` when a member leaves, an admin removes one, or the trial team is left on joining another, inside that transaction. `CheckAddress` and `OutboundClient` hold an address a person gave to the providers' rule (ADR 0006), and `editiontest.Options.AllowPrivateProviders` sets `ALLOW_PRIVATE_PROVIDERS` for a test.
+- **Why:** A closed edition's routes for an agent's DSH (team connectors) must accept a cloud computer's token, must delete what a member kept in a team when they leave it, and must reach only the addresses a team's providers may.
+- **Breaking:** None. A handler that does not know `MemberLeft` ignores it.
+- **Upgrade:** Nothing
+- **Refs:** `server/edition/edition.go`, `server/internal/httpapi/identity.go`, `server/internal/team/members.go`
+
 ## 2026-12-13 — Show preset names without repeating the team on the web
 
 - **What:** The new-session picker shows each preset name and any reason it is unavailable.

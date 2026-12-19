@@ -1062,7 +1062,7 @@ func (s *Service) box(ctx context.Context, c Caller, teamID, box string) (*ent.L
 
 // Waiting is how many things wait on the caller in teamID as their nav's dot
 // counts them (docs/tech/architecture.md, "Attention"): the Waiting list
-// without the loops they put off for now, and their drafts.
+// without the loops they put off for now. A draft is not a second request.
 func (s *Service) Waiting(ctx context.Context, c Caller, teamID string) (int, error) {
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return 0, err
@@ -1076,12 +1076,7 @@ func (s *Service) Waiting(ctx context.Context, c Caller, teamID string) (int, er
 	if err != nil {
 		return 0, err
 	}
-	n, err := q.Where(loop.IDNotIn(snoozed...)).Count(ctx)
-	if err != nil {
-		return 0, err
-	}
-	drafts, err := s.visibleDrafts(c, teamID).Count(ctx)
-	return n + drafts, err
+	return q.Where(loop.IDNotIn(snoozed...)).Count(ctx)
 }
 
 // List is one of the caller's lists, most recently changed first: what waits

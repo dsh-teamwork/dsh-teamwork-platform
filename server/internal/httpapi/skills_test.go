@@ -4,11 +4,15 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"errors"
 	"io"
 	"maps"
 	"slices"
 	"testing"
+	"time"
+
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/objectstore"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/team"
@@ -195,4 +199,70 @@ func TestUnsafeSkillArchives(t *testing.T) {
 	if name, _, _, err := team.InspectSkill(bytes.NewReader(skillArchive(t, map[string]string{"SKILL.md": skillManifest}))); err != nil || name != "release-notes" {
 		t.Fatalf("refused a plain skill: %v", err)
 	}
+}
+
+// An agent that is no computer's, such as a closed edition's team assistant,
+// offers a team's recommended skills, each at the version an admin
+// recommends, and reads its archive with a computer token for that team.
+func TestRecommendedSkillsAndAComputerTokensArchive(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{objects: objectstore.Local{Dir: t.TempDir()}})
+		admin := e.admin("recommend-admin@x.io")
+		member, memberID := e.person("recommend-member@x.io")
+		_, outsiderID := e.person("recommend-outsider@x.io")
+		teamID := newTeam(t, admin, "Team recommended")
+		_, token := invite(t, admin, teamID)
+		admitByInvite(t, admin, member, token)
+		base := "/api/teams/" + teamID
+		publish := func(name string, files map[string]string) (map[string]any, map[string]any) {
+			up := must(t, admin.post(base+"/skill-archives", string(skillArchive(t, files))), 201)
+			data := map[string]any{"archiveId": up["id"], "sha256": up["sha256"], "name": up["name"], "description": up["description"]}
+			return up, must(t, admin.post(base+"/configs", map[string]any{"kind": "skill", "name": name, "memberAsset": false, "data": data}), 201)
+		}
+
+		first, notes := publish("Release notes", map[string]string{"SKILL.md": skillManifest})
+		id := notes["id"].(string)
+		must(t, admin.send("PUT", base+"/recommendations/"+id, map[string]int{"version": 1}), 204)
+		second := must(t, admin.post(base+"/skill-archives", string(skillArchive(t, map[string]string{"SKILL.md": skillManifest, "notes.md": "v2"}))), 201)
+		must(t, admin.send("PATCH", base+"/configs/"+id, map[string]any{"kind": "skill", "name": "Release notes", "version": 1,
+			"data": map[string]any{"archiveId": second["id"], "sha256": second["sha256"], "name": second["name"], "description": second["description"]}}), 200)
+		publish("Unrecommended", map[string]string{"SKILL.md": skillManifest})
+		_, gone := publish("Withdrawn", map[string]string{"SKILL.md": skillManifest})
+		must(t, admin.send("PUT", base+"/recommendations/"+gone["id"].(string), map[string]int{"version": 1}), 204)
+		must(t, admin.send("DELETE", base+"/configs/"+gone["id"].(string), nil), 204)
+
+		teams := &team.Service{DB: d.Client}
+		ctx := context.Background()
+		got, err := teams.RecommendedSkills(ctx, memberID, teamID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 1 || got[0].Version != 1 || got[0].ArchiveID != first["id"] || got[0].Name != "release-notes" || len(got[0].Files) != 1 {
+			t.Fatalf("the recommended skills at their recommended version: %+v", got)
+		}
+		var refusal *wire.Error
+		if _, err := teams.RecommendedSkills(ctx, outsiderID, teamID); !errors.As(err, &refusal) || refusal.Code != "team_not_found" {
+			t.Fatalf("an outsider: %v", err)
+		}
+
+		// The member's computer token for this team reads the archive, and
+		// one for another team is refused it.
+		seal := func(team string) *plugin {
+			tok, _, err := auth.NewSealer(secret, nil).Seal(auth.ComputerBearer, auth.Claims{Sub: memberID, Via: "computer", Team: team, Host: "assistant"}, time.Hour)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return &plugin{e: e, token: tok}
+		}
+		download := base + "/skill-archives/" + got[0].ArchiveID + "/download"
+		if r := seal(teamID).get(download); r.status != 200 || len(r.body) == 0 {
+			t.Fatalf("a computer token for its team: %d %s", r.status, r.body)
+		}
+		other := newTeam(t, admin, "Other recommended")
+		_, token = invite(t, admin, other)
+		admitByInvite(t, admin, member, token)
+		if r := seal(other).get(download); r.status != 403 && r.status != 404 {
+			t.Fatalf("a computer token for another team: %d %s", r.status, r.body)
+		}
+	})
 }

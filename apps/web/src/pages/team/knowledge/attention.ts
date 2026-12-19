@@ -1,24 +1,20 @@
-/**
- * Which documents carry the amber dot in Knowledge's tree and on a space's home: a proposal the reader decides,
- * not their own, and a mention newer than the reader's seen mark as the page opened (docs/tech/knowledge.md),
- * until the reader opens that document here. Looking clears the sidebar's dot on every client; these follow the
- * same mark, so a document that once mentioned the reader is not marked for ever.
- */
-interface Proposal { documentId: string; state: string; canDecide: boolean; author: { id: string } }
-interface Mention { id: string; updatedAt: string }
+/** Space and document indicators use the same unread items, not the capped activity feed. */
+import type { Schemas } from '@/lib/api';
 
-/** Whether something changed at `updatedAt` after the reader's mark `seen`: with no mark at all, everything is new. */
-export function changedSince(updatedAt: string, seen: string | null): boolean {
-  if (seen === null) return true;
-  const at = Date.parse(updatedAt);
-  const mark = Date.parse(seen);
-  return Number.isNaN(mark) || (!Number.isNaN(at) && at > mark);
+interface Proposal { documentId: string; state: string; canDecide: boolean; author: { id: string } }
+type Fresh = Pick<Schemas['TeamAttention']['fresh'], 'knowledgeMentions' | 'knowledgeEdits'>;
+export type KnowledgeSignal = 'action' | 'newMention' | 'newEdit';
+export type DocumentDots = ReadonlyMap<string, KnowledgeSignal>;
+
+export function knowledgeUpdates(fresh: Fresh | undefined, by: 'spaceId' | 'documentId') {
+  const dots = new Map<string, KnowledgeSignal>();
+  for (const d of fresh?.knowledgeEdits.documents ?? []) dots.set(d[by], 'newEdit');
+  for (const d of fresh?.knowledgeMentions.documents ?? []) dots.set(d[by], 'newMention');
+  return dots;
 }
 
-/** `seen` is the mark as the page opened, undefined until read (no mention is new then); `opened` the documents opened since. */
-export function documentDots(me: string, proposals: readonly Proposal[], mentions: readonly Mention[], seen: string | null | undefined, opened: ReadonlySet<string>): Set<string> {
-  const dots = new Set<string>();
-  for (const p of proposals) if (p.state === 'pending' && p.canDecide && p.author.id !== me && p.documentId) dots.add(p.documentId);
-  if (seen !== undefined) for (const m of mentions) if (!opened.has(m.id) && changedSince(m.updatedAt, seen)) dots.add(m.id);
+export function documentDots(me: string, proposals: readonly Proposal[], fresh?: Fresh): DocumentDots {
+  const dots = knowledgeUpdates(fresh, 'documentId');
+  for (const p of proposals) if (p.state === 'pending' && p.canDecide && p.author.id !== me && p.documentId) dots.set(p.documentId, 'action');
   return dots;
 }

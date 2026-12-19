@@ -3,7 +3,10 @@ package httpapi_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -280,6 +283,79 @@ func TestArtifactsHaveAHostOfTheirOwn(t *testing.T) {
 			t.Fatalf("the edition's other subdomains: %d", res.StatusCode)
 		}
 	})
+}
+
+// An edition's runtime reaches an HTML artifact's entry alone, on both hosts
+// /a/ is served from, and without one every file is served as stored.
+func TestTheRuntimeIsInjectedIntoHTMLEntriesOnly(t *testing.T) {
+	const content = "artifacts.test"
+	js := []byte("window.dsh = {};")
+	for _, c := range []struct {
+		name, contentURL, host string
+		runtime                []byte
+	}{
+		{"none", "", "", nil},
+		{"the site's own host", "", "", js},
+		{"a host of their own", "http://" + content, content, js},
+	} {
+		testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+			e := start(t, d, options{contentURL: c.contentURL, runtime: c.runtime})
+			admin := e.admin("admin@x.io")
+			teamID := newTeam(t, admin, "Runtime")
+			base := "/api/teams/" + teamID + "/artifacts"
+			p := e.pluginFor(admin)
+			page := "<!doctype html><script>first()</script>"
+			html := must(t, publish(t, p, base, map[string]any{"title": "H", "kind": "html"}, map[string]string{"index.html": page, "more.html": page, "app.js": "x()"}), 201)["id"].(string)
+			svg := must(t, publish(t, p, base, map[string]any{"title": "S", "kind": "svg"}, map[string]string{"index.svg": "<svg xmlns='http://www.w3.org/2000/svg'/>"}), 201)["id"].(string)
+			view := func(id string) string {
+				u, _ := url.Parse(must(t, admin.post(base+"/"+id+"/versions/1/view", nil), 200)["url"].(string))
+				return e.url + u.Path
+			}
+			res, body := fetch(t, view(html), c.host, nil)
+			if c.runtime == nil {
+				if body != page || res.Header.Get("Content-Length") != fmt.Sprint(len(page)) {
+					t.Fatalf("%s: the entry is not as stored: %q", c.name, body)
+				}
+				if res, _ := fetch(t, e.url+"/_rt/x.js", c.host, nil); res.StatusCode != 404 {
+					t.Fatalf("%s: a runtime route without a runtime: %d", c.name, res.StatusCode)
+				}
+				return
+			}
+			sum := sha256.Sum256(js)
+			src := "/_rt/" + hex.EncodeToString(sum[:]) + ".js"
+			want := `<!doctype html><script src="` + src + `"></script><script>first()</script>`
+			if res.StatusCode != 200 || body != want || res.Header.Get("Content-Length") != fmt.Sprint(len(want)) {
+				t.Fatalf("%s: entry %d %q", c.name, res.StatusCode, body)
+			}
+			etag := res.Header.Get("ETag")
+			if !strings.Contains(etag, hex.EncodeToString(sum[:])) {
+				t.Fatalf("%s: the ETag %s does not name the runtime", c.name, etag)
+			}
+			if res, _ := fetch(t, view(html), c.host, map[string]string{"If-None-Match": etag}); res.StatusCode != 304 {
+				t.Fatalf("%s: revalidation %d", c.name, res.StatusCode)
+			}
+			for _, f := range []string{"more.html", "app.js"} {
+				if _, body := fetch(t, view(html)+f, c.host, nil); strings.Contains(body, "_rt") {
+					t.Fatalf("%s: %s was rewritten: %q", c.name, f, body)
+				}
+			}
+			if _, body := fetch(t, view(svg), c.host, nil); strings.Contains(body, "_rt") {
+				t.Fatalf("%s: an SVG was rewritten: %q", c.name, body)
+			}
+			res, body = fetch(t, e.url+src, c.host, nil)
+			if res.StatusCode != 200 || body != string(js) || !strings.Contains(res.Header.Get("Cache-Control"), "immutable") || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/javascript") {
+				t.Fatalf("%s: runtime %d %q %v", c.name, res.StatusCode, body, res.Header)
+			}
+			if res, _ := fetch(t, e.url+"/_rt/0.js", c.host, nil); res.StatusCode != 404 {
+				t.Fatalf("%s: another digest: %d", c.name, res.StatusCode)
+			}
+			if c.host != "" {
+				if res, _ := fetch(t, e.url+src, "", nil); res.StatusCode != 404 {
+					t.Fatalf("the site's own host serves the runtime beside a content host: %d", res.StatusCode)
+				}
+			}
+		})
+	}
 }
 
 // joined is a person who joined the team, with their id.
