@@ -796,10 +796,10 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     async fileReferences(computerId, sessionId, query) {
-      return fileReferenceCandidates(await call(computerId, 'fileReferences/list', { args: { agentId: sessionId, query } }));
+      return fileReferenceCandidates(await call(computerId, 'fileReferences/list', { agentId: sessionId, query }));
     },
     async sessionReferences(computerId, sessionId, query) {
-      return sessionReferenceCandidates(await call(computerId, 'sessionReferenceResolver/candidates', { args: { agentId: sessionId, query } }));
+      return sessionReferenceCandidates(await call(computerId, 'sessionReferenceResolver/candidates', { agentId: sessionId, query }));
     },
     async skillContext(computerId, sessionId) {
       return SkillContextSchema.parse(await call(computerId, 'teamwork/skillContext', { request: { sessionId } }));

@@ -2,6 +2,7 @@
 import { activeAtToken, formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar';
 import { encodeSessionReferenceUri, SESSION_REFERENCE_SCHEME } from '@deepseek-ai/dsh-session-reference/grammar';
 import { z } from 'zod';
+import type { SkillContext } from './slash';
 import { unbase64 } from './secure-channel';
 
 type TeamKind = 'knowledge' | 'artifact';
@@ -16,7 +17,7 @@ export interface ComposerReference extends ReferenceCandidate { start: number; e
 export interface ReferenceTrigger { start: number; end: number; query: string }
 
 export function referenceTrigger(text: string, cursor: number): ReferenceTrigger | null {
-  const line = text.slice(0, cursor).split('\n').pop()!;
+  const line = text.slice(text.lastIndexOf('\n', cursor - 1) + 1, cursor);
   const active = activeAtToken(line, line.length);
   if (!active || active.query.startsWith('[') || active.query.includes('"')) return null;
   return { start: cursor - active.prefix.length, end: cursor, query: active.query };
@@ -69,8 +70,10 @@ export function insertReference(text: string, trigger: ReferenceTrigger, candida
     ? formatFileMention({ path: id, kind }, text.startsWith('@"', start)) : candidate.token;
   if (!token) return { text, cursor: end };
   const suffix = text.slice(end);
-  const before = text.slice(0, start) + token + (kind === 'directory' || /^\s/u.test(suffix) ? '' : ' ');
-  return { text: before + suffix, cursor: before.length };
+  const before = text.slice(0, start) + token;
+  if (kind === 'directory') return { text: before + suffix, cursor: before.length };
+  // Leave the active @ token even when the caret was already just before a separator.
+  return { text: before + (/^\s/u.test(suffix) ? '' : ' ') + suffix, cursor: before.length + 1 };
 }
 
 export function deleteReference(text: string, cursor: number, direction: 'backward' | 'forward' = 'backward') {
@@ -96,4 +99,75 @@ export function sessionReferenceCandidates(value: unknown): ReferenceCandidate[]
     if (ref?.kind !== 'session' || ref.id !== sessionId || ref.token !== mention) return [];
     return [{ kind: ref.kind, id: ref.id, label: ref.label, token: mention, ...(cwd && { detail: cwd }) }];
   });
+}
+
+/** A missing or expired binding must not expose suggestions from a different team. */
+export function referenceTeam(context: Pick<SkillContext, 'teamId' | 'fixed' | 'teams'>, current?: string) {
+  const id = context.fixed || context.teamId ? context.teamId : current;
+  return context.teams.find(team => team.id === id);
+}
+
+export function withoutTeamReferences(text: string) {
+  return parseReferences(text).reduceRight((value, item) => item.kind === 'artifact' || item.kind === 'knowledge'
+    ? value.slice(0, item.start) + value.slice(item.end) : value, text);
+}
+
+export const MAX_SESSION_REFERENCES = 3;
+
+/** DSH resolves both inline mentions and pasted bare URIs, deduplicating before it counts. */
+export function sessionReferenceLimitExceeded(text: string, candidate?: ReferenceCandidate) {
+  const ids = new Set<string>();
+  if (candidate?.kind === 'session') ids.add(candidate.id);
+  for (const [uri] of text.matchAll(/dsh-session:[\w-]+/gu)) {
+    const id = sessionId(uri);
+    if (id) ids.add(id);
+    if (ids.size > MAX_SESSION_REFERENCES) return true;
+  }
+  return false;
+}
+
+/** Map the native selection (labels) to the draft (tokens). An unfinished query stays editable. */
+export function referenceEditor(text: string, activeStart?: number, prefix: '@' | '\uFF20' = '@') {
+  let value = '', offset = 0;
+  const marks = parseReferences(text).filter(ref => ref.start !== activeStart).map(ref => {
+    const before = text.slice(offset, ref.start);
+    value += before;
+    const from = value.length;
+    const label = prefix + ref.label;
+    value += label;
+    offset = ref.end;
+    return { from, to: value.length, ref, before, label };
+  });
+  const after = text.slice(offset);
+  value += after;
+  function raw(pos: number, afterMark = false) {
+    let delta = 0;
+    for (const { from, to, ref } of marks) {
+      if (pos <= from) break;
+      if (pos < to) return afterMark ? ref.end : ref.start;
+      delta = ref.end - to;
+    }
+    return pos + delta;
+  }
+  function display(pos: number) {
+    let delta = 0;
+    for (const { from, to, ref } of marks) {
+      if (pos <= ref.start) break;
+      if (pos < ref.end) return from;
+      delta = to - ref.end;
+    }
+    return pos + delta;
+  }
+  // The browser supplies the post-edit caret to distinguish repeated text; mobile supplies only the new value.
+  function edit(next: string, caret?: number) {
+    let start = 0, tail = 0;
+    const left = Math.min(value.length, caret ?? next.length);
+    while (start < left && value[start] === next[start]) start++;
+    const right = Math.min(value.length - start, next.length - (caret ?? start));
+    while (tail < right && value[value.length - 1 - tail] === next[next.length - 1 - tail]) tail++;
+    const replacement = next.slice(start, next.length - tail);
+    const from = raw(start);
+    return { text: text.slice(0, from) + replacement + text.slice(raw(value.length - tail, true)), cursor: from + replacement.length };
+  }
+  return { value, marks, after, raw, display, edit };
 }
