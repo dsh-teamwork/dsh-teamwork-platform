@@ -139,6 +139,8 @@ type Host struct {
 	// other. The Teamwork CLI's token opens neither, except on a route
 	// registered with CLIRoute.
 	AgentBearer func(ctx context.Context, token string) (*Identity, error)
+	// AppGrantActive checks a phone notification subscription without extending the grant.
+	AppGrantActive func(ctx context.Context, userID, grantID string) (bool, error)
 	// CLIRoute adds a route, as Mux.Handle does, that the Teamwork CLI's token
 	// may open too (ADR 0110): on it, Bearer and AgentBearer open that token,
 	// with Client "cli". Everywhere else they read it as nobody (ADR 0097).
