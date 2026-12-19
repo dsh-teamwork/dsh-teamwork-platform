@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bridgeValue, createDshSessions } from '../dsh-sessions';
 import {
-  deleteReference, fileReferenceCandidates, insertReference, parseReferences, referenceTrigger, teamReference,
+  artifactReferenceCandidates, deleteReference, fileReferenceCandidates, insertReference, parseReferences, referenceTrigger, teamReference,
+  referenceEditor, referenceTeam, sessionReferenceLimitExceeded, withoutTeamReferences,
 } from '../references';
 
 const mention = '@[Plan \\]](dsh-session:InMyIg)'; // DSH's canonical mention for session s2.
@@ -91,5 +92,88 @@ describe('DSH discovery', () => {
     const sessions = createDshSessions({ call, open: vi.fn(), close: vi.fn() }, { locale: () => 'en', nextId: () => 'unused' });
     await expect(sessions.fileReferences('c', 's', '')).rejects.toMatchObject({ code: 'configuration_unsupported' });
     expect(await sessions.sessionReferences('c', 's', '')).toEqual([]);
+  });
+});
+
+const doc = teamReference('knowledge', 'd', 'Same label');
+const page = teamReference('artifact', 'a', 'Same label');
+
+describe('editor projection', () => {
+  it('maps UTF-16 offsets in both directions and expands a partial mobile deletion to the whole token', () => {
+    const text = `\u{1f30d} ${doc.token} ${page.token} in @src/main.ts`;
+    const view = referenceEditor(text);
+    expect(view.value).toBe('\u{1f30d} @Same label @Same label in @main.ts');
+    expect(view.raw(view.value.length)).toBe(text.length);
+    expect(view.marks.map(m => m.before + m.label).join('') + view.after).toBe(view.value);
+    for (const { from, to, ref } of view.marks) {
+      expect(view.raw(from)).toBe(ref.start);
+      expect(view.raw(to)).toBe(ref.end);
+      expect(view.raw(to - 1)).toBe(ref.start);
+      expect(view.raw(to - 1, true)).toBe(ref.end);
+      expect(view.display(ref.start)).toBe(from);
+      expect(view.display(ref.end)).toBe(to);
+    }
+    expect(view.edit(view.value.replace('@Same label', '@Same labe'))).toEqual({
+      text: `\u{1f30d}  ${page.token} in @src/main.ts`, cursor: 3,
+    });
+  });
+
+  it('uses the browser caret to select the correct occurrence when labels are identical', () => {
+    const view = referenceEditor(`${doc.token} ${page.token}`, undefined, '\uFF20');
+    const label = '\uFF20Same label';
+    expect(view.value).toBe(`${label} ${label}`);
+    expect(view.edit(label, 0)).toEqual({ text: page.token, cursor: 0 });
+    expect(view.edit(label, label.length)).toEqual({ text: doc.token, cursor: doc.token.length });
+    expect(view.edit('\uFF20SamXabel', 5)).toEqual({ text: 'X', cursor: 1 });
+  });
+
+  it('keeps an active file query editable after a projected mark', () => {
+    const text = `${doc.token} @src/lib`;
+    const view = referenceEditor(text, text.indexOf('@src'));
+    expect(view.value).toBe('@Same label @src/lib');
+    expect(view.edit(view.value + '/')).toEqual({ text: text + '/', cursor: text.length + 1 });
+  });
+});
+
+describe('reference boundaries', () => {
+  it('never falls back to the current team for a fixed session or a lost membership', () => {
+    const ctx = { fixed: false, teams: [{ id: 't', name: 'Team' }, { id: 'x', name: 'Other' }] };
+    expect(referenceTeam(ctx, 't')?.id).toBe('t');
+    expect(referenceTeam({ ...ctx, teamId: 'x' }, 't')?.id).toBe('x');
+    expect(referenceTeam({ ...ctx, fixed: true }, 't')).toBeUndefined();
+    expect(referenceTeam({ ...ctx, fixed: true, teamId: 'gone' }, 't')).toBeUndefined();
+    expect(withoutTeamReferences(`${doc.token} ${page.token} @file ${mention}`)).toBe(`  @file ${mention}`);
+  });
+
+  it('counts three distinct canonical sessions, including pasted URIs, before picking or sending', () => {
+    const full = `dsh-session:InMxIg ${mention} @[Third](dsh-session:InMzIg)`;
+    const fourth = parseReferences('@[Fourth](dsh-session:InM0Ig)')[0];
+    expect(sessionReferenceLimitExceeded(full, doc)).toBe(false);
+    expect(sessionReferenceLimitExceeded(full, parseReferences(mention)[0])).toBe(false);
+    expect(sessionReferenceLimitExceeded(full, fourth)).toBe(true);
+    expect(sessionReferenceLimitExceeded(`${full} ${fourth.token}`)).toBe(true);
+  });
+});
+
+describe('artifact discovery', () => {
+  it('pages both lists independently, matches case-insensitively, limits each group and deduplicates by id', async () => {
+    const reports = Array.from({ length: 12 }, (_, index) => ({ id: String(index), title: `Report ${index}` }));
+    const read = vi.fn(async (list: 'mine' | 'shared', before?: string) => {
+      if (list === 'shared') return { artifacts: [reports[0], reports[11]] };
+      if (!before) return { artifacts: [{ id: 'no', title: 'Other' }], next: 'next' };
+      return { artifacts: reports, next: 'unused' };
+    });
+    const found = await artifactReferenceCandidates('REPORT', read, () => true);
+    expect(found.map(r => r.id)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '11']);
+    expect(read.mock.calls).toEqual([['mine', undefined], ['shared', undefined], ['mine', 'next']]);
+  });
+
+  it('neither publishes results nor requests more pages after changing the query or team', async () => {
+    let active = true;
+    const read = vi.fn(async () => ({ artifacts: [{ id: 'a', title: 'Old team' }], next: 'more' }));
+    const found = artifactReferenceCandidates('', read, () => active);
+    active = false;
+    expect(await found).toEqual([]);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 });

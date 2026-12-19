@@ -28,6 +28,33 @@ export function teamReference(kind: TeamKind, id: string, label: string): Refere
   return { kind, id, label: title, token: `@[${title.replace(/[\\\]]/gu, '\\$&')}](teamwork-${kind}:${id})` };
 }
 
+type ArtifactPage = { artifacts: readonly { id: string; title: string }[]; next?: string | null };
+
+/** Keep both owned and shared pages represented, even when the first list alone has many matches. */
+export async function artifactReferenceCandidates(
+  query: string,
+  read: (list: 'mine' | 'shared', before?: string) => Promise<ArtifactPage>,
+  active: () => boolean,
+): Promise<ReferenceCandidate[]> {
+  const term = query.toLowerCase();
+  async function search(list: 'mine' | 'shared') {
+    const matches = new Map<string, ReferenceCandidate>();
+    let before: string | undefined;
+    while (active()) {
+      const page = await read(list, before);
+      for (const { id, title } of page.artifacts) {
+        if (title.toLowerCase().includes(term)) matches.set(id, teamReference('artifact', id, title));
+        if (matches.size === 10) return matches;
+      }
+      if (!page.next) break;
+      before = page.next;
+    }
+    return matches;
+  }
+  const [mine, shared] = await Promise.all([search('mine'), search('shared')]);
+  return active() ? [...new Map([...mine, ...shared]).values()] : [];
+}
+
 // DSH's decoder is Node-only. Check the decoded JSON against its browser-safe canonical encoder.
 function sessionId(uri: string): string | undefined {
   const data = uri.slice(SESSION_REFERENCE_SCHEME.length).replace(/-/g, '+').replace(/_/g, '/');
