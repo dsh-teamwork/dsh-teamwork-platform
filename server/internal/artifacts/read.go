@@ -2,6 +2,7 @@ package artifacts
 
 import (
 	"context"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactfile"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactmember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
@@ -380,4 +382,35 @@ func (s *Service) Access(ctx context.Context, userID, teamID, artifactID string)
 		Standing: map[role]string{owner: "owner", admin: "admin", other: "reader"}[r],
 		Origin:   origin.Origin{Actor: string(v.Actor), Client: string(v.Client), Computer: v.Computer, Session: v.SessionID},
 	}, nil
+}
+
+// File reads one file of version n of an artifact for userID in teamID, by
+// Access's rule, so an edition can read what a page declares of itself (an
+// artifact.json beside its index.html). A version or path the artifact does
+// not hold is artifact_not_found, as one the member may not read.
+func (s *Service) File(ctx context.Context, userID, teamID, artifactID string, n int, path string) ([]byte, error) {
+	p, _, err := s.governedAccess(ctx, Caller{UserID: userID}, teamID, artifactID, true)
+	if err != nil {
+		return nil, err
+	}
+	if !validPath(path) {
+		return nil, notFound()
+	}
+	v, err := s.version(ctx, p.ID, n)
+	if err != nil {
+		return nil, err
+	}
+	f, err := s.DB.ArtifactFile.Query().Where(artifactfile.VersionID(v.ID), artifactfile.Path(path)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, notFound()
+	}
+	if err != nil {
+		return nil, err
+	}
+	body, err := s.Store.OpenObject(ctx, f.TeamID, objectKind, f.Digest)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+	return io.ReadAll(io.LimitReader(body, MaxFileSize))
 }

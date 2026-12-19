@@ -44,12 +44,16 @@ func request(t *testing.T, method, url, token, contentType string, body []byte) 
 }
 
 // upload is the plugin's publish of one index.html: its multipart body and type.
-func upload(meta, page string) ([]byte, string) {
+func upload(meta, page string, more ...string) ([]byte, string) {
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
 	w.WriteField("meta", meta)
 	part, _ := w.CreateFormFile("index.html", "index.html")
 	part.Write([]byte(page))
+	for i := 0; i+1 < len(more); i += 2 {
+		part, _ := w.CreateFormFile(more[i], more[i])
+		part.Write([]byte(more[i+1]))
+	}
 	w.Close()
 	return body.Bytes(), w.FormDataContentType()
 }
@@ -68,10 +72,28 @@ func TestEditionReadsAnArtifactAsItsMemberMay(t *testing.T) {
 		outsider := in.Account("outsider@example.test")
 		in.Team(outsider)
 
-		body, kind := upload(`{"title":"Q4","kind":"html"}`, "<!doctype html><h1>Q4</h1>")
+		body, kind := upload(`{"title":"Q4","kind":"html"}`, "<!doctype html><h1>Q4</h1>", "artifact.json", `{"runtime":1}`)
 		base := in.URL + "/api/teams/" + teamID + "/artifacts"
 		token := in.Bearer(owner)
 		id := request(t, "POST", base, token, kind, body)["id"].(string)
+
+		if got, err := host.ArtifactFile(ctx, owner, teamID, id, 1, "artifact.json"); err != nil || string(got) != `{"runtime":1}` {
+			t.Fatalf("a file of the version: %q %v", got, err)
+		}
+		for name, ask := range map[string]struct {
+			user, path string
+			version    int
+		}{
+			"a file the version lacks":     {owner, "missing.json", 1},
+			"a version the artifact lacks": {owner, "artifact.json", 2},
+			"a path no upload may name":    {owner, "../artifact.json", 1},
+			"a reader it does not admit":   {reader, "artifact.json", 1},
+			"someone outside the team":     {outsider, "artifact.json", 1},
+		} {
+			if _, err := host.ArtifactFile(ctx, ask.user, teamID, id, ask.version, ask.path); err == nil || !strings.Contains(err.Error(), "not_found") {
+				t.Fatalf("%s: %v", name, err)
+			}
+		}
 
 		got, err := host.Artifact(ctx, owner, teamID, id)
 		if err != nil || got.Standing != "owner" || got.OwnerID != owner || got.Title != "Q4" || got.Kind != "html" || got.Sharing != "private" || got.CurrentVersion != 1 || got.Archived || got.Origin.Client != "plugin" {

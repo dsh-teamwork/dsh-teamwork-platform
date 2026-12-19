@@ -265,6 +265,11 @@ type Host struct {
 	// not admit gets the public artifact_not_found. An archived artifact is
 	// still read, marked Archived. Nil on a process that serves no artifact.
 	Artifact func(ctx context.Context, userID, teamID, artifactID string) (ArtifactView, error)
+	// ArtifactFile reads one file of one version of an artifact for a member,
+	// by Artifact's rule: what a page declares of itself, such as the
+	// artifact.json beside its index.html. A version or file the artifact does
+	// not hold is artifact_not_found too. Nil where Artifact is.
+	ArtifactFile func(ctx context.Context, userID, teamID, artifactID string, version int, path string) ([]byte, error)
 	// SubscribeArtifacts runs inside a change to an artifact (ArtifactChange),
 	// in the change's transaction, as SubscribeTeams does, under the same
 	// rules: own tables only, no network I/O, an error rolls the change back.

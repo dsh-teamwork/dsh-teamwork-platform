@@ -397,6 +397,7 @@ func Build(cfg config.Config, client *ent.Client, conn *sql.DB, dialect string, 
 				Origin: edition.Origin(a.Origin),
 			}, err
 		}
+		host.ArtifactFile = srv.Artifacts.File
 	}
 	stops := []func(){}
 	if cfg.ServiceRole != "manage" {
