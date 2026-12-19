@@ -163,6 +163,17 @@ func (in *Instance) CLIBearer(userID string) string {
 	return token
 }
 
+// AppBearer is a token for the account as the phone app holds one, which
+// acts for its person (ADR 0084).
+func (in *Instance) AppBearer(userID string) string {
+	in.t.Helper()
+	token, _, err := in.srv.Auth.IssueBearer(context.Background(), userID, "password", auth.ClientApp, "phone")
+	if err != nil {
+		in.t.Fatal(err)
+	}
+	return token
+}
+
 // FirstPassword gives the account a password a team admin set, which its
 // owner must change before anything else opens.
 func (in *Instance) FirstPassword(userID string) {
