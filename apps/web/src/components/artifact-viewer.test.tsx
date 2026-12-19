@@ -40,3 +40,17 @@ it("hands an edition's wrapper the frame it shows, the artifact and the version"
   expect(iframe).not.toBeNull();
   expect(seen).toHaveBeenCalledWith(iframe, 3, 't');
 });
+
+it("hands an edition's wrapper the stage's way to open its rail tab, and none elsewhere", () => {
+  const seen = vi.fn();
+  function Wrap({ openTab, children }: { openTab?: (id: string) => void; children: ReactNode }) {
+    useEffect(() => seen(openTab), [openTab]);
+    return <>{children}</>;
+  }
+  setEditionArtifacts({ frame: Wrap });
+  render();
+  expect(seen).toHaveBeenLastCalledWith(undefined);
+  const openTab = vi.fn();
+  act(() => root.render(<ArtifactFrame teamId="t" artifact={artifact} version={3} url="https://content.test/a/x/" openTab={openTab} />));
+  expect(seen).toHaveBeenLastCalledWith(openTab);
+});
