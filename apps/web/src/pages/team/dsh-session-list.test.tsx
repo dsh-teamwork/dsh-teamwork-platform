@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { MyDshPage } from './my-dsh';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RelayError, EMPTY_SESSION, configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
+import { RelayError, EMPTY_SESSION, OPENING_WINDOW, configurationOf, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
 import { listPreviewRows, savePreview, workspacePreview } from '@/lib/session-preview';
 import messages from '@/messages/en.json';
 import { Composer, Conversation, DshColumns, SessionClientContext, SessionList, useComputer, type SessionClient } from './dsh-session';
@@ -160,11 +160,62 @@ describe('the native-shaped Web session list', () => {
     </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
     expect(container.textContent).toContain('Saved reply');
     expect(relay.configuration).not.toHaveBeenCalled();
-    expect(relay.follow).toHaveBeenCalledWith('cloud', 's1', expect.any(Function), { minMessages: 8, minTurns: 2 });
+    expect(relay.follow).toHaveBeenCalledWith('cloud', 's1', expect.any(Function), OPENING_WINDOW);
     await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, items: [{ kind: 'assistant', id: 'r', text: 'Current reply' }] } }));
     expect(container.textContent).toContain('Current reply');
     expect(relay.configuration).toHaveBeenCalledTimes(1);
     expect(container.textContent).not.toContain('Saved reply');
+  });
+
+  it.each(['filled', 'wheel'] as const)('stages short history behind the cached preview until %s and anchors manual history', async (outcome) => {
+    const scope = ['member', 'team', 'cloud', 'real-cloud-id'] as const;
+    savePreview(scope, [{ kind: 'assistant', id: 'cached', text: 'Previous reply' }], 's1');
+    relay.follow = vi.fn(() => () => {});
+    relay.older = vi.fn(async () => {});
+    relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { groups: [], failures: [], default: null }, { current: null, presets: [] }));
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter><SessionClientContext.Provider value={relay}>
+      <Conversation cacheScope={scope} computerId="cloud" sessionId="s1" title="Session" name="Computer" started={() => {}} />
+    </SessionClientContext.Provider></MemoryRouter></IntlProvider>));
+    const receive = vi.mocked(relay.follow).mock.calls[0]![2];
+    const viewport = container.querySelector<HTMLElement>('.session-conversation-scroll')!;
+    const content = viewport.querySelector('section')!;
+    let height = 120;
+    Object.defineProperty(content, 'offsetHeight', { get: () => height });
+    Object.defineProperties(viewport, { scrollHeight: { get: () => Math.max(height, 500) }, clientHeight: { value: 500 } });
+    viewport.scrollTo = vi.fn();
+    const item = (id: string) => ({ kind: 'user' as const, id, text: id });
+    const page = (earlier: number) => act(async () => receive({ type: 'older', items: [item(`message-${earlier}`)], earlier }));
+    await act(async () => receive({ type: 'snapshot', state: { ...EMPTY_SESSION, earlier: 100, items: [item('latest')] } }));
+    expect(relay.older).toHaveBeenCalledWith('cloud', 's1', expect.any(AbortSignal));
+    expect(viewport.hasAttribute('inert')).toBe(true);
+    expect(container.textContent).toContain('Previous reply');
+    const signal = vi.mocked(relay.older).mock.calls[0]![2]!;
+    if (outcome === 'wheel') {
+      await act(async () => viewport.parentElement!.dispatchEvent(new WheelEvent('wheel', { bubbles: true })));
+      expect(relay.older).toHaveBeenCalledTimes(1);
+    } else {
+      height = 340;
+      await page(80);
+      expect(viewport.classList.contains('invisible')).toBe(true);
+      expect(container.textContent).toContain('Previous reply');
+      expect(viewport.scrollTo).not.toHaveBeenCalled();
+      height = 710;
+      await page(60);
+      expect(relay.older).toHaveBeenCalledTimes(2);
+    }
+    expect(signal.aborted).toBe(true);
+    expect(container.textContent).not.toContain('Previous reply');
+    expect(viewport.hasAttribute('inert')).toBe(false);
+    expect(viewport.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: viewport.scrollHeight, behavior: 'auto' });
+    const anchor = viewport.querySelector<HTMLElement>('.session-chat-flow > *')!;
+    let y = 40;
+    anchor.getBoundingClientRect = () => new DOMRect(0, y - viewport.scrollTop, 300, 40);
+    await click(viewport.querySelector('button')!);
+    viewport.scrollTop = 30;
+    y += 600;
+    height += 600;
+    await page(40);
+    expect(anchor.getBoundingClientRect().top).toBe(10);
   });
 
   it('shows a read-only destination only for tagged user bubbles and leaves the original text intact', async () => {

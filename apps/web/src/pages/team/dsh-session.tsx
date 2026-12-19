@@ -16,6 +16,7 @@ import { useTranslations } from 'use-intl';
 
 import {
   applySessionEvent,
+  OPENING_WINDOW,
   frameBatch,
   defaultDirectory,
   deliverFiles,
@@ -91,7 +92,7 @@ import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState 
 import { SessionMarkdown } from './session-markdown';
 import { SessionAttachments } from './session-attachments';
 import { MessageActions } from './session-message-actions';
-import { useConversationScroll } from './session-scroll';
+import { useConversationScroll, useOpeningHistory } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
 import { turnsOf } from './session-turns';
 import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type ChangesSource } from './session-work';
@@ -1039,19 +1040,26 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const lastSave = useRef(0);
   const targetAtSave = useRef<PreviewScope | null>(null);
   const lastSnapshot = useRef<SessionState['items'] | null>(null);
-  const reader = useMemo(() => cacheScope && id && !hasSnapshot && !unavailable ? () => readPreview(cacheScope, id) : null, [cacheScope, id, hasSnapshot, unavailable]);
+  const readEarlier = useCallback((signal?: AbortSignal) => relay.older(computerId, id, signal), [relay, computerId, id]);
+  const { content, staging, stop } = useOpeningHistory(!!sessionId, hasSnapshot, unavailable, state.earlier, readEarlier);
+  const reader = useMemo(() => cacheScope && id && staging ? () => readPreview(cacheScope, id) : null, [cacheScope, id, staging]);
   const preview = usePreview(reader);
+  const previewList = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = previewList.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [preview]);
   const firstSnapshot = useRef(false);
   const firstPreview = useRef(false);
   useEffect(() => {
-    if (hasSnapshot && !firstSnapshot.current) {
+    if (hasSnapshot && !staging && !firstSnapshot.current) {
       firstSnapshot.current = true;
       dshTiming('detail-live-visible', performance.now() - entered);
     } else if (preview && !firstPreview.current) {
       firstPreview.current = true;
       dshTiming('detail-preview-visible', performance.now() - entered);
     }
-  }, [entered, hasSnapshot, preview]);
+  }, [entered, hasSnapshot, preview, staging]);
   // Live events are applied a frame at a time (`frameBatch`), not one render each; a snapshot shows at once.
   useEffect(() => {
     if (!id) return;
@@ -1071,8 +1079,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       if (event.type === 'closed') setUnavailable(true);
       if (event.type === 'snapshot') setUnavailable(false);
       batch.push(event);
-      if (event.type === 'snapshot') batch.flush();
-    }, { minMessages: 8, minTurns: 2 });
+      if (event.type === 'snapshot' || event.type === 'older') batch.flush();
+    }, OPENING_WINDOW);
     return () => { active = false; stop(); batch.stop(); };
   }, [relay, computerId, id]);
 
@@ -1161,7 +1169,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const turns = useMemo(() => turnsOf(state.items), [state.items]);
   const turnAnchors = useMemo(() => new Map(turns.map((turn) => [turn.anchorId, turn.turn] as const)), [turns]);
   const refreshConversation = scroll.refresh;
-  useLayoutEffect(() => { refreshConversation(); }, [state.items, state.pending?.id, refreshConversation]);
+  useLayoutEffect(() => { if (!staging) refreshConversation(state.earlier); }, [state.items, state.earlier, state.pending?.id, staging, refreshConversation]);
 
   async function act(run: () => Promise<void>) {
     setBusy(true);
@@ -1298,7 +1306,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   // One width container for the conversation and the composer below it, so `.session-content` resolves to the same
   // width in both and the docks line up with the text.
   return (
-    <div className={cn('@container flex h-dvh min-w-0 flex-1 flex-col', hero ? 'overflow-y-auto' : 'overflow-hidden')}>
+    <div className={cn('@container flex h-dvh min-w-0 flex-1 flex-col', hero ? 'overflow-y-auto' : 'overflow-hidden')}
+      onWheelCapture={stop} onPointerDownCapture={stop} onKeyDownCapture={stop}>
       {!hero && (
         <header className="flex h-[76px] shrink-0 flex-col justify-center gap-1 border-b-[0.5px] border-border bg-background px-5 md:px-7">
           <div className="flex h-[30px] shrink-0 items-center gap-3">
@@ -1320,15 +1329,20 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         </header>
       )}
       <div ref={scroll.frame} className={cn('relative flex min-h-0 flex-col', hero ? 'flex-none' : 'flex-1')}>
-        <div ref={scroll.scroller} onScroll={scroll.onScroll} className="session-conversation-scroll absolute inset-0 overflow-y-auto">
-          <section className="session-content mx-auto flex min-h-full min-w-0 flex-col gap-5 py-5">
-            {!hero && notice}
-            {preview && <>
+        {staging && <div className="session-content mx-auto flex min-h-0 flex-col gap-5 overflow-hidden py-5">
+            {notice}
+            {preview?.length ? <>
               <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>
-              {preview.map(row => <p key={row.id} className={cn('whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.text}</p>)}
-            </>}
+              <div ref={previewList} className="flex min-h-0 flex-col gap-5 overflow-y-auto">
+                {preview.map(row => <p key={row.id} className={cn('shrink-0 whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.text}</p>)}
+              </div>
+            </> : <Loader role="status" className="mx-auto size-4 animate-spin text-muted-foreground" />}
+        </div>}
+        <div ref={scroll.scroller} onScroll={scroll.onScroll} inert={staging} className={cn('session-conversation-scroll absolute inset-0 overflow-y-auto', staging && 'invisible')}>
+          <section ref={content} className="session-content mx-auto flex min-w-0 flex-col gap-5 py-5">
+            {!hero && !staging && notice}
             {!hero && state.earlier !== null && (
-              <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(() => relay.older(computerId, id)))}>
+              <Button type="button" variant="ghost" size="sm" className="self-center" disabled={busy || scroll.loadingOlder} onClick={() => void act(() => scroll.older(state.earlier, readEarlier))}>
                 {t('earlier')}
               </Button>
             )}
@@ -1471,7 +1485,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             <ArrowDown aria-hidden />{state.pending && t(state.pending.kind === 'approval' ? 'pendingApproval' : 'pendingAnswer')}
           </button>
         )}
-        {!hero && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
+        {!hero && !staging && <TurnRail turns={turns} activeTurn={scroll.activeTurn} onNavigate={scroll.scrollToTurn} />}
       </div>
       {composerNode}
     </div>

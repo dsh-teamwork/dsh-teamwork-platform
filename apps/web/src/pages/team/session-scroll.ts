@@ -1,4 +1,35 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { createOpeningFill } from '@dsh-teamwork/relay-client';
+
+/** The session view is keyed per visit. A new conversation never stages its first sent message. */
+export function useOpeningHistory(existing: boolean, ready: boolean, unavailable: boolean, earlier: number | null, read: (signal: AbortSignal) => Promise<void>) {
+  const [returning] = useState(existing);
+  const [opening, setOpening] = useState(existing);
+  const content = useRef<HTMLElement>(null);
+  const fill = useRef<ReturnType<typeof createOpeningFill> | null>(null);
+  const stop = useCallback(() => fill.current?.stop(), []);
+  useLayoutEffect(() => {
+    if (!opening) return;
+    const controller = createOpeningFill({ read, finish: () => setOpening(false) });
+    fill.current = controller;
+    return () => { controller.dispose(); fill.current = null; };
+  }, [opening, read]);
+  useLayoutEffect(() => {
+    if (!opening) return;
+    if (unavailable) return stop();
+    const section = content.current;
+    const viewport = section?.parentElement;
+    if (!ready || !section || !viewport) return;
+    // The real column, with its final wrapping and folded steps, but no min-height or cached rows.
+    const measure = () => fill.current?.measure(section.offsetHeight, viewport.clientHeight, earlier);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(section);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [opening, ready, unavailable, earlier, stop, read]);
+  return { content, staging: returning && !unavailable && (opening || !ready), stop };
+}
 
 const BOTTOM_ROOM = 32;
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,7 +47,7 @@ export function useConversationScroll(sessionKey: string) {
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const follow = useRef(true);
-  const prepend = useRef<{ height: number; top: number } | null>(null);
+  const prepend = useRef<{ cursor: number; height: number; anchor: Element | null; y: number } | null>(null);
 
   const tail = useCallback((smooth = false) => {
     const element = scroller.current;
@@ -50,16 +81,19 @@ export function useConversationScroll(sessionKey: string) {
   }, []);
 
   /** Reconciles growth or a completed older-page read before the browser paints it. */
-  const refresh = useCallback(() => {
+  const refresh = useCallback((cursor: number | null) => {
     const element = scroller.current;
     if (!element) return;
     const earlier = prepend.current;
-    if (earlier) {
-      element.scrollTop = earlier.top + element.scrollHeight - earlier.height;
+    if (earlier && earlier.cursor !== cursor) {
+      element.scrollTop += earlier.anchor?.isConnected
+        ? earlier.anchor.getBoundingClientRect().top + element.scrollTop - earlier.y
+        : element.scrollHeight - earlier.height;
       prepend.current = null;
     } else if (follow.current) {
       scrollTo(element, element.scrollHeight);
     }
+    if (earlier && earlier.cursor === cursor) earlier.height = element.scrollHeight;
     onScroll();
   }, [onScroll]);
 
@@ -74,10 +108,11 @@ export function useConversationScroll(sessionKey: string) {
     scrollTo(element, Math.max(0, top), true);
   }, []);
 
-  const older = useCallback(async (read: () => Promise<void>) => {
+  const older = useCallback(async (cursor: number | null, read: () => Promise<void>) => {
     const element = scroller.current;
-    if (!element || loadingOlder) return;
-    prepend.current = { height: element.scrollHeight, top: element.scrollTop };
+    if (!element || loadingOlder || cursor === null) return;
+    const anchor = element.querySelector('.session-chat-flow > *');
+    prepend.current = { cursor, height: element.scrollHeight, anchor, y: (anchor?.getBoundingClientRect().top ?? 0) + element.scrollTop };
     setLoadingOlder(true);
     try {
       await read();
