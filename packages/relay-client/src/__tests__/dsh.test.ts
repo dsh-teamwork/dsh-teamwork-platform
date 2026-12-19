@@ -126,7 +126,7 @@ describe('reading DSH', () => {
       request: { toolName: 'bash', callId: 'c1', reason: 'raw', displayReason: { en: 'Run the tests', fr: 'Lancer les tests' } },
     };
     const waiting = waitingOf(frame, 'fr')!;
-    expect(pendingOf(waiting, 0)).toEqual({ kind: 'approval', id: 'e1', title: 'bash', detail: 'Lancer les tests' });
+    expect(pendingOf(waiting, 0)).toEqual({ kind: 'approval', id: 'e1', callId: 'c1', title: 'bash', detail: 'Lancer les tests' });
     expect(pendingOf(waitingOf(frame, 'de')!, 0)).toMatchObject({ detail: 'Run the tests' });
     expect([approvalResult(true), approvalResult(false)]).toEqual(['allowed-once', 'rejected']);
     expect(waitingOf({ type: 'emit', event: 'api-session/status' }, 'en')).toBeNull();

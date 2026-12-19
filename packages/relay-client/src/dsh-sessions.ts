@@ -627,6 +627,11 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     retryLater();
   }
 
+  async function selectPermission(computerId: string, sessionId: string, preset: string, offerId?: string) {
+    const request = { sessionId, preset, ...(offerId !== undefined && { offerId }) };
+    return z.object({ current: z.string() }).parse(await call(computerId, 'teamwork/selectPermission', { request })).current;
+  }
+
   return {
     ended(computerId, reason) {
       recentInventory.delete(computerId);
@@ -920,9 +925,7 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       ]).parse(await call(computerId, 'teamwork/changeDiff', { request: { sessionId, seq, index } }));
     },
 
-    async selectPermission(computerId, sessionId, preset) {
-      return z.object({ current: z.string() }).parse(await call(computerId, 'teamwork/selectPermission', { request: { sessionId, preset } })).current;
-    },
+    selectPermission,
 
     async selectModel(computerId, sessionId, selection) {
       return z.object({ selected: ModelSelectionSchema }).parse(await call(computerId, 'teamwork/selectModel', { request: { sessionId, ...selection } })).selected;
@@ -1072,6 +1075,13 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         }
         value = questionsResult(waiting, selected);
       } else if (waiting.kind === 'approval' && answer.kind === 'approval') {
+        if (answer.approve && answer.fullAccessOffer) {
+          const { preset, id, callId } = answer.fullAccessOffer;
+          if (!callId || callId !== waiting.callId || !id || !preset) throw new RelayError('stale');
+          const current = await selectPermission(computerId, sessionId, preset, id);
+          if (current !== preset || events.get(computerId) !== watched || watched?.waiting.get(eventId) !== live ||
+              pendingFor(computerId, sessionId)?.id !== pendingId) throw new RelayError('stale');
+        }
         value = approvalResult(answer.approve);
       } else {
         throw new RelayError('stale');

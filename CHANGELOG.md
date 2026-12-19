@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-18 — Offer Full access for repeated approval requests
+
+- **What:** When the computer offers it, a member can explicitly switch the current session to Full access while approving a repeated request.
+- **Why:** Avoid repeated interruptions without changing the default permission or other sessions.
+- **Breaking:** None
+- **Upgrade:** Use a Teamwork plugin that offers session permission changes during approval.
+- **Refs:** `packages/relay-client`, `apps/web/src/pages/team/dsh-session.tsx`
+
 ## 2026-12-18 — Share the Home row with an available assistant
 
 - **What:** An edition can put an icon-only assistant shortcut beside Home and link to it from Ask the team assistant.

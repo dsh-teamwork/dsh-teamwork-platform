@@ -317,6 +317,22 @@ describe('a computer\'s sessions over any link', () => {
     await sessions.answer('cloud', 's1', 'e1', { kind: 'approval', approve: true });
     expect(calls.at(-1)).toMatchObject({ method: '$events/result', args: { clientId: 'client-1', eventId: 'e1' } });
     expect(seen.at(-1)).toEqual({ type: 'pending', pending: null });
+    const offer = { callId: 'tool', id: 'offer', preset: 'full-access' };
+    const ask = (eventId: string) => events.onBody({ type: 'item', streamId: events.streamId, value: {
+      type: 'waterfall', eventId, agentId: 's1', event: 'approval/request', request: { toolName: 'bash', callId: 'tool' },
+    } });
+    ask('e2');
+    expect(seen.at(-1)).toMatchObject({ pending: { callId: 'tool' } });
+    const before = calls.length;
+    await expect(sessions.answer('cloud', 's1', 'e2', { kind: 'approval', approve: true, fullAccessOffer: { ...offer, callId: 'other' } })).rejects.toMatchObject({ code: 'stale' });
+    expect(calls).toHaveLength(before);
+    await expect(sessions.answer('cloud', 's1', 'e2', { kind: 'approval', approve: true, fullAccessOffer: offer })).rejects.toMatchObject({ code: 'stale' });
+    expect(calls.slice(before)).toMatchObject([{ method: 'teamwork/selectPermission', args: { request: { sessionId: 's1', preset: offer.preset, offerId: offer.id } } }]);
+    await sessions.answer('cloud', 's1', 'e2', { kind: 'approval', approve: false, fullAccessOffer: offer });
+    expect(calls.slice(before + 1)).toMatchObject([{ method: '$events/result', args: { outcome: { value: 'rejected' } } }]);
+    ask('e3');
+    await sessions.answer('cloud', 's1', 'e3', { kind: 'approval', approve: true, fullAccessOffer: { ...offer, preset: 'read-only' } });
+    expect(calls.slice(-2).map(c => c.method)).toEqual(['teamwork/selectPermission', '$events/result']);
     stop();
   });
 

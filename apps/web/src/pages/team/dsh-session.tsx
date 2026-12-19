@@ -1424,10 +1424,11 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
               <div className="flex flex-col gap-2 border-l-[3px] border-signal pl-3">
                 <p className="font-medium">{state.pending.title}</p>
                 {state.pending.detail && <pre className="overflow-x-auto text-xs whitespace-pre-wrap">{state.pending.detail}</pre>}
-                <div className="flex gap-2">
-                  <Button size="sm" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve: true }))}>{t('allow')}</Button>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve: false }))}>{t('deny')}</Button>
-                </div>
+                <ApprovalActions callId={state.pending.callId} key={JSON.stringify([computerId, id, state.pending.id, state.pending.callId])} computerId={computerId} sessionId={id} busy={busy}
+                  onAnswer={(approve, fullAccessOffer) => void act(async () => {
+                    await relay.answer(computerId, id, state.pending!.id, { kind: 'approval', approve, fullAccessOffer });
+                    if (fullAccessOffer) setConfig(read => read?.permissions ? { ...read, permissions: { ...read.permissions, current: fullAccessOffer.preset } } : read);
+                  })} />
               </div>
             )}
             {state.closed && <p role="alert" className="text-destructive">{word(new RelayError(state.closed, undefined, state.closedRetryable), 'read')}</p>}
@@ -1481,6 +1482,37 @@ const modelKey = (model: ModelSelection | null | undefined) => (model ? JSON.str
 
 /** A chip on the composer: a `Select` without its outline, as DSH draws the controls in its input bar. */
 const chip = 'h-7 max-w-56 gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent';
+
+type FullAccessOffer = NonNullable<SessionConfiguration['permissions']>['fullAccessOffer'];
+
+function ApprovalActions({ computerId, sessionId, callId, busy, onAnswer }: {
+  callId?: string;
+  computerId: string; sessionId: string; busy: boolean; onAnswer: (approve: boolean, offer?: FullAccessOffer) => void;
+}) {
+  const t = useTranslations('team.dsh');
+  const relay = useSessionClient();
+  const [offer, setOffer] = useState<FullAccessOffer>();
+  const [checked, setChecked] = useState(false);
+  useEffect(() => {
+    if (!callId) return;
+    let live = true;
+    relay.configuration(computerId, sessionId).then(config => {
+      const offered = config.permissions?.fullAccessOffer;
+      if (live) setOffer(offered?.callId === callId ? offered : undefined);
+    }, () => { if (live) setOffer(undefined); });
+    return () => { live = false; };
+  }, [relay, computerId, sessionId, callId]);
+  return <>
+    {offer && <label className="flex cursor-pointer items-start gap-2 text-sm">
+      <input type="checkbox" className="mt-1" checked={checked} disabled={busy} onChange={event => setChecked(event.target.checked)} />
+      <span>{t('fullAccessSession')}<span className="block text-xs text-muted-foreground">{t('fullAccessWarning')}</span></span>
+    </label>}
+    <div className="flex gap-2">
+      <Button size="sm" disabled={busy} onClick={() => onAnswer(true, checked ? offer : undefined)}>{t('allow')}</Button>
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => onAnswer(false)}>{t('deny')}</Button>
+    </div>
+  </>;
+}
 
 /** Never apply configuration from another computer or session, including late responses. */
 type WorkspaceScope = Pick<SessionConfiguration, 'teamDirectories' | 'current'>;

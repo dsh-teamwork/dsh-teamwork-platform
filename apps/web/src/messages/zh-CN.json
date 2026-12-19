@@ -1465,6 +1465,8 @@
         "operationFailed": "无法更新排队消息，请重试。"
       },
       "stopEsc": "停止（Esc Esc）",
+      "fullAccessSession": "将当前会话切换为完全访问",
+      "fullAccessWarning": "之后可在工作区外修改文件、运行命令，无需逐次确认。",
       "allow": "允许",
       "deny": "拒绝",
       "promptPlaceholder": "给智能体发消息",
