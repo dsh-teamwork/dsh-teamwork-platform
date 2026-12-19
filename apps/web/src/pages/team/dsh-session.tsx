@@ -9,13 +9,13 @@
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Brain, Check, ChevronDown, ChevronRight, Copy, Ellipsis, FileText, Folder, FolderClosed, FolderOpen, Laptop, Loader, Lock, MessageCircleMore, MessagesSquare, SquarePen, Trash2, ChevronUp, Paperclip, PencilLine, Pin, PinOff, Plus, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, Square, X, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ContextMenu, Dialog, DropdownMenu } from 'radix-ui';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useRelayError, canRetryRelayError } from '../../lib/relay-error';
 import { useTranslations } from 'use-intl';
 
 import {
-  applySessionEvent,
+  applySessionEvent, parseReferences, withoutTeamReferences, type ReferenceCandidate,
   OPENING_WINDOW,
   frameBatch,
   defaultDirectory,
@@ -97,6 +97,7 @@ import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type Cha
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
 import { TodoPanel } from './dsh-todos';
+import { useReferences, ReferenceMessage, readReferenceTeam, type ReferenceScope } from './session-references';
 import { useCommands, useSlash, type ComposerCommands, type SlashOptions } from './session-slash';
 
 /** What the session parts speak to: a computer's sessions and its PIN. */
@@ -108,7 +109,7 @@ export type SessionClient = Pick<
   | 'renameSession' | 'pinSession' | 'archiveSession' | 'selectPermission' | 'listFiles' | 'searchFiles' | 'readFile' | 'readDocument' | 'readAttachment' | 'statFile' | 'turnChanges' | 'changeDiff'
   | 'watchPin' | 'unlock' | 'setPin'
   | 'listTasks' | 'watchTasks' | 'createTask' | 'updateTask' | 'deleteTask' | 'runTask' | 'taskHistory'
-  | 'skillContext' | 'selectSkillTeam'
+  | 'skillContext' | 'selectSkillTeam' | 'fileReferences' | 'sessionReferences'
 > & Partial<SlashPort>;
 
 /** A client a page provides in place of this browser's relay, for computers it reaches another way. */
@@ -1171,6 +1172,39 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
     }
   }
 
+  const [reveal, setReveal] = useState({ path: '', revision: 0 });
+  const navigate = useNavigate();
+  const byId = !options.cwd && workspace;
+  const chosen = { cwd: byId ? undefined : directory ?? undefined, workspaceId: byId ? byId.id : undefined, agentPreset: options.agentPreset, teamId: team.id };
+  const references: ReferenceScope = {
+    relay, computerId, sessionId: id, sessions, teamId: team.id, teamName: team.name, workspace: JSON.stringify(chosen),
+    target: async () => {
+      if (id) return id;
+      if (!config || (!directory && !workspace)) throw new RelayError('no_directory');
+      return (await files.target(chosen)).id;
+    },
+  };
+  async function openReference(item: ReferenceCandidate) {
+    if (item.kind === 'file' && openFile) return openFile({ path: item.id });
+    if (item.kind === 'directory' && openFile) {
+      setReveal(old => ({ path: item.id, revision: old.revision + 1 }));
+      return changeSidebar(s => openTab(s, { kind: 'files' }));
+    }
+    if (item.kind === 'session' && sessions?.some(s => s.id === item.id)) return started(encodeURIComponent(item.id));
+    if (item.kind === 'knowledge' || item.kind === 'artifact') {
+      try {
+        const binding = await readReferenceTeam(references, id);
+        const page = item.kind === 'knowledge' ? 'knowledge' : 'artifacts';
+        return navigate(`/teams/${encodeURIComponent(binding.team)}/${page}/${encodeURIComponent(item.id)}`);
+      } catch { /* Do not try a different team. */ }
+    }
+    toast.error(t('references.failed'));
+  }
+  async function checkTeam(message: string, session: string) {
+    if (!parseReferences(message).some(ref => ref.kind === 'knowledge' || ref.kind === 'artifact')) return;
+    const binding = await readReferenceTeam(references, session);
+    if (!binding.fixed || (!id && binding.team !== team.id)) throw new RelayError('unavailable');
+  }
   async function start(text?: string) {
     if (text !== undefined) setSent(text || files.files.map((file) => file.name).join(', '));
     const ok = await act(async () => {
@@ -1178,15 +1212,14 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
       if (!directory && !workspace) throw new RelayError('no_directory');
       if (!options.agentPreset && (manualPreset || defaultBlocked)) throw new RelayError('preset_unavailable');
       if ((defaultModelHidden && !options.model) || (options.model && !config.models.some(m => m.provider === options.model!.provider && m.id === options.model!.model))) throw new RelayError('model_unavailable');
-      const byId = !options.cwd && workspace;
-      const chosen = { cwd: byId ? undefined : directory!, workspaceId: byId ? byId.id : undefined, agentPreset: options.agentPreset, teamId: team.id };
-      // Files need their session before their bytes move; a retry after a failed upload reuses it.
-      const created = files.files.length ? await files.target(chosen) : await relay.createSession(computerId, chosen);
+      // References and uploads share the same provisional session, including a retry after a failed upload.
+      const created = await files.target(chosen);
       if (options.model) await relay.selectModel(computerId, created.id, options.model);
       if (options.permission) await relay.selectPermission(computerId, created.id, options.permission);
       // Started from this team's page, the session works for this team even outside its workspace (ADR 0109).
       await bindSessionTeam(relay, computerId, created.id, team.id);
       // The session exists from here: it is followed and in the address, and a failed send is retried in it.
+      if (text) await checkTeam(text, created.id);
       setId(created.id);
       started(created.id, byId ? byId.path : directory!);
       // A skill needs the new session's team and model before its first, explicit submission.
@@ -1233,6 +1266,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
         {id && <QueuedMessages queue={state.queue ?? []} running={running} disabled={busy || !!preview || !!state.closed}
           update={(itemId, action) => act(() => relay.updateQueue(computerId, id, itemId, action))} />}
         <Composer
+          key={team.id}
+          references={references}
           slash={{
             relay, computerId, sessionId: id, config, running: !settingsEnabled || !!state.closed,
             prepare: () => start(),
@@ -1268,6 +1303,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             scroll.tail(true);
             if (!id) return start(message);
             return act(async () => {
+              await checkTeam(message, id);
               if (files.files.length) await files.send(id, message, mode);
               else await relay.prompt(computerId, id, message, undefined, mode);
             });
@@ -1321,7 +1357,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
             {preview?.length ? <>
               <p role="status" className="text-xs text-muted-foreground">{t('cachedPreview')}</p>
               <div ref={previewList} className="flex min-h-0 flex-col gap-5 overflow-y-auto">
-                {preview.map(row => <p key={row.id} className={cn('shrink-0 whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.text}</p>)}
+                {preview.map(row => <p key={row.id} className={cn('shrink-0 whitespace-pre-wrap [overflow-wrap:anywhere]', row.kind === 'user' && 'ml-auto max-w-[85%] rounded-2xl bg-secondary px-4 py-2')}>{row.kind === 'user' ? <ReferenceMessage text={row.text} /> : row.text}</p>)}
               </div>
             </> : <Loader role="status" className="mx-auto size-4 animate-spin text-muted-foreground" />}
         </div>}
@@ -1355,7 +1391,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                         <bdi className="truncate" title={row.teamwork.name}>{row.teamwork.name}</bdi>
                       </>}
                     </span>}
-                    {row.text}
+                    <ReferenceMessage text={row.text} open={openReference} />
                   </p>}
                   <MessageActions text={row.text} createdAt={row.createdAt} />
                 </div>
@@ -1449,7 +1485,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 );
               }
               if (tab.kind === 'files') {
-                return <FilesPage client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={error => word(error, 'read')} reload={reload} onReload={onReload}
+                return <FilesPage key={reveal.revision} directory={reveal.path} client={relay} computerId={computerId} sessionId={id} root={current?.cwd} word={error => word(error, 'read')} reload={reload} onReload={onReload}
                   onOpen={(path) => changeSidebar((s) => openTab(s, { kind: 'file', path }, { pane: pane.id }))} />;
               }
               if (tab.kind === 'changes') {
@@ -1923,6 +1959,7 @@ function useFiles(computerId: string, config: SessionConfiguration | null, confi
   }
 
   const retarget = useCallback(() => {
+    draft.current.creating = undefined;
     draft.current.target = undefined;
     draft.current.uploaded.clear();
   }, []);
@@ -2104,7 +2141,8 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+export function Composer({ references, busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+  references?: ReferenceScope;
   slash?: SlashOptions;
   /** A page's own commands in place of a session's (`slash`). */
   commands?: ComposerCommands;
@@ -2126,20 +2164,31 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
 }) {
   const t = useTranslations('team.dsh');
   const draftName = draftKey ? `dsh-teamwork:composer:${draftKey}` : null;
-  const [text, setText] = useState(() => draftName ? sessionStorage.getItem(draftName) ?? localStorage.getItem(draftName) ?? '' : '');
+  const draftTeam = references?.teamId;
+  const [text, setText] = useState(() => {
+    if (!draftName) return '';
+    const saved = sessionStorage.getItem(draftName) ?? localStorage.getItem(draftName) ?? '';
+    const owner = sessionStorage.getItem(`${draftName}:team`);
+    return owner && owner !== draftTeam ? withoutTeamReferences(saved) : saved;
+  });
   const previousDraft = useRef(draftName);
   const [delivery, setDelivery] = useState<PromptMode>('queue');
   const area = useRef<HTMLTextAreaElement>(null);
   const lastEscape = useRef(0);
   useEffect(() => {
     // A locally created session adopts its new-session draft; an ordinary session switch remounts SessionView.
-    if (previousDraft.current && previousDraft.current !== draftName) sessionStorage.removeItem(previousDraft.current);
+    if (previousDraft.current && previousDraft.current !== draftName) {
+      sessionStorage.removeItem(previousDraft.current);
+      sessionStorage.removeItem(`${previousDraft.current}:team`);
+    }
     previousDraft.current = draftName;
     if (!draftName) return;
     // Keep an unsent edit in this tab across reloads without clearing a sibling tab's draft.
     if (text) sessionStorage.setItem(draftName, text); else sessionStorage.removeItem(draftName);
+    if (draftTeam && text !== withoutTeamReferences(text)) sessionStorage.setItem(`${draftName}:team`, draftTeam);
+    else sessionStorage.removeItem(`${draftName}:team`);
     localStorage.removeItem(draftName);
-  }, [draftName, text]);
+  }, [draftName, draftTeam, text]);
   useLayoutEffect(() => {
     const element = area.current;
     if (!element) return;
@@ -2155,11 +2204,15 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
   const ownPalette = useCommands(commands, text, setText, area, busy || files.progress !== null);
   const palette = commands ? ownPalette : sessionPalette;
   const body = palette.inline ? text.replace(/^\/teamwork\s?/, '') : text;
+  const refs = useReferences(palette.special && !palette.inline ? undefined : references, body, (value) => {
+    const prefix = text === '/teamwork' && /^[-\s/\\]/.test(value) ? '/teamwork' : '/teamwork ';
+    palette.edit(palette.inline ? prefix + value : value);
+  }, area, busy || palette.pending);
   const hasContent = text.trim() !== '' || files.files.length > 0;
   const stopAction = !hasContent ? stop : undefined;
   const choosesDelivery = !!stop && offerDelivery && !palette.special;
   const actionLabel = stopAction ? t('stop') : choosesDelivery ? t(delivery === 'queue' ? 'queueMessage' : 'steerMessage') : t('send');
-  const can = !busy && files.progress === null && hasContent && !palette.pending;
+  const can = !refs.over && !refs.pending && !busy && files.progress === null && hasContent && !palette.pending;
   const submit = async () => {
     if (!can) return;
     if (palette.special) return palette.submit();
@@ -2187,26 +2240,25 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
       <div className={cn('flex flex-col gap-1.5 rounded-2xl border bg-card px-2 pt-2 pb-1.5 shadow-sm focus-within:ring-2 focus-within:ring-ring', cardClassName)}>
         <FileCards files={files} disabled={busy || files.progress !== null} />
         {palette.panel}
+        {refs.panel}
         {palette.inline && <div className="flex min-w-0 items-center gap-2 pl-1">
           <span className="text-sm font-medium">/teamwork</span>
           {palette.teamControl}
         </div>}
         <div className="relative min-w-0">
+          {refs.overlay}
           <Textarea
             ref={area}
-            value={body}
+            value={refs.value}
             rows={rows}
-            readOnly={busy || palette.pending}
+            readOnly={busy || palette.pending || refs.pending}
             {...palette.aria}
+            {...refs.field}
             aria-description={palette.hint}
             aria-label={placeholder}
             placeholder={palette.hint ?? placeholder}
-            className="min-h-0 resize-none border-0 p-1 text-base shadow-none focus-visible:ring-0 md:text-sm"
-            onChange={(event) => {
-              const value = event.target.value;
-              const prefix = text === '/teamwork' && /^[-\s/\\]/.test(value) ? '/teamwork' : '/teamwork ';
-              palette.edit(palette.inline ? prefix + value : value);
-            }}
+            className={cn('min-h-0 resize-none border-0 p-1 text-base shadow-none focus-visible:ring-0 md:text-sm', refs.overlay && 'text-transparent caret-foreground')}
+            onChange={event => refs.change(event.target.value, event.target.selectionStart)}
             onPaste={(event) => {
               if (!busy && event.clipboardData.files.length) {
                 event.preventDefault();
@@ -2219,7 +2271,7 @@ export function Composer({ busy, rows, draftKey, placeholder, send, files, stop,
                 palette.edit('');
                 return;
               }
-              if (palette.keyDown(event)) return;
+              if (refs.keyDown(event) || palette.keyDown(event)) return;
               if (event.key === 'Escape' && stop && !event.nativeEvent.isComposing) {
                 const now = Date.now();
                 if (now - lastEscape.current < 500) {

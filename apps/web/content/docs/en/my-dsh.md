@@ -63,6 +63,19 @@ current turn when the box is empty. When the agent keeps a todo list, a
 **Tasks** strip above the box counts it, and a long-running goal shows there
 too.
 
+## Reference a file, session or team page
+
+Type `@` at the start of a message or after a space, then type part of a name.
+Choose a file or folder in the working directory, another session on this computer,
+or a knowledge document or artifact from the session's team. Selecting a folder
+lets you keep looking inside it. On the web, use the arrow keys and Enter or Tab
+to choose, or Escape to dismiss the list.
+
+A reference points to the item. It does not upload a file or notify anyone.
+Use the attachment button to send a copy. DSH can include context from up to
+three other sessions per message. If the session has no team, check the team
+before confirming a team reference: the binding cannot be changed later.
+
 ## Follow a session
 
 If recent messages leave room on the screen, the browser and phone app automatically load some earlier messages when you open the session. To read further back, select **Show earlier messages**.

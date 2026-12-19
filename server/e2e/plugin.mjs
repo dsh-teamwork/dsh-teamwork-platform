@@ -161,7 +161,7 @@ await assert.rejects(browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Team d
 // then the browser opens both versions through view addresses, and finds the first unchanged.
 const artifactSpace=mkdtempSync(join(tmpdir(),'teamwork-artifact-e2e-'));
 try {
- const {artifactFiles}=await import(pathToFileURL(join(PLUGIN,'lib/artifact-tool.js')).href);
+ const {artifactFiles,registerArtifactTool}=await import(pathToFileURL(join(PLUGIN,'lib/artifact-tool.js')).href);
  await mkdir(join(artifactSpace,'report'));
  await writeFile(join(artifactSpace,'report','index.html'),'<link rel="stylesheet" href="style.css"><h1>v1</h1>');
  await writeFile(join(artifactSpace,'report','style.css'),'h1{color:red}');
@@ -180,6 +180,15 @@ try {
   assert.ok((await served.text()).includes(`<h1>${heading}</h1>`));
   assert.equal(await (await fetch(view.url+'style.css')).text(),'h1{color:red}');
  }
+ // The @ picker names an id, not a version. Reading must use the current entry without opening a working copy.
+ let artifactTool;
+ registerArtifactTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{artifactTool=t;return()=>{};}}},{client,team:()=>team.id});
+ const execution={agent:{session:{header:{id:'session-e2e',cwd:artifactSpace}}},signal:new AbortController().signal};
+ const reference={action:'read',artifactId:first.id};
+ const entry=await artifactTool.execute(reference,execution);
+ assert.equal(entry.version,2);
+ assert.ok(entry.entry.includes('<h1>v2</h1>'));
+ await assert.rejects(artifactTool.execute({...reference,teamId:'another-team'},execution));
  // open: the plugin reads a version back, file for file, to change it.
  const opened=await client.readArtifact(team.id,first.id,1,new AbortController().signal);
  assert.deepEqual(opened.map(f=>[f.path,new TextDecoder().decode(f.bytes)]).sort(),[['index.html','<link rel="stylesheet" href="style.css"><h1>v1</h1>'],['style.css','h1{color:red}']]);
@@ -219,6 +228,10 @@ try {
  const copy=join(knowledgeSpace,'Runbook.md');
  await writeFile(copy,(await readFile(file,'utf8')).replace('Run the restart script.','Drain traffic first, then run the restart script.'));
  const exec={agent:{session:{header:{id:'session-e2e',cwd:knowledgeSpace}}},signal:new AbortController().signal};
+ const reference=await tool.execute({action:'read',documentId:created.id},exec);
+ assert.equal(reference.teamId,team.id);
+ assert.equal(reference.version,1);
+ assert.match(reference.text,/Run the restart script/);
  const proposed=await tool.execute({action:'propose',documentId:created.id,baseVersion:1,note:'Drain first',path:'Runbook.md'},exec);
  assert.equal(proposed.teamId,team.id);
  assert.equal(proposed.baseVersion,1);
