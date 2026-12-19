@@ -194,7 +194,7 @@ export interface EditionArtifacts {
     children: ReactNode;
   }>;
   /** Tabs in the stage's rail, after the open one; with none the rail has no tabs. */
-  rail?: readonly ArtifactRailTab[];
+  useRail?: (props: { teamId: string; artifactId: string }) => readonly ArtifactRailTab[];
   /** Drawn in the stage's header, before its own buttons. */
   header?: ComponentType<ArtifactSlotProps>;
 }

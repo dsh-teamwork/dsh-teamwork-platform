@@ -47,6 +47,8 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const [rail, setRail] = useState(true);
   const [tab, setTab] = useState<string | null>(null);
   const edition = editionArtifacts();
+  const useRail = edition.useRail ?? emptyRail;
+  const tabs = useRail({ teamId: team.id, artifactId });
   const intl = useLocale();
   const locale = isLocale(intl) ? intl : 'en';
   const [sharing, setSharing] = useState(false);
@@ -88,7 +90,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   if (!artifact || !shown) return <p className="px-4 py-6 text-sm text-muted-foreground md:px-8">{t('loading')}</p>;
 
   const page = `${window.location.origin}/teams/${team.id}/artifacts/${artifactId}`;
-  const openTab = edition.rail?.find((r) => r.id === tab);
+  const openTab = tabs.find((r) => r.id === tab);
   // An archived artifact is read-only to everyone; its owner and the admins may only restore it or delete it for good.
   const live = !artifact.archived;
   const manages = artifact.access !== 'reader';
@@ -181,10 +183,10 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
         </div>
         {rail && (
           <aside aria-label={t('provenance')} className="flex w-full flex-col gap-7 border-l bg-background p-5 text-sm md:w-80 md:shrink-0 lg:w-96">
-            {edition.rail?.length ? (
+            {tabs.length ? (
               // An edition's tabs follow the open one, which is everything below; a tab it no longer has falls back to it.
               <div role="tablist" className="-mx-5 -mt-5 flex gap-1 border-b px-3">
-                {[{ id: null, label: t('details') }, ...edition.rail.map((r) => ({ id: r.id, label: r.labels[locale] }))].map((r) => (
+                {[{ id: null, label: t('details') }, ...tabs.map((r) => ({ id: r.id, label: r.labels[locale] }))].map((r) => (
                   <button
                     key={r.id ?? ''}
                     type="button"
@@ -403,3 +405,5 @@ function VersionRow({ version, current, shown, onShow, onRestore, acting }: {
     </li>
   );
 }
+
+function emptyRail(): never[] { return []; }
