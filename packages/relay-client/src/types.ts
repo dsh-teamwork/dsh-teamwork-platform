@@ -485,6 +485,9 @@ export interface RelayClient extends SlashPort {
     uploadId: string,
   ): Promise<Omit<import('./uploads').UploadedFile, 'uploadId'>>;
   cancelUpload(computerId: string, sessionId: string, uploadId: string): Promise<void>;
+  /** Paths and other sessions offered by the computer's native @ picker, without their contents. */
+  fileReferences(computerId: string, sessionId: string, query: string): Promise<import('./references').ReferenceCandidate[]>;
+  sessionReferences(computerId: string, sessionId: string, query: string): Promise<import('./references').ReferenceCandidate[]>;
   /** One folder of a session's working directory ("" is the directory itself), folders first; read only. */
   listFiles(computerId: string, sessionId: string, path: string): Promise<FolderListing>;
   /** Files under a session's working directory whose name holds `query`, nearest first. */

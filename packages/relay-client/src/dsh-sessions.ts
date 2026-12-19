@@ -13,6 +13,7 @@
  * What DSH sends is read in `dsh.ts`; this module only holds the state the screens follow.
  */
 
+import { fileReferenceCandidates, sessionReferenceCandidates } from './references';
 import { unbase64 } from './secure-channel';
 import { z } from 'zod';
 import { UploadLimitsSchema } from './uploads';
@@ -70,6 +71,7 @@ export type DshSessions = Pick<
   | 'skillContext' | 'crossTeamTask' | 'selectSkillTeam' | 'invokeSkill' | 'skillStatus' | 'commandCatalog' | 'executeCommand'
   | 'selectModel'
   | 'selectPermission'
+  | 'fileReferences' | 'sessionReferences'
   | 'listFiles'
   | 'searchFiles'
   | 'readFile'
@@ -793,6 +795,12 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
       return { id: created.sessionId, directory: directoryName(cwd) };
     },
 
+    async fileReferences(computerId, sessionId, query) {
+      return fileReferenceCandidates(await call(computerId, 'fileReferences/list', { args: { agentId: sessionId, query } }));
+    },
+    async sessionReferences(computerId, sessionId, query) {
+      return sessionReferenceCandidates(await call(computerId, 'sessionReferenceResolver/candidates', { args: { agentId: sessionId, query } }));
+    },
     async skillContext(computerId, sessionId) {
       return SkillContextSchema.parse(await call(computerId, 'teamwork/skillContext', { request: { sessionId } }));
     },

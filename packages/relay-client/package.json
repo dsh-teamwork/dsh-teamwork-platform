@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@chainsafe/libp2p-noise": "16.1.5",
+    "@deepseek-ai/dsh-file-reference": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-session-reference": "0.3.0-rc.4",
     "@libp2p/crypto": "5.0.15",
     "@libp2p/logger": "5.1.21",
     "@libp2p/peer-id": "5.0.16",
