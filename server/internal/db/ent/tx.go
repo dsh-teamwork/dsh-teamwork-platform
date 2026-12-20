@@ -40,6 +40,8 @@ type Tx struct {
 	ConfigRevision *ConfigRevisionClient
 	// GatewayKey is the client for interacting with the GatewayKey builders.
 	GatewayKey *GatewayKeyClient
+	// GrantTeam is the client for interacting with the GrantTeam builders.
+	GrantTeam *GrantTeamClient
 	// Identity is the client for interacting with the Identity builders.
 	Identity *IdentityClient
 	// Invite is the client for interacting with the Invite builders.
@@ -72,6 +74,8 @@ type Tx struct {
 	Membership *MembershipClient
 	// ModelRate is the client for interacting with the ModelRate builders.
 	ModelRate *ModelRateClient
+	// OAuthClient is the client for interacting with the OAuthClient builders.
+	OAuthClient *OAuthClientClient
 	// ObjectCleanup is the client for interacting with the ObjectCleanup builders.
 	ObjectCleanup *ObjectCleanupClient
 	// Password is the client for interacting with the Password builders.
@@ -258,6 +262,7 @@ func (tx *Tx) init() {
 	tx.BudgetWindow = NewBudgetWindowClient(tx.config)
 	tx.ConfigRevision = NewConfigRevisionClient(tx.config)
 	tx.GatewayKey = NewGatewayKeyClient(tx.config)
+	tx.GrantTeam = NewGrantTeamClient(tx.config)
 	tx.Identity = NewIdentityClient(tx.config)
 	tx.Invite = NewInviteClient(tx.config)
 	tx.KnowledgeAttachment = NewKnowledgeAttachmentClient(tx.config)
@@ -274,6 +279,7 @@ func (tx *Tx) init() {
 	tx.LoopParticipant = NewLoopParticipantClient(tx.config)
 	tx.Membership = NewMembershipClient(tx.config)
 	tx.ModelRate = NewModelRateClient(tx.config)
+	tx.OAuthClient = NewOAuthClientClient(tx.config)
 	tx.ObjectCleanup = NewObjectCleanupClient(tx.config)
 	tx.Password = NewPasswordClient(tx.config)
 	tx.PluginGrant = NewPluginGrantClient(tx.config)

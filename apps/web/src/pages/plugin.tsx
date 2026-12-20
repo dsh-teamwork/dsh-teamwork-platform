@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { useTranslations } from 'use-intl';
 
 import { CopyButton } from '@/components/copy-button';
+import { type GrantScope, GrantScopePicker, scopeBody, scopeComplete } from '@/components/grant-scope';
 import { CardPage, Failure, useTitle } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { api, type PluginCode, type TeamSummary } from '@/lib/api';
@@ -35,6 +36,8 @@ export function PluginPage() {
   const [minted, setMinted] = useState<PluginCode | null>(null);
   const [failure, setFailure] = useState<'failed' | null>(null);
   const [pending, setPending] = useState(false);
+  // What the CLI's token reaches, as an MCP client's consent page asks it (ADR 0108).
+  const [scope, setScope] = useState<GrantScope>({ access: 'write', teams: null });
   // What the code will reach: every team the account is in (the plugin syncs them all, ADR 0013).
   const teams = useApi<TeamSummary[]>(session.user && !session.user.mustChangePassword ? 'teams' : null);
 
@@ -49,7 +52,7 @@ export function PluginPage() {
     setFailure(null);
     setPending(true);
     try {
-      const code = await api<PluginCode>('auth/plugin/code', { body: { challenge, ...(redirectUri ? { redirectUri } : {}), ...(cli ? { client: 'cli' } : {}) } });
+      const code = await api<PluginCode>('auth/plugin/code', { body: { challenge, ...(redirectUri ? { redirectUri } : {}), ...(cli ? { client: 'cli', ...scopeBody(scope) } : {}) } });
       setMinted(code);
       if (code.returnTo) {
         const back = new URL(code.returnTo.url);
@@ -88,12 +91,14 @@ export function PluginPage() {
           {session.user && (
             <div className="rounded-md border bg-muted px-3 py-2 text-sm">
               <p>{t('account', { email: session.user.email ?? '' })}</p>
-              {(to === 'dsh' || cli) && teams.data && <p className="text-muted-foreground">{t(k('scope'), { count: teams.data.length })}</p>}
+              {to === 'dsh' && !cli && teams.data && <p className="text-muted-foreground">{t('scope', { count: teams.data.length })}</p>}
+              {cli && <p className="text-muted-foreground">{t('cli.scope')}</p>}
             </div>
           )}
+          {cli && teams.data && <GrantScopePicker teams={teams.data} value={scope} onChange={setScope} />}
           <Failure message={failure ? t(k(failure)) : null} />
           <div className="flex flex-wrap gap-2">
-            <Button className="flex-1" disabled={pending} onClick={() => void authorize()}>
+            <Button className="flex-1" disabled={pending || (cli && !scopeComplete(scope))} onClick={() => void authorize()}>
               {t('confirm')}
             </Button>
             <Button asChild variant="outline">

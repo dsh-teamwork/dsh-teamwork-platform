@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"bytes"
 	"context"
+	"crypto/x509"
 	"encoding/json"
 	"io"
 	"io/fs"
@@ -62,6 +63,7 @@ type options struct {
 	assist        loops.Assistant // the platform's model, a fake: none when nil
 	npmRegistry   string          // a fake registry's address; none read when empty
 	mcpIcons      bool            // ask a published MCP server for its icon
+	trust         *x509.CertPool  // the https servers a fetch may verify
 }
 
 func start(t *testing.T, d *testdb.DB, o options) *env {
@@ -70,7 +72,7 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	network := &team.Network{AllowPrivate: o.allowPrivate, Lookup: o.lookup}
+	network := &team.Network{AllowPrivate: o.allowPrivate, Lookup: o.lookup, RootCAs: o.trust}
 	authn := &auth.Service{DB: d.Client, Sealer: auth.NewSealer(secret, nil), Secret: secret,
 		ReviewEmail: o.review[0], ReviewCode: o.review[1]}
 	teams := &team.Service{DB: d.Client, Keys: keys, Network: network, Auth: authn, Passwords: o.smtp == ""}

@@ -3,6 +3,7 @@
 package plugingrant
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -26,8 +27,18 @@ const (
 	FieldDevice = "device"
 	// FieldUsedAt holds the string denoting the used_at field in the database.
 	FieldUsedAt = "used_at"
+	// FieldAccess holds the string denoting the access field in the database.
+	FieldAccess = "access"
+	// FieldTeamScope holds the string denoting the team_scope field in the database.
+	FieldTeamScope = "team_scope"
+	// FieldOauthClient holds the string denoting the oauth_client field in the database.
+	FieldOauthClient = "oauth_client"
+	// FieldRefreshHash holds the string denoting the refresh_hash field in the database.
+	FieldRefreshHash = "refresh_hash"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
+	// EdgeTeams holds the string denoting the teams edge name in mutations.
+	EdgeTeams = "teams"
 	// Table holds the table name of the plugingrant in the database.
 	Table = "plugin_grants"
 	// UserTable is the table that holds the user relation/edge.
@@ -37,6 +48,13 @@ const (
 	UserInverseTable = "users"
 	// UserColumn is the table column denoting the user relation/edge.
 	UserColumn = "user_id"
+	// TeamsTable is the table that holds the teams relation/edge.
+	TeamsTable = "grant_teams"
+	// TeamsInverseTable is the table name for the GrantTeam entity.
+	// It exists in this package in order to avoid circular dependency with the "grantteam" package.
+	TeamsInverseTable = "grant_teams"
+	// TeamsColumn is the table column denoting the teams relation/edge.
+	TeamsColumn = "grant_id"
 )
 
 // Columns holds all SQL columns for plugingrant fields.
@@ -48,6 +66,10 @@ var Columns = []string{
 	FieldClient,
 	FieldDevice,
 	FieldUsedAt,
+	FieldAccess,
+	FieldTeamScope,
+	FieldOauthClient,
+	FieldRefreshHash,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -73,11 +95,67 @@ var (
 	ClientValidator func(string) error
 	// DeviceValidator is a validator for the "device" field. It is called by the builders before save.
 	DeviceValidator func(string) error
+	// OauthClientValidator is a validator for the "oauth_client" field. It is called by the builders before save.
+	OauthClientValidator func(string) error
+	// RefreshHashValidator is a validator for the "refresh_hash" field. It is called by the builders before save.
+	RefreshHashValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(string) error
 )
+
+// Access defines the type for the "access" enum field.
+type Access string
+
+// AccessWrite is the default value of the Access enum.
+const DefaultAccess = AccessWrite
+
+// Access values.
+const (
+	AccessRead  Access = "read"
+	AccessWrite Access = "write"
+)
+
+func (a Access) String() string {
+	return string(a)
+}
+
+// AccessValidator is a validator for the "access" field enum values. It is called by the builders before save.
+func AccessValidator(a Access) error {
+	switch a {
+	case AccessRead, AccessWrite:
+		return nil
+	default:
+		return fmt.Errorf("plugingrant: invalid enum value for access field: %q", a)
+	}
+}
+
+// TeamScope defines the type for the "team_scope" enum field.
+type TeamScope string
+
+// TeamScopeAll is the default value of the TeamScope enum.
+const DefaultTeamScope = TeamScopeAll
+
+// TeamScope values.
+const (
+	TeamScopeAll    TeamScope = "all"
+	TeamScopeListed TeamScope = "listed"
+)
+
+func (ts TeamScope) String() string {
+	return string(ts)
+}
+
+// TeamScopeValidator is a validator for the "team_scope" field enum values. It is called by the builders before save.
+func TeamScopeValidator(ts TeamScope) error {
+	switch ts {
+	case TeamScopeAll, TeamScopeListed:
+		return nil
+	default:
+		return fmt.Errorf("plugingrant: invalid enum value for team_scope field: %q", ts)
+	}
+}
 
 // OrderOption defines the ordering options for the PluginGrant queries.
 type OrderOption func(*sql.Selector)
@@ -117,10 +195,44 @@ func ByUsedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUsedAt, opts...).ToFunc()
 }
 
+// ByAccess orders the results by the access field.
+func ByAccess(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAccess, opts...).ToFunc()
+}
+
+// ByTeamScope orders the results by the team_scope field.
+func ByTeamScope(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTeamScope, opts...).ToFunc()
+}
+
+// ByOauthClient orders the results by the oauth_client field.
+func ByOauthClient(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOauthClient, opts...).ToFunc()
+}
+
+// ByRefreshHash orders the results by the refresh_hash field.
+func ByRefreshHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRefreshHash, opts...).ToFunc()
+}
+
 // ByUserField orders the results by user field.
 func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newUserStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByTeamsCount orders the results by teams count.
+func ByTeamsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newTeamsStep(), opts...)
+	}
+}
+
+// ByTeams orders the results by teams terms.
+func ByTeams(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTeamsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 func newUserStep() *sqlgraph.Step {
@@ -128,5 +240,12 @@ func newUserStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(UserInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
+	)
+}
+func newTeamsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TeamsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, TeamsTable, TeamsColumn),
 	)
 }

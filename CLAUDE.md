@@ -479,7 +479,12 @@ agent, made by a team admin in the browser, stored as an HMAC and metered as
 no member's, and opens that team's chat completions route and model list
 alone (`completions` and `models` in `internal/httpapi/team_routes.go`). The **Teamwork CLI's** token (ADR 0097)
 is a plugin grant with `client` `cli`, for that agent: it opens `cliRoutes`
-in `internal/httpapi/identity.go` and nothing else, never the gateway.
+in `internal/httpapi/identity.go` and nothing else, never the gateway. An
+**MCP client** (ADR 0108) signs in to the instance's own OAuth server and
+calls `/mcp`, whose tools are `cliRoutes` routes run with its token; its
+grant has `client` `mcp`. An agent's grant (the CLI's or an MCP client's)
+reaches what its person chose: read only or read and write, every team or
+the teams listed.
 
 **The DSH plugin signs in through the website** (`docs/adr/0001-plugin-sign-in.md`).
 Signing in from DSH's Teamwork panel (or `teamwork dsh login`) listens on `http://127.0.0.1:<port>` and prints

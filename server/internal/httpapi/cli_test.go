@@ -114,7 +114,7 @@ func TestCLIToken(t *testing.T) {
 		}
 		param := regexp.MustCompile(`\{[^}]+\}`)
 		opens := map[string]bool{
-			"GET /configs": true, "GET /teams/{teamId}/knowledge": true, "GET /teams/{teamId}/knowledge/search": true,
+			"GET /configs": true, "GET /teams": true, "GET /teams/{teamId}/knowledge": true, "GET /teams/{teamId}/knowledge/search": true,
 			"GET /teams/{teamId}/knowledge/documents/{id}": true, "GET /teams/{teamId}/knowledge/documents/{id}/attachments/{name}": true,
 			"POST /teams/{teamId}/knowledge/documents/{id}/proposals": true, "POST /teams/{teamId}/knowledge/proposals": true,
 			"GET /teams/{teamId}/artifacts": true, "GET /teams/{teamId}/artifacts/{id}": true,

@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
@@ -106,9 +107,92 @@ func (_u *PluginGrantUpdate) SetNillableUsedAt(v *time.Time) *PluginGrantUpdate 
 	return _u
 }
 
+// SetAccess sets the "access" field.
+func (_u *PluginGrantUpdate) SetAccess(v plugingrant.Access) *PluginGrantUpdate {
+	_u.mutation.SetAccess(v)
+	return _u
+}
+
+// SetNillableAccess sets the "access" field if the given value is not nil.
+func (_u *PluginGrantUpdate) SetNillableAccess(v *plugingrant.Access) *PluginGrantUpdate {
+	if v != nil {
+		_u.SetAccess(*v)
+	}
+	return _u
+}
+
+// SetTeamScope sets the "team_scope" field.
+func (_u *PluginGrantUpdate) SetTeamScope(v plugingrant.TeamScope) *PluginGrantUpdate {
+	_u.mutation.SetTeamScope(v)
+	return _u
+}
+
+// SetNillableTeamScope sets the "team_scope" field if the given value is not nil.
+func (_u *PluginGrantUpdate) SetNillableTeamScope(v *plugingrant.TeamScope) *PluginGrantUpdate {
+	if v != nil {
+		_u.SetTeamScope(*v)
+	}
+	return _u
+}
+
+// SetOauthClient sets the "oauth_client" field.
+func (_u *PluginGrantUpdate) SetOauthClient(v string) *PluginGrantUpdate {
+	_u.mutation.SetOauthClient(v)
+	return _u
+}
+
+// SetNillableOauthClient sets the "oauth_client" field if the given value is not nil.
+func (_u *PluginGrantUpdate) SetNillableOauthClient(v *string) *PluginGrantUpdate {
+	if v != nil {
+		_u.SetOauthClient(*v)
+	}
+	return _u
+}
+
+// ClearOauthClient clears the value of the "oauth_client" field.
+func (_u *PluginGrantUpdate) ClearOauthClient() *PluginGrantUpdate {
+	_u.mutation.ClearOauthClient()
+	return _u
+}
+
+// SetRefreshHash sets the "refresh_hash" field.
+func (_u *PluginGrantUpdate) SetRefreshHash(v string) *PluginGrantUpdate {
+	_u.mutation.SetRefreshHash(v)
+	return _u
+}
+
+// SetNillableRefreshHash sets the "refresh_hash" field if the given value is not nil.
+func (_u *PluginGrantUpdate) SetNillableRefreshHash(v *string) *PluginGrantUpdate {
+	if v != nil {
+		_u.SetRefreshHash(*v)
+	}
+	return _u
+}
+
+// ClearRefreshHash clears the value of the "refresh_hash" field.
+func (_u *PluginGrantUpdate) ClearRefreshHash() *PluginGrantUpdate {
+	_u.mutation.ClearRefreshHash()
+	return _u
+}
+
 // SetUser sets the "user" edge to the User entity.
 func (_u *PluginGrantUpdate) SetUser(v *User) *PluginGrantUpdate {
 	return _u.SetUserID(v.ID)
+}
+
+// AddTeamIDs adds the "teams" edge to the GrantTeam entity by IDs.
+func (_u *PluginGrantUpdate) AddTeamIDs(ids ...string) *PluginGrantUpdate {
+	_u.mutation.AddTeamIDs(ids...)
+	return _u
+}
+
+// AddTeams adds the "teams" edges to the GrantTeam entity.
+func (_u *PluginGrantUpdate) AddTeams(v ...*GrantTeam) *PluginGrantUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddTeamIDs(ids...)
 }
 
 // Mutation returns the PluginGrantMutation object of the builder.
@@ -120,6 +204,27 @@ func (_u *PluginGrantUpdate) Mutation() *PluginGrantMutation {
 func (_u *PluginGrantUpdate) ClearUser() *PluginGrantUpdate {
 	_u.mutation.ClearUser()
 	return _u
+}
+
+// ClearTeams clears all "teams" edges to the GrantTeam entity.
+func (_u *PluginGrantUpdate) ClearTeams() *PluginGrantUpdate {
+	_u.mutation.ClearTeams()
+	return _u
+}
+
+// RemoveTeamIDs removes the "teams" edge to GrantTeam entities by IDs.
+func (_u *PluginGrantUpdate) RemoveTeamIDs(ids ...string) *PluginGrantUpdate {
+	_u.mutation.RemoveTeamIDs(ids...)
+	return _u
+}
+
+// RemoveTeams removes "teams" edges to GrantTeam entities.
+func (_u *PluginGrantUpdate) RemoveTeams(v ...*GrantTeam) *PluginGrantUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveTeamIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -171,6 +276,26 @@ func (_u *PluginGrantUpdate) check() error {
 			return &ValidationError{Name: "device", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.device": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Access(); ok {
+		if err := plugingrant.AccessValidator(v); err != nil {
+			return &ValidationError{Name: "access", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.access": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TeamScope(); ok {
+		if err := plugingrant.TeamScopeValidator(v); err != nil {
+			return &ValidationError{Name: "team_scope", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.team_scope": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OauthClient(); ok {
+		if err := plugingrant.OauthClientValidator(v); err != nil {
+			return &ValidationError{Name: "oauth_client", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.oauth_client": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.RefreshHash(); ok {
+		if err := plugingrant.RefreshHashValidator(v); err != nil {
+			return &ValidationError{Name: "refresh_hash", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.refresh_hash": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "PluginGrant.user"`)
 	}
@@ -210,6 +335,24 @@ func (_u *PluginGrantUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if value, ok := _u.mutation.UsedAt(); ok {
 		_spec.SetField(plugingrant.FieldUsedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Access(); ok {
+		_spec.SetField(plugingrant.FieldAccess, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.TeamScope(); ok {
+		_spec.SetField(plugingrant.FieldTeamScope, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.OauthClient(); ok {
+		_spec.SetField(plugingrant.FieldOauthClient, field.TypeString, value)
+	}
+	if _u.mutation.OauthClientCleared() {
+		_spec.ClearField(plugingrant.FieldOauthClient, field.TypeString)
+	}
+	if value, ok := _u.mutation.RefreshHash(); ok {
+		_spec.SetField(plugingrant.FieldRefreshHash, field.TypeString, value)
+	}
+	if _u.mutation.RefreshHashCleared() {
+		_spec.ClearField(plugingrant.FieldRefreshHash, field.TypeString)
+	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -232,6 +375,51 @@ func (_u *PluginGrantUpdate) sqlSave(ctx context.Context) (_node int, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TeamsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   plugingrant.TeamsTable,
+			Columns: []string{plugingrant.TeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedTeamsIDs(); len(nodes) > 0 && !_u.mutation.TeamsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   plugingrant.TeamsTable,
+			Columns: []string{plugingrant.TeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TeamsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   plugingrant.TeamsTable,
+			Columns: []string{plugingrant.TeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {
@@ -337,9 +525,92 @@ func (_u *PluginGrantUpdateOne) SetNillableUsedAt(v *time.Time) *PluginGrantUpda
 	return _u
 }
 
+// SetAccess sets the "access" field.
+func (_u *PluginGrantUpdateOne) SetAccess(v plugingrant.Access) *PluginGrantUpdateOne {
+	_u.mutation.SetAccess(v)
+	return _u
+}
+
+// SetNillableAccess sets the "access" field if the given value is not nil.
+func (_u *PluginGrantUpdateOne) SetNillableAccess(v *plugingrant.Access) *PluginGrantUpdateOne {
+	if v != nil {
+		_u.SetAccess(*v)
+	}
+	return _u
+}
+
+// SetTeamScope sets the "team_scope" field.
+func (_u *PluginGrantUpdateOne) SetTeamScope(v plugingrant.TeamScope) *PluginGrantUpdateOne {
+	_u.mutation.SetTeamScope(v)
+	return _u
+}
+
+// SetNillableTeamScope sets the "team_scope" field if the given value is not nil.
+func (_u *PluginGrantUpdateOne) SetNillableTeamScope(v *plugingrant.TeamScope) *PluginGrantUpdateOne {
+	if v != nil {
+		_u.SetTeamScope(*v)
+	}
+	return _u
+}
+
+// SetOauthClient sets the "oauth_client" field.
+func (_u *PluginGrantUpdateOne) SetOauthClient(v string) *PluginGrantUpdateOne {
+	_u.mutation.SetOauthClient(v)
+	return _u
+}
+
+// SetNillableOauthClient sets the "oauth_client" field if the given value is not nil.
+func (_u *PluginGrantUpdateOne) SetNillableOauthClient(v *string) *PluginGrantUpdateOne {
+	if v != nil {
+		_u.SetOauthClient(*v)
+	}
+	return _u
+}
+
+// ClearOauthClient clears the value of the "oauth_client" field.
+func (_u *PluginGrantUpdateOne) ClearOauthClient() *PluginGrantUpdateOne {
+	_u.mutation.ClearOauthClient()
+	return _u
+}
+
+// SetRefreshHash sets the "refresh_hash" field.
+func (_u *PluginGrantUpdateOne) SetRefreshHash(v string) *PluginGrantUpdateOne {
+	_u.mutation.SetRefreshHash(v)
+	return _u
+}
+
+// SetNillableRefreshHash sets the "refresh_hash" field if the given value is not nil.
+func (_u *PluginGrantUpdateOne) SetNillableRefreshHash(v *string) *PluginGrantUpdateOne {
+	if v != nil {
+		_u.SetRefreshHash(*v)
+	}
+	return _u
+}
+
+// ClearRefreshHash clears the value of the "refresh_hash" field.
+func (_u *PluginGrantUpdateOne) ClearRefreshHash() *PluginGrantUpdateOne {
+	_u.mutation.ClearRefreshHash()
+	return _u
+}
+
 // SetUser sets the "user" edge to the User entity.
 func (_u *PluginGrantUpdateOne) SetUser(v *User) *PluginGrantUpdateOne {
 	return _u.SetUserID(v.ID)
+}
+
+// AddTeamIDs adds the "teams" edge to the GrantTeam entity by IDs.
+func (_u *PluginGrantUpdateOne) AddTeamIDs(ids ...string) *PluginGrantUpdateOne {
+	_u.mutation.AddTeamIDs(ids...)
+	return _u
+}
+
+// AddTeams adds the "teams" edges to the GrantTeam entity.
+func (_u *PluginGrantUpdateOne) AddTeams(v ...*GrantTeam) *PluginGrantUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddTeamIDs(ids...)
 }
 
 // Mutation returns the PluginGrantMutation object of the builder.
@@ -351,6 +622,27 @@ func (_u *PluginGrantUpdateOne) Mutation() *PluginGrantMutation {
 func (_u *PluginGrantUpdateOne) ClearUser() *PluginGrantUpdateOne {
 	_u.mutation.ClearUser()
 	return _u
+}
+
+// ClearTeams clears all "teams" edges to the GrantTeam entity.
+func (_u *PluginGrantUpdateOne) ClearTeams() *PluginGrantUpdateOne {
+	_u.mutation.ClearTeams()
+	return _u
+}
+
+// RemoveTeamIDs removes the "teams" edge to GrantTeam entities by IDs.
+func (_u *PluginGrantUpdateOne) RemoveTeamIDs(ids ...string) *PluginGrantUpdateOne {
+	_u.mutation.RemoveTeamIDs(ids...)
+	return _u
+}
+
+// RemoveTeams removes "teams" edges to GrantTeam entities.
+func (_u *PluginGrantUpdateOne) RemoveTeams(v ...*GrantTeam) *PluginGrantUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveTeamIDs(ids...)
 }
 
 // Where appends a list predicates to the PluginGrantUpdate builder.
@@ -415,6 +707,26 @@ func (_u *PluginGrantUpdateOne) check() error {
 			return &ValidationError{Name: "device", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.device": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Access(); ok {
+		if err := plugingrant.AccessValidator(v); err != nil {
+			return &ValidationError{Name: "access", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.access": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TeamScope(); ok {
+		if err := plugingrant.TeamScopeValidator(v); err != nil {
+			return &ValidationError{Name: "team_scope", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.team_scope": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OauthClient(); ok {
+		if err := plugingrant.OauthClientValidator(v); err != nil {
+			return &ValidationError{Name: "oauth_client", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.oauth_client": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.RefreshHash(); ok {
+		if err := plugingrant.RefreshHashValidator(v); err != nil {
+			return &ValidationError{Name: "refresh_hash", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.refresh_hash": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "PluginGrant.user"`)
 	}
@@ -471,6 +783,24 @@ func (_u *PluginGrantUpdateOne) sqlSave(ctx context.Context) (_node *PluginGrant
 	if value, ok := _u.mutation.UsedAt(); ok {
 		_spec.SetField(plugingrant.FieldUsedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Access(); ok {
+		_spec.SetField(plugingrant.FieldAccess, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.TeamScope(); ok {
+		_spec.SetField(plugingrant.FieldTeamScope, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.OauthClient(); ok {
+		_spec.SetField(plugingrant.FieldOauthClient, field.TypeString, value)
+	}
+	if _u.mutation.OauthClientCleared() {
+		_spec.ClearField(plugingrant.FieldOauthClient, field.TypeString)
+	}
+	if value, ok := _u.mutation.RefreshHash(); ok {
+		_spec.SetField(plugingrant.FieldRefreshHash, field.TypeString, value)
+	}
+	if _u.mutation.RefreshHashCleared() {
+		_spec.ClearField(plugingrant.FieldRefreshHash, field.TypeString)
+	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -493,6 +823,51 @@ func (_u *PluginGrantUpdateOne) sqlSave(ctx context.Context) (_node *PluginGrant
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.TeamsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   plugingrant.TeamsTable,
+			Columns: []string{plugingrant.TeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedTeamsIDs(); len(nodes) > 0 && !_u.mutation.TeamsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   plugingrant.TeamsTable,
+			Columns: []string{plugingrant.TeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.TeamsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   plugingrant.TeamsTable,
+			Columns: []string{plugingrant.TeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

@@ -328,6 +328,29 @@ func HasMembershipsWith(preds ...predicate.Membership) predicate.Team {
 	})
 }
 
+// HasGrantTeams applies the HasEdge predicate on the "grant_teams" edge.
+func HasGrantTeams() predicate.Team {
+	return predicate.Team(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, GrantTeamsTable, GrantTeamsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGrantTeamsWith applies the HasEdge predicate on the "grant_teams" edge with a given conditions (other predicates).
+func HasGrantTeamsWith(preds ...predicate.GrantTeam) predicate.Team {
+	return predicate.Team(func(s *sql.Selector) {
+		step := newGrantTeamsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasConfigs applies the HasEdge predicate on the "configs" edge.
 func HasConfigs() predicate.Team {
 	return predicate.Team(func(s *sql.Selector) {

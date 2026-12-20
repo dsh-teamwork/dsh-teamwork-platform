@@ -108,10 +108,12 @@ func (s *Server) configs(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if c.team != "" {
+	// A computer token reaches its one team, an agent's grant the teams it
+	// lists (ADR 0108).
+	if c.team != "" || c.scope.Listed {
 		scoped := snap.Teams[:0]
 		for _, t := range snap.Teams {
-			if t.TeamID == c.team {
+			if (c.team == "" || t.TeamID == c.team) && (!c.scope.Listed || c.scope.Reaches(t.TeamID)) {
 				scoped = append(scoped, t)
 			}
 		}

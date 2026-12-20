@@ -21,7 +21,7 @@ func handoff(t *testing.T, s *auth.Service, d *testdb.DB) (userID, code string) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, err = s.MintHandoff(ctx, u, "google", auth.ChallengeOf(verifier), "")
+	code, err = s.MintHandoff(ctx, u, "google", auth.ChallengeOf(verifier), "", auth.FullScope)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,8 @@ func TestHandoffTradesForBearer(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		c, _, err := s.OpenBearer(ctx, token)
+		o, err := s.OpenBearer(ctx, token)
+		c := o.Claims
 		if err != nil || c.Sub != userID || c.Via != "google" || c.Grant == "" {
 			t.Fatalf("bearer claims %+v, %v; want sub %s via google with a grant", c, err, userID)
 		}
@@ -63,28 +64,28 @@ func TestBearerLapsesOnlyWhenUnused(t *testing.T) {
 		}
 		for range 3 {
 			c.Advance(auth.GrantIdle - time.Second)
-			if _, lapses, err = s.OpenBearer(ctx, token); err != nil || !lapses.Equal(c.Now().Add(auth.GrantIdle)) {
+			if o, err := s.OpenBearer(ctx, token); err != nil || !o.Lapses.Equal(c.Now().Add(auth.GrantIdle)) {
 				t.Fatalf("a token in use lapsed: %v, %v", lapses, err)
 			}
 		}
 		c.Advance(auth.GrantIdle)
-		if _, _, err := s.OpenBearer(ctx, token); !errors.Is(err, auth.ErrInvalidToken) {
+		if _, err := s.OpenBearer(ctx, token); !errors.Is(err, auth.ErrInvalidToken) {
 			t.Fatalf("a token unused for GrantIdle opened: %v", err)
 		}
 
 		// However often it is used, no token outlives GrantMaxTTL.
-		token, _, err = s.IssueBearer(ctx, userID, "google", "", "")
+		token, _, err = s.IssueBearer(ctx, userID, "google", "", "", auth.FullScope)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for used := time.Duration(0); used+auth.GrantIdle/2 < auth.GrantMaxTTL; used += auth.GrantIdle / 2 {
 			c.Advance(auth.GrantIdle / 2)
-			if _, _, err := s.OpenBearer(ctx, token); err != nil {
+			if _, err := s.OpenBearer(ctx, token); err != nil {
 				t.Fatalf("lapsed after %v: %v", used, err)
 			}
 		}
 		c.Advance(auth.GrantIdle / 2)
-		if _, _, err := s.OpenBearer(ctx, token); !errors.Is(err, auth.ErrInvalidToken) {
+		if _, err := s.OpenBearer(ctx, token); !errors.Is(err, auth.ErrInvalidToken) {
 			t.Fatalf("a token opened past GrantMaxTTL: %v", err)
 		}
 	})
@@ -97,21 +98,21 @@ func TestRevokedBearerDoesNotOpen(t *testing.T) {
 		ctx := context.Background()
 		s := newService(d, newClock())
 		userID, _ := handoff(t, s, d)
-		one, _, err := s.IssueBearer(ctx, userID, "google", "", "")
+		one, _, err := s.IssueBearer(ctx, userID, "google", "", "", auth.FullScope)
 		if err != nil {
 			t.Fatal(err)
 		}
-		other, _, err := s.IssueBearer(ctx, userID, "google", "", "")
+		other, _, err := s.IssueBearer(ctx, userID, "google", "", "", auth.FullScope)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if err := s.RevokeBearer(ctx, one); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := s.OpenBearer(ctx, one); !errors.Is(err, auth.ErrInvalidToken) {
+		if _, err := s.OpenBearer(ctx, one); !errors.Is(err, auth.ErrInvalidToken) {
 			t.Fatalf("a revoked token opened: %v", err)
 		}
-		if _, _, err := s.OpenBearer(ctx, other); err != nil {
+		if _, err := s.OpenBearer(ctx, other); err != nil {
 			t.Fatalf("revoking one token closed another: %v", err)
 		}
 		if err := s.RevokeBearer(ctx, one); err != nil {
@@ -130,7 +131,7 @@ func TestBearerWithoutGrantDoesNotOpen(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := s.OpenBearer(context.Background(), token); !errors.Is(err, auth.ErrInvalidToken) {
+		if _, err := s.OpenBearer(context.Background(), token); !errors.Is(err, auth.ErrInvalidToken) {
 			t.Fatalf("a token without a grant opened: %v", err)
 		}
 	})
@@ -210,7 +211,7 @@ func TestHandoffCarriesItsClientIntoTheBearer(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, client := range []string{auth.ClientApp, ""} {
-			code, err := s.MintHandoff(ctx, u, "google", auth.ChallengeOf(verifier), client)
+			code, err := s.MintHandoff(ctx, u, "google", auth.ChallengeOf(verifier), client, auth.FullScope)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -218,8 +219,8 @@ func TestHandoffCarriesItsClientIntoTheBearer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if c, _, err := s.OpenBearer(ctx, token); err != nil || c.Client != client {
-				t.Fatalf("a %q code's bearer: %+v, %v", client, c, err)
+			if o, err := s.OpenBearer(ctx, token); err != nil || o.Claims.Client != client {
+				t.Fatalf("a %q code's bearer: %+v, %v", client, o.Claims, err)
 			}
 		}
 	})

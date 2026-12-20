@@ -13,10 +13,12 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/ratewindow"
@@ -316,12 +318,69 @@ const ClientApp = "app"
 // routes and never the gateway or an edition's.
 const ClientCLI = "cli"
 
+// ClientMCP marks a grant, and the access token it issues, as an MCP
+// client's (ADR 0108): an agent's token, held to the same allow-list as the
+// CLI's, issued through OAuth rather than the plugin's hand-off.
+const ClientMCP = "mcp"
+
+// Agent reports whether client's grant is an agent's that opens the agent
+// allow-list alone and carries a Scope: the CLI's or an MCP client's.
+func Agent(client string) bool { return client == ClientCLI || client == ClientMCP }
+
+// Access levels of an agent's grant (ADR 0108).
+const (
+	AccessRead  = "read"
+	AccessWrite = "write"
+)
+
+// Scope is what an agent's grant reaches (ADR 0108): Access, read or write,
+// and the account's teams, every one when Listed is false, or Teams alone.
+// The plugin's and the app's grants reach everything: FullScope.
+type Scope struct {
+	Access string   `json:"access"`
+	Listed bool     `json:"listed,omitempty"`
+	Teams  []string `json:"teams,omitempty"`
+}
+
+// FullScope is every team, read and write.
+var FullScope = Scope{Access: AccessWrite}
+
+// Valid reports whether the scope names a known access, and teams only when
+// it lists them: at least one, at most maxScopeTeams, none twice.
+func (sc Scope) Valid() bool {
+	if sc.Access != AccessRead && sc.Access != AccessWrite {
+		return false
+	}
+	if !sc.Listed {
+		return len(sc.Teams) == 0
+	}
+	if len(sc.Teams) == 0 || len(sc.Teams) > maxScopeTeams {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, t := range sc.Teams {
+		if t == "" || len(t) > 32 || seen[t] {
+			return false
+		}
+		seen[t] = true
+	}
+	return true
+}
+
+// Reaches reports whether the scope reaches the team.
+func (sc Scope) Reaches(teamID string) bool {
+	return !sc.Listed || slices.Contains(sc.Teams, teamID)
+}
+
+// maxScopeTeams is the most teams one grant may list.
+const maxScopeTeams = 100
+
 // MintHandoff is a two-minute code for the user, bound to the plugin's
 // challenge, and to client: ClientApp for the app, ClientCLI for the CLI, empty
-// for the plugin. Not
+// for the plugin; scope is the CLI's, and FullScope for any other. Not
 // while an admin-set password is unchanged: its owner has not yet proved they
 // hold it alone.
-func (s *Service) MintHandoff(ctx context.Context, user *ent.User, via, challenge, client string) (string, error) {
+func (s *Service) MintHandoff(ctx context.Context, user *ent.User, via, challenge, client string, scope Scope) (string, error) {
 	if !wire.PluginChallenge.MatchString(challenge) {
 		return "", refuse(wire.InvalidCode)
 	}
@@ -332,7 +391,13 @@ func (s *Service) MintHandoff(ctx context.Context, user *ent.User, via, challeng
 	if must {
 		return "", refuse(wire.PasswordChangeRequired)
 	}
-	code, _, err := s.Sealer.Seal(PluginHandoff, Claims{Sub: user.ID, Via: via, Challenge: challenge, Client: client}, HandoffTTL)
+	if client != ClientCLI {
+		scope = FullScope
+	}
+	if !scope.Valid() {
+		return "", refuse(wire.InvalidScope)
+	}
+	code, _, err := s.Sealer.Seal(PluginHandoff, Claims{Sub: user.ID, Via: via, Challenge: challenge, Client: client, Scope: &scope}, HandoffTTL)
 	return code, err
 }
 
@@ -352,22 +417,22 @@ func (s *Service) RedeemHandoff(ctx context.Context, code, verifier, device stri
 	if exists, err := s.DB.User.Query().Where(user.ID(c.Sub)).Exist(ctx); err != nil || !exists {
 		return "", time.Time{}, ErrInvalidCode
 	}
-	return s.IssueBearer(ctx, c.Sub, c.Via, c.Client, device)
+	scope := FullScope
+	if c.Scope != nil {
+		scope = *c.Scope
+	}
+	return s.IssueBearer(ctx, c.Sub, c.Via, c.Client, device, scope)
 }
 
 // IssueBearer records a new grant for an existing account, signed in through
-// door via on device (empty when the client named none), and seals the token
-// that names it for client (ClientApp, or empty for the plugin).
-func (s *Service) IssueBearer(ctx context.Context, userID, via, client, device string) (string, time.Time, error) {
-	now := s.now()
-	// The account's lapsed grants go here, so abandoned sign-ins do not pile up.
-	if _, err := s.DB.PluginGrant.Delete().Where(plugingrant.UserID(userID), plugingrant.UsedAtLTE(now.Add(-GrantIdle))).Exec(ctx); err != nil {
-		return "", time.Time{}, err
-	}
-	g, err := s.DB.PluginGrant.Create().SetUserID(userID).SetVia(via).SetClient(client).SetNillableDevice(nonEmpty(device)).SetCreatedAt(now).SetUsedAt(now).Save(ctx)
+// door via on device (empty when the client named none), reaching scope, and
+// seals the token that names it for client (ClientApp, or empty for the plugin).
+func (s *Service) IssueBearer(ctx context.Context, userID, via, client, device string, scope Scope) (string, time.Time, error) {
+	g, err := s.createGrant(ctx, userID, via, client, device, nil, scope)
 	if err != nil {
 		return "", time.Time{}, err
 	}
+	now := s.now()
 	token, sealedUntil, err := s.Sealer.Seal(PluginBearer, Claims{Sub: userID, Via: via, Grant: g.ID, Client: client}, GrantMaxTTL)
 	if err != nil {
 		return "", time.Time{}, err
@@ -375,38 +440,107 @@ func (s *Service) IssueBearer(ctx context.Context, userID, via, client, device s
 	return token, earlier(now.Add(GrantIdle), sealedUntil), nil
 }
 
+// createGrant records a grant reaching scope, and its listed teams with it;
+// oauthClient names an MCP client's. The account's lapsed grants go here, so
+// abandoned sign-ins do not pile up.
+func (s *Service) createGrant(ctx context.Context, userID, via, client, device string, oauthClient *string, scope Scope) (*ent.PluginGrant, error) {
+	if !Agent(client) {
+		scope = FullScope
+	}
+	if !scope.Valid() {
+		return nil, refuse(wire.InvalidScope)
+	}
+	now := s.now()
+	if _, err := s.DB.PluginGrant.Delete().Where(plugingrant.UserID(userID), plugingrant.UsedAtLTE(now.Add(-GrantIdle))).Exec(ctx); err != nil {
+		return nil, err
+	}
+	tx, err := s.DB.Tx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	teamScope := plugingrant.TeamScopeAll
+	if scope.Listed {
+		teamScope = plugingrant.TeamScopeListed
+	}
+	g, err := tx.PluginGrant.Create().SetUserID(userID).SetVia(via).SetClient(client).SetNillableDevice(nonEmpty(device)).
+		SetAccess(plugingrant.Access(scope.Access)).SetTeamScope(teamScope).SetNillableOauthClient(oauthClient).
+		SetCreatedAt(now).SetUsedAt(now).Save(ctx)
+	if err == nil && scope.Listed {
+		rows := make([]*ent.GrantTeamCreate, len(scope.Teams))
+		for i, t := range scope.Teams {
+			rows[i] = tx.GrantTeam.Create().SetGrantID(g.ID).SetTeamID(t)
+		}
+		err = tx.GrantTeam.CreateBulk(rows...).Exec(ctx)
+	}
+	if err != nil {
+		_ = tx.Rollback()
+		return nil, err
+	}
+	return g, tx.Commit()
+}
+
+// scopeOf is what a grant reaches.
+func (s *Service) scopeOf(ctx context.Context, g *ent.PluginGrant) (Scope, error) {
+	sc := Scope{Access: string(g.Access), Listed: g.TeamScope == plugingrant.TeamScopeListed}
+	if !sc.Listed {
+		return sc, nil
+	}
+	rows, err := s.DB.GrantTeam.Query().Where(grantteam.GrantID(g.ID)).Order(ent.Asc(grantteam.FieldTeamID)).All(ctx)
+	if err != nil {
+		return Scope{}, err
+	}
+	sc.Teams = make([]string, len(rows))
+	for i, r := range rows {
+		sc.Teams[i] = r.TeamID
+	}
+	return sc, nil
+}
+
 // ErrInvalidToken is a Bearer token that is malformed, expired, or whose
 // grant was revoked or lapsed.
 var ErrInvalidToken = errors.New("invalid_token")
 
-// OpenBearer opens a plugin's or the app's token, and returns its claims and
-// when it lapses unless used again. A use moves the grant's used_at on, at
-// most once per grantTouch, by a conditional update rather than a lock.
-func (s *Service) OpenBearer(ctx context.Context, token string) (Claims, time.Time, error) {
+// Opened is an open Bearer token: its claims, when it lapses unless used
+// again, and what its grant reaches.
+type Opened struct {
+	Claims Claims
+	Lapses time.Time
+	Scope  Scope
+}
+
+// OpenBearer opens a plugin's, the app's, the CLI's or an MCP client's token,
+// and returns its claims, when it lapses unless used again and its grant's
+// scope. A use moves the grant's used_at on, at most once per grantTouch, by a
+// conditional update rather than a lock.
+func (s *Service) OpenBearer(ctx context.Context, token string) (Opened, error) {
 	c, err := s.Sealer.Open(PluginBearer, token)
 	if err != nil || c.Grant == "" {
-		return Claims{}, time.Time{}, ErrInvalidToken
+		return Opened{}, ErrInvalidToken
 	}
 	g, err := s.DB.PluginGrant.Query().Where(plugingrant.ID(c.Grant), plugingrant.UserID(c.Sub)).Only(ctx)
 	if ent.IsNotFound(err) {
-		return Claims{}, time.Time{}, ErrInvalidToken
+		return Opened{}, ErrInvalidToken
 	}
 	if err != nil {
-		return Claims{}, time.Time{}, err
+		return Opened{}, err
 	}
 	now, usedAt := s.now(), g.UsedAt
-	if !now.Before(usedAt.Add(GrantIdle)) {
-		return Claims{}, time.Time{}, ErrInvalidToken
+	if !now.Before(usedAt.Add(GrantIdle)) || !now.Before(g.CreatedAt.Add(GrantMaxTTL)) || g.Client != c.Client {
+		return Opened{}, ErrInvalidToken
 	}
 	if now.Sub(usedAt) >= grantTouch {
 		if err := s.DB.PluginGrant.Update().
 			Where(plugingrant.ID(g.ID), plugingrant.UsedAtLT(now.Add(-grantTouch))).
 			SetUsedAt(now).Exec(ctx); err != nil {
-			return Claims{}, time.Time{}, err
+			return Opened{}, err
 		}
 		usedAt = now
 	}
-	return c, earlier(usedAt.Add(GrantIdle), time.Unix(c.Exp, 0)), nil
+	scope, err := s.scopeOf(ctx, g)
+	if err != nil {
+		return Opened{}, err
+	}
+	return Opened{Claims: c, Lapses: earlier(usedAt.Add(GrantIdle), time.Unix(c.Exp, 0)), Scope: scope}, nil
 }
 
 // RevokeBearer deletes the grant a token names: that token, and only it,
@@ -425,7 +559,7 @@ func (s *Service) RevokeBearer(ctx context.Context, token string) error {
 // sees it on the account's devices page.
 type Grant struct {
 	ID     string
-	Client string // ClientApp, ClientCLI, or empty for the plugin
+	Client string // ClientApp, ClientCLI, ClientMCP, or empty for the plugin
 	Via    string // the door it signed in through
 	Device string // what the client said it runs on; empty when it said nothing
 	// Computer is the name of the DSH the relay last saw connect with this
@@ -437,15 +571,26 @@ type Grant struct {
 	// LapsesAt is when it stops opening unless it is used again: GrantIdle
 	// after its last use, and never past GrantMaxTTL after it was issued.
 	LapsesAt time.Time
+	// Access and Listed are what it reaches (ADR 0108); Teams, the listed
+	// teams that still exist, when Listed.
+	Access string
+	Listed bool
+	Teams  []GrantTeamRef
 }
+
+// GrantTeamRef is a team a grant lists.
+type GrantTeamRef struct{ ID, Name string }
 
 // Grants is every sign-in of the account that still opens, the most
 // recently used first.
 func (s *Service) Grants(ctx context.Context, userID string) ([]Grant, error) {
 	now := s.now()
+	// An MCP client's grant whose code was never redeemed opens nothing and
+	// is no sign-in yet.
 	rows, err := s.DB.PluginGrant.Query().
-		Where(plugingrant.UserID(userID), plugingrant.UsedAtGT(now.Add(-GrantIdle)), plugingrant.CreatedAtGT(now.Add(-GrantMaxTTL))).
-		Order(ent.Desc(plugingrant.FieldUsedAt), ent.Desc(plugingrant.FieldID)).All(ctx)
+		Where(plugingrant.UserID(userID), plugingrant.UsedAtGT(now.Add(-GrantIdle)), plugingrant.CreatedAtGT(now.Add(-GrantMaxTTL)),
+			plugingrant.Not(plugingrant.And(plugingrant.Client(ClientMCP), plugingrant.RefreshHashIsNil()))).
+		Order(ent.Desc(plugingrant.FieldUsedAt), ent.Desc(plugingrant.FieldID)).WithTeams(func(q *ent.GrantTeamQuery) { q.WithTeam() }).All(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -468,7 +613,13 @@ func (s *Service) Grants(ctx context.Context, userID string) ([]Grant, error) {
 	out := make([]Grant, len(rows))
 	for i, g := range rows {
 		out[i] = Grant{ID: g.ID, Client: g.Client, Via: g.Via, CreatedAt: g.CreatedAt, UsedAt: g.UsedAt,
-			LapsesAt: earlier(g.UsedAt.Add(GrantIdle), g.CreatedAt.Add(GrantMaxTTL)), Computer: computers[g.ID]}
+			LapsesAt: earlier(g.UsedAt.Add(GrantIdle), g.CreatedAt.Add(GrantMaxTTL)), Computer: computers[g.ID],
+			Access: string(g.Access), Listed: g.TeamScope == plugingrant.TeamScopeListed}
+		for _, t := range g.Edges.Teams {
+			if t.Edges.Team != nil {
+				out[i].Teams = append(out[i].Teams, GrantTeamRef{ID: t.TeamID, Name: t.Edges.Team.Name})
+			}
+		}
 		if g.Device != nil {
 			out[i].Device = *g.Device
 		}

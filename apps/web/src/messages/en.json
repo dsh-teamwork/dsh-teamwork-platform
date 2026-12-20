@@ -90,8 +90,42 @@
       "copy": "Paste this code into the terminal:",
       "expiry": "The code works for two minutes, and only for the CLI that asked for it.",
       "failed": "Authorization failed. Sign in again, or run teamwork login again.",
-      "scope": "For 30 days, the CLI will work through your account in {count, plural, =0 {your teams} one {your team} other {all # teams you are in}}: read knowledge and propose changes to it, keep your artifacts, publish and install team skills and MCP servers, and read loops and draft them for you to send. It cannot call the team's models, take a step in a loop, send a draft or change any team setting.",
+      "scope": "For 30 days, the CLI works through your account, as far as you choose below. It can read knowledge and propose changes to it, keep your artifacts, publish and install team skills and MCP servers, and read loops and draft them for you to send. It cannot call the team's models, take a step in a loop, send a draft or change any team setting.",
       "invalid": "This link is incomplete. Run teamwork login again."
+    }
+  },
+  "grantScope": {
+    "access": "Access",
+    "write": "Read and write",
+    "writeHint": "Can also propose changes, publish pages and save drafts",
+    "read": "Read only",
+    "readHint": "Can read, cannot submit anything",
+    "readAsked": "It asked to read only.",
+    "teams": "Teams",
+    "all": "All teams",
+    "allHint": "{count, plural, =0 {Every team you are in} one {Your team} other {Your # teams}}, and any you join later",
+    "some": "Selected teams",
+    "someHint": "Only the teams checked below",
+    "pickOne": "Check at least one team."
+  },
+  "oauth": {
+    "title": "Connect {name}",
+    "lede": "{name} wants to use DSH Teamwork as you.",
+    "vouched": "Its name is published at {host}.",
+    "selfNamed": "It named itself: nothing checks that name.",
+    "expiry": "Lapses after 30 days unused. Revoke it any time in Account → Devices.",
+    "allow": "Allow",
+    "cancel": "Cancel",
+    "account": "Signed in as",
+    "returnsTo": "Returns you to",
+    "trust": "Only authorize apps you trust.",
+    "notYou": "Not you? Sign out",
+    "failed": "Authorization failed. Sign in again, or start connecting from the app again.",
+    "errors": {
+      "invalid_request": "This link is incomplete. Start connecting from the app again.",
+      "invalid_client": "This app could not be identified. Start connecting from the app again.",
+      "invalid_redirect": "This app asked to return somewhere it did not register, so it cannot be authorized.",
+      "invalid_target": "This app asked for another server, not this one."
     }
   },
   "password": {
@@ -408,14 +442,15 @@
     "email": "Sign-in email",
     "emailHint": "Your account is known by how you sign in, not by this address, which cannot be changed here.",
     "noEmail": "This account signs in without an email.",
-    "devicesHint": "Every DSH plugin, Teamwork CLI and phone app signed in to your account. Each stops working after 30 days unused, and after a year at most.",
+    "devicesHint": "Every DSH plugin, Teamwork CLI, MCP client and phone app signed in to your account. Each stops working after 30 days unused, and after a year at most.",
     "allDevices": "All",
     "noDevicesOfType": "No signed-in devices in this category: {client}.",
     "noDevices": "No DSH plugin, Teamwork CLI or phone app is signed in to your account.",
     "clients": {
       "plugin": "DSH plugin",
       "app": "Phone app",
-      "cli": "Teamwork CLI"
+      "cli": "Teamwork CLI",
+      "mcp": "MCP client"
     },
     "thisDevice": "This device",
     "deviceDates": "Signed in {signedIn} · used {used} · lapses {lapses} unless used",
@@ -432,7 +467,8 @@
       "google": "Google",
       "feishu": "Feishu"
     },
-    "deviceKind": "{client} · signed in with {door}"
+    "deviceKind": "{client} · signed in with {door}",
+    "deviceScope": "{access, select, read {Read only} other {Read and write}} · {teams}"
   },
   "team": {
     "list": {
@@ -3043,7 +3079,8 @@
     "join_request_pending": "An application is already pending. Check Your team applications.",
     "join_request_not_found": "This application is no longer available.",
     "join_request_decided": "This application has already been reviewed. Refresh the list.",
-    "resource_changed": "This item changed. Refresh and confirm the deletion again."
+    "resource_changed": "This item changed. Refresh and confirm the deletion again.",
+    "invalid_scope": "That access is more than the app asked for, or names a team you are not in."
   },
   "docs": {
     "title": "Docs",

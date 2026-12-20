@@ -45,6 +45,9 @@ type ConfigRevision func(*sql.Selector)
 // GatewayKey is the predicate function for gatewaykey builders.
 type GatewayKey func(*sql.Selector)
 
+// GrantTeam is the predicate function for grantteam builders.
+type GrantTeam func(*sql.Selector)
+
 // Identity is the predicate function for identity builders.
 type Identity func(*sql.Selector)
 
@@ -92,6 +95,9 @@ type Membership func(*sql.Selector)
 
 // ModelRate is the predicate function for modelrate builders.
 type ModelRate func(*sql.Selector)
+
+// OAuthClient is the predicate function for oauthclient builders.
+type OAuthClient func(*sql.Selector)
 
 // ObjectCleanup is the predicate function for objectcleanup builders.
 type ObjectCleanup func(*sql.Selector)

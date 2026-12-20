@@ -409,6 +409,45 @@ var (
 			},
 		},
 	}
+	// GrantTeamsColumns holds the columns for the "grant_teams" table.
+	GrantTeamsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "grant_id", Type: field.TypeString, Size: 32},
+		{Name: "team_id", Type: field.TypeString, Size: 32},
+	}
+	// GrantTeamsTable holds the schema information for the "grant_teams" table.
+	GrantTeamsTable = &schema.Table{
+		Name:       "grant_teams",
+		Columns:    GrantTeamsColumns,
+		PrimaryKey: []*schema.Column{GrantTeamsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "grant_teams_plugin_grants_teams",
+				Columns:    []*schema.Column{GrantTeamsColumns[2]},
+				RefColumns: []*schema.Column{PluginGrantsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "grant_teams_teams_grant_teams",
+				Columns:    []*schema.Column{GrantTeamsColumns[3]},
+				RefColumns: []*schema.Column{TeamsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "grantteam_grant_id_team_id",
+				Unique:  true,
+				Columns: []*schema.Column{GrantTeamsColumns[2], GrantTeamsColumns[3]},
+			},
+			{
+				Name:    "grantteam_team_id",
+				Unique:  false,
+				Columns: []*schema.Column{GrantTeamsColumns[3]},
+			},
+		},
+	}
 	// IdentitiesColumns holds the columns for the "identities" table.
 	IdentitiesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
@@ -936,6 +975,19 @@ var (
 			},
 		},
 	}
+	// OauthClientsColumns holds the columns for the "oauth_clients" table.
+	OauthClientsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "name", Type: field.TypeString, Size: 400},
+		{Name: "redirect_uris", Type: field.TypeJSON},
+	}
+	// OauthClientsTable holds the schema information for the "oauth_clients" table.
+	OauthClientsTable = &schema.Table{
+		Name:       "oauth_clients",
+		Columns:    OauthClientsColumns,
+		PrimaryKey: []*schema.Column{OauthClientsColumns[0]},
+	}
 	// ObjectCleanupsColumns holds the columns for the "object_cleanups" table.
 	ObjectCleanupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
@@ -981,6 +1033,10 @@ var (
 		{Name: "client", Type: field.TypeString, Size: 16, Default: ""},
 		{Name: "device", Type: field.TypeString, Nullable: true, Size: 256},
 		{Name: "used_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
+		{Name: "access", Type: field.TypeEnum, Enums: []string{"read", "write"}, Default: "write"},
+		{Name: "team_scope", Type: field.TypeEnum, Enums: []string{"all", "listed"}, Default: "all"},
+		{Name: "oauth_client", Type: field.TypeString, Nullable: true, Size: 255},
+		{Name: "refresh_hash", Type: field.TypeString, Unique: true, Nullable: true, Size: 64},
 		{Name: "user_id", Type: field.TypeString, Size: 32},
 	}
 	// PluginGrantsTable holds the schema information for the "plugin_grants" table.
@@ -991,7 +1047,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "plugin_grants_users_plugin_grants",
-				Columns:    []*schema.Column{PluginGrantsColumns[6]},
+				Columns:    []*schema.Column{PluginGrantsColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1000,7 +1056,7 @@ var (
 			{
 				Name:    "plugingrant_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{PluginGrantsColumns[6]},
+				Columns: []*schema.Column{PluginGrantsColumns[10]},
 			},
 		},
 	}
@@ -1577,6 +1633,7 @@ var (
 		BudgetWindowsTable,
 		ConfigRevisionsTable,
 		GatewayKeysTable,
+		GrantTeamsTable,
 		IdentitiesTable,
 		InvitesTable,
 		KnowledgeAttachmentsTable,
@@ -1593,6 +1650,7 @@ var (
 		LoopParticipantsTable,
 		MembershipsTable,
 		ModelRatesTable,
+		OauthClientsTable,
 		ObjectCleanupsTable,
 		PasswordsTable,
 		PluginGrantsTable,
@@ -1671,6 +1729,12 @@ func init() {
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}
+	GrantTeamsTable.ForeignKeys[0].RefTable = PluginGrantsTable
+	GrantTeamsTable.ForeignKeys[1].RefTable = TeamsTable
+	GrantTeamsTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
 	IdentitiesTable.ForeignKeys[0].RefTable = UsersTable
 	IdentitiesTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
@@ -1736,6 +1800,10 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	ModelRatesTable.Annotation = &entsql.Annotation{
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_bin",
+	}
+	OauthClientsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

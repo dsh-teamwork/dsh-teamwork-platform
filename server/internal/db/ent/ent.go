@@ -25,6 +25,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -41,6 +42,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/oauthclient"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/objectcleanup"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
@@ -135,6 +137,7 @@ func checkColumn(t, c string) error {
 			budgetwindow.Table:         budgetwindow.ValidColumn,
 			configrevision.Table:       configrevision.ValidColumn,
 			gatewaykey.Table:           gatewaykey.ValidColumn,
+			grantteam.Table:            grantteam.ValidColumn,
 			identity.Table:             identity.ValidColumn,
 			invite.Table:               invite.ValidColumn,
 			knowledgeattachment.Table:  knowledgeattachment.ValidColumn,
@@ -151,6 +154,7 @@ func checkColumn(t, c string) error {
 			loopparticipant.Table:      loopparticipant.ValidColumn,
 			membership.Table:           membership.ValidColumn,
 			modelrate.Table:            modelrate.ValidColumn,
+			oauthclient.Table:          oauthclient.ValidColumn,
 			objectcleanup.Table:        objectcleanup.ValidColumn,
 			password.Table:             password.ValidColumn,
 			plugingrant.Table:          plugingrant.ValidColumn,

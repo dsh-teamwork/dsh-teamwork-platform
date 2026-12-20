@@ -28,6 +28,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -44,6 +45,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/oauthclient"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/objectcleanup"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
@@ -100,6 +102,8 @@ type Client struct {
 	ConfigRevision *ConfigRevisionClient
 	// GatewayKey is the client for interacting with the GatewayKey builders.
 	GatewayKey *GatewayKeyClient
+	// GrantTeam is the client for interacting with the GrantTeam builders.
+	GrantTeam *GrantTeamClient
 	// Identity is the client for interacting with the Identity builders.
 	Identity *IdentityClient
 	// Invite is the client for interacting with the Invite builders.
@@ -132,6 +136,8 @@ type Client struct {
 	Membership *MembershipClient
 	// ModelRate is the client for interacting with the ModelRate builders.
 	ModelRate *ModelRateClient
+	// OAuthClient is the client for interacting with the OAuthClient builders.
+	OAuthClient *OAuthClientClient
 	// ObjectCleanup is the client for interacting with the ObjectCleanup builders.
 	ObjectCleanup *ObjectCleanupClient
 	// Password is the client for interacting with the Password builders.
@@ -198,6 +204,7 @@ func (c *Client) init() {
 	c.BudgetWindow = NewBudgetWindowClient(c.config)
 	c.ConfigRevision = NewConfigRevisionClient(c.config)
 	c.GatewayKey = NewGatewayKeyClient(c.config)
+	c.GrantTeam = NewGrantTeamClient(c.config)
 	c.Identity = NewIdentityClient(c.config)
 	c.Invite = NewInviteClient(c.config)
 	c.KnowledgeAttachment = NewKnowledgeAttachmentClient(c.config)
@@ -214,6 +221,7 @@ func (c *Client) init() {
 	c.LoopParticipant = NewLoopParticipantClient(c.config)
 	c.Membership = NewMembershipClient(c.config)
 	c.ModelRate = NewModelRateClient(c.config)
+	c.OAuthClient = NewOAuthClientClient(c.config)
 	c.ObjectCleanup = NewObjectCleanupClient(c.config)
 	c.Password = NewPasswordClient(c.config)
 	c.PluginGrant = NewPluginGrantClient(c.config)
@@ -340,6 +348,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		BudgetWindow:         NewBudgetWindowClient(cfg),
 		ConfigRevision:       NewConfigRevisionClient(cfg),
 		GatewayKey:           NewGatewayKeyClient(cfg),
+		GrantTeam:            NewGrantTeamClient(cfg),
 		Identity:             NewIdentityClient(cfg),
 		Invite:               NewInviteClient(cfg),
 		KnowledgeAttachment:  NewKnowledgeAttachmentClient(cfg),
@@ -356,6 +365,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		LoopParticipant:      NewLoopParticipantClient(cfg),
 		Membership:           NewMembershipClient(cfg),
 		ModelRate:            NewModelRateClient(cfg),
+		OAuthClient:          NewOAuthClientClient(cfg),
 		ObjectCleanup:        NewObjectCleanupClient(cfg),
 		Password:             NewPasswordClient(cfg),
 		PluginGrant:          NewPluginGrantClient(cfg),
@@ -409,6 +419,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		BudgetWindow:         NewBudgetWindowClient(cfg),
 		ConfigRevision:       NewConfigRevisionClient(cfg),
 		GatewayKey:           NewGatewayKeyClient(cfg),
+		GrantTeam:            NewGrantTeamClient(cfg),
 		Identity:             NewIdentityClient(cfg),
 		Invite:               NewInviteClient(cfg),
 		KnowledgeAttachment:  NewKnowledgeAttachmentClient(cfg),
@@ -425,6 +436,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		LoopParticipant:      NewLoopParticipantClient(cfg),
 		Membership:           NewMembershipClient(cfg),
 		ModelRate:            NewModelRateClient(cfg),
+		OAuthClient:          NewOAuthClientClient(cfg),
 		ObjectCleanup:        NewObjectCleanupClient(cfg),
 		Password:             NewPasswordClient(cfg),
 		PluginGrant:          NewPluginGrantClient(cfg),
@@ -478,11 +490,11 @@ func (c *Client) Use(hooks ...Hook) {
 		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion, c.AssetInstall,
 		c.BudgetEvent, c.BudgetGate, c.BudgetNotice, c.BudgetPolicy,
 		c.BudgetReservation, c.BudgetWindow, c.ConfigRevision, c.GatewayKey,
-		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
+		c.GrantTeam, c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
 		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
 		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent,
-		c.LoopParticipant, c.Membership, c.ModelRate, c.ObjectCleanup, c.Password,
-		c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
+		c.LoopParticipant, c.Membership, c.ModelRate, c.OAuthClient, c.ObjectCleanup,
+		c.Password, c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
 		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
 		c.ResourceSubmission, c.SeenMark, c.SkillArchive, c.Team, c.TeamActivity,
 		c.TeamConfig, c.TeamJoinRequest, c.TeamProvider, c.UsageRequest, c.User,
@@ -499,11 +511,11 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.Artifact, c.ArtifactFile, c.ArtifactMember, c.ArtifactVersion, c.AssetInstall,
 		c.BudgetEvent, c.BudgetGate, c.BudgetNotice, c.BudgetPolicy,
 		c.BudgetReservation, c.BudgetWindow, c.ConfigRevision, c.GatewayKey,
-		c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
+		c.GrantTeam, c.Identity, c.Invite, c.KnowledgeAttachment, c.KnowledgeComment,
 		c.KnowledgeDocument, c.KnowledgeFolder, c.KnowledgeProposal, c.KnowledgeSpace,
 		c.KnowledgeSpaceMember, c.KnowledgeVersion, c.Loop, c.LoopDraft, c.LoopEvent,
-		c.LoopParticipant, c.Membership, c.ModelRate, c.ObjectCleanup, c.Password,
-		c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
+		c.LoopParticipant, c.Membership, c.ModelRate, c.OAuthClient, c.ObjectCleanup,
+		c.Password, c.PluginGrant, c.PluginPackage, c.RateWindow, c.RelayHost,
 		c.RelayHostCollection, c.RelayHostDay, c.RelayPairing, c.RelayPairingOffer,
 		c.ResourceSubmission, c.SeenMark, c.SkillArchive, c.Team, c.TeamActivity,
 		c.TeamConfig, c.TeamJoinRequest, c.TeamProvider, c.UsageRequest, c.User,
@@ -542,6 +554,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ConfigRevision.mutate(ctx, m)
 	case *GatewayKeyMutation:
 		return c.GatewayKey.mutate(ctx, m)
+	case *GrantTeamMutation:
+		return c.GrantTeam.mutate(ctx, m)
 	case *IdentityMutation:
 		return c.Identity.mutate(ctx, m)
 	case *InviteMutation:
@@ -574,6 +588,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Membership.mutate(ctx, m)
 	case *ModelRateMutation:
 		return c.ModelRate.mutate(ctx, m)
+	case *OAuthClientMutation:
+		return c.OAuthClient.mutate(ctx, m)
 	case *ObjectCleanupMutation:
 		return c.ObjectCleanup.mutate(ctx, m)
 	case *PasswordMutation:
@@ -2363,6 +2379,171 @@ func (c *GatewayKeyClient) mutate(ctx context.Context, m *GatewayKeyMutation) (V
 		return (&GatewayKeyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown GatewayKey mutation op: %q", m.Op())
+	}
+}
+
+// GrantTeamClient is a client for the GrantTeam schema.
+type GrantTeamClient struct {
+	config
+}
+
+// NewGrantTeamClient returns a client for the GrantTeam from the given config.
+func NewGrantTeamClient(c config) *GrantTeamClient {
+	return &GrantTeamClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `grantteam.Hooks(f(g(h())))`.
+func (c *GrantTeamClient) Use(hooks ...Hook) {
+	c.hooks.GrantTeam = append(c.hooks.GrantTeam, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `grantteam.Intercept(f(g(h())))`.
+func (c *GrantTeamClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GrantTeam = append(c.inters.GrantTeam, interceptors...)
+}
+
+// Create returns a builder for creating a GrantTeam entity.
+func (c *GrantTeamClient) Create() *GrantTeamCreate {
+	mutation := newGrantTeamMutation(c.config, OpCreate)
+	return &GrantTeamCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GrantTeam entities.
+func (c *GrantTeamClient) CreateBulk(builders ...*GrantTeamCreate) *GrantTeamCreateBulk {
+	return &GrantTeamCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GrantTeamClient) MapCreateBulk(slice any, setFunc func(*GrantTeamCreate, int)) *GrantTeamCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GrantTeamCreateBulk{err: fmt.Errorf("calling to GrantTeamClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GrantTeamCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GrantTeamCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GrantTeam.
+func (c *GrantTeamClient) Update() *GrantTeamUpdate {
+	mutation := newGrantTeamMutation(c.config, OpUpdate)
+	return &GrantTeamUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GrantTeamClient) UpdateOne(_m *GrantTeam) *GrantTeamUpdateOne {
+	mutation := newGrantTeamMutation(c.config, OpUpdateOne, withGrantTeam(_m))
+	return &GrantTeamUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GrantTeamClient) UpdateOneID(id string) *GrantTeamUpdateOne {
+	mutation := newGrantTeamMutation(c.config, OpUpdateOne, withGrantTeamID(id))
+	return &GrantTeamUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GrantTeam.
+func (c *GrantTeamClient) Delete() *GrantTeamDelete {
+	mutation := newGrantTeamMutation(c.config, OpDelete)
+	return &GrantTeamDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GrantTeamClient) DeleteOne(_m *GrantTeam) *GrantTeamDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GrantTeamClient) DeleteOneID(id string) *GrantTeamDeleteOne {
+	builder := c.Delete().Where(grantteam.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GrantTeamDeleteOne{builder}
+}
+
+// Query returns a query builder for GrantTeam.
+func (c *GrantTeamClient) Query() *GrantTeamQuery {
+	return &GrantTeamQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGrantTeam},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GrantTeam entity by its id.
+func (c *GrantTeamClient) Get(ctx context.Context, id string) (*GrantTeam, error) {
+	return c.Query().Where(grantteam.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GrantTeamClient) GetX(ctx context.Context, id string) *GrantTeam {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGrant queries the grant edge of a GrantTeam.
+func (c *GrantTeamClient) QueryGrant(_m *GrantTeam) *PluginGrantQuery {
+	query := (&PluginGrantClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(grantteam.Table, grantteam.FieldID, id),
+			sqlgraph.To(plugingrant.Table, plugingrant.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, grantteam.GrantTable, grantteam.GrantColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTeam queries the team edge of a GrantTeam.
+func (c *GrantTeamClient) QueryTeam(_m *GrantTeam) *TeamQuery {
+	query := (&TeamClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(grantteam.Table, grantteam.FieldID, id),
+			sqlgraph.To(team.Table, team.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, grantteam.TeamTable, grantteam.TeamColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GrantTeamClient) Hooks() []Hook {
+	return c.hooks.GrantTeam
+}
+
+// Interceptors returns the client interceptors.
+func (c *GrantTeamClient) Interceptors() []Interceptor {
+	return c.inters.GrantTeam
+}
+
+func (c *GrantTeamClient) mutate(ctx context.Context, m *GrantTeamMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GrantTeamCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GrantTeamUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GrantTeamUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GrantTeamDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GrantTeam mutation op: %q", m.Op())
 	}
 }
 
@@ -4558,6 +4739,139 @@ func (c *ModelRateClient) mutate(ctx context.Context, m *ModelRateMutation) (Val
 	}
 }
 
+// OAuthClientClient is a client for the OAuthClient schema.
+type OAuthClientClient struct {
+	config
+}
+
+// NewOAuthClientClient returns a client for the OAuthClient from the given config.
+func NewOAuthClientClient(c config) *OAuthClientClient {
+	return &OAuthClientClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `oauthclient.Hooks(f(g(h())))`.
+func (c *OAuthClientClient) Use(hooks ...Hook) {
+	c.hooks.OAuthClient = append(c.hooks.OAuthClient, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `oauthclient.Intercept(f(g(h())))`.
+func (c *OAuthClientClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OAuthClient = append(c.inters.OAuthClient, interceptors...)
+}
+
+// Create returns a builder for creating a OAuthClient entity.
+func (c *OAuthClientClient) Create() *OAuthClientCreate {
+	mutation := newOAuthClientMutation(c.config, OpCreate)
+	return &OAuthClientCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OAuthClient entities.
+func (c *OAuthClientClient) CreateBulk(builders ...*OAuthClientCreate) *OAuthClientCreateBulk {
+	return &OAuthClientCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OAuthClientClient) MapCreateBulk(slice any, setFunc func(*OAuthClientCreate, int)) *OAuthClientCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OAuthClientCreateBulk{err: fmt.Errorf("calling to OAuthClientClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OAuthClientCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OAuthClientCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OAuthClient.
+func (c *OAuthClientClient) Update() *OAuthClientUpdate {
+	mutation := newOAuthClientMutation(c.config, OpUpdate)
+	return &OAuthClientUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OAuthClientClient) UpdateOne(_m *OAuthClient) *OAuthClientUpdateOne {
+	mutation := newOAuthClientMutation(c.config, OpUpdateOne, withOAuthClient(_m))
+	return &OAuthClientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OAuthClientClient) UpdateOneID(id string) *OAuthClientUpdateOne {
+	mutation := newOAuthClientMutation(c.config, OpUpdateOne, withOAuthClientID(id))
+	return &OAuthClientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OAuthClient.
+func (c *OAuthClientClient) Delete() *OAuthClientDelete {
+	mutation := newOAuthClientMutation(c.config, OpDelete)
+	return &OAuthClientDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OAuthClientClient) DeleteOne(_m *OAuthClient) *OAuthClientDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OAuthClientClient) DeleteOneID(id string) *OAuthClientDeleteOne {
+	builder := c.Delete().Where(oauthclient.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OAuthClientDeleteOne{builder}
+}
+
+// Query returns a query builder for OAuthClient.
+func (c *OAuthClientClient) Query() *OAuthClientQuery {
+	return &OAuthClientQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOAuthClient},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OAuthClient entity by its id.
+func (c *OAuthClientClient) Get(ctx context.Context, id string) (*OAuthClient, error) {
+	return c.Query().Where(oauthclient.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OAuthClientClient) GetX(ctx context.Context, id string) *OAuthClient {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *OAuthClientClient) Hooks() []Hook {
+	return c.hooks.OAuthClient
+}
+
+// Interceptors returns the client interceptors.
+func (c *OAuthClientClient) Interceptors() []Interceptor {
+	return c.inters.OAuthClient
+}
+
+func (c *OAuthClientClient) mutate(ctx context.Context, m *OAuthClientMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OAuthClientCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OAuthClientUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OAuthClientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OAuthClientDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown OAuthClient mutation op: %q", m.Op())
+	}
+}
+
 // ObjectCleanupClient is a client for the ObjectCleanup schema.
 type ObjectCleanupClient struct {
 	config
@@ -4957,6 +5271,22 @@ func (c *PluginGrantClient) QueryUser(_m *PluginGrant) *UserQuery {
 			sqlgraph.From(plugingrant.Table, plugingrant.FieldID, id),
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, plugingrant.UserTable, plugingrant.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTeams queries the teams edge of a PluginGrant.
+func (c *PluginGrantClient) QueryTeams(_m *PluginGrant) *GrantTeamQuery {
+	query := (&GrantTeamClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(plugingrant.Table, plugingrant.FieldID, id),
+			sqlgraph.To(grantteam.Table, grantteam.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, plugingrant.TeamsTable, plugingrant.TeamsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -6475,6 +6805,22 @@ func (c *TeamClient) QueryMemberships(_m *Team) *MembershipQuery {
 	return query
 }
 
+// QueryGrantTeams queries the grant_teams edge of a Team.
+func (c *TeamClient) QueryGrantTeams(_m *Team) *GrantTeamQuery {
+	query := (&GrantTeamClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(team.Table, team.FieldID, id),
+			sqlgraph.To(grantteam.Table, grantteam.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, team.GrantTeamsTable, team.GrantTeamsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryConfigs queries the configs edge of a Team.
 func (c *TeamClient) QueryConfigs(_m *Team) *TeamConfigQuery {
 	query := (&TeamConfigClient{config: c.config}).Query()
@@ -7692,24 +8038,24 @@ type (
 	hooks struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetInstall,
 		BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy, BudgetReservation,
-		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
+		BudgetWindow, ConfigRevision, GatewayKey, GrantTeam, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate,
-		ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow, RelayHost,
-		RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
+		OAuthClient, ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow,
+		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
 		ResourceSubmission, SeenMark, SkillArchive, Team, TeamActivity, TeamConfig,
 		TeamJoinRequest, TeamProvider, UsageRequest, User, VerificationCode []ent.Hook
 	}
 	inters struct {
 		Artifact, ArtifactFile, ArtifactMember, ArtifactVersion, AssetInstall,
 		BudgetEvent, BudgetGate, BudgetNotice, BudgetPolicy, BudgetReservation,
-		BudgetWindow, ConfigRevision, GatewayKey, Identity, Invite,
+		BudgetWindow, ConfigRevision, GatewayKey, GrantTeam, Identity, Invite,
 		KnowledgeAttachment, KnowledgeComment, KnowledgeDocument, KnowledgeFolder,
 		KnowledgeProposal, KnowledgeSpace, KnowledgeSpaceMember, KnowledgeVersion,
 		Loop, LoopDraft, LoopEvent, LoopParticipant, Membership, ModelRate,
-		ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow, RelayHost,
-		RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
+		OAuthClient, ObjectCleanup, Password, PluginGrant, PluginPackage, RateWindow,
+		RelayHost, RelayHostCollection, RelayHostDay, RelayPairing, RelayPairingOffer,
 		ResourceSubmission, SeenMark, SkillArchive, Team, TeamActivity, TeamConfig,
 		TeamJoinRequest, TeamProvider, UsageRequest, User,
 		VerificationCode []ent.Interceptor

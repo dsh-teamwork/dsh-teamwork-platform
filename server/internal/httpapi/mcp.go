@@ -1,0 +1,574 @@
+package httpapi
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/url"
+	"strconv"
+
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
+)
+
+// /mcp is Teamwork as a remote MCP server (docs/adr/0108-mcp-over-oauth.md):
+// stateless Streamable HTTP, one JSON-RPC message per POST and one JSON
+// answer, no stream. A tool is a route of cliRoutes, called inside this
+// server with the client's own token, so it is held to exactly what the CLI
+// is: the same allow-list, the grant's access and teams, the same checks
+// and the same answers.
+
+// mcpVersions are the protocol revisions this endpoint speaks, oldest first;
+// a client asking for another is answered with the newest.
+var mcpVersions = []string{"2025-06-18", "2025-11-25"}
+
+// maxMCPBody is the most one message may weigh: an artifact's files come
+// inline.
+const maxMCPBody = 16 << 20
+
+const mcpInstructions = "DSH Teamwork is a team's shared space: its knowledge base, the artifacts its members publish, and loops, " +
+	"the requests members send each other. Call list_teams first: every other tool takes a teamId. " +
+	"Knowledge is changed by proposing, which an editor of the space may need to accept. " +
+	"A loop is only ever drafted here; its person reads and sends it."
+
+type rpcMessage struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+
+type rpcError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+// mcpOther answers /mcp's other methods: there is no stream to open or
+// session to end.
+func (s *Server) mcpOther(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Allow", http.MethodPost)
+	writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method_not_allowed"})
+}
+
+// mcpChallenge is the 401 that sends a client to sign in (RFC 9728 §5.1).
+func (s *Server) mcpChallenge(w http.ResponseWriter) {
+	w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`,
+		s.Config.AppURL+"/.well-known/oauth-protected-resource/mcp", scopeRead+" "+scopeWrite))
+	writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+}
+
+func (s *Server) mcpHandler(mux *http.ServeMux) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := s.identify(r)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		// An agent's token alone: the CLI's or an MCP client's, both held to
+		// cliRoutes. The plugin's and the app's reach more than a tool may.
+		if c == nil || !c.cli {
+			s.mcpChallenge(w)
+			return
+		}
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxMCPBody))
+		if err != nil {
+			writeJSON(w, http.StatusRequestEntityTooLarge, rpcFailure(nil, -32600, "Request too large"))
+			return
+		}
+		var msg rpcMessage
+		if err := json.Unmarshal(body, &msg); err != nil || msg.JSONRPC != "2.0" || msg.Method == "" {
+			writeJSON(w, http.StatusBadRequest, rpcFailure(nil, -32600, "Invalid request"))
+			return
+		}
+		if msg.ID == nil {
+			// A notification: nothing to answer.
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		result, rerr := s.mcpCall(mux, r, c, msg)
+		if rerr != nil {
+			writeJSON(w, http.StatusOK, rpcFailure(msg.ID, rerr.Code, rerr.Message))
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"jsonrpc": "2.0", "id": msg.ID, "result": result})
+	})
+}
+
+func rpcFailure(id json.RawMessage, code int, message string) map[string]any {
+	if id == nil {
+		id = json.RawMessage("null")
+	}
+	return map[string]any{"jsonrpc": "2.0", "id": id, "error": rpcError{Code: code, Message: message}}
+}
+
+func (s *Server) mcpCall(mux *http.ServeMux, r *http.Request, c *caller, msg rpcMessage) (any, *rpcError) {
+	switch msg.Method {
+	case "initialize":
+		var p struct {
+			ProtocolVersion string `json:"protocolVersion"`
+		}
+		_ = json.Unmarshal(msg.Params, &p)
+		version := mcpVersions[len(mcpVersions)-1]
+		for _, v := range mcpVersions {
+			if v == p.ProtocolVersion {
+				version = v
+			}
+		}
+		return map[string]any{
+			"protocolVersion": version,
+			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
+			"serverInfo":      map[string]any{"name": "dsh-teamwork", "title": "DSH Teamwork", "version": "1"},
+			"instructions":    mcpInstructions,
+		}, nil
+	case "ping":
+		return map[string]any{}, nil
+	case "tools/list":
+		list := []map[string]any{}
+		for _, t := range mcpTools {
+			if t.write && c.scope.Access != auth.AccessWrite {
+				continue
+			}
+			list = append(list, map[string]any{
+				"name": t.name, "title": t.title, "description": t.description, "inputSchema": t.schema(),
+				"annotations": map[string]any{"readOnlyHint": !t.write, "destructiveHint": false, "idempotentHint": !t.write, "openWorldHint": false},
+			})
+		}
+		return map[string]any{"tools": list}, nil
+	case "tools/call":
+		var p struct {
+			Name      string         `json:"name"`
+			Arguments map[string]any `json:"arguments"`
+		}
+		if err := json.Unmarshal(msg.Params, &p); err != nil {
+			return nil, &rpcError{Code: -32602, Message: "Invalid params"}
+		}
+		for _, t := range mcpTools {
+			if t.name == p.Name {
+				return s.runTool(mux, r, t, p.Arguments), nil
+			}
+		}
+		return nil, &rpcError{Code: -32602, Message: "Unknown tool: " + p.Name}
+	}
+	return nil, &rpcError{Code: -32601, Message: "Method not found"}
+}
+
+// toolText is a tool's answer: the route's JSON as text, and an error when
+// the route refused.
+func toolText(text string, failed bool) map[string]any {
+	return map[string]any{"content": []map[string]any{{"type": "text", "text": text}}, "isError": failed}
+}
+
+// runTool calls the route a tool names with the client's own token, as the
+// CLI would.
+func (s *Server) runTool(mux *http.ServeMux, r *http.Request, t mcpTool, args map[string]any) map[string]any {
+	call, err := t.build(toolArgs(args))
+	if err != nil {
+		return toolText(err.Error(), true)
+	}
+	req, err := http.NewRequestWithContext(r.Context(), call.method, call.path, bytes.NewReader(call.body))
+	if err != nil {
+		return toolText(err.Error(), true)
+	}
+	req.Header.Set("Authorization", r.Header.Get("Authorization"))
+	if call.contentType != "" {
+		req.Header.Set("Content-Type", call.contentType)
+	}
+	rec := &recorder{header: http.Header{}, status: http.StatusOK}
+	mux.ServeHTTP(rec, req)
+	text := rec.body.String()
+	if text == "" {
+		text = "{}"
+	}
+	return toolText(text, rec.status >= 400)
+}
+
+// recorder keeps what a route answered inside this server.
+type recorder struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+	wrote  bool
+}
+
+func (r *recorder) Header() http.Header { return r.header }
+func (r *recorder) Write(b []byte) (int, error) {
+	r.wrote = true
+	return r.body.Write(b)
+}
+func (r *recorder) WriteHeader(status int) {
+	if !r.wrote {
+		r.status, r.wrote = status, true
+	}
+}
+
+// toolArgs reads a tool's arguments.
+type toolArgs map[string]any
+
+type missingArg string
+
+func (m missingArg) Error() string { return "Missing or invalid argument: " + string(m) }
+
+func (a toolArgs) str(name string) (string, error) {
+	v, ok := a[name].(string)
+	if !ok || v == "" {
+		return "", missingArg(name)
+	}
+	return v, nil
+}
+
+func (a toolArgs) optional(name string) string {
+	v, _ := a[name].(string)
+	return v
+}
+
+func (a toolArgs) seg(name string) (string, error) {
+	v, err := a.str(name)
+	return url.PathEscape(v), err
+}
+
+// team is the path of a team's routes, under /api.
+func (a toolArgs) team() (string, error) {
+	id, err := a.seg("teamId")
+	return "/api/teams/" + id, err
+}
+
+type toolCall struct {
+	method, path, contentType string
+	body                      []byte
+}
+
+func getCall(path string) toolCall { return toolCall{method: http.MethodGet, path: path} }
+
+func sendJSON(method, path string, body map[string]any) toolCall {
+	b, _ := json.Marshal(body)
+	return toolCall{method: method, path: path, body: b, contentType: "application/json"}
+}
+
+type mcpTool struct {
+	name, title, description string
+	write                    bool
+	props                    map[string]any
+	required                 []string
+	build                    func(a toolArgs) (toolCall, error)
+}
+
+func (t mcpTool) schema() map[string]any {
+	props := map[string]any{}
+	for k, v := range t.props {
+		props[k] = v
+	}
+	return map[string]any{"type": "object", "properties": props, "required": t.required, "additionalProperties": false}
+}
+
+func textProp(description string) map[string]any {
+	return map[string]any{"type": "string", "description": description}
+}
+
+var teamID = textProp("The team's id, from list_teams.")
+
+// mcpTools are the tools, each one route of cliRoutes but the skills',
+// which move archives a chat client has no use for.
+var mcpTools = []mcpTool{
+	{
+		name: "list_teams", title: "List teams",
+		description: "The teams this connection reaches, with their ids.",
+		props:       map[string]any{},
+		build:       func(toolArgs) (toolCall, error) { return getCall("/api/teams"), nil },
+	},
+	{
+		name: "get_team", title: "Get a team",
+		description: "One team: its members and their handles, which a loop draft names.",
+		props:       map[string]any{"teamId": teamID}, required: []string{"teamId"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			return getCall(t), err
+		},
+	},
+	{
+		name: "knowledge_tree", title: "Browse knowledge",
+		description: "The team's knowledge base: its spaces, folders and documents, by title and id.",
+		props:       map[string]any{"teamId": teamID}, required: []string{"teamId"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			return getCall(t + "/knowledge"), err
+		},
+	},
+	{
+		name: "knowledge_search", title: "Search knowledge",
+		description: "Search the team's knowledge documents by words in their title or text.",
+		props:       map[string]any{"teamId": teamID, "query": textProp("The words to find.")}, required: []string{"teamId", "query"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			if err != nil {
+				return toolCall{}, err
+			}
+			q, err := a.str("query")
+			return getCall(t + "/knowledge/search?q=" + url.QueryEscape(q)), err
+		},
+	},
+	{
+		name: "knowledge_read", title: "Read a document",
+		description: "One knowledge document's text in Markdown, its properties and its current version.",
+		props: map[string]any{"teamId": teamID, "documentId": textProp("The document's id."),
+			"version": map[string]any{"type": "integer", "minimum": 1, "description": "An earlier version to read; the current one when left out."}},
+		required: []string{"teamId", "documentId"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			if err != nil {
+				return toolCall{}, err
+			}
+			id, err := a.seg("documentId")
+			path := t + "/knowledge/documents/" + id
+			if v, ok := a["version"].(float64); ok {
+				path += "?version=" + strconv.Itoa(int(v))
+			}
+			return getCall(path), err
+		},
+	},
+	{
+		name: "knowledge_propose_change", title: "Propose a change to a document", write: true,
+		description: "Propose new text for a document, from the version you read. An editor may need to accept it before it applies.",
+		props: map[string]any{"teamId": teamID, "documentId": textProp("The document's id."),
+			"baseVersion": map[string]any{"type": "integer", "minimum": 1, "description": "The version the new text was written from."},
+			"text":        textProp("The document's whole new text, in Markdown."), "note": textProp("Why, for the person who decides.")},
+		required: []string{"teamId", "documentId", "baseVersion", "text"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			if err != nil {
+				return toolCall{}, err
+			}
+			id, err := a.seg("documentId")
+			if err != nil {
+				return toolCall{}, err
+			}
+			body, err := a.str("text")
+			base, ok := a["baseVersion"].(float64)
+			if !ok {
+				err = missingArg("baseVersion")
+			}
+			return sendJSON(http.MethodPost, t+"/knowledge/documents/"+id+"/proposals",
+				map[string]any{"baseVersion": int(base), "text": body, "note": a.optional("note")}), err
+		},
+	},
+	{
+		name: "knowledge_propose_document", title: "Propose a new document", write: true,
+		description: "Propose a new document in a space, in the folder the path names. An editor may need to accept it.",
+		props: map[string]any{"teamId": teamID, "spaceId": textProp("The space's id, from knowledge_tree."),
+			"folders": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Folder names from the space's root; empty for the root."},
+			"title":   textProp("The document's title."), "text": textProp("Its text, in Markdown."), "note": textProp("Why, for the person who decides.")},
+		required: []string{"teamId", "spaceId", "title", "text"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			if err != nil {
+				return toolCall{}, err
+			}
+			space, err := a.str("spaceId")
+			if err != nil {
+				return toolCall{}, err
+			}
+			title, err := a.str("title")
+			if err != nil {
+				return toolCall{}, err
+			}
+			body, err := a.str("text")
+			folders := []string{}
+			if list, ok := a["folders"].([]any); ok {
+				for _, f := range list {
+					if s, ok := f.(string); ok {
+						folders = append(folders, s)
+					}
+				}
+			}
+			return sendJSON(http.MethodPost, t+"/knowledge/proposals",
+				map[string]any{"spaceId": space, "folders": folders, "title": title, "text": body, "note": a.optional("note")}), err
+		},
+	},
+	{
+		name: "artifact_list", title: "List artifacts",
+		description: "The artifacts this member can open in the team: pages and pictures members published.",
+		props:       map[string]any{"teamId": teamID}, required: []string{"teamId"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			return getCall(t + "/artifacts"), err
+		},
+	},
+	{
+		name: "artifact_read", title: "Read an artifact",
+		description: "One artifact: its title, versions, files and the address that shows it.",
+		props:       map[string]any{"teamId": teamID, "artifactId": textProp("The artifact's id.")}, required: []string{"teamId", "artifactId"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			if err != nil {
+				return toolCall{}, err
+			}
+			id, err := a.seg("artifactId")
+			return getCall(t + "/artifacts/" + id), err
+		},
+	},
+	{
+		name: "artifact_publish", title: "Publish an artifact", write: true,
+		description: "Publish an HTML page (index.html and the files it loads) or an SVG picture (index.svg) to the team, " +
+			"or a new version of one when artifactId is given.",
+		props: map[string]any{"teamId": teamID, "artifactId": textProp("To publish a new version of this artifact; left out for a new one."),
+			"title": textProp("Its title."), "kind": map[string]any{"type": "string", "enum": []string{"html", "svg"}},
+			"note":        textProp("What this version changes."),
+			"baseVersion": map[string]any{"type": "integer", "minimum": 1, "description": "For a new version, the version it was made from."},
+			"files": map[string]any{"type": "array", "minItems": 1, "items": map[string]any{
+				"type": "object", "required": []string{"path", "content"}, "additionalProperties": false,
+				"properties": map[string]any{
+					"path":     textProp("Its path in the artifact, such as index.html or img/chart.png."),
+					"content":  textProp("Its content: text, or base64 when encoding is base64."),
+					"encoding": map[string]any{"type": "string", "enum": []string{"text", "base64"}},
+				}}}},
+		required: []string{"teamId", "title", "kind", "files"},
+		build:    buildArtifactUpload,
+	},
+	{
+		name: "loop_list", title: "List loops",
+		description: "The member's loops in the team: waiting on them, theirs, done or archived.",
+		props: map[string]any{"teamId": teamID,
+			"box": map[string]any{"type": "string", "enum": []string{"waiting", "mine", "done", "archived"}, "description": "Which list; waiting when left out."}},
+		required: []string{"teamId"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			path := t + "/loops"
+			if box := a.optional("box"); box != "" {
+				path += "?box=" + url.QueryEscape(box)
+			}
+			return getCall(path), err
+		},
+	},
+	{
+		name: "loop_read", title: "Read a loop",
+		description: "One loop: what was asked, of whom, and every reply.",
+		props:       map[string]any{"teamId": teamID, "loopId": textProp("The loop's id.")}, required: []string{"teamId", "loopId"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			if err != nil {
+				return toolCall{}, err
+			}
+			id, err := a.seg("loopId")
+			return getCall(t + "/loops/" + id), err
+		},
+	},
+	{
+		name: "loop_drafts", title: "List loop drafts",
+		description: "The member's drafts in the team, waiting for them to read and send.",
+		props:       map[string]any{"teamId": teamID}, required: []string{"teamId"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			return getCall(t + "/loop-drafts"), err
+		},
+	},
+	{
+		name: "loop_save_draft", title: "Draft a loop", write: true,
+		description: "Keep a draft for the member to send: a new loop to members (by handle) or the whole team, or, with loopId, a reply. " +
+			"With draftId, replaces that draft's text. Nothing is sent.",
+		props: map[string]any{"teamId": teamID,
+			"draftId": textProp("A draft of the member's to replace."), "loopId": textProp("The loop a reply answers."),
+			"kind":  map[string]any{"type": "string", "enum": []string{"ask", "do", "review", "handoff"}, "description": "ask when left out."},
+			"title": textProp("A new loop's title."), "body": textProp("What it says, in Markdown."),
+			"to":       map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Members' handles, from get_team."},
+			"everyone": map[string]any{"type": "boolean", "description": "To the whole team instead."},
+			"dueAt":    textProp("When it is needed by, RFC 3339.")},
+		required: []string{"teamId", "body"},
+		build: func(a toolArgs) (toolCall, error) {
+			t, err := a.team()
+			if err != nil {
+				return toolCall{}, err
+			}
+			body, err := a.str("body")
+			if err != nil {
+				return toolCall{}, err
+			}
+			kind := a.optional("kind")
+			if kind == "" {
+				kind = "ask"
+			}
+			in := map[string]any{"kind": kind, "title": a.optional("title"), "body": body, "to": []string{}}
+			if list, ok := a["to"].([]any); ok {
+				to := []string{}
+				for _, h := range list {
+					if s, ok := h.(string); ok {
+						to = append(to, s)
+					}
+				}
+				in["to"] = to
+			}
+			if b, ok := a["everyone"].(bool); ok {
+				in["everyone"] = b
+			}
+			if due := a.optional("dueAt"); due != "" {
+				in["dueAt"] = due
+			}
+			if id := a.optional("draftId"); id != "" {
+				return sendJSON(http.MethodPut, t+"/loop-drafts/"+url.PathEscape(id), in), nil
+			}
+			in["loopId"] = a.optional("loopId")
+			return sendJSON(http.MethodPost, t+"/loop-drafts", in), nil
+		},
+	},
+}
+
+// buildArtifactUpload is the multipart body the artifact routes read: a
+// meta part, then one part per file named by its path.
+func buildArtifactUpload(a toolArgs) (toolCall, error) {
+	t, err := a.team()
+	if err != nil {
+		return toolCall{}, err
+	}
+	title, err := a.str("title")
+	if err != nil {
+		return toolCall{}, err
+	}
+	kind, err := a.str("kind")
+	if err != nil {
+		return toolCall{}, err
+	}
+	files, ok := a["files"].([]any)
+	if !ok || len(files) == 0 {
+		return toolCall{}, missingArg("files")
+	}
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	meta := map[string]any{"title": title, "kind": kind, "note": a.optional("note")}
+	if base, ok := a["baseVersion"].(float64); ok {
+		meta["baseVersion"] = int(base)
+	}
+	mb, _ := json.Marshal(meta)
+	if err := mw.WriteField("meta", string(mb)); err != nil {
+		return toolCall{}, err
+	}
+	for i, raw := range files {
+		f, ok := raw.(map[string]any)
+		path, _ := f["path"].(string)
+		content, _ := f["content"].(string)
+		if !ok || path == "" {
+			return toolCall{}, missingArg(fmt.Sprintf("files[%d].path", i))
+		}
+		data := []byte(content)
+		if enc, _ := f["encoding"].(string); enc == "base64" {
+			if data, err = base64.StdEncoding.DecodeString(content); err != nil {
+				return toolCall{}, missingArg(fmt.Sprintf("files[%d].content", i))
+			}
+		}
+		part, err := mw.CreateFormFile(path, path)
+		if err != nil {
+			return toolCall{}, err
+		}
+		if _, err := part.Write(data); err != nil {
+			return toolCall{}, err
+		}
+	}
+	if err := mw.Close(); err != nil {
+		return toolCall{}, err
+	}
+	path := t + "/artifacts"
+	if id := a.optional("artifactId"); id != "" {
+		path += "/" + url.PathEscape(id) + "/versions"
+	}
+	return toolCall{method: http.MethodPost, path: path, body: buf.Bytes(), contentType: mw.FormDataContentType()}, nil
+}

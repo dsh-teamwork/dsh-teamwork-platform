@@ -254,6 +254,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oauth/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check an MCP client's authorization request for the consent page (ADR 0108); the OAuth endpoints themselves, /oauth/token and /oauth/register, are outside /api */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The authorization request's own query string, as /oauth/authorize received it */
+                    query: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Who asks, and the most it asked for */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OAuthRequest"];
+                    };
+                };
+                /** @description A client this server cannot know (invalid_client), an address it did not register (invalid_redirect), another resource (invalid_target), or a request without S256 PKCE (invalid_request) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The person's answer on the consent page: a grant and the code for the client, or its refusal, and where to send it (ADR 0108) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        query: string;
+                        approve: boolean;
+                        /**
+                         * @description write only when the client asked for teamwork:write; write when omitted
+                         * @enum {string}
+                         */
+                        access?: "read" | "write";
+                        /** @description The teams it reaches, each one the person is in; every team when omitted or empty */
+                        teams?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The client's redirect address, with the code or access_denied, the state and iss */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            redirect: string;
+                        };
+                    };
+                };
+                /** @description As GET /oauth/request, or invalid_scope: more than was asked, or a team the person is not in */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/plugin/token": {
         parameters: {
             query?: never;
@@ -333,7 +446,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The teams the caller is in, with their role in each */
+        /** The teams the caller is in, with their role in each; for an agent's token that lists teams, those alone (ADR 0108) */
         get: {
             parameters: {
                 query?: never;
@@ -3209,7 +3322,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The account's devices: every sign-in of the DSH plugin or the phone app that still opens, most recently used first (ADR 0060)
+         * The account's devices: every sign-in of the DSH plugin, the phone app, the Teamwork CLI or an MCP client that still opens, most recently used first (ADR 0060)
          * @description A browser session or the phone app's token; a plugin's token, an agent's (ADR 0084), is 403 agent_not_allowed.
          */
         get: {
@@ -8010,6 +8123,28 @@ export interface components {
              * @enum {string}
              */
             client?: "cli";
+            /**
+             * @description The CLI's alone: read opens only the allow-list's reads (ADR 0108); write when omitted. 400 invalid_request for another client.
+             * @enum {string}
+             */
+            access?: "read" | "write";
+            /** @description The CLI's alone: the teams its token reaches, each one the person is in, else 400 invalid_scope; every team when omitted or empty (ADR 0108). */
+            teams?: string[];
+        };
+        OAuthRequest: {
+            client: {
+                /** @description The name the client gave itself */
+                name: string;
+                /** @description The host of its metadata document, which vouches for the name; null for a client that registered itself */
+                host: string | null;
+            };
+            /** @description Where the code goes back to */
+            redirectHost: string;
+            /**
+             * @description The most it asked for
+             * @enum {string}
+             */
+            access: "read" | "write";
         };
         PluginCode: {
             code: string;
@@ -8307,10 +8442,10 @@ export interface components {
         Grant: {
             id: string;
             /**
-             * @description What signed in: the DSH plugin, the phone app or the Teamwork CLI; a sign-in from before this was recorded reads as the plugin
+             * @description What signed in: the DSH plugin, the phone app, the Teamwork CLI or an MCP client (ADR 0108); a sign-in from before this was recorded reads as the plugin
              * @enum {string}
              */
-            client: "plugin" | "app" | "cli";
+            client: "plugin" | "app" | "cli" | "mcp";
             /** @description The door it signed in through: password, email, google or feishu */
             via: string;
             /** @description What the client said it runs on when it signed in (the phone app's model, the CLI's computer); null when it said nothing */
@@ -8328,6 +8463,16 @@ export interface components {
             lapsesAt: string;
             /** @description The phone app's own sign-in, when the app is asking */
             current: boolean;
+            /**
+             * @description What it may do (ADR 0108): read only the CLI's allow-list's reads; always write for the plugin and the app
+             * @enum {string}
+             */
+            access: "read" | "write";
+            /** @description The teams it reaches, those that still exist; null for every team its person is in (ADR 0108) */
+            teams: {
+                id: string;
+                name: string;
+            }[] | null;
         };
         Profile: {
             id: string;

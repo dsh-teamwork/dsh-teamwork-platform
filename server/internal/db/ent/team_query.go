@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
@@ -31,6 +32,7 @@ type TeamQuery struct {
 	inters           []Interceptor
 	predicates       []predicate.Team
 	withMemberships  *MembershipQuery
+	withGrantTeams   *GrantTeamQuery
 	withConfigs      *TeamConfigQuery
 	withProviders    *TeamProviderQuery
 	withInvites      *InviteQuery
@@ -89,6 +91,28 @@ func (_q *TeamQuery) QueryMemberships() *MembershipQuery {
 			sqlgraph.From(team.Table, team.FieldID, selector),
 			sqlgraph.To(membership.Table, membership.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, team.MembershipsTable, team.MembershipsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryGrantTeams chains the current query on the "grant_teams" edge.
+func (_q *TeamQuery) QueryGrantTeams() *GrantTeamQuery {
+	query := (&GrantTeamClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(team.Table, team.FieldID, selector),
+			sqlgraph.To(grantteam.Table, grantteam.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, team.GrantTeamsTable, team.GrantTeamsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -421,6 +445,7 @@ func (_q *TeamQuery) Clone() *TeamQuery {
 		inters:           append([]Interceptor{}, _q.inters...),
 		predicates:       append([]predicate.Team{}, _q.predicates...),
 		withMemberships:  _q.withMemberships.Clone(),
+		withGrantTeams:   _q.withGrantTeams.Clone(),
 		withConfigs:      _q.withConfigs.Clone(),
 		withProviders:    _q.withProviders.Clone(),
 		withInvites:      _q.withInvites.Clone(),
@@ -442,6 +467,17 @@ func (_q *TeamQuery) WithMemberships(opts ...func(*MembershipQuery)) *TeamQuery 
 		opt(query)
 	}
 	_q.withMemberships = query
+	return _q
+}
+
+// WithGrantTeams tells the query-builder to eager-load the nodes that are connected to
+// the "grant_teams" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *TeamQuery) WithGrantTeams(opts ...func(*GrantTeamQuery)) *TeamQuery {
+	query := (&GrantTeamClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withGrantTeams = query
 	return _q
 }
 
@@ -589,8 +625,9 @@ func (_q *TeamQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Team, e
 	var (
 		nodes       = []*Team{}
 		_spec       = _q.querySpec()
-		loadedTypes = [7]bool{
+		loadedTypes = [8]bool{
 			_q.withMemberships != nil,
+			_q.withGrantTeams != nil,
 			_q.withConfigs != nil,
 			_q.withProviders != nil,
 			_q.withInvites != nil,
@@ -624,6 +661,13 @@ func (_q *TeamQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Team, e
 		if err := _q.loadMemberships(ctx, query, nodes,
 			func(n *Team) { n.Edges.Memberships = []*Membership{} },
 			func(n *Team, e *Membership) { n.Edges.Memberships = append(n.Edges.Memberships, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withGrantTeams; query != nil {
+		if err := _q.loadGrantTeams(ctx, query, nodes,
+			func(n *Team) { n.Edges.GrantTeams = []*GrantTeam{} },
+			func(n *Team, e *GrantTeam) { n.Edges.GrantTeams = append(n.Edges.GrantTeams, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -687,6 +731,36 @@ func (_q *TeamQuery) loadMemberships(ctx context.Context, query *MembershipQuery
 	}
 	query.Where(predicate.Membership(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(team.MembershipsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.TeamID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "team_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *TeamQuery) loadGrantTeams(ctx context.Context, query *GrantTeamQuery, nodes []*Team, init func(*Team), assign func(*Team, *GrantTeam)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[string]*Team)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(grantteam.FieldTeamID)
+	}
+	query.Where(predicate.GrantTeam(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(team.GrantTeamsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

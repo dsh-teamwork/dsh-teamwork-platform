@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/predicate"
@@ -103,6 +104,21 @@ func (_u *TeamUpdate) AddMemberships(v ...*Membership) *TeamUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddMembershipIDs(ids...)
+}
+
+// AddGrantTeamIDs adds the "grant_teams" edge to the GrantTeam entity by IDs.
+func (_u *TeamUpdate) AddGrantTeamIDs(ids ...string) *TeamUpdate {
+	_u.mutation.AddGrantTeamIDs(ids...)
+	return _u
+}
+
+// AddGrantTeams adds the "grant_teams" edges to the GrantTeam entity.
+func (_u *TeamUpdate) AddGrantTeams(v ...*GrantTeam) *TeamUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddGrantTeamIDs(ids...)
 }
 
 // AddConfigIDs adds the "configs" edge to the TeamConfig entity by IDs.
@@ -219,6 +235,27 @@ func (_u *TeamUpdate) RemoveMemberships(v ...*Membership) *TeamUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMembershipIDs(ids...)
+}
+
+// ClearGrantTeams clears all "grant_teams" edges to the GrantTeam entity.
+func (_u *TeamUpdate) ClearGrantTeams() *TeamUpdate {
+	_u.mutation.ClearGrantTeams()
+	return _u
+}
+
+// RemoveGrantTeamIDs removes the "grant_teams" edge to GrantTeam entities by IDs.
+func (_u *TeamUpdate) RemoveGrantTeamIDs(ids ...string) *TeamUpdate {
+	_u.mutation.RemoveGrantTeamIDs(ids...)
+	return _u
+}
+
+// RemoveGrantTeams removes "grant_teams" edges to GrantTeam entities.
+func (_u *TeamUpdate) RemoveGrantTeams(v ...*GrantTeam) *TeamUpdate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveGrantTeamIDs(ids...)
 }
 
 // ClearConfigs clears all "configs" edges to the TeamConfig entity.
@@ -465,6 +502,51 @@ func (_u *TeamUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(membership.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.GrantTeamsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GrantTeamsTable,
+			Columns: []string{team.GrantTeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedGrantTeamsIDs(); len(nodes) > 0 && !_u.mutation.GrantTeamsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GrantTeamsTable,
+			Columns: []string{team.GrantTeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.GrantTeamsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GrantTeamsTable,
+			Columns: []string{team.GrantTeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {
@@ -834,6 +916,21 @@ func (_u *TeamUpdateOne) AddMemberships(v ...*Membership) *TeamUpdateOne {
 	return _u.AddMembershipIDs(ids...)
 }
 
+// AddGrantTeamIDs adds the "grant_teams" edge to the GrantTeam entity by IDs.
+func (_u *TeamUpdateOne) AddGrantTeamIDs(ids ...string) *TeamUpdateOne {
+	_u.mutation.AddGrantTeamIDs(ids...)
+	return _u
+}
+
+// AddGrantTeams adds the "grant_teams" edges to the GrantTeam entity.
+func (_u *TeamUpdateOne) AddGrantTeams(v ...*GrantTeam) *TeamUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddGrantTeamIDs(ids...)
+}
+
 // AddConfigIDs adds the "configs" edge to the TeamConfig entity by IDs.
 func (_u *TeamUpdateOne) AddConfigIDs(ids ...string) *TeamUpdateOne {
 	_u.mutation.AddConfigIDs(ids...)
@@ -948,6 +1045,27 @@ func (_u *TeamUpdateOne) RemoveMemberships(v ...*Membership) *TeamUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMembershipIDs(ids...)
+}
+
+// ClearGrantTeams clears all "grant_teams" edges to the GrantTeam entity.
+func (_u *TeamUpdateOne) ClearGrantTeams() *TeamUpdateOne {
+	_u.mutation.ClearGrantTeams()
+	return _u
+}
+
+// RemoveGrantTeamIDs removes the "grant_teams" edge to GrantTeam entities by IDs.
+func (_u *TeamUpdateOne) RemoveGrantTeamIDs(ids ...string) *TeamUpdateOne {
+	_u.mutation.RemoveGrantTeamIDs(ids...)
+	return _u
+}
+
+// RemoveGrantTeams removes "grant_teams" edges to GrantTeam entities.
+func (_u *TeamUpdateOne) RemoveGrantTeams(v ...*GrantTeam) *TeamUpdateOne {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveGrantTeamIDs(ids...)
 }
 
 // ClearConfigs clears all "configs" edges to the TeamConfig entity.
@@ -1224,6 +1342,51 @@ func (_u *TeamUpdateOne) sqlSave(ctx context.Context) (_node *Team, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(membership.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.GrantTeamsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GrantTeamsTable,
+			Columns: []string{team.GrantTeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedGrantTeamsIDs(); len(nodes) > 0 && !_u.mutation.GrantTeamsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GrantTeamsTable,
+			Columns: []string{team.GrantTeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.GrantTeamsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GrantTeamsTable,
+			Columns: []string{team.GrantTeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

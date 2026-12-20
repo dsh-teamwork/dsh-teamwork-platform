@@ -95,6 +95,16 @@ func UsedAt(v time.Time) predicate.PluginGrant {
 	return predicate.PluginGrant(sql.FieldEQ(FieldUsedAt, v))
 }
 
+// OauthClient applies equality check predicate on the "oauth_client" field. It's identical to OauthClientEQ.
+func OauthClient(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldOauthClient, v))
+}
+
+// RefreshHash applies equality check predicate on the "refresh_hash" field. It's identical to RefreshHashEQ.
+func RefreshHash(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldRefreshHash, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.PluginGrant {
 	return predicate.PluginGrant(sql.FieldEQ(FieldCreatedAt, v))
@@ -445,6 +455,196 @@ func UsedAtLTE(v time.Time) predicate.PluginGrant {
 	return predicate.PluginGrant(sql.FieldLTE(FieldUsedAt, v))
 }
 
+// AccessEQ applies the EQ predicate on the "access" field.
+func AccessEQ(v Access) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldAccess, v))
+}
+
+// AccessNEQ applies the NEQ predicate on the "access" field.
+func AccessNEQ(v Access) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNEQ(FieldAccess, v))
+}
+
+// AccessIn applies the In predicate on the "access" field.
+func AccessIn(vs ...Access) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldIn(FieldAccess, vs...))
+}
+
+// AccessNotIn applies the NotIn predicate on the "access" field.
+func AccessNotIn(vs ...Access) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNotIn(FieldAccess, vs...))
+}
+
+// TeamScopeEQ applies the EQ predicate on the "team_scope" field.
+func TeamScopeEQ(v TeamScope) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldTeamScope, v))
+}
+
+// TeamScopeNEQ applies the NEQ predicate on the "team_scope" field.
+func TeamScopeNEQ(v TeamScope) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNEQ(FieldTeamScope, v))
+}
+
+// TeamScopeIn applies the In predicate on the "team_scope" field.
+func TeamScopeIn(vs ...TeamScope) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldIn(FieldTeamScope, vs...))
+}
+
+// TeamScopeNotIn applies the NotIn predicate on the "team_scope" field.
+func TeamScopeNotIn(vs ...TeamScope) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNotIn(FieldTeamScope, vs...))
+}
+
+// OauthClientEQ applies the EQ predicate on the "oauth_client" field.
+func OauthClientEQ(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldOauthClient, v))
+}
+
+// OauthClientNEQ applies the NEQ predicate on the "oauth_client" field.
+func OauthClientNEQ(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNEQ(FieldOauthClient, v))
+}
+
+// OauthClientIn applies the In predicate on the "oauth_client" field.
+func OauthClientIn(vs ...string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldIn(FieldOauthClient, vs...))
+}
+
+// OauthClientNotIn applies the NotIn predicate on the "oauth_client" field.
+func OauthClientNotIn(vs ...string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNotIn(FieldOauthClient, vs...))
+}
+
+// OauthClientGT applies the GT predicate on the "oauth_client" field.
+func OauthClientGT(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldGT(FieldOauthClient, v))
+}
+
+// OauthClientGTE applies the GTE predicate on the "oauth_client" field.
+func OauthClientGTE(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldGTE(FieldOauthClient, v))
+}
+
+// OauthClientLT applies the LT predicate on the "oauth_client" field.
+func OauthClientLT(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldLT(FieldOauthClient, v))
+}
+
+// OauthClientLTE applies the LTE predicate on the "oauth_client" field.
+func OauthClientLTE(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldLTE(FieldOauthClient, v))
+}
+
+// OauthClientContains applies the Contains predicate on the "oauth_client" field.
+func OauthClientContains(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldContains(FieldOauthClient, v))
+}
+
+// OauthClientHasPrefix applies the HasPrefix predicate on the "oauth_client" field.
+func OauthClientHasPrefix(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldHasPrefix(FieldOauthClient, v))
+}
+
+// OauthClientHasSuffix applies the HasSuffix predicate on the "oauth_client" field.
+func OauthClientHasSuffix(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldHasSuffix(FieldOauthClient, v))
+}
+
+// OauthClientIsNil applies the IsNil predicate on the "oauth_client" field.
+func OauthClientIsNil() predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldIsNull(FieldOauthClient))
+}
+
+// OauthClientNotNil applies the NotNil predicate on the "oauth_client" field.
+func OauthClientNotNil() predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNotNull(FieldOauthClient))
+}
+
+// OauthClientEqualFold applies the EqualFold predicate on the "oauth_client" field.
+func OauthClientEqualFold(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEqualFold(FieldOauthClient, v))
+}
+
+// OauthClientContainsFold applies the ContainsFold predicate on the "oauth_client" field.
+func OauthClientContainsFold(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldContainsFold(FieldOauthClient, v))
+}
+
+// RefreshHashEQ applies the EQ predicate on the "refresh_hash" field.
+func RefreshHashEQ(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEQ(FieldRefreshHash, v))
+}
+
+// RefreshHashNEQ applies the NEQ predicate on the "refresh_hash" field.
+func RefreshHashNEQ(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNEQ(FieldRefreshHash, v))
+}
+
+// RefreshHashIn applies the In predicate on the "refresh_hash" field.
+func RefreshHashIn(vs ...string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldIn(FieldRefreshHash, vs...))
+}
+
+// RefreshHashNotIn applies the NotIn predicate on the "refresh_hash" field.
+func RefreshHashNotIn(vs ...string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNotIn(FieldRefreshHash, vs...))
+}
+
+// RefreshHashGT applies the GT predicate on the "refresh_hash" field.
+func RefreshHashGT(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldGT(FieldRefreshHash, v))
+}
+
+// RefreshHashGTE applies the GTE predicate on the "refresh_hash" field.
+func RefreshHashGTE(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldGTE(FieldRefreshHash, v))
+}
+
+// RefreshHashLT applies the LT predicate on the "refresh_hash" field.
+func RefreshHashLT(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldLT(FieldRefreshHash, v))
+}
+
+// RefreshHashLTE applies the LTE predicate on the "refresh_hash" field.
+func RefreshHashLTE(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldLTE(FieldRefreshHash, v))
+}
+
+// RefreshHashContains applies the Contains predicate on the "refresh_hash" field.
+func RefreshHashContains(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldContains(FieldRefreshHash, v))
+}
+
+// RefreshHashHasPrefix applies the HasPrefix predicate on the "refresh_hash" field.
+func RefreshHashHasPrefix(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldHasPrefix(FieldRefreshHash, v))
+}
+
+// RefreshHashHasSuffix applies the HasSuffix predicate on the "refresh_hash" field.
+func RefreshHashHasSuffix(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldHasSuffix(FieldRefreshHash, v))
+}
+
+// RefreshHashIsNil applies the IsNil predicate on the "refresh_hash" field.
+func RefreshHashIsNil() predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldIsNull(FieldRefreshHash))
+}
+
+// RefreshHashNotNil applies the NotNil predicate on the "refresh_hash" field.
+func RefreshHashNotNil() predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldNotNull(FieldRefreshHash))
+}
+
+// RefreshHashEqualFold applies the EqualFold predicate on the "refresh_hash" field.
+func RefreshHashEqualFold(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldEqualFold(FieldRefreshHash, v))
+}
+
+// RefreshHashContainsFold applies the ContainsFold predicate on the "refresh_hash" field.
+func RefreshHashContainsFold(v string) predicate.PluginGrant {
+	return predicate.PluginGrant(sql.FieldContainsFold(FieldRefreshHash, v))
+}
+
 // HasUser applies the HasEdge predicate on the "user" edge.
 func HasUser() predicate.PluginGrant {
 	return predicate.PluginGrant(func(s *sql.Selector) {
@@ -460,6 +660,29 @@ func HasUser() predicate.PluginGrant {
 func HasUserWith(preds ...predicate.User) predicate.PluginGrant {
 	return predicate.PluginGrant(func(s *sql.Selector) {
 		step := newUserStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasTeams applies the HasEdge predicate on the "teams" edge.
+func HasTeams() predicate.PluginGrant {
+	return predicate.PluginGrant(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, TeamsTable, TeamsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTeamsWith applies the HasEdge predicate on the "teams" edge with a given conditions (other predicates).
+func HasTeamsWith(preds ...predicate.GrantTeam) predicate.PluginGrant {
+	return predicate.PluginGrant(func(s *sql.Selector) {
+		step := newTeamsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

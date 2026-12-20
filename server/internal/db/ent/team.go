@@ -35,6 +35,8 @@ type Team struct {
 type TeamEdges struct {
 	// Memberships holds the value of the memberships edge.
 	Memberships []*Membership `json:"memberships,omitempty"`
+	// GrantTeams holds the value of the grant_teams edge.
+	GrantTeams []*GrantTeam `json:"grant_teams,omitempty"`
 	// Configs holds the value of the configs edge.
 	Configs []*TeamConfig `json:"configs,omitempty"`
 	// Providers holds the value of the providers edge.
@@ -49,7 +51,7 @@ type TeamEdges struct {
 	SeenMarks []*SeenMark `json:"seen_marks,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [7]bool
+	loadedTypes [8]bool
 }
 
 // MembershipsOrErr returns the Memberships value or an error if the edge
@@ -61,10 +63,19 @@ func (e TeamEdges) MembershipsOrErr() ([]*Membership, error) {
 	return nil, &NotLoadedError{edge: "memberships"}
 }
 
+// GrantTeamsOrErr returns the GrantTeams value or an error if the edge
+// was not loaded in eager-loading.
+func (e TeamEdges) GrantTeamsOrErr() ([]*GrantTeam, error) {
+	if e.loadedTypes[1] {
+		return e.GrantTeams, nil
+	}
+	return nil, &NotLoadedError{edge: "grant_teams"}
+}
+
 // ConfigsOrErr returns the Configs value or an error if the edge
 // was not loaded in eager-loading.
 func (e TeamEdges) ConfigsOrErr() ([]*TeamConfig, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[2] {
 		return e.Configs, nil
 	}
 	return nil, &NotLoadedError{edge: "configs"}
@@ -73,7 +84,7 @@ func (e TeamEdges) ConfigsOrErr() ([]*TeamConfig, error) {
 // ProvidersOrErr returns the Providers value or an error if the edge
 // was not loaded in eager-loading.
 func (e TeamEdges) ProvidersOrErr() ([]*TeamProvider, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.Providers, nil
 	}
 	return nil, &NotLoadedError{edge: "providers"}
@@ -82,7 +93,7 @@ func (e TeamEdges) ProvidersOrErr() ([]*TeamProvider, error) {
 // InvitesOrErr returns the Invites value or an error if the edge
 // was not loaded in eager-loading.
 func (e TeamEdges) InvitesOrErr() ([]*Invite, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[4] {
 		return e.Invites, nil
 	}
 	return nil, &NotLoadedError{edge: "invites"}
@@ -91,7 +102,7 @@ func (e TeamEdges) InvitesOrErr() ([]*Invite, error) {
 // GatewayKeysOrErr returns the GatewayKeys value or an error if the edge
 // was not loaded in eager-loading.
 func (e TeamEdges) GatewayKeysOrErr() ([]*GatewayKey, error) {
-	if e.loadedTypes[4] {
+	if e.loadedTypes[5] {
 		return e.GatewayKeys, nil
 	}
 	return nil, &NotLoadedError{edge: "gateway_keys"}
@@ -100,7 +111,7 @@ func (e TeamEdges) GatewayKeysOrErr() ([]*GatewayKey, error) {
 // JoinRequestsOrErr returns the JoinRequests value or an error if the edge
 // was not loaded in eager-loading.
 func (e TeamEdges) JoinRequestsOrErr() ([]*TeamJoinRequest, error) {
-	if e.loadedTypes[5] {
+	if e.loadedTypes[6] {
 		return e.JoinRequests, nil
 	}
 	return nil, &NotLoadedError{edge: "join_requests"}
@@ -109,7 +120,7 @@ func (e TeamEdges) JoinRequestsOrErr() ([]*TeamJoinRequest, error) {
 // SeenMarksOrErr returns the SeenMarks value or an error if the edge
 // was not loaded in eager-loading.
 func (e TeamEdges) SeenMarksOrErr() ([]*SeenMark, error) {
-	if e.loadedTypes[6] {
+	if e.loadedTypes[7] {
 		return e.SeenMarks, nil
 	}
 	return nil, &NotLoadedError{edge: "seen_marks"}
@@ -188,6 +199,11 @@ func (_m *Team) Value(name string) (ent.Value, error) {
 // QueryMemberships queries the "memberships" edge of the Team entity.
 func (_m *Team) QueryMemberships() *MembershipQuery {
 	return NewTeamClient(_m.config).QueryMemberships(_m)
+}
+
+// QueryGrantTeams queries the "grant_teams" edge of the Team entity.
+func (_m *Team) QueryGrantTeams() *GrantTeamQuery {
+	return NewTeamClient(_m.config).QueryGrantTeams(_m)
 }
 
 // QueryConfigs queries the "configs" edge of the Team entity.
