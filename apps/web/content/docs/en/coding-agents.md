@@ -92,6 +92,9 @@ The CLI signs in as you, through the browser, like the DSH plugin does.
 If the browser is on another computer than the terminal, run
 `teamwork login --paste` and paste the code the page shows.
 
+`--read-only` and `--team <id>[,<id>…]` start the page with read only and
+those teams selected; you still confirm the choice there.
+
 Sign in yourself rather than letting the agent do it: authorizing is your
 decision, and the page asks you to continue only if you ran the command.
 
