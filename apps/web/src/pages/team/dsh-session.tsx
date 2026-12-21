@@ -97,7 +97,7 @@ import { changesByTurn, SessionSteps, TurnFiles, turnTails, WorkToggle, type Cha
 import { ReminderNote, SessionTasks, useTasks } from './dsh-tasks';
 import { GoalDock } from './dsh-goal';
 import { TodoPanel } from './dsh-todos';
-import { useReferences, ReferenceMessage, readReferenceTeam, type ReferenceScope } from './session-references';
+import { useReferences, ReferenceMessage, readReferenceTeam, type ReferenceScope, type ReferenceSource } from './session-references';
 import { useCommands, useSlash, type ComposerCommands, type SlashOptions } from './session-slash';
 
 /** What the session parts speak to: a computer's sessions and its PIN. */
@@ -2141,8 +2141,9 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ references, busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+export function Composer({ references, referenceSource, busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
   references?: ReferenceScope;
+  referenceSource?: ReferenceSource;
   slash?: SlashOptions;
   /** A page's own commands in place of a session's (`slash`). */
   commands?: ComposerCommands;
@@ -2207,7 +2208,7 @@ export function Composer({ references, busy, rows, draftKey, placeholder, send, 
   const refs = useReferences(palette.special && !palette.inline ? undefined : references, body, (value) => {
     const prefix = text === '/teamwork' && /^[-\s/\\]/.test(value) ? '/teamwork' : '/teamwork ';
     palette.edit(palette.inline ? prefix + value : value);
-  }, area, busy || palette.pending);
+  }, area, busy || palette.pending, referenceSource);
   const hasContent = text.trim() !== '' || files.files.length > 0;
   const stopAction = !hasContent ? stop : undefined;
   const choosesDelivery = !!stop && offerDelivery && !palette.special;
@@ -2291,6 +2292,7 @@ export function Composer({ references, busy, rows, draftKey, placeholder, send, 
         </div>
         <div className="flex items-center gap-0.5">
           <AttachButton files={files} disabled={busy} />
+          {refs.button}
           {tools}
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-0.5">
             {children}

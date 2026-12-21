@@ -214,12 +214,13 @@ export function DocumentView({ team, me, tree, documentId, pending, mention, onT
   );
 
   // Comments: open beside the text or not, the thread in view, the words selected and those a new thread is on.
-  const [commentsOpen, setCommentsOpen] = useState(false);
+  const linkedThread = params.get('thread') ?? '';
+  const [commentsOpen, setCommentsOpen] = useState(!!linkedThread);
   const comments = useApi<{ comments: Comment[] }>(`${path}/comments`);
   const threads = useMemo(() => threadsOf(comments.data?.comments ?? []), [comments.data]);
   const marks = useMemo(() => threads.filter((th) => !th.head.resolvedAt && th.head.quote).map((th) => ({ id: th.head.id, quote: th.head.quote })), [threads]);
   const [placed, setPlaced] = useState<ReadonlySet<string>>(new Set());
-  const [activeComment, setActiveComment] = useState('');
+  const [activeComment, setActiveComment] = useState(linkedThread);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [draft, setDraft] = useState<Quote | null>(null);
   const openCount = threads.filter((th) => !th.head.resolvedAt).length;

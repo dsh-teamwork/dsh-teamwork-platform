@@ -1,6 +1,6 @@
 /** Session composer references. Discovery is independent per group; only the stored/sent text has the full tokens. */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { BookOpen, FileText, Folder, MessagesSquare, PanelsTopLeft } from 'lucide-react';
+import { AtSign, BookOpen, FileText, Folder, MessagesSquare, PanelsTopLeft } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 import { artifactReferenceCandidates, bindSessionTeam, insertReference, parseReferences, referenceTrigger, RelayError, teamReference, referenceTeam, referenceEditor, sessionReferenceLimitExceeded, MAX_SESSION_REFERENCES,
   type ReferenceCandidate, type ReferenceTrigger, type SessionSummary } from '@dsh-teamwork/relay-client';
@@ -13,6 +13,22 @@ const groups = ['files', 'sessions', 'knowledge', 'artifacts'] as const;
 type Group = typeof groups[number];
 type Result = ReferenceCandidate[] | 'unsupported' | 'failed';
 type Results = Partial<Record<Group, Result>>;
+type ReferenceMark = { id: string; kind: string; start: number; end: number; token: string };
+type Editor = ReturnType<typeof referenceEditor>;
+export type ReferencePickerProps = {
+  id: string; body: string; trigger: ReferenceTrigger;
+  insert(value: { text: string; cursor: number }): void;
+  keys: RefObject<((key: string) => void) | null>;
+};
+/** Non-computer conversations supply discovery and their own token grammar. */
+export type ReferenceSource = {
+  trigger: typeof referenceTrigger;
+  editor(text: string, activeStart?: number): Omit<Editor, 'marks'> & { marks: (Omit<Editor['marks'][number], 'ref'> & { ref: ReferenceMark })[] };
+  chip(mark: ReferenceMark, label: string): ReactNode;
+  open(mark: ReferenceMark): void;
+  picker(props: ReferencePickerProps): ReactNode;
+  label: string;
+};
 export type ReferenceScope = {
   relay: SessionClient; computerId: string; sessionId: string; teamId: string; teamName: string;
   sessions?: readonly SessionSummary[] | null; target: () => Promise<string>; workspace: string;
@@ -78,7 +94,7 @@ function useCandidates(scope: ReferenceScope | undefined, trigger: ReferenceTrig
 }
 
 export function useReferences(scope: ReferenceScope | undefined, body: string, edit: (value: string) => void,
-  area: RefObject<HTMLTextAreaElement | null>, disabled: boolean) {
+  area: RefObject<HTMLTextAreaElement | null>, disabled: boolean, source?: ReferenceSource) {
   const t = useTranslations('team.dsh.references');
   const id = useId();
   const [cursor, setCursor] = useState<number | null>(null);
@@ -88,14 +104,15 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
   const locate = useRef<number | null>(null);
   const mirror = useRef<HTMLDivElement>(null);
   const [dismissed, setDismissed] = useState(false);
-  const enabled = !!scope;
-  const editing = enabled && cursor !== null ? referenceTrigger(body, cursor) : null;
-  const over = enabled && sessionReferenceLimitExceeded(body);
+  const enabled = !!scope || !!source;
+  const keys = useRef<((key: string) => void) | null>(null);
+  const editing = enabled && cursor !== null ? (source?.trigger ?? referenceTrigger)(body, cursor) : null;
+  const over = !!scope && sessionReferenceLimitExceeded(body);
   const trigger = !disabled && !dismissed && !over ? editing : null;
   const { results, binding } = useCandidates(scope, trigger);
   const matches = groups.flatMap(g => Array.isArray(results[g]) ? results[g] : []);
   const selected = Math.min(index, matches.length - 1);
-  const view = useMemo(() => enabled ? referenceEditor(body, editing?.start, '\uFF20') : null, [enabled, body, editing?.start]);
+  const view = useMemo(() => source ? source.editor(body, editing?.start) : enabled ? referenceEditor(body, editing?.start, '\uFF20') : null, [source, enabled, body, editing?.start]);
   const scroll = () => {
     if (mirror.current && area.current) {
       mirror.current.scrollTop = area.current.scrollTop;
@@ -143,11 +160,12 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
     update(insertReference(body, trigger, item), item.kind !== 'directory');
   }
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (!view || event.nativeEvent.isComposing || disabled) return false;
+    if (!view || event.nativeEvent.isComposing || event.keyCode === 229 || disabled) return false;
     const field = event.currentTarget;
     if (trigger && !event.shiftKey && ['ArrowDown', 'ArrowUp', 'Tab', 'Enter', 'Escape'].includes(event.key)) {
       event.preventDefault();
       if (event.key === 'Escape') { setDismissed(true); setNotice(''); }
+      else if (source) keys.current?.(event.key);
       else if (matches.length && !pending) {
         if (event.key === 'Tab' || event.key === 'Enter') void pick(matches[selected]);
         else setIndex((selected + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
@@ -172,7 +190,11 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
   const overlay: ReactNode[] = [];
   if (view?.marks.length) {
     for (const { from, label, before, ref } of view.marks) {
-      const Icon = icons[ref.kind];
+      if (source) {
+        overlay.push(before, <span key={from}>{source.chip(ref, label)}</span>);
+        continue;
+      }
+      const Icon = icons[ref.kind as ReferenceCandidate['kind']];
       overlay.push(before, <span key={from} className="rounded bg-accent text-accent-foreground"><span className="relative text-transparent">{label[0]}<Icon className="absolute inset-0 m-auto size-[0.9em] text-accent-foreground" /></span>{label.slice(1)}</span>);
     }
     overlay.push(view.after);
@@ -185,6 +207,16 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
       update(next, view.marks.some(m => m.ref.end === next.cursor && next.text.startsWith(m.ref.token, m.ref.start)));
     },
     keyDown, pending, over,
+    button: source && view && <button type="button" title={source.label} aria-label={source.label} disabled={disabled}
+      className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+      onMouseDown={event => event.preventDefault()} onClick={() => {
+        const input = area.current;
+        if (!input) return;
+        input.focus();
+        const start = view.raw(input.selectionStart), end = view.raw(input.selectionEnd, true);
+        const prefix = body.slice(0, start) + (start && !/\s/u.test(body[start - 1]) ? ' @' : '@');
+        update({ text: prefix + body.slice(end), cursor: prefix.length });
+      }}><AtSign className="size-4" aria-hidden /></button>,
     field: view ? {
       onScroll: scroll,
       onKeyUp: (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -200,7 +232,7 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
         if (!field || field.selectionStart !== field.selectionEnd) return;
         const pos = field.selectionStart;
         const mark = view.marks.find(m => m.from < pos && m.to >= pos);
-        if (mark) { field.setSelectionRange(mark.to, mark.to); setCursor(null); }
+        if (mark) { field.setSelectionRange(mark.to, mark.to); setCursor(null); source?.open(mark.ref); }
         else { setDismissed(false); setCursor(view.raw(pos)); }
       },
       onCopy: (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
@@ -212,7 +244,7 @@ export function useReferences(scope: ReferenceScope | undefined, body: string, e
       ...(trigger && { 'aria-controls': id, 'aria-autocomplete': 'list' as const, 'aria-activedescendant': selected >= 0 ? `${id}-${selected}` : undefined }),
     } : {},
     overlay: !!overlay.length && <div ref={mirror} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden p-1 text-base whitespace-pre-wrap [overflow-wrap:break-word] md:text-sm">{overlay}</div>,
-    panel: over ? <p role="alert" className="px-1 text-xs text-destructive">{t('limit', { count: MAX_SESSION_REFERENCES })}</p> : trigger && <div id={id} role="listbox" aria-label={t('label')} className="absolute inset-x-0 bottom-full z-40 mb-1 max-h-[min(36dvh,20rem)] overflow-y-auto rounded-xl border bg-card p-1 text-card-foreground shadow-lg" onMouseDown={e => e.preventDefault()}>
+    panel: source ? trigger && source.picker({ id, trigger, keys, body, insert: next => { area.current?.focus(); update(next, true); } }) : over ? <p role="alert" className="px-1 text-xs text-destructive">{t('limit', { count: MAX_SESSION_REFERENCES })}</p> : trigger && <div id={id} role="listbox" aria-label={t('label')} className="absolute inset-x-0 bottom-full z-40 mb-1 max-h-[min(36dvh,20rem)] overflow-y-auto rounded-xl border bg-card p-1 text-card-foreground shadow-lg" onMouseDown={e => e.preventDefault()}>
       {groups.map(group => {
         const items = results[group];
         if (!items || (Array.isArray(items) && !items.length)) return null;

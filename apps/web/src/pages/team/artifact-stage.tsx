@@ -8,7 +8,7 @@
 
 import { ArrowLeft, ChevronDown, Columns2, Copy, ExternalLink, Lock, PanelRightClose, PanelRightOpen, Trash2, Users, UsersRound } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useLocale, useTranslations } from 'use-intl';
 
@@ -42,10 +42,11 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const t = useTranslations('team.artifacts');
   const base = artifactPath(team.id, artifactId);
   const { data: artifact, error, reload } = useApi<Detail>(base);
-  const [chosen, setChosen] = useState<number>();
+  const [params] = useSearchParams();
+  const [chosen, setChosen] = useState<number | undefined>(() => Number(params.get('version')) || undefined);
   const [against, setAgainst] = useState<number | null>(null);
   const [rail, setRail] = useState(true);
-  const [tab, setTab] = useState<string | null>(null);
+  const [tab, setTab] = useState<string | null>(() => params.get('tab'));
   const edition = editionArtifacts();
   const useRail = edition.useRail ?? emptyRail;
   const tabs = useRail({ teamId: team.id, artifactId });
@@ -53,7 +54,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const locale = isLocale(intl) ? intl : 'en';
   const [sharing, setSharing] = useState(false);
   const [acting, setActing] = useState(false);
-  const shown = chosen ?? artifact?.currentVersion;
+  const shown = artifact?.versions.find(v => v.number === chosen)?.number ?? artifact?.currentVersion;
   const view = useArtifactView(base, shown);
   const version = artifact?.versions.find((v) => v.number === shown);
   const session = useSessionLink(team.id, me, version);

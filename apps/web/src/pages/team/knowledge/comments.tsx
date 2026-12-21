@@ -4,11 +4,11 @@
  * with their replies. Selecting words while reading offers to open a thread
  * on them; a thread whose words the shown version no longer holds says so.
  * Resolved threads fold away until asked for. Comments are never part of the
- * text, so they change no version and an agent never reads them.
+ * text, so they change no version and are not part of a document read.
  */
 
 import { Check, MessageSquare, RotateCcw, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
@@ -76,6 +76,17 @@ export function CommentsPanel({ path, version, comments, placed, active, draft, 
   const threads = threadsOf(comments);
   const open = threads.filter((th) => !th.head.resolvedAt);
   const resolved = threads.filter((th) => th.head.resolvedAt);
+  const linked = useRef(active);
+  const target = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!linked.current || active !== linked.current || !comments.length) return;
+    if (!showResolved && comments.some(c => c.id === active && c.resolvedAt)) {
+      setShowResolved(true);
+      return;
+    }
+    target.current?.scrollIntoView({ block: 'center' });
+    linked.current = '';
+  }, [active, comments, showResolved]);
 
   async function send(body: Record<string, unknown>, done: () => void) {
     setBusy(true);
@@ -109,6 +120,7 @@ export function CommentsPanel({ path, version, comments, placed, active, draft, 
     return (
       <li key={head.id}>
         <article
+          ref={head.id === active ? target : undefined}
           onClick={() => onActivate(head.id)}
           className={cn('flex flex-col gap-2 rounded-lg border p-3 text-sm', head.id === active && 'border-ring', head.resolvedAt && 'opacity-70')}
         >
