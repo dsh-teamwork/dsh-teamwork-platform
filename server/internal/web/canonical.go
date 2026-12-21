@@ -21,6 +21,11 @@ import (
 // production instance is told from a local one (the Node rule also asked for
 // NODE_ENV=production, which this binary has no equivalent of). 308, so a
 // POST stays a POST.
+//
+// /mcp is served on the twin rather than sent on: an MCP client given the
+// twin's address follows the redirect without its Bearer token, as a client
+// must across hosts, and so is never signed in. It needs no cookie and no
+// callback, so the one host buys it nothing.
 func CanonicalHost(appURL string, next http.Handler) http.Handler {
 	origin, twin := canonicalTwin(appURL)
 	if twin == "" {
@@ -31,13 +36,16 @@ func CanonicalHost(appURL string, next http.Handler) http.Handler {
 		if h, _, err := net.SplitHostPort(host); err == nil {
 			host = h
 		}
-		if strings.EqualFold(host, twin) {
+		if strings.EqualFold(host, twin) && r.URL.Path != mcpPath {
 			http.Redirect(w, r, origin+r.URL.RequestURI(), http.StatusPermanentRedirect)
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
 }
+
+// mcpPath is the MCP endpoint (internal/httpapi/mcp.go).
+const mcpPath = "/mcp"
 
 // canonicalTwin is APP_URL's origin and the host to send to it, or "" for
 // both when APP_URL is not an origin a stranger may be sent to permanently:
