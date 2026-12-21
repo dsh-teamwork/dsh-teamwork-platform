@@ -153,38 +153,17 @@ try {
  console.log('team skill e2e ok: packed, published, downloaded, unpacked and registered, then removed');
 } finally {await rm(skillSpace,{recursive:true,force:true});}
 
-// A team MCP server (ADR 0100): published from the browser as a template, read by the plugin's own snapshot schema,
-// and registered with DSH's MCP manager once the member's credential is in DSH's store, under the team's own name.
-// A literal secret in a header is refused before it is stored.
-const mcpSpace=mkdtempSync(join(tmpdir(),'teamwork-mcp-e2e-'));
-try {
+// Team MCP servers are not team configurations (docs/adr/0108-team-mcp-templates-are-removed.md): one is refused.
+await assert.rejects(browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Team docs',memberAsset:true,data:{serverName:'team-docs',url:'https://mcp.example.com/mcp'}}),/400/);
+// A starter preset that starts read-only reaches the plugin's snapshot with its sandbox (docs/tech/team-catalogue.md).
+{
  const {snapshotSchema}=await import(pathToFileURL(join(PLUGIN,'lib/client.js')).href);
- const {TeamMcp,credentialName}=await import(pathToFileURL(join(PLUGIN,'lib/team-mcp.js')).href);
- const template={serverName:'team-docs',url:'https://mcp.example.com/mcp',headers:{Authorization:'Bearer ${credential:DOCS_TOKEN}'},credentials:[{ref:'DOCS_TOKEN',label:'Docs token'}]};
- await assert.rejects(browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Leaky',memberAsset:true,data:{...template,headers:{Authorization:'Bearer sk-live'},credentials:[]}}),/400/);
- const server=await browser(`teams/${team.id}/configs`,{kind:'mcp',name:'Team docs',memberAsset:true,data:template});
- const snapshot=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[server]}]});
- const store=new Map(),registered=new Map();
- const mcp=new TeamMcp(join(mcpSpace,'teamwork-mcp.json'),message=>assert.fail(message));
- mcp.attachPreset(`${team.id}-other`,()=>assert.fail('connector reached another team'));
- mcp.attachPreset(team.id,(name,entry)=>{registered.set(name,entry);return()=>registered.delete(name);});
- await mcp.attach({register:()=>assert.fail('connector registered globally'),list:()=>[]},
-  {describe:async ref=>({configured:store.has(ref)}),set:async(ref,value)=>{store.set(ref,value);},unset:async ref=>{store.delete(ref);}});
- await mcp.apply(snapshot);
- assert.equal(registered.size,0);
- await mcp.setCredential(team.id,server.id,'DOCS_TOKEN','mcp-secret');
- const name=credentialName(team.id,server.id,'DOCS_TOKEN');
- assert.equal(store.get(name),'mcp-secret');
- assert.deepEqual(registered.get('team-docs').headers,{Authorization:`Bearer \${credential:${name}}`});
- assert.ok(!JSON.stringify(await browser(`teams/${team.id}/configs`)).includes('mcp-secret'));
- console.log('team MCP e2e ok: a template published, a literal secret refused, registered once its credential was set');
- // A starter preset that starts read-only reaches the plugin's snapshot with its sandbox (docs/tech/team-catalogue.md).
  const qa=(await browser(`teams/${team.id}/starter`)).find(item=>item.data.sandbox==='read-only');
  assert.ok(qa,'the starter set holds a read-only preset');
  const imported=await browser(`teams/${team.id}/configs`,{kind:qa.kind,name:qa.name,data:qa.data});
  const parsed=snapshotSchema.parse({teams:[{teamId:team.id,teamName:'Core',role:'admin',configs:[imported]}]});
  assert.equal(parsed.teams[0].configs[0].data.sandbox,'read-only');
-} finally {await rm(mcpSpace,{recursive:true,force:true});}
+}
 
 // An artifact, as the plugin's teamwork_artifact tool publishes one (docs/tech/artifacts.md): its own file collection and upload,
 // then the browser opens both versions through view addresses, and finds the first unchanged.

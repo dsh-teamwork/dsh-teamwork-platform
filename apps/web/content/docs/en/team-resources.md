@@ -1,10 +1,10 @@
 ---
 title: Team resources
-description: For admins. Publish presets, plugins, skills and MCP servers, recommend what members share, and keep each version.
+description: For admins. Publish presets, plugins and skills, recommend what members share, and keep each version.
 ---
 
 **Team resources** in Team management gives each kind its own page: **DSH
-presets**, **DSH plugins**, **Skills** and **MCP servers**. Each lists the team's
+presets**, **DSH plugins** and **Skills**. Each lists the team's
 own items and everything a member shared. Nothing is installed by publishing or
 recommending: each member installs what they want, on the computer they want it
 on ([Use your team in DSH](/docs/use-in-dsh)).
@@ -38,15 +38,14 @@ sandbox then lets them run nothing that writes until the member relaxes it.
 
 Members still confirm each installation in their own DSH.
 
-## Publish skills and MCP servers
+## Publish skills
 
-- **Skills:** choose **Publish a skill** and upload the folder, or a `.zip` or
-  `.tgz` of it, with a `SKILL.md` at its top. The server checks it first and
-  refuses links, paths outside the folder and private files such as `.env`.
-- **MCP servers:** choose **Share an MCP server**, then type its address or paste
-  its configuration from DSH, Claude Code, Cursor or OpenCode, and name it. A
-  secret in a header becomes a credential each member enters on their own
-  computer; it is never part of what the team shares.
+Choose **Publish a skill** and upload the folder, or a `.zip` or `.tgz` of it,
+with a `SKILL.md` at its top. The server checks it first and refuses links,
+paths outside the folder and private files such as `.env`.
+
+MCP servers are not shared here: each member adds the ones they use in their
+own DSH.
 
 ## Recommend what members share
 
@@ -73,8 +72,8 @@ unless a member chose to stay on a version.
 after the plugin's next sync (within a minute). It is installed on a computer
 only when its member chooses **Install here**.
 
-**Does a preset bring its plugins?** No. A preset depends on no plugin, skill or
-MCP server; members install those on their own pages.
+**Does a preset bring its plugins?** No. A preset depends on no plugin or skill;
+members install those on their own pages.
 
 **Can the team assistant do this for me?** Yes. Ask it to draft a preset or
 change the team's configuration; it shows each change and asks before applying

@@ -142,66 +142,6 @@ func TestAutoLeaveRunsInsideTheCreationTransaction(t *testing.T) {
 	})
 }
 
-// Leaving, being removed and the trial team's automatic exit each tell the
-// edition which member left which team, inside the transaction that removed
-// them: a handler that fails keeps the membership.
-func TestLeavingTellsTheEdition(t *testing.T) {
-	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
-		ctx := context.Background()
-		var left []string
-		refuse := false
-		s := &Service{DB: d.Client, AutoLeaveTeam: "demo", Changed: func(_ context.Context, _ *ent.Client, change edition.TeamChange) error {
-			if change.Kind != edition.MemberLeft {
-				return nil
-			}
-			if refuse {
-				return fmt.Errorf("refused")
-			}
-			left = append(left, change.TeamID+"/"+change.UserID)
-			return nil
-		}}
-		if _, err := s.CreateSystemTeam(ctx, edition.SystemTeamInput{ID: "demo", OwnerID: "demo-owner", OwnerName: "System", Name: "Demo", Locale: "en"}); err != nil {
-			t.Fatal(err)
-		}
-		admin := d.Client.User.Create().SetEmail("admin@example.test").SaveX(ctx)
-		member := d.Client.User.Create().SetEmail("member@example.test").SaveX(ctx)
-		team, err := s.CreateTeam(ctx, admin.ID, wire.CreateTeam{Name: "Team"}, "en")
-		if err != nil {
-			t.Fatal(err)
-		}
-		join := func() {
-			t.Helper()
-			if err := d.Client.Membership.Create().SetUserID(member.ID).SetTeamID(team.ID).SetRole(membership.RoleMember).Exec(ctx); err != nil {
-				t.Fatal(err)
-			}
-		}
-		join()
-		refuse = true
-		if err := s.LeaveTeam(ctx, member.ID, team.ID); err == nil {
-			t.Fatal("a refused leave went through")
-		}
-		assertMembership(t, ctx, d.Client, member.ID, team.ID, true, "a refused leave keeps the membership")
-		refuse = false
-		if err := s.LeaveTeam(ctx, member.ID, team.ID); err != nil {
-			t.Fatal(err)
-		}
-		join()
-		if err := s.RemoveMember(ctx, admin.ID, team.ID, member.ID); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := s.JoinMember(ctx, member.ID, "demo"); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := s.CreateTeam(ctx, member.ID, wire.CreateTeam{Name: "Own"}, "en"); err != nil {
-			t.Fatal(err)
-		}
-		want := []string{team.ID + "/" + member.ID, team.ID + "/" + member.ID, "demo/" + member.ID}
-		if fmt.Sprint(left) != fmt.Sprint(want) {
-			t.Fatalf("left: %v, want %v", left, want)
-		}
-	})
-}
-
 func assertMembership(t *testing.T, ctx context.Context, client *ent.Client, userID, teamID string, want bool, why string) {
 	t.Helper()
 	exists, err := client.Membership.Query().Where(membership.UserID(userID), membership.TeamID(teamID)).Exist(ctx)

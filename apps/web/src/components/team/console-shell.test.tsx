@@ -27,6 +27,7 @@ beforeEach(() => {
   presence.computers.mockResolvedValue([]);
   sessionStorage.clear();
   localStorage.clear();
+  edition.pages = [];
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ hosts: [] }) })));
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
@@ -179,4 +180,14 @@ it('lists an edition page after the open entry it names, and the rest after My D
   expect(work.slice(0, 3)).toEqual(['home', 'assistant', 'loops']);
   const dsh = work.indexOf('my-dsh');
   expect(work.slice(dsh + 1, dsh + 3)).toEqual(['cloud', 'elsewhere']);
+});
+const managementBar = () => [...container.querySelectorAll('button')].find((button) => button.textContent?.startsWith('Team management /'))?.textContent;
+it('names an open management page on the phone bar', async () => {
+  await render('members');
+  expect(managementBar()).toBe('Team management / Members');
+});
+it('names an edition management page on the phone bar by its own label', async () => {
+  edition.pages = [{ path: 'team-connectors', element: null, labels: { en: 'Connectors', 'zh-CN': 'Connectors' }, icon: () => null, group: 'resources' }];
+  await render('team-connectors');
+  expect(managementBar()).toBe('Team management / Connectors');
 });

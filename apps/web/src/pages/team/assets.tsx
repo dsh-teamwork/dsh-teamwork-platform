@@ -1,12 +1,12 @@
 /**
  * Team management's catalogue, one page per kind in this order: presets (`/teams/{teamId}/presets`), plugins
- * (`…/plugins`), skills (`…/skills`) and MCP servers (`…/mcp`), the admin's alone (ADR 0077). Each lists every item of
+ * (`…/plugins`) and skills (`…/skills`), the admin's alone (ADR 0077). Each lists every item of
  * its kind, the team's own and every member's, and says whether the team recommends it (and whether the
  * recommendation is behind its latest version) or it is withdrawn; opened, an item is recommended, moved to a newer
  * version, stopped, withdrawn, or, for the team's own, edited and deleted. A recommendation is a label naming a
  * version: it installs nothing, since a computer has only what its member installed on it from DSH (ADR 0098). The
  * team's own presets are made here, imported from a file or the starter set the server ships, its plugins pinned from
- * npm, its skills published from an archive and its MCP servers from a form; every publication is in the version
+ * npm and its skills published from an archive; every publication is in the version
  * history. Members share theirs from DSH's Teamwork panel or the Teamwork CLI.
  */
 
@@ -31,7 +31,7 @@ import { useApi } from '@/lib/use-api';
 
 import { useTeam } from './layout';
 import { authorOf, Confirm, Group, identityOf, ItemIcon, matches, Needs, Panel, Tags, Versions, type Catalogue, type Item, type Plugin, type Preset } from './catalogue';
-import { downloadPreset, McpDialog, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
+import { downloadPreset, PluginDialog, PresetDialog, SkillDialog } from './library-upload';
 import { NpmPluginDialog } from './plugins';
 import { blankDraft, presetDraft, PresetEditor, type Draft } from './presets';
 
@@ -144,7 +144,7 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
             ) : (
               <Button onClick={() => setUploading({ kind })}>
                 <Upload />
-                {tl(kind === 'skill' ? 'publishSkill' : 'publishMcp')}
+                {tl('publishSkill')}
               </Button>
             )}
           </div>
@@ -219,7 +219,7 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
           close={() => setParam('item', null)}
           edit={() => {
             if (open.kind === 'preset') setEditing({ draft: presetDraft(open), preset: open });
-            else if (open.kind === 'skill' || open.kind === 'mcp') setUploading({ kind: open.kind, target: open });
+            else if (open.kind === 'skill') setUploading({ kind: open.kind, target: open });
             else if (open.data.packageId) setUploading({ kind: 'plugin', target: open });
             else setNpm(open);
           }}
@@ -241,16 +241,6 @@ export function TeamAssetsPage({ kind }: { kind: Item['kind'] }) {
       )}
       {uploading?.kind === 'skill' && (
         <SkillDialog
-          teamId={team.id}
-          configs={live.filter((i) => !i.assetOwnerId)}
-          initialTarget={uploading.target?.id}
-          memberAsset={false}
-          reload={reload}
-          onClose={() => setUploading(null)}
-        />
-      )}
-      {uploading?.kind === 'mcp' && (
-        <McpDialog
           teamId={team.id}
           configs={live.filter((i) => !i.assetOwnerId)}
           initialTarget={uploading.target?.id}

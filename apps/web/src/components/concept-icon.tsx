@@ -1,6 +1,6 @@
 /**
  * The console's icons for Teamwork's own concepts that no icon library has (`@dsh-teamwork/shared`'s
- * `CONCEPT_ICONS`): loops, presets, plugins, skills and MCP servers. Each takes the props of a lucide icon, so it
+ * `CONCEPT_ICONS`): loops, presets, plugins and skills. Each takes the props of a lucide icon, so it
  * goes wherever one does, and draws its line as heavy as lucide's beside it. Knowledge (`LibraryBig`, `FileText`)
  * and artifacts (`Shapes`) use lucide's own.
  */
@@ -39,4 +39,3 @@ export const LoopsIcon = conceptIcon('loops');
 export const PresetIcon = conceptIcon('presets');
 export const PluginIcon = conceptIcon('plugins');
 export const SkillIcon = conceptIcon('skills');
-export const McpIcon = conceptIcon('mcp');

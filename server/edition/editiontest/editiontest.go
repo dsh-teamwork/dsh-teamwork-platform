@@ -48,6 +48,9 @@ type Options struct {
 	// Upstream replaces only inference transport, for extension accounting
 	// integration tests. Authentication, budgets and routing remain real.
 	Upstream http.RoundTripper
+	// AllowPrivateProviders is ALLOW_PRIVATE_PROVIDERS: addresses on loopback,
+	// such as a test's own upstream, pass the providers' rule (ADR 0006).
+	AllowPrivateProviders bool
 }
 
 // Each runs f once per reachable dialect, as a subtest named after it, on a
@@ -75,9 +78,10 @@ func Each(t *testing.T, exts []edition.Extension, o Options, f func(t *testing.T
 			}
 			ts := httptest.NewUnstartedServer(nil)
 			cfg := config.Config{
-				AppURL:             "http://" + ts.Listener.Addr().String(),
-				AuthSecret:         Secret,
-				ProviderKeysSecret: bytes.Repeat([]byte{7}, 32),
+				AppURL:                "http://" + ts.Listener.Addr().String(),
+				AuthSecret:            Secret,
+				ProviderKeysSecret:    bytes.Repeat([]byte{7}, 32),
+				AllowPrivateProviders: o.AllowPrivateProviders,
 			}
 			env := func(k string) string { return o.Env[k] }
 			srv, handler, stop, err := app.Build(cfg, d.Client, d.SQL, d.Target.Dialect, exts, env)

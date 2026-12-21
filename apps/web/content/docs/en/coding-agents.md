@@ -109,7 +109,7 @@ teams you chose, the CLI can:
 - publish artifacts and add versions to them, private to you until you share
   them in the console;
 - read loops and keep drafts, which you send yourself in the console or DSH;
-- list, publish and install team skills and MCP servers;
+- list, publish and install team skills;
 - list the team's members with `teamwork members`, so a document can name one
   as its owner or mention them (`@[Name](id)`).
 

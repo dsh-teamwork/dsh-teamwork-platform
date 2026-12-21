@@ -56,6 +56,12 @@ export interface TeamPage {
    * only while that is shown.
    */
   subnav?: ComponentType<SubnavProps>;
+  /**
+   * How many the page holds, for a page in Team resources: the team overview
+   * shows it beside the models, presets, plugins and skills, opening the page.
+   * Omitted, or failing, the overview leaves the page out.
+   */
+  count?: (team: Team) => Promise<number>;
 }
 
 /**

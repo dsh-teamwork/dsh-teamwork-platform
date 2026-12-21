@@ -340,6 +340,31 @@ func (s *Server) BearerIdentity(ctx context.Context, token string) (*edition.Ide
 	return s.open(ctx, auth.PluginBearer, token)
 }
 
+// AgentBearerIdentity opens a plugin's token as BearerIdentity does, or a
+// computer token (ADR 0038), whose identity names its one team; the CLI's token
+// opens neither.
+func (s *Server) AgentBearerIdentity(ctx context.Context, token string) (*edition.Identity, error) {
+	if token == "" {
+		return nil, nil
+	}
+	if _, err := s.Auth.Sealer.Open(auth.PluginBearer, token); err == nil {
+		return s.BearerIdentity(ctx, token)
+	}
+	claims, err := s.Auth.Sealer.Open(auth.ComputerBearer, token)
+	if err != nil || claims.Team == "" {
+		return nil, nil
+	}
+	user, err := s.Auth.DB.User.Get(ctx, claims.Sub)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	digest := sha256.Sum256([]byte(token))
+	return &edition.Identity{UserID: user.ID, Via: claims.Via, Team: claims.Team, SessionID: hex.EncodeToString(digest[:]), SessionExpires: time.Unix(claims.Exp, 0), SessionIssued: time.Unix(claims.Iat, 0)}, nil
+}
+
 // SameOrigin reports whether r, a write, came from this site.
 func (s *Server) SameOrigin(r *http.Request) bool { return s.sameOrigin(r) }
 

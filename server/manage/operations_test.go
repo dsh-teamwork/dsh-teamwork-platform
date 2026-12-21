@@ -92,7 +92,7 @@ func TestCommunityOperationsReadOnlyAggregates(t *testing.T) {
 				t.Fatalf("community overview unexpectedly has %s", field)
 			}
 		}
-		for view, count := range map[string]int{"resources": 4, "collaboration": 3} {
+		for view, count := range map[string]int{"resources": 3, "collaboration": 3} {
 			status, report := w.do(request{method: "GET", path: "/api/admin/ops/" + view, header: header})
 			if status != 200 || len(report["sections"].([]any)) != count {
 				t.Fatalf("%s: %d %v", view, status, report)

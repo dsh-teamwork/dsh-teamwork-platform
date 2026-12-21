@@ -4,7 +4,7 @@
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
-results as artifacts, and installs the team's skills and MCP servers, and the
+results as artifacts, and installs the team's skills, and the
 order it was built in together with the [team catalogue](team-catalogue.md).
 
 ## Conclusion first
@@ -111,10 +111,6 @@ teamwork skill install <skill> --team <id> --target opencode
 teamwork skill uninstall <skill> --target opencode
 teamwork skill publish <folder> --team <id> [--name <n>] [--update <id>]
 teamwork skill export <skills folder>                   the Teamwork skill, for an agent connect has no target for
-teamwork mcp list [--team <id>]                         the team's MCP servers, and which are installed into OpenCode
-teamwork mcp install <server> --team <id> --target opencode
-teamwork mcp uninstall <server> --target opencode
-teamwork mcp publish <name> --team <id> [--description <text>] [--update <id>]
 ```
 
 Loops (`docs/tech/loops.md`, ADR 0094): the agent reads them and drafts; its
@@ -182,8 +178,7 @@ the CLI, which writes the files they install.
 OpenCode's documentation describes two configuration generations: v1 takes
 `provider` with `options.baseURL` and the `@ai-sdk/openai-compatible`
 package; v2 takes `providers` with `settings.baseURL`. The released 1.19
-reads v1 (spike S1). Both read `{env:NAME}` in strings, remote MCP servers
-with `headers`, and skills from `~/.config/opencode/skills/`. The target reads
+reads v1 (spike S1). Both read `{env:NAME}` in strings, and skills from `~/.config/opencode/skills/`. The target reads
 `opencode --version` and refuses a version outside the range the end-to-end
 run covers, which starts at 1.19.
 
@@ -208,16 +203,12 @@ then replaying its request through the gateway:
 | Teamwork skill | `~/.config/opencode/skills/teamwork/SKILL.md` | The CLI's skill |
 | Team models | `~/.config/opencode/opencode.json`, provider `teamwork-<team>` | `npm: @ai-sdk/openai-compatible`, base URL `https://<server>/api/llm/teams/{teamId}`, key `{env:DSH_TEAMWORK_<TEAM>_KEY}`, each team model by its id with `limit.context` and `limit.output` |
 | A team skill | `~/.config/opencode/skills/<name>/`, the front matter's name, which OpenCode requires of the folder | The archive, unpacked read-only |
-| A team MCP server | `opencode.json`, `mcp.teamwork-<team>-<name>` | `type: remote`, `url`, each `${credential:REF}` as `{env:DSH_TEAMWORK_<TEAM>_MCP_<SERVER>_<REF>}`, `oauth: false` |
 
 - `opencode.json` is merged, never overwritten: the CLI keeps a manifest of
   the keys it wrote beside its token, a backup of the file before its first
   change, and removes only its own keys on `disconnect` or `uninstall`.
-- The member puts the team's gateway key and each MCP credential in their
-  environment; the CLI prints the variable names, never values.
-- A newer version of a followed MCP server that changes its origin or header
-  names is not written until the member runs `install` again, the same hold
-  as in DSH.
+- The member puts the team's gateway key in their environment; the CLI
+  prints the variable name, never the value.
 
 ## The technical route
 
@@ -268,8 +259,7 @@ then replaying its request through the gateway:
   document and adding one, and listing, reading, creating and versioning the
   caller's own artifacts; since M5, a team's configurations, publishing a
   skill (a CLI's write of any other kind is refused) and a skill's archive
-  (ADR 0099); since M6, publishing an MCP server, the one other kind a CLI
-  writes (ADR 0100); since loops, the team (for the handles a draft names,
+  (ADR 0099); since loops, the team (for the handles a draft names,
   without the members' emails an admin's view carries), the member's loops and one loop, and listing, keeping and changing their
   loop drafts, never a step or sending one. The gateway refuses it, and
   `BearerIdentity` reads it as nobody, so no edition route or relay opens.
@@ -337,7 +327,7 @@ and its end-to-end test, and passes the gate before it is pushed.
 | M3 | Per-computer installs for presets and plugins | platform, plugin | — |
 | M4 | Admin import and the starter set | platform | M3 |
 | M5 | Team skills | platform, plugin | M3, S2; M2 for the CLI part |
-| M6 | Team MCP servers | platform, plugin | M3, M5, S2; M2 for the CLI part |
+| M6 | Team MCP servers, since removed (ADR 0108) | platform, plugin | M3, M5, S2; M2 for the CLI part |
 | M7 | Built-in presets | platform, plugin | M4 |
 
 M1, M2 and M3 run in parallel; M5 and M6 are where they meet.
@@ -462,6 +452,10 @@ in these tests.
 
 ### M6: team MCP servers
 
+Removed again by [ADR 0108](../adr/0108-team-mcp-templates-are-removed.md):
+the `mcp` kind, its console pages and `teamwork mcp` are gone, and what
+follows is the record of what was built.
+
 Kind and migration, template validation, publish from the console, the panel
 (rebuilt from DSH's configuration) and the CLI (from OpenCode's); install with
 credentials in the panel and through `credential.set` on the settings page;
@@ -504,8 +498,8 @@ DSH.
 ## How done is verified
 
 The whole path, end to end, on OpenCode: an admin issues a gateway key, a member signs
-the CLI in, connects OpenCode, installs a team skill and a team MCP server,
-asks a question the skill and the server answer through a team model, reads a
+the CLI in, connects OpenCode, installs a team skill,
+asks a question the skill answers through a team model, reads a
 document and cites its version, proposes a lesson an editor sees with its
 source, and publishes a private artifact they then share; the
 admin sees the usage under that key, charged to no member; revoking the key,
@@ -513,15 +507,14 @@ the CLI sign-in or the membership stops each part on its next request. No token 
 the CLI's output, in what it writes, or in the skill.
 
 `server/e2e/opencode_test.go` runs this path with OpenCode against a stub
-provider and a stub MCP server, the CLI's sign-out included; revoking a
+provider, the CLI's sign-out included; revoking a
 gateway key and a CLI grant is held by `gateway_keys_test.go` and
 `cli_test.go` on all three databases.
 
 ## Open questions
 
 - **Which edition.** Gateway keys, the CLI and the catalogue serve one team
-  and fall in the community edition under ADRs 0005 and 0021; a server-side
-  MCP proxy, audit and organisation-wide policy would be closed.
+  and fall in the community edition under ADRs 0005 and 0021; team MCP
+  servers (ADR 0108), audit and organisation-wide policy are closed.
 - **A per-key spending cap** beside the member's budget, if admins ask for
   one once keys are in use.
-- **OAuth MCP servers**, decided after M6 from what teams publish.

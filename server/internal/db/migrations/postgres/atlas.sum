@@ -1,4 +1,4 @@
-h1:fTSCMuWLZQ0P/hU76nUXh8gGL5lXh1NqgbYtsKLkpDI=
+h1:9N5q15+omNLYTsJMByLsPW1NTLYiBNYzZqkixogzXiM=
 20261114012021_init.sql h1:iMOUyNDjsoN2pj1dEAgWtcpU2a5fByVlZgoCXiaOC0s=
 20261115041609_usage_metering.sql h1:hmiNJMr1kxsgtgVBku/vxrvrU1Hqyzw2Q0wEosNSm30=
 20261115044856_budget_reservations.sql h1:4ZPHNOx9bCw/rSuKnOs0NRy2fMJfOBPyohDlmcPtQUI=
@@ -57,4 +57,5 @@ h1:fTSCMuWLZQ0P/hU76nUXh8gGL5lXh1NqgbYtsKLkpDI=
 20261209014547_content_archive.sql h1:cLQGPLnocXUi+TuGQKJGXn8LEFQ4oVn6Mb5LQT+BuMs=
 20261209114209_seen_marks.sql h1:9sVABxaELnf3AU3vU4lmABSoys/kc1Hl4no8qm+1A7o=
 20261211115148_relay_host_teams.sql h1:ttoSot1LMIDXzkdTWCu57HJI+LZsaW7WVerJdBnAcOg=
-20261220101953_oauth_grants.sql h1:GlED/dZGoFw7fXnTiS2L4GzExIte2drWID5z9OV4dac=
+20261214155312_no_mcp_kind.sql h1:+Gevk3h3DNJyvHEGzmF0HtzjF7K/Djb3Qc0kc3ar7OY=
+20261220101953_oauth_grants.sql h1:q9RRwKci1asxAPKeMLKzsKOpt0mnorH+tFXIEqsl+nQ=

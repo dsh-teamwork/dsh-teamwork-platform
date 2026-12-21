@@ -1,6 +1,6 @@
 # Design
 
-> **Status:** Current · **Updated:** 2026-12-10
+> **Status:** Current · **Updated:** 2026-12-14
 
 The DSH Teamwork visual system — the whale mark, the black-and-white palette with its two accents, type, spacing and icons — and the file in code that owns each part.
 
@@ -496,7 +496,7 @@ A knowledge page's icon and cover are Teamwork's own before they are anyone's
   at the top, the reader's own and the same for an admin as for a member
   (home, my usage, an edition's work pages); for the admin, *Team
   management* at the foot: the team overview, then *Team resources* (models,
-  then a page each for DSH presets, DSH plugins, skills and MCP servers, ADR
+  then a page each for DSH presets, DSH plugins and skills, ADR
   0103), members, *Spend* (team usage, budgets) and team settings. Groups have
   quiet labels in the management column. Each catalogue page marks the team's
   recommendations with a navy tag and a recommendation behind its latest

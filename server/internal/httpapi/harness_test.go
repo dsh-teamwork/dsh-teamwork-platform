@@ -62,7 +62,6 @@ type options struct {
 	google        *auth.Google
 	assist        loops.Assistant // the platform's model, a fake: none when nil
 	npmRegistry   string          // a fake registry's address; none read when empty
-	mcpIcons      bool            // ask a published MCP server for its icon
 	trust         *x509.CertPool  // the https servers a fetch may verify
 }
 
@@ -78,7 +77,6 @@ func start(t *testing.T, d *testdb.DB, o options) *env {
 	teams := &team.Service{DB: d.Client, Keys: keys, Network: network, Auth: authn, Passwords: o.smtp == ""}
 	teams.Objects = o.objects
 	teams.NpmRegistry = o.npmRegistry
-	teams.McpIcons = o.mcpIcons
 	if teams.Objects == nil {
 		teams.Objects = objectstore.Local{Dir: t.TempDir()}
 	}
