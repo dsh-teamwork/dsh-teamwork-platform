@@ -69,7 +69,7 @@ describe('the plugin page shows the code only where it is pasted', () => {
   });
 });
 
-describe("the CLI's link preselects what its sign-in reaches", () => {
+describe("the CLI's sign-in, on the MCP consent card", () => {
   it('starts from read only and the listed teams, dropping a team the account is not in', async () => {
     minted.value = { code: CODE };
     minted.teams = [{ id: 't1', name: 'One' }, { id: 't2', name: 'Two' }];
@@ -82,7 +82,8 @@ describe("the CLI's link preselects what its sign-in reaches", () => {
         </MemoryRouter>
       </IntlProvider>,
     ));
-    const button = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Authorize')!;
+    expect(container.querySelector('h1, h2')?.textContent).toBe('Connect Teamwork CLI');
+    const button = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Allow')!;
     await act(async () => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(api).toHaveBeenLastCalledWith('auth/plugin/code', { body: { challenge, client: 'cli', access: 'read', teams: ['t1'] } });
     act(() => root.unmount());

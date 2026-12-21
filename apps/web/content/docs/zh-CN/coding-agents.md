@@ -32,7 +32,7 @@ Claude、ChatGPT 这类聊天应用没有终端，改为[通过 MCP 连接](#连
 
 3. 安装或更新 CLI：`npm install -g @dsh-teamwork/cli@latest`，然后运行 `teamwork --version`。
 
-4. 登录由我自己完成。请我在自己的终端运行 `teamwork login`（如果我的团队用自己的服务器，加上 `--server <地址>`，先问我地址），打开它打印的链接，确认页面标题是"授权 Teamwork CLI"，再点"确认授权"。不要替我登录，也不要打开或打印 CLI 配置目录里的文件。我说完成后，运行 `teamwork status`，把我的团队列给我看。
+4. 登录由我自己完成。请我在自己的终端运行 `teamwork login`（如果我的团队用自己的服务器，加上 `--server <地址>`，先问我地址），打开它打印的链接，确认页面标题是"连接 Teamwork CLI"，再点"允许"。不要替我登录，也不要打开或打印 CLI 配置目录里的文件。我说完成后，运行 `teamwork status`，把我的团队列给我看。
 
 5. 把技能装进第 1 步找到的技能目录，例如 `teamwork skill export ~/.claude/skills`。它会在那里写入 `teamwork/SKILL.md`，不需要登录。如果你不读取技能目录，告诉我，并改为在你的指令文件里加一句：`teamwork` 命令可以访问我的团队，`teamwork --help` 列出它能做什么。
 
@@ -73,7 +73,7 @@ CLI 以你的身份通过浏览器登录，和 DSH 插件一样。
 
 1. 在你自己的终端运行 `teamwork login`。如果团队用自己的服务器，加上地址：`teamwork login --server https://teamwork.example.com`。
 2. 在已登录控制台的浏览器里打开它打印的链接。
-3. 确认页面标题是 **授权 Teamwork CLI**，选择它可以访问的范围（见下文），点 **确认授权**。终端会自动完成登录。
+3. 确认页面标题是 **连接 Teamwork CLI**，选择它可以访问的范围（见下文），点 **允许**。这和 Claude、ChatGPT 连接时显示的是同一个授权页面。终端会自动完成登录。
 4. 运行 `teamwork status`，会列出你的团队。
 
 如果浏览器和终端不在同一台电脑上，运行 `teamwork login --paste`，把页面显示的授权码粘贴进去。

@@ -84,13 +84,12 @@
     "cancel": "Cancel",
     "notYou": "Not you? Sign out",
     "cli": {
-      "title": "Authorize the Teamwork CLI",
+      "name": "Teamwork CLI",
       "description": "Only continue if you just ran teamwork login in your own terminal.",
       "returning": "Returning to the terminal. You can close this page once it has signed in.",
       "copy": "Paste this code into the terminal:",
       "expiry": "The code works for two minutes, and only for the CLI that asked for it.",
       "failed": "Authorization failed. Sign in again, or run teamwork login again.",
-      "scope": "For 30 days, the CLI works through your account, as far as you choose below. It can read knowledge and propose changes to it, keep your artifacts, publish and install team skills and MCP servers, and read loops and draft them for you to send. It cannot call the team's models, take a step in a loop, send a draft or change any team setting.",
       "invalid": "This link is incomplete. Run teamwork login again."
     }
   },

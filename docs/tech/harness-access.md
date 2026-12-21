@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped, loops in the CLI, and MCP over OAuth; OpenCode is the first harness · **Updated:** 2026-12-20
+> **Status:** Current — M1 to M7 of the execution plan shipped, loops in the CLI, and MCP over OAuth; OpenCode is the first harness · **Updated:** 2026-12-21
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -130,7 +130,7 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
 ```
 
 - **Sign-in** is the plugin's loopback PKCE flow through `/plugin` with
-  `client=cli`, which the page words for the terminal, or with `--paste`,
+  `client=cli`, which shows an MCP client's consent card for the terminal, or with `--paste`,
   for a browser on another machine, the code the page shows (ADRs 0001 and
   0012). The token is kept in
   `account.json` under `$DSH_TEAMWORK_HOME`, else `$XDG_CONFIG_HOME/dsh-teamwork`,

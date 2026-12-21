@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
+import { Failure } from '@/components/page';
 import { TeamIcon } from '@/components/team-icon';
+import { Button } from '@/components/ui/button';
 import type { TeamSummary } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
@@ -90,5 +92,75 @@ function Choice({ name, checked, onSelect, title, hint }: { name: string; checke
         <span className="text-xs text-muted-foreground">{hint}</span>
       </span>
     </label>
+  );
+}
+
+/**
+ * The consent card an agent's sign-in shows, the same for an MCP client at
+ * `/oauth/authorize` and for `teamwork login` at `/plugin` (ADR 0108): who
+ * asks, what it may reach, Allow or Cancel, and whose account it acts for.
+ * The page around it says who is asking and decides what Allow does.
+ */
+export function ConsentCard({
+  note,
+  teams,
+  value,
+  onChange,
+  readOnly,
+  failure,
+  pending,
+  onAllow,
+  onCancel,
+  account,
+  returnsTo,
+  onSignOut,
+}: {
+  /** Who vouches for the name, or when to continue. */
+  note: ReactNode;
+  teams: TeamSummary[];
+  value: GrantScope;
+  onChange: (scope: GrantScope) => void;
+  readOnly?: boolean;
+  failure: string | null;
+  pending: boolean;
+  onAllow: () => void;
+  onCancel: () => void;
+  account: ReactNode;
+  /** Where the code goes; none when the person pastes it. */
+  returnsTo?: string;
+  onSignOut: () => void;
+}) {
+  const t = useTranslations('oauth');
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="text-xs text-muted-foreground">{note}</p>
+      <GrantScopePicker teams={teams} value={value} onChange={onChange} readOnly={readOnly} />
+      <p className="text-xs text-muted-foreground">{t('expiry')}</p>
+      <Failure message={failure} />
+      <div className="flex flex-wrap gap-2">
+        <Button className="flex-1" disabled={pending || !scopeComplete(value)} onClick={onAllow}>
+          {t('allow')}
+        </Button>
+        <Button variant="outline" disabled={pending} onClick={onCancel}>
+          {t('cancel')}
+        </Button>
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm">
+        <dt className="text-muted-foreground">{t('account')}</dt>
+        <dd className="truncate text-right">{account}</dd>
+        {returnsTo && (
+          <>
+            <dt className="text-muted-foreground">{t('returnsTo')}</dt>
+            <dd className="truncate text-right font-mono text-xs leading-5">{returnsTo}</dd>
+          </>
+        )}
+      </dl>
+      <p className="text-center text-xs text-muted-foreground">
+        {t('trust')}{' '}
+        <button type="button" className="underline underline-offset-4" onClick={onSignOut}>
+          {t('notYou')}
+        </button>
+      </p>
+    </div>
   );
 }

@@ -43,7 +43,7 @@ more than a person wants to hand a chat client, or a CLI on a shared machine.
   `write`, and every team or the teams listed (`team_scope`, `grant_teams`).
   OAuth names it `teamwork:read` and `teamwork:write`; the person may lower
   what a client asked for, never raise it. The CLI's sign-in takes the same
-  scope on `/plugin`. `requireUser` refuses a read-only grant every
+  scope on `/plugin`, which shows the same consent card. `requireUser` refuses a read-only grant every
   `cliRoutes` route but a GET with `cli_forbidden`, answers a team outside the
   list as one the caller is not in, and `GET /api/configs` and
   `GET /api/teams` show the listed teams alone. The plugin's and the app's

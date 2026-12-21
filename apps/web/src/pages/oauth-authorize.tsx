@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useTranslations } from 'use-intl';
 
-import { type GrantScope, GrantScopePicker, scopeBody, scopeComplete } from '@/components/grant-scope';
-import { CardPage, Failure, Loading, useTitle } from '@/components/page';
-import { Button } from '@/components/ui/button';
+import { ConsentCard, type GrantScope, scopeBody } from '@/components/grant-scope';
+import { CardPage, Loading, useTitle } from '@/components/page';
 import { api, ApiError, type Schemas, type TeamSummary } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
@@ -57,39 +56,23 @@ export function OAuthAuthorizePage() {
 
   return (
     <CardPage title={t('title', { name })} description={t('lede', { name })} wide>
-      <div className="flex flex-col gap-5">
-        <p className="text-xs text-muted-foreground">{asked.client.host ? t('vouched', { host: asked.client.host }) : t('selfNamed')}</p>
-        <GrantScopePicker teams={teams.data} value={chosen} onChange={setScope} readOnly={asked.access === 'read'} />
-        <p className="text-xs text-muted-foreground">{t('expiry')}</p>
-        <Failure message={failed ? t('failed') : null} />
-        <div className="flex flex-wrap gap-2">
-          <Button className="flex-1" disabled={pending || !scopeComplete(chosen)} onClick={() => void answer(true)}>
-            {t('allow')}
-          </Button>
-          <Button variant="outline" disabled={pending} onClick={() => void answer(false)}>
-            {t('cancel')}
-          </Button>
-        </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm">
-          <dt className="text-muted-foreground">{t('account')}</dt>
-          <dd className="truncate text-right">{session.user.email ?? session.user.name}</dd>
-          <dt className="text-muted-foreground">{t('returnsTo')}</dt>
-          <dd className="truncate text-right font-mono text-xs leading-5">{asked.redirectHost}</dd>
-        </dl>
-        <p className="text-center text-xs text-muted-foreground">
-          {t('trust')}{' '}
-          <button
-            type="button"
-            className="underline underline-offset-4"
-            onClick={async () => {
-              await signOut();
-              window.location.assign(`/sign-in?next=${encodeURIComponent(here)}`);
-            }}
-          >
-            {t('notYou')}
-          </button>
-        </p>
-      </div>
+      <ConsentCard
+        note={asked.client.host ? t('vouched', { host: asked.client.host }) : t('selfNamed')}
+        teams={teams.data}
+        value={chosen}
+        onChange={setScope}
+        readOnly={asked.access === 'read'}
+        failure={failed ? t('failed') : null}
+        pending={pending}
+        onAllow={() => void answer(true)}
+        onCancel={() => void answer(false)}
+        account={session.user.email ?? session.user.name}
+        returnsTo={asked.redirectHost}
+        onSignOut={async () => {
+          await signOut();
+          window.location.assign(`/sign-in?next=${encodeURIComponent(here)}`);
+        }}
+      />
     </CardPage>
   );
 }

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useTranslations } from 'use-intl';
 
 import { CopyButton } from '@/components/copy-button';
-import { type GrantScope, GrantScopePicker, scopeBody, scopeComplete } from '@/components/grant-scope';
-import { CardPage, Failure, useTitle } from '@/components/page';
+import { ConsentCard, type GrantScope, scopeBody } from '@/components/grant-scope';
+import { CardPage, Failure, Loading, useTitle } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { api, type PluginCode, type TeamSummary } from '@/lib/api';
 import { isLoopback } from '@/lib/return-path';
@@ -30,9 +30,13 @@ export function PluginPage() {
   const redirectUri = params.get('redirect_uri');
   // `teamwork login` in a terminal asks for the CLI's own token, which opens
   // less than the plugin's (ADR 0097); it never goes to the app.
+  // It asks on the consent card an MCP client's page shows (ADR 0108).
   const cli = params.get('client') === 'cli';
-  const k = (key: 'title' | 'description' | 'invalid' | 'returning' | 'copy' | 'expiry' | 'failed' | 'scope') => (cli ? (`cli.${key}` as const) : key);
-  useTitle(t(k('title')));
+  const oauth = useTranslations('oauth');
+  const navigate = useNavigate();
+  const k = (key: 'description' | 'invalid' | 'returning' | 'copy' | 'expiry' | 'failed') => (cli ? (`cli.${key}` as const) : key);
+  const title = cli ? oauth('title', { name: t('cli.name') }) : t('title');
+  useTitle(title);
   const [minted, setMinted] = useState<PluginCode | null>(null);
   const [failure, setFailure] = useState<'failed' | null>(null);
   const [pending, setPending] = useState(false);
@@ -49,7 +53,7 @@ export function PluginPage() {
 
   const to = redirectUri === null ? null : isLoopback(redirectUri) ? 'dsh' : redirectUri === session.appRedirect ? 'app' : undefined;
   const valid = CHALLENGE.test(challenge) && to !== undefined && !(cli && to === 'app');
-  if (!valid) return <CardPage title={t(k('title'))} description={t(k('invalid'))} wide />;
+  if (!valid) return <CardPage title={title} description={t(k('invalid'))} wide />;
   const here = location.pathname + location.search;
   if (!session.user) return <Navigate to={`/sign-in?next=${encodeURIComponent(here)}`} replace />;
   if (session.user?.mustChangePassword) return <Navigate to={`/password?next=${encodeURIComponent(here)}`} replace />;
@@ -72,8 +76,37 @@ export function PluginPage() {
     }
   }
 
+  async function signOutHere() {
+    await signOut();
+    window.location.assign(`/sign-in?next=${encodeURIComponent(here)}`);
+  }
+
+  if (cli && !minted) {
+    return (
+      <CardPage title={title} description={oauth('lede', { name: t('cli.name') })} wide>
+        {teams.data ? (
+          <ConsentCard
+            note={t('cli.description')}
+            teams={teams.data}
+            value={scope}
+            onChange={setScope}
+            failure={failure ? t('cli.failed') : null}
+            pending={pending}
+            onAllow={() => void authorize()}
+            onCancel={() => void navigate('/teams')}
+            account={session.user.email ?? session.user.name}
+            returnsTo={redirectUri ? new URL(redirectUri).host : undefined}
+            onSignOut={() => void signOutHere()}
+          />
+        ) : (
+          <Loading />
+        )}
+      </CardPage>
+    );
+  }
+
   return (
-    <CardPage title={t(k('title'))} description={t(to === 'app' ? 'descriptionApp' : k('description'))} wide>
+    <CardPage title={title} description={t(to === 'app' ? 'descriptionApp' : k('description'))} wide>
       {minted ? (
         <div className="flex flex-col gap-2 text-sm">
           <p>{minted.returnTo ? t(cli ? k('returning') : minted.returnTo.to === 'dsh' ? 'returningDsh' : 'returning') : t(k('copy'))}</p>
@@ -97,14 +130,12 @@ export function PluginPage() {
           {session.user && (
             <div className="rounded-md border bg-muted px-3 py-2 text-sm">
               <p>{t('account', { email: session.user.email ?? '' })}</p>
-              {to === 'dsh' && !cli && teams.data && <p className="text-muted-foreground">{t('scope', { count: teams.data.length })}</p>}
-              {cli && <p className="text-muted-foreground">{t('cli.scope')}</p>}
+              {to === 'dsh' && teams.data && <p className="text-muted-foreground">{t('scope', { count: teams.data.length })}</p>}
             </div>
           )}
-          {cli && teams.data && <GrantScopePicker teams={teams.data} value={scope} onChange={setScope} />}
           <Failure message={failure ? t(k(failure)) : null} />
           <div className="flex flex-wrap gap-2">
-            <Button className="flex-1" disabled={pending || (cli && !scopeComplete(scope))} onClick={() => void authorize()}>
+            <Button className="flex-1" disabled={pending} onClick={() => void authorize()}>
               {t('confirm')}
             </Button>
             <Button asChild variant="outline">
@@ -114,10 +145,7 @@ export function PluginPage() {
           <button
             type="button"
             className="self-start text-xs text-muted-foreground underline underline-offset-4"
-            onClick={async () => {
-              await signOut();
-              window.location.assign(`/sign-in?next=${encodeURIComponent(here)}`);
-            }}
+            onClick={() => void signOutHere()}
           >
             {t('notYou')}
           </button>

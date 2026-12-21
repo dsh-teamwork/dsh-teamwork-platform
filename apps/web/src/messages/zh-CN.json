@@ -84,13 +84,12 @@
     "cancel": "取消",
     "notYou": "不是你？退出登录",
     "cli": {
-      "title": "授权 Teamwork CLI",
+      "name": "Teamwork CLI",
       "description": "仅在你刚在自己的终端中运行 teamwork login 时继续。",
       "returning": "正在交回终端。完成登录后即可关闭此页面。",
       "copy": "将以下授权码粘贴到终端：",
       "expiry": "授权码两分钟内有效，且只对发起请求的 CLI 有效。",
       "failed": "授权失败。请重新登录，或重新运行 teamwork login。",
-      "scope": "CLI 将在 30 天内通过你的账号，在你下面选择的范围内：读取知识库并提交修改建议，管理你的共享页面，发布和安装团队技能与 MCP 服务，读取协作事项并为你起草（由你确认发送）。它不能调用团队模型，不能在协作事项中替你处理或发送草稿，也不能修改任何团队设置。",
       "invalid": "链接不完整，请重新运行 teamwork login。"
     }
   },
