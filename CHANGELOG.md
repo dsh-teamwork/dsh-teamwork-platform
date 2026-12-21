@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-21 — Explain team assistant creation and recovery in both languages
+
+- **What:** English and Chinese help now explains how to review a new page or knowledge document on the hosted service and what to check when a turn stops.
+- **Why:** A new page starts private, but a knowledge document is visible to its space. Checking the destination can prevent duplicate work after an uncertain save.
+- **Breaking:** None. This is a documentation change only.
+- **Upgrade:** Nothing.
+- **Refs:** `apps/web/content/docs/` (`artifacts`, `knowledge`, `my-dsh`).
+
 ## 2026-12-21 — Search personal loops by title
 
 - **What:** The loop list accepts a title filter, a result offset and a personal `involved` view across states.

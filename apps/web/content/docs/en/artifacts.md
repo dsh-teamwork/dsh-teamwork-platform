@@ -11,6 +11,14 @@ version kept, private to you until you share it.
 
 ## Publish one
 
+If your hosted team has the team assistant, start a regular conversation
+on the web or phone, not a discussion on an existing page. For example,
+use `@` to select a document and ask for a new project overview page.
+Review the title and Markdown content before confirming. Open the saved
+page from the conversation. Only you can see it until you share it.
+
+To publish from a computer instead:
+
 1. In a DSH session, ask for what you want and say "publish it": "Turn this
    week's merged pull requests into a progress report and publish it."
 2. The artifact appears as a card in the conversation. The card opens it beside

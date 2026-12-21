@@ -91,6 +91,11 @@ still need work. Open a reference in the message to check the original.
 Naming a member does not notify them. Only items you can access are available;
 referencing a page does not approve a change or a public reply.
 
+If the team assistant stops after repeated failures or reaches its step or
+time limit, check the summary in the conversation. If it needs more context,
+use `@` to point it to the right document or page. If it could not verify a
+save, check the destination before asking it to create the item again.
+
 ## Follow a session
 
 If recent messages leave room on the screen, the browser and phone app automatically load some earlier messages when you open the session. To read further back, select **Show earlier messages**.

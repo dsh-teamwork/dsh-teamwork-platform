@@ -29,6 +29,14 @@ If you edit the space, a document opens ready to write in: click into the
 text. **New document** in a space starts one, from one of its templates when the
 space has them.
 
+If your hosted team has the team assistant, you can also ask it on the web
+or phone to create a document. Start a regular conversation, not a discussion
+on a shared page. Name a space you can read. Check the space, title and
+content before confirming. If you can edit the space and it allows agents
+to save directly, the document appears at the top level of the space for its
+readers. Otherwise, confirmation sends a proposal for an editor to review;
+the document does not exist until an editor accepts it.
+
 - **Insert a block:** type `/` on an empty line, or use `+` beside a line:
   headings, lists, task lists, a quote, a **callout**, a code block, a
   **diagram** (Mermaid), a table, a divider, or an image or file.
