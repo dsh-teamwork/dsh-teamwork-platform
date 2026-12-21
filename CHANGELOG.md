@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-21 — MCP works on the twin host, and no page answers as OAuth metadata
+
+- **What:** `/mcp` is served on APP_URL's www/apex twin instead of redirected, and an unknown `/.well-known/` path is a 404 rather than the console.
+- **Why:** ChatGPT, given `https://dshteamwork.com/mcp`, followed the 308 to www without its Bearer token, so every call after consent was a 401 and the connector reported "We couldn't confirm the connection"; it also probes `/.well-known/openid-configuration`, which answered 200 with the console's HTML.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/web/canonical.go`, `server/internal/web/web.go`.
+
 ## 2026-12-21 — ChatGPT can connect to Teamwork's MCP server
 
 - **What:** A client ID metadata document is admitted when `none` is among its `token_endpoint_auth_methods_supported`, even if it prefers another method, and may weigh 16 KB; `/oauth/token` reads the client from a `client_assertion`'s `sub` when no `client_id` is sent.
