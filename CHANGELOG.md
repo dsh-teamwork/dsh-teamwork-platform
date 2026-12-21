@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-21 — ChatGPT can connect to Teamwork's MCP server
+
+- **What:** A client ID metadata document is admitted when `none` is among its `token_endpoint_auth_methods_supported`, even if it prefers another method, and may weigh 16 KB; `/oauth/token` reads the client from a `client_assertion`'s `sub` when no `client_id` is sent.
+- **Why:** ChatGPT's connector names itself by `https://chatgpt.com/oauth/client.json`, which prefers `private_key_jwt`, so the consent page answered "invalid_client".
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/httpapi/oauth_routes.go`, `docs/tech/harness-access.md`, ADR 0108.
+
 ## 2026-12-21 — The consent page shows who is connecting to Teamwork
 
 - **What:** `/oauth/authorize` and `teamwork login`'s `/plugin` page are one full consent page: the client's mark (a known provider's, a terminal for the CLI, else its initials) joined to Teamwork's, a centred title, "Authorize <client>" as the button, and the account and return address in the card's footer.
