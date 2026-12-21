@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-21 — Help members give the hosted assistant project context
+
+- **What:** Both help languages explain how to supply a project brief, review grouped lookups and ask for public research separately.
+- **Why:** A default template or a public project with the same name is not evidence of the team's work.
+- **Breaking:** None. No change to self-hosted services.
+- **Upgrade:** Rebuild the web app to publish the updated help.
+- **Refs:** `apps/web/content/docs/{en,zh-CN}/my-dsh.md`.
+
 ## 2026-12-21 — Explain how the hosted assistant uses files and the web
 
 - **What:** Both help languages explain offline file analysis without a skill, web search and one-command approval for online scripts.

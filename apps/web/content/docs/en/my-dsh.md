@@ -91,17 +91,24 @@ still need work. Open a reference in the message to check the original.
 Naming a member does not notify them. Only items you can access are available;
 referencing a page does not approve a change or a public reply.
 
-If the team assistant stops after repeated failures or reaches its step or
-time limit, check the summary in the conversation. If it needs more context,
-use `@` to point it to the right document or page. If it could not verify a
-save, check the destination before asking it to create the item again.
+For a project introduction, use `@` to select a project brief or attach it.
+The assistant can list the documents in a knowledge space. A team name,
+a space guide and an unfilled template do not explain the project. If the
+assistant asks for context, tell it who the project is for and what problem
+it solves.
+
+Expand a group of lookups to review the individual steps. If searches keep
+finding nothing new, point to a different source. If the assistant stops
+after repeated failures or reaches its step or time limit, check the summary
+in the conversation. If it could not verify a save, check the destination
+before asking it to create the item again.
 
 ### Analyze files and look up public information
 
 In a hosted team assistant conversation on the web or phone, try these requests where the services are available:
 
 - **Analyze an attachment.** Attach a spreadsheet and ask for a chart of monthly sales. The assistant can run a script without a team skill. It works offline by default, can read attachments in this conversation and returns files here. Script time counts against your budget.
-- **Search the web.** Ask for the latest release of a public product and a link to the announcement. Search terms go to DeepSeek. Avoid private details. The assistant and the Teamwork search provider in DSH share your account’s daily allowance. Search does not give scripts internet access.
+- **Search the web.** Name a public topic, for example, “Search the web for the latest Python release and link to the announcement.” Asking about an internal project does not by itself authorize a web search. Search terms go to DeepSeek. Avoid private details. Open a source to check that it supports the claim, especially when projects share a name. The assistant and the Teamwork search provider in DSH share your account’s daily allowance. Search does not give scripts internet access.
 - **Run a script online.** To download public data, for example, review the command and any named skill before confirming. Approval covers one command in a fresh environment. It does not automatically receive your attachments or earlier working files. It can send information in the command or the selected skill’s files to external sites. If unsure, decline and attach the data for offline analysis instead.
 
 ## Follow a session
