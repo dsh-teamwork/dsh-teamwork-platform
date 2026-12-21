@@ -276,6 +276,11 @@ func TestANewDocumentIsProposedLikeAChange(t *testing.T) {
 
 		// Saving directly, the editor's agent makes it at once, at the space's root.
 		must(t, admin.send("PATCH", base+"/spaces/"+space, map[string]any{"edits": "direct"}), 204)
+		// A request prepared for review must stay pending after the switch to direct.
+		review := must(t, e.pluginFor(a).post(base+"/proposals", map[string]any{"spaceId": space, "title": "Glossary", "text": "draft", "reviewOnly": true}), 201)
+		if review["state"] != "pending" || review["documentId"] != "" || review["version"] != float64(0) {
+			t.Fatalf("review-only request created a document: %v", review)
+		}
 		made := must(t, e.pluginFor(a).post(base+"/proposals", map[string]any{"spaceId": space, "title": "Glossary", "text": "g"}), 201)
 		if made["state"] != "accepted" || made["version"].(float64) != 1 || made["documentId"] == "" || made["folderId"] != "" {
 			t.Fatalf("the editor's agent's new document %v", made)

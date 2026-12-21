@@ -39,11 +39,12 @@ type ProposalInput struct {
 // NewDocumentInput proposes a document in a space the caller reads, in the
 // folder Folders names from the space's root (ADR 0092).
 type NewDocumentInput struct {
-	SpaceID string   `json:"spaceId"`
-	Folders []string `json:"folders"`
-	Title   string   `json:"title"`
-	Text    string   `json:"text"`
-	Note    string   `json:"note"`
+	ReviewOnly bool     `json:"reviewOnly,omitempty"`
+	SpaceID    string   `json:"spaceId"`
+	Folders    []string `json:"folders"`
+	Title      string   `json:"title"`
+	Text       string   `json:"text"`
+	Note       string   `json:"note"`
 }
 
 // Proposal is a proposal as a list shows it. Stale is worked out: its base is
@@ -121,7 +122,7 @@ func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID stri
 
 // ProposeDocument records a new document for a space the caller reads, with
 // where it came from (ADR 0092). Like a change, an editor's agent in a space
-// that takes its changes directly makes it at once.
+// that takes its changes directly makes it at once unless review is requested.
 func (s *Service) ProposeDocument(ctx context.Context, c Caller, teamID string, in NewDocumentInput) (ProposalDetail, error) {
 	a, err := s.space(ctx, c, teamID, in.SpaceID)
 	if err != nil {
@@ -161,7 +162,7 @@ func (s *Service) ProposeDocument(ctx context.Context, c Caller, teamID string, 
 	}
 	// A document of that title made since the check above leaves it pending,
 	// as a change on a version saved meanwhile is.
-	if c.Origin.IsAgent() && a.editor(c) == nil {
+	if !in.ReviewOnly && c.Origin.IsAgent() && a.editor(c) == nil {
 		var lost *wire.Error
 		if err := s.accept(ctx, p, c.UserID, c.Origin); err != nil && !(errors.As(err, &lost) && lost.Code == "knowledge_name_taken") {
 			return ProposalDetail{}, err

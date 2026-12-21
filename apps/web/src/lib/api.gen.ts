@@ -6362,7 +6362,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Propose a new document in a space the caller reads, in a folder named from its root (ADR 0092); an editor's agent in a space that takes its changes directly makes it at once */
+        /** Propose a new document in a space the caller reads, in a folder named from its root (ADR 0092); an editor's agent in a direct space creates it immediately unless reviewOnly is true */
         post: {
             parameters: {
                 query?: never;
@@ -6378,6 +6378,8 @@ export interface paths {
                         spaceId: string;
                         /** @description The folder's path of names from the space's root; empty or absent for the root */
                         folders?: string[];
+                        /** @description When true the proposal stays pending even if the agent can create documents directly. False or omitted follows normal space and member permissions. */
+                        reviewOnly?: boolean;
                         title: string;
                         text: string;
                         note?: string;
