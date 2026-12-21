@@ -96,6 +96,14 @@ time limit, check the summary in the conversation. If it needs more context,
 use `@` to point it to the right document or page. If it could not verify a
 save, check the destination before asking it to create the item again.
 
+### Analyze files and look up public information
+
+In a hosted team assistant conversation on the web or phone, try these requests where the services are available:
+
+- **Analyze an attachment.** Attach a spreadsheet and ask for a chart of monthly sales. The assistant can run a script without a team skill. It works offline by default, can read attachments in this conversation and returns files here. Script time counts against your budget.
+- **Search the web.** Ask for the latest release of a public product and a link to the announcement. Search terms go to DeepSeek. Avoid private details. The assistant and the Teamwork search provider in DSH share your account’s daily allowance. Search does not give scripts internet access.
+- **Run a script online.** To download public data, for example, review the command and any named skill before confirming. Approval covers one command in a fresh environment. It does not automatically receive your attachments or earlier working files. It can send information in the command or the selected skill’s files to external sites. If unsure, decline and attach the data for offline analysis instead.
+
 ## Follow a session
 
 If recent messages leave room on the screen, the browser and phone app automatically load some earlier messages when you open the session. To read further back, select **Show earlier messages**.

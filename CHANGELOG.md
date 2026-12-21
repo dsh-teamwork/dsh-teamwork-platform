@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-21 — Explain how the hosted assistant uses files and the web
+
+- **What:** Both help languages explain offline file analysis without a skill, web search and one-command approval for online scripts.
+- **Why:** Members need to know what can leave a conversation and how to work offline instead.
+- **Breaking:** None. No change to self-hosted services.
+- **Upgrade:** Rebuild the web app to publish the updated help.
+- **Refs:** `apps/web/content/docs/{en,zh-CN}/my-dsh.md`.
+
 ## 2026-12-21 — Keep a proposed new knowledge document pending review
 
 - **What:** Requests to propose a new knowledge document can set `reviewOnly: true` to require an editor's decision even when the author can save directly.
