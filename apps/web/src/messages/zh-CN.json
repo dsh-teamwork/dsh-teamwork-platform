@@ -109,11 +109,11 @@
   },
   "oauth": {
     "title": "连接 {name}",
-    "lede": "{name} 请求以你的身份访问 DSH Teamwork。",
+    "lede": "<b>{name}</b> 请求以你的身份访问 DSH Teamwork。",
     "vouched": "它的名称由 {host} 发布。",
     "selfNamed": "名称由它自己填写，未经核实。",
     "expiry": "30 天未使用自动失效，可随时在 账号 → 设备 中撤销。",
-    "allow": "允许",
+    "allow": "授权 {name}",
     "cancel": "取消",
     "account": "当前账号",
     "returnsTo": "授权后返回",

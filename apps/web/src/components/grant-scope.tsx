@@ -1,9 +1,13 @@
+import { markInitials, type ProviderMark as ProviderMarkName } from '@dsh-teamwork/shared';
+import { SquareTerminal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
 import { Failure } from '@/components/page';
+import { MarkSvg } from '@/components/provider-mark';
 import { TeamIcon } from '@/components/team-icon';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import type { TeamSummary } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
@@ -96,12 +100,15 @@ function Choice({ name, checked, onSelect, title, hint }: { name: string; checke
 }
 
 /**
- * The consent card an agent's sign-in shows, the same for an MCP client at
- * `/oauth/authorize` and for `teamwork login` at `/plugin` (ADR 0108): who
- * asks, what it may reach, Allow or Cancel, and whose account it acts for.
- * The page around it says who is asking and decides what Allow does.
+ * The consent page an agent's sign-in shows, the same for an MCP client at
+ * `/oauth/authorize` and for `teamwork login` at `/plugin` (ADR 0108): the
+ * client's mark joined to Teamwork's, who asks, what it may reach, Allow or
+ * Cancel, and whose account it acts for. The page that renders it decides
+ * what Allow and Cancel do.
  */
-export function ConsentCard({
+export function ConsentPage({
+  name,
+  client,
   note,
   teams,
   value,
@@ -115,9 +122,14 @@ export function ConsentCard({
   returnsTo,
   onSignOut,
 }: {
+  /** The client's name, as it asks. */
+  name: string;
+  /** Its mark: a provider's when one is known (`providerMark`), else a terminal for the CLI or its initials. */
+  client: ProviderMarkName | 'terminal' | null;
   /** Who vouches for the name, or when to continue. */
   note: ReactNode;
-  teams: TeamSummary[];
+  /** The account's teams; none while they load. */
+  teams: TeamSummary[] | undefined;
   value: GrantScope;
   onChange: (scope: GrantScope) => void;
   readOnly?: boolean;
@@ -132,35 +144,64 @@ export function ConsentCard({
 }) {
   const t = useTranslations('oauth');
   return (
-    <div className="flex flex-col gap-5">
-      <p className="text-xs text-muted-foreground">{note}</p>
-      <GrantScopePicker teams={teams} value={value} onChange={onChange} readOnly={readOnly} />
-      <p className="text-xs text-muted-foreground">{t('expiry')}</p>
-      <Failure message={failure} />
-      <div className="flex flex-wrap gap-2">
-        <Button className="flex-1" disabled={pending || !scopeComplete(value)} onClick={onAllow}>
-          {t('allow')}
-        </Button>
-        <Button variant="outline" disabled={pending} onClick={onCancel}>
-          {t('cancel')}
-        </Button>
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 py-10">
+      <div className="flex items-center gap-2.5 font-semibold">
+        <img src="/logo.svg" alt="" width={28} height={28} />
+        DSH Teamwork
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm">
-        <dt className="text-muted-foreground">{t('account')}</dt>
-        <dd className="truncate text-right">{account}</dd>
-        {returnsTo && (
-          <>
-            <dt className="text-muted-foreground">{t('returnsTo')}</dt>
-            <dd className="truncate text-right font-mono text-xs leading-5">{returnsTo}</dd>
-          </>
-        )}
-      </dl>
-      <p className="text-center text-xs text-muted-foreground">
+      <Card className="w-full max-w-md overflow-hidden">
+        <div className="flex flex-col gap-5 p-6 sm:p-8">
+          <div className="flex items-center justify-center gap-3" aria-hidden>
+            <span className="grid size-14 place-items-center rounded-2xl border bg-mark-plate">
+              {client === 'terminal' ? (
+                <SquareTerminal className="size-7 text-neutral-800" />
+              ) : client ? (
+                <MarkSvg mark={client} className="size-7" />
+              ) : (
+                <span className="text-lg font-bold text-neutral-500">{markInitials(name)}</span>
+              )}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-4 border-t-2 border-dotted border-muted-foreground/40" />
+              <span className="size-2 rounded-full bg-primary" />
+              <span className="w-4 border-t-2 border-dotted border-muted-foreground/40" />
+            </span>
+            <img src="/logo.svg" alt="" width={56} height={56} className="rounded-2xl" />
+          </div>
+          <div className="flex flex-col gap-2 text-center">
+            <h1 className="text-2xl font-semibold tracking-tight">{t('title', { name })}</h1>
+            <p className="text-sm text-muted-foreground">{t.rich('lede', { name, b: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong> })}</p>
+            <p className="text-xs text-muted-foreground">{note}</p>
+          </div>
+          {teams ? <GrantScopePicker teams={teams} value={value} onChange={onChange} readOnly={readOnly} /> : <div className="h-64" aria-busy="true" />}
+          <p className="text-xs text-muted-foreground">{t('expiry')}</p>
+          <Failure message={failure} />
+          <div className="flex flex-wrap gap-2">
+            <Button className="flex-1" disabled={pending || !teams || !scopeComplete(value)} onClick={onAllow}>
+              {t('allow', { name })}
+            </Button>
+            <Button variant="outline" disabled={pending} onClick={onCancel}>
+              {t('cancel')}
+            </Button>
+          </div>
+        </div>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t bg-muted/40 px-6 py-4 text-sm sm:px-8">
+          <dt className="text-muted-foreground">{t('account')}</dt>
+          <dd className="truncate text-right">{account}</dd>
+          {returnsTo && (
+            <>
+              <dt className="text-muted-foreground">{t('returnsTo')}</dt>
+              <dd className="truncate text-right font-mono text-xs leading-5">{returnsTo}</dd>
+            </>
+          )}
+        </dl>
+      </Card>
+      <p className="max-w-md text-center text-xs text-muted-foreground">
         {t('trust')}{' '}
         <button type="button" className="underline underline-offset-4" onClick={onSignOut}>
           {t('notYou')}
         </button>
       </p>
-    </div>
+    </main>
   );
 }
