@@ -25,6 +25,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -41,6 +42,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/oauthclient"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/objectcleanup"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
@@ -87,6 +89,7 @@ const (
 	TypeBudgetWindow         = "BudgetWindow"
 	TypeConfigRevision       = "ConfigRevision"
 	TypeGatewayKey           = "GatewayKey"
+	TypeGrantTeam            = "GrantTeam"
 	TypeIdentity             = "Identity"
 	TypeInvite               = "Invite"
 	TypeKnowledgeAttachment  = "KnowledgeAttachment"
@@ -103,6 +106,7 @@ const (
 	TypeLoopParticipant      = "LoopParticipant"
 	TypeMembership           = "Membership"
 	TypeModelRate            = "ModelRate"
+	TypeOAuthClient          = "OAuthClient"
 	TypeObjectCleanup        = "ObjectCleanup"
 	TypePassword             = "Password"
 	TypePluginGrant          = "PluginGrant"
@@ -11557,6 +11561,546 @@ func (m *GatewayKeyMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown GatewayKey edge %s", name)
+}
+
+// GrantTeamMutation represents an operation that mutates the GrantTeam nodes in the graph.
+type GrantTeamMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	created_at    *time.Time
+	clearedFields map[string]struct{}
+	grant         *string
+	clearedgrant  bool
+	team          *string
+	clearedteam   bool
+	done          bool
+	oldValue      func(context.Context) (*GrantTeam, error)
+	predicates    []predicate.GrantTeam
+}
+
+var _ ent.Mutation = (*GrantTeamMutation)(nil)
+
+// grantteamOption allows management of the mutation configuration using functional options.
+type grantteamOption func(*GrantTeamMutation)
+
+// newGrantTeamMutation creates new mutation for the GrantTeam entity.
+func newGrantTeamMutation(c config, op Op, opts ...grantteamOption) *GrantTeamMutation {
+	m := &GrantTeamMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeGrantTeam,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withGrantTeamID sets the ID field of the mutation.
+func withGrantTeamID(id string) grantteamOption {
+	return func(m *GrantTeamMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *GrantTeam
+		)
+		m.oldValue = func(ctx context.Context) (*GrantTeam, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().GrantTeam.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withGrantTeam sets the old GrantTeam of the mutation.
+func withGrantTeam(node *GrantTeam) grantteamOption {
+	return func(m *GrantTeamMutation) {
+		m.oldValue = func(context.Context) (*GrantTeam, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m GrantTeamMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m GrantTeamMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of GrantTeam entities.
+func (m *GrantTeamMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *GrantTeamMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *GrantTeamMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().GrantTeam.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *GrantTeamMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *GrantTeamMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the GrantTeam entity.
+// If the GrantTeam object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GrantTeamMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *GrantTeamMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetGrantID sets the "grant_id" field.
+func (m *GrantTeamMutation) SetGrantID(s string) {
+	m.grant = &s
+}
+
+// GrantID returns the value of the "grant_id" field in the mutation.
+func (m *GrantTeamMutation) GrantID() (r string, exists bool) {
+	v := m.grant
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGrantID returns the old "grant_id" field's value of the GrantTeam entity.
+// If the GrantTeam object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GrantTeamMutation) OldGrantID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGrantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGrantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGrantID: %w", err)
+	}
+	return oldValue.GrantID, nil
+}
+
+// ResetGrantID resets all changes to the "grant_id" field.
+func (m *GrantTeamMutation) ResetGrantID() {
+	m.grant = nil
+}
+
+// SetTeamID sets the "team_id" field.
+func (m *GrantTeamMutation) SetTeamID(s string) {
+	m.team = &s
+}
+
+// TeamID returns the value of the "team_id" field in the mutation.
+func (m *GrantTeamMutation) TeamID() (r string, exists bool) {
+	v := m.team
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamID returns the old "team_id" field's value of the GrantTeam entity.
+// If the GrantTeam object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GrantTeamMutation) OldTeamID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamID: %w", err)
+	}
+	return oldValue.TeamID, nil
+}
+
+// ResetTeamID resets all changes to the "team_id" field.
+func (m *GrantTeamMutation) ResetTeamID() {
+	m.team = nil
+}
+
+// ClearGrant clears the "grant" edge to the PluginGrant entity.
+func (m *GrantTeamMutation) ClearGrant() {
+	m.clearedgrant = true
+	m.clearedFields[grantteam.FieldGrantID] = struct{}{}
+}
+
+// GrantCleared reports if the "grant" edge to the PluginGrant entity was cleared.
+func (m *GrantTeamMutation) GrantCleared() bool {
+	return m.clearedgrant
+}
+
+// GrantIDs returns the "grant" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// GrantID instead. It exists only for internal usage by the builders.
+func (m *GrantTeamMutation) GrantIDs() (ids []string) {
+	if id := m.grant; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetGrant resets all changes to the "grant" edge.
+func (m *GrantTeamMutation) ResetGrant() {
+	m.grant = nil
+	m.clearedgrant = false
+}
+
+// ClearTeam clears the "team" edge to the Team entity.
+func (m *GrantTeamMutation) ClearTeam() {
+	m.clearedteam = true
+	m.clearedFields[grantteam.FieldTeamID] = struct{}{}
+}
+
+// TeamCleared reports if the "team" edge to the Team entity was cleared.
+func (m *GrantTeamMutation) TeamCleared() bool {
+	return m.clearedteam
+}
+
+// TeamIDs returns the "team" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TeamID instead. It exists only for internal usage by the builders.
+func (m *GrantTeamMutation) TeamIDs() (ids []string) {
+	if id := m.team; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTeam resets all changes to the "team" edge.
+func (m *GrantTeamMutation) ResetTeam() {
+	m.team = nil
+	m.clearedteam = false
+}
+
+// Where appends a list predicates to the GrantTeamMutation builder.
+func (m *GrantTeamMutation) Where(ps ...predicate.GrantTeam) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the GrantTeamMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *GrantTeamMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.GrantTeam, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *GrantTeamMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *GrantTeamMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (GrantTeam).
+func (m *GrantTeamMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *GrantTeamMutation) Fields() []string {
+	fields := make([]string, 0, 3)
+	if m.created_at != nil {
+		fields = append(fields, grantteam.FieldCreatedAt)
+	}
+	if m.grant != nil {
+		fields = append(fields, grantteam.FieldGrantID)
+	}
+	if m.team != nil {
+		fields = append(fields, grantteam.FieldTeamID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *GrantTeamMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case grantteam.FieldCreatedAt:
+		return m.CreatedAt()
+	case grantteam.FieldGrantID:
+		return m.GrantID()
+	case grantteam.FieldTeamID:
+		return m.TeamID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *GrantTeamMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case grantteam.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case grantteam.FieldGrantID:
+		return m.OldGrantID(ctx)
+	case grantteam.FieldTeamID:
+		return m.OldTeamID(ctx)
+	}
+	return nil, fmt.Errorf("unknown GrantTeam field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GrantTeamMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case grantteam.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case grantteam.FieldGrantID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGrantID(v)
+		return nil
+	case grantteam.FieldTeamID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GrantTeam field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *GrantTeamMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *GrantTeamMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GrantTeamMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown GrantTeam numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *GrantTeamMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *GrantTeamMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *GrantTeamMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown GrantTeam nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *GrantTeamMutation) ResetField(name string) error {
+	switch name {
+	case grantteam.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case grantteam.FieldGrantID:
+		m.ResetGrantID()
+		return nil
+	case grantteam.FieldTeamID:
+		m.ResetTeamID()
+		return nil
+	}
+	return fmt.Errorf("unknown GrantTeam field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *GrantTeamMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.grant != nil {
+		edges = append(edges, grantteam.EdgeGrant)
+	}
+	if m.team != nil {
+		edges = append(edges, grantteam.EdgeTeam)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *GrantTeamMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case grantteam.EdgeGrant:
+		if id := m.grant; id != nil {
+			return []ent.Value{*id}
+		}
+	case grantteam.EdgeTeam:
+		if id := m.team; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *GrantTeamMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *GrantTeamMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *GrantTeamMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedgrant {
+		edges = append(edges, grantteam.EdgeGrant)
+	}
+	if m.clearedteam {
+		edges = append(edges, grantteam.EdgeTeam)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *GrantTeamMutation) EdgeCleared(name string) bool {
+	switch name {
+	case grantteam.EdgeGrant:
+		return m.clearedgrant
+	case grantteam.EdgeTeam:
+		return m.clearedteam
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *GrantTeamMutation) ClearEdge(name string) error {
+	switch name {
+	case grantteam.EdgeGrant:
+		m.ClearGrant()
+		return nil
+	case grantteam.EdgeTeam:
+		m.ClearTeam()
+		return nil
+	}
+	return fmt.Errorf("unknown GrantTeam unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *GrantTeamMutation) ResetEdge(name string) error {
+	switch name {
+	case grantteam.EdgeGrant:
+		m.ResetGrant()
+		return nil
+	case grantteam.EdgeTeam:
+		m.ResetTeam()
+		return nil
+	}
+	return fmt.Errorf("unknown GrantTeam edge %s", name)
 }
 
 // IdentityMutation represents an operation that mutates the Identity nodes in the graph.
@@ -26117,6 +26661,462 @@ func (m *ModelRateMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ModelRate edge %s", name)
 }
 
+// OAuthClientMutation represents an operation that mutates the OAuthClient nodes in the graph.
+type OAuthClientMutation struct {
+	config
+	op                  Op
+	typ                 string
+	id                  *string
+	created_at          *time.Time
+	name                *string
+	redirect_uris       *[]string
+	appendredirect_uris []string
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*OAuthClient, error)
+	predicates          []predicate.OAuthClient
+}
+
+var _ ent.Mutation = (*OAuthClientMutation)(nil)
+
+// oauthclientOption allows management of the mutation configuration using functional options.
+type oauthclientOption func(*OAuthClientMutation)
+
+// newOAuthClientMutation creates new mutation for the OAuthClient entity.
+func newOAuthClientMutation(c config, op Op, opts ...oauthclientOption) *OAuthClientMutation {
+	m := &OAuthClientMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeOAuthClient,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withOAuthClientID sets the ID field of the mutation.
+func withOAuthClientID(id string) oauthclientOption {
+	return func(m *OAuthClientMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *OAuthClient
+		)
+		m.oldValue = func(ctx context.Context) (*OAuthClient, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().OAuthClient.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withOAuthClient sets the old OAuthClient of the mutation.
+func withOAuthClient(node *OAuthClient) oauthclientOption {
+	return func(m *OAuthClientMutation) {
+		m.oldValue = func(context.Context) (*OAuthClient, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m OAuthClientMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m OAuthClientMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of OAuthClient entities.
+func (m *OAuthClientMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *OAuthClientMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *OAuthClientMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().OAuthClient.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *OAuthClientMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *OAuthClientMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the OAuthClient entity.
+// If the OAuthClient object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OAuthClientMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *OAuthClientMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetName sets the "name" field.
+func (m *OAuthClientMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *OAuthClientMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the OAuthClient entity.
+// If the OAuthClient object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OAuthClientMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *OAuthClientMutation) ResetName() {
+	m.name = nil
+}
+
+// SetRedirectUris sets the "redirect_uris" field.
+func (m *OAuthClientMutation) SetRedirectUris(s []string) {
+	m.redirect_uris = &s
+	m.appendredirect_uris = nil
+}
+
+// RedirectUris returns the value of the "redirect_uris" field in the mutation.
+func (m *OAuthClientMutation) RedirectUris() (r []string, exists bool) {
+	v := m.redirect_uris
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRedirectUris returns the old "redirect_uris" field's value of the OAuthClient entity.
+// If the OAuthClient object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OAuthClientMutation) OldRedirectUris(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRedirectUris is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRedirectUris requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRedirectUris: %w", err)
+	}
+	return oldValue.RedirectUris, nil
+}
+
+// AppendRedirectUris adds s to the "redirect_uris" field.
+func (m *OAuthClientMutation) AppendRedirectUris(s []string) {
+	m.appendredirect_uris = append(m.appendredirect_uris, s...)
+}
+
+// AppendedRedirectUris returns the list of values that were appended to the "redirect_uris" field in this mutation.
+func (m *OAuthClientMutation) AppendedRedirectUris() ([]string, bool) {
+	if len(m.appendredirect_uris) == 0 {
+		return nil, false
+	}
+	return m.appendredirect_uris, true
+}
+
+// ResetRedirectUris resets all changes to the "redirect_uris" field.
+func (m *OAuthClientMutation) ResetRedirectUris() {
+	m.redirect_uris = nil
+	m.appendredirect_uris = nil
+}
+
+// Where appends a list predicates to the OAuthClientMutation builder.
+func (m *OAuthClientMutation) Where(ps ...predicate.OAuthClient) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the OAuthClientMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *OAuthClientMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.OAuthClient, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *OAuthClientMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *OAuthClientMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (OAuthClient).
+func (m *OAuthClientMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *OAuthClientMutation) Fields() []string {
+	fields := make([]string, 0, 3)
+	if m.created_at != nil {
+		fields = append(fields, oauthclient.FieldCreatedAt)
+	}
+	if m.name != nil {
+		fields = append(fields, oauthclient.FieldName)
+	}
+	if m.redirect_uris != nil {
+		fields = append(fields, oauthclient.FieldRedirectUris)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *OAuthClientMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case oauthclient.FieldCreatedAt:
+		return m.CreatedAt()
+	case oauthclient.FieldName:
+		return m.Name()
+	case oauthclient.FieldRedirectUris:
+		return m.RedirectUris()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *OAuthClientMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case oauthclient.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case oauthclient.FieldName:
+		return m.OldName(ctx)
+	case oauthclient.FieldRedirectUris:
+		return m.OldRedirectUris(ctx)
+	}
+	return nil, fmt.Errorf("unknown OAuthClient field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *OAuthClientMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case oauthclient.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case oauthclient.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case oauthclient.FieldRedirectUris:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRedirectUris(v)
+		return nil
+	}
+	return fmt.Errorf("unknown OAuthClient field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *OAuthClientMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *OAuthClientMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *OAuthClientMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown OAuthClient numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *OAuthClientMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *OAuthClientMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *OAuthClientMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown OAuthClient nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *OAuthClientMutation) ResetField(name string) error {
+	switch name {
+	case oauthclient.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case oauthclient.FieldName:
+		m.ResetName()
+		return nil
+	case oauthclient.FieldRedirectUris:
+		m.ResetRedirectUris()
+		return nil
+	}
+	return fmt.Errorf("unknown OAuthClient field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *OAuthClientMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *OAuthClientMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *OAuthClientMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *OAuthClientMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *OAuthClientMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *OAuthClientMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *OAuthClientMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown OAuthClient unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *OAuthClientMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown OAuthClient edge %s", name)
+}
+
 // ObjectCleanupMutation represents an operation that mutates the ObjectCleanup nodes in the graph.
 type ObjectCleanupMutation struct {
 	config
@@ -27240,9 +28240,16 @@ type PluginGrantMutation struct {
 	client        *string
 	device        *string
 	used_at       *time.Time
+	access        *plugingrant.Access
+	team_scope    *plugingrant.TeamScope
+	oauth_client  *string
+	refresh_hash  *string
 	clearedFields map[string]struct{}
 	user          *string
 	cleareduser   bool
+	teams         map[string]struct{}
+	removedteams  map[string]struct{}
+	clearedteams  bool
 	done          bool
 	oldValue      func(context.Context) (*PluginGrant, error)
 	predicates    []predicate.PluginGrant
@@ -27581,6 +28588,176 @@ func (m *PluginGrantMutation) ResetUsedAt() {
 	m.used_at = nil
 }
 
+// SetAccess sets the "access" field.
+func (m *PluginGrantMutation) SetAccess(pl plugingrant.Access) {
+	m.access = &pl
+}
+
+// Access returns the value of the "access" field in the mutation.
+func (m *PluginGrantMutation) Access() (r plugingrant.Access, exists bool) {
+	v := m.access
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccess returns the old "access" field's value of the PluginGrant entity.
+// If the PluginGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PluginGrantMutation) OldAccess(ctx context.Context) (v plugingrant.Access, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccess is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccess requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccess: %w", err)
+	}
+	return oldValue.Access, nil
+}
+
+// ResetAccess resets all changes to the "access" field.
+func (m *PluginGrantMutation) ResetAccess() {
+	m.access = nil
+}
+
+// SetTeamScope sets the "team_scope" field.
+func (m *PluginGrantMutation) SetTeamScope(ps plugingrant.TeamScope) {
+	m.team_scope = &ps
+}
+
+// TeamScope returns the value of the "team_scope" field in the mutation.
+func (m *PluginGrantMutation) TeamScope() (r plugingrant.TeamScope, exists bool) {
+	v := m.team_scope
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeamScope returns the old "team_scope" field's value of the PluginGrant entity.
+// If the PluginGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PluginGrantMutation) OldTeamScope(ctx context.Context) (v plugingrant.TeamScope, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeamScope is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeamScope requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeamScope: %w", err)
+	}
+	return oldValue.TeamScope, nil
+}
+
+// ResetTeamScope resets all changes to the "team_scope" field.
+func (m *PluginGrantMutation) ResetTeamScope() {
+	m.team_scope = nil
+}
+
+// SetOauthClient sets the "oauth_client" field.
+func (m *PluginGrantMutation) SetOauthClient(s string) {
+	m.oauth_client = &s
+}
+
+// OauthClient returns the value of the "oauth_client" field in the mutation.
+func (m *PluginGrantMutation) OauthClient() (r string, exists bool) {
+	v := m.oauth_client
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOauthClient returns the old "oauth_client" field's value of the PluginGrant entity.
+// If the PluginGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PluginGrantMutation) OldOauthClient(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOauthClient is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOauthClient requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOauthClient: %w", err)
+	}
+	return oldValue.OauthClient, nil
+}
+
+// ClearOauthClient clears the value of the "oauth_client" field.
+func (m *PluginGrantMutation) ClearOauthClient() {
+	m.oauth_client = nil
+	m.clearedFields[plugingrant.FieldOauthClient] = struct{}{}
+}
+
+// OauthClientCleared returns if the "oauth_client" field was cleared in this mutation.
+func (m *PluginGrantMutation) OauthClientCleared() bool {
+	_, ok := m.clearedFields[plugingrant.FieldOauthClient]
+	return ok
+}
+
+// ResetOauthClient resets all changes to the "oauth_client" field.
+func (m *PluginGrantMutation) ResetOauthClient() {
+	m.oauth_client = nil
+	delete(m.clearedFields, plugingrant.FieldOauthClient)
+}
+
+// SetRefreshHash sets the "refresh_hash" field.
+func (m *PluginGrantMutation) SetRefreshHash(s string) {
+	m.refresh_hash = &s
+}
+
+// RefreshHash returns the value of the "refresh_hash" field in the mutation.
+func (m *PluginGrantMutation) RefreshHash() (r string, exists bool) {
+	v := m.refresh_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRefreshHash returns the old "refresh_hash" field's value of the PluginGrant entity.
+// If the PluginGrant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PluginGrantMutation) OldRefreshHash(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRefreshHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRefreshHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRefreshHash: %w", err)
+	}
+	return oldValue.RefreshHash, nil
+}
+
+// ClearRefreshHash clears the value of the "refresh_hash" field.
+func (m *PluginGrantMutation) ClearRefreshHash() {
+	m.refresh_hash = nil
+	m.clearedFields[plugingrant.FieldRefreshHash] = struct{}{}
+}
+
+// RefreshHashCleared returns if the "refresh_hash" field was cleared in this mutation.
+func (m *PluginGrantMutation) RefreshHashCleared() bool {
+	_, ok := m.clearedFields[plugingrant.FieldRefreshHash]
+	return ok
+}
+
+// ResetRefreshHash resets all changes to the "refresh_hash" field.
+func (m *PluginGrantMutation) ResetRefreshHash() {
+	m.refresh_hash = nil
+	delete(m.clearedFields, plugingrant.FieldRefreshHash)
+}
+
 // ClearUser clears the "user" edge to the User entity.
 func (m *PluginGrantMutation) ClearUser() {
 	m.cleareduser = true
@@ -27606,6 +28783,60 @@ func (m *PluginGrantMutation) UserIDs() (ids []string) {
 func (m *PluginGrantMutation) ResetUser() {
 	m.user = nil
 	m.cleareduser = false
+}
+
+// AddTeamIDs adds the "teams" edge to the GrantTeam entity by ids.
+func (m *PluginGrantMutation) AddTeamIDs(ids ...string) {
+	if m.teams == nil {
+		m.teams = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.teams[ids[i]] = struct{}{}
+	}
+}
+
+// ClearTeams clears the "teams" edge to the GrantTeam entity.
+func (m *PluginGrantMutation) ClearTeams() {
+	m.clearedteams = true
+}
+
+// TeamsCleared reports if the "teams" edge to the GrantTeam entity was cleared.
+func (m *PluginGrantMutation) TeamsCleared() bool {
+	return m.clearedteams
+}
+
+// RemoveTeamIDs removes the "teams" edge to the GrantTeam entity by IDs.
+func (m *PluginGrantMutation) RemoveTeamIDs(ids ...string) {
+	if m.removedteams == nil {
+		m.removedteams = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.teams, ids[i])
+		m.removedteams[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedTeams returns the removed IDs of the "teams" edge to the GrantTeam entity.
+func (m *PluginGrantMutation) RemovedTeamsIDs() (ids []string) {
+	for id := range m.removedteams {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// TeamsIDs returns the "teams" edge IDs in the mutation.
+func (m *PluginGrantMutation) TeamsIDs() (ids []string) {
+	for id := range m.teams {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetTeams resets all changes to the "teams" edge.
+func (m *PluginGrantMutation) ResetTeams() {
+	m.teams = nil
+	m.clearedteams = false
+	m.removedteams = nil
 }
 
 // Where appends a list predicates to the PluginGrantMutation builder.
@@ -27642,7 +28873,7 @@ func (m *PluginGrantMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PluginGrantMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, plugingrant.FieldCreatedAt)
 	}
@@ -27660,6 +28891,18 @@ func (m *PluginGrantMutation) Fields() []string {
 	}
 	if m.used_at != nil {
 		fields = append(fields, plugingrant.FieldUsedAt)
+	}
+	if m.access != nil {
+		fields = append(fields, plugingrant.FieldAccess)
+	}
+	if m.team_scope != nil {
+		fields = append(fields, plugingrant.FieldTeamScope)
+	}
+	if m.oauth_client != nil {
+		fields = append(fields, plugingrant.FieldOauthClient)
+	}
+	if m.refresh_hash != nil {
+		fields = append(fields, plugingrant.FieldRefreshHash)
 	}
 	return fields
 }
@@ -27681,6 +28924,14 @@ func (m *PluginGrantMutation) Field(name string) (ent.Value, bool) {
 		return m.Device()
 	case plugingrant.FieldUsedAt:
 		return m.UsedAt()
+	case plugingrant.FieldAccess:
+		return m.Access()
+	case plugingrant.FieldTeamScope:
+		return m.TeamScope()
+	case plugingrant.FieldOauthClient:
+		return m.OauthClient()
+	case plugingrant.FieldRefreshHash:
+		return m.RefreshHash()
 	}
 	return nil, false
 }
@@ -27702,6 +28953,14 @@ func (m *PluginGrantMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldDevice(ctx)
 	case plugingrant.FieldUsedAt:
 		return m.OldUsedAt(ctx)
+	case plugingrant.FieldAccess:
+		return m.OldAccess(ctx)
+	case plugingrant.FieldTeamScope:
+		return m.OldTeamScope(ctx)
+	case plugingrant.FieldOauthClient:
+		return m.OldOauthClient(ctx)
+	case plugingrant.FieldRefreshHash:
+		return m.OldRefreshHash(ctx)
 	}
 	return nil, fmt.Errorf("unknown PluginGrant field %s", name)
 }
@@ -27753,6 +29012,34 @@ func (m *PluginGrantMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetUsedAt(v)
 		return nil
+	case plugingrant.FieldAccess:
+		v, ok := value.(plugingrant.Access)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccess(v)
+		return nil
+	case plugingrant.FieldTeamScope:
+		v, ok := value.(plugingrant.TeamScope)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeamScope(v)
+		return nil
+	case plugingrant.FieldOauthClient:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOauthClient(v)
+		return nil
+	case plugingrant.FieldRefreshHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRefreshHash(v)
+		return nil
 	}
 	return fmt.Errorf("unknown PluginGrant field %s", name)
 }
@@ -27786,6 +29073,12 @@ func (m *PluginGrantMutation) ClearedFields() []string {
 	if m.FieldCleared(plugingrant.FieldDevice) {
 		fields = append(fields, plugingrant.FieldDevice)
 	}
+	if m.FieldCleared(plugingrant.FieldOauthClient) {
+		fields = append(fields, plugingrant.FieldOauthClient)
+	}
+	if m.FieldCleared(plugingrant.FieldRefreshHash) {
+		fields = append(fields, plugingrant.FieldRefreshHash)
+	}
 	return fields
 }
 
@@ -27802,6 +29095,12 @@ func (m *PluginGrantMutation) ClearField(name string) error {
 	switch name {
 	case plugingrant.FieldDevice:
 		m.ClearDevice()
+		return nil
+	case plugingrant.FieldOauthClient:
+		m.ClearOauthClient()
+		return nil
+	case plugingrant.FieldRefreshHash:
+		m.ClearRefreshHash()
 		return nil
 	}
 	return fmt.Errorf("unknown PluginGrant nullable field %s", name)
@@ -27829,15 +29128,30 @@ func (m *PluginGrantMutation) ResetField(name string) error {
 	case plugingrant.FieldUsedAt:
 		m.ResetUsedAt()
 		return nil
+	case plugingrant.FieldAccess:
+		m.ResetAccess()
+		return nil
+	case plugingrant.FieldTeamScope:
+		m.ResetTeamScope()
+		return nil
+	case plugingrant.FieldOauthClient:
+		m.ResetOauthClient()
+		return nil
+	case plugingrant.FieldRefreshHash:
+		m.ResetRefreshHash()
+		return nil
 	}
 	return fmt.Errorf("unknown PluginGrant field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *PluginGrantMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.user != nil {
 		edges = append(edges, plugingrant.EdgeUser)
+	}
+	if m.teams != nil {
+		edges = append(edges, plugingrant.EdgeTeams)
 	}
 	return edges
 }
@@ -27850,27 +29164,47 @@ func (m *PluginGrantMutation) AddedIDs(name string) []ent.Value {
 		if id := m.user; id != nil {
 			return []ent.Value{*id}
 		}
+	case plugingrant.EdgeTeams:
+		ids := make([]ent.Value, 0, len(m.teams))
+		for id := range m.teams {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *PluginGrantMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
+	if m.removedteams != nil {
+		edges = append(edges, plugingrant.EdgeTeams)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *PluginGrantMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case plugingrant.EdgeTeams:
+		ids := make([]ent.Value, 0, len(m.removedteams))
+		for id := range m.removedteams {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *PluginGrantMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.cleareduser {
 		edges = append(edges, plugingrant.EdgeUser)
+	}
+	if m.clearedteams {
+		edges = append(edges, plugingrant.EdgeTeams)
 	}
 	return edges
 }
@@ -27881,6 +29215,8 @@ func (m *PluginGrantMutation) EdgeCleared(name string) bool {
 	switch name {
 	case plugingrant.EdgeUser:
 		return m.cleareduser
+	case plugingrant.EdgeTeams:
+		return m.clearedteams
 	}
 	return false
 }
@@ -27902,6 +29238,9 @@ func (m *PluginGrantMutation) ResetEdge(name string) error {
 	switch name {
 	case plugingrant.EdgeUser:
 		m.ResetUser()
+		return nil
+	case plugingrant.EdgeTeams:
+		m.ResetTeams()
 		return nil
 	}
 	return fmt.Errorf("unknown PluginGrant edge %s", name)
@@ -35340,6 +36679,9 @@ type TeamMutation struct {
 	memberships           map[string]struct{}
 	removedmemberships    map[string]struct{}
 	clearedmemberships    bool
+	grant_teams           map[string]struct{}
+	removedgrant_teams    map[string]struct{}
+	clearedgrant_teams    bool
 	configs               map[string]struct{}
 	removedconfigs        map[string]struct{}
 	clearedconfigs        bool
@@ -35696,6 +37038,60 @@ func (m *TeamMutation) ResetMemberships() {
 	m.memberships = nil
 	m.clearedmemberships = false
 	m.removedmemberships = nil
+}
+
+// AddGrantTeamIDs adds the "grant_teams" edge to the GrantTeam entity by ids.
+func (m *TeamMutation) AddGrantTeamIDs(ids ...string) {
+	if m.grant_teams == nil {
+		m.grant_teams = make(map[string]struct{})
+	}
+	for i := range ids {
+		m.grant_teams[ids[i]] = struct{}{}
+	}
+}
+
+// ClearGrantTeams clears the "grant_teams" edge to the GrantTeam entity.
+func (m *TeamMutation) ClearGrantTeams() {
+	m.clearedgrant_teams = true
+}
+
+// GrantTeamsCleared reports if the "grant_teams" edge to the GrantTeam entity was cleared.
+func (m *TeamMutation) GrantTeamsCleared() bool {
+	return m.clearedgrant_teams
+}
+
+// RemoveGrantTeamIDs removes the "grant_teams" edge to the GrantTeam entity by IDs.
+func (m *TeamMutation) RemoveGrantTeamIDs(ids ...string) {
+	if m.removedgrant_teams == nil {
+		m.removedgrant_teams = make(map[string]struct{})
+	}
+	for i := range ids {
+		delete(m.grant_teams, ids[i])
+		m.removedgrant_teams[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedGrantTeams returns the removed IDs of the "grant_teams" edge to the GrantTeam entity.
+func (m *TeamMutation) RemovedGrantTeamsIDs() (ids []string) {
+	for id := range m.removedgrant_teams {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// GrantTeamsIDs returns the "grant_teams" edge IDs in the mutation.
+func (m *TeamMutation) GrantTeamsIDs() (ids []string) {
+	for id := range m.grant_teams {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetGrantTeams resets all changes to the "grant_teams" edge.
+func (m *TeamMutation) ResetGrantTeams() {
+	m.grant_teams = nil
+	m.clearedgrant_teams = false
+	m.removedgrant_teams = nil
 }
 
 // AddConfigIDs adds the "configs" edge to the TeamConfig entity by ids.
@@ -36230,9 +37626,12 @@ func (m *TeamMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *TeamMutation) AddedEdges() []string {
-	edges := make([]string, 0, 7)
+	edges := make([]string, 0, 8)
 	if m.memberships != nil {
 		edges = append(edges, team.EdgeMemberships)
+	}
+	if m.grant_teams != nil {
+		edges = append(edges, team.EdgeGrantTeams)
 	}
 	if m.configs != nil {
 		edges = append(edges, team.EdgeConfigs)
@@ -36262,6 +37661,12 @@ func (m *TeamMutation) AddedIDs(name string) []ent.Value {
 	case team.EdgeMemberships:
 		ids := make([]ent.Value, 0, len(m.memberships))
 		for id := range m.memberships {
+			ids = append(ids, id)
+		}
+		return ids
+	case team.EdgeGrantTeams:
+		ids := make([]ent.Value, 0, len(m.grant_teams))
+		for id := range m.grant_teams {
 			ids = append(ids, id)
 		}
 		return ids
@@ -36307,9 +37712,12 @@ func (m *TeamMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *TeamMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 7)
+	edges := make([]string, 0, 8)
 	if m.removedmemberships != nil {
 		edges = append(edges, team.EdgeMemberships)
+	}
+	if m.removedgrant_teams != nil {
+		edges = append(edges, team.EdgeGrantTeams)
 	}
 	if m.removedconfigs != nil {
 		edges = append(edges, team.EdgeConfigs)
@@ -36339,6 +37747,12 @@ func (m *TeamMutation) RemovedIDs(name string) []ent.Value {
 	case team.EdgeMemberships:
 		ids := make([]ent.Value, 0, len(m.removedmemberships))
 		for id := range m.removedmemberships {
+			ids = append(ids, id)
+		}
+		return ids
+	case team.EdgeGrantTeams:
+		ids := make([]ent.Value, 0, len(m.removedgrant_teams))
+		for id := range m.removedgrant_teams {
 			ids = append(ids, id)
 		}
 		return ids
@@ -36384,9 +37798,12 @@ func (m *TeamMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *TeamMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 7)
+	edges := make([]string, 0, 8)
 	if m.clearedmemberships {
 		edges = append(edges, team.EdgeMemberships)
+	}
+	if m.clearedgrant_teams {
+		edges = append(edges, team.EdgeGrantTeams)
 	}
 	if m.clearedconfigs {
 		edges = append(edges, team.EdgeConfigs)
@@ -36415,6 +37832,8 @@ func (m *TeamMutation) EdgeCleared(name string) bool {
 	switch name {
 	case team.EdgeMemberships:
 		return m.clearedmemberships
+	case team.EdgeGrantTeams:
+		return m.clearedgrant_teams
 	case team.EdgeConfigs:
 		return m.clearedconfigs
 	case team.EdgeProviders:
@@ -36445,6 +37864,9 @@ func (m *TeamMutation) ResetEdge(name string) error {
 	switch name {
 	case team.EdgeMemberships:
 		m.ResetMemberships()
+		return nil
+	case team.EdgeGrantTeams:
+		m.ResetGrantTeams()
 		return nil
 	case team.EdgeConfigs:
 		m.ResetConfigs()

@@ -67,9 +67,11 @@ func (GatewayKey) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("team_id")}
 }
 
-// PluginGrant is one sign-in of a DSH plugin or the phone app: its Bearer
-// token names the row, and opens only while the row exists and was used within
-// auth.GrantIdle (ADR 0060). Deleting the row revokes the token.
+// PluginGrant is one sign-in of a DSH plugin, the phone app, the Teamwork CLI
+// or an MCP client: its Bearer token names the row, and opens only while the
+// row exists and was used within auth.GrantIdle (ADR 0060). Deleting the row
+// revokes the token. What an agent's grant (the CLI's or an MCP client's) may
+// reach is the row's too (ADR 0108): its access and the teams it names.
 type PluginGrant struct{ ent.Schema }
 
 func (PluginGrant) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
@@ -86,13 +88,66 @@ func (PluginGrant) Fields() []ent.Field {
 		// (the plugin).
 		field.String("device").Optional().Nillable().MaxLen(runes(64)),
 		field.Time("used_at").SchemaType(mysqlTime),
+		// Access is what an agent's grant may do (ADR 0108): read, or read
+		// and write. The plugin's and the app's are always write.
+		field.Enum("access").Values("read", "write").Default("write"),
+		// TeamScope is all of the account's teams, those it joins later
+		// included, or listed: only the grant_teams rows, so a grant whose
+		// listed teams were all deleted reaches none rather than every one.
+		field.Enum("team_scope").Values("all", "listed").Default("all"),
+		// OAuthClient is the MCP client that holds it (client "mcp"): a
+		// registered client's id or a client metadata document's URL.
+		field.String("oauth_client").Optional().Nillable().MaxLen(255),
+		// RefreshHash is the SHA-256 of an MCP client's current refresh
+		// token, replaced on every refresh. Null until the authorization
+		// code is redeemed, so a code opens once.
+		field.String("refresh_hash").Optional().Nillable().MaxLen(64).Unique(),
 	}
 }
 func (PluginGrant) Edges() []ent.Edge {
-	return []ent.Edge{edge.From("user", User.Type).Ref("plugin_grants").Field("user_id").Unique().Required()}
+	return []ent.Edge{
+		edge.From("user", User.Type).Ref("plugin_grants").Field("user_id").Unique().Required(),
+		edge.To("teams", GrantTeam.Type).Annotations(cascade),
+	}
 }
 func (PluginGrant) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("user_id")}
+}
+
+// GrantTeam is one team a grant whose team_scope is listed reaches (ADR
+// 0108). It goes with the grant, and with the team.
+type GrantTeam struct{ ent.Schema }
+
+func (GrantTeam) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+
+func (GrantTeam) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("grant_id").MaxLen(32).Immutable(),
+		field.String("team_id").MaxLen(32).Immutable(),
+	}
+}
+func (GrantTeam) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("grant", PluginGrant.Type).Ref("teams").Field("grant_id").Unique().Required().Immutable(),
+		edge.From("team", Team.Type).Ref("grant_teams").Field("team_id").Unique().Required().Immutable(),
+	}
+}
+func (GrantTeam) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("grant_id", "team_id").Unique(), index.Fields("team_id")}
+}
+
+// OAuthClient is an MCP client registered by dynamic client registration
+// (RFC 7591, ADR 0108): a public client, its name as it gave it and the
+// addresses a code may be sent back to. A client that identifies itself by a
+// metadata document's URL is never stored.
+type OAuthClient struct{ ent.Schema }
+
+func (OAuthClient) Mixin() []ent.Mixin { return []ent.Mixin{Base{}} }
+func (OAuthClient) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("name").MaxLen(runes(100)),
+		field.JSON("redirect_uris", []string{}),
+	}
 }
 
 // Identity is one way into an account: a provider and the subject it proves.

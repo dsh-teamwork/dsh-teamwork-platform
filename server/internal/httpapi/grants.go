@@ -8,7 +8,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
-// The account's devices: every sign-in of the DSH plugin, the phone app or the Teamwork CLI
+// The account's devices: every sign-in of the DSH plugin, the phone app, the Teamwork CLI or an MCP client
 // that still opens (ADR 0060), listed and revoked by its person. A plugin's
 // token is an agent's (ADR 0084), and an agent neither sees nor ends its
 // person's sign-ins.
@@ -25,6 +25,16 @@ type GrantView struct {
 	LapsesAt  string  `json:"lapsesAt"`
 	// Current is the phone app's own sign-in, when the app is asking.
 	Current bool `json:"current"`
+	// Access and Teams are what it reaches (ADR 0108): teams is null for
+	// every team its person is in.
+	Access string          `json:"access"`
+	Teams  []GrantTeamView `json:"teams"`
+}
+
+// GrantTeamView is a team a sign-in lists.
+type GrantTeamView struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 func (s *Server) requirePerson(r *http.Request) (*caller, error) {
@@ -50,11 +60,18 @@ func (s *Server) listGrants(w http.ResponseWriter, r *http.Request) error {
 	out := make([]GrantView, len(grants))
 	for i, g := range grants {
 		client := "plugin"
-		if g.Client == auth.ClientApp || g.Client == auth.ClientCLI {
+		if g.Client == auth.ClientApp || auth.Agent(g.Client) {
 			client = g.Client
 		}
 		out[i] = GrantView{ID: g.ID, Client: client, Via: g.Via, CreatedAt: team.Time(g.CreatedAt), UsedAt: team.Time(g.UsedAt),
-			LapsesAt: team.Time(g.LapsesAt), Current: c.bearer && c.grant == g.ID, Device: optional(g.Device), Computer: optional(g.Computer)}
+			LapsesAt: team.Time(g.LapsesAt), Current: c.bearer && c.grant == g.ID, Device: optional(g.Device), Computer: optional(g.Computer),
+			Access: g.Access}
+		if g.Listed {
+			out[i].Teams = make([]GrantTeamView, len(g.Teams))
+			for j, t := range g.Teams {
+				out[i].Teams[j] = GrantTeamView{ID: t.ID, Name: t.Name}
+			}
+		}
 	}
 	noStore(w)
 	writeJSON(w, http.StatusOK, out)

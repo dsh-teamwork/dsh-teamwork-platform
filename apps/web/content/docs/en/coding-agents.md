@@ -1,6 +1,6 @@
 ---
 title: Other coding agents
-description: Install the Teamwork CLI and its skill in Claude Code, Codex, OpenCode or another agent, and authorize it, so it works with the team's knowledge, artifacts and loops.
+description: Install the Teamwork CLI and its skill in Claude Code, Codex, OpenCode or another agent, or connect Claude, ChatGPT or another MCP client, so it works with the team's knowledge, artifacts and loops.
 ---
 
 A coding agent other than DSH, such as Claude Code, Codex or OpenCode, reaches
@@ -10,7 +10,10 @@ the agent searches the team's knowledge and cites what it read, proposes
 lessons back, publishes reports as artifacts, and reads loops and drafts
 replies for you to send.
 
-DSH needs none of this: it has the [Teamwork plugin](/docs/install).
+A chat app such as Claude or ChatGPT has no terminal: it
+[connects over MCP](#connect-claude-chatgpt-or-another-mcp-client) instead,
+with nothing to install. DSH needs neither: it has the
+[Teamwork plugin](/docs/install).
 
 ## Install with a prompt
 
@@ -38,7 +41,7 @@ Tell me what you found and what's missing.
 
 3. Install or update the CLI: `npm install -g @dsh-teamwork/cli@latest`, then `teamwork --version`.
 
-4. Signing in is mine to do. Ask me to run `teamwork login` in my own terminal (with `--server <address>` if my team runs its own server: ask me which), open the link it prints, check the page says "Authorize the Teamwork CLI", and click Authorize. Don't sign in for me, and never open or print the files in the CLI's configuration folder. When I say it's done, run `teamwork status` and show me my teams.
+4. Signing in is mine to do. Ask me to run `teamwork login` in my own terminal (with `--server <address>` if my team runs its own server: ask me which), open the link it prints, check the page says "Connect Teamwork CLI", and click Allow. Don't sign in for me, and never open or print the files in the CLI's configuration folder. When I say it's done, run `teamwork status` and show me my teams.
 
 5. Install the skill into your skills folder from step 1, e.g. `teamwork skill export ~/.claude/skills`. It writes `teamwork/SKILL.md` there and needs no sign-in. If you read no skills folder, tell me, and instead add one line to your instructions file: the `teamwork` command reaches my team, and `teamwork --help` lists what it does.
 
@@ -81,19 +84,25 @@ The CLI signs in as you, through the browser, like the DSH plugin does.
 1. In your own terminal, run `teamwork login`. For a team on its own server,
    add its address: `teamwork login --server https://teamwork.example.com`.
 2. Open the link it prints, signed in to the console.
-3. Check that the page says **Authorize the Teamwork CLI**, and choose
-   **Authorize**. The terminal finishes by itself.
+3. Check that the page says **Connect Teamwork CLI**, choose what it may
+   reach (below), and choose **Allow**. It is the same page Claude or ChatGPT
+   shows when it connects. The terminal finishes by itself.
 4. Run `teamwork status`: it lists your teams.
 
 If the browser is on another computer than the terminal, run
 `teamwork login --paste` and paste the code the page shows.
+
+`--read-only` and `--team <id>[,<id>…]` start the page with read only and
+those teams selected; you still confirm the choice there.
 
 Sign in yourself rather than letting the agent do it: authorizing is your
 decision, and the page asks you to continue only if you ran the command.
 
 ### What the CLI can do
 
-For 30 days from its last use, in every team you are in, the CLI can:
+On the authorize page you choose **Read and write** or **Read only**, and
+**All teams** or the teams you check. For 30 days from its last use, in the
+teams you chose, the CLI can:
 
 - read the team's knowledge, propose changes to a document and add a new one,
   which a space that reviews its agents' changes holds for an editor;
@@ -104,9 +113,10 @@ For 30 days from its last use, in every team you are in, the CLI can:
 - list the team's members with `teamwork members`, so a document can name one
   as its owner or mention them (`@[Name](id)`).
 
-It cannot call the team's models, take a step in a loop, send a draft, or
-change members, budgets or any team setting. The agent works within that,
-whatever it is asked.
+Read only leaves it the reading alone. Whatever you choose, it cannot call
+the team's models, take a step in a loop, send a draft, or change members,
+budgets or any team setting. The agent works within that, whatever it is
+asked.
 
 ### Sign it out
 
@@ -115,6 +125,27 @@ whatever it is asked.
   **Teamwork CLI** and choose **Sign out**. It stops on its next request.
 
 Removing you from a team stops the CLI's access to that team at once.
+
+## Connect Claude, ChatGPT or another MCP client
+
+Each Teamwork server is also a remote MCP server, at its address followed by
+`/mcp`: `https://www.dshteamwork.com/mcp` for the hosted service, or your own server's
+address, such as `https://teamwork.example.com/mcp`.
+
+1. In the app, add a custom connector (Claude: **Settings** → **Connectors**
+   → **Add custom connector**; ChatGPT: a connector in developer mode) and
+   paste that address. Leave any client ID and secret empty.
+2. The app opens Teamwork's **Connect** page. Check the app it names, choose
+   **Read and write** or **Read only**, and **All teams** or the ones you
+   check, and choose **Allow**.
+3. Ask it about the team: it lists your teams, searches and reads knowledge,
+   and, with write access, proposes changes, publishes artifacts and drafts
+   loops for you to send.
+
+It reaches what the CLI does, within what you chose, and nothing else.
+Skills and MCP servers stay with the CLI, which installs them on your
+computer. The app appears on **Account** → **Devices** as an **MCP client**,
+where you can sign it out.
 
 ## Common questions
 
@@ -128,5 +159,6 @@ own, and each can be signed out without the other.
 **How do I remove it?** Delete the `teamwork` folder from the agent's skills
 folder, run `teamwork logout`, then `npm uninstall -g @dsh-teamwork/cli`.
 
-**The agent says `cli_forbidden`.** That action is not open to the CLI. Do it
-in the console.
+**The agent says `cli_forbidden`.** That action is not open to the CLI, or
+you authorized it to read only. Do it in the console, or sign it in again with
+**Read and write**.

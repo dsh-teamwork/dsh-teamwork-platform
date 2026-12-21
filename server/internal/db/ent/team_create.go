@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/seenmark"
@@ -105,6 +106,21 @@ func (_c *TeamCreate) AddMemberships(v ...*Membership) *TeamCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddMembershipIDs(ids...)
+}
+
+// AddGrantTeamIDs adds the "grant_teams" edge to the GrantTeam entity by IDs.
+func (_c *TeamCreate) AddGrantTeamIDs(ids ...string) *TeamCreate {
+	_c.mutation.AddGrantTeamIDs(ids...)
+	return _c
+}
+
+// AddGrantTeams adds the "grant_teams" edges to the GrantTeam entity.
+func (_c *TeamCreate) AddGrantTeams(v ...*GrantTeam) *TeamCreate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddGrantTeamIDs(ids...)
 }
 
 // AddConfigIDs adds the "configs" edge to the TeamConfig entity by IDs.
@@ -338,6 +354,22 @@ func (_c *TeamCreate) createSpec() (*Team, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(membership.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.GrantTeamsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   team.GrantTeamsTable,
+			Columns: []string{team.GrantTeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

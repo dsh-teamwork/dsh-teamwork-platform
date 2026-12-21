@@ -84,14 +84,47 @@
     "cancel": "取消",
     "notYou": "不是你？退出登录",
     "cli": {
-      "title": "授权 Teamwork CLI",
+      "name": "Teamwork CLI",
       "description": "仅在你刚在自己的终端中运行 teamwork login 时继续。",
       "returning": "正在交回终端。完成登录后即可关闭此页面。",
       "copy": "将以下授权码粘贴到终端：",
       "expiry": "授权码两分钟内有效，且只对发起请求的 CLI 有效。",
       "failed": "授权失败。请重新登录，或重新运行 teamwork login。",
-      "scope": "CLI 将在 30 天内通过你的账号，在{count, plural, =0 {你的团队} one {你的团队} other {你所在的全部 # 个团队}}中：读取知识库并提交修改建议，管理你的共享页面，发布和安装团队技能与 MCP 服务，读取协作事项并为你起草（由你确认发送）。它不能调用团队模型，不能在协作事项中替你处理或发送草稿，也不能修改任何团队设置。",
       "invalid": "链接不完整，请重新运行 teamwork login。"
+    }
+  },
+  "grantScope": {
+    "access": "访问级别",
+    "write": "读写",
+    "writeHint": "还可以提交修改建议、共享页面和草稿",
+    "read": "只读",
+    "readHint": "只能读取，不能提交任何内容",
+    "readAsked": "它只请求了读取权限。",
+    "teams": "团队",
+    "all": "全部团队",
+    "allHint": "{count, plural, =0 {你所在的每个团队} one {你所在的团队} other {你所在的 # 个团队}}，以及以后加入的",
+    "some": "指定团队",
+    "someHint": "只能访问下面勾选的团队",
+    "pickOne": "请至少勾选一个团队。"
+  },
+  "oauth": {
+    "title": "连接 {name}",
+    "lede": "{name} 请求以你的身份访问 DSH Teamwork。",
+    "vouched": "它的名称由 {host} 发布。",
+    "selfNamed": "名称由它自己填写，未经核实。",
+    "expiry": "30 天未使用自动失效，可随时在 账号 → 设备 中撤销。",
+    "allow": "允许",
+    "cancel": "取消",
+    "account": "当前账号",
+    "returnsTo": "授权后返回",
+    "trust": "只授权你信任的应用。",
+    "notYou": "不是你？退出登录",
+    "failed": "授权失败。请重新登录，或从应用中重新发起连接。",
+    "errors": {
+      "invalid_request": "链接不完整，请从应用中重新发起连接。",
+      "invalid_client": "无法识别这个应用，请从应用中重新发起连接。",
+      "invalid_redirect": "这个应用要求返回到它未登记的地址，无法授权。",
+      "invalid_target": "这个应用请求的是其他服务器，而不是这一个。"
     }
   },
   "password": {
@@ -408,14 +441,15 @@
     "email": "登录邮箱",
     "emailHint": "账号以登录方式识别，不以这个邮箱识别；邮箱无法在此修改。",
     "noEmail": "这个账号不使用邮箱登录。",
-    "devicesHint": "登录了你账号的每一个 DSH 插件、Teamwork CLI 和手机 App。连续 30 天未使用会自动失效，最长一年。",
+    "devicesHint": "登录了你账号的每一个 DSH 插件、Teamwork CLI、MCP 客户端和手机 App。连续 30 天未使用会自动失效，最长一年。",
     "allDevices": "全部",
     "noDevicesOfType": "暂无已登录的{client}。",
     "noDevices": "目前没有 DSH 插件、Teamwork CLI 或手机 App 登录你的账号。",
     "clients": {
       "plugin": "DSH 插件",
       "app": "手机 App",
-      "cli": "Teamwork CLI"
+      "cli": "Teamwork CLI",
+      "mcp": "MCP 客户端"
     },
     "thisDevice": "当前设备",
     "deviceDates": "{signedIn} 登录 · {used}使用过 · 若不再使用，将于 {lapses} 失效",
@@ -432,7 +466,8 @@
       "google": "Google",
       "feishu": "飞书"
     },
-    "deviceKind": "{client} · 通过{door}登录"
+    "deviceKind": "{client} · 通过{door}登录",
+    "deviceScope": "{access, select, read {只读} other {读写}} · {teams}"
   },
   "team": {
     "list": {
@@ -3043,7 +3078,8 @@
     "join_request_pending": "已有待审核申请，请在我的入队申请中查看。",
     "join_request_not_found": "该入队申请已不存在。",
     "join_request_decided": "该申请已被处理，请刷新列表。",
-    "resource_changed": "内容在确认期间发生了变化，请刷新后重新确认。"
+    "resource_changed": "内容在确认期间发生了变化，请刷新后重新确认。",
+    "invalid_scope": "请求的权限超出了应用申请的范围，或包含你不在的团队。"
   },
   "docs": {
     "title": "文档",

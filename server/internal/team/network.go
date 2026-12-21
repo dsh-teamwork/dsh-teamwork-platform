@@ -2,6 +2,8 @@ package team
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"net"
 	"net/http"
@@ -32,6 +34,9 @@ type Network struct {
 	AllowPrivate bool
 	// Lookup resolves a host; net.DefaultResolver when nil.
 	Lookup func(ctx context.Context, host string) ([]netip.Addr, error)
+	// RootCAs are the certificates https is verified against; the system's
+	// when nil. Tests trust their own server.
+	RootCAs *x509.CertPool
 }
 
 var private = []netip.Prefix{
@@ -162,6 +167,7 @@ func (n *Network) Client() *http.Client {
 			MaxIdleConnsPerHost:   64,
 			IdleConnTimeout:       90 * time.Second,
 			TLSHandshakeTimeout:   10 * time.Second,
+			TLSClientConfig:       &tls.Config{RootCAs: n.RootCAs},
 			ResponseHeaderTimeout: 330 * time.Second,
 		}
 	}

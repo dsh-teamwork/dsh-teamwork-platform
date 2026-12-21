@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 )
@@ -84,6 +85,62 @@ func (_c *PluginGrantCreate) SetUsedAt(v time.Time) *PluginGrantCreate {
 	return _c
 }
 
+// SetAccess sets the "access" field.
+func (_c *PluginGrantCreate) SetAccess(v plugingrant.Access) *PluginGrantCreate {
+	_c.mutation.SetAccess(v)
+	return _c
+}
+
+// SetNillableAccess sets the "access" field if the given value is not nil.
+func (_c *PluginGrantCreate) SetNillableAccess(v *plugingrant.Access) *PluginGrantCreate {
+	if v != nil {
+		_c.SetAccess(*v)
+	}
+	return _c
+}
+
+// SetTeamScope sets the "team_scope" field.
+func (_c *PluginGrantCreate) SetTeamScope(v plugingrant.TeamScope) *PluginGrantCreate {
+	_c.mutation.SetTeamScope(v)
+	return _c
+}
+
+// SetNillableTeamScope sets the "team_scope" field if the given value is not nil.
+func (_c *PluginGrantCreate) SetNillableTeamScope(v *plugingrant.TeamScope) *PluginGrantCreate {
+	if v != nil {
+		_c.SetTeamScope(*v)
+	}
+	return _c
+}
+
+// SetOauthClient sets the "oauth_client" field.
+func (_c *PluginGrantCreate) SetOauthClient(v string) *PluginGrantCreate {
+	_c.mutation.SetOauthClient(v)
+	return _c
+}
+
+// SetNillableOauthClient sets the "oauth_client" field if the given value is not nil.
+func (_c *PluginGrantCreate) SetNillableOauthClient(v *string) *PluginGrantCreate {
+	if v != nil {
+		_c.SetOauthClient(*v)
+	}
+	return _c
+}
+
+// SetRefreshHash sets the "refresh_hash" field.
+func (_c *PluginGrantCreate) SetRefreshHash(v string) *PluginGrantCreate {
+	_c.mutation.SetRefreshHash(v)
+	return _c
+}
+
+// SetNillableRefreshHash sets the "refresh_hash" field if the given value is not nil.
+func (_c *PluginGrantCreate) SetNillableRefreshHash(v *string) *PluginGrantCreate {
+	if v != nil {
+		_c.SetRefreshHash(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *PluginGrantCreate) SetID(v string) *PluginGrantCreate {
 	_c.mutation.SetID(v)
@@ -101,6 +158,21 @@ func (_c *PluginGrantCreate) SetNillableID(v *string) *PluginGrantCreate {
 // SetUser sets the "user" edge to the User entity.
 func (_c *PluginGrantCreate) SetUser(v *User) *PluginGrantCreate {
 	return _c.SetUserID(v.ID)
+}
+
+// AddTeamIDs adds the "teams" edge to the GrantTeam entity by IDs.
+func (_c *PluginGrantCreate) AddTeamIDs(ids ...string) *PluginGrantCreate {
+	_c.mutation.AddTeamIDs(ids...)
+	return _c
+}
+
+// AddTeams adds the "teams" edges to the GrantTeam entity.
+func (_c *PluginGrantCreate) AddTeams(v ...*GrantTeam) *PluginGrantCreate {
+	ids := make([]string, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddTeamIDs(ids...)
 }
 
 // Mutation returns the PluginGrantMutation object of the builder.
@@ -146,6 +218,14 @@ func (_c *PluginGrantCreate) defaults() {
 		v := plugingrant.DefaultClient
 		_c.mutation.SetClient(v)
 	}
+	if _, ok := _c.mutation.Access(); !ok {
+		v := plugingrant.DefaultAccess
+		_c.mutation.SetAccess(v)
+	}
+	if _, ok := _c.mutation.TeamScope(); !ok {
+		v := plugingrant.DefaultTeamScope
+		_c.mutation.SetTeamScope(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := plugingrant.DefaultID()
 		_c.mutation.SetID(v)
@@ -188,6 +268,32 @@ func (_c *PluginGrantCreate) check() error {
 	}
 	if _, ok := _c.mutation.UsedAt(); !ok {
 		return &ValidationError{Name: "used_at", err: errors.New(`ent: missing required field "PluginGrant.used_at"`)}
+	}
+	if _, ok := _c.mutation.Access(); !ok {
+		return &ValidationError{Name: "access", err: errors.New(`ent: missing required field "PluginGrant.access"`)}
+	}
+	if v, ok := _c.mutation.Access(); ok {
+		if err := plugingrant.AccessValidator(v); err != nil {
+			return &ValidationError{Name: "access", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.access": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.TeamScope(); !ok {
+		return &ValidationError{Name: "team_scope", err: errors.New(`ent: missing required field "PluginGrant.team_scope"`)}
+	}
+	if v, ok := _c.mutation.TeamScope(); ok {
+		if err := plugingrant.TeamScopeValidator(v); err != nil {
+			return &ValidationError{Name: "team_scope", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.team_scope": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.OauthClient(); ok {
+		if err := plugingrant.OauthClientValidator(v); err != nil {
+			return &ValidationError{Name: "oauth_client", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.oauth_client": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.RefreshHash(); ok {
+		if err := plugingrant.RefreshHashValidator(v); err != nil {
+			return &ValidationError{Name: "refresh_hash", err: fmt.Errorf(`ent: validator failed for field "PluginGrant.refresh_hash": %w`, err)}
+		}
 	}
 	if v, ok := _c.mutation.ID(); ok {
 		if err := plugingrant.IDValidator(v); err != nil {
@@ -253,6 +359,22 @@ func (_c *PluginGrantCreate) createSpec() (*PluginGrant, *sqlgraph.CreateSpec) {
 		_spec.SetField(plugingrant.FieldUsedAt, field.TypeTime, value)
 		_node.UsedAt = value
 	}
+	if value, ok := _c.mutation.Access(); ok {
+		_spec.SetField(plugingrant.FieldAccess, field.TypeEnum, value)
+		_node.Access = value
+	}
+	if value, ok := _c.mutation.TeamScope(); ok {
+		_spec.SetField(plugingrant.FieldTeamScope, field.TypeEnum, value)
+		_node.TeamScope = value
+	}
+	if value, ok := _c.mutation.OauthClient(); ok {
+		_spec.SetField(plugingrant.FieldOauthClient, field.TypeString, value)
+		_node.OauthClient = &value
+	}
+	if value, ok := _c.mutation.RefreshHash(); ok {
+		_spec.SetField(plugingrant.FieldRefreshHash, field.TypeString, value)
+		_node.RefreshHash = &value
+	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -268,6 +390,22 @@ func (_c *PluginGrantCreate) createSpec() (*PluginGrant, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.UserID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TeamsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   plugingrant.TeamsTable,
+			Columns: []string{plugingrant.TeamsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(grantteam.FieldID, field.TypeString),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -385,6 +523,66 @@ func (u *PluginGrantUpsert) SetUsedAt(v time.Time) *PluginGrantUpsert {
 // UpdateUsedAt sets the "used_at" field to the value that was provided on create.
 func (u *PluginGrantUpsert) UpdateUsedAt() *PluginGrantUpsert {
 	u.SetExcluded(plugingrant.FieldUsedAt)
+	return u
+}
+
+// SetAccess sets the "access" field.
+func (u *PluginGrantUpsert) SetAccess(v plugingrant.Access) *PluginGrantUpsert {
+	u.Set(plugingrant.FieldAccess, v)
+	return u
+}
+
+// UpdateAccess sets the "access" field to the value that was provided on create.
+func (u *PluginGrantUpsert) UpdateAccess() *PluginGrantUpsert {
+	u.SetExcluded(plugingrant.FieldAccess)
+	return u
+}
+
+// SetTeamScope sets the "team_scope" field.
+func (u *PluginGrantUpsert) SetTeamScope(v plugingrant.TeamScope) *PluginGrantUpsert {
+	u.Set(plugingrant.FieldTeamScope, v)
+	return u
+}
+
+// UpdateTeamScope sets the "team_scope" field to the value that was provided on create.
+func (u *PluginGrantUpsert) UpdateTeamScope() *PluginGrantUpsert {
+	u.SetExcluded(plugingrant.FieldTeamScope)
+	return u
+}
+
+// SetOauthClient sets the "oauth_client" field.
+func (u *PluginGrantUpsert) SetOauthClient(v string) *PluginGrantUpsert {
+	u.Set(plugingrant.FieldOauthClient, v)
+	return u
+}
+
+// UpdateOauthClient sets the "oauth_client" field to the value that was provided on create.
+func (u *PluginGrantUpsert) UpdateOauthClient() *PluginGrantUpsert {
+	u.SetExcluded(plugingrant.FieldOauthClient)
+	return u
+}
+
+// ClearOauthClient clears the value of the "oauth_client" field.
+func (u *PluginGrantUpsert) ClearOauthClient() *PluginGrantUpsert {
+	u.SetNull(plugingrant.FieldOauthClient)
+	return u
+}
+
+// SetRefreshHash sets the "refresh_hash" field.
+func (u *PluginGrantUpsert) SetRefreshHash(v string) *PluginGrantUpsert {
+	u.Set(plugingrant.FieldRefreshHash, v)
+	return u
+}
+
+// UpdateRefreshHash sets the "refresh_hash" field to the value that was provided on create.
+func (u *PluginGrantUpsert) UpdateRefreshHash() *PluginGrantUpsert {
+	u.SetExcluded(plugingrant.FieldRefreshHash)
+	return u
+}
+
+// ClearRefreshHash clears the value of the "refresh_hash" field.
+func (u *PluginGrantUpsert) ClearRefreshHash() *PluginGrantUpsert {
+	u.SetNull(plugingrant.FieldRefreshHash)
 	return u
 }
 
@@ -513,6 +711,76 @@ func (u *PluginGrantUpsertOne) SetUsedAt(v time.Time) *PluginGrantUpsertOne {
 func (u *PluginGrantUpsertOne) UpdateUsedAt() *PluginGrantUpsertOne {
 	return u.Update(func(s *PluginGrantUpsert) {
 		s.UpdateUsedAt()
+	})
+}
+
+// SetAccess sets the "access" field.
+func (u *PluginGrantUpsertOne) SetAccess(v plugingrant.Access) *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetAccess(v)
+	})
+}
+
+// UpdateAccess sets the "access" field to the value that was provided on create.
+func (u *PluginGrantUpsertOne) UpdateAccess() *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateAccess()
+	})
+}
+
+// SetTeamScope sets the "team_scope" field.
+func (u *PluginGrantUpsertOne) SetTeamScope(v plugingrant.TeamScope) *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetTeamScope(v)
+	})
+}
+
+// UpdateTeamScope sets the "team_scope" field to the value that was provided on create.
+func (u *PluginGrantUpsertOne) UpdateTeamScope() *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateTeamScope()
+	})
+}
+
+// SetOauthClient sets the "oauth_client" field.
+func (u *PluginGrantUpsertOne) SetOauthClient(v string) *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetOauthClient(v)
+	})
+}
+
+// UpdateOauthClient sets the "oauth_client" field to the value that was provided on create.
+func (u *PluginGrantUpsertOne) UpdateOauthClient() *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateOauthClient()
+	})
+}
+
+// ClearOauthClient clears the value of the "oauth_client" field.
+func (u *PluginGrantUpsertOne) ClearOauthClient() *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.ClearOauthClient()
+	})
+}
+
+// SetRefreshHash sets the "refresh_hash" field.
+func (u *PluginGrantUpsertOne) SetRefreshHash(v string) *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetRefreshHash(v)
+	})
+}
+
+// UpdateRefreshHash sets the "refresh_hash" field to the value that was provided on create.
+func (u *PluginGrantUpsertOne) UpdateRefreshHash() *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateRefreshHash()
+	})
+}
+
+// ClearRefreshHash clears the value of the "refresh_hash" field.
+func (u *PluginGrantUpsertOne) ClearRefreshHash() *PluginGrantUpsertOne {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.ClearRefreshHash()
 	})
 }
 
@@ -808,6 +1076,76 @@ func (u *PluginGrantUpsertBulk) SetUsedAt(v time.Time) *PluginGrantUpsertBulk {
 func (u *PluginGrantUpsertBulk) UpdateUsedAt() *PluginGrantUpsertBulk {
 	return u.Update(func(s *PluginGrantUpsert) {
 		s.UpdateUsedAt()
+	})
+}
+
+// SetAccess sets the "access" field.
+func (u *PluginGrantUpsertBulk) SetAccess(v plugingrant.Access) *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetAccess(v)
+	})
+}
+
+// UpdateAccess sets the "access" field to the value that was provided on create.
+func (u *PluginGrantUpsertBulk) UpdateAccess() *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateAccess()
+	})
+}
+
+// SetTeamScope sets the "team_scope" field.
+func (u *PluginGrantUpsertBulk) SetTeamScope(v plugingrant.TeamScope) *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetTeamScope(v)
+	})
+}
+
+// UpdateTeamScope sets the "team_scope" field to the value that was provided on create.
+func (u *PluginGrantUpsertBulk) UpdateTeamScope() *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateTeamScope()
+	})
+}
+
+// SetOauthClient sets the "oauth_client" field.
+func (u *PluginGrantUpsertBulk) SetOauthClient(v string) *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetOauthClient(v)
+	})
+}
+
+// UpdateOauthClient sets the "oauth_client" field to the value that was provided on create.
+func (u *PluginGrantUpsertBulk) UpdateOauthClient() *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateOauthClient()
+	})
+}
+
+// ClearOauthClient clears the value of the "oauth_client" field.
+func (u *PluginGrantUpsertBulk) ClearOauthClient() *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.ClearOauthClient()
+	})
+}
+
+// SetRefreshHash sets the "refresh_hash" field.
+func (u *PluginGrantUpsertBulk) SetRefreshHash(v string) *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.SetRefreshHash(v)
+	})
+}
+
+// UpdateRefreshHash sets the "refresh_hash" field to the value that was provided on create.
+func (u *PluginGrantUpsertBulk) UpdateRefreshHash() *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.UpdateRefreshHash()
+	})
+}
+
+// ClearRefreshHash clears the value of the "refresh_hash" field.
+func (u *PluginGrantUpsertBulk) ClearRefreshHash() *PluginGrantUpsertBulk {
+	return u.Update(func(s *PluginGrantUpsert) {
+		s.ClearRefreshHash()
 	})
 }
 

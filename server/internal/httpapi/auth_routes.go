@@ -206,7 +206,17 @@ func (s *Server) pluginCode(w http.ResponseWriter, r *http.Request) error {
 	if back != nil && back.To == "app" {
 		client = auth.ClientApp
 	}
-	code, err := s.Auth.MintHandoff(r.Context(), c.user, c.via, in.Challenge, client)
+	// The CLI's code carries what its person let it reach (ADR 0108); every
+	// other client's reaches everything its person does.
+	scope := auth.FullScope
+	if client == auth.ClientCLI {
+		if scope, err = s.grantScope(r.Context(), c.user.ID, in.Access, in.Teams); err != nil {
+			return err
+		}
+	} else if in.Access != "" || len(in.Teams) > 0 {
+		return wire.E(http.StatusBadRequest, "invalid_request")
+	}
+	code, err := s.Auth.MintHandoff(r.Context(), c.user, c.via, in.Challenge, client, scope)
 	if err != nil {
 		return err
 	}

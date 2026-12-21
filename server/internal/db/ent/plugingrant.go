@@ -30,6 +30,14 @@ type PluginGrant struct {
 	Device *string `json:"device,omitempty"`
 	// UsedAt holds the value of the "used_at" field.
 	UsedAt time.Time `json:"used_at,omitempty"`
+	// Access holds the value of the "access" field.
+	Access plugingrant.Access `json:"access,omitempty"`
+	// TeamScope holds the value of the "team_scope" field.
+	TeamScope plugingrant.TeamScope `json:"team_scope,omitempty"`
+	// OauthClient holds the value of the "oauth_client" field.
+	OauthClient *string `json:"oauth_client,omitempty"`
+	// RefreshHash holds the value of the "refresh_hash" field.
+	RefreshHash *string `json:"refresh_hash,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the PluginGrantQuery when eager-loading is set.
 	Edges        PluginGrantEdges `json:"edges"`
@@ -40,9 +48,11 @@ type PluginGrant struct {
 type PluginGrantEdges struct {
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
+	// Teams holds the value of the teams edge.
+	Teams []*GrantTeam `json:"teams,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -56,12 +66,21 @@ func (e PluginGrantEdges) UserOrErr() (*User, error) {
 	return nil, &NotLoadedError{edge: "user"}
 }
 
+// TeamsOrErr returns the Teams value or an error if the edge
+// was not loaded in eager-loading.
+func (e PluginGrantEdges) TeamsOrErr() ([]*GrantTeam, error) {
+	if e.loadedTypes[1] {
+		return e.Teams, nil
+	}
+	return nil, &NotLoadedError{edge: "teams"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*PluginGrant) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case plugingrant.FieldID, plugingrant.FieldUserID, plugingrant.FieldVia, plugingrant.FieldClient, plugingrant.FieldDevice:
+		case plugingrant.FieldID, plugingrant.FieldUserID, plugingrant.FieldVia, plugingrant.FieldClient, plugingrant.FieldDevice, plugingrant.FieldAccess, plugingrant.FieldTeamScope, plugingrant.FieldOauthClient, plugingrant.FieldRefreshHash:
 			values[i] = new(sql.NullString)
 		case plugingrant.FieldCreatedAt, plugingrant.FieldUsedAt:
 			values[i] = new(sql.NullTime)
@@ -123,6 +142,32 @@ func (_m *PluginGrant) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UsedAt = value.Time
 			}
+		case plugingrant.FieldAccess:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field access", values[i])
+			} else if value.Valid {
+				_m.Access = plugingrant.Access(value.String)
+			}
+		case plugingrant.FieldTeamScope:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field team_scope", values[i])
+			} else if value.Valid {
+				_m.TeamScope = plugingrant.TeamScope(value.String)
+			}
+		case plugingrant.FieldOauthClient:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field oauth_client", values[i])
+			} else if value.Valid {
+				_m.OauthClient = new(string)
+				*_m.OauthClient = value.String
+			}
+		case plugingrant.FieldRefreshHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field refresh_hash", values[i])
+			} else if value.Valid {
+				_m.RefreshHash = new(string)
+				*_m.RefreshHash = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -139,6 +184,11 @@ func (_m *PluginGrant) Value(name string) (ent.Value, error) {
 // QueryUser queries the "user" edge of the PluginGrant entity.
 func (_m *PluginGrant) QueryUser() *UserQuery {
 	return NewPluginGrantClient(_m.config).QueryUser(_m)
+}
+
+// QueryTeams queries the "teams" edge of the PluginGrant entity.
+func (_m *PluginGrant) QueryTeams() *GrantTeamQuery {
+	return NewPluginGrantClient(_m.config).QueryTeams(_m)
 }
 
 // Update returns a builder for updating this PluginGrant.
@@ -183,6 +233,22 @@ func (_m *PluginGrant) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("used_at=")
 	builder.WriteString(_m.UsedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("access=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Access))
+	builder.WriteString(", ")
+	builder.WriteString("team_scope=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TeamScope))
+	builder.WriteString(", ")
+	if v := _m.OauthClient; v != nil {
+		builder.WriteString("oauth_client=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.RefreshHash; v != nil {
+		builder.WriteString("refresh_hash=")
+		builder.WriteString(*v)
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

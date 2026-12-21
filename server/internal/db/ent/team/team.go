@@ -24,6 +24,8 @@ const (
 	FieldContentGeneration = "content_generation"
 	// EdgeMemberships holds the string denoting the memberships edge name in mutations.
 	EdgeMemberships = "memberships"
+	// EdgeGrantTeams holds the string denoting the grant_teams edge name in mutations.
+	EdgeGrantTeams = "grant_teams"
 	// EdgeConfigs holds the string denoting the configs edge name in mutations.
 	EdgeConfigs = "configs"
 	// EdgeProviders holds the string denoting the providers edge name in mutations.
@@ -45,6 +47,13 @@ const (
 	MembershipsInverseTable = "memberships"
 	// MembershipsColumn is the table column denoting the memberships relation/edge.
 	MembershipsColumn = "team_id"
+	// GrantTeamsTable is the table that holds the grant_teams relation/edge.
+	GrantTeamsTable = "grant_teams"
+	// GrantTeamsInverseTable is the table name for the GrantTeam entity.
+	// It exists in this package in order to avoid circular dependency with the "grantteam" package.
+	GrantTeamsInverseTable = "grant_teams"
+	// GrantTeamsColumn is the table column denoting the grant_teams relation/edge.
+	GrantTeamsColumn = "team_id"
 	// ConfigsTable is the table that holds the configs relation/edge.
 	ConfigsTable = "team_configs"
 	// ConfigsInverseTable is the table name for the TeamConfig entity.
@@ -167,6 +176,20 @@ func ByMemberships(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByGrantTeamsCount orders the results by grant_teams count.
+func ByGrantTeamsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newGrantTeamsStep(), opts...)
+	}
+}
+
+// ByGrantTeams orders the results by grant_teams terms.
+func ByGrantTeams(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGrantTeamsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByConfigsCount orders the results by configs count.
 func ByConfigsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -255,6 +278,13 @@ func newMembershipsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(MembershipsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, MembershipsTable, MembershipsColumn),
+	)
+}
+func newGrantTeamsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GrantTeamsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, GrantTeamsTable, GrantTeamsColumn),
 	)
 }
 func newConfigsStep() *sqlgraph.Step {

@@ -105,6 +105,9 @@ func (s *Server) Handler() http.Handler {
 	if s.Config.ServiceRole != "manage" {
 		mux.HandleFunc("POST /api/auth/plugin/token", s.route(s.pluginToken, false))
 		mux.HandleFunc("DELETE /api/auth/plugin/token", s.route(s.revokePluginToken, false))
+		// MCP clients: the OAuth server that signs them in and the endpoint
+		// they call (ADR 0108).
+		s.oauthRoutes(mux)
 
 		post("/api/teams", s.createTeam)
 		post("/api/teams/{teamId}/providers", s.createProvider)

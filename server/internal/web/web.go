@@ -53,7 +53,7 @@ type Options struct {
 
 // robotsDisallow are the paths no crawler is asked to read: the API and every
 // signed-in or sign-in screen. The sitemap lists none of them.
-var robotsDisallow = []string{"/api/", "/account", "/auth/", "/teams", "/plugin"}
+var robotsDisallow = []string{"/api/", "/account", "/auth/", "/teams", "/plugin", "/oauth/"}
 
 // pageName is a public page's own address, /{name}: one path segment.
 var pageName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)

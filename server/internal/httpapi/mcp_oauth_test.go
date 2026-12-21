@@ -1,0 +1,349 @@
+package httpapi_test
+
+import (
+	"crypto/x509"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
+)
+
+// The OAuth server and /mcp (docs/adr/0108-mcp-over-oauth.md).
+
+const mcpVerifier = "mcp-verifier-mcp-verifier-mcp-verifier-mcp-v"
+
+// oauthForm posts a form to an OAuth endpoint.
+func oauthForm(t *testing.T, e *env, form url.Values) (int, map[string]any) {
+	t.Helper()
+	res, err := http.PostForm(e.url+"/oauth/token", form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var v map[string]any
+	b, _ := io.ReadAll(res.Body)
+	if err := json.Unmarshal(b, &v); err != nil {
+		t.Fatalf("token endpoint: %d %s", res.StatusCode, b)
+	}
+	return res.StatusCode, v
+}
+
+// consent walks the consent page for b's person and answers the client's
+// redirect address.
+func consent(t *testing.T, b *browser, q url.Values, answer map[string]any) *url.URL {
+	t.Helper()
+	answer["query"] = q.Encode()
+	back := must(t, b.post("/api/oauth/authorize", answer), 200)["redirect"].(string)
+	u, err := url.Parse(back)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u
+}
+
+func authQuery(clientID, redirect, scope string, e *env) url.Values {
+	return url.Values{"response_type": {"code"}, "client_id": {clientID}, "redirect_uri": {redirect},
+		"code_challenge": {auth.ChallengeOf(mcpVerifier)}, "code_challenge_method": {"S256"}, "state": {"st-1"},
+		"scope": {scope}, "resource": {e.url + "/mcp"}}
+}
+
+// rpc sends one JSON-RPC request to /mcp.
+func rpc(t *testing.T, e *env, token, method string, params any) (int, map[string]any) {
+	t.Helper()
+	body, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+	req, _ := http.NewRequest("POST", e.url+"/mcp", strings.NewReader(string(body)))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var v map[string]any
+	b, _ := io.ReadAll(res.Body)
+	_ = json.Unmarshal(b, &v)
+	if res.StatusCode == 401 && !strings.Contains(res.Header.Get("WWW-Authenticate"), `resource_metadata="`+e.url+`/.well-known/oauth-protected-resource/mcp"`) {
+		t.Fatalf("401 without its challenge: %q", res.Header.Get("WWW-Authenticate"))
+	}
+	return res.StatusCode, v
+}
+
+// tool calls a tool and answers its text and whether it failed.
+func tool(t *testing.T, e *env, token, name string, args map[string]any) (string, bool) {
+	t.Helper()
+	status, v := rpc(t, e, token, "tools/call", map[string]any{"name": name, "arguments": args})
+	if status != 200 || v["result"] == nil {
+		t.Fatalf("%s: %d %v", name, status, v)
+	}
+	r := v["result"].(map[string]any)
+	return r["content"].([]any)[0].(map[string]any)["text"].(string), r["isError"].(bool)
+}
+
+func toolNames(t *testing.T, e *env, token string) []string {
+	t.Helper()
+	_, v := rpc(t, e, token, "tools/list", map[string]any{})
+	var names []string
+	for _, x := range v["result"].(map[string]any)["tools"].([]any) {
+		names = append(names, x.(map[string]any)["name"].(string))
+	}
+	return names
+}
+
+// A connector that registers itself signs its person in through the consent
+// page, gets only what the person let it reach, refreshes by rotation, and
+// stops when its sign-in is revoked.
+func TestMCPRegisteredClient(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		admin := e.admin("admin@mcp.test")
+		teamA := must(t, admin.post("/api/teams", map[string]string{"name": "A"}), 201)["id"].(string)
+		teamB := must(t, admin.post("/api/teams", map[string]string{"name": "B"}), 201)["id"].(string)
+
+		// Discovery, from the 401 to both metadata documents.
+		if status, _ := rpc(t, e, "", "initialize", map[string]any{}); status != 401 {
+			t.Fatalf("unauthenticated /mcp: %d", status)
+		}
+		pr := must(t, do(t, http.DefaultClient, "GET", e.url+"/.well-known/oauth-protected-resource/mcp", nil, nil), 200)
+		if pr["resource"] != e.url+"/mcp" || pr["authorization_servers"].([]any)[0] != e.url {
+			t.Fatalf("protected resource: %v", pr)
+		}
+		as := must(t, do(t, http.DefaultClient, "GET", e.url+"/.well-known/oauth-authorization-server", nil, nil), 200)
+		if as["token_endpoint"] != e.url+"/oauth/token" || as["client_id_metadata_document_supported"] != true {
+			t.Fatalf("authorization server: %v", as)
+		}
+
+		// A browser-based client may call them from its own site.
+		preflight, _ := http.NewRequest("OPTIONS", e.url+"/oauth/token", nil)
+		if res, err := http.DefaultClient.Do(preflight); err != nil || res.StatusCode != 204 || res.Header.Get("Access-Control-Allow-Origin") != "*" {
+			t.Fatalf("preflight: %v %v", res, err)
+		}
+
+		const redirect = "https://claude.ai/api/mcp/auth_callback"
+		reg := must(t, do(t, http.DefaultClient, "POST", e.url+"/oauth/register",
+			map[string]any{"client_name": "Claude", "redirect_uris": []string{redirect}, "token_endpoint_auth_method": "none"}, nil), 201)
+		clientID := reg["client_id"].(string)
+		if r := do(t, http.DefaultClient, "POST", e.url+"/oauth/register", map[string]any{"redirect_uris": []string{"javascript:alert(1)"}}, nil); r.status != 400 {
+			t.Fatalf("a script address registered: %d", r.status)
+		}
+
+		// The consent page's request.
+		q := authQuery(clientID, redirect, "teamwork:read teamwork:write", e)
+		view := must(t, admin.get("/api/oauth/request?query="+url.QueryEscape(q.Encode())), 200)
+		if view["client"].(map[string]any)["name"] != "Claude" || view["access"] != "write" || view["redirectHost"] != "claude.ai" {
+			t.Fatalf("request: %v", view)
+		}
+		for name, bad := range map[string]url.Values{
+			"invalid_redirect": authQuery(clientID, "https://evil.test/cb", "", e),
+			"invalid_client":   authQuery("nobody", redirect, "", e),
+			"invalid_target": func() url.Values {
+				v := authQuery(clientID, redirect, "", e)
+				v.Set("resource", "https://other.test/mcp")
+				return v
+			}(),
+			"invalid_request": func() url.Values {
+				v := authQuery(clientID, redirect, "", e)
+				v.Set("code_challenge_method", "plain")
+				return v
+			}(),
+		} {
+			if r := admin.get("/api/oauth/request?query=" + url.QueryEscape(bad.Encode())); r.status != 400 || r.code() != name {
+				t.Errorf("%s: %d %s", name, r.status, r.body)
+			}
+		}
+
+		// Denied, the client hears so; a team the person is not in is refused.
+		if back := consent(t, admin, q, map[string]any{"approve": false}); back.Query().Get("error") != "access_denied" || back.Query().Get("state") != "st-1" {
+			t.Fatalf("denied: %v", back)
+		}
+		if r := admin.post("/api/oauth/authorize", map[string]any{"query": q.Encode(), "approve": true, "teams": []string{"elsewhere"}}); r.status != 400 || r.code() != "invalid_scope" {
+			t.Fatalf("a team not the person's: %d %s", r.status, r.body)
+		}
+
+		// Allowed read-only, for team A.
+		back := consent(t, admin, q, map[string]any{"approve": true, "access": "read", "teams": []string{teamA}})
+		if back.Host != "claude.ai" || back.Query().Get("state") != "st-1" || back.Query().Get("iss") != e.url {
+			t.Fatalf("allowed: %v", back)
+		}
+		code := back.Query().Get("code")
+		redeem := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "code_verifier": {mcpVerifier}, "client_id": {clientID}, "redirect_uri": {redirect}}
+		if status, v := oauthForm(t, e, url.Values{"grant_type": {"authorization_code"}, "code": {code}, "code_verifier": {strings.Repeat("w", 43)}, "client_id": {clientID}}); status != 400 || v["error"] != "invalid_grant" {
+			t.Fatalf("a wrong verifier: %d %v", status, v)
+		}
+		status, tokens := oauthForm(t, e, redeem)
+		if status != 200 || tokens["scope"] != "teamwork:read" || tokens["token_type"] != "Bearer" {
+			t.Fatalf("token: %d %v", status, tokens)
+		}
+		if status, v := oauthForm(t, e, redeem); status != 400 || v["error"] != "invalid_grant" {
+			t.Fatalf("a code redeemed twice: %d %v", status, v)
+		}
+		access := tokens["access_token"].(string)
+
+		// What it reaches: reads alone, in team A alone.
+		if status, v := rpc(t, e, access, "initialize", map[string]any{"protocolVersion": "2025-06-18"}); status != 200 || v["result"].(map[string]any)["protocolVersion"] != "2025-06-18" {
+			t.Fatalf("initialize: %d %v", status, v)
+		}
+		names := strings.Join(toolNames(t, e, access), ",")
+		if !strings.Contains(names, "knowledge_read") || strings.Contains(names, "artifact_publish") || strings.Contains(names, "propose") {
+			t.Fatalf("a read-only client's tools: %s", names)
+		}
+		if out, failed := tool(t, e, access, "list_teams", nil); failed || !strings.Contains(out, teamA) || strings.Contains(out, teamB) {
+			t.Fatalf("list_teams: %s", out)
+		}
+		if _, failed := tool(t, e, access, "knowledge_tree", map[string]any{"teamId": teamA}); failed {
+			t.Fatal("team A's knowledge refused")
+		}
+		if out, failed := tool(t, e, access, "knowledge_tree", map[string]any{"teamId": teamB}); !failed || !strings.Contains(out, "team_not_found") {
+			t.Fatalf("team B's knowledge: %s", out)
+		}
+		if out, failed := tool(t, e, access, "knowledge_propose_document", map[string]any{"teamId": teamA, "spaceId": "x", "title": "T", "text": "t"}); !failed || !strings.Contains(out, "cli_forbidden") {
+			t.Fatalf("a read-only client wrote: %s", out)
+		}
+		// Its token opens nothing else of the API.
+		if r := do(t, http.DefaultClient, "GET", e.url+"/api/profile", nil, map[string]string{"Authorization": "Bearer " + access}); r.status != 403 {
+			t.Fatalf("profile: %d", r.status)
+		}
+
+		// The devices page names it.
+		var grantID string
+		for _, g := range grantsOf(t, admin.get("/api/grants")) {
+			if g["client"] == "mcp" {
+				grantID = g["id"].(string)
+				teams := g["teams"].([]any)
+				if g["device"] != "Claude" || g["access"] != "read" || len(teams) != 1 || teams[0].(map[string]any)["name"] != "A" {
+					t.Fatalf("grant: %v", g)
+				}
+			}
+		}
+		if grantID == "" {
+			t.Fatal("no MCP grant listed")
+		}
+
+		// Refresh rotates: the one spent opens nothing after.
+		refresh := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {tokens["refresh_token"].(string)}, "client_id": {clientID}}
+		status, next := oauthForm(t, e, refresh)
+		if status != 200 || next["refresh_token"] == tokens["refresh_token"] {
+			t.Fatalf("refresh: %d %v", status, next)
+		}
+		if status, v := oauthForm(t, e, refresh); status != 400 || v["error"] != "invalid_grant" {
+			t.Fatalf("a refresh token spent twice: %d %v", status, v)
+		}
+		if status, v := oauthForm(t, e, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {next["refresh_token"].(string)}, "client_id": {"another"}}); status != 400 || v["error"] != "invalid_grant" {
+			t.Fatalf("another client's refresh: %d %v", status, v)
+		}
+		if _, failed := tool(t, e, next["access_token"].(string), "list_teams", nil); failed {
+			t.Fatal("the refreshed token refused")
+		}
+
+		// Revoked, neither its token nor its refresh opens.
+		must(t, admin.send("DELETE", "/api/grants/"+grantID, nil), 204)
+		if status, _ := rpc(t, e, next["access_token"].(string), "tools/list", map[string]any{}); status != 401 {
+			t.Fatalf("a revoked token: %d", status)
+		}
+		if status, _ := oauthForm(t, e, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {next["refresh_token"].(string)}, "client_id": {clientID}}); status != 400 {
+			t.Fatalf("a revoked refresh: %d", status)
+		}
+
+		// A client that asked for reads alone cannot be given writes.
+		readOnly := authQuery(clientID, redirect, "teamwork:read", e)
+		if r := admin.post("/api/oauth/authorize", map[string]any{"query": readOnly.Encode(), "approve": true, "access": "write"}); r.status != 400 || r.code() != "invalid_scope" {
+			t.Fatalf("more than asked: %d %s", r.status, r.body)
+		}
+	})
+}
+
+// A client that names itself by a metadata document, with a loopback
+// listener on any port, gets every team and writes.
+func TestMCPMetadataDocumentClient(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		var docURL string
+		docs := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]any{"client_id": docURL, "client_name": "Code", "redirect_uris": []string{"http://127.0.0.1/callback"}, "token_endpoint_auth_method": "none"})
+		}))
+		t.Cleanup(docs.Close)
+		docURL = docs.URL + "/client.json"
+		trust := x509.NewCertPool()
+		trust.AddCert(docs.Certificate())
+		e := start(t, d, options{allowPrivate: true, trust: trust})
+		admin := e.admin("admin@cimd.test")
+		teamID := must(t, admin.post("/api/teams", map[string]string{"name": "A"}), 201)["id"].(string)
+		space := must(t, admin.post("/api/teams/"+teamID+"/knowledge/spaces", map[string]string{"name": "Runbooks"}), 201)["id"].(string)
+
+		const listener = "http://127.0.0.1:53682/callback"
+		q := authQuery(docURL, listener, "", e)
+		view := must(t, admin.get("/api/oauth/request?query="+url.QueryEscape(q.Encode())), 200)
+		if c := view["client"].(map[string]any); c["name"] != "Code" || c["host"] != "127.0.0.1" {
+			t.Fatalf("request: %v", view)
+		}
+		back := consent(t, admin, q, map[string]any{"approve": true})
+		if back.Host != "127.0.0.1:53682" {
+			t.Fatalf("sent to %v", back)
+		}
+		status, tokens := oauthForm(t, e, url.Values{"grant_type": {"authorization_code"}, "code": {back.Query().Get("code")}, "code_verifier": {mcpVerifier}, "client_id": {docURL}})
+		if status != 200 || tokens["scope"] != "teamwork:read teamwork:write" {
+			t.Fatalf("token: %d %v", status, tokens)
+		}
+		access := tokens["access_token"].(string)
+		if !strings.Contains(strings.Join(toolNames(t, e, access), ","), "artifact_publish") {
+			t.Fatal("a write client lacks its write tools")
+		}
+		if out, failed := tool(t, e, access, "knowledge_propose_document", map[string]any{"teamId": teamID, "spaceId": space, "title": "Deploys", "text": "v1"}); failed || !strings.Contains(out, `"actor":"agent"`) {
+			t.Fatalf("propose: %s", out)
+		}
+		if out, failed := tool(t, e, access, "artifact_publish", map[string]any{"teamId": teamID, "title": "Chart", "kind": "html",
+			"files": []any{map[string]any{"path": "index.html", "content": "<h1>hi</h1>"}}}); failed {
+			t.Fatalf("publish: %s", out)
+		}
+		if out, failed := tool(t, e, access, "loop_save_draft", map[string]any{"teamId": teamID, "title": "Review", "body": "Please look", "everyone": true}); failed {
+			t.Fatalf("draft: %s", out)
+		}
+
+		// A document that does not name itself is no client.
+		if r := admin.get("/api/oauth/request?query=" + url.QueryEscape(authQuery(docs.URL+"/other.json", listener, "", e).Encode())); r.status != 400 || r.code() != "invalid_client" {
+			t.Fatalf("a document naming another client: %d %s", r.status, r.body)
+		}
+	})
+}
+
+// The CLI's sign-in takes the same scope (ADR 0108).
+func TestCLIScope(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		admin := e.admin("admin@scope.test")
+		teamA := must(t, admin.post("/api/teams", map[string]string{"name": "A"}), 201)["id"].(string)
+		teamB := must(t, admin.post("/api/teams", map[string]string{"name": "B"}), 201)["id"].(string)
+		space := must(t, admin.post("/api/teams/"+teamA+"/knowledge/spaces", map[string]string{"name": "S"}), 201)["id"].(string)
+
+		verifier := strings.Repeat("s", 43)
+		if r := admin.post("/api/auth/plugin/code", map[string]any{"challenge": auth.ChallengeOf(verifier), "access": "read"}); r.status != 400 {
+			t.Fatalf("a scope for the plugin: %d", r.status)
+		}
+		code := must(t, admin.post("/api/auth/plugin/code", map[string]any{"challenge": auth.ChallengeOf(verifier), "client": "cli", "access": "read", "teams": []string{teamA}}), 200)["code"].(string)
+		tok := must(t, do(t, http.DefaultClient, "POST", e.url+"/api/auth/plugin/token", map[string]string{"code": code, "verifier": verifier}, nil), 200)
+		cli := &plugin{e: e, token: tok["token"].(string)}
+
+		snap := must(t, cli.get("/api/configs"), 200)
+		if teams := snap["teams"].([]any); len(teams) != 1 || teams[0].(map[string]any)["teamId"] != teamA {
+			t.Fatalf("configs: %v", snap["teams"])
+		}
+		must(t, cli.get("/api/teams/"+teamA+"/knowledge"), 200)
+		if r := cli.get("/api/teams/" + teamB + "/knowledge"); r.status != 404 {
+			t.Fatalf("team B: %d", r.status)
+		}
+		if r := cli.post("/api/teams/"+teamA+"/knowledge/proposals", map[string]any{"spaceId": space, "title": "T", "text": "t"}); r.status != 403 || r.code() != "cli_forbidden" {
+			t.Fatalf("a read-only CLI wrote: %d %s", r.status, r.body)
+		}
+		if r := admin.post("/api/auth/plugin/code", map[string]any{"challenge": auth.ChallengeOf(verifier), "client": "cli", "teams": []string{"elsewhere"}}); r.status != 400 || r.code() != "invalid_scope" {
+			t.Fatalf("a team not the person's: %d %s", r.status, r.body)
+		}
+	})
+}

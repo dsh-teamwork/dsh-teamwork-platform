@@ -261,7 +261,7 @@ func TestCrawlerFiles(t *testing.T) {
 		for _, g := range robotsGroups() {
 			disallow = append(disallow, g.Disallow...)
 		}
-		for _, p := range []string{"/account", "/api/", "/auth/", "/teams", "/plugin"} {
+		for _, p := range []string{"/account", "/api/", "/auth/", "/teams", "/plugin", "/oauth/"} {
 			if !slices.Contains(disallow, p) {
 				t.Fatalf("robots.txt does not refuse %s", p)
 			}
@@ -269,7 +269,7 @@ func TestCrawlerFiles(t *testing.T) {
 	})
 	t.Run("writes robots.txt in the groups' order", func(t *testing.T) {
 		got := body(t, serve(t, handler(build(false), nil), "/robots.txt", nil))
-		want := "User-Agent: *\nAllow: /\nDisallow: /api/\nDisallow: /account\nDisallow: /auth/\nDisallow: /teams\nDisallow: /plugin\n\nUser-Agent: GPTBot\n"
+		want := "User-Agent: *\nAllow: /\nDisallow: /api/\nDisallow: /account\nDisallow: /auth/\nDisallow: /teams\nDisallow: /plugin\nDisallow: /oauth/\n\nUser-Agent: GPTBot\n"
 		if !strings.HasPrefix(got, want) || !strings.Contains(got, "User-Agent: cohere-ai\nAllow: /llms.txt\nDisallow: /\n\n") {
 			t.Fatalf("%s", got)
 		}

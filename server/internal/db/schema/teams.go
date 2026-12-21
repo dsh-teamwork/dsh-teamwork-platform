@@ -28,6 +28,7 @@ func (Team) Fields() []ent.Field {
 func (Team) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("memberships", Membership.Type).Annotations(cascade),
+		edge.To("grant_teams", GrantTeam.Type).Annotations(cascade),
 		edge.To("configs", TeamConfig.Type).Annotations(cascade),
 		edge.To("providers", TeamProvider.Type).Annotations(cascade),
 		edge.To("invites", Invite.Type).Annotations(cascade),

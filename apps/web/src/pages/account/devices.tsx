@@ -1,9 +1,9 @@
 /**
- * `/account/devices`: the account's signed-in plugins, CLIs and phone apps by client type.
+ * `/account/devices`: the account's signed-in plugins, CLIs, MCP clients and phone apps by client type.
  * A tab filters the list, never the account-wide sign-out action (ADR 0060).
  * Browser sessions are separate and sign out on the security page.
  */
-import { Laptop, Smartphone, SquareTerminal } from 'lucide-react';
+import { Cable, Laptop, Smartphone, SquareTerminal } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { useFormatter, useTranslations } from 'use-intl';
 
@@ -17,7 +17,7 @@ import { useApi } from '@/lib/use-api';
 import { AccountHeading } from './layout';
 
 const DOORS = ['password', 'email', 'google', 'feishu'];
-const TABS = ['all', 'plugin', 'cli', 'app'] as const;
+const TABS = ['all', 'plugin', 'cli', 'mcp', 'app'] as const;
 
 export function DevicesPage() {
   const t = useTranslations('account');
@@ -67,7 +67,7 @@ export function DevicesPage() {
             {visible && visible.length > 0 && (
               <ul className="overflow-hidden rounded-lg border">
                 {visible.map((g) => {
-                  const Icon = g.client === 'app' ? Smartphone : g.client === 'cli' ? SquareTerminal : Laptop;
+                  const Icon = g.client === 'app' ? Smartphone : g.client === 'cli' ? SquareTerminal : g.client === 'mcp' ? Cable : Laptop;
                   return (
                     <li key={g.id} className="flex items-center gap-4 border-t px-4 py-3.5 first:border-t-0">
                       <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary">
@@ -79,6 +79,10 @@ export function DevicesPage() {
                           {g.current && <span className="ml-2 text-xs font-normal text-muted-foreground">{t('thisDevice')}</span>}
                         </span>
                         <span className="text-xs text-muted-foreground">{t('deviceKind', { client: t(`clients.${g.client}`), door: door(g.via) })}</span>
+                        {/* An agent's sign-in reaches what its person chose (ADR 0108). */}
+                        {(g.client === 'cli' || g.client === 'mcp') && (
+                          <span className="truncate text-xs text-muted-foreground">{t('deviceScope', { access: g.access, teams: g.teams ? g.teams.map((team) => team.name).join(', ') : t('allTeams') })}</span>
+                        )}
                         <span className="text-xs text-muted-foreground">{t('deviceDates', { signedIn: day(g.createdAt), used: format.relativeTime(new Date(g.usedAt)), lapses: day(g.lapsesAt) })}</span>
                       </div>
                       <Button

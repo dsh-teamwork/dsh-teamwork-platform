@@ -52,6 +52,7 @@ const AccountTeamsPage = lazy(() => import('@/pages/account/teams').then((m) => 
 const DeleteAccountPage = lazy(() => import('@/pages/account/delete').then((m) => ({ default: m.DeletePage })));
 const PasswordPage = lazy(() => import('@/pages/password').then((m) => ({ default: m.PasswordPage })));
 const PluginPage = lazy(() => import('@/pages/plugin').then((m) => ({ default: m.PluginPage })));
+const OAuthAuthorizePage = lazy(() => import('@/pages/oauth-authorize').then((m) => ({ default: m.OAuthAuthorizePage })));
 const SetupPage = lazy(() => import('@/pages/setup').then((m) => ({ default: m.SetupPage })));
 const SignInPage = lazy(() => import('@/pages/sign-in').then((m) => ({ default: m.SignInPage })));
 const TeamLayout = lazy(() => import('@/pages/team/layout').then((m) => ({ default: m.TeamLayout })));
@@ -204,6 +205,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
             { path: '/setup', element: <SetupPage /> },
             { path: '/password', element: <PasswordPage /> },
             { path: '/plugin', element: <PluginPage /> },
+            { path: '/oauth/authorize', element: <OAuthAuthorizePage /> },
             {
               element: <RequireUser />,
               children: [

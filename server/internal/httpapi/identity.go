@@ -25,9 +25,11 @@ type caller struct {
 	// app is a Bearer issued to the phone app (ADR 0084), which acts for its
 	// person; any other Bearer is the plugin's, whose caller is an agent.
 	app bool
-	// cli is a Bearer issued to the Teamwork CLI (ADR 0097): an agent's
-	// token, which requireUser admits only on cliRoutes.
+	// cli is a Bearer issued to the Teamwork CLI (ADR 0097) or to an MCP
+	// client (ADR 0108): an agent's token, which requireUser admits only on
+	// cliRoutes, and only as far as its scope reaches.
 	cli    bool
+	scope  auth.Scope
 	issued time.Time
 	// grant is a plugin token's sign-in (ADR 0060), which names its computer once it has connected to the relay.
 	grant string
@@ -68,10 +70,11 @@ func (s *Server) identify(r *http.Request) (*caller, error) {
 	if token == "" {
 		return nil, nil
 	}
-	claims, _, err := s.openToken(r.Context(), purpose, token)
-	if err != nil || claims == nil {
+	open, err := s.openToken(r.Context(), purpose, token)
+	if err != nil || open == nil {
 		return nil, err
 	}
+	claims := open.Claims
 	user, err := s.Auth.DB.User.Get(r.Context(), claims.Sub)
 	if ent.IsNotFound(err) {
 		return nil, nil
@@ -79,32 +82,34 @@ func (s *Server) identify(r *http.Request) (*caller, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &caller{user: user, via: claims.Via, bearer: bearer, app: bearer && claims.Client == auth.ClientApp, cli: bearer && claims.Client == auth.ClientCLI,
-		issued: time.Unix(claims.Iat, 0), grant: claims.Grant}, nil
+	return &caller{user: user, via: claims.Via, bearer: bearer, app: bearer && claims.Client == auth.ClientApp, cli: bearer && auth.Agent(claims.Client),
+		scope: open.Scope, issued: time.Unix(claims.Iat, 0), grant: claims.Grant}, nil
 }
 
-// openToken is a sealed value's claims and when it stops opening, or nil
-// claims when it does not open. A plugin's or the app's token also needs its
-// grant (ADR 0060), and its use moves that grant's lapse on.
-func (s *Server) openToken(ctx context.Context, purpose auth.Purpose, token string) (*auth.Claims, time.Time, error) {
+// openToken is a sealed value's claims, when it stops opening and what it
+// reaches, or nil when it does not open. A plugin's, the app's, the CLI's or
+// an MCP client's token also needs its grant (ADR 0060), and its use moves
+// that grant's lapse on.
+func (s *Server) openToken(ctx context.Context, purpose auth.Purpose, token string) (*auth.Opened, error) {
 	if purpose == auth.PluginBearer {
-		claims, lapses, err := s.Auth.OpenBearer(ctx, token)
+		open, err := s.Auth.OpenBearer(ctx, token)
 		if errors.Is(err, auth.ErrInvalidToken) {
-			return nil, time.Time{}, nil
+			return nil, nil
 		}
 		if err != nil {
-			return nil, time.Time{}, err
+			return nil, err
 		}
-		return &claims, lapses, nil
+		return &open, nil
 	}
 	claims, err := s.Auth.Sealer.Open(purpose, token)
 	if err != nil {
-		return nil, time.Time{}, nil
+		return nil, nil
 	}
-	return &claims, time.Unix(claims.Exp, 0), nil
+	return &auth.Opened{Claims: claims, Lapses: time.Unix(claims.Exp, 0), Scope: auth.FullScope}, nil
 }
 
-// cliRoutes are the only routes the Teamwork CLI's token opens (ADR 0097),
+// cliRoutes are the only routes the Teamwork CLI's token and an MCP client's
+// open (ADR 0097, ADR 0108): a read-only grant only those whose method is GET,
 // by their mux pattern: the configuration, reading the team's knowledge,
 // proposing a change to a document or a new one (ADR 0092), which an editor of
 // a space that reviews its agents' changes decides, the member's own artifacts, the
@@ -112,6 +117,7 @@ func (s *Server) openToken(ctx context.Context, purpose auth.Purpose, token stri
 // Never the gateway, an admin route, the account, or an edition's.
 var cliRoutes = map[string]bool{
 	"GET /api/configs":                                                    true,
+	"GET /api/teams":                                                      true,
 	"GET /api/teams/{teamId}/knowledge":                                   true,
 	"GET /api/teams/{teamId}/knowledge/search":                            true,
 	"GET /api/teams/{teamId}/knowledge/documents/{id}":                    true,
@@ -142,8 +148,10 @@ var cliRoutes = map[string]bool{
 }
 
 // requireUser is the caller, or 401. A browser session whose admin-set
-// password is still unchanged reaches nothing but sign-in until it is; the
-// CLI's token reaches cliRoutes alone.
+// password is still unchanged reaches nothing but sign-in until it is; an
+// agent's token (the CLI's, an MCP client's) reaches cliRoutes alone, reads
+// alone when its grant is read-only, and a team its grant does not list is
+// one the caller is not in (ADR 0108).
 func (s *Server) requireUser(r *http.Request) (*caller, error) {
 	c, err := s.identify(r)
 	if err != nil {
@@ -152,8 +160,13 @@ func (s *Server) requireUser(r *http.Request) (*caller, error) {
 	if c == nil {
 		return nil, errUnauthorized
 	}
-	if c.cli && !cliRoutes[r.Pattern] {
-		return nil, wire.E(http.StatusForbidden, wire.CLIForbidden)
+	if c.cli {
+		if !cliRoutes[r.Pattern] || (c.scope.Access != auth.AccessWrite && !strings.HasPrefix(r.Pattern, "GET ")) {
+			return nil, wire.E(http.StatusForbidden, wire.CLIForbidden)
+		}
+		if id := r.PathValue("teamId"); id != "" && !c.scope.Reaches(id) {
+			return nil, wire.E(http.StatusNotFound, wire.TeamNotFound)
+		}
 	}
 	if !c.bearer {
 		must, err := s.Auth.MustChange(r.Context(), c.user.ID)
@@ -305,7 +318,7 @@ func (s *Server) SessionIdentity(r *http.Request) (*edition.Identity, error) {
 }
 
 // BearerIdentity opens a token the plugin or the app holds, or is nil: the
-// CLI's opens no route of an edition's (ADR 0097).
+// CLI's and an MCP client's open no route of an edition's (ADR 0097, 0108).
 func (s *Server) BearerIdentity(ctx context.Context, token string) (*edition.Identity, error) {
 	if token == "" {
 		return nil, nil
@@ -317,10 +330,11 @@ func (s *Server) BearerIdentity(ctx context.Context, token string) (*edition.Ide
 func (s *Server) SameOrigin(r *http.Request) bool { return s.sameOrigin(r) }
 
 func (s *Server) open(ctx context.Context, purpose auth.Purpose, token string) (*edition.Identity, error) {
-	claims, lapses, err := s.openToken(ctx, purpose, token)
-	if err != nil || claims == nil || claims.Client == auth.ClientCLI {
+	open, err := s.openToken(ctx, purpose, token)
+	if err != nil || open == nil || auth.Agent(open.Claims.Client) {
 		return nil, err
 	}
+	claims, lapses := open.Claims, open.Lapses
 	user, err := s.Auth.DB.User.Get(ctx, claims.Sub)
 	if ent.IsNotFound(err) {
 		return nil, nil

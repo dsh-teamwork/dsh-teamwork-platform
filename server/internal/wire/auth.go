@@ -23,6 +23,9 @@ const (
 	// CLIForbidden is the Teamwork CLI's token on a route it does not open
 	// (ADR 0097).
 	CLIForbidden = "cli_forbidden"
+	// InvalidScope is an agent's sign-in asking for an access or teams it
+	// cannot have (ADR 0108).
+	InvalidScope = "invalid_scope"
 )
 
 // PasswordMin is the shortest password a person may choose: long rather than
@@ -83,6 +86,10 @@ type PluginCode struct {
 	Challenge   string `json:"challenge"`
 	RedirectURI string `json:"redirectUri,omitempty"`
 	Client      string `json:"client,omitempty"`
+	// Access and Teams are the CLI's scope (ADR 0108): read or write
+	// (write when empty), and the teams it reaches (every one when empty).
+	Access string   `json:"access,omitempty"`
+	Teams  []string `json:"teams,omitempty"`
 }
 
 // PluginToken is POST /api/auth/plugin/token, the plugin's exchange.

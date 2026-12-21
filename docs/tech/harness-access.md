@@ -1,6 +1,6 @@
 # Harness access
 
-> **Status:** Current — M1 to M7 of the execution plan shipped, and loops in the CLI; OpenCode is the first harness · **Updated:** 2026-12-10
+> **Status:** Current — M1 to M7 of the execution plan shipped, loops in the CLI, and MCP over OAuth; OpenCode is the first harness · **Updated:** 2026-12-21
 
 How a developer working in a coding harness other than DSH calls the team's
 models through the gateway, reads and adds to the team's knowledge, publishes
@@ -27,10 +27,16 @@ order it was built in together with the [team catalogue](team-catalogue.md).
 - **Only OpenAI-compatible harnesses.** The gateway speaks OpenAI Chat
   Completions, which OpenCode already uses unchanged (spike S1); Anthropic
   Messages and OpenAI Responses are not planned.
-- **The CLI with a skill is the way in, not an MCP server**: a skill costs no
-  context until used, a CLI reads and writes local files, and every coding
-  harness has a shell. What its sign-in opens is
-  [ADR 0097](../adr/0097-what-the-cli-opens.md).
+- **A coding harness takes the CLI with a skill; a chat client takes `/mcp`.**
+  A skill costs no context until used, a CLI reads and writes local files, and
+  every coding harness has a shell; Claude's, ChatGPT's and other MCP clients
+  have none, so each instance is also a remote MCP server that signs them in
+  by OAuth ([ADR 0108](../adr/0108-mcp-over-oauth.md)). Its tools are the
+  CLI's routes, so both reach what
+  [ADR 0097](../adr/0097-what-the-cli-opens.md) opens, and no more.
+- **The person chooses what an agent's sign-in reaches**, for the CLI and an
+  MCP client alike: read only or read and write, and every team or the ones
+  they check (ADR 0108).
 - **DSH keeps the plugin**; `connect` refuses DSH as a target, so no DSH
   session sees two ways to do one thing.
 - **A provider key never leaves the server, a gateway key is shown once to the
@@ -124,7 +130,7 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
 ```
 
 - **Sign-in** is the plugin's loopback PKCE flow through `/plugin` with
-  `client=cli`, which the page words for the terminal, or with `--paste`,
+  `client=cli`, which shows an MCP client's consent card for the terminal, or with `--paste`,
   for a browser on another machine, the code the page shows (ADRs 0001 and
   0012). The token is kept in
   `account.json` under `$DSH_TEAMWORK_HOME`, else `$XDG_CONFIG_HOME/dsh-teamwork`,
@@ -149,6 +155,27 @@ teamwork loop reply <loop> --team <id> --file <path> [--refs <ref,…>] [--draft
   knowledge proposal and raw sessions nowhere; to use `--json`; to reread and
   reapply on a version conflict; and never to read the token file. It is
   guidance; the credential's allow-list is the boundary.
+
+### MCP clients
+
+A member adds `<APP_URL>/mcp` as a connector in Claude, ChatGPT or any MCP
+client. The client finds the instance's OAuth server from the 401, sends its
+person to `/oauth/authorize`, where they see who asks, choose read only or
+read and write and every team or some, and allow it; the devices page then
+lists the client, with what it reaches, until it is revoked or lapses.
+
+| Tool | Route | Needs write |
+| --- | --- | --- |
+| `list_teams`, `get_team` | `GET /api/teams`, `GET /api/teams/{teamId}` | |
+| `knowledge_tree`, `knowledge_search`, `knowledge_read` | the tree, search and a document | |
+| `knowledge_propose_change`, `knowledge_propose_document` | the two proposal routes (ADR 0092) | ✓ |
+| `artifact_list`, `artifact_read` | the member's artifacts | |
+| `artifact_publish` | a new artifact or version, its files inline | ✓ |
+| `loop_list`, `loop_read`, `loop_drafts` | the member's loops and drafts | |
+| `loop_save_draft` | keeping or changing a draft, never sending it | ✓ |
+
+A read-only sign-in lists no write tool. Skills and MCP templates stay with
+the CLI, which writes the files they install.
 
 ### What OpenCode receives
 
@@ -253,6 +280,26 @@ then replaying its request through the gateway:
   loop's person-only steps hold. Its writes record the plugin as their client.
 - Installs from the CLI are not recorded on the server: another harness is not
   a relay host, and the files the CLI wrote are its record.
+
+### Scope and MCP (`internal/httpapi/oauth_routes.go`, `mcp.go`)
+
+- Every grant has `access` (`read`, `write`) and `team_scope` (`all`,
+  `listed`, with `grant_teams`); only a `cli` or `mcp` grant may be narrower
+  than its person. `POST /api/auth/plugin/code` takes `access` and `teams`
+  for the CLI; the consent page posts them to `POST /api/oauth/authorize`.
+  `requireUser` refuses a read-only agent every route but a GET with
+  `cli_forbidden`, and a team outside its list with `404 team_not_found`;
+  `GET /api/configs` and `GET /api/teams` leave the other teams out.
+- An MCP grant is recorded when its person allows it, with `oauth_client`
+  set and no `refresh_hash`, which hides it from the devices page and opens
+  nothing until its code is redeemed; the code, the tokens and their rotation
+  are [ADR 0108](../adr/0108-mcp-over-oauth.md)'s. Registered clients are
+  `oauth_clients` rows; a metadata document is fetched each time it is needed.
+- `/mcp` calls a tool's route on the server's own mux with the client's
+  Bearer, so `requireUser`, `Content.Admit` and the route's answer are the
+  CLI's. `mcp_oauth_test.go` walks discovery, registration, a metadata
+  document, consent, refresh, revocation and both scopes, on all three
+  databases.
 
 ### The CLI (`../dsh-teamwork`)
 

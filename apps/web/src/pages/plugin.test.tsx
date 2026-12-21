@@ -8,14 +8,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import messages from '@/messages/en.json';
 
 const APP = 'dshteamwork://sign-in';
-const minted = vi.hoisted(() => ({ value: {} as unknown }));
+const minted = vi.hoisted(() => ({ value: {} as unknown, teams: [] as unknown[] }));
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
-  api: vi.fn(async (path: string) => (path === 'teams' ? [] : minted.value)),
+  api: vi.fn(async (path: string) => (path === 'teams' ? minted.teams : minted.value)),
 }));
 vi.mock('@/lib/session', () => ({ useSession: () => ({ session: { user: { id: 'self', email: 'me@example.test' }, appRedirect: APP }, signOut: async () => undefined }) }));
 
 const { PluginPage } = await import('./plugin');
+const { api } = await import('@/lib/api');
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const challenge = 'a'.repeat(43);
 const CODE = 'eyJ.the.code';
@@ -65,5 +66,28 @@ describe('the plugin page shows the code only where it is pasted', () => {
 
   it('keeps it for the app, whose hand-off can fail and leave the page in place', async () => {
     expect(await authorize(`&redirect_uri=${encodeURIComponent(APP)}`, { to: 'app', url: APP })).toContain(CODE);
+  });
+});
+
+describe("the CLI's sign-in, on the MCP consent card", () => {
+  it('starts from read only and the listed teams, dropping a team the account is not in', async () => {
+    minted.value = { code: CODE };
+    minted.teams = [{ id: 't1', name: 'One' }, { id: 't2', name: 'Two' }];
+    const container = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(container);
+    await act(async () => root.render(
+      <IntlProvider locale="en" messages={messages} timeZone="UTC">
+        <MemoryRouter initialEntries={[`/plugin?challenge=${challenge}&client=cli&access=read&teams=t1,t9`]}>
+          <Routes><Route path="/plugin" element={<PluginPage />} /></Routes>
+        </MemoryRouter>
+      </IntlProvider>,
+    ));
+    expect(container.querySelector('h1, h2')?.textContent).toBe('Connect Teamwork CLI');
+    const button = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Allow')!;
+    await act(async () => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(api).toHaveBeenLastCalledWith('auth/plugin/code', { body: { challenge, client: 'cli', access: 'read', teams: ['t1'] } });
+    act(() => root.unmount());
+    container.remove();
+    minted.teams = [];
   });
 });

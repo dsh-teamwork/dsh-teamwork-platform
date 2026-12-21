@@ -18,6 +18,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/budgetwindow"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/configrevision"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/gatewaykey"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/grantteam"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/identity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/invite"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeattachment"
@@ -34,6 +35,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopparticipant"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/modelrate"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/oauthclient"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/objectcleanup"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/password"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/plugingrant"
@@ -786,6 +788,43 @@ func init() {
 	// gatewaykey.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	gatewaykey.IDValidator = func() func(string) error {
 		validators := gatewaykeyDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	grantteamMixin := schema.GrantTeam{}.Mixin()
+	grantteamMixinFields0 := grantteamMixin[0].Fields()
+	_ = grantteamMixinFields0
+	grantteamFields := schema.GrantTeam{}.Fields()
+	_ = grantteamFields
+	// grantteamDescCreatedAt is the schema descriptor for created_at field.
+	grantteamDescCreatedAt := grantteamMixinFields0[1].Descriptor()
+	// grantteam.DefaultCreatedAt holds the default value on creation for the created_at field.
+	grantteam.DefaultCreatedAt = grantteamDescCreatedAt.Default.(func() time.Time)
+	// grantteamDescGrantID is the schema descriptor for grant_id field.
+	grantteamDescGrantID := grantteamFields[0].Descriptor()
+	// grantteam.GrantIDValidator is a validator for the "grant_id" field. It is called by the builders before save.
+	grantteam.GrantIDValidator = grantteamDescGrantID.Validators[0].(func(string) error)
+	// grantteamDescTeamID is the schema descriptor for team_id field.
+	grantteamDescTeamID := grantteamFields[1].Descriptor()
+	// grantteam.TeamIDValidator is a validator for the "team_id" field. It is called by the builders before save.
+	grantteam.TeamIDValidator = grantteamDescTeamID.Validators[0].(func(string) error)
+	// grantteamDescID is the schema descriptor for id field.
+	grantteamDescID := grantteamMixinFields0[0].Descriptor()
+	// grantteam.DefaultID holds the default value on creation for the id field.
+	grantteam.DefaultID = grantteamDescID.Default.(func() string)
+	// grantteam.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	grantteam.IDValidator = func() func(string) error {
+		validators := grantteamDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),
@@ -1747,6 +1786,39 @@ func init() {
 			return nil
 		}
 	}()
+	oauthclientMixin := schema.OAuthClient{}.Mixin()
+	oauthclientMixinFields0 := oauthclientMixin[0].Fields()
+	_ = oauthclientMixinFields0
+	oauthclientFields := schema.OAuthClient{}.Fields()
+	_ = oauthclientFields
+	// oauthclientDescCreatedAt is the schema descriptor for created_at field.
+	oauthclientDescCreatedAt := oauthclientMixinFields0[1].Descriptor()
+	// oauthclient.DefaultCreatedAt holds the default value on creation for the created_at field.
+	oauthclient.DefaultCreatedAt = oauthclientDescCreatedAt.Default.(func() time.Time)
+	// oauthclientDescName is the schema descriptor for name field.
+	oauthclientDescName := oauthclientFields[0].Descriptor()
+	// oauthclient.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	oauthclient.NameValidator = oauthclientDescName.Validators[0].(func(string) error)
+	// oauthclientDescID is the schema descriptor for id field.
+	oauthclientDescID := oauthclientMixinFields0[0].Descriptor()
+	// oauthclient.DefaultID holds the default value on creation for the id field.
+	oauthclient.DefaultID = oauthclientDescID.Default.(func() string)
+	// oauthclient.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	oauthclient.IDValidator = func() func(string) error {
+		validators := oauthclientDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	objectcleanupMixin := schema.ObjectCleanup{}.Mixin()
 	objectcleanupMixinFields0 := objectcleanupMixin[0].Fields()
 	_ = objectcleanupMixinFields0
@@ -1860,6 +1932,14 @@ func init() {
 	plugingrantDescDevice := plugingrantFields[3].Descriptor()
 	// plugingrant.DeviceValidator is a validator for the "device" field. It is called by the builders before save.
 	plugingrant.DeviceValidator = plugingrantDescDevice.Validators[0].(func(string) error)
+	// plugingrantDescOauthClient is the schema descriptor for oauth_client field.
+	plugingrantDescOauthClient := plugingrantFields[7].Descriptor()
+	// plugingrant.OauthClientValidator is a validator for the "oauth_client" field. It is called by the builders before save.
+	plugingrant.OauthClientValidator = plugingrantDescOauthClient.Validators[0].(func(string) error)
+	// plugingrantDescRefreshHash is the schema descriptor for refresh_hash field.
+	plugingrantDescRefreshHash := plugingrantFields[8].Descriptor()
+	// plugingrant.RefreshHashValidator is a validator for the "refresh_hash" field. It is called by the builders before save.
+	plugingrant.RefreshHashValidator = plugingrantDescRefreshHash.Validators[0].(func(string) error)
 	// plugingrantDescID is the schema descriptor for id field.
 	plugingrantDescID := plugingrantMixinFields0[0].Descriptor()
 	// plugingrant.DefaultID holds the default value on creation for the id field.

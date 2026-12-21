@@ -107,6 +107,60 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /oauth/request:
+    get:
+      summary: "Check an MCP client's authorization request for the consent page (ADR 0108); the OAuth endpoints themselves, /oauth/token and /oauth/register, are outside /api"
+      security: [{ session: [] }]
+      parameters:
+        - { name: query, in: query, required: true, schema: { type: string }, description: "The authorization request's own query string, as /oauth/authorize received it" }
+      responses:
+        '200':
+          description: Who asks, and the most it asked for
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthRequest' }
+        '400':
+          description: "A client this server cannot know (invalid_client), an address it did not register (invalid_redirect), another resource (invalid_target), or a request without S256 PKCE (invalid_request)"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /oauth/authorize:
+    post:
+      summary: "The person's answer on the consent page: a grant and the code for the client, or its refusal, and where to send it (ADR 0108)"
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query, approve]
+              additionalProperties: false
+              properties:
+                query: { type: string }
+                approve: { type: boolean }
+                access: { type: string, enum: [read, write], description: "write only when the client asked for teamwork:write; write when omitted" }
+                teams: { type: array, maxItems: 100, items: { type: string }, description: "The teams it reaches, each one the person is in; every team when omitted or empty" }
+      responses:
+        '200':
+          description: The client's redirect address, with the code or access_denied, the state and iss
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [redirect]
+                additionalProperties: false
+                properties:
+                  redirect: { type: string }
+        '400':
+          description: "As GET /oauth/request, or invalid_scope: more than was asked, or a team the person is not in"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /auth/plugin/token:
     post:
       summary: Trade a code and the plugin's PKCE verifier for a Bearer token that lapses after 30 days unused (ADR 0060)
@@ -145,7 +199,7 @@ paths:
         '204': { description: 'Revoked, or the token already opened nothing' }
   /teams:
     get:
-      summary: The teams the caller is in, with their role in each
+      summary: "The teams the caller is in, with their role in each; for an agent's token that lists teams, those alone (ADR 0108)"
       responses:
         '200':
           description: The teams, the ones joined first first
@@ -1346,7 +1400,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
   /grants:
     get:
-      summary: "The account's devices: every sign-in of the DSH plugin or the phone app that still opens, most recently used first (ADR 0060)"
+      summary: "The account's devices: every sign-in of the DSH plugin, the phone app, the Teamwork CLI or an MCP client that still opens, most recently used first (ADR 0060)"
       description: "A browser session or the phone app's token; a plugin's token, an agent's (ADR 0084), is 403 agent_not_allowed."
       responses:
         '200':
@@ -3756,6 +3810,22 @@ components:
         challenge: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
         redirectUri: { type: string }
         client: { type: string, enum: [cli], description: "cli for a code the Teamwork CLI trades for its own token, which opens an allow-list of routes (ADR 0097); omitted for the plugin" }
+        access: { type: string, enum: [read, write], description: "The CLI's alone: read opens only the allow-list's reads (ADR 0108); write when omitted. 400 invalid_request for another client." }
+        teams: { type: array, maxItems: 100, items: { type: string }, description: "The CLI's alone: the teams its token reaches, each one the person is in, else 400 invalid_scope; every team when omitted or empty (ADR 0108)." }
+    OAuthRequest:
+      type: object
+      required: [client, redirectHost, access]
+      additionalProperties: false
+      properties:
+        client:
+          type: object
+          required: [name, host]
+          additionalProperties: false
+          properties:
+            name: { type: string, description: "The name the client gave itself" }
+            host: { type: string, nullable: true, description: "The host of its metadata document, which vouches for the name; null for a client that registered itself" }
+        redirectHost: { type: string, description: "Where the code goes back to" }
+        access: { type: string, enum: [read, write], description: "The most it asked for" }
     PluginCode:
       type: object
       required: [code, returnTo]
@@ -4084,11 +4154,11 @@ components:
         usedAt: { type: string, format: date-time, nullable: true }
     Grant:
       type: object
-      required: [id, client, via, device, computer, createdAt, usedAt, lapsesAt, current]
+      required: [id, client, via, device, computer, createdAt, usedAt, lapsesAt, current, access, teams]
       additionalProperties: false
       properties:
         id: { type: string }
-        client: { type: string, enum: [plugin, app, cli], description: "What signed in: the DSH plugin, the phone app or the Teamwork CLI; a sign-in from before this was recorded reads as the plugin" }
+        client: { type: string, enum: [plugin, app, cli, mcp], description: "What signed in: the DSH plugin, the phone app, the Teamwork CLI or an MCP client (ADR 0108); a sign-in from before this was recorded reads as the plugin" }
         via: { type: string, description: "The door it signed in through: password, email, google or feishu" }
         device: { type: string, nullable: true, description: "What the client said it runs on when it signed in (the phone app's model, the CLI's computer); null when it said nothing" }
         computer: { type: string, nullable: true, description: "The name of the DSH the relay last saw connect with this sign-in; null for one that never connected" }
@@ -4096,6 +4166,18 @@ components:
         usedAt: { type: string, format: date-time }
         lapsesAt: { type: string, format: date-time, description: "When it stops opening unless used again: 30 days after its last use, never past a year after it was issued" }
         current: { type: boolean, description: "The phone app's own sign-in, when the app is asking" }
+        access: { type: string, enum: [read, write], description: "What it may do (ADR 0108): read only the CLI's allow-list's reads; always write for the plugin and the app" }
+        teams:
+          type: array
+          nullable: true
+          description: "The teams it reaches, those that still exist; null for every team its person is in (ADR 0108)"
+          items:
+            type: object
+            required: [id, name]
+            additionalProperties: false
+            properties:
+              id: { type: string }
+              name: { type: string }
     Profile:
       type: object
       required: [id, email, name, handle, image, locale]

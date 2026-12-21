@@ -25,6 +25,15 @@ func (s *Server) listTeams(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if c.scope.Listed {
+		scoped := teams[:0]
+		for _, t := range teams {
+			if c.scope.Reaches(t.ID) {
+				scoped = append(scoped, t)
+			}
+		}
+		teams = scoped
+	}
 	noStore(w)
 	writeJSON(w, http.StatusOK, teams)
 	return nil
