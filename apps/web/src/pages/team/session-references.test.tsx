@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IntlProvider } from 'use-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RelayError, teamReference, type ReferenceCandidate, type SessionSummary } from '@dsh-teamwork/relay-client';
+import { RelayError, referenceEditor, referenceTrigger, teamReference, type ReferenceCandidate, type SessionSummary } from '@dsh-teamwork/relay-client';
 import messages from '@/messages/en.json';
 import { Composer, type SessionClient } from './dsh-session';
 import { ReferenceMessage, type ReferenceScope } from './session-references';
@@ -57,6 +57,28 @@ describe('session references', () => {
   async function key(key: string) {
     await act(async () => { host.querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key })); });
   }
+  it('edits references without a computer and preserves a command prefix and cursor', async () => {
+    const open = vi.fn();
+    const run = vi.fn(async () => true);
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><Composer
+      commands={{ catalog: [{ name: 'plan', description: '', group: 'commands' }], run }}
+      referenceSource={{ label: 'Pick', trigger: referenceTrigger, editor: referenceEditor, open, chip: (_, text) => text,
+        picker: ({ body, trigger, insert }) => <button type="button" data-pick onClick={() => {
+          const prefix = body.slice(0, trigger.start) + doc.token + ' ';
+          insert({ text: prefix + body.slice(trigger.end), cursor: prefix.length });
+        }}>Choose</button> }}
+      files={files} busy={false} rows={2} send={send} placeholder="Message" /></IntlProvider>));
+    await type('/plan read later');
+    host.querySelector('textarea')!.setSelectionRange(11, 11);
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Pick"]')!.click());
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-pick]')!.click());
+    const input = host.querySelector('textarea')!;
+    expect(input.value).toBe(`/plan read @${doc.label} later`);
+    expect(input.selectionStart).toBe(input.value.indexOf('later'));
+    expect(fetch).not.toHaveBeenCalled();
+    await key('Enter');
+    expect(run).toHaveBeenCalledWith('plan', `read ${doc.token} later`);
+  });
   it('does not discover email; scopes sessions and assets, deduplicates shared pages, and sends the raw token', async () => {
     const input = await mount();
     await type('mail@example.com');
