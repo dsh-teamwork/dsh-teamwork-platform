@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-21 — Reuse the web reference picker without a computer
+
+- **What:** A conversation can supply its own `@` search, labels and links in the web composer. Computer sessions keep their existing file, folder, session and team references.
+- **Why:** Picking a resource in a conversation that runs without a computer should not open a DSH session or require a plugin.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console. No plugin update required.
+- **Refs:** `docs/tech/composer-references.md`.
+
 ## 2026-12-21 — The consent page shows who is connecting to Teamwork
 
 - **What:** `/oauth/authorize` and `teamwork login`'s `/plugin` page are one full consent page: the client's mark (a known provider's, a terminal for the CLI, else its initials) joined to Teamwork's, a centred title, "Authorize <client>" as the button, and the account and return address in the card's footer.

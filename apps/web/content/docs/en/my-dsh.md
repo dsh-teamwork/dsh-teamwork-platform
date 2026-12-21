@@ -76,6 +76,21 @@ Use the attachment button to send a copy. DSH can include context from up to
 three other sessions per message. If the session has no team, check the team
 before confirming a team reference: the binding cannot be changed later.
 
+### In a team assistant conversation
+
+If your hosted team has the team assistant, type `@` in its web or phone
+conversation and start typing a name. Choose from recent items or search
+this team’s knowledge documents, shared pages, loops, members and discussions
+on documents or pages. You can also choose your own earlier assistant
+conversations and files you attached or the assistant made for you in this
+team. Your computer can be offline. Its folders and DSH sessions are not
+included.
+
+For example, pick a review loop and a shared page, then ask which comments
+still need work. Open a reference in the message to check the original.
+Naming a member does not notify them. Only items you can access are available;
+referencing a page does not approve a change or a public reply.
+
 ## Follow a session
 
 If recent messages leave room on the screen, the browser and phone app automatically load some earlier messages when you open the session. To read further back, select **Show earlier messages**.

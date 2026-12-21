@@ -1,6 +1,6 @@
 # Composer references
 
-> **Status:** Current · **Updated:** 2026-12-19
+> **Status:** Current · **Updated:** 2026-12-21
 
 How a member points a DSH session at its context with `@` from the web
 console and the phone, as DSH's own composer does: files, folders and other
@@ -45,6 +45,16 @@ formatting and the mapping between labels in the editor and tokens in the draft.
 The web composer (`apps/web/src/pages/team/session-references.tsx`) and phone
 composer share it. A draft without a session uses the same provisional session
 as uploads. Discovery never submits a message.
+
+### Conversations without a computer
+
+The web `Composer` can take a `ReferenceSource` instead of a computer scope.
+The source supplies the trigger, token editor, picker and how to draw and open
+a reference. The composer owns focus, caret placement and keyboard handling.
+This path needs neither a relay nor a provisional DSH session. The source's
+service must authorize both discovery and use: rendered labels and pasted
+tokens are not grants. The DSH rules below apply to computer sessions only;
+other sources do not change the plugin, DSH grammar or `session/prompt`.
 
 ## What a member sees
 
