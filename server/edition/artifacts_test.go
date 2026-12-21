@@ -298,6 +298,8 @@ func TestEditionTellsTheClientAndOpensTheCLIWhereAsked(t *testing.T) {
 		h.Mux.HandleFunc("GET /plain", whoOn(h, false))
 		h.CLIRoute("GET /cli", whoOn(h, false))
 		h.CLIRoute("GET /cli-agent", whoOn(h, true))
+		h.CLIRoute("GET /cli/{teamId}", whoOn(h, false))
+		h.CLIRoute("POST /cli/{teamId}", whoOn(h, false))
 		return nil, nil
 	}}
 	editiontest.Each(t, []edition.Extension{ext}, editiontest.Options{}, func(t *testing.T, in *editiontest.Instance) {
@@ -307,9 +309,16 @@ func TestEditionTellsTheClientAndOpensTheCLIWhereAsked(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		readOnly := in.ReadOnlyCLI(ada, teamID)
+		if got := request(t, "POST", in.URL+"/cli/"+teamID, readOnly, "", nil); got["client"] != nil {
+			t.Fatalf("a read-only grant admitted a write: %v", got)
+		}
 		for _, c := range []struct {
 			path, token, want string
 		}{
+			{"/cli/" + teamID, readOnly, "cli"},
+			{"/cli/another", readOnly, ""},
+			{"/cli", readOnly, ""},
 			{"/plain", in.Bearer(ada), "plugin"},
 			{"/plain", in.CLIBearer(ada), ""},
 			{"/cli", in.Bearer(ada), "plugin"},

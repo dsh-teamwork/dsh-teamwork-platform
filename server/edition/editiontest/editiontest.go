@@ -156,7 +156,18 @@ func (in *Instance) Bearer(userID string) string {
 // an edition's route opens only when registered with CLIRoute (ADR 0110).
 func (in *Instance) CLIBearer(userID string) string {
 	in.t.Helper()
-	token, _, err := in.srv.Auth.IssueBearer(context.Background(), userID, "password", auth.ClientCLI, "laptop")
+	return in.cliBearer(userID, auth.FullScope)
+}
+
+// ReadOnlyCLI limits the CLI to reads in one team.
+func (in *Instance) ReadOnlyCLI(userID, teamID string) string {
+	in.t.Helper()
+	return in.cliBearer(userID, auth.Scope{Access: auth.AccessRead, Listed: true, Teams: []string{teamID}})
+}
+
+func (in *Instance) cliBearer(userID string, scope auth.Scope) string {
+	in.t.Helper()
+	token, _, err := in.srv.Auth.IssueBearer(context.Background(), userID, "password", auth.ClientCLI, "laptop", scope)
 	if err != nil {
 		in.t.Fatal(err)
 	}
@@ -167,7 +178,7 @@ func (in *Instance) CLIBearer(userID string) string {
 // acts for its person (ADR 0084).
 func (in *Instance) AppBearer(userID string) string {
 	in.t.Helper()
-	token, _, err := in.srv.Auth.IssueBearer(context.Background(), userID, "password", auth.ClientApp, "phone")
+	token, _, err := in.srv.Auth.IssueBearer(context.Background(), userID, "password", auth.ClientApp, "phone", auth.FullScope)
 	if err != nil {
 		in.t.Fatal(err)
 	}
