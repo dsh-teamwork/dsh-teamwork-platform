@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/config"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/httpapi"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
@@ -388,4 +390,40 @@ func TestCLIScope(t *testing.T) {
 			t.Fatalf("a team not the person's: %d %s", r.status, r.body)
 		}
 	})
+}
+
+// A client given APP_URL's twin is told of the twin's /mcp, since it checks
+// that the resource is the address it was given (RFC 9728 §3.3), and either
+// name is a resource it may ask a token for.
+func TestMCPResourceOnTheTwin(t *testing.T) {
+	h := (&httpapi.Server{Config: config.Config{AppURL: "https://www.dshteamwork.com"}}).Handler()
+	get := func(host string) (resource, challenge string) {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "https://"+host+"/.well-known/oauth-protected-resource/mcp", nil))
+		var doc map[string]any
+		if w.Code != 200 || json.NewDecoder(w.Body).Decode(&doc) != nil {
+			t.Fatalf("%s: %d %s", host, w.Code, w.Body)
+		}
+		w = httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("POST", "https://"+host+"/mcp", strings.NewReader("{}")))
+		if w.Code != 401 {
+			t.Fatalf("%s /mcp: %d", host, w.Code)
+		}
+		return doc["resource"].(string), w.Header().Get("WWW-Authenticate")
+	}
+	if res, ch := get("dshteamwork.com"); res != "https://dshteamwork.com/mcp" || !strings.Contains(ch, `"https://dshteamwork.com/.well-known/oauth-protected-resource/mcp"`) {
+		t.Fatalf("the twin: %s %s", res, ch)
+	}
+	if res, ch := get("www.dshteamwork.com"); res != "https://www.dshteamwork.com/mcp" || !strings.Contains(ch, `"https://www.dshteamwork.com/.well-known/`) {
+		t.Fatalf("APP_URL: %s %s", res, ch)
+	}
+	for res, ok := range map[string]bool{"https://www.dshteamwork.com/mcp": true, "https://dshteamwork.com/mcp/": true, "https://evil.example/mcp": false, "https://dshteamwork.com/": false} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("POST", "https://www.dshteamwork.com/oauth/token", strings.NewReader(url.Values{"client_id": {"x"}, "resource": {res}, "grant_type": {"none"}}.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		h.ServeHTTP(w, r)
+		if got := !strings.Contains(w.Body.String(), "invalid_target"); got != ok {
+			t.Fatalf("%s: %s", res, w.Body)
+		}
+	}
 }

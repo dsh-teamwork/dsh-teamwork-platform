@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -39,7 +41,33 @@ const (
 	maxClientID = 255
 )
 
-func (s *Server) mcpResource() string { return s.Config.AppURL + mcpPath }
+// mcpOrigin is the origin an MCP client reached: APP_URL, or its www/apex
+// twin, which serves /mcp itself (web.CanonicalHost). A client checks that
+// the resource it is told of is the address it was given (RFC 9728 §3.3),
+// so the twin's /mcp is a resource of its own name.
+func (s *Server) mcpOrigin(r *http.Request) string {
+	if twin := web.Twin(s.Config.AppURL); twin != "" && strings.EqualFold("https://"+hostOnly(r.Host), twin) {
+		return twin
+	}
+	return s.Config.AppURL
+}
+
+// knownResource is whether a client's resource parameter names /mcp at
+// APP_URL or at its twin.
+func (s *Server) knownResource(res string) bool {
+	res = strings.TrimRight(res, "/")
+	if twin := web.Twin(s.Config.AppURL); twin != "" && strings.EqualFold(res, twin+mcpPath) {
+		return true
+	}
+	return res == s.Config.AppURL+mcpPath
+}
+
+func hostOnly(host string) string {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		return h
+	}
+	return host
+}
 
 func (s *Server) oauthRoutes(mux *http.ServeMux) {
 	// No cookie reaches any of these, so any site may call them: a
@@ -75,9 +103,9 @@ func anyOrigin(h http.Handler) http.Handler {
 }
 
 // protectedResource is RFC 9728's document for /mcp.
-func (s *Server) protectedResource(w http.ResponseWriter, _ *http.Request) error {
+func (s *Server) protectedResource(w http.ResponseWriter, r *http.Request) error {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"resource":                 s.mcpResource(),
+		"resource":                 s.mcpOrigin(r) + mcpPath,
 		"authorization_servers":    []string{s.Config.AppURL},
 		"scopes_supported":         []string{scopeRead, scopeWrite},
 		"bearer_methods_supported": []string{"header"},
@@ -348,7 +376,7 @@ func (s *Server) readAuthRequest(ctx context.Context, raw string) (*authRequest,
 	if q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" || !wire.PluginChallenge.MatchString(q.Get("code_challenge")) {
 		return nil, wire.E(http.StatusBadRequest, "invalid_request")
 	}
-	if res := q.Get("resource"); res != "" && strings.TrimRight(res, "/") != s.mcpResource() {
+	if res := q.Get("resource"); res != "" && !s.knownResource(res) {
 		return nil, wire.E(http.StatusBadRequest, "invalid_target")
 	}
 	access, scopes := auth.AccessWrite, strings.Fields(q.Get("scope"))
@@ -499,7 +527,7 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) error {
 	if clientID == "" {
 		return oauthError(w, http.StatusUnauthorized, "invalid_client")
 	}
-	if res := f.Get("resource"); res != "" && strings.TrimRight(res, "/") != s.mcpResource() {
+	if res := f.Get("resource"); res != "" && !s.knownResource(res) {
 		return oauthError(w, http.StatusBadRequest, "invalid_target")
 	}
 	var (

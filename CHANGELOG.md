@@ -7,8 +7,8 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-21 — MCP works on the twin host, and no page answers as OAuth metadata
 
-- **What:** `/mcp` is served on APP_URL's www/apex twin instead of redirected, and an unknown `/.well-known/` path is a 404 rather than the console.
-- **Why:** ChatGPT, given `https://dshteamwork.com/mcp`, followed the 308 to www without its Bearer token, so every call after consent was a 401 and the connector reported "We couldn't confirm the connection"; it also probes `/.well-known/openid-configuration`, which answered 200 with the console's HTML.
+- **What:** `/mcp` and its protected-resource document are served on APP_URL's www/apex twin instead of redirected, and there name the twin's `/mcp` as the resource (either name is accepted as `resource` at `/oauth/authorize` and `/oauth/token`); an unknown `/.well-known/` path is a 404 rather than the console.
+- **Why:** ChatGPT, given `https://dshteamwork.com/mcp`, followed the 308 to www without its Bearer token, so every call after consent was a 401 and the connector reported "We couldn't confirm the connection"; served there, it still refused a document naming www's `/mcp` rather than the address it was given (RFC 9728 §3.3). It also probes `/.well-known/openid-configuration`, which answered 200 with the console's HTML.
 - **Breaking:** None.
 - **Upgrade:** Nothing.
 - **Refs:** `server/internal/web/canonical.go`, `server/internal/web/web.go`.
