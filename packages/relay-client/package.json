@@ -33,6 +33,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./markdown": "./src/markdown.ts"
+    "./markdown": "./src/markdown.ts",
+    "./reference-editor": "./src/reference-editor.ts"
   }
 }
