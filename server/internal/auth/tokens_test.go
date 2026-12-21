@@ -220,7 +220,7 @@ func TestHandoffCarriesItsClientIntoTheBearer(t *testing.T) {
 				t.Fatal(err)
 			}
 			o, err := s.OpenBearer(ctx, token)
-			if err != nil || o == nil || o.Claims.Client != client {
+			if err != nil || o.Claims.Client != client {
 				t.Fatalf("a %q code's bearer: %+v, %v", client, o, err)
 			}
 			claims := o.Claims
