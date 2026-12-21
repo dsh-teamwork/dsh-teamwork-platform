@@ -145,10 +145,6 @@ export function ConsentPage({
   const t = useTranslations('oauth');
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 py-10">
-      <div className="flex items-center gap-2.5 font-semibold">
-        <img src="/logo.svg" alt="" width={28} height={28} />
-        DSH Teamwork
-      </div>
       <Card className="w-full max-w-md overflow-hidden">
         <div className="flex flex-col gap-5 p-6 sm:p-8">
           <div className="flex items-center justify-center gap-3" aria-hidden>

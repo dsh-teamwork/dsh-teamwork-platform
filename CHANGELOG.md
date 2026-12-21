@@ -7,7 +7,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-21 — The consent page shows who is connecting to Teamwork
 
-- **What:** `/oauth/authorize` and `teamwork login`'s `/plugin` page are one full consent page: Teamwork's brand above the card, the client's mark (a known provider's, a terminal for the CLI, else its initials) joined to Teamwork's, a centred title, "Authorize <client>" as the button, and the account and return address in the card's footer.
+- **What:** `/oauth/authorize` and `teamwork login`'s `/plugin` page are one full consent page: the client's mark (a known provider's, a terminal for the CLI, else its initials) joined to Teamwork's, a centred title, "Authorize <client>" as the button, and the account and return address in the card's footer.
 - **Why:** The person should see at a glance which app is asking for what.
 - **Breaking:** None.
 - **Upgrade:** Rebuild the web console.
