@@ -260,7 +260,13 @@ func (t mcpTool) schema() map[string]any {
 	for k, v := range t.props {
 		props[k] = v
 	}
-	return map[string]any{"type": "object", "properties": props, "required": t.required, "additionalProperties": false}
+	schema := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+	// JSON Schema's required is an array or absent, never null: ChatGPT
+	// refuses a tool list holding a null one.
+	if len(t.required) > 0 {
+		schema["required"] = t.required
+	}
+	return schema
 }
 
 func textProp(description string) map[string]any {

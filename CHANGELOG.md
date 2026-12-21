@@ -15,7 +15,7 @@ are in `CLAUDE.md`, "The changelog".
 
 ## 2026-12-21 — ChatGPT can connect to Teamwork's MCP server
 
-- **What:** A client ID metadata document is admitted when `none` is among its `token_endpoint_auth_methods_supported`, even if it prefers another method, and may weigh 16 KB; `/oauth/token` reads the client from a `client_assertion`'s `sub` when no `client_id` is sent.
+- **What:** A client ID metadata document is admitted when `none` is among its `token_endpoint_auth_methods_supported`, even if it prefers another method, and may weigh 16 KB; `/oauth/token` reads the client from a `client_assertion`'s `sub` when no `client_id` is sent. A tool with no required argument (`list_teams`) no longer sends `"required": null` in its input schema, which ChatGPT refused with the whole tool list.
 - **Why:** ChatGPT's connector names itself by `https://chatgpt.com/oauth/client.json`, which prefers `private_key_jwt`, so the consent page answered "invalid_client".
 - **Breaking:** None.
 - **Upgrade:** Nothing.
