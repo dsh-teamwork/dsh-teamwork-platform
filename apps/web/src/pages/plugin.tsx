@@ -3,8 +3,8 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { useTranslations } from 'use-intl';
 
 import { CopyButton } from '@/components/copy-button';
-import { ConsentCard, type GrantScope, scopeBody } from '@/components/grant-scope';
-import { CardPage, Failure, Loading, useTitle } from '@/components/page';
+import { ConsentPage, type GrantScope, scopeBody } from '@/components/grant-scope';
+import { CardPage, Failure, useTitle } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { api, type PluginCode, type TeamSummary } from '@/lib/api';
 import { isLoopback } from '@/lib/return-path';
@@ -83,25 +83,21 @@ export function PluginPage() {
 
   if (cli && !minted) {
     return (
-      <CardPage title={title} description={oauth('lede', { name: t('cli.name') })} wide>
-        {teams.data ? (
-          <ConsentCard
-            note={t('cli.description')}
-            teams={teams.data}
-            value={scope}
-            onChange={setScope}
-            failure={failure ? t('cli.failed') : null}
-            pending={pending}
-            onAllow={() => void authorize()}
-            onCancel={() => void navigate('/teams')}
-            account={session.user.email ?? session.user.name}
-            returnsTo={redirectUri ? new URL(redirectUri).host : undefined}
-            onSignOut={() => void signOutHere()}
-          />
-        ) : (
-          <Loading />
-        )}
-      </CardPage>
+      <ConsentPage
+        name={t('cli.name')}
+        client="terminal"
+        note={t('cli.description')}
+        teams={teams.data}
+        value={scope}
+        onChange={setScope}
+        failure={failure ? t('cli.failed') : null}
+        pending={pending}
+        onAllow={() => void authorize()}
+        onCancel={() => void navigate('/teams')}
+        account={session.user.email ?? session.user.name}
+        returnsTo={redirectUri ? new URL(redirectUri).host : undefined}
+        onSignOut={() => void signOutHere()}
+      />
     );
   }
 

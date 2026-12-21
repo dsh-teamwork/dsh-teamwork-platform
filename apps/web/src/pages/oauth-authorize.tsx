@@ -1,8 +1,9 @@
+import { providerMark } from '@dsh-teamwork/shared';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useTranslations } from 'use-intl';
 
-import { ConsentCard, type GrantScope, scopeBody } from '@/components/grant-scope';
+import { ConsentPage, type GrantScope, scopeBody } from '@/components/grant-scope';
 import { CardPage, Loading, useTitle } from '@/components/page';
 import { api, ApiError, type Schemas, type TeamSummary } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -55,24 +56,24 @@ export function OAuthAuthorizePage() {
   }
 
   return (
-    <CardPage title={t('title', { name })} description={t('lede', { name })} wide>
-      <ConsentCard
-        note={asked.client.host ? t('vouched', { host: asked.client.host }) : t('selfNamed')}
-        teams={teams.data}
-        value={chosen}
-        onChange={setScope}
-        readOnly={asked.access === 'read'}
-        failure={failed ? t('failed') : null}
-        pending={pending}
-        onAllow={() => void answer(true)}
-        onCancel={() => void answer(false)}
-        account={session.user.email ?? session.user.name}
-        returnsTo={asked.redirectHost}
-        onSignOut={async () => {
-          await signOut();
-          window.location.assign(`/sign-in?next=${encodeURIComponent(here)}`);
-        }}
-      />
-    </CardPage>
+    <ConsentPage
+      name={name}
+      client={providerMark(name, asked.redirectHost) ?? null}
+      note={asked.client.host ? t('vouched', { host: asked.client.host }) : t('selfNamed')}
+      teams={teams.data}
+      value={chosen}
+      onChange={setScope}
+      readOnly={asked.access === 'read'}
+      failure={failed ? t('failed') : null}
+      pending={pending}
+      onAllow={() => void answer(true)}
+      onCancel={() => void answer(false)}
+      account={session.user.email ?? session.user.name}
+      returnsTo={asked.redirectHost}
+      onSignOut={async () => {
+        await signOut();
+        window.location.assign(`/sign-in?next=${encodeURIComponent(here)}`);
+      }}
+    />
   );
 }

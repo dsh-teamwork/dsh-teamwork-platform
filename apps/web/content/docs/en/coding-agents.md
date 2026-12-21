@@ -41,7 +41,7 @@ Tell me what you found and what's missing.
 
 3. Install or update the CLI: `npm install -g @dsh-teamwork/cli@latest`, then `teamwork --version`.
 
-4. Signing in is mine to do. Ask me to run `teamwork login` in my own terminal (with `--server <address>` if my team runs its own server: ask me which), open the link it prints, check the page says "Connect Teamwork CLI", and click Allow. Don't sign in for me, and never open or print the files in the CLI's configuration folder. When I say it's done, run `teamwork status` and show me my teams.
+4. Signing in is mine to do. Ask me to run `teamwork login` in my own terminal (with `--server <address>` if my team runs its own server: ask me which), open the link it prints, check the page says "Connect Teamwork CLI", and click "Authorize Teamwork CLI". Don't sign in for me, and never open or print the files in the CLI's configuration folder. When I say it's done, run `teamwork status` and show me my teams.
 
 5. Install the skill into your skills folder from step 1, e.g. `teamwork skill export ~/.claude/skills`. It writes `teamwork/SKILL.md` there and needs no sign-in. If you read no skills folder, tell me, and instead add one line to your instructions file: the `teamwork` command reaches my team, and `teamwork --help` lists what it does.
 
@@ -85,7 +85,7 @@ The CLI signs in as you, through the browser, like the DSH plugin does.
    add its address: `teamwork login --server https://teamwork.example.com`.
 2. Open the link it prints, signed in to the console.
 3. Check that the page says **Connect Teamwork CLI**, choose what it may
-   reach (below), and choose **Allow**. It is the same page Claude or ChatGPT
+   reach (below), and choose **Authorize Teamwork CLI**. It is the same page Claude or ChatGPT
    shows when it connects. The terminal finishes by itself.
 4. Run `teamwork status`: it lists your teams.
 
@@ -137,7 +137,7 @@ address, such as `https://teamwork.example.com/mcp`.
    paste that address. Leave any client ID and secret empty.
 2. The app opens Teamwork's **Connect** page. Check the app it names, choose
    **Read and write** or **Read only**, and **All teams** or the ones you
-   check, and choose **Allow**.
+   check, and choose **Authorize** with the app's name.
 3. Ask it about the team: it lists your teams, searches and reads knowledge,
    and, with write access, proposes changes, publishes artifacts and drafts
    loops for you to send.

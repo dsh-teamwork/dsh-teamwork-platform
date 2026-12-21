@@ -109,11 +109,11 @@
   },
   "oauth": {
     "title": "Connect {name}",
-    "lede": "{name} wants to use DSH Teamwork as you.",
+    "lede": "<b>{name}</b> wants to use DSH Teamwork as you.",
     "vouched": "Its name is published at {host}.",
     "selfNamed": "It named itself: nothing checks that name.",
     "expiry": "Lapses after 30 days unused. Revoke it any time in Account → Devices.",
-    "allow": "Allow",
+    "allow": "Authorize {name}",
     "cancel": "Cancel",
     "account": "Signed in as",
     "returnsTo": "Returns you to",

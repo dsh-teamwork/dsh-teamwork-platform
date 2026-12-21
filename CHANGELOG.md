@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-21 — The consent page shows who is connecting to Teamwork
+
+- **What:** `/oauth/authorize` and `teamwork login`'s `/plugin` page are one full consent page: the client's mark (a known provider's, a terminal for the CLI, else its initials) joined to Teamwork's, a centred title, "Authorize <client>" as the button, and the account and return address in the card's footer.
+- **Why:** The person should see at a glance which app is asking for what.
+- **Breaking:** None.
+- **Upgrade:** Rebuild the web console.
+- **Refs:** [ADR 0108](docs/adr/0108-mcp-over-oauth.md)
+
 ## 2026-12-20 — Teamwork is a remote MCP server; agents' sign-ins have a scope
 
 - **What:** Each instance serves `/mcp` (Streamable HTTP, stateless) and is its own OAuth 2.1 server for MCP clients such as Claude's and ChatGPT's connectors: metadata at `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`, client ID metadata documents and dynamic registration (`/oauth/register`), the consent page at `/oauth/authorize`, and `/oauth/token` with rotating refresh tokens. Its tools are the Teamwork CLI's routes, run with the client's own token. A CLI or MCP sign-in is read only or read and write, for every team or the teams its person checks; `POST /api/auth/plugin/code` takes `access` and `teams` for the CLI, `GET /api/grants` answers `access` and `teams` and the `mcp` client, and the CLI's token also opens `GET /api/teams`. `/plugin` starts from the `access=read` and `teams=` a `teamwork login --read-only --team …` link carries. `teamwork login` asks on the same consent card as an MCP client. The devices page shows an agent's scope.

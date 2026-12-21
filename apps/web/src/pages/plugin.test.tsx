@@ -83,7 +83,7 @@ describe("the CLI's sign-in, on the MCP consent card", () => {
       </IntlProvider>,
     ));
     expect(container.querySelector('h1, h2')?.textContent).toBe('Connect Teamwork CLI');
-    const button = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Allow')!;
+    const button = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Authorize Teamwork CLI')!;
     await act(async () => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(api).toHaveBeenLastCalledWith('auth/plugin/code', { body: { challenge, client: 'cli', access: 'read', teams: ['t1'] } });
     act(() => root.unmount());
