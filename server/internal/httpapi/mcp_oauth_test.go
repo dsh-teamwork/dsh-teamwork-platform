@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -267,7 +268,20 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		var docURL string
 		docs := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]any{"client_id": docURL, "client_name": "Code", "redirect_uris": []string{"http://127.0.0.1/callback"}, "token_endpoint_auth_method": "none"})
+			self := "https://" + r.Host + r.URL.Path
+			switch r.URL.Path {
+			case "/chatgpt.json":
+				// ChatGPT's shape: it prefers private_key_jwt, lists none as
+				// supported and carries its keys.
+				json.NewEncoder(w).Encode(map[string]any{"client_id": self, "client_name": "ChatGPT", "redirect_uris": []string{"https://chatgpt.test/redirect"},
+					"token_endpoint_auth_method": "private_key_jwt", "token_endpoint_auth_methods_supported": []string{"none", "private_key_jwt"},
+					"jwks": map[string]any{"keys": []any{map[string]any{"kty": "RSA", "n": strings.Repeat("A", 6000), "e": "AQAB"}}}})
+			case "/secret.json":
+				json.NewEncoder(w).Encode(map[string]any{"client_id": self, "redirect_uris": []string{"https://chatgpt.test/redirect"},
+					"token_endpoint_auth_method": "private_key_jwt"})
+			default:
+				json.NewEncoder(w).Encode(map[string]any{"client_id": docURL, "client_name": "Code", "redirect_uris": []string{"http://127.0.0.1/callback"}, "token_endpoint_auth_method": "none"})
+			}
 		}))
 		t.Cleanup(docs.Close)
 		docURL = docs.URL + "/client.json"
@@ -310,6 +324,34 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		// A document that does not name itself is no client.
 		if r := admin.get("/api/oauth/request?query=" + url.QueryEscape(authQuery(docs.URL+"/other.json", listener, "", e).Encode())); r.status != 400 || r.code() != "invalid_client" {
 			t.Fatalf("a document naming another client: %d %s", r.status, r.body)
+		}
+		// Nor is one that can only authenticate with a key.
+		if r := admin.get("/api/oauth/request?query=" + url.QueryEscape(authQuery(docs.URL+"/secret.json", "https://chatgpt.test/redirect", "", e).Encode())); r.status != 400 || r.code() != "invalid_client" {
+			t.Fatalf("a private_key_jwt-only client: %d %s", r.status, r.body)
+		}
+
+		// ChatGPT's document is accepted, and its token request may name
+		// it only in a client_assertion.
+		gpt := docs.URL + "/chatgpt.json"
+		q = authQuery(gpt, "https://chatgpt.test/redirect", "", e)
+		if c := must(t, admin.get("/api/oauth/request?query="+url.QueryEscape(q.Encode())), 200)["client"].(map[string]any); c["name"] != "ChatGPT" {
+			t.Fatalf("chatgpt request: %v", c)
+		}
+		back = consent(t, admin, q, map[string]any{"approve": true})
+		assertion := func(sub string) string {
+			enc := base64.RawURLEncoding.EncodeToString
+			return enc([]byte(`{"alg":"RS256"}`)) + "." + enc([]byte(`{"iss":"`+sub+`","sub":"`+sub+`"}`)) + ".c2ln"
+		}
+		form := url.Values{"grant_type": {"authorization_code"}, "code": {back.Query().Get("code")}, "code_verifier": {mcpVerifier},
+			"redirect_uri": {"https://chatgpt.test/redirect"}, "client_assertion_type": {"urn:ietf:params:oauth:client-assertion-type:jwt-bearer"}}
+		form.Set("client_assertion", assertion(gpt))
+		form.Set("client_id", docURL)
+		if status, out := oauthForm(t, e, form); status != 401 || out["error"] != "invalid_client" {
+			t.Fatalf("an assertion naming another client: %d %v", status, out)
+		}
+		form.Del("client_id")
+		if status, out := oauthForm(t, e, form); status != 200 || out["access_token"] == nil {
+			t.Fatalf("chatgpt token: %d %v", status, out)
 		}
 	})
 }

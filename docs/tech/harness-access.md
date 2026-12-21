@@ -294,7 +294,14 @@ then replaying its request through the gateway:
   set and no `refresh_hash`, which hides it from the devices page and opens
   nothing until its code is redeemed; the code, the tokens and their rotation
   are [ADR 0108](../adr/0108-mcp-over-oauth.md)'s. Registered clients are
-  `oauth_clients` rows; a metadata document is fetched each time it is needed.
+  `oauth_clients` rows; a metadata document is fetched each time it is needed,
+  up to 16 KB, and admitted when it can use `none` at the token endpoint:
+  its `token_endpoint_auth_method` is `none` or absent, or `none` is in its
+  `token_endpoint_auth_methods_supported`. ChatGPT's document prefers
+  `private_key_jwt` and lists `none`; its token request may name the client
+  only in a `client_assertion`, whose `sub` is read as `client_id` without
+  its signature checked, since PKCE or the refresh token still proves the
+  caller.
 - `/mcp` calls a tool's route on the server's own mux with the client's
   Bearer, so `requireUser`, `Content.Admit` and the route's answer are the
   CLI's. `mcp_oauth_test.go` walks discovery, registration, a metadata
