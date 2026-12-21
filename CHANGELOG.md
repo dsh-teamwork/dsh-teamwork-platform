@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-21 — Keep a proposed new knowledge document pending review
+
+- **What:** Requests to propose a new knowledge document can set `reviewOnly: true` to require an editor's decision even when the author can save directly.
+- **Why:** Confirming a proposal must not publish a document if the space starts allowing direct writes before the request arrives.
+- **Breaking:** None. Omitting the field keeps the existing behavior. Changes to existing documents are unaffected.
+- **Upgrade:** Update the server before relying on review-only creation.
+- **Refs:** `api/openapi.yaml`.
+
 ## 2026-12-21 — Explain team assistant creation and recovery in both languages
 
 - **What:** English and Chinese help now explains how to review a new page or knowledge document on the hosted service and what to check when a turn stops.
