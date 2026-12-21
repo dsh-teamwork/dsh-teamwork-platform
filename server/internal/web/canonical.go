@@ -22,10 +22,12 @@ import (
 // NODE_ENV=production, which this binary has no equivalent of). 308, so a
 // POST stays a POST.
 //
-// /mcp is served on the twin rather than sent on: an MCP client given the
-// twin's address follows the redirect without its Bearer token, as a client
-// must across hosts, and so is never signed in. It needs no cookie and no
-// callback, so the one host buys it nothing.
+// /mcp and its protected-resource document are served on the twin rather
+// than sent on: an MCP client given the twin's address follows a redirect
+// without its Bearer token, as a client must across hosts, and checks that
+// the document names the address it was given (RFC 9728 §3.3), so the twin
+// answers for itself (Twin). Neither needs a cookie or a callback, so the
+// one host buys them nothing.
 func CanonicalHost(appURL string, next http.Handler) http.Handler {
 	origin, twin := canonicalTwin(appURL)
 	if twin == "" {
@@ -36,7 +38,7 @@ func CanonicalHost(appURL string, next http.Handler) http.Handler {
 		if h, _, err := net.SplitHostPort(host); err == nil {
 			host = h
 		}
-		if strings.EqualFold(host, twin) && r.URL.Path != mcpPath {
+		if strings.EqualFold(host, twin) && !servedOnTwin(r.URL.Path) {
 			http.Redirect(w, r, origin+r.URL.RequestURI(), http.StatusPermanentRedirect)
 			return
 		}
@@ -44,8 +46,21 @@ func CanonicalHost(appURL string, next http.Handler) http.Handler {
 	})
 }
 
-// mcpPath is the MCP endpoint (internal/httpapi/mcp.go).
-const mcpPath = "/mcp"
+// servedOnTwin is whether a path is answered on the twin as on APP_URL: the
+// MCP endpoint (internal/httpapi/mcp.go) and its protected-resource
+// documents (internal/httpapi/oauth_routes.go).
+func servedOnTwin(path string) bool {
+	return path == "/mcp" || path == "/.well-known/oauth-protected-resource" || path == "/.well-known/oauth-protected-resource/mcp"
+}
+
+// Twin is the https origin of APP_URL's www/apex twin, or "" where none is
+// redirected.
+func Twin(appURL string) string {
+	if _, twin := canonicalTwin(appURL); twin != "" {
+		return "https://" + twin
+	}
+	return ""
+}
 
 // canonicalTwin is APP_URL's origin and the host to send to it, or "" for
 // both when APP_URL is not an origin a stranger may be sent to permanently:
