@@ -312,6 +312,23 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		if !strings.Contains(strings.Join(toolNames(t, e, access), ","), "artifact_publish") {
 			t.Fatal("a write client lacks its write tools")
 		}
+		// Every input schema is one a strict client accepts: ChatGPT refuses
+		// the whole list over a null, or a required field with no property.
+		_, list := rpc(t, e, access, "tools/list", map[string]any{})
+		for _, x := range list["result"].(map[string]any)["tools"].([]any) {
+			schema := x.(map[string]any)["inputSchema"].(map[string]any)
+			if raw, _ := json.Marshal(schema); strings.Contains(string(raw), "null") {
+				t.Fatalf("a null in %v: %s", x.(map[string]any)["name"], raw)
+			}
+			props := schema["properties"].(map[string]any)
+			if req, ok := schema["required"]; ok {
+				for _, name := range req.([]any) {
+					if props[name.(string)] == nil {
+						t.Fatalf("%v requires %v, which it does not describe", x.(map[string]any)["name"], name)
+					}
+				}
+			}
+		}
 		if out, failed := tool(t, e, access, "knowledge_propose_document", map[string]any{"teamId": teamID, "spaceId": space, "title": "Deploys", "text": "v1"}); failed || !strings.Contains(out, `"actor":"agent"`) {
 			t.Fatalf("propose: %s", out)
 		}
