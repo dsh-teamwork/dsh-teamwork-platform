@@ -5847,8 +5847,12 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; archived: archived by the caller. An admin's lists are a member's (ADR 0106) */
-                    box?: "waiting" | "mine" | "done" | "archived";
+                    /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; archived: archived by the caller; involved: unarchived requests the caller participates in or sent to everyone. An admin's lists are a member's (ADR 0106) */
+                    box?: "waiting" | "mine" | "done" | "archived" | "involved";
+                    /** @description Title substring; tab counts remain unfiltered */
+                    q?: string;
+                    /** @description Skip matching rows before taking the next 100 by recency */
+                    offset?: number;
                 };
                 header?: never;
                 path: {

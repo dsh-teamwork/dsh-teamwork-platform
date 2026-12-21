@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-21 — Search personal loops by title
+
+- **What:** The loop list accepts a title filter, a result offset and a personal `involved` view across states.
+- **Why:** Members can find a request beyond the first hundred without searching another member's work.
+- **Breaking:** None. Existing lists and tab counts are unchanged.
+- **Upgrade:** Nothing.
+- **Refs:** `docs/tech/loops.md`, ADR 0106.
+
 ## 2026-12-21 — Reuse the web reference picker without a computer
 
 - **What:** A conversation can supply its own `@` search, labels and links in the web composer. Computer sessions keep their existing file, folder, session and team references.

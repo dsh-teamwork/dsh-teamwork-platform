@@ -1046,6 +1046,12 @@ func (s *Service) box(ctx context.Context, c Caller, teamID, box string) (*ent.L
 			loop.And(loop.AudienceEQ(loop.AudienceEveryone), loop.OwnerIDNEQ(c.UserID), loop.IDNotIn(answered...)),
 			loop.And(loop.OwnerID(c.UserID), loop.StateEQ(loop.StateAwaiting)),
 		))
+	case "involved":
+		ids, err := mineIDs()
+		if err != nil {
+			return nil, err
+		}
+		q = q.Where(loop.Or(loop.IDIn(ids...), loop.AudienceEQ(loop.AudienceEveryone)))
 	case BoxMine:
 		q = q.Where(loop.OwnerID(c.UserID), loop.StateIn(open...))
 	case BoxDone:
@@ -1055,7 +1061,7 @@ func (s *Service) box(ctx context.Context, c Caller, teamID, box string) (*ent.L
 		}
 		q = q.Where(loop.StateIn(loop.StateDone, loop.StateDeclined), loop.IDIn(ids...))
 	default:
-		return nil, invalid("waiting, mine, done or archived", "box")
+		return nil, invalid("waiting, mine, done, involved or archived", "box")
 	}
 	return q, nil
 }
@@ -1083,7 +1089,7 @@ func (s *Service) Waiting(ctx context.Context, c Caller, teamID string) (int, er
 // for them (to answer, or as its owner to close), what they opened that is
 // still open, what is closed that they took part in, and what they archived.
 // An admin's lists are a member's too (ADR 0106).
-func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List, error) {
+func (s *Service) List(ctx context.Context, c Caller, teamID, box, title string, offset int) (List, error) {
 	if _, err := s.member(ctx, c, teamID); err != nil {
 		return List{}, err
 	}
@@ -1111,7 +1117,11 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box string) (List,
 	}
 	counts[BoxWaiting] += drafts
 
-	rows, err := q.Limit(listSize).Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).All(ctx)
+	// Only the rows are filtered. The counters remain the member's tab totals.
+	if title = strings.TrimSpace(title); title != "" {
+		q = q.Where(loop.TitleContainsFold(title))
+	}
+	rows, err := q.Offset(offset).Limit(listSize).Order(ent.Desc(loop.FieldUpdatedAt), ent.Desc(loop.FieldID)).All(ctx)
 	if err != nil {
 		return List{}, err
 	}

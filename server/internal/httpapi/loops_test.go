@@ -46,6 +46,29 @@ func events(l map[string]any) []string {
 	return out
 }
 
+func TestLoopTitleSearchPaginatesOnlyPersonalResults(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, c, _, bID, _ := loopTeam(t, e)
+		base := "/api/teams/" + teamID + "/loops"
+		for _, title := range []string{"March report", "April Report", "September"} {
+			must(t, a.post(base, map[string]any{"kind": "ask", "title": title, "body": "report", "to": []string{bID}}), 201)
+		}
+		search := base + "?box=involved&q=REPORT"
+		ids := loopIDs(t, b.get(search))
+		if len(ids) != 2 {
+			t.Fatalf("expected two title matches, got %v", ids)
+		}
+		if got := loopIDs(t, b.get(search+"&offset=1")); len(got) != 1 || got[0] != ids[1] {
+			t.Fatalf("second page %v", got)
+		}
+		if len(loopIDs(t, a.get(search))) != 2 || len(loopIDs(t, c.get(search))) != 0 || len(loopIDs(t, admin.get(search))) != 0 {
+			t.Fatal("search must use personal participation, not admin visibility")
+		}
+		refused(t, "negative offset", b.get(search+"&offset=-1"), 400, "invalid_request")
+	})
+}
+
 func TestALoopIsAnsweredByItsResponderAndClosedByItsOwner(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
 		e := start(t, d, options{})

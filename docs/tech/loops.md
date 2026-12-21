@@ -1,6 +1,6 @@
 # Loops
 
-> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-18
+> **Status:** Plan — the server, the console and the plugin are built; the experiment is to run · **Updated:** 2026-12-21
 
 How one member asks another, or the whole team, for something that needs an
 answer, and how that loop stays open until its owner closes it: a small
@@ -148,7 +148,7 @@ and opens another.
 
 | Route | Does |
 | --- | --- |
-| `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|archived` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in, and archived by them; an admin's too ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)) |
+| `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|archived\|involved` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in, archived by them, or any unarchived request they participate in or addressed to everyone. `q` matches titles before pagination (`offset`, up to 100 rows per page) without changing tab counts; an admin's too ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)) |
 | `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids) or `everyone: true`, `subject`, `refs`, `dueAt` |
 | `POST /api/teams/{teamId}/loops/read` | one sentence read into those fields by the platform's model, to check before sending; `assist_off` without one |
 | `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events and the links some of its people may not read |
