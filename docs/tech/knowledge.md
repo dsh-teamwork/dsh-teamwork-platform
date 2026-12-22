@@ -22,9 +22,8 @@ The first version, on a self-hosted server as on the hosted one:
 - any member's agent, in a session on their own computer or a cloud
   computer, finds and reads those documents without being pointed at them,
   and cites the document and heading its answer rests on;
-- an agent that learns something new proposes a change to a document; an
-  editor of its space sees the difference and accepts or declines it, and
-  only an accepted change becomes a new version;
+- an agent can propose changes. Where review is required or requested, an
+  editor sees the difference and accepts or declines it before publication;
 - a member who may not read a space never sees it, in the console or in
   their agent's context.
 
@@ -254,13 +253,14 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   state does not name, is deleted. It runs in the configuration sync's
   flight (`ConfigSync`), and its failure never fails that sync; signing out
   removes the copy and its state.
-- **The plugin's tool** `teamwork_knowledge` (`src/knowledge-tool.ts`) has
-  one action, `propose`: `documentId`, `baseVersion`, a one-line `note`, and
+- **The plugin's tool** `teamwork_knowledge` (`src/knowledge-tool.ts`) can
+  search beyond the local copy, read a specified version, propose a new
+  document, and manage content under the member's permissions. For a change
+  to existing text, `propose` takes `documentId`, `baseVersion`, a one-line `note`, and
   `content` or a `path` inside the session's folder (followed links
   included, at most 1 MiB). It strips the `knowledge:` line, and refuses one
   naming another document or version. A stale proposal is answered with the
-  current version and its text, for the agent to reapply. It has no action
-  that writes a version or changes access. Reading needs no tool: a system
+  current version and its text, for the agent to reapply. A system
   prompt section in a session with a team (`knowledgeGuide` in
   `src/session-team.ts`) names the copy's absolute path, says it is
   read-only, to grep it rather than list it, to cite, to name a conflict and
@@ -381,8 +381,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   member reads whose title or current text holds the words, ignoring case,
   with the line found and the heading above it. It scans the current
   versions with no index, enough for a team of a few thousand documents;
-  agents search their synced copy instead. Mentions are found the same way,
-  by the member's id in a mention.
+  agents can also search their synced copy. A mention matches a member ID,
+  not a display name.
 - **Limits** (constants, cheap to change): a document's text 1 MiB, an
   attachment 20 MiB, a team's attachments 2 GiB, counted apart from its
   artifacts.
@@ -506,8 +506,8 @@ tables. Cheap: the limits, the console's screens, the editor library.
 
 ## Open questions
 
-None gates the first version. The spikes settled both of its unknowns: no
-server-side search tool, and Milkdown with a one-time normalisation. Still
+None gates the first version. The editor uses Milkdown with a one-time
+normalisation. Still
 to decide when it is built: how a `[[link]]`, an atom in the editor, is
 edited in place.
 

@@ -209,7 +209,8 @@ The rules each route keeps:
   an artifact or document subject may name an existing `version`. A selection also needs
   `quote` and `anchor` together, each at most 500 characters. The latter is a
   JSON string containing `start` and `end` UTF-16 offsets spanning the trimmed
-  quote. A location is not message text. Omit all three fields for a reader
+  quote. For documents those offsets are in the saved Markdown, not the editor
+  tree. A location is not message text. Omit all three fields for a reader
   without current source access, including in draft and list results. Admin
   oversight alone is not participation.
 - **Limits**: a member opens at most 50 loops an hour (`loop_rate_limited`),

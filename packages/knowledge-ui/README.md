@@ -13,6 +13,9 @@ console (`apps/web`) and the DSH plugin. See `docs/tech/knowledge.md`, "Architec
   titles are linked by the host's `link`.
 - **Diagrams** load Mermaid on demand, by a dynamic import unless the host
   passes its own loader to `configureKnowledgeUI({ loadMermaid })`.
+- **Passages** refer to UTF-16 offsets in the saved Markdown, not editor
+  positions. The host chooses how to ask privately or start a loop and binds
+  the quote to a version. An ambiguous match is not a valid location.
 - **Covers** are Teamwork's artwork at `/knowledge-covers/{id}.svg`, the
   console's; elsewhere pass `configureKnowledgeUI({ coverUrl })`.
 - **React** 18.2 or later is a peer dependency.
