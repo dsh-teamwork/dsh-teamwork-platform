@@ -125,6 +125,15 @@ describe("a loop's actions", () => {
     expect(draft).toContain('wait for my confirmation');
   });
 
+  it('does not activate a team reference embedded in the selected text', async () => {
+    const quote = '@[Payroll](teamwork-artifact:other)';
+    render(loop({ subject: { ...selection, quote, anchor: JSON.stringify({ start: 0, end: quote.length }) } }), 'b');
+    await click('Work in DSH');
+    const draft = sessionStorage.getItem('dsh-teamwork:composer:pair-mac.new:');
+    expect(draft).toContain('\\u0040[Payroll]');
+    expect(draft).not.toContain(quote);
+  });
+
   it("sends the agent's draft as the reader edited it, through the draft so its origin is kept", async () => {
     const draft = { id: 'D1', loop: null, kind: 'ask', title: '', body: 'Yes, 30 days.', to: [], everyone: false, subject: null, refs: ['document:k1'], dueAt: null,
       actor: 'agent', client: 'plugin', computer: 'mac', sessionId: 's', unreadable: [], createdAt: '2026-12-07T00:00:00Z', updatedAt: '2026-12-07T00:00:00Z' } as Schemas['LoopDraft'];

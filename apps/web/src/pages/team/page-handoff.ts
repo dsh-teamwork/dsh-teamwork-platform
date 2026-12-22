@@ -26,7 +26,8 @@ export function artifactPrompt(t: ReturnType<typeof useTranslations<'team.loops'
   const url = new URL(`/teams/${encodeURIComponent(teamId)}/artifacts/${encodeURIComponent(subject.id)}`, window.location.origin);
   if (subject.version) url.searchParams.set('version', String(subject.version));
   return [subject.version && t('pageInstruction', { id: subject.id, version: subject.version }), url.href,
-    subject.quote && t('quoted', { quote: JSON.stringify(subject.quote) })].filter(Boolean).join('\n');
+    // A quoted mention is text, not permission to attach another resource to the draft.
+    subject.quote && t('quoted', { quote: JSON.stringify(subject.quote).replaceAll('@', '\\u0040') })].filter(Boolean).join('\n');
 }
 
 export function useAskPersonal(teamId: string) {
