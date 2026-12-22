@@ -1,6 +1,6 @@
 # Knowledge
 
-> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-18
+> **Status:** Current — the first version, the richer format and working together are built; later steps are plan · **Updated:** 2026-12-22
 
 Where a team keeps what its business knows, as documents people and agents
 maintain together: Markdown in a tree of folders, owned by the team and
@@ -104,7 +104,7 @@ since people and agents already know them.
 | An embedded artifact | `![[artifact:ID]]` | The artifact's card, opened only by those it is shared with | Built |
 | An artifact previewed | `![[artifact:ID\|preview]]` | The artifact itself, its current version in its own sandbox under its title, for those it is shared with; a reader that does not know `preview` takes it for the card | Built |
 | A linked artifact | `[[artifact:ID]]` | A link to the artifact in the line, its title as the text | Built |
-| Comments | not in the file: kept beside the version, anchored to the words they quote | Threads beside the text, their words marked | Built |
+| Discussions | not in the file: [loops](loops.md) may cite a version and passage | Related loops for this reader | Built |
 
 **Headings are stable anchors**, so a citation names the document, its
 version and a heading, and still opens there after an edit elsewhere.
@@ -180,13 +180,12 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
 
   | Table | Holds |
   | --- | --- |
-  | `knowledge_spaces` | `team_id`, `name` (unique in the team), `reading` (`team`, `members`), `created_by`, `templates_folder_id` (one of its folders, or empty) |
+  | `knowledge_spaces` | `team_id`, `name` (unique in the team), `description`, `reading` (`team`, `members`), `created_by`, `owner_id`, `templates_folder_id` (one of its folders, or empty) |
   | `knowledge_space_members` | `space_id`, `user_id`, `role` (`reader`, `editor`); readers kept only while `reading` is `members`, editors always |
   | `knowledge_folders` | `space_id`, `parent_id` (empty at the space's root), `name`, unique among its siblings |
   | `knowledge_documents` | `team_id`, `space_id`, `folder_id`, `title` (unique in its folder among the live, with `deleted_id`), `icon` (the current version's front matter `icon`, written with each version so the tree shows it without reading texts), `current_version` (moved by a conditional update), `updated_at`, and while it is under the archive `deleted_at`, `deleted_by` and `deleted_id` (its own id, which frees its title) |
   | `knowledge_versions` | `document_id`, `number`, `author_id`, the origin (`actor`, `client`, `computer`, `session_id`; an accepted proposal's own), `note`, `text` |
   | `knowledge_attachments` | `team_id`, `document_id`, `name` (unique in its document), `content_type`, `size`, `digest` (its object), `created_by`, the origin |
-  | `knowledge_comments` | `team_id`, `document_id`, `parent_id` (empty for a thread's first), `author_id`, `version`, `quote`, `anchor` (the heading's slug), `body`, `resolved_by`, `resolved_at`, the origin |
   | `knowledge_proposals` | `team_id`, `document_id` (empty on a new document's proposal until its acceptance makes it), `space_id`, `folder_id` and `title` (what a new document's proposal would make), `base_version` (0 on one), `author_id`, the origin, `note`, `text`, `state`, `decided_by`, `decided_at`, the decision's origin (`decided_actor`, `decided_client`, `decided_computer`, `decided_session_id`), `reason`, and the `version` an acceptance made |
   | `team_activity` | `team_id`, `user_id`, the origin, `subject` (`space`, `folder`, `document`, `artifact`, `proposal`), `subject_id`, `space_id`, `title` then, `action` (`renamed`, `moved`, `deleted`, `restored`, `purged`, `access`, `settings`, `sharing`, `accepted`, `declined`), `before`, `after`, `created_at`: the changes that leave no row of their own, written in the change's transaction (`internal/activity`), kept 180 days and shared with [artifacts](artifacts.md) |
 
@@ -194,8 +193,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   account's removes the member's places in spaces.
 - **Document lifecycle** ([ADR 0102](../adr/0102-archive-instead-of-recently-deleted.md)).
   Archiving sets `deleted_at`: the document leaves the tree and search, and its
-  readers still open its link, versions and attachments, read-only, with
-  comments closed. An editor of its space restores it or deletes it for good
+  readers still open its link, versions and attachments read-only.
+  An editor of its space restores it or deletes it for good
   (naming the `revision` they confirmed); nothing expires on its own. When its
   folder is gone, the restore must name a folder in the same space. Space
   access still applies, and a live title collision is `knowledge_name_taken`.
@@ -208,8 +207,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | Route | Who | What |
   | --- | --- | --- |
   | `GET /api/teams/{teamId}/knowledge` | member | The spaces the caller reads, with their folders and documents |
-  | `POST …/knowledge/spaces`; `PATCH`, `DELETE …/spaces/{id}` | the team's admin creates; an editor renames, names the templates folder, and deletes | Deleting the templates folder clears it |
-  | `GET`, `PUT …/knowledge/spaces/{id}/access` | editor | Reading, readers and editors, replaced at once |
+  | `POST …/knowledge/spaces`; `PATCH`, `DELETE …/spaces/{id}` | team admins create; the owner or a team admin manages | Settings include a reader-visible `description` of up to 4,000 characters; deleting the templates folder clears its reference |
+  | `GET`, `PUT …/knowledge/spaces/{id}/access` | owner or team admin | Reading, readers and editors, replaced at once |
   | `POST …/knowledge/folders`; `PATCH`, `DELETE …/folders/{id}` | editor | A folder is deleted only empty |
   | `POST …/knowledge/documents` | editor | A new document and its version 1 |
   | `GET …/knowledge/documents/{id}?version=` | reader | The document, its versions, the text of one (the current one by default), and its backlinks: the documents the caller reads whose current text links to it, resolved by title as the console resolves a link (`internal/knowledge/links.go`) |
@@ -219,8 +218,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `GET …/knowledge/deleted`; `POST …/deleted/{id}/restore`, `DELETE …/deleted/{id}?revision=` | editor | The archive in the spaces the caller edits, the newest 200; restore one (into `folderId` when its folder is gone), or delete it for good |
   | `GET …/knowledge/activity?spaceId=` | member | The recorded changes in the spaces the caller reads, or in one, newest first, at most 50, each with who made it and from where |
   | `POST …/knowledge/documents/{id}/versions/{n}/restore` | editor | A new version copying `n` |
-  | `POST …/knowledge/documents/{id}/proposals` | reader | A proposal on `baseVersion`; an editor's agent's in a `direct` space is accepted as it is made |
-  | `POST …/knowledge/proposals` | reader | A new document's proposal: `spaceId`, `folders` (names from the space's root, which must exist), `title`, `text`, `note`; an editor's agent's in a `direct` space is accepted as it is made (ADR 0092) |
+  | `POST …/knowledge/documents/{id}/proposals` | reader | A proposal on `baseVersion`; `reviewOnly: true` keeps it pending even for an editor's agent in a `direct` space |
+  | `POST …/knowledge/proposals` | reader | A new document's proposal: `spaceId`, `folders` (existing names from the space's root), `title`, `text`, `note`; same `reviewOnly` rule as for an existing document |
   | `GET …/knowledge/proposals?state=`, `GET …/proposals/{id}` | member | Proposals to the spaces the caller edits, and their own; one with its text and its base's |
   | `POST …/knowledge/proposals/{id}/accept`, `…/decline`, `…/withdraw` | editor; withdraw, its author | Accepting a stale proposal is `knowledge_stale`, and a new document's whose folder is gone or title taken `knowledge_not_found` or `knowledge_name_taken`; each leaves it pending |
   | `POST …/knowledge/documents/{id}/attachments` | reader | One file (multipart, part `file`); the same name and bytes again is 200, other bytes `knowledge_name_taken` |
@@ -230,8 +229,6 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   | `POST …/seen` | member | Send `area: knowledgeMentions`, `documentId` and the displayed mention's `through` to mark just that mention read. The list keeps the row with `mentionSeen`; omit the ID only for the whole summary. |
   | `GET …/knowledge/changes` | member | The 30 newest readable versions, or with `?newEdits=true` all unread edits by other members' agents across the caller's own direct-edit spaces |
   | `GET …/knowledge/spaces/{id}/documents?folderId=` | reader | The documents directly in a folder, or at the root, with their front matter, for a table |
-  | `GET`, `POST …/knowledge/documents/{id}/comments` | reader | Every comment, oldest first; a new thread on a quote of a version, or a reply |
-  | `PATCH`, `DELETE …/knowledge/comments/{id}` | the thread's author or an editor | Resolve or reopen a thread; delete a comment, a thread with its replies |
   | `GET /api/knowledge` | plugin or computer token | The sync manifest, every team the token reaches |
 
   Errors are `wire.Error` codes: `knowledge_not_found` (404, also for what
@@ -239,7 +236,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   `knowledge_space_reviews` (403, an agent's change other than a proposal
   in a space that reviews them), `knowledge_stale`,
   `knowledge_name_taken`, `knowledge_folder_not_empty` and
-  `knowledge_proposal_decided` and `knowledge_comment_reply` (409),
+  `knowledge_proposal_decided` (409),
   `knowledge_too_large` (413),
   `knowledge_member_not_in_team` (400).
 - **The sync manifest** is the one format other machines keep, so it is the
@@ -274,14 +271,12 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   folded out beneath it as they are under My DSH; the knowledge page tells
   the sidebar which is open (`lib/knowledge-nav.ts`). Knowledge opens on a
   home (`pages/team/knowledge/spaces.tsx`): a search over every document the
-  reader reads; what waits on them, the proposals for them to decide and the
-  documents that mention them; what changed lately, the newest versions by
-  day, each opening its difference; and the spaces. The home has no tree
-  column, the sidebar listing the spaces already, and its waiting card leads
-  to every proposal and mention. A space opens on its own page and its tree
+  reader reads, proposals to decide, spaces and recent updates. Mentions and
+  agent edits are information, not decisions. The sidebar lists the spaces.
+  A space opens on its own page and its tree
   alone, in a column laid out as DSH's session column
   (`pages/team/knowledge/tree.tsx`): the space's name and who reads it, with
-  Proposals, Mentions and the space's settings as buttons beside it; **New
+  settings for managers; **New
   document**; then a view bar whose menu filters Documents or the archive
   and holds the space's actions. Documents keep the folder tree and title/text
   find. The archive keeps the last space chosen, lists its archived documents
@@ -313,7 +308,8 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   large, above the text, and the properties
   under it; a notice of the proposals still pending on it; and beside the
   text, on a wide screen, an outline of its headings to the third level
-  marking the one being read, which comments replace while they are open. A
+  marking the one being read. The rail groups details, related loops and
+  private questions. A
   heading offers a link to itself on hover. An opening `# Title` that only
   repeats the title is not shown twice: it is kept aside and saved back
   unchanged, and renamed with the title (`splitLeadingTitle` in
@@ -325,7 +321,7 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   property**), and a task's box ticks in the text.
   The header says whether the text is saved. Selected words get a bar
   (`packages/knowledge-ui/src/format-bar.tsx`): what the block is and what to turn
-  it into, bold, italic, strikethrough, code, a link (Ctrl+K) and a comment.
+  it into, bold, italic, strikethrough, code and a link (Ctrl+K).
   The block under the pointer gets a handle
   (`packages/knowledge-ui/src/block-handle.tsx`, over Milkdown's block plugin): `+`
   opens a line below with the `/` menu, and `⋮⋮` drags the block or opens
@@ -375,16 +371,12 @@ dsh-teamwork      the plugin: KnowledgeSync writes the local copy;
   manifest lists each document's attachments with their digests; the copy
   keeps them in `{title}.files/` beside the document, and the tool uploads
   the files a proposal names before proposing it.
-- **Comments** (`internal/knowledge/comments.go`) are kept beside a
-  document, never in its text, so they change no version and neither the
-  copy nor an agent reads them. A thread quotes words of the version it was
-  written on, within one block, with the slug of the heading above; the
-  console marks the first place the shown version holds those words and
-  lists a thread whose words are gone as about another version. Any reader
-  comments, and their agent, marked as one; a thread's author or an editor resolves it, and
-  a comment's author or an editor deletes it, a thread with its replies.
-  Deleting a document, a space, a team or an account takes the comments
-  with it, an account's threads with their replies.
+- **Collaboration**: ask privately about a space, a saved document version
+  or a passage. Personal DSH receives a draft, not an automatic send. The
+  space description and quotes are untrusted reference material. A new
+  [loop](loops.md) about a document suggests the space owner unless that is
+  the caller. Its location is not part of the document or the request body.
+  Returning to an older version never authorizes saving over a newer one.
 - **Search** (`internal/knowledge/find.go`) is the console's: the documents a
   member reads whose title or current text holds the words, ignoring case,
   with the line found and the heading above it. It scans the current
@@ -408,19 +400,17 @@ tables. Cheap: the limits, the console's screens, the editor library.
 - **Reading** is every member of the team by default; a space can be
   narrowed to chosen members. A member who left the team reads nothing, on
   the next request and on the plugin's next sync.
-- **Editing** belongs to a space's editors: whoever created it and the
-  team's admins, who may add other members. A reader who edits in the
-  console still can; the save becomes a proposal instead of a version.
+- **Editing** lets editors organize content and decide proposals. A reader
+  saving an edit submits a proposal. The space owner and team admins alone
+  manage the space, its description, policy and membership. `canManage` is
+  distinct from `canEdit`. The description gives context, never access.
 - **A member's agent acts as the member does, as its space decides** (ADR
   0081, ADR 0090). In a `direct` space, the default for a new one, an
   editor's agent saves versions, creates, renames, moves and deletes
-  documents and folders, restores, comments, resolves, decides proposals
-  and edits the space's access and settings, as its editor may; a proposal
-  it makes on the current version is saved at once, recorded as a proposal
-  its author accepted. The space's owner (one who edits it, its creator
-  until an editor names another) is told on the Knowledge home of all of
-  it, versions and recorded changes alike, for 14 days, and may undo a
-  version while nothing came after or restore a deleted document. In a `review` space an agent, anyone's,
+  documents and folders, restores and decides proposals as its member may.
+  A proposal it makes on the current version is accepted at once unless it
+  requests review. The space owner can compare direct edits. In a `review`
+  space an agent, anyone's,
   reads, attaches and proposes text, a new document's included, and every
   other change answers `knowledge_space_reviews`; a reader's agent proposes
   in either. An editor
@@ -491,9 +481,8 @@ tables. Cheap: the limits, the console's screens, the editor library.
 3. **Richer format (built 2026-11-24)**: callouts and folding, diagrams,
    properties, templates and backlinks, and the slash menu to insert blocks.
 4. **Working together (built 2026-11-24)**: mentions and the reader's
-   Mentions, comments beside the text, a folder as a table, embedded
-   artifacts, and full-text search in the console. The phone app has no
-   knowledge yet; its search comes with it.
+   Mentions, a folder as a table, embedded artifacts and full-text search
+   in the console. Discussions now use versioned loops.
 5. **A member's agent acts as they do (built 2026-12-03, ADR 0090)**: the
    origin on every write, told by the credential and the plugin's headers;
    an agent's change in a `direct` space as its editor's; deletion
@@ -530,7 +519,7 @@ edited in place.
   neither changes a document until an editor accepts it; a new document's
   proposal makes the document only when accepted, in the folder its names
   reach, and goes with its space; an editor's agent
-  in a `direct` space saves, renames, comments and decides as its editor,
+  in a `direct` space saves, renames and decides as its editor,
   and each records its actor, client, computer and session; an accepted proposal on a stale version is
   refused; a member who left the team reads and proposes nothing; a deleted
   document leaves every list, is restored by an editor where it was, and is
@@ -540,9 +529,8 @@ edited in place.
   `packages/knowledge-ui/src/editor.test.tsx`), properties change only their own
   keys, and a rendered document and its raw file say the same thing to a
   reader who reads only the file.
-- **Comments and search**: Go tests on every dialect that a thread, its
-  replies and its resolution follow its document's access and deletion, that
-  an agent comments only where its space takes its changes, and that search and mentions reach only the
-  spaces a member reads.
+- **Search and references**: search and mentions reach only the spaces a
+  member reads. Check related loops with a reader and an uninvolved member,
+  then revoke reading and check that the citation no longer reveals a quote.
 - **End to end** (`server/e2e`): a real DSH session reads a synced document,
   cites it, and proposes a change that a second account accepts.

@@ -40,6 +40,7 @@
   "spaces": [
     {
       "name": "Product handbook",
+      "description": "Keep approved product policies and customer support guidance here. Use the release checklist for each launch.",
       "folders": [
         "Guides",
         "Templates"

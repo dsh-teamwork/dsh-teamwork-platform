@@ -231,7 +231,8 @@ async function consoleShots({ out, state, L }) {
   const shots = [
     { name: 'home', path: `${T}/home` },
     { name: 'plugin-authorize', who: 'bo', size: [1200, 760], crop: 'main', path: `/plugin?challenge=${createHash('sha256').update('docs').digest('base64url')}&redirect_uri=${encodeURIComponent('http://127.0.0.1:43117/callback')}` },
-    { name: 'knowledge-home', path: `${T}/knowledge/spaces/${state.spaces[0]}` },
+    { name: 'knowledge-home', path: `${T}/knowledge` },
+    { name: 'knowledge-space', path: `${T}/knowledge/spaces/${state.spaces[0]}` },
     { name: 'knowledge-editor', path: `${T}/knowledge/${doc}` },
     { name: 'loop-detail', path: `${T}/loops/${state.loops.review}` },
     { name: 'artifact', path: `${T}/artifacts/${state.artifact}` },

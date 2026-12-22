@@ -57,8 +57,7 @@ request, so avoid copying restricted text there.
 
 If your hosted team has the team assistant and your role permits it, you can
 ask it privately even when your computer is offline. Review a proposed page
-edit before approving it. Earlier page comments remain read-only for people
-who can access them. Use loops for new discussions.
+edit before approving it. Use loops to discuss the page.
 
 ## Share it
 
@@ -66,8 +65,14 @@ Choose the sharing menu at the top: **Only me**, **Specific members** or
 **Everyone in the team**. Nobody outside the team can open an artifact, and your
 agent cannot share one for you.
 
-Whoever can read an artifact finds it under **Shared with me** and can ask their
-own agent to change it, which adds a version under their name.
+Find pages shared with you under **Shared with me**. Where page roles apply,
+viewers can read, participants can also save personal data and write the shared
+records the page permits, and editors can also publish new versions. Personal
+records remain private to their author.
+
+On pages that store data, a data dictionary can describe what each record is
+for, its fields, units and access rules. Updating a record does not publish
+a new version of the page.
 
 A small grey dot marks a new direct share. Viewing the shared summary clears
 it across your devices. Team-wide sharing, keeping access when the owner

@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Ask privately or discuss a knowledge document in a loop
+
+- **What:** Ask about a space, document or saved passage. Start a loop with a versioned citation, return to that version and keep document review separate. Space descriptions explain scope. An agent can request review of an existing document even where direct editing is allowed.
+- **Why:** A private question should not notify readers. A request for a decision belongs with its recipients and conclusion.
+- **Breaking:** Document comments, their routes and stored history are removed without conversion. Editing content no longer grants management of space settings or access; owners and team admins manage them.
+- **Upgrade:** Back up first. Apply `knowledge_space_description_retire_comments` at server startup and update clients and the shared editor together. No notification or loop is generated for old rows.
+- **Refs:** ADR 0125, `docs/tech/knowledge.md`, `docs/tech/loops.md`.
+
 ## 2026-12-22 — Ask your DSH or start a loop about an artifact
 
 - **What:** Open a personal DSH draft or a loop from the displayed page version. Loops and drafts can cite a version and passage. The list accepts an artifact subject filter.
