@@ -5,7 +5,7 @@ name: CI
 # the machine; a pull request runs it, because a contributor's machine is not
 # ours to trust, and the open edition's hook skips it unless PUSH_GATE=1. A push to a feature branch alone runs nothing. A private
 # edition (this file is shared with it) skips pull requests: its minutes are
-# billed, so it runs on a merge into main and on demand only.
+# billed, so a same-repository PR opts in with [full ci] in the title.
 on:
   push:
     branches: ["main"]
@@ -19,9 +19,13 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'pull_request' || !github.event.repository.private
+    if: >-
+      github.event_name != 'pull_request' || !github.event.repository.private ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.title, '[full ci]'))
     runs-on: ubuntu-latest
 
+    # Keep MySQL for the open relay integration even in a closed edition.
     # A mocked database cannot see what a database decides, so the suites that
     # need one run on real ones: Postgres and MySQL here, and SQLite in-process
     # (ADR 0014).
@@ -41,8 +45,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       mysql:
-        # A blank service image disables MySQL for the SQLite/Postgres edition.
-        image: ${{ github.repository != 'dsh-teamwork/dsh-teamwork-premium' && 'mysql:8.4' || '' }}
+        image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: mysql_password
         ports:
@@ -58,10 +61,10 @@ jobs:
       # The Go server's suites run every database case on SQLite, and on these
       # two servers too, in a scratch database each (server/internal/testdb).
       TEST_POSTGRES_URL: postgres://postgres:postgres_password@localhost:5432/postgres?sslmode=disable
-      TEST_MYSQL_URL: ${{ github.repository != 'dsh-teamwork/dsh-teamwork-premium' && 'mysql://root:mysql_password@localhost:3306/mysql' || '' }}
+      TEST_MYSQL_URL: mysql://root:mysql_password@localhost:3306/mysql
       # Its drift check empties these (server/scripts/drift.mjs).
       MIGRATE_DEV_POSTGRES: postgres://postgres:postgres_password@localhost:5432/go_drift?sslmode=disable
-      MIGRATE_DEV_MYSQL: ${{ github.repository != 'dsh-teamwork/dsh-teamwork-premium' && 'mysql://root:mysql_password@localhost:3306/go_drift' || '' }}
+      MIGRATE_DEV_MYSQL: mysql://root:mysql_password@localhost:3306/go_drift
       # Every turbo run writes .turbo/runs/<id>.json, naming each task's hash;
       # the last step keeps only those entries in the cache.
       TURBO_RUN_SUMMARY: "true"
@@ -108,7 +111,7 @@ jobs:
       # A closed edition (where premium/ exists) leaves out the open server's
       # suites: its open files equal the community edition's (the edition
       # boundary below), whose CI ran them on all three databases. It runs
-      # its own, on SQLite and Postgres only. OPEN_SUITES is empty here.
+      # its own on supported dialects. OPEN_SUITES is empty here.
       - name: Edition
         run: |
           if [ -d premium ]; then echo 'OPEN_SUITES=--filter=!@dsh-teamwork/go-server' >> "$GITHUB_ENV"; fi
@@ -149,9 +152,7 @@ jobs:
       - name: Migration drift
         run: |
           PGPASSWORD=postgres_password psql -h localhost -U postgres -c 'CREATE DATABASE go_drift'
-          if [[ -n "$MIGRATE_DEV_MYSQL" ]]; then
-            mysql -h 127.0.0.1 -uroot -pmysql_password -e 'CREATE DATABASE go_drift'
-          fi
+          mysql -h 127.0.0.1 -uroot -pmysql_password -e 'CREATE DATABASE go_drift'
           pnpm db:drift $OPEN_SUITES
 
       - name: Test
