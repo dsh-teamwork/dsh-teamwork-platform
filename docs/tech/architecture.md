@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Current · **Updated:** 2026-12-18
+> **Status:** Current · **Updated:** 2026-12-22
 
 How the pieces fit: the data flow, a request through the team API, the two
 ways to sign in, the model gateway and what is expensive to change. The rules
@@ -56,8 +56,8 @@ keeps both. `Host.OpenLoop` opens an ordinary ask as a member on the
 edition's behalf, outside that member's hourly limit.
 
 A seeded content reset (`edition.TeamSeed`: plugins, knowledge
-spaces with folders, a templates folder, documents with their version history,
-comment threads and a pending agent proposal, and artifacts with their
+spaces with folders, a templates folder, documents with their version history
+and a pending agent proposal, and artifacts with their
 versions) replaces member content in place, or, with
 `PreservePublishedContent`, only the plugins, installs, submissions
 and skill archives, and increments

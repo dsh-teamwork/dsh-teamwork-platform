@@ -233,6 +233,24 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 	if err != nil {
 		return Published{}, err
 	}
+	var check func(edition.SQLExecutor) error
+	if s.ManifestGuard != nil {
+		var data []byte
+		for _, f := range files {
+			if f.Path == "artifact.json" {
+				data, err = s.File(ctx, c.UserID, teamID, p.ID, n, f.Path)
+				if err != nil {
+					return Published{}, err
+				}
+				break
+			}
+		}
+		w := edition.ArtifactWrite{Kind: edition.ArtifactRestore, TeamID: teamID, ArtifactID: p.ID, UserID: c.UserID}
+		check, err = s.ManifestGuard(ctx, w, data)
+		if err != nil {
+			return Published{}, err
+		}
+	}
 	next := p.CurrentVersion + 1
 	at := s.now()
 	err = withTx(ctx, s.DB, func(tx *ent.Tx) error {
@@ -242,6 +260,11 @@ func (s *Service) Restore(ctx context.Context, c Caller, teamID, artifactID stri
 		}
 		if err != nil {
 			return err
+		}
+		if check != nil {
+			if err := check(tx.Client()); err != nil {
+				return err
+			}
 		}
 		v, err := tx.ArtifactVersion.Create().SetArtifactID(p.ID).SetNumber(next).SetAuthorID(c.UserID).SetSize(old.Size).
 			SetActor(artifactversion.Actor(c.Origin.Actor)).SetClient(artifactversion.Client(c.Origin.Client)).

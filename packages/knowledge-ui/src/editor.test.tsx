@@ -191,17 +191,17 @@ describe('the knowledge editor', () => {
     expect(html).toContain('href="#" class="knowledge-wikilink knowledge-wikilink-broken">An artifact you cannot open</a>');
   });
 
-  it('marks the words a thread quotes, within one block, and says which it placed', async () => {
-    let placed: string[] = [];
-    const { html } = await open('# Deploys\n\nNo deploys on **Friday** at all.\n', true, {
-      comments: [{ id: 'c1', quote: 'deploys on Friday' }, { id: 'c2', quote: 'words this version lacks' }],
-      activeComment: 'c1',
-      onCommentsPlaced: (ids: string[]) => {
-        placed = ids;
-      },
-    });
-    expect(placed).toEqual(['c1']);
-    expect(html).toContain('<span data-comment="c1" class="knowledge-comment-mark is-active">deploys on </span><strong><span data-comment="c1" class="knowledge-comment-mark is-active">Friday</span></strong>');
+  it('marks only the cited repetition, accounting for title, formatting and UTF16 offsets', async () => {
+    const body = 'Deploy **Friday**.\n\nDeploy **Friday**.\n';
+    const start = body.lastIndexOf('Friday') + 15;
+    const { html } = await open(body, true, {sourceOffset: 15, passage: { quote: 'Friday', anchor: JSON.stringify({start, end: start + 6}) }});
+    expect(html.match(/knowledge-passage/g)).toHaveLength(1);
+    expect(html.indexOf('knowledge-passage')).toBeGreaterThan(html.indexOf('Friday'));
+  });
+
+  it('does not fall back to the first occurrence if a passage no longer matches', async () => {
+    const { html } = await open('Friday is here', true, {passage: {quote: 'Friday', anchor: '{"start":2,"end":8}'}});
+    expect(html).not.toContain('knowledge-passage');
   });
 
   it('embeds an artifact itself with |preview, in the sandbox its page uses, and keeps the syntax', async () => {

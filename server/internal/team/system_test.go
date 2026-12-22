@@ -15,7 +15,6 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/assetinstall"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgecomment"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeproposal"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgespacemember"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
@@ -139,7 +138,6 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		documentID := seed.Spaces[0].Documents[0].ID
 		d.Client.KnowledgeAttachment.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetName("notes.txt").
 			SetContentType("text/plain").SetSize(10).SetDigest(attachmentObject).SetCreatedBy(user.ID).SaveX(ctx)
-		d.Client.KnowledgeComment.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetAuthorID(user.ID).SetVersion(1).SetBody("comment").SaveX(ctx)
 		d.Client.KnowledgeProposal.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetBaseVersion(1).
 			SetAuthorID(user.ID).SetText("proposal").SaveX(ctx)
 
@@ -157,13 +155,6 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		}
 		if n, _ := d.Client.Artifact.Query().Where(artifact.TeamID(demo.ID)).Count(ctx); n != 1 {
 			t.Fatalf("demo artifacts: %d", n)
-		}
-		// Only the seed's own thread, its reply and its proposal remain.
-		if n, _ := d.Client.KnowledgeComment.Query().Where(knowledgecomment.TeamID(demo.ID), knowledgecomment.AuthorID(demo.OwnerID)).Count(ctx); n != 2 {
-			t.Fatalf("seeded comments: %d", n)
-		}
-		if n, _ := d.Client.KnowledgeComment.Query().Where(knowledgecomment.TeamID(demo.ID)).Count(ctx); n != 2 {
-			t.Fatalf("comments survived: %d", n)
 		}
 		proposals := d.Client.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(demo.ID)).AllX(ctx)
 		if len(proposals) != 1 || proposals[0].Actor != knowledgeproposal.ActorAgent || proposals[0].State != knowledgeproposal.StatePending || proposals[0].BaseVersion != 2 {
@@ -217,13 +208,12 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		}
 
 		// Preserving published content replaces the business data alone: the
-		// member's artifact, comment, proposal and attachment all stay.
+		// member's artifact, proposal and attachment all stay.
 		keptObject := putTestObject(t, ctx, store, demo.ID, "pages", []byte("kept artifact"))
 		makeTestArtifact(t, ctx, d.Client, demo.ID, user.ID, "kept-artifact", keptObject)
 		keptAttachment := putTestObject(t, ctx, store, demo.ID, "knowledge", []byte("kept attachment"))
 		d.Client.KnowledgeAttachment.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetName("kept.txt").
 			SetContentType("text/plain").SetSize(15).SetDigest(keptAttachment).SetCreatedBy(user.ID).SaveX(ctx)
-		d.Client.KnowledgeComment.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetAuthorID(user.ID).SetVersion(1).SetBody("kept").SaveX(ctx)
 		d.Client.KnowledgeProposal.Create().SetTeamID(demo.ID).SetDocumentID(documentID).SetBaseVersion(1).
 			SetAuthorID(user.ID).SetText("kept proposal").SaveX(ctx)
 		if _, err := s.CreateConfig(ctx, user.ID, demo.ID, "", wire.ConfigInput{Kind: "plugin", Name: "Member plugin", Data: json.RawMessage(`{"package":"@member/tool","version":"1.0.0"}`)}, false); err != nil {
@@ -236,9 +226,6 @@ func TestResetTeamContentPreservesScopeAndMembership(t *testing.T) {
 		}
 		if n, _ := d.Client.Artifact.Query().Where(artifact.TeamID(demo.ID)).Count(ctx); n != 2 {
 			t.Fatalf("preserved artifacts: %d", n)
-		}
-		if n, _ := d.Client.KnowledgeComment.Query().Where(knowledgecomment.TeamID(demo.ID)).Count(ctx); n != 3 {
-			t.Fatalf("preserved comments: %d", n)
 		}
 		if n, _ := d.Client.KnowledgeProposal.Query().Where(knowledgeproposal.TeamID(demo.ID)).Count(ctx); n != 2 {
 			t.Fatalf("preserved proposals: %d", n)
@@ -287,7 +274,6 @@ func testSeed() edition.TeamSeed {
 			Folders: []edition.KnowledgeFolderSeed{{ID: "seed-decisions", Name: "Decisions"}, {ID: "seed-templates", Parent: "seed-decisions", Name: "Templates"}},
 			Documents: []edition.KnowledgeDocumentSeed{{ID: "seed-document", Folder: "seed-decisions", Title: "Overview",
 				Versions: []edition.KnowledgeVersionSeed{{Text: "# Overview"}, {Note: "Add the goal", Text: "---\nicon: tw:whale\n---\n# Overview\n\n## Goal\n\nShip the brief."}},
-				Comments: []edition.KnowledgeCommentSeed{{Quote: "Ship the brief.", Anchor: "goal", Body: "By Friday?", Replies: []string{"Yes."}}},
 				Proposal: &edition.KnowledgeProposalSeed{Note: "Name the owner", Text: "# Overview\n\nOwned by the studio."}}}}},
 		Artifacts: []edition.ArtifactSeed{{ID: "seed-artifact", Kind: "html", Title: "Dashboard", Versions: []edition.ArtifactVersionSeed{
 			{Content: []byte("<!doctype html><title>Demo</title>")}, {Note: "Add the chart", Content: []byte("<!doctype html><title>Demo</title><p>chart")}}}},
@@ -336,7 +322,6 @@ func TestResetTeamContentRefusesAnInconsistentSeed(t *testing.T) {
 		},
 		"no version":          func(s *edition.TeamSeed) { s.Spaces[0].Documents[0].Versions = nil },
 		"edits unnamed":       func(s *edition.TeamSeed) { s.Spaces[0].Edits = "" },
-		"empty comment":       func(s *edition.TeamSeed) { s.Spaces[0].Documents[0].Comments[0].Replies = []string{" "} },
 		"no artifact version": func(s *edition.TeamSeed) { s.Artifacts[0].Versions = nil },
 	} {
 		seed := testSeed()

@@ -546,43 +546,6 @@ var (
 			},
 		},
 	}
-	// KnowledgeCommentsColumns holds the columns for the "knowledge_comments" table.
-	KnowledgeCommentsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeString, Size: 32},
-		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "team_id", Type: field.TypeString, Size: 32},
-		{Name: "document_id", Type: field.TypeString, Size: 32},
-		{Name: "parent_id", Type: field.TypeString, Size: 32, Default: ""},
-		{Name: "author_id", Type: field.TypeString, Size: 32},
-		{Name: "version", Type: field.TypeInt},
-		{Name: "quote", Type: field.TypeString, Size: 2000, Default: ""},
-		{Name: "anchor", Type: field.TypeString, Size: 800, Default: ""},
-		{Name: "body", Type: field.TypeString, Size: 2147483647},
-		{Name: "resolved_by", Type: field.TypeString, Size: 32, Default: ""},
-		{Name: "resolved_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime(6)"}},
-		{Name: "actor", Type: field.TypeEnum, Enums: []string{"person", "agent"}, Default: "person"},
-		{Name: "client", Type: field.TypeEnum, Enums: []string{"console", "app", "plugin", "computer"}, Default: "console"},
-		{Name: "computer", Type: field.TypeString, Size: 256, Default: ""},
-		{Name: "session_id", Type: field.TypeString, Size: 128, Default: ""},
-	}
-	// KnowledgeCommentsTable holds the schema information for the "knowledge_comments" table.
-	KnowledgeCommentsTable = &schema.Table{
-		Name:       "knowledge_comments",
-		Columns:    KnowledgeCommentsColumns,
-		PrimaryKey: []*schema.Column{KnowledgeCommentsColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "knowledgecomment_document_id_created_at",
-				Unique:  false,
-				Columns: []*schema.Column{KnowledgeCommentsColumns[3], KnowledgeCommentsColumns[1]},
-			},
-			{
-				Name:    "knowledgecomment_author_id",
-				Unique:  false,
-				Columns: []*schema.Column{KnowledgeCommentsColumns[5]},
-			},
-		},
-	}
 	// KnowledgeDocumentsColumns holds the columns for the "knowledge_documents" table.
 	KnowledgeDocumentsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 32},
@@ -733,6 +696,7 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime(6)"}},
 		{Name: "team_id", Type: field.TypeString, Size: 32},
 		{Name: "name", Type: field.TypeString, Size: 320},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "reading", Type: field.TypeEnum, Enums: []string{"team", "members"}, Default: "team"},
 		{Name: "created_by", Type: field.TypeString, Size: 32},
 		{Name: "templates_folder_id", Type: field.TypeString, Size: 32, Default: ""},
@@ -1672,7 +1636,6 @@ var (
 		IdentitiesTable,
 		InvitesTable,
 		KnowledgeAttachmentsTable,
-		KnowledgeCommentsTable,
 		KnowledgeDocumentsTable,
 		KnowledgeFoldersTable,
 		KnowledgeMentionsTable,
@@ -1782,10 +1745,6 @@ func init() {
 		Collation: "utf8mb4_bin",
 	}
 	KnowledgeAttachmentsTable.Annotation = &entsql.Annotation{
-		Charset:   "utf8mb4",
-		Collation: "utf8mb4_bin",
-	}
-	KnowledgeCommentsTable.Annotation = &entsql.Annotation{
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_bin",
 	}

@@ -49,7 +49,7 @@ the hosted one:
   down what is abused. The ADR for the view address records this as a
   decision, so it is not reopened as a small feature.
 - **A runtime inside the artifact.** No calls to a team model, no stored state,
-  no "who is viewing", no comments. Each is a capability granted through the
+  no "who is viewing". Each is a capability granted through the
   gateway or the API, with its own budget and audit questions; they come
   after the static version is in use. The community edition keeps none; an
   edition may inject one (ADR 0111) and add the rest through the seams in

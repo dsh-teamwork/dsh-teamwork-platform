@@ -299,6 +299,9 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		if out, failed := tool(t, e, access, "knowledge_propose_document", map[string]any{"teamId": teamID, "spaceId": space, "title": "Deploys", "text": "v1"}); failed || !strings.Contains(out, `"actor":"agent"`) {
 			t.Fatalf("propose: %s", out)
 		}
+		if out, failed := tool(t, e, access, "knowledge_propose_document", map[string]any{"teamId": teamID, "spaceId": space, "title": "Review", "text": "draft", "reviewOnly": true}); failed || !strings.Contains(out, `"state":"pending"`) {
+			t.Fatalf("review-only document: %s", out)
+		}
 		if out, failed := tool(t, e, access, "artifact_publish", map[string]any{"teamId": teamID, "title": "Chart", "kind": "html",
 			"files": []any{map[string]any{"path": "index.html", "content": "<h1>hi</h1>"}}}); failed {
 			t.Fatalf("publish: %s", out)

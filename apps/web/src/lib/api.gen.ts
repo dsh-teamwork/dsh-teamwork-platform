@@ -4405,7 +4405,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a space with everything in it; an editor's */
+        /** Delete a space with everything in it; requires canManage */
         delete: {
             parameters: {
                 query?: never;
@@ -4430,7 +4430,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Rename a space, name its templates folder, its owner, or how an editor's agent's change lands; an editor's */
+        /** Maintain a space's description, name, templates folder, owner and edit policy; requires canManage */
         patch: {
             parameters: {
                 query?: never;
@@ -4445,6 +4445,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         name?: string;
+                        /** @description Reader-facing context only. Empty clears it. */
+                        description?: string;
                         /** @description A folder of the space, or empty for no templates */
                         templatesFolderId?: string;
                         /** @description A member who can edit the space (knowledge_owner_not_editor otherwise) */
@@ -4480,7 +4482,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Who reads and who edits a space, besides its creator and the team's admins; an editor's */
+        /** Who reads and who edits a space, besides its creator and the team's admins; requires canManage */
         get: {
             parameters: {
                 query?: never;
@@ -4505,7 +4507,7 @@ export interface paths {
                 default: components["responses"]["Error"];
             };
         };
-        /** Replace a space's access at once; an editor's */
+        /** Replace a space's access at once; requires canManage */
         put: {
             parameters: {
                 query?: never;
@@ -4818,7 +4820,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Save a new version on top of baseVersion (knowledge_stale when it is no longer current); an editor's, never an agent's */
+        /** Save a new version on top of baseVersion (knowledge_stale when it is no longer current); requires canEdit, including the space policy for agents */
         post: {
             parameters: {
                 query?: never;
@@ -4931,6 +4933,8 @@ export interface paths {
                         baseVersion: number;
                         text: string;
                         note?: string;
+                        /** @description When true the proposal stays pending even if the agent could write directly. */
+                        reviewOnly?: boolean;
                     };
                 };
             };
@@ -5133,157 +5137,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/teams/{teamId}/knowledge/documents/{id}/comments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        /** Every comment on a document the caller reads, oldest first */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The comments */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            comments: components["schemas"]["KnowledgeComment"][];
-                        };
-                    };
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        put?: never;
-        /** Open a thread on a quote of a version, or reply to one; a reader's, never an agent's */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description The thread a reply joins; empty to open one */
-                        parentId?: string;
-                        /** @description The version a thread is written on */
-                        version?: number;
-                        quote?: string;
-                        /** @description The slug of the heading above the quote */
-                        anchor?: string;
-                        body: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description The comment */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["KnowledgeComment"];
-                    };
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/teams/{teamId}/knowledge/comments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                teamId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a comment, and a thread's replies with it; its author's or an editor's */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                default: components["responses"]["Error"];
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Resolve a thread, or open it again; its author's or an editor's */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    teamId: string;
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        resolved: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Changed */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                default: components["responses"]["Error"];
-            };
-        };
         trace?: never;
     };
     "/teams/{teamId}/knowledge/documents/{id}/attachments": {
@@ -5849,7 +5702,7 @@ export interface paths {
                 query?: {
                     /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; archived: archived by the caller; involved: unarchived requests the caller participates in or sent to everyone. An admin's lists are a member's (ADR 0106) */
                     box?: "waiting" | "mine" | "done" | "archived" | "involved";
-                    /** @description artifact:<id> for a page the caller may read. Defaults to the involved list, including completed loops. Filters before pagination, not tab counts. */
+                    /** @description artifact:<id> or document:<id> for a source the caller may read. Defaults to the involved list, including completed loops. Filters before pagination, not tab counts. */
                     subject?: string;
                     /** @description Title substring; tab counts remain unfiltered */
                     q?: string;
@@ -6463,7 +6316,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept (a new version under its author's name), decline with a reason (an editor's), or withdraw (its author's) a pending proposal */
+        /** Editors may accept or decline a pending proposal, except an agent deciding its own suggestion. Authors may withdraw. */
         post: {
             parameters: {
                 query?: never;
@@ -7119,7 +6972,7 @@ export interface components {
             /** @enum {string} */
             type: "document" | "artifact";
             id: string;
-            /** @description Existing page version. Location fields are omitted unless the participant may still read the page. */
+            /** @description Existing page or document version. Location fields are omitted unless the participant may still read the source. */
             version?: number;
             /** @description Selection on this version as a JSON string containing start and end UTF-16 offsets. Send with quote. */
             anchor?: string;
@@ -7364,6 +7217,10 @@ export interface components {
             /** @enum {string} */
             reading: "team" | "members";
             canEdit: boolean;
+            /** @description The space owner or a team administrator acting in person with editing access. */
+            canManage: boolean;
+            /** @description Untrusted context about the space. Never grants permissions. */
+            description: string;
             /** @description The folder whose documents a new document may start from; empty for none */
             templatesFolderId: string;
             /** @description The member who answers for the space, told of each change an editor's agent writes straight in */
@@ -7486,34 +7343,6 @@ export interface components {
             updatedBy: components["schemas"]["KnowledgePerson"];
             /** @description The current text's YAML front matter with its fences, or empty */
             frontMatter: string;
-        };
-        KnowledgeComment: {
-            id: string;
-            /** @description Empty for a thread's first comment */
-            parentId: string;
-            version: number;
-            quote: string;
-            anchor: string;
-            body: string;
-            author: components["schemas"]["KnowledgePerson"];
-            /**
-             * @description Whether a person or their agent made it (ADR 0090)
-             * @enum {string}
-             */
-            actor: "person" | "agent";
-            /** @enum {string} */
-            client: "console" | "app" | "plugin" | "computer";
-            /** @description The DSH or cloud computer it came from; empty from the console and the app */
-            computer: string;
-            /** @description An agent's session; empty for a person */
-            sessionId: string;
-            /** Format: date-time */
-            createdAt: string;
-            resolvedBy: components["schemas"]["KnowledgePerson"] | null;
-            /** Format: date-time */
-            resolvedAt: string | null;
-            canResolve: boolean;
-            canDelete: boolean;
         };
         KnowledgeBacklink: {
             id: string;

@@ -11,7 +11,8 @@ loops and replies, but only you send them.
 ## Send a request
 
 1. Open **Loops** and choose **New loop**, or pick a teammate under **Who do
-   you need?**, or choose **Open a loop about it** in a document's **⋯** menu.
+   you need?**. In a [knowledge document](/docs/knowledge), choose **Start a loop**
+   in the header or select a passage first.
 2. Say what you need in a sentence, and choose who it is for from **Who is this
    for?** above the box.
 3. Choose **Edit request details**. Where the server has its AI assistant on,
@@ -24,9 +25,10 @@ loops and replies, but only you send them.
 
 Nothing is sent until you confirm; no AI call or keyboard shortcut sends for
 you. You can also start from an [artifact](/docs/artifacts). Opening a loop
-does not share the page. A recipient without access can read the request but
+does not share a document or page. A recipient without access can read the request but
 not a protected quote. To follow up, open the request in **Loops** and use
-its page link to return to the version under review.
+its citation to return to the version under review. A quoted passage is
+highlighted when its text still matches at the cited location.
 
 ## Answer a request
 

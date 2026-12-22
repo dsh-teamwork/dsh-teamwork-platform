@@ -316,11 +316,15 @@ describe('the native-shaped Web session list', () => {
       </MemoryRouter></SessionClientContext.Provider></IntlProvider>));
   }
 
-  it('carries an editable page question through host selection without sending or replacing a regular draft', async () => {
+  it.each([
+    { subject: { type: 'artifact', id: 'page', version: 3 } },
+    { subject: { type: 'document', id: 'page', version: 3, quote: 'Friday', anchor: '{"start":69,"end":75}' } },
+    { spaceId: 'page' },
+  ])('carries an editable question from %o without sending or replacing a regular draft', async source => {
     sessionStorage.setItem('dsh-teamwork:composer:paired.new:', 'Ordinary draft');
     relay.prompt = vi.fn();
-    const prompt = 'Review artifact:page version 3. Wait for confirmation.';
-    await showTeamPage('flat', '', undefined, undefined, false, { teamId: 'team', me: 'member', prompt, subject: { type: 'artifact', id: 'page', version: 3 } });
+    const prompt = 'Review this source. Wait for confirmation.';
+    await showTeamPage('flat', '', undefined, undefined, false, { teamId: 'team', me: 'member', prompt, ...source });
     expect(container.querySelector('[data-route]')?.textContent).toBe('/teams/team/my-dsh/pc');
     const editor = container.querySelector('textarea')!;
     expect(editor.value).toBe(prompt);

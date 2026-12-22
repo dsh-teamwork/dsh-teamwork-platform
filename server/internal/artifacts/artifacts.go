@@ -6,10 +6,12 @@ package artifacts
 
 import (
 	"context"
-	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"net/http"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/edition"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifact"
@@ -50,12 +52,36 @@ type Service struct {
 
 	// Guard is an edition's say over a write the open rules admit
 	// (Host.RegisterArtifactWriteGuard); nil admits them all.
-	Guard func(context.Context, edition.ArtifactWrite) error
+	Guard         func(context.Context, edition.ArtifactWrite) error
+	ManifestGuard edition.ArtifactManifestGuard
 
 	// runtime is the script an edition gave SetRuntime, nil for none.
 	runtime         []byte
 	runtimeDigest   string
 	runtimeEligible func(context.Context, string) (bool, error)
+}
+
+// CheckVersion fences a page write without touching the artifact's updated time.
+// SQLite has no SELECT FOR UPDATE, so use a conditional no-op write there.
+func CheckVersion(ctx context.Context, driver string, tx edition.SQLExecutor, id string, version int) (bool, error) {
+	b := sql.Dialect(driver)
+	where := sql.And(sql.EQ(artifact.FieldID, id), sql.EQ(artifact.FieldCurrentVersion, version), sql.IsNull(artifact.FieldDeletedAt))
+	if driver == dialect.SQLite {
+		q, args := b.Update(artifact.Table).Set(artifact.FieldCurrentVersion, version).Where(where).Query()
+		result, err := tx.ExecContext(ctx, q, args...)
+		if err != nil {
+			return false, err
+		}
+		n, err := result.RowsAffected()
+		return n == 1, err
+	}
+	q, args := b.Select(artifact.FieldID).From(b.Table(artifact.Table)).Where(where).ForUpdate().Query()
+	rows, err := tx.QueryContext(ctx, q, args...)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	return rows.Next(), rows.Err()
 }
 
 func (s *Service) now() time.Time {

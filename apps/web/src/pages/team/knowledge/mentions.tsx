@@ -20,7 +20,7 @@ import { useApi } from '@/lib/use-api';
 import { personName } from '@/lib/utils';
 import { FreshSummary, useTeam } from '../layout';
 
-export function MentionsView({ team, tree }: { team: Team; tree: KnowledgeTree }) {
+export function MentionsView({ team, tree, embedded }: { team: Team; tree: KnowledgeTree; embedded?: boolean }) {
   const t = useTranslations('team.knowledge.mentions');
   const tk = useTranslations('team.knowledge');
   const format = useFormatter();
@@ -40,10 +40,10 @@ export function MentionsView({ team, tree }: { team: Team; tree: KnowledgeTree }
   const line = (snippet: string) => (/^owner\s*:/.test(snippet) ? t('owner') : readableLine(snippet, nameOf));
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
+      {!embedded && <div className="flex flex-col gap-1">
         <h1 className="text-lg font-semibold tracking-tight">{t('title')}</h1>
         <p className="text-sm text-muted-foreground">{t('note')}</p>
-      </div>
+      </div>}
       {error ? <p role="alert" className="text-sm text-destructive">{word(error)}</p> : null}
       {data && !error && <FreshSummary area="knowledgeMentions" />}
       {data && data.documents.length === 0 && <p className="text-sm text-muted-foreground">{t('none')}</p>}

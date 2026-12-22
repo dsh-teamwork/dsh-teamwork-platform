@@ -65,8 +65,8 @@ The smallest useful version, on a self-hosted server as on the hosted one:
 - **No loop across teams**, and no guest.
 - **No notification inbox.** A plain mention, an undo of a direct edit
   ([ADR 0081](../adr/0081-an-editors-agent-may-write-directly.md)), a recent change
-  and a shared artifact stay notices where they are; a knowledge comment
-  stays an annotation anchored to its words.
+  and a shared artifact stay notices where they are. Discussing a document
+  uses an explicit loop, not an automatic notice to its readers.
 - **No task board.** No assignee fields, priorities or columns; a due time
   only orders a member's own list.
 - **No file attachments in the first version**: a loop links documents and
@@ -112,7 +112,7 @@ then `migrations new <name>`), with every rule of the data layer
 - **`loops`**: `id`, `team_id`, `owner_id`, `kind`, `title` (120 characters),
   `audience` (`members` or `everyone`), `state`, `subject_type` (`""`,
   `document`, `artifact`) and `subject_id` for a loop opened beside one,
-  `subject_location` for a version or passage on an artifact (also on drafts),
+  `subject_location` for a version or passage on either source (also on drafts),
   `due_at`, `closed_at`, retired `brief` and `digest` columns, the time columns, and the opening's origin
   (`actor`, `client`, `computer`, `session_id`, as in `team_activity`).
   Indexed by `(team_id, state, updated_at)` and `(owner_id, state)`.
@@ -150,7 +150,7 @@ and opens another.
 | Route | Does |
 | --- | --- |
 | `GET /api/teams/{teamId}/loops?box=waiting\|mine\|done\|archived\|involved` | the caller's lists: waiting for them (to answer, or as owner to close), opened by them and still open, closed that they took part in, archived by them, or any unarchived request they participate in or addressed to everyone. `q` matches titles before pagination (`offset`, up to 100 rows per page) without changing tab counts; an admin's too ([ADR 0106](../adr/0106-a-workspace-list-is-a-members-view.md)) |
-| `GET /api/teams/{teamId}/loops?subject=artifact:<id>` | requires page access; defaults to `involved`, including completed loops but excluding archived ones. Filter before pagination, never change the tab counts. |
+| `GET /api/teams/{teamId}/loops?subject=artifact:<id>` or `?subject=document:<id>` | requires access to the source; defaults to `involved`, including completed loops but excluding archived ones. Filter before pagination, never change the tab counts. |
 | `POST /api/teams/{teamId}/loops` | open one: `kind`, `title`, `body`, `to` (member ids) or `everyone: true`, `subject`, `refs`, `dueAt` |
 | `POST /api/teams/{teamId}/loops/read` | one sentence read into those fields by the platform's model, to check before sending; `assist_off` without one |
 | `GET /api/teams/{teamId}/loops/{id}` | the loop, its participants with their states, its events and the links some of its people may not read |
@@ -206,11 +206,12 @@ The rules each route keeps:
   answer to any other step leaves it null. A subject is something its owner reads, or the
   opening is refused.
 - **Page locations** ([ADR 0121](../adr/0121-a-loop-may-cite-a-page-version.md)):
-  an artifact subject may name an existing `version`. A selection also needs
+  an artifact or document subject may name an existing `version`. A selection also needs
   `quote` and `anchor` together, each at most 500 characters. The latter is a
   JSON string containing `start` and `end` UTF-16 offsets spanning the trimmed
-  quote. A location is not message text. Omit all three fields for a reader
-  without current page access, including in draft and list results. Admin
+  quote. For documents those offsets are in the saved Markdown, not the editor
+  tree. A location is not message text. Omit all three fields for a reader
+  without current source access, including in draft and list results. Admin
   oversight alone is not participation.
 - **Limits**: a member opens at most 50 loops an hour (`loop_rate_limited`),
   a conditional update on `rate_windows` like every other limit (an edition's
@@ -316,10 +317,9 @@ advice merely because they can read the loop.
   hour, until tomorrow at nine or until next Monday at nine, in the member's
   own time.
 - **One sentence opens a loop** where the list says `assist`: `POST
-  loops/read` shapes the composer into a preview the member edits and sends. A loop
-  opened beside a document or an artifact is kept as a draft first and sent
-  at once, unless someone it reaches may not read its subject: then the
-  member sees who and sends anyway or changes it.
+  loops/read` shapes the composer into a preview the member edits and sends.
+  A document or artifact action only prefills the composer. A member reviews
+  the recipients and any warning about missing access before confirming send.
 - **A draft has its own page** (`loops/drafts/{id}`), in the same left-aligned
   composer: its text, origin and warnings, with compact recipients and optional
   metadata for a new request. Confirm and send updates and sends the original
@@ -335,7 +335,8 @@ advice merely because they can read the loop.
   handovers and declines are confirmed in a dialog; returning to the editor
   preserves the draft.
 - **Beside a document or an artifact**, an action opens a new loop about it.
-  An artifact link with a version returns to that version, not the latest one.
+  A citation returns to its version, never silently to the latest. Highlight
+  only when both the offsets and the quote match on that version.
 - **I'll handle it** claims the loop and opens the member's own DSH in the
   console's session view (`dsh-session.tsx`, through the relay,
   [relay.md](relay.md)) as a new-session draft: the prompt below in the

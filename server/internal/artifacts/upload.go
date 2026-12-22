@@ -302,6 +302,29 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, artifactID s
 // (head), the version and its files in one transaction. Objects this call
 // wrote that no row names are deleted again when it fails.
 func (s *Service) commit(ctx context.Context, teamID string, u *upload, head func(*ent.Tx, time.Time) error, artifactID string, number int, author string, from origin.Origin) error {
+	var check func(edition.SQLExecutor) error
+	if s.ManifestGuard != nil {
+		w := edition.ArtifactWrite{Kind: edition.ArtifactAddVersion, TeamID: teamID, ArtifactID: artifactID, UserID: author}
+		if number == 1 {
+			w.Kind, w.ArtifactID = edition.ArtifactCreate, ""
+		}
+		var data []byte
+		for _, f := range u.files {
+			if f.path == "artifact.json" {
+				var err error
+				data, err = os.ReadFile(f.tmp.Name())
+				if err != nil {
+					return err
+				}
+				break
+			}
+		}
+		var err error
+		check, err = s.ManifestGuard(ctx, w, data)
+		if err != nil {
+			return err
+		}
+	}
 	if s.Store == nil {
 		return wire.E(http.StatusServiceUnavailable, "package_storage_unavailable")
 	}
@@ -344,6 +367,11 @@ func (s *Service) commit(ctx context.Context, teamID string, u *upload, head fun
 		if err := head(tx, at); err != nil {
 			return err
 		}
+		if check != nil {
+			if err := check(tx.Client()); err != nil {
+				return err
+			}
+		}
 		v, err := tx.ArtifactVersion.Create().SetArtifactID(artifactID).SetNumber(number).SetAuthorID(author).
 			SetActor(artifactversion.Actor(from.Actor)).SetClient(artifactversion.Client(from.Client)).
 			SetComputer(from.Computer).SetSessionID(from.Session).SetNote(u.meta.Note).SetSize(total).SetCreatedAt(at).Save(ctx)
@@ -364,7 +392,8 @@ func (s *Service) commit(ctx context.Context, teamID string, u *upload, head fun
 	})
 	if err != nil {
 		var we *wire.Error
-		if errors.As(err, &we) {
+		var rejected *edition.FundingError
+		if errors.As(err, &we) || errors.As(err, &rejected) {
 			s.forget(teamID, written)
 		} else {
 			// A lost acknowledgement can follow a committed write: keep the

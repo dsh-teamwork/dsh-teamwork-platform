@@ -27,6 +27,7 @@ import (
 
 // ProposalInput is a change to a document on top of BaseVersion.
 type ProposalInput struct {
+	ReviewOnly  bool   `json:"reviewOnly,omitempty"`
 	BaseVersion int    `json:"baseVersion"`
 	Text        string `json:"text"`
 	Note        string `json:"note"`
@@ -111,7 +112,7 @@ func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID stri
 	// and the space's owner sees it among the changes (ADR 0081). A version
 	// saved since the check above leaves it pending, a proposal like any
 	// other, so nobody's change is written over.
-	if c.Origin.IsAgent() && a.editor(c) == nil {
+	if !in.ReviewOnly && c.Origin.IsAgent() && a.editor(c) == nil {
 		var lost *wire.Error
 		if err := s.accept(ctx, p, c.UserID, c.Origin); err != nil && !(errors.As(err, &lost) && lost.Code == "knowledge_stale") {
 			return ProposalDetail{}, err
@@ -280,7 +281,7 @@ func (s *Service) Proposals(ctx context.Context, c Caller, teamID, state string)
 		if !a.read || (!a.edit && p.AuthorID != c.UserID) {
 			continue
 		}
-		out.Proposals = append(out.Proposals, proposalView(p, d, people[p.AuthorID], a.editor(c) == nil))
+		out.Proposals = append(out.Proposals, proposalView(p, d, people[p.AuthorID], a.reviewer(c, p) == nil))
 	}
 	return out, nil
 }
@@ -350,7 +351,7 @@ func (s *Service) GetProposal(ctx context.Context, c Caller, teamID, proposalID 
 	if err != nil {
 		return ProposalDetail{}, err
 	}
-	out := ProposalDetail{Proposal: proposalView(p, d, people[p.AuthorID], a.editor(c) == nil), Text: p.Text}
+	out := ProposalDetail{Proposal: proposalView(p, d, people[p.AuthorID], a.reviewer(c, p) == nil), Text: p.Text}
 	if base != nil {
 		out.BaseText = base.Text
 	}
@@ -486,12 +487,24 @@ func (s *Service) Withdraw(ctx context.Context, c Caller, teamID, proposalID str
 	return s.GetProposal(ctx, c, teamID, p.ID)
 }
 
+// An agent cannot decide its own pending work, even if the space has
+// switched to direct writes since submission. Its person can still review it.
+func (a access) reviewer(c Caller, p *ent.KnowledgeProposal) error {
+	if err := a.editor(c); err != nil {
+		return err
+	}
+	if c.Origin.IsAgent() && p.AuthorID == c.UserID && p.Actor == knowledgeproposal.ActorAgent {
+		return reviews()
+	}
+	return nil
+}
+
 func (s *Service) decidable(ctx context.Context, c Caller, teamID, proposalID string) (*ent.KnowledgeProposal, *ent.KnowledgeDocument, access, error) {
 	p, d, a, err := s.proposal(ctx, c, teamID, proposalID)
 	if err != nil {
 		return nil, nil, access{}, err
 	}
-	if err := a.editor(c); err != nil {
+	if err := a.reviewer(c, p); err != nil {
 		return nil, nil, access{}, err
 	}
 	if p.State != knowledgeproposal.StatePending {

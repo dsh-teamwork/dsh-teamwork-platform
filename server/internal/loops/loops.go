@@ -18,6 +18,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/artifacts"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/artifactversion"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/knowledgeversion"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopevent"
@@ -131,10 +132,30 @@ func (s *Service) checkLocation(ctx context.Context, subject Subject) error {
 	if loc == nil {
 		return nil
 	}
-	if subject.Type != "artifact" || loc.Version < 1 {
+	if loc.Version < 1 {
 		return invalid("A page version is required for a location", "subject", "version")
 	}
-	if loc.Anchor != "" || loc.Quote != "" {
+	selected := loc.Anchor != "" || loc.Quote != ""
+	if subject.Type == "document" {
+		q := s.DB.KnowledgeVersion.Query().Where(knowledgeversion.DocumentID(subject.ID), knowledgeversion.Number(loc.Version))
+		if !selected {
+			q.Select(knowledgeversion.FieldID)
+		}
+		version, err := q.Only(ctx)
+		if ent.IsNotFound(err) {
+			return invalid("An existing document version", "subject", "version")
+		}
+		if err != nil || !selected {
+			return err
+		}
+		anchor, ok := pageselection.CheckDocument(version.Text, loc.Quote, loc.Anchor)
+		if !ok {
+			return invalid("A passage of up to 500 characters from this document version", "subject")
+		}
+		loc.Anchor = anchor
+		return nil
+	}
+	if selected {
 		anchor, ok := pageselection.Check(loc.Quote, loc.Anchor)
 		if !ok {
 			return invalid("A selection requires start and end offsets and up to 500 characters of text", "subject")
@@ -1119,7 +1140,7 @@ func (s *Service) Waiting(ctx context.Context, c Caller, teamID string) (int, er
 	return q.Where(loop.IDNotIn(snoozed...)).Count(ctx)
 }
 
-var pageSubject = regexp.MustCompile(`^artifact:[a-zA-Z0-9_-]{1,32}$`)
+var pageSubject = regexp.MustCompile(`^(artifact|document):[a-zA-Z0-9_-]{1,32}$`)
 
 // List is one of the caller's lists, most recently changed first: what waits
 // for them (to answer, or as its owner to close), what they opened that is
@@ -1131,7 +1152,7 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box, title, subjec
 	}
 	if subject != "" {
 		if !pageSubject.MatchString(subject) {
-			return List{}, invalid("An artifact:<id> reference", "subject")
+			return List{}, invalid("An artifact:<id> or document:<id> reference", "subject")
 		}
 		ok, err := s.readable(ctx, c.UserID, teamID, subject)
 		if err != nil {
@@ -1170,7 +1191,8 @@ func (s *Service) List(ctx context.Context, c Caller, teamID, box, title, subjec
 
 	// Only the rows are filtered. The counters remain the member's tab totals.
 	if subject != "" {
-		q = q.Where(loop.SubjectTypeEQ(loop.SubjectTypeArtifact), loop.SubjectID(strings.TrimPrefix(subject, "artifact:")))
+		kind, id, _ := strings.Cut(subject, ":")
+		q = q.Where(loop.SubjectTypeEQ(loop.SubjectType(kind)), loop.SubjectID(id))
 	}
 	if title = strings.TrimSpace(title); title != "" {
 		q = q.Where(loop.TitleContainsFold(title))
@@ -1276,13 +1298,14 @@ func (s *Service) summaries(ctx context.Context, c Caller, rows []*ent.Loop) ([]
 		}
 		// Governance access to a loop alone does not grant its quoted text.
 		if l.SubjectLocation != nil && (v.Role != nil || l.Audience == loop.AudienceEveryone) {
-			ok, checked := readablePages[l.SubjectID]
+			ref := string(l.SubjectType) + ":" + l.SubjectID
+			ok, checked := readablePages[ref]
 			if !checked {
-				ok, err = s.readable(ctx, c.UserID, l.TeamID, "artifact:"+l.SubjectID)
+				ok, err = s.readable(ctx, c.UserID, l.TeamID, ref)
 				if err != nil {
 					return nil, err
 				}
-				readablePages[l.SubjectID] = ok
+				readablePages[ref] = ok
 			}
 			if ok {
 				v.Subject.PageLocation = l.SubjectLocation

@@ -222,9 +222,12 @@ try {
  assert.equal((await stat(join(files,'diagram.png'))).mode&0o777,0o444);
 
  // The agent copies the synced file into its workspace, changes it, and proposes it through the tool.
- let tool;
- // The plugin also asks DSH to hold a deletion or a wider access for the member (`ctx.on('tools/pre-execute')`), which this run never reaches.
- registerKnowledgeTool({effect:f=>f(),on:()=>()=>{},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,team:()=>team.id});
+ let tool,gate,approve=false;
+ const get=name=>name==='approval'?{overrideOf:()=>'ask'}:{ask:async({questions:[q]})=>{
+  assert.ok(q.detail.includes('Done.')||q.detail.includes('Glossary'));
+  return {answers:[{id:q.id,selected:approve?['Allow this once']:[]}]};
+ }};
+ registerKnowledgeTool({get,agents:{get:()=>exec.agent},effect:f=>f(),on:(_,fn)=>{gate=fn;return()=>{};},tools:{register:t=>{tool=t;return()=>{};}}},{client,knowledge,team:()=>team.id});
  const copy=join(knowledgeSpace,'Runbook.md');
  await writeFile(copy,(await readFile(file,'utf8')).replace('Run the restart script.','Drain traffic first, then run the restart script.'));
  const exec={agent:{session:{header:{id:'session-e2e',cwd:knowledgeSpace}}},signal:new AbortController().signal};
@@ -278,7 +281,13 @@ try {
 
  // Saving directly, the admin's agent's change is version 4 at once, and the tool says so.
  await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'direct'},'PATCH');
- const saved=await tool.execute({action:'propose',documentId:created.id,baseVersion:3,note:'Direct',content:`${withChart}\nDone.\n`},exec);
+ const review=args=>gate({...exec,name:'teamwork_knowledge',arguments:args},async()=>({kind:'allow'}));
+ const change={action:'propose',documentId:created.id,baseVersion:3,note:'Direct',content:`${withChart}\nDone.\n`};
+ assert.equal((await review(change)).kind,'deny');
+ assert.equal((await browser(`teams/${team.id}/knowledge/documents/${created.id}`)).currentVersion,3);
+ approve=true;
+ assert.equal((await review(change)).kind,'allow');
+ const saved=await tool.execute(change,exec);
  assert.equal(saved.saved,true);
  assert.equal(saved.version,4);
  assert.match(tool.output.render({},saved)[0].text,/as version 4/);
@@ -309,7 +318,9 @@ try {
  assert.equal(onCall.versions[0].actor,'agent');
  await assert.rejects(tool.execute({action:'create',space:'Handbook',folders:['Missing'],title:'Lost',note:'Nowhere',content:'# Lost\n'},exec),/Folders must already exist in the space/);
  await browser(`teams/${team.id}/knowledge/spaces/${space.id}`,{edits:'direct'},'PATCH');
- const madeNow=await tool.execute({action:'create',space:'Handbook',title:'Glossary',note:'New page',content:'# Glossary\n'},exec);
+ const glossary={action:'create',space:'Handbook',title:'Glossary',note:'New page',content:'# Glossary\n'};
+ assert.equal((await review(glossary)).kind,'allow');
+ const madeNow=await tool.execute(glossary,exec);
  assert.equal(madeNow.saved,true);
  assert.equal(madeNow.version,1);
  assert.equal((await browser(`teams/${team.id}/knowledge/documents/${madeNow.documentId}`)).text,'# Glossary\n');

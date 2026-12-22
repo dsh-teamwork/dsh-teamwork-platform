@@ -284,6 +284,14 @@ type Host struct {
 	// *FundingError for a code and status the caller sees. Mount-only, at
 	// most once; nil on a process that serves no artifact.
 	RegisterArtifactWriteGuard func(func(context.Context, ArtifactWrite) error) error
+	// RegisterArtifactManifestGuard checks the proposed artifact.json (nil if absent)
+	// before creating, replacing or restoring a version. Creation has no existing ID.
+	// A returned check runs inside the transaction after advancing the version,
+	// so it sees every page write made against the preceding version.
+	RegisterArtifactManifestGuard func(ArtifactManifestGuard) error
+	// CheckArtifactVersion orders a page data write against publication. Call
+	// in the writer's transaction, before touching the page's data.
+	CheckArtifactVersion func(ctx context.Context, tx SQLExecutor, artifactID string, version int) (bool, error)
 	// SetArtifactRuntime gives eligible HTML artifact entries one script, served
 	// at /_rt/{digest}.js beside /a/ and loaded before anything the page wrote
 	// (ADR 0111). Mount-only, at most once; nil on a process that serves no
@@ -332,6 +340,8 @@ const (
 
 type ArtifactChangeHandler func(context.Context, SQLExecutor, ArtifactChange) error
 
+type ArtifactManifestGuard func(context.Context, ArtifactWrite, []byte) (func(SQLExecutor) error, error)
+
 // ArtifactWrite is a write a member asks for: a new version of an artifact
 // they may read (ArtifactAddVersion), or, as its owner or the team's admin,
 // restoring an older version, changing its sharing or its title.
@@ -340,6 +350,7 @@ type ArtifactWrite struct {
 }
 
 const (
+	ArtifactCreate     = "create"
 	ArtifactAddVersion = "add_version"
 	ArtifactRestore    = "restore"
 	ArtifactShare      = "share"
