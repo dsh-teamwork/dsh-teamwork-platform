@@ -14,7 +14,7 @@
 
 import { ArrowLeft, Bot, Check, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'use-intl';
 
@@ -36,18 +36,22 @@ import { AttachmentList } from './attachments';
 import { OriginBadge } from './history';
 import { useNote } from './shared';
 
+type Filter = 'review' | 'mine' | 'pending' | 'all';
 type Proposal = Schemas['KnowledgeProposal'];
 type Detail = Schemas['KnowledgeProposalDetail'];
 
 export function ProposalsView({ team, me, proposalId, onChanged }: { team: Team; me: string; proposalId: string; onChanged: () => Promise<unknown> }) {
   const base = `teams/${encodeURIComponent(team.id)}/knowledge/proposals`;
-  const [state, setState] = useState<'pending' | 'all'>('pending');
-  const list = useApi<{ proposals: Proposal[] }>(state === 'pending' ? `${base}?state=pending` : base);
+  const [params, setParams] = useSearchParams();
+  const filter = params.get('list');
+  const state: Filter = filter === 'mine' || filter === 'review' || filter === 'all' ? filter : 'pending';
+  const setState = (list: Filter) => setParams({ list });
+  const list = useApi<{ proposals: Proposal[] }>(state === 'pending' || state === 'review' ? `${base}?state=pending` : base);
   const changed = () => Promise.all([list.reload(), onChanged()]);
   return proposalId ? (
     <ProposalDetail team={team} me={me} proposalId={proposalId} onChanged={changed} />
   ) : (
-    <ProposalList team={team} me={me} state={state} setState={setState} proposals={list.data?.proposals} error={list.error} />
+    <ProposalList team={team} me={me} state={state} setState={setState} proposals={list.data?.proposals.filter(p => state === 'mine' ? p.author.id === me : state === 'review' ? p.canDecide && p.author.id !== me : true)} error={list.error} />
   );
 }
 
@@ -64,8 +68,8 @@ function StateBadge({ p }: { p: Proposal }) {
 function ProposalList({ team, me, state, setState, proposals, error }: {
   team: Team;
   me: string;
-  state: 'pending' | 'all';
-  setState: (state: 'pending' | 'all') => void;
+  state: Filter;
+  setState: (state: Filter) => void;
   proposals?: Proposal[];
   error?: unknown;
 }) {
@@ -78,8 +82,8 @@ function ProposalList({ team, me, state, setState, proposals, error }: {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="min-w-0 flex-1 text-xl font-semibold tracking-tight">{t('title')}</h1>
-        <div role="tablist" aria-label={t('title')} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">
-          {(['pending', 'all'] as const).map((s) => (
+        <div role="tablist" aria-label={t('title')} className="flex flex-wrap gap-1 rounded-lg bg-muted p-1 text-sm">
+          {(['review', 'mine', 'pending', 'all'] as const).map((s) => (
             <button key={s} type="button" role="tab" aria-selected={s === state} onClick={() => setState(s)} className={cn('rounded-md px-3 py-1', s === state ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground')}>
               {t(`lists.${s}`)}
             </button>
@@ -219,7 +223,7 @@ function ProposalDetail({ team, me, proposalId, onChanged }: { team: Team; me: s
       )}
       <div className="flex flex-wrap items-start gap-8">
         <div className="flex min-w-0 flex-[999_1_28rem] flex-col gap-3">
-          <div role="group" aria-label={t('showAs')} className="grid grid-cols-2 gap-1 self-start rounded-lg bg-muted p-1 text-sm">
+          <div role="group" aria-label={t('showAs')} className="flex flex-wrap gap-1 self-start rounded-lg bg-muted p-1 text-sm">
             {[false, true].map((lines) => (
               <button key={String(lines)} type="button" aria-pressed={byLine === lines} onClick={() => setByLine(lines)} className={cn('rounded-md px-3 py-1', byLine === lines ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground')}>
                 {lines ? t('byLine') : t('inText')}

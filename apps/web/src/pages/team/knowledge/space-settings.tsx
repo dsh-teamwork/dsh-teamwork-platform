@@ -36,6 +36,7 @@ export function SpaceSettings({ team, space, onChanged, onDeleted }: {
   const word = useTeamError();
   const base = `teams/${encodeURIComponent(team.id)}/knowledge/spaces/${encodeURIComponent(space.id)}`;
   const [name, setName] = useState(space.name);
+  const [description, setDescription] = useState(space.description);
   const [templates, setTemplates] = useState(space.templatesFolderId);
   const [owner, setOwner] = useState(space.ownerId);
   const [edits, setEdits] = useState(space.edits);
@@ -70,6 +71,7 @@ export function SpaceSettings({ team, space, onChanged, onDeleted }: {
     try {
       const patch = {
         ...(name.trim() !== space.name ? { name: name.trim() } : {}),
+        ...(description.trim() !== space.description ? { description: description.trim() } : {}),
         ...(templates !== space.templatesFolderId ? { templatesFolderId: templates } : {}),
         ...(owner !== space.ownerId ? { ownerId: owner } : {}),
         ...(edits !== space.edits ? { edits } : {}),
@@ -121,6 +123,9 @@ export function SpaceSettings({ team, space, onChanged, onDeleted }: {
       </div>
         <Field id="space-name" label={t('name')}>
           <Input id="space-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field id="space-description" label={t('description')}>
+          <textarea id="space-description" rows={4} maxLength={4000} value={description} onChange={e => setDescription(e.target.value)} placeholder={t('descriptionHint')} className="w-full rounded-md border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         </Field>
         <Field id="space-templates" label={t('templates')} hint={t('templatesNote')}>
           <Select
@@ -175,6 +180,7 @@ export function SpaceSettings({ team, space, onChanged, onDeleted }: {
               hint={t('editorsHint')}
               members={choosable}
               picked={access.editors}
+              locked={space.ownerId}
               change={(editors) => setAccess({ ...access, editors, readers: access.readers.filter((id) => !editors.includes(id)) })}
               all={team.members}
             />
@@ -242,8 +248,9 @@ export function SpaceSettings({ team, space, onChanged, onDeleted }: {
   );
 }
 
-/** Chooses members by email, as an artifact's sharing does: a search above, the chosen below, each removable. */
-function MemberPicker({ label, hint, members, picked, change, all }: {
+/** Chooses members by email, as an artifact's sharing does: a search above, the chosen below, except the serving owner. */
+function MemberPicker({ label, hint, members, picked, change, all, locked }: {
+  locked?: string;
   label: string;
   hint: string;
   members: Team['members'];
@@ -286,9 +293,9 @@ function MemberPicker({ label, hint, members, picked, change, all }: {
             {picked.map((id) => (
               <li key={id} className="flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-accent/50">
                 <span className="truncate">{nameOf(id)}</span>
-                <button type="button" aria-label={t('remove', { name: nameOf(id) })} onClick={() => change(picked.filter((x) => x !== id))} className="text-muted-foreground hover:text-foreground">
+                {id === locked ? <span className="text-xs text-muted-foreground">{t('owner')}</span> : <button type="button" aria-label={t('remove', { name: nameOf(id) })} onClick={() => change(picked.filter((x) => x !== id))} className="text-muted-foreground hover:text-foreground">
                   <X className="size-4" />
-                </button>
+                </button>}
               </li>
             ))}
           </ul>

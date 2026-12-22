@@ -21,7 +21,7 @@ vi.mock('@/lib/use-api', () => ({ useApi: (path: string | null) => path?.endsWit
 vi.mock('@/components/team/use-mutation', () => ({ useTeamError: () => vi.fn() }));
 
 function home(ownerId: string, edits: KnowledgeSpace['edits']) {
-  const space = { id: 's', name: 'Plans', reading: 'team', ownerId, edits, documents: [], folders: [], canEdit: false, templatesFolderId: '' } as KnowledgeSpace;
+  const space = { id: 's', name: 'Plans', reading: 'team', ownerId, edits, documents: [], folders: [], canEdit: false, canManage: false, description: 'Planning', templatesFolderId: '' } as KnowledgeSpace;
   const tree = { canCreateSpace: false, spaces: [space, { ...space, id: 's2', name: 'Support' }] };
   return renderToStaticMarkup(<IntlProvider locale="en" timeZone="UTC" messages={messages}><MemoryRouter>
     <SpaceHome team={team} me="me" tree={tree} space={space} attention={new Map()} pending={[]} onChanged={vi.fn()} />

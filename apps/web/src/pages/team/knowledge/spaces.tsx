@@ -1,12 +1,11 @@
 /**
- * Spaces on the knowledge page (docs/tech/knowledge.md, "The console"). With no space, the only all-space home is a
- * creation guide; otherwise Knowledge lands on the first space. A space's own page searches only itself and pairs its
+ * Spaces on the knowledge page (docs/tech/knowledge.md, "The console"). Home searches across readable spaces and lists their latest documents. A space's own page searches only itself and pairs its
  * most recently changed documents with the work waiting there. An empty one offers its editors a guide and a first
  * document from one of a few shapes, written in the reader's language and theirs to change. The team's admin creates
  * a space over whichever knowledge page is open.
  */
 
-import { AtSign, BookText, Bot, FilePlus, FileText, FolderPlus, GitPullRequestArrow, Lock, Plus, Search, Settings, Trash2, Undo2, UsersRound } from 'lucide-react';
+import { AtSign, BookText, Bot, ChevronRight, FilePlus, FileText, Folder, FolderPlus, GitPullRequestArrow, Lock, Plus, Search, Settings, Trash2, Undo2, UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -28,7 +27,9 @@ import { NameDialog } from './shared';
 import { DocumentSignal, NewDocumentDialog } from './tree';
 import type { DocumentDots } from './attention';
 import { FreshSummary, useTeam } from '../layout';
-import { personName } from '@/lib/utils';
+import { cn, personName } from '@/lib/utils';
+import { SpaceAsk } from './collaboration';
+import { MentionsView } from './mentions';
 
 function Reading({ space }: { space: KnowledgeSpace }) {
   const t = useTranslations('team.knowledge.overview');
@@ -41,11 +42,61 @@ function Reading({ space }: { space: KnowledgeSpace }) {
   );
 }
 
-export function SpacesOverview({ tree, onNewSpace }: {
+export function SpacesOverview({ team, me, pending, attention, tree, onNewSpace }: {
+  team: Team;
+  me: string;
+  pending: Schemas['KnowledgeProposal'][];
+  attention: DocumentDots;
   tree: KnowledgeTree;
   onNewSpace: () => void;
 }) {
   const t = useTranslations('team.knowledge');
+  const format = useFormatter();
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(params.get('q') ?? '');
+  const [tab, setTab] = useState<'recent' | 'mentions'>('recent');
+  const page = `/teams/${team.id}/knowledge`;
+  const waiting = pending.filter(p => p.canDecide && p.author.id !== me).length;
+  const recent = tree.spaces.flatMap(s => s.documents.map(d => ({ ...d, space: s.name }))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20);
+  if (tree.spaces.length) return <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 text-sm">
+    <div className="flex items-center justify-between gap-2">
+      <h1 className="text-xl font-semibold tracking-tight">{t('title')}</h1>
+      {tree.canCreateSpace && <Button size="sm" onClick={onNewSpace}><Plus aria-hidden />{t('newSpace')}</Button>}
+    </div>
+    <div className="space-y-2.5">
+      <label className="flex h-10 items-center gap-2 rounded-lg border px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
+        <Search className="size-4" aria-hidden />
+        <input type="search" className="min-w-0 flex-1 bg-transparent text-foreground outline-none" value={query} placeholder={t('home.search')} aria-label={t('home.search')} onChange={e => setQuery(e.target.value)} />
+      </label>
+      {waiting > 0 && <Link className="flex items-center gap-2 rounded-lg border px-3 py-2.5 hover:bg-accent" to={`${page}/proposals?list=review`}>
+        <span className="size-1.5 rounded-full bg-signal" />{t('proposals.lists.review')}<strong className="ml-auto">{waiting}</strong><ChevronRight className="size-4" aria-hidden />
+      </Link>}
+    </div>
+    {query.trim() ? <SearchResults team={team} tree={tree} query={query.trim()} /> : <>
+      <NewAgentEdits tree={tree} />
+      <section>
+        <h2 className="mb-1.5 font-semibold">{t('home.spaces')}</h2>
+        {tree.spaces.map(s => <Link key={s.id} to={`${page}/spaces/${s.id}`} className="flex items-center gap-2 rounded-md py-2 hover:bg-accent">
+          <Folder className="size-4 shrink-0 text-brand" aria-hidden /><span className="truncate">{s.name}</span>
+          <DocumentSignal level={s.documents.map(d => attention.get(d.id)).find(level => level && level !== 'action')} />
+          <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>)}
+      </section>
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center gap-x-4 border-b">
+          {(['recent', 'mentions'] as const).map(key => <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)} className={cn('border-b-2 py-2', tab === key ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted-foreground')}>{t(key === 'recent' ? 'overview.recent' : 'mentions.title')}</button>)}
+          <Link to={`${page}/proposals?list=mine`} className="ml-auto text-xs text-muted-foreground hover:underline">{t('proposals.lists.mine')}</Link>
+        </div>
+        {tab === 'mentions' ? <MentionsView team={team} tree={tree} embedded /> : recent.length === 0 ? <p className="text-muted-foreground">{t('home.noChanges')}</p> : <ul>{recent.map(d => <li key={d.id}>
+          <Link className="flex items-center gap-2 rounded-md py-2 hover:bg-accent" title={d.space} to={`${page}/${d.id}`}>
+            <PageIcon small icon={d.icon} fallback={<FileText className="size-4 text-muted-foreground" aria-hidden />} /><span className="truncate">{d.title}</span>
+            <DocumentSignal level={attention.get(d.id)} />
+            <time className="ml-auto shrink-0 text-xs text-muted-foreground" dateTime={d.updatedAt}>{format.relativeTime(new Date(d.updatedAt), new Date())}</time>
+          </Link>
+        </li>)}</ul>}
+      </section>
+    </>}
+  </div>;
   return (
     <div className="flex max-w-prose flex-col items-start gap-4 py-8">
       <BookText className="size-6 text-muted-foreground" aria-hidden />
@@ -336,6 +387,7 @@ export function SpaceHome({ team, me, tree, space, attention, pending, onChanged
             <span className="text-xs text-muted-foreground">{t('overview.holds', { documents: space.documents.length, folders: space.folders.length })}</span>
           </span>
         </div>
+        <SpaceAsk teamId={team.id} id={space.id} />
         {space.canEdit && <div className="flex flex-wrap items-center justify-end gap-1">
           <Button size="sm" variant="outline" onClick={() => setNaming('document')}>
             <FilePlus className="size-4" aria-hidden />{t('newDocument')}
@@ -343,11 +395,12 @@ export function SpaceHome({ team, me, tree, space, attention, pending, onChanged
           <Button size="sm" variant="ghost" onClick={() => setNaming('folder')}>
             <FolderPlus className="size-4" aria-hidden />{t('newFolder')}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => void navigate(`${page}/spaces/${space.id}/settings`)}>
+          {space.canManage && <Button size="sm" variant="ghost" onClick={() => void navigate(`${page}/spaces/${space.id}/settings`)}>
             <Settings className="size-4" aria-hidden />{t('spaceSettings')}
-          </Button>
+          </Button>}
         </div>}
       </div>
+      {space.description && <p className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">{space.description}</p>}
       {(proposals > 0 || mentions > 0) && <div className="flex flex-wrap gap-4 text-sm">
         {proposals > 0 && <Link to={`${page}/proposals`} className="font-medium text-brand hover:underline">{t('proposals.waiting', { n: proposals })}</Link>}
         {mentions > 0 && <Link to={`${page}/mentions`} className="text-muted-foreground hover:underline">{nav('newMentions', { n: mentions })}</Link>}

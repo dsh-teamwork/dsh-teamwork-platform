@@ -37,6 +37,7 @@ vi.mock('./connect-dsh', () => ({ useOwnDsh: () => ({ hosts: [{ id: 'mac', name:
 
 const { Actions, LoopsPage, tiers, snoozeChoices, useAskPersonal, useStartArtifactLoop } = await import('./loops');
 const selection = { type: 'artifact' as const, id: 'report', version: 3, anchor: '{"start":0,"end":7}', quote: 'private' };
+const passage = { ...selection, type: 'document' as const };
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -308,6 +309,9 @@ describe('an action-first loops workspace', () => {
     const start = useStartArtifactLoop('t1');
     const ask = useAskPersonal('t1');
     return <><button onClick={() => start(selection, 'Review this number')}>Loop</button>
+      <button onClick={() => start(passage, 'Check this clause')}>Document</button>
+      <button onClick={() => ask(passage, 'Explain this')}>Question</button>
+      <button onClick={() => ask({ type: 'space', id: 's1' }, 'Find the policy')}>Space</button>
       <button onClick={() => ask(selection, 'Check it')}>DSH</button>
       <button onClick={() => start(undefined, 'My chosen answer')}>Answer</button></>;
   }
@@ -354,6 +358,47 @@ describe('an action-first loops workspace', () => {
     expect(prompt).toContain('"private"');
     expect(prompt).toContain('Check it');
     expect(calls).toEqual([]);
+  });
+
+  it('asks privately about the selected knowledge version without creating a loop', async () => {
+    await render('/handoff');
+    await click(button('Question'));
+    expect(container.querySelector('output')?.textContent).toBe('/teams/t1/my-dsh');
+    const prompt = container.querySelector('pre')?.textContent;
+    expect(prompt).toContain('/teams/t1/knowledge/report?version=3');
+    expect(prompt).toContain('knowledge document report, version 3');
+    expect(prompt).toContain('wait for my confirmation');
+    expect(prompt).toContain('"private"');
+    expect(prompt).toContain('Explain this');
+    expect(calls).toEqual([]);
+  });
+
+  it('opens a private space search, not a document or loop', async () => {
+    await render('/handoff');
+    await click(button('Space'));
+    expect(container.querySelector('output')?.textContent).toBe('/teams/t1/my-dsh');
+    const prompt = container.querySelector('pre')?.textContent;
+    expect(prompt).toContain('knowledge space s1');
+    expect(prompt).toContain('Find the policy');
+    expect(calls).toEqual([]);
+  });
+
+  it.each(['a', 'b'])('addresses the document space owner %s only if not the sender', async ownerId => {
+    answers.set('teams/t1/knowledge/documents/report?version=3', { title: 'Policy', spaceId: 's' });
+    answers.set('teams/t1/knowledge', { spaces: [{ id: 's', ownerId }] });
+    await render('/handoff');
+    await click(button('Document'));
+    expect(container.querySelector('output')?.textContent).toBe('/teams/t1/loops/new');
+    expect(container.querySelector(`button[aria-label="To: ${ownerId === 'a' ? 'Alice' : 'Who is this for?'}"]`)).not.toBeNull();
+    expect(container.querySelector('blockquote')?.textContent).toBe('private');
+    expect(container.querySelector('textarea')?.value).toBe('Check this clause');
+    expect(calls.filter(c => c.body)).toEqual([]);
+  });
+
+  it('links to the exact document version and resolves its passage by loop id', async () => {
+    answers.set('teams/t1/loops/L1', loop({ subject: passage }));
+    await render('/teams/t1/loops/L1');
+    expect(container.querySelector('blockquote')?.closest('a')?.getAttribute('href')).toBe('/teams/t1/knowledge/report?version=3&loop=L1');
   });
 
   it('keeps a page quote out of the address, title and body, previews with its owner and stops at access warnings', async () => {

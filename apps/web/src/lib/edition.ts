@@ -197,8 +197,8 @@ export interface EditionArtifacts {
   }>;
   /** Tabs in the stage's rail, after the open one; with none the rail has no tabs. */
   useRail?: (props: { teamId: string; artifactId: string }) => readonly ArtifactRailTab[];
-  /** A deep link may address a tab even without a tab parameter. */
-  initialTab?: (params: URLSearchParams) => string | null;
+  /** Additional detail for the displayed version. */
+  details?: ComponentType<ArtifactSlotProps>;
   /** Drawn in the stage's header, before its own buttons. */
   header?: ComponentType<ArtifactSlotProps & { openTab: (id: string) => void }>;
 }
@@ -216,3 +216,13 @@ export const editionArtifacts = () => artifacts;
 export function setEditionArtifacts(value: EditionArtifacts | undefined) {
   artifacts = value ?? {};
 }
+
+export interface KnowledgeAskProps {
+  teamId: string;
+  source: { type: 'space'; id: string } | { type: 'document'; id: string; version: number; quote?: string; anchor?: string };
+  note: string;
+}
+
+let knowledgeAsk: ComponentType<KnowledgeAskProps> | undefined;
+export const editionKnowledgeAsk = () => knowledgeAsk;
+export function setEditionKnowledgeAsk(value: ComponentType<KnowledgeAskProps> | undefined) { knowledgeAsk = value; }

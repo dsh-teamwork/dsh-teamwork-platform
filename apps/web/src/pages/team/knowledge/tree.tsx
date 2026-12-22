@@ -270,7 +270,7 @@ export function KnowledgeTreePanel({ team, tree, error, reload, spaceId, openId,
                     ? [
                         { label: t('newDocument'), icon: <FilePlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'document', space: node.space, folderId: '' }) },
                         { label: t('newFolder'), icon: <FolderPlus className="size-4" aria-hidden />, onSelect: () => setNaming({ kind: 'folder', space: node.space, parentId: '' }) },
-                        { label: t('spaceSettings'), icon: <Settings className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/spaces/${node.space.id}/settings`) },
+                        ...(node.space.canManage ? [{ label: t('spaceSettings'), icon: <Settings className="size-4" aria-hidden />, onSelect: () => void navigate(`${page}/spaces/${node.space.id}/settings`) }] : []),
                       ]
                     : []),
                 ]}

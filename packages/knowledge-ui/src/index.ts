@@ -10,7 +10,7 @@ export { KnowledgeUIProvider, type KnowledgeLocale } from './words';
 export { KnowledgeEditor, type ArtifactResolver, type AttachmentResolver, type KnowledgeEditorHandle, type WikiResolver } from './editor';
 export { KnowledgeDiff, KnowledgeInlineDiff } from './diff';
 export { configureKnowledgeUI, type MemberResolver, type Mermaid } from './blocks';
-export type { Quote } from './comments';
+export type { Quote, Passage } from './passage';
 export type { Linkable, Mentionable } from './slash';
 export { PageIcon, PageTop, coverLook, type CoverLook } from './page-top';
 export { PropertiesForm, PropertiesRow, ownerName, type Member } from './properties';

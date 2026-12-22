@@ -55,7 +55,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const [chosen, setChosen] = useState<number | undefined>(() => Number(params.get('version')) || undefined);
   const [against, setAgainst] = useState<number | null>(null);
   const edition = editionArtifacts();
-  const [tab, setTab] = useState<string | null>(() => edition.initialTab?.(params) ?? (edition.useRail && params.has('loop') ? 'loops' : params.get('tab')));
+  const [tab, setTab] = useState<string | null>(() => edition.useRail && params.has('loop') ? 'loops' : params.get('tab'));
   const [rail, setRail] = useState(!!tab);
   const showTab = (id: string) => { setRail(true); setTab(id); };
   const useRail = edition.useRail ?? emptyRail;
@@ -223,6 +223,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
                 <Provenance version={version} session={session} />
               </section>
             )}
+            {edition.details && <edition.details teamId={team.id} artifact={artifact} version={shown} />}
             <section className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-medium text-muted-foreground">{t('versions')}</h2>

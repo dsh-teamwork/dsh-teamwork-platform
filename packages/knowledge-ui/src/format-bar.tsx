@@ -1,6 +1,6 @@
 /**
  * The bar over selected words while editing a knowledge document, as Notion's and Feishu's: what the selected block is
- * (and what to turn it into), bold, italic, strikethrough, code, a link, and a comment on the words. It writes only what
+ * (and what to turn it into), bold, italic, strikethrough, code and a link. It writes only what
  * Markdown holds, so every format survives the save and reaches agents. `formatPlugin` reports the selection and the
  * formats on it; Ctrl+K opens the link field.
  */
@@ -12,7 +12,7 @@ import { toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm';
 import { Plugin, TextSelection } from '@milkdown/kit/prose/state';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { $prose } from '@milkdown/kit/utils';
-import { Bold, ChevronDown, Code, Italic, Link2, MessageSquarePlus, Strikethrough, Unlink } from 'lucide-react';
+import { Bold, ChevronDown, Code, Italic, Link2, Strikethrough, Unlink } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
 
@@ -96,15 +96,14 @@ const MARK_COMMAND = {
   inlineCode: toggleInlineCodeCommand,
 } as const;
 
-export function FormatBar({ open, run, linking, onLinking, onComment }: {
+export function FormatBar({ open, run, linking, onLinking, children }: {
+  children?: React.ReactNode;
   open: FormatOpen;
   /** Runs an edit on the editor. */
   run: (edit: (ctx: Ctx) => void) => void;
   /** Whether the link field is showing, rather than the buttons. */
   linking: boolean;
   onLinking: (linking: boolean) => void;
-  /** Comments on the selected words; unset where the page takes no comments. */
-  onComment?: () => void;
 }) {
   const t = useWords('editor');
   const [href, setHref] = useState(open.href);
@@ -218,15 +217,7 @@ export function FormatBar({ open, run, linking, onLinking, onComment }: {
           <button type="button" aria-pressed={open.marks.includes('link')} aria-label={t('format.link')} title={`${t('format.link')} (Ctrl+K)`} onClick={() => onLinking(true)} className={button(open.marks.includes('link'))}>
             <Link2 className="size-4" aria-hidden />
           </button>
-          {onComment && (
-            <>
-              <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
-              <button type="button" onClick={onComment} className="flex h-7 items-center gap-1.5 rounded-md px-2 text-muted-foreground hover:bg-accent hover:text-foreground">
-                <MessageSquarePlus className="size-4" aria-hidden />
-                {t('format.comment')}
-              </button>
-            </>
-          )}
+          {children}
         </>
       )}
     </div>
