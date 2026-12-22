@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Check plugin compatibility and isolate database tests
+
+- **What:** CI checks the plugin at 136c696a, current main and any matching branch. Database tests copy an empty migrated SQLite file and the HTTP suite clones a Postgres template. Migration tests still start from scratch.
+- **Why:** Keep the integration target reproducible across merges and avoid replaying every migration for each request test.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `.github/workflows/ci.yaml`, `server/internal/testdb`.
+
 ## 2026-12-22 — Ask privately or discuss a knowledge document in a loop
 
 - **What:** Ask about a space, document or saved passage. Start a loop with a versioned citation, return to that version and keep document review separate. Space descriptions explain scope. An agent can request review of an existing document even where direct editing is allowed.

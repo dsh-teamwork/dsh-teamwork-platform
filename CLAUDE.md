@@ -290,10 +290,12 @@ gateway key, the version `opencode_test.go` pins on `PATH`
 
 **CI runs on a push to `main`** — a merge — **and on every pull request**, plus
 by hand from the Actions tab: the gate above, the plugin's end-to-end test in
-every Go module that has one (against the plugin's branch of the same name
-where it has one, else its `main`). A private edition such as premium, whose Actions
-minutes are billed, skips pull requests and runs only on a merge into `main` and
-by hand; its pull requests rely on the pre-push gate, which there refuses to
+every applicable Go module against the pinned plugin, its current `main`
+and a matching branch where present. CI resolves those revisions once and
+tests each distinct commit once. Advance the pin in ci.yaml when the
+minimum compatible plugin changes. A private edition such as premium, whose Actions
+minutes are billed, also runs on a same-repository PR with `[full ci]` in its
+title. Other private PRs rely on the pre-push gate, which there refuses to
 push unless `TEST_POSTGRES_URL` and `MIGRATE_DEV_POSTGRES` are set and the
 plugin's checkout is built, so nothing in it can skip. An edition's gate leaves
 out the open server's own Go tests, drift check and end-to-end test: its open

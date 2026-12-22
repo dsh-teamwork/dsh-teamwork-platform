@@ -203,3 +203,10 @@ func (in *Instance) Session(userID, via string) *http.Cookie {
 	}
 	return &http.Cookie{Name: "dsh-teamwork-session", Value: token}
 }
+
+// PostgresTemplate lets a large edition suite defer PostgresTemplate()()
+// in TestMain. Each test still applies its own extension migrations to a
+// fresh copy of the community schema.
+func PostgresTemplate() func() {
+	return testdb.PostgresTemplate()
+}
