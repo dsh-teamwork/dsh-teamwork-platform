@@ -5,7 +5,7 @@ description: Ask a teammate for an answer, a review or a handover, follow it thr
 
 A **loop** asks one teammate, several or the whole team for something that
 needs an answer: a question, a task, a review or a handover. It stays open until
-its owner closes it, and everyone in it sees all of it. Your agent can draft
+its owner closes it, and everyone in it sees the request and replies. Your agent can draft
 loops and replies, but only you send them.
 
 ## Send a request
@@ -23,7 +23,10 @@ loops and replies, but only you send them.
 ![A new loop, from one sentence to the check before sending](/docs-media/en/loop-new.gif)
 
 Nothing is sent until you confirm; no AI call or keyboard shortcut sends for
-you.
+you. You can also start from an [artifact](/docs/artifacts). Opening a loop
+does not share the page. A recipient without access can read the request but
+not a protected quote. To follow up, open the request in **Loops** and use
+its page link to return to the version under review.
 
 ## Answer a request
 

@@ -268,7 +268,7 @@ describe('the native-shaped Web session list', () => {
     return <><output data-route>{location.pathname}</output><button data-foreign-route onClick={() => navigate('/teams/team/my-dsh/pc/secret')}>Test navigation</button></>;
   }
 
-  async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>, modelRead?: Promise<void>, cachedOnly = false) {
+  async function showTeamPage(grouping: 'workspaceTree' | 'flat', sessionId = '', ownershipRead?: Promise<void>, modelRead?: Promise<void>, cachedOnly = false, handoff?: object) {
     const base = '/teams/team/my-dsh/pc';
     const workspaces = [
       { id: 'owned', path: '/work/shared', title: 'Shared workspace', sessionIds: ['own'] },
@@ -308,10 +308,23 @@ describe('the native-shaped Web session list', () => {
     localStorage.setItem(key, JSON.stringify({ revision: 2, grouping, filter: 'hide', sort: 'desktop' }));
     localStorage.setItem(key + ':groups', JSON.stringify({ owned: true, ordinary: true, outside: true }));
     await act(async () => root.render(<IntlProvider locale="en" timeZone="UTC" messages={messages}>
-      <SessionClientContext.Provider value={relay}><MemoryRouter initialEntries={[base + (sessionId ? '/' + sessionId : '')]}>
-        <RouteProbe /><Routes><Route path="/teams/:teamId/my-dsh/:hostId/:sessionId?" element={<MyDshPage />} /></Routes>
+      <SessionClientContext.Provider value={relay}><MemoryRouter initialEntries={[{ pathname: handoff ? '/teams/team/my-dsh' : base + (sessionId ? '/' + sessionId : ''), state: handoff }]}>
+        <RouteProbe /><Routes><Route path="/teams/:teamId/my-dsh/:hostId?/:sessionId?" element={<MyDshPage />} /></Routes>
       </MemoryRouter></SessionClientContext.Provider></IntlProvider>));
   }
+
+  it('carries an editable page question through host selection without sending or replacing a regular draft', async () => {
+    sessionStorage.setItem('dsh-teamwork:composer:paired.new:', 'Ordinary draft');
+    relay.prompt = vi.fn();
+    const prompt = 'Review artifact:page version 3. Wait for confirmation.';
+    await showTeamPage('flat', '', undefined, undefined, false, { teamId: 'team', me: 'member', prompt, subject: { type: 'artifact', id: 'page', version: 3 } });
+    expect(container.querySelector('[data-route]')?.textContent).toBe('/teams/team/my-dsh/pc');
+    const editor = container.querySelector('textarea')!;
+    expect(editor.value).toBe(prompt);
+    expect(editor.readOnly).toBe(false);
+    expect(relay.prompt).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('dsh-teamwork:composer:paired.new:')).toBe('Ordinary draft');
+  });
 
   it('keeps the first message and attachment across the created-session route, reports rejection, and retries in that session', async () => {
     await showTeamPage('flat');

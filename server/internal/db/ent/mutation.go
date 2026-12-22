@@ -66,6 +66,7 @@ import (
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/usagerequest"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/user"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/verificationcode"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/schema"
 )
 
 const (
@@ -21075,32 +21076,33 @@ func (m *KnowledgeVersionMutation) ResetEdge(name string) error {
 // LoopMutation represents an operation that mutates the Loop nodes in the graph.
 type LoopMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	created_at    *time.Time
-	updated_at    *time.Time
-	team_id       *string
-	owner_id      *string
-	kind          *loop.Kind
-	title         *string
-	audience      *loop.Audience
-	state         *loop.State
-	subject_type  *loop.SubjectType
-	subject_id    *string
-	closed_at     *time.Time
-	archived_at   *time.Time
-	due_at        *time.Time
-	brief         *string
-	digest        *string
-	actor         *loop.Actor
-	client        *loop.Client
-	computer      *string
-	session_id    *string
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Loop, error)
-	predicates    []predicate.Loop
+	op               Op
+	typ              string
+	id               *string
+	created_at       *time.Time
+	updated_at       *time.Time
+	team_id          *string
+	owner_id         *string
+	kind             *loop.Kind
+	title            *string
+	audience         *loop.Audience
+	state            *loop.State
+	subject_type     *loop.SubjectType
+	subject_id       *string
+	subject_location **schema.PageLocation
+	closed_at        *time.Time
+	archived_at      *time.Time
+	due_at           *time.Time
+	brief            *string
+	digest           *string
+	actor            *loop.Actor
+	client           *loop.Client
+	computer         *string
+	session_id       *string
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*Loop, error)
+	predicates       []predicate.Loop
 }
 
 var _ ent.Mutation = (*LoopMutation)(nil)
@@ -21567,6 +21569,55 @@ func (m *LoopMutation) ResetSubjectID() {
 	m.subject_id = nil
 }
 
+// SetSubjectLocation sets the "subject_location" field.
+func (m *LoopMutation) SetSubjectLocation(sl *schema.PageLocation) {
+	m.subject_location = &sl
+}
+
+// SubjectLocation returns the value of the "subject_location" field in the mutation.
+func (m *LoopMutation) SubjectLocation() (r *schema.PageLocation, exists bool) {
+	v := m.subject_location
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubjectLocation returns the old "subject_location" field's value of the Loop entity.
+// If the Loop object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopMutation) OldSubjectLocation(ctx context.Context) (v *schema.PageLocation, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubjectLocation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubjectLocation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubjectLocation: %w", err)
+	}
+	return oldValue.SubjectLocation, nil
+}
+
+// ClearSubjectLocation clears the value of the "subject_location" field.
+func (m *LoopMutation) ClearSubjectLocation() {
+	m.subject_location = nil
+	m.clearedFields[loop.FieldSubjectLocation] = struct{}{}
+}
+
+// SubjectLocationCleared returns if the "subject_location" field was cleared in this mutation.
+func (m *LoopMutation) SubjectLocationCleared() bool {
+	_, ok := m.clearedFields[loop.FieldSubjectLocation]
+	return ok
+}
+
+// ResetSubjectLocation resets all changes to the "subject_location" field.
+func (m *LoopMutation) ResetSubjectLocation() {
+	m.subject_location = nil
+	delete(m.clearedFields, loop.FieldSubjectLocation)
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (m *LoopMutation) SetClosedAt(t time.Time) {
 	m.closed_at = &t
@@ -21990,7 +22041,7 @@ func (m *LoopMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LoopMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, loop.FieldCreatedAt)
 	}
@@ -22020,6 +22071,9 @@ func (m *LoopMutation) Fields() []string {
 	}
 	if m.subject_id != nil {
 		fields = append(fields, loop.FieldSubjectID)
+	}
+	if m.subject_location != nil {
+		fields = append(fields, loop.FieldSubjectLocation)
 	}
 	if m.closed_at != nil {
 		fields = append(fields, loop.FieldClosedAt)
@@ -22076,6 +22130,8 @@ func (m *LoopMutation) Field(name string) (ent.Value, bool) {
 		return m.SubjectType()
 	case loop.FieldSubjectID:
 		return m.SubjectID()
+	case loop.FieldSubjectLocation:
+		return m.SubjectLocation()
 	case loop.FieldClosedAt:
 		return m.ClosedAt()
 	case loop.FieldArchivedAt:
@@ -22123,6 +22179,8 @@ func (m *LoopMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldSubjectType(ctx)
 	case loop.FieldSubjectID:
 		return m.OldSubjectID(ctx)
+	case loop.FieldSubjectLocation:
+		return m.OldSubjectLocation(ctx)
 	case loop.FieldClosedAt:
 		return m.OldClosedAt(ctx)
 	case loop.FieldArchivedAt:
@@ -22220,6 +22278,13 @@ func (m *LoopMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSubjectID(v)
 		return nil
+	case loop.FieldSubjectLocation:
+		v, ok := value.(*schema.PageLocation)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubjectLocation(v)
+		return nil
 	case loop.FieldClosedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -22313,6 +22378,9 @@ func (m *LoopMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *LoopMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(loop.FieldSubjectLocation) {
+		fields = append(fields, loop.FieldSubjectLocation)
+	}
 	if m.FieldCleared(loop.FieldClosedAt) {
 		fields = append(fields, loop.FieldClosedAt)
 	}
@@ -22342,6 +22410,9 @@ func (m *LoopMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *LoopMutation) ClearField(name string) error {
 	switch name {
+	case loop.FieldSubjectLocation:
+		m.ClearSubjectLocation()
+		return nil
 	case loop.FieldClosedAt:
 		m.ClearClosedAt()
 		return nil
@@ -22394,6 +22465,9 @@ func (m *LoopMutation) ResetField(name string) error {
 		return nil
 	case loop.FieldSubjectID:
 		m.ResetSubjectID()
+		return nil
+	case loop.FieldSubjectLocation:
+		m.ResetSubjectLocation()
 		return nil
 	case loop.FieldClosedAt:
 		m.ResetClosedAt()
@@ -22477,33 +22551,34 @@ func (m *LoopMutation) ResetEdge(name string) error {
 // LoopDraftMutation represents an operation that mutates the LoopDraft nodes in the graph.
 type LoopDraftMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	created_at    *time.Time
-	updated_at    *time.Time
-	team_id       *string
-	user_id       *string
-	loop_id       *string
-	kind          *loopdraft.Kind
-	title         *string
-	body          *string
-	to            *[]string
-	appendto      []string
-	everyone      *bool
-	subject_type  *loopdraft.SubjectType
-	subject_id    *string
-	refs          *[]string
-	appendrefs    []string
-	due_at        *time.Time
-	actor         *loopdraft.Actor
-	client        *loopdraft.Client
-	computer      *string
-	session_id    *string
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*LoopDraft, error)
-	predicates    []predicate.LoopDraft
+	op               Op
+	typ              string
+	id               *string
+	created_at       *time.Time
+	updated_at       *time.Time
+	team_id          *string
+	user_id          *string
+	loop_id          *string
+	kind             *loopdraft.Kind
+	title            *string
+	body             *string
+	to               *[]string
+	appendto         []string
+	everyone         *bool
+	subject_type     *loopdraft.SubjectType
+	subject_id       *string
+	subject_location **schema.PageLocation
+	refs             *[]string
+	appendrefs       []string
+	due_at           *time.Time
+	actor            *loopdraft.Actor
+	client           *loopdraft.Client
+	computer         *string
+	session_id       *string
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*LoopDraft, error)
+	predicates       []predicate.LoopDraft
 }
 
 var _ ent.Mutation = (*LoopDraftMutation)(nil)
@@ -23071,6 +23146,55 @@ func (m *LoopDraftMutation) ResetSubjectID() {
 	m.subject_id = nil
 }
 
+// SetSubjectLocation sets the "subject_location" field.
+func (m *LoopDraftMutation) SetSubjectLocation(sl *schema.PageLocation) {
+	m.subject_location = &sl
+}
+
+// SubjectLocation returns the value of the "subject_location" field in the mutation.
+func (m *LoopDraftMutation) SubjectLocation() (r *schema.PageLocation, exists bool) {
+	v := m.subject_location
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubjectLocation returns the old "subject_location" field's value of the LoopDraft entity.
+// If the LoopDraft object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LoopDraftMutation) OldSubjectLocation(ctx context.Context) (v *schema.PageLocation, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubjectLocation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubjectLocation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubjectLocation: %w", err)
+	}
+	return oldValue.SubjectLocation, nil
+}
+
+// ClearSubjectLocation clears the value of the "subject_location" field.
+func (m *LoopDraftMutation) ClearSubjectLocation() {
+	m.subject_location = nil
+	m.clearedFields[loopdraft.FieldSubjectLocation] = struct{}{}
+}
+
+// SubjectLocationCleared returns if the "subject_location" field was cleared in this mutation.
+func (m *LoopDraftMutation) SubjectLocationCleared() bool {
+	_, ok := m.clearedFields[loopdraft.FieldSubjectLocation]
+	return ok
+}
+
+// ResetSubjectLocation resets all changes to the "subject_location" field.
+func (m *LoopDraftMutation) ResetSubjectLocation() {
+	m.subject_location = nil
+	delete(m.clearedFields, loopdraft.FieldSubjectLocation)
+}
+
 // SetRefs sets the "refs" field.
 func (m *LoopDraftMutation) SetRefs(s []string) {
 	m.refs = &s
@@ -23363,7 +23487,7 @@ func (m *LoopDraftMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LoopDraftMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, loopdraft.FieldCreatedAt)
 	}
@@ -23399,6 +23523,9 @@ func (m *LoopDraftMutation) Fields() []string {
 	}
 	if m.subject_id != nil {
 		fields = append(fields, loopdraft.FieldSubjectID)
+	}
+	if m.subject_location != nil {
+		fields = append(fields, loopdraft.FieldSubjectLocation)
 	}
 	if m.refs != nil {
 		fields = append(fields, loopdraft.FieldRefs)
@@ -23450,6 +23577,8 @@ func (m *LoopDraftMutation) Field(name string) (ent.Value, bool) {
 		return m.SubjectType()
 	case loopdraft.FieldSubjectID:
 		return m.SubjectID()
+	case loopdraft.FieldSubjectLocation:
+		return m.SubjectLocation()
 	case loopdraft.FieldRefs:
 		return m.Refs()
 	case loopdraft.FieldDueAt:
@@ -23495,6 +23624,8 @@ func (m *LoopDraftMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldSubjectType(ctx)
 	case loopdraft.FieldSubjectID:
 		return m.OldSubjectID(ctx)
+	case loopdraft.FieldSubjectLocation:
+		return m.OldSubjectLocation(ctx)
 	case loopdraft.FieldRefs:
 		return m.OldRefs(ctx)
 	case loopdraft.FieldDueAt:
@@ -23600,6 +23731,13 @@ func (m *LoopDraftMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSubjectID(v)
 		return nil
+	case loopdraft.FieldSubjectLocation:
+		v, ok := value.(*schema.PageLocation)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubjectLocation(v)
+		return nil
 	case loopdraft.FieldRefs:
 		v, ok := value.([]string)
 		if !ok {
@@ -23675,6 +23813,9 @@ func (m *LoopDraftMutation) ClearedFields() []string {
 	if m.FieldCleared(loopdraft.FieldTo) {
 		fields = append(fields, loopdraft.FieldTo)
 	}
+	if m.FieldCleared(loopdraft.FieldSubjectLocation) {
+		fields = append(fields, loopdraft.FieldSubjectLocation)
+	}
 	if m.FieldCleared(loopdraft.FieldRefs) {
 		fields = append(fields, loopdraft.FieldRefs)
 	}
@@ -23697,6 +23838,9 @@ func (m *LoopDraftMutation) ClearField(name string) error {
 	switch name {
 	case loopdraft.FieldTo:
 		m.ClearTo()
+		return nil
+	case loopdraft.FieldSubjectLocation:
+		m.ClearSubjectLocation()
 		return nil
 	case loopdraft.FieldRefs:
 		m.ClearRefs()
@@ -23747,6 +23891,9 @@ func (m *LoopDraftMutation) ResetField(name string) error {
 		return nil
 	case loopdraft.FieldSubjectID:
 		m.ResetSubjectID()
+		return nil
+	case loopdraft.FieldSubjectLocation:
+		m.ResetSubjectLocation()
 		return nil
 	case loopdraft.FieldRefs:
 		m.ResetRefs()

@@ -1,6 +1,6 @@
 # Artifacts
 
-> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; every edition seam is built · **Updated:** 2026-12-19
+> **Status:** Current — the sandbox is still to be checked on Safari, Firefox and the phones' WebViews; every edition seam is built · **Updated:** 2026-12-22
 
 How an artifact an agent makes in a DSH session (a report, a deck, a dashboard, a
 diagram) becomes something a team can open, keep and improve, and the order
@@ -387,7 +387,7 @@ In the plugin repository, beside the other `teamwork_*` tools
   stored nowhere and read by no agent. `/teams/{teamId}/artifacts/{id}` (one
   artifact, `artifact-stage.tsx`) gives the version the whole stage, edge to edge and unframed (its owner
   renames it by clicking the title in the header), with a rail
-  that folds away: where it came from (whose agent, the computer, when, the
+  closed unless a tab is requested: where it came from (whose agent, the computer, when, the
   version's note), every version (any shown, any two **Side by side**,
   **Restore** for the owner), who can read it, its activity, and separate **Archive** and **Delete permanently** actions for the owner and admins. An archived page opens read-only, marked **Archived**, with **Restore** and **Delete permanently** for the owner and admins. Archived pages appear in the tab after the lists
   (`?list=deleted`, `artifacts-deleted.tsx`). **Share**, labelled with who reads it now (**Only me**, **Specific members · N**, **Everyone in the team**) and opening the dialog that changes it (the owner; an admin's opens as **Restrict**, offering only
@@ -395,6 +395,10 @@ In the plugin repository, beside the other `teamwork_*` tools
   on the reader's own version: a version records the computer by its plugin's
   name, so the link names the reader's computer of that name and none once it
   is renamed (`sessionAddress`).
+- **Ask or discuss:** open the member's personal DSH composer with page context
+  or prepare a [loop](loops.md) referring to the displayed version. Neither
+  action sends on its own. The page is not granted any access to sessions or
+  loop content. The open viewer does not inject a selection script.
 - **Share** is one dialog: **Only me**, **Specific members** (a picker over
   this team's members by name or email, the chosen listed with a way to
   remove each) and **Everyone in the team**; readers see who can read.
@@ -429,11 +433,8 @@ In the plugin repository, beside the other `teamwork_*` tools
 
 ## What an edition may add
 
-*The runtime, access, events and write guard built; the rest a plan.* The hosted edition plans comments on artifacts, sent by a
-person to their own agent, and a runtime a page talks to (where `premium/`
-exists, its live artifacts plan). Each piece it needs from this module is an
-open change made first, here, with a default that leaves the community
-edition exactly as it is:
+An edition can extend the viewer without changing the default artifact
+sandbox or the page and loop access rules:
 
 | Seam | Open change | Open default |
 | --- | --- | --- |
@@ -443,7 +444,7 @@ edition exactly as it is:
 | Runtime (built, ADR 0111) | `Host.SetArtifactRuntime(js, eligible)`: `Serve` rechecks team eligibility before conditional GET, serves unmodified content on denial or error, and otherwise adds one `<script src="/_rt/{digest}.js">` to an HTML artifact's `index.html` right after its doctype, or at the start (after a byte order mark) when it has none (`internal/artifacts/runtime.go`), never to another file; the ETag names both digests; `/_rt/{digest}.js` is served beside `/a/`, immutable; `script-src 'self'` already admits it and `connect-src` is unchanged | Nothing injected, `/_rt/` a 404 |
 | Write guard (built) | `Host.RegisterArtifactWriteGuard(fn)`, asked once the open rules admit adding or restoring a version, sharing or renaming, before anything is stored; it refuses with a code and status (`edition.FundingError`). Publishing a new artifact is not asked | Every reader may add a version, as today |
 | Client (built, ADR 0110) | `Identity.Client` (`console`, `app`, `plugin`, `cli`, `computer`), and `Host.CLIRoute(pattern, handler)` for an edition route the CLI's token may open; the open origin still records `plugin` for the CLI, an edition's own rows may record `cli` | Edition routes refuse the CLI (ADR 0097) |
-| Web (built) | `mountWeb({ artifacts })` (`EditionArtifacts` in `apps/web/src/lib/edition.ts`): `frame` wraps every `ArtifactFrame`, beside a conversation and on the stage, given the iframe's ref, the artifact and the version shown, and on the stage `openTab` to open the rail at one of the edition's tabs and `reload` to read the artifact again, so a version added meanwhile is shown; `useRail` selects tabs per team and artifact after the stage rail's own, which then reads Details; `header` draws in the stage's header before its buttons | Today's viewer and stage, the rail without tabs |
+| Web (built) | `EditionArtifacts` in `apps/web/src/lib/edition.ts`: `frame` wraps an artifact frame; `useRail` adds tabs, `initialTab` handles deep links and `header` supplies the page actions. On the stage, `openTab` reveals a tab and `reload` refreshes the page record. | Page actions for personal DSH and loops, and a details panel |
 | Attention (built) | `Host.RegisterAttention("artifacts", fn)` passes whether the caller is the console or phone, so a reader can omit counts for unsupported clients; `attention-rules.ts` (and the plugin's copy) reads `extensions.artifacts` as actions on the artifacts section, beside its shares as information | No count, the section's shares only |
 
 The client seam changes what the CLI's sign-in opens, so it comes with an ADR

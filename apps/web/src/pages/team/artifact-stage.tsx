@@ -26,10 +26,19 @@ import { useApi } from '@/lib/use-api';
 import { cn, personName } from '@/lib/utils';
 
 import { ArtifactActivity } from './artifacts-deleted';
+import { ArtifactActions } from './loops';
 import { useTeam } from './layout';
 
 type Detail = Schemas['ArtifactDetail'];
 type Version = Schemas['ArtifactVersion'];
+
+function revealTab(el: HTMLButtonElement | null) {
+  const strip = el?.parentElement;
+  if (!strip || !el) return;
+  const { left, right } = strip.getBoundingClientRect();
+  const button = el.getBoundingClientRect();
+  strip.scrollLeft += Math.min(0, button.left - left) + Math.max(0, button.right - right);
+}
 
 export function ArtifactStage({ artifactId, back, onChanged }: {
   artifactId: string;
@@ -45,9 +54,10 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
   const [params] = useSearchParams();
   const [chosen, setChosen] = useState<number | undefined>(() => Number(params.get('version')) || undefined);
   const [against, setAgainst] = useState<number | null>(null);
-  const [rail, setRail] = useState(true);
-  const [tab, setTab] = useState<string | null>(() => params.get('tab'));
   const edition = editionArtifacts();
+  const [tab, setTab] = useState<string | null>(() => edition.initialTab?.(params) ?? (edition.useRail && params.has('loop') ? 'loops' : params.get('tab')));
+  const [rail, setRail] = useState(!!tab);
+  const showTab = (id: string) => { setRail(true); setTab(id); };
   const useRail = edition.useRail ?? emptyRail;
   const tabs = useRail({ teamId: team.id, artifactId });
   const intl = useLocale();
@@ -120,7 +130,8 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
           {shown === artifact.currentVersion ? t('latest', { n: shown }) : t('versionN', { n: shown })}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {edition.header && <edition.header teamId={team.id} artifact={artifact} version={shown} />}
+          {edition.header ? <edition.header teamId={team.id} artifact={artifact} version={shown} openTab={showTab} />
+            : live && <ArtifactActions teamId={team.id} id={artifact.id} version={shown} />}
           {live && manages && (
             // The button says who reads it now; clicking it changes that (an admin only narrows it).
             <Button
@@ -161,7 +172,7 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
             two versions are framed on a muted ground so the line between them is clear. */}
         <div className={cn('flex min-w-0 flex-[999_1_560px] flex-col gap-3', against !== null && 'bg-muted p-3 md:p-6')}>
           {against === null ? (
-            <Stage teamId={team.id} artifact={artifact} n={shown} view={view} bare openTab={(id) => { setRail(true); setTab(id); }} reload={() => void reload()} />
+            <Stage teamId={team.id} artifact={artifact} n={shown} view={view} bare openTab={showTab} reload={() => void reload()} />
           ) : (
             <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
               {[against, shown].map((n, side) => (
@@ -186,16 +197,17 @@ export function ArtifactStage({ artifactId, back, onChanged }: {
           <aside aria-label={t('provenance')} className="flex w-full flex-col gap-7 border-l bg-background p-5 text-sm md:w-80 md:shrink-0 lg:w-96">
             {tabs.length ? (
               // An edition's tabs follow the open one, which is everything below; a tab it no longer has falls back to it.
-              <div role="tablist" className="-mx-5 -mt-5 flex gap-1 border-b px-3">
+              <div role="tablist" className="-mx-5 -mt-5 flex shrink-0 gap-1 overflow-x-auto border-b px-3">
                 {[{ id: null, label: t('details') }, ...tabs.map((r) => ({ id: r.id, label: r.labels[locale] }))].map((r) => (
                   <button
                     key={r.id ?? ''}
                     type="button"
                     role="tab"
+                    ref={r.id === (openTab?.id ?? null) ? revealTab : undefined}
                     aria-selected={openTab?.id === r.id || (!openTab && r.id === null)}
                     onClick={() => setTab(r.id)}
                     className={cn(
-                      'border-b-2 px-2 py-2.5 text-sm',
+                      'shrink-0 border-b-2 px-2 py-2.5 text-sm whitespace-nowrap',
                       openTab?.id === r.id || (!openTab && r.id === null) ? 'border-brand text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
                     )}
                   >

@@ -2308,6 +2308,10 @@ paths:
           in: query
           description: "waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; archived: archived by the caller; involved: unarchived requests the caller participates in or sent to everyone. An admin's lists are a member's (ADR 0106)"
           schema: { type: string, enum: [waiting, mine, done, archived, involved] }
+        - name: subject
+          in: query
+          description: "artifact:<id> for a page the caller may read. Defaults to the involved list, including completed loops. Filters before pagination, not tab counts."
+          schema: { type: string, pattern: '^artifact:[A-Za-z0-9_-]{1,32}$' }
         - { name: q, in: query, description: "Title substring; tab counts remain unfiltered", schema: { type: string } }
         - { name: offset, in: query, description: "Skip matching rows before taking the next 100 by recency", schema: { type: integer, minimum: 0, maximum: 2147483647 } }
       responses:
@@ -2855,6 +2859,9 @@ components:
       properties:
         type: { type: string, enum: [document, artifact] }
         id: { type: string }
+        version: { type: integer, minimum: 1, description: "Existing page version. Location fields are omitted unless the participant may still read the page." }
+        anchor: { type: string, maxLength: 500, description: "Selection on this version as a JSON string containing start and end UTF-16 offsets. Send with quote." }
+        quote: { type: string, maxLength: 500, description: "Selected text on this version, separate from the message." }
     LoopInput:
       type: object
       required: [kind, title, body]

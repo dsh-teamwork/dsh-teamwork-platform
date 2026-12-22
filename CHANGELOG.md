@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Ask your DSH or start a loop about an artifact
+
+- **What:** Open a personal DSH draft or a loop from the displayed page version. Loops and drafts can cite a version and passage. The list accepts an artifact subject filter.
+- **Why:** A private question should not notify teammates. A request for review needs a stable reference without changing who can read the page.
+- **Breaking:** None. Existing links without a version still open the page.
+- **Upgrade:** Apply the `loop_page_location` migration on server startup, then use the matching web build.
+- **Refs:** ADR 0121, `docs/tech/loops.md`, `docs/tech/artifacts.md`.
+
 ## 2026-12-22 — Simplify workspace navigation
 
 - **What:** The account opens a second column with Profile and My usage. Computers share a list, Knowledge folds, and an available assistant follows Knowledge with Alt+T to switch back and forth.

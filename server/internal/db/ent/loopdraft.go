@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loopdraft"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/schema"
 )
 
 // LoopDraft is the model entity for the LoopDraft schema.
@@ -42,6 +43,8 @@ type LoopDraft struct {
 	SubjectType loopdraft.SubjectType `json:"subject_type,omitempty"`
 	// SubjectID holds the value of the "subject_id" field.
 	SubjectID string `json:"subject_id,omitempty"`
+	// SubjectLocation holds the value of the "subject_location" field.
+	SubjectLocation *schema.PageLocation `json:"subject_location,omitempty"`
 	// Refs holds the value of the "refs" field.
 	Refs []string `json:"refs,omitempty"`
 	// DueAt holds the value of the "due_at" field.
@@ -62,7 +65,7 @@ func (*LoopDraft) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case loopdraft.FieldTo, loopdraft.FieldRefs:
+		case loopdraft.FieldTo, loopdraft.FieldSubjectLocation, loopdraft.FieldRefs:
 			values[i] = new([]byte)
 		case loopdraft.FieldEveryone:
 			values[i] = new(sql.NullBool)
@@ -164,6 +167,14 @@ func (_m *LoopDraft) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field subject_id", values[i])
 			} else if value.Valid {
 				_m.SubjectID = value.String
+			}
+		case loopdraft.FieldSubjectLocation:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field subject_location", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.SubjectLocation); err != nil {
+					return fmt.Errorf("unmarshal field subject_location: %w", err)
+				}
 			}
 		case loopdraft.FieldRefs:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -275,6 +286,9 @@ func (_m *LoopDraft) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("subject_id=")
 	builder.WriteString(_m.SubjectID)
+	builder.WriteString(", ")
+	builder.WriteString("subject_location=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SubjectLocation))
 	builder.WriteString(", ")
 	builder.WriteString("refs=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Refs))

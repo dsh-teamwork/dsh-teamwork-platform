@@ -80,16 +80,16 @@ before confirming a team reference: the binding cannot be changed later.
 
 If your hosted team has the team assistant, type `@` in its web or phone
 conversation and start typing a name. Choose from recent items or search
-this team’s knowledge documents, shared pages, loops, members and discussions
-on documents or pages. You can also choose your own earlier assistant
+this team’s knowledge documents, shared pages, loops, members and document
+discussions. You can also choose your own earlier assistant
 conversations and files you attached or the assistant made for you in this
 team. Your computer can be offline. Its folders and DSH sessions are not
 included.
 
-For example, pick a review loop and a shared page, then ask which comments
+For example, pick a review loop and a shared page, then ask which requests
 still need work. Open a reference in the message to check the original.
 Naming a member does not notify them. Only items you can access are available;
-referencing a page does not approve a change or a public reply.
+referencing a page does not approve a change or send a reply to a teammate.
 
 For a project introduction, use `@` to select a project brief or attach it.
 The assistant can list the documents in a knowledge space. A team name,

@@ -197,8 +197,10 @@ export interface EditionArtifacts {
   }>;
   /** Tabs in the stage's rail, after the open one; with none the rail has no tabs. */
   useRail?: (props: { teamId: string; artifactId: string }) => readonly ArtifactRailTab[];
+  /** A deep link may address a tab even without a tab parameter. */
+  initialTab?: (params: URLSearchParams) => string | null;
   /** Drawn in the stage's header, before its own buttons. */
-  header?: ComponentType<ArtifactSlotProps>;
+  header?: ComponentType<ArtifactSlotProps & { openTab: (id: string) => void }>;
 }
 
 export interface ArtifactRailTab {

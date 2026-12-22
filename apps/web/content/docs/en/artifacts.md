@@ -12,7 +12,7 @@ version kept, private to you until you share it.
 ## Publish one
 
 If your hosted team has the team assistant, start a regular conversation
-on the web or phone, not a discussion on an existing page. For example,
+on the web or phone rather than asking about an existing page. For example,
 use `@` to select a document and ask for a new project overview page.
 Review the title and Markdown content before confirming. Open the saved
 page from the conversation. Only you can see it until you share it.
@@ -33,13 +33,32 @@ publishes a deck that presents full screen and exports to PDF and PowerPoint;
 
 ## Read and compare versions
 
-An open artifact fills the screen, with a panel beside it:
+Open the side panel beside the artifact to see:
 
 - **Where it came from:** whose agent made the version shown, on which
   computer, and what it changed. On your own, **Open the session that made
   it** returns to that session to change it.
 - **Versions:** every version with its note. **Side by side** sets any two next
   to each other; the owner can restore an earlier one.
+
+## Ask your assistant or start a loop
+
+To check a figure, choose **Ask my DSH**. Your paired computer must be online.
+Review the question about the displayed version and send it in your session.
+This does not start a loop or notify the author. To ask a teammate instead,
+choose **Start a Loop**, pick the recipients and confirm the [request](/docs/loops).
+You can also turn an answer into a loop draft. Check the text before sending it.
+
+When a page offers these actions on selected text, select up to 500 characters
+to include that passage as a quote. In a loop, readers with access can
+return to the cited version even after a newer one is published. The link
+does not share the page. Everyone in the loop can read what you type in the
+request, so avoid copying restricted text there.
+
+If your hosted team has the team assistant and your role permits it, you can
+ask it privately even when your computer is offline. Review a proposed page
+edit before approving it. Earlier page comments remain read-only for people
+who can access them. Use loops for new discussions.
 
 ## Share it
 
@@ -77,11 +96,5 @@ save a file it makes, such as a deck's PDF; your browser shows each download.
 document, or use the block menu's **Artifact**. A reader opens it only if it is
 shared with them.
 
-**On the phone?** Tap an artifact card to open it in a sheet; the browser icon
-opens the same version in your browser.
-
-## Discuss a shared page
-
-On the hosted service, teams with Cloud DSH access can comment on pages. Mentioning someone does not run an agent. If your role and team settings allow it, ask the team assistant privately or select discussions to send. Review any proposed page change, public reply or resolution before you approve it. Your own computer can be offline.
-
-If the team loses access, you can still read existing discussions on pages you can open. Publishing and sharing ordinary pages do not require Cloud DSH.
+**On the phone?** Tap an artifact card to open it in a sheet. You can also
+open that version in your browser.

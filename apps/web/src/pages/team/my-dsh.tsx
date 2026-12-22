@@ -84,7 +84,7 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
   const host = hosts?.find((h) => h.id === hostId);
   // No computer in the address: open the one opened here last, else the first online, else the first, keeping what
   // the address asks of a new session there (`?model=`).
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   useEffect(() => {
     if (hostId || !hosts?.length) return;
     let last: string | null = null;
@@ -93,9 +93,11 @@ export function MyDshPage({ settings = false, tasks = false }: { settings?: bool
     } catch {
       // A browser that keeps nothing opens the first online.
     }
-    const pick = hosts.find((h) => h.id === last) ?? hosts.find((h) => h.online) ?? hosts[0]!;
-    navigate(`${base}/${pick.id}${search}`, { replace: true });
-  }, [hostId, hosts, base, navigate, search]);
+    const ready = state?.prompt ? hosts.filter(h => h.online && h.pairings.some(p => p.current && p.status === 'confirmed')) : [];
+    const choices = ready.length ? ready : hosts;
+    const pick = choices.find((h) => h.id === last) ?? choices.find((h) => h.online) ?? choices[0]!;
+    navigate(`${base}/${pick.id}${search}`, { replace: true, state });
+  }, [hostId, hosts, base, navigate, search, state]);
   useEffect(() => {
     if (!host) return;
     try {
@@ -245,7 +247,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
           tasks={`${base}/${host.id}/tasks`}
           started={(id, path) => {
             if (path) setEvidence(old => old.key === evidenceKey ? {...old,created:{id,path}} : old);
-            void reload(true); navigate(`${base}/${host.id}/${id}`);
+            void reload(true); navigate(`${base}/${host.id}/${id}`, { state: location.state });
           }}
         /></PageConfigurationContext.Provider>
       ) : (

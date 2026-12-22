@@ -38,6 +38,8 @@ const (
 	FieldSubjectType = "subject_type"
 	// FieldSubjectID holds the string denoting the subject_id field in the database.
 	FieldSubjectID = "subject_id"
+	// FieldSubjectLocation holds the string denoting the subject_location field in the database.
+	FieldSubjectLocation = "subject_location"
 	// FieldRefs holds the string denoting the refs field in the database.
 	FieldRefs = "refs"
 	// FieldDueAt holds the string denoting the due_at field in the database.
@@ -69,6 +71,7 @@ var Columns = []string{
 	FieldEveryone,
 	FieldSubjectType,
 	FieldSubjectID,
+	FieldSubjectLocation,
 	FieldRefs,
 	FieldDueAt,
 	FieldActor,

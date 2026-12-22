@@ -45,7 +45,7 @@ export function ArtifactsPage() {
   if (artifactId) {
     return (
       <ArtifactStage
-        key={artifactId}
+        key={`${team.id}:${artifactId}?${params}`}
         artifactId={artifactId}
         back={back}
         onChanged={(deleted) => {

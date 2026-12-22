@@ -90,6 +90,7 @@ import { SessionSidebar, SidebarOpenButton, SidebarSlotContext, useSidebarState 
 import { SessionMarkdown } from './session-markdown';
 import { SessionAttachments } from './session-attachments';
 import { MessageActions } from './session-message-actions';
+import { useHandoff, useStartArtifactLoop } from './page-handoff';
 import { useConversationScroll, useOpeningHistory } from './session-scroll';
 import { TurnRail } from './session-turn-rail';
 import { turnsOf } from './session-turns';
@@ -1028,6 +1029,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const relay = useSessionClient();
   // The session's id, from the address, or once its first message started it.
   const [id, setId] = useState(sessionId);
+  const handoff = useHandoff();
+  const startLoop = useStartArtifactLoop(team.id);
   const [state, setState] = useState<SessionState>(EMPTY_SESSION);
   const [draftOptions, setOptions] = useState<SessionOptions>({});
   const [hasSnapshot, setHasSnapshot] = useState(false);
@@ -1174,6 +1177,11 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
 
   const [reveal, setReveal] = useState({ path: '', revision: 0 });
   const navigate = useNavigate();
+  useEffect(() => {
+    if (!sessionId && handoff?.prompt) {
+      navigate('.', { replace: true, state: { ...handoff, prompt: undefined } });
+    }
+  }, [handoff, navigate, sessionId]);
   const byId = !options.cwd && workspace;
   const chosen = { cwd: byId ? undefined : directory ?? undefined, workspaceId: byId ? byId.id : undefined, agentPreset: options.agentPreset, teamId: team.id };
   const references: ReferenceScope = {
@@ -1283,7 +1291,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           }}
           busy={busy || !!preview || (!id && sent !== '')}
           rows={hero ? 3 : 2}
-          draftKey={sessionKey}
+          draftKey={!sessionId && handoff?.subject ? `${sessionKey}:page:${team.id}:${handoff.subject.id}:${handoff.subject.version}:${handoff.subject.anchor ?? ''}` : sessionKey}
+          initialPrompt={!sessionId ? handoff?.prompt : undefined}
           placeholder={t(id ? 'promptPlaceholder' : 'firstPlaceholder')}
           files={files}
           stop={running ? { run: () => void act(() => relay.cancel(computerId, id)), disabled: busy } : undefined}
@@ -1401,7 +1410,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
                 <div key={row.id} data-turn-anchor={turnAnchors.get(row.id)} className="group/message min-w-0">
                   <SessionMarkdown text={row.text} openFile={row.streaming ? undefined : openFile} />
                   {row.interrupted && <p className="mt-1 text-xs text-muted-foreground">{t('replyStopped')}</p>}
-                  <MessageActions text={row.text} createdAt={row.createdAt} />
+                  <MessageActions text={row.text} createdAt={row.createdAt} onLoop={!row.streaming && row.text.trim() ? () => startLoop(handoff?.subject, row.text) : undefined} />
                 </div>
               ) : row.kind === 'failed' ? (
                 <div key={row.id} role="alert" className="flex items-start gap-3 rounded-md border border-destructive/40 px-3 py-2 text-destructive">
@@ -2141,7 +2150,7 @@ export function QueuedMessages({ queue, running, disabled, update }: {
   </section>;
 }
 
-export function Composer({ references, referenceSource, busy, rows, draftKey, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
+export function Composer({ references, referenceSource, busy, rows, draftKey, initialPrompt, placeholder, send, files, stop, tools, children, slash, commands, cardClassName, delivery: offerDelivery = true }: {
   references?: ReferenceScope;
   referenceSource?: ReferenceSource;
   slash?: SlashOptions;
@@ -2153,6 +2162,7 @@ export function Composer({ references, referenceSource, busy, rows, draftKey, pl
   rows: number;
   /** The Session whose plain-text draft survives navigation and reload. */
   draftKey?: string;
+  initialPrompt?: string;
   placeholder: string;
   send: (text: string, mode: PromptMode) => Promise<boolean>;
   files: ComposerFiles;
@@ -2170,7 +2180,8 @@ export function Composer({ references, referenceSource, busy, rows, draftKey, pl
     if (!draftName) return '';
     const saved = sessionStorage.getItem(draftName) ?? localStorage.getItem(draftName) ?? '';
     const owner = sessionStorage.getItem(`${draftName}:team`);
-    return owner && owner !== draftTeam ? withoutTeamReferences(saved) : saved;
+    const draft = owner && owner !== draftTeam ? withoutTeamReferences(saved) : saved;
+    return initialPrompt && !draft.endsWith(initialPrompt) ? [draft, initialPrompt].filter(Boolean).join('\n\n') : draft;
   });
   const previousDraft = useRef(draftName);
   const [delivery, setDelivery] = useState<PromptMode>('queue');

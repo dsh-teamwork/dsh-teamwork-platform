@@ -48,7 +48,10 @@ func (s *Server) loopRoutes(get, post func(string, handler), write func(string, 
 			}
 			offset = int(n)
 		}
-		return l.List(r.Context(), c, team(r), q.Get("box"), q.Get("q"), offset)
+		if q.Has("subject") && (q.Get("subject") == "" || len(q["subject"]) != 1) {
+			return nil, wire.E(http.StatusBadRequest, "invalid_request")
+		}
+		return l.List(r.Context(), c, team(r), q.Get("box"), q.Get("q"), q.Get("subject"), offset)
 	}))
 	post("/api/teams/{teamId}/loops", route(201, func(r *http.Request, c loops.Caller) (any, error) {
 		var in loops.Input

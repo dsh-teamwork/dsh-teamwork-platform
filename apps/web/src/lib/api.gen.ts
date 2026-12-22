@@ -5849,6 +5849,8 @@ export interface paths {
                 query?: {
                     /** @description waiting: to answer, or as owner to close (the default); mine: opened by the caller and open; done: closed, that the caller took part in; archived: archived by the caller; involved: unarchived requests the caller participates in or sent to everyone. An admin's lists are a member's (ADR 0106) */
                     box?: "waiting" | "mine" | "done" | "archived" | "involved";
+                    /** @description artifact:<id> for a page the caller may read. Defaults to the involved list, including completed loops. Filters before pagination, not tab counts. */
+                    subject?: string;
                     /** @description Title substring; tab counts remain unfiltered */
                     q?: string;
                     /** @description Skip matching rows before taking the next 100 by recency */
@@ -7117,6 +7119,12 @@ export interface components {
             /** @enum {string} */
             type: "document" | "artifact";
             id: string;
+            /** @description Existing page version. Location fields are omitted unless the participant may still read the page. */
+            version?: number;
+            /** @description Selection on this version as a JSON string containing start and end UTF-16 offsets. Send with quote. */
+            anchor?: string;
+            /** @description Selected text on this version, separate from the message. */
+            quote?: string;
         };
         LoopInput: {
             kind: components["schemas"]["LoopKind"];

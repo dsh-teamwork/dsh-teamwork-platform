@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/loop"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/schema"
 )
 
 // LoopCreate is the builder for creating a Loop entity.
@@ -120,6 +121,12 @@ func (_c *LoopCreate) SetNillableSubjectID(v *string) *LoopCreate {
 	if v != nil {
 		_c.SetSubjectID(*v)
 	}
+	return _c
+}
+
+// SetSubjectLocation sets the "subject_location" field.
+func (_c *LoopCreate) SetSubjectLocation(v *schema.PageLocation) *LoopCreate {
+	_c.mutation.SetSubjectLocation(v)
 	return _c
 }
 
@@ -530,6 +537,10 @@ func (_c *LoopCreate) createSpec() (*Loop, *sqlgraph.CreateSpec) {
 		_spec.SetField(loop.FieldSubjectID, field.TypeString, value)
 		_node.SubjectID = value
 	}
+	if value, ok := _c.mutation.SubjectLocation(); ok {
+		_spec.SetField(loop.FieldSubjectLocation, field.TypeJSON, value)
+		_node.SubjectLocation = value
+	}
 	if value, ok := _c.mutation.ClosedAt(); ok {
 		_spec.SetField(loop.FieldClosedAt, field.TypeTime, value)
 		_node.ClosedAt = &value
@@ -772,6 +783,9 @@ func (u *LoopUpsertOne) UpdateNewValues() *LoopUpsertOne {
 		}
 		if _, exists := u.create.mutation.SubjectID(); exists {
 			s.SetIgnore(loop.FieldSubjectID)
+		}
+		if _, exists := u.create.mutation.SubjectLocation(); exists {
+			s.SetIgnore(loop.FieldSubjectLocation)
 		}
 		if _, exists := u.create.mutation.Actor(); exists {
 			s.SetIgnore(loop.FieldActor)
@@ -1155,6 +1169,9 @@ func (u *LoopUpsertBulk) UpdateNewValues() *LoopUpsertBulk {
 			}
 			if _, exists := b.mutation.SubjectID(); exists {
 				s.SetIgnore(loop.FieldSubjectID)
+			}
+			if _, exists := b.mutation.SubjectLocation(); exists {
+				s.SetIgnore(loop.FieldSubjectLocation)
 			}
 			if _, exists := b.mutation.Actor(); exists {
 				s.SetIgnore(loop.FieldActor)

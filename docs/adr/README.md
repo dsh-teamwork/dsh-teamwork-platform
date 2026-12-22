@@ -105,6 +105,7 @@ or the hosted service, kept with the closed edition rather than here.
 - [0111 — An edition may give artifacts a runtime](0111-an-edition-may-give-artifacts-a-runtime.md) — one script injected after an HTML entry's doctype; the community edition injects none.
 - [0112 — A session's team is its workspace](0112-a-sessions-team-is-its-workspace.md) — no team presets or assistant; the starting folder binds the team; admins use `/teamwork`.
 - [0113 — A session is bound to a team once](0113-a-session-is-bound-to-a-team-once.md) — by its folder, or by its member at creation or later; never rebound.
+- [0121 — A loop may cite a page version](0121-a-loop-may-cite-a-page-version.md) — protect its location separately from the request and check access on every read.
 
 - [0095 — Loop guidance is evidence-backed advice](0095-loop-guidance-is-evidence-backed-advice.md) — on-demand actions and closing checks cite events; only people send and close.
 

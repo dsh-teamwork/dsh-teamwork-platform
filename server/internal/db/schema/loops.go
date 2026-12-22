@@ -10,6 +10,14 @@ import (
 // (docs/tech/loops.md, "Terms").
 var loopStates = []string{"pending", "in_progress", "awaiting", "done", "declined"}
 
+// PageLocation is a version and optional selection. Unlike a loop's text,
+// this reference is readable only while the reader can open the page.
+type PageLocation struct {
+	Version int    `json:"version"`
+	Anchor  string `json:"anchor,omitempty"`
+	Quote   string `json:"quote,omitempty"`
+}
+
 // Loop is one request that needs an answer: an owner, its responders and its
 // events (ADR 0093). A loop to everyone asks every member of the team, those
 // who join later too, so its responders are rows only once they act.
@@ -27,6 +35,7 @@ func (Loop) Fields() []ent.Field {
 		// subject_type and subject_id are what it was opened beside, or empty.
 		field.Enum("subject_type").Values("none", "document", "artifact").Default("none").Immutable(),
 		field.String("subject_id").MaxLen(32).Default("").Immutable(),
+		field.JSON("subject_location", &PageLocation{}).Optional().Immutable(),
 		field.Time("closed_at").SchemaType(mysqlTime).Optional().Nillable(),
 		field.Time("archived_at").SchemaType(mysqlTime).Optional().Nillable(),
 		// due_at is when its owner needs it by, if they said.
@@ -106,6 +115,7 @@ func (LoopDraft) Fields() []ent.Field {
 		field.Bool("everyone").Default(false),
 		field.Enum("subject_type").Values("none", "document", "artifact").Default("none"),
 		field.String("subject_id").MaxLen(32).Default(""),
+		field.JSON("subject_location", &PageLocation{}).Optional(),
 		field.Strings("refs").Optional(),
 		field.Time("due_at").SchemaType(mysqlTime).Optional().Nillable(),
 	}
