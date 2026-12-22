@@ -1773,7 +1773,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     patch:
-      summary: Rename a space, name its templates folder, its owner, or how an editor's agent's change lands; an editor's
+      summary: Maintain a space's description, name, templates folder, owner and edit policy; requires canManage
       requestBody:
         required: true
         content:
@@ -1783,6 +1783,7 @@ paths:
               additionalProperties: false
               properties:
                 name: { type: string }
+                description: { type: string, maxLength: 4000, description: Reader-facing context only. Empty clears it. }
                 templatesFolderId: { type: string, description: 'A folder of the space, or empty for no templates' }
                 ownerId: { type: string, description: 'A member who can edit the space (knowledge_owner_not_editor otherwise)' }
                 edits: { type: string, enum: [direct, review], description: "direct: an editor's agent's change is written at once and its owner told (ADR 0081); review: it is a proposal an editor accepts" }
@@ -1790,7 +1791,7 @@ paths:
         '204': { description: Changed }
         default: { $ref: '#/components/responses/Error' }
     delete:
-      summary: Delete a space with everything in it; an editor's
+      summary: Delete a space with everything in it; requires canManage
       responses:
         '204': { description: Deleted }
         default: { $ref: '#/components/responses/Error' }
@@ -1799,7 +1800,7 @@ paths:
       - { name: teamId, in: path, required: true, schema: { type: string } }
       - { name: id, in: path, required: true, schema: { type: string } }
     get:
-      summary: Who reads and who edits a space, besides its creator and the team's admins; an editor's
+      summary: Who reads and who edits a space, besides its creator and the team's admins; requires canManage
       responses:
         '200':
           description: The access
@@ -1808,7 +1809,7 @@ paths:
               schema: { $ref: '#/components/schemas/KnowledgeAccess' }
         default: { $ref: '#/components/responses/Error' }
     put:
-      summary: Replace a space's access at once; an editor's
+      summary: Replace a space's access at once; requires canManage
       requestBody:
         required: true
         content:
@@ -1981,6 +1982,7 @@ paths:
                 baseVersion: { type: integer, minimum: 1 }
                 text: { type: string }
                 note: { type: string, maxLength: 200 }
+                reviewOnly: { type: boolean, description: When true the proposal stays pending even if the agent could write directly. }
       responses:
         '201':
           description: The proposal
@@ -2065,71 +2067,6 @@ paths:
                 additionalProperties: false
                 properties:
                   rows: { type: array, items: { $ref: '#/components/schemas/KnowledgeRow' } }
-        default: { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/knowledge/documents/{id}/comments:
-    parameters:
-      - { name: teamId, in: path, required: true, schema: { type: string } }
-      - { name: id, in: path, required: true, schema: { type: string } }
-    get:
-      summary: Every comment on a document the caller reads, oldest first
-      responses:
-        '200':
-          description: The comments
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [comments]
-                additionalProperties: false
-                properties:
-                  comments: { type: array, items: { $ref: '#/components/schemas/KnowledgeComment' } }
-        default: { $ref: '#/components/responses/Error' }
-    post:
-      summary: Open a thread on a quote of a version, or reply to one; a reader's, never an agent's
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [body]
-              additionalProperties: false
-              properties:
-                parentId: { type: string, description: The thread a reply joins; empty to open one }
-                version: { type: integer, description: The version a thread is written on }
-                quote: { type: string, maxLength: 500 }
-                anchor: { type: string, maxLength: 200, description: The slug of the heading above the quote }
-                body: { type: string, minLength: 1, maxLength: 4000 }
-      responses:
-        '201':
-          description: The comment
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/KnowledgeComment' }
-        default: { $ref: '#/components/responses/Error' }
-  /teams/{teamId}/knowledge/comments/{id}:
-    parameters:
-      - { name: teamId, in: path, required: true, schema: { type: string } }
-      - { name: id, in: path, required: true, schema: { type: string } }
-    patch:
-      summary: Resolve a thread, or open it again; its author's or an editor's
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [resolved]
-              additionalProperties: false
-              properties:
-                resolved: { type: boolean }
-      responses:
-        '204': { description: Changed }
-        default: { $ref: '#/components/responses/Error' }
-    delete:
-      summary: Delete a comment, and a thread's replies with it; its author's or an editor's
-      responses:
-        '204': { description: Deleted }
         default: { $ref: '#/components/responses/Error' }
   /teams/{teamId}/knowledge/documents/{id}/attachments:
     parameters:
@@ -2310,8 +2247,8 @@ paths:
           schema: { type: string, enum: [waiting, mine, done, archived, involved] }
         - name: subject
           in: query
-          description: "artifact:<id> for a page the caller may read. Defaults to the involved list, including completed loops. Filters before pagination, not tab counts."
-          schema: { type: string, pattern: '^artifact:[A-Za-z0-9_-]{1,32}$' }
+          description: "artifact:<id> or document:<id> for a source the caller may read. Defaults to the involved list, including completed loops. Filters before pagination, not tab counts."
+          schema: { type: string, pattern: '^(artifact|document):[A-Za-z0-9_-]{1,32}$' }
         - { name: q, in: query, description: "Title substring; tab counts remain unfiltered", schema: { type: string } }
         - { name: offset, in: query, description: "Skip matching rows before taking the next 100 by recency", schema: { type: integer, minimum: 0, maximum: 2147483647 } }
       responses:
@@ -2859,7 +2796,7 @@ components:
       properties:
         type: { type: string, enum: [document, artifact] }
         id: { type: string }
-        version: { type: integer, minimum: 1, description: "Existing page version. Location fields are omitted unless the participant may still read the page." }
+        version: { type: integer, minimum: 1, description: "Existing page or document version. Location fields are omitted unless the participant may still read the source." }
         anchor: { type: string, maxLength: 500, description: "Selection on this version as a JSON string containing start and end UTF-16 offsets. Send with quote." }
         quote: { type: string, maxLength: 500, description: "Selected text on this version, separate from the message." }
     LoopInput:
@@ -3089,13 +3026,15 @@ components:
         updatedBy: { $ref: '#/components/schemas/KnowledgePerson' }
     KnowledgeSpace:
       type: object
-      required: [id, name, reading, canEdit, templatesFolderId, ownerId, edits, folders, documents]
+      required: [id, name, description, reading, canEdit, canManage, templatesFolderId, ownerId, edits, folders, documents]
       additionalProperties: false
       properties:
         id: { type: string }
         name: { type: string }
         reading: { type: string, enum: [team, members] }
         canEdit: { type: boolean }
+        canManage: { type: boolean, description: The space owner or a team administrator with effective editing access. }
+        description: { type: string, maxLength: 4000, description: Untrusted context about the space. Never grants permissions. }
         templatesFolderId: { type: string, description: 'The folder whose documents a new document may start from; empty for none' }
         ownerId: { type: string, description: 'The member who answers for the space, told of each change an editor''s agent writes straight in' }
         edits: { type: string, enum: [direct, review], description: "How an editor's agent's change lands: written at once, or a proposal" }
@@ -3195,29 +3134,6 @@ components:
         updatedAt: { type: string, format: date-time }
         updatedBy: { $ref: '#/components/schemas/KnowledgePerson' }
         frontMatter: { type: string, description: 'The current text''s YAML front matter with its fences, or empty' }
-    KnowledgeComment:
-      type: object
-      required: [id, parentId, version, quote, anchor, body, author, actor, client, computer, sessionId, createdAt, resolvedBy, resolvedAt, canResolve, canDelete]
-      additionalProperties: false
-      properties:
-        id: { type: string }
-        parentId: { type: string, description: Empty for a thread's first comment }
-        version: { type: integer }
-        quote: { type: string }
-        anchor: { type: string }
-        body: { type: string }
-        author: { $ref: '#/components/schemas/KnowledgePerson' }
-        actor: { type: string, enum: [person, agent], description: Whether a person or their agent made it (ADR 0090) }
-        client: { type: string, enum: [console, app, plugin, computer] }
-        computer: { type: string, description: The DSH or cloud computer it came from; empty from the console and the app }
-        sessionId: { type: string, description: An agent's session; empty for a person }
-        createdAt: { type: string, format: date-time }
-        resolvedBy:
-          allOf: [{ $ref: '#/components/schemas/KnowledgePerson' }]
-          nullable: true
-        resolvedAt: { type: string, format: date-time, nullable: true }
-        canResolve: { type: boolean }
-        canDelete: { type: boolean }
     KnowledgeBacklink:
       type: object
       required: [id, title, spaceId]

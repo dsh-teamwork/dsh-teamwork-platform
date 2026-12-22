@@ -214,7 +214,7 @@ func (s *Service) purgeOne(ctx context.Context, c Caller, teamID string, d *ent.
 	return nil
 }
 
-// purgeDocuments removes documents with their versions, proposals, comments
+// purgeDocuments removes documents with their versions, proposals
 // and attachments, in a caller's transaction, and returns the digests the
 // attachments named, whose objects the caller forgets once it commits.
 func purgeDocuments(ctx context.Context, db *ent.Client, documentIDs []string) ([]string, error) {
@@ -229,9 +229,6 @@ func purgeDocuments(ctx context.Context, db *ent.Client, documentIDs []string) (
 		return nil, err
 	}
 	if _, err := db.KnowledgeProposal.Delete().Where(knowledgeproposal.DocumentIDIn(documentIDs...)).Exec(ctx); err != nil {
-		return nil, err
-	}
-	if err := deleteComments(ctx, db, documentIDs); err != nil {
 		return nil, err
 	}
 	_, err = db.KnowledgeDocument.Delete().Where(knowledgedocument.IDIn(documentIDs...)).Exec(ctx)

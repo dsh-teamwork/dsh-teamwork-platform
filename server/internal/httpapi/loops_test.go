@@ -140,7 +140,7 @@ func TestLoopPageSelectionFollowsVersionAndBothPermissions(t *testing.T) {
 		if len(loopIDs(t, c.get(query))) != 1 || len(loopIDs(t, b.get(query))) != 2 || len(loopIDs(t, b.get(query+"&offset=1"))) != 1 {
 			t.Fatal("filter by participation and page before offset")
 		}
-		for _, bad := range []string{"", "document:" + id, "artifact:", "artifact:" + id + "&subject=artifact:" + id} {
+		for _, bad := range []string{"", "space:" + id, "document:", "artifact:", "artifact:" + id + "&subject=artifact:" + id} {
 			refused(t, "invalid subject filter", a.get(base+"?subject="+bad), 400, "invalid_request")
 		}
 		draft = must(t, b.post(drafts, request(aID, ref)), 201)
@@ -154,6 +154,57 @@ func TestLoopPageSelectionFollowsVersionAndBothPermissions(t *testing.T) {
 				check(item, false)
 			}
 		}
+	})
+}
+
+func TestLoopDocumentSelectionFollowsVersionAndBothPermissions(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, d *testdb.DB) {
+		e := start(t, d, options{})
+		teamID, admin, a, b, c, aID, bID, _ := loopTeam(t, e)
+		team := "/api/teams/" + teamID
+		kb, base, drafts := team+"/knowledge", team+"/loops", team+"/loop-drafts"
+		space := must(t, admin.post(kb+"/spaces", map[string]string{"name": "Finance"}), 201)["id"].(string)
+		id := must(t, admin.post(kb+"/documents", map[string]any{"spaceId": space, "title": "Policy", "text": "A\U0001F680 A\U0001F680"}), 201)["id"].(string)
+		must(t, admin.post(kb+"/documents/"+id+"/versions", map[string]any{"baseVersion": 1, "text": "changed"}), 201)
+		query := base + "?subject=document:" + id
+		const quote = "A\U0001F680"
+		const anchor = `{"start":4,"end":7}`
+		ref := map[string]any{"type": "document", "id": id, "version": 2, "anchor": anchor, "quote": quote}
+		request := map[string]any{"kind": "review", "body": "Check the clause.", "title": "Check", "to": []string{aID}, "subject": ref}
+		refused(t, "wrong passage", b.post(base, request), 400, "invalid_request")
+		ref["version"] = 3
+		refused(t, "missing version", b.post(base, request), 400, "invalid_request")
+		request["subject"] = map[string]any{"type": "document", "id": id, "version": 2}
+		whole := must(t, b.post(drafts, request), 201)
+		if got := whole["subject"].(map[string]any); len(got) != 3 || got["version"] != 2.0 {
+			t.Fatalf("document without a passage: %v", got)
+		}
+		request["subject"] = ref
+		ref["version"] = 1
+		check := func(row map[string]any, visible bool) {
+			t.Helper()
+			got := row["subject"].(map[string]any)
+			if got["id"] != id || got["type"] != "document" || (visible && (got["quote"] != quote || got["anchor"] != anchor || got["version"] != 1.0)) || (!visible && len(got) != 2) {
+				t.Fatalf("selection visible=%t: %v", visible, got)
+			}
+		}
+		draft := must(t, b.post(drafts, request), 201)
+		check(draft, true)
+		opened := must(t, b.post(drafts+"/"+draft["id"].(string)+"/send", nil), 200)
+		check(opened, true)
+		path := base + "/" + opened["id"].(string)
+		check(must(t, admin.get(path), 200), false)
+		check(must(t, a.get(query), 200)["loops"].([]any)[0].(map[string]any), true)
+		if len(loopIDs(t, c.get(query))) != 0 {
+			t.Fatal("reading the document exposed a private loop")
+		}
+		request["to"] = []string{bID}
+		draft = must(t, a.post(drafts, request), 201)
+		must(t, admin.send("PUT", kb+"/spaces/"+space+"/access", map[string]any{"reading": "members", "readers": []string{bID}, "editors": []string{}}), 200)
+		refused(t, "revoked document", a.get(query), 404, "loop_not_found")
+		check(must(t, a.get(path), 200), false)
+		check(must(t, a.get(drafts), 200)["drafts"].([]any)[0].(map[string]any), false)
+		refused(t, "sending rechecks access", a.post(drafts+"/"+draft["id"].(string)+"/send", nil), 400, "invalid_request")
 	})
 }
 

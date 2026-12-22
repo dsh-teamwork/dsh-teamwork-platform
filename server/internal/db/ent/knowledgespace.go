@@ -23,6 +23,8 @@ type KnowledgeSpace struct {
 	TeamID string `json:"team_id,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
+	// Description holds the value of the "description" field.
+	Description string `json:"description,omitempty"`
 	// Reading holds the value of the "reading" field.
 	Reading knowledgespace.Reading `json:"reading,omitempty"`
 	// CreatedBy holds the value of the "created_by" field.
@@ -41,7 +43,7 @@ func (*KnowledgeSpace) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case knowledgespace.FieldID, knowledgespace.FieldTeamID, knowledgespace.FieldName, knowledgespace.FieldReading, knowledgespace.FieldCreatedBy, knowledgespace.FieldTemplatesFolderID, knowledgespace.FieldOwnerID, knowledgespace.FieldEdits:
+		case knowledgespace.FieldID, knowledgespace.FieldTeamID, knowledgespace.FieldName, knowledgespace.FieldDescription, knowledgespace.FieldReading, knowledgespace.FieldCreatedBy, knowledgespace.FieldTemplatesFolderID, knowledgespace.FieldOwnerID, knowledgespace.FieldEdits:
 			values[i] = new(sql.NullString)
 		case knowledgespace.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -83,6 +85,12 @@ func (_m *KnowledgeSpace) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
+			}
+		case knowledgespace.FieldDescription:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field description", values[i])
+			} else if value.Valid {
+				_m.Description = value.String
 			}
 		case knowledgespace.FieldReading:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -158,6 +166,9 @@ func (_m *KnowledgeSpace) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
+	builder.WriteString(", ")
+	builder.WriteString("description=")
+	builder.WriteString(_m.Description)
 	builder.WriteString(", ")
 	builder.WriteString("reading=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Reading))

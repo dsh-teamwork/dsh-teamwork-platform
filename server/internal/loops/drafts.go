@@ -286,7 +286,7 @@ func (s *Service) draft(ctx context.Context, c Caller, row *ent.LoopDraft) (Draf
 	if row.SubjectType != loopdraft.SubjectTypeNone {
 		v.Subject = &Subject{Type: string(row.SubjectType), ID: row.SubjectID}
 		if row.SubjectLocation != nil {
-			ok, err := s.readable(ctx, c.UserID, row.TeamID, "artifact:"+row.SubjectID)
+			ok, err := s.readable(ctx, c.UserID, row.TeamID, string(row.SubjectType)+":"+row.SubjectID)
 			if err != nil {
 				return Draft{}, err
 			}

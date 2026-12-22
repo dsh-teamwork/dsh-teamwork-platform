@@ -23,6 +23,8 @@ const doc = (id: string, title: string, folderId = '') => ({ id, title, folderId
 const ops: KnowledgeSpace = {
   id: 'ops',
   name: 'Ops',
+  description: '',
+  canManage: true,
   reading: 'team',
   canEdit: true,
   templatesFolderId: '',
@@ -36,7 +38,7 @@ const ops: KnowledgeSpace = {
   ],
   documents: [doc('d1', 'Glossary'), doc('d2', 'Deploys', 'f1'), doc('d3', 'Rate limits', 'f2'), doc('d4', 'Old notes', 'f4')],
 };
-const product: KnowledgeSpace = { id: 'product', name: 'Product', reading: 'members', canEdit: false, templatesFolderId: '', ownerId: '', edits: 'review', folders: [], documents: [doc('d5', 'glossary'), doc('d6', 'Pricing')] };
+const product: KnowledgeSpace = { id: 'product', name: 'Product', description: '', canManage: false, reading: 'members', canEdit: false, templatesFolderId: '', ownerId: '', edits: 'review', folders: [], documents: [doc('d5', 'glossary'), doc('d6', 'Pricing')] };
 const tree: KnowledgeTree = { canCreateSpace: true, spaces: [ops, product] };
 
 describe('front matter', () => {

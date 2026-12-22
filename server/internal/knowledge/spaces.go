@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"sort"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/activity"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent"
@@ -41,10 +43,12 @@ type DocumentSummary struct {
 
 // SpaceView is a space the caller reads, with what is in it.
 type SpaceView struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Reading string `json:"reading"`
-	CanEdit bool   `json:"canEdit"`
+	Description string `json:"description"`
+	CanManage   bool   `json:"canManage"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Reading     string `json:"reading"`
+	CanEdit     bool   `json:"canEdit"`
 	// TemplatesFolderID is the folder whose documents a new document may
 	// start from, or empty.
 	TemplatesFolderID string `json:"templatesFolderId"`
@@ -94,6 +98,7 @@ func (s *Service) Tree(ctx context.Context, c Caller, teamID string) (Tree, erro
 
 func (s *Service) spaceView(ctx context.Context, a access, c Caller) (SpaceView, error) {
 	v := SpaceView{ID: a.space.ID, Name: a.space.Name, Reading: string(a.space.Reading), CanEdit: a.editor(c) == nil, TemplatesFolderID: a.space.TemplatesFolderID,
+		Description: a.space.Description, CanManage: a.manager(c) == nil,
 		OwnerID: a.space.OwnerID, Edits: string(a.space.Edits), Folders: []FolderView{}, Documents: []DocumentSummary{}}
 	folders, err := s.DB.KnowledgeFolder.Query().Where(knowledgefolder.SpaceID(a.space.ID)).Order(ent.Asc(knowledgefolder.FieldName)).All(ctx)
 	if err != nil {
@@ -163,23 +168,39 @@ func (s *Service) CreateSpace(ctx context.Context, c Caller, teamID, spaceName s
 	if err != nil {
 		return SpaceView{}, err
 	}
-	return SpaceView{ID: sp.ID, Name: sp.Name, Reading: string(sp.Reading), CanEdit: true, OwnerID: sp.OwnerID, Edits: string(sp.Edits), Folders: []FolderView{}, Documents: []DocumentSummary{}}, nil
+	return SpaceView{ID: sp.ID, Name: sp.Name, Reading: string(sp.Reading), CanEdit: true, CanManage: true, OwnerID: sp.OwnerID, Edits: string(sp.Edits), Folders: []FolderView{}, Documents: []DocumentSummary{}}, nil
 }
 
 // SpacePatch renames a space, names the folder its templates are in (empty
 // for none), names its owner, or sets how an editor's agent's change lands.
 type SpacePatch struct {
+	Description       *string `json:"description"`
 	Name              *string `json:"name"`
 	TemplatesFolderID *string `json:"templatesFolderId"`
 	OwnerID           *string `json:"ownerId"`
 	Edits             *string `json:"edits"`
 }
 
-// UpdateSpace changes a space's name, templates folder, owner or edits; an
-// editor's. The owner must be able to edit the space, since they are the one
-// who undoes a change they are told of.
+// The team's existing administrators can recover a space whose owner left.
+// Being named an editor grants content access, not control over membership.
+func (a access) manager(c Caller) error {
+	if !a.admin && a.space.OwnerID != c.UserID {
+		return notEditor()
+	}
+	return a.editor(c)
+}
+
+func (s *Service) managing(ctx context.Context, c Caller, teamID, spaceID string) (access, error) {
+	a, err := s.space(ctx, c, teamID, spaceID)
+	if err != nil {
+		return access{}, err
+	}
+	return a, a.manager(c)
+}
+
+// UpdateSpace maintains settings and reader-facing context, never instructions.
 func (s *Service) UpdateSpace(ctx context.Context, c Caller, teamID, spaceID string, in SpacePatch) error {
-	a, err := s.editing(ctx, c, teamID, spaceID)
+	a, err := s.managing(ctx, c, teamID, spaceID)
 	if err != nil {
 		return err
 	}
@@ -192,6 +213,16 @@ func (s *Service) UpdateSpace(ctx context.Context, c Caller, teamID, spaceID str
 		}
 	}
 	var set []func(*ent.KnowledgeSpaceUpdateOne)
+	if in.Description != nil {
+		description := strings.TrimSpace(*in.Description)
+		if strings.ContainsRune(*in.Description, 0) || utf8.RuneCountInString(*in.Description) > 4000 {
+			return invalid("At most 4000 characters without NUL", "description")
+		}
+		set = append(set, func(u *ent.KnowledgeSpaceUpdateOne) { u.SetDescription(description) })
+		if description != sp.Description {
+			changes = append(changes, activity.Entry{Subject: teamactivity.SubjectSpace, SubjectID: sp.ID, SpaceID: sp.ID, Title: sp.Name, Action: teamactivity.ActionSettings})
+		}
+	}
 	if in.Name != nil {
 		n, err := name(*in.Name, 80, "name")
 		if err != nil {
@@ -254,9 +285,9 @@ func (s *Service) UpdateSpace(ctx context.Context, c Caller, teamID, spaceID str
 }
 
 // DeleteSpace deletes a space with every folder, document, version and
-// proposal in it; an editor's.
+// proposal in it; a space management operation.
 func (s *Service) DeleteSpace(ctx context.Context, c Caller, teamID, spaceID string) error {
-	a, err := s.editing(ctx, c, teamID, spaceID)
+	a, err := s.managing(ctx, c, teamID, spaceID)
 	if err != nil {
 		return err
 	}
@@ -326,9 +357,9 @@ func (a *Access) Validate() error {
 	return is.Err()
 }
 
-// GetAccess is a space's access; an editor's to see.
+// GetAccess is a space's access, for the person managing the space.
 func (s *Service) GetAccess(ctx context.Context, c Caller, teamID, spaceID string) (Access, error) {
-	a, err := s.editing(ctx, c, teamID, spaceID)
+	a, err := s.managing(ctx, c, teamID, spaceID)
 	if err != nil {
 		return Access{}, err
 	}
@@ -360,7 +391,7 @@ func (s *Service) GetAccess(ctx context.Context, c Caller, teamID, spaceID strin
 	return out, nil
 }
 
-// SetAccess replaces a space's access at once; an editor's. Every member it
+// SetAccess replaces a space's access at once. Every member it
 // names must be in the team; readers are kept only while reading is
 // "members", and a member named both ways is an editor.
 func (s *Service) SetAccess(ctx context.Context, c Caller, teamID, spaceID string, in Access) (Access, error) {

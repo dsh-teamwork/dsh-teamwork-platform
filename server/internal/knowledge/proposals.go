@@ -27,6 +27,7 @@ import (
 
 // ProposalInput is a change to a document on top of BaseVersion.
 type ProposalInput struct {
+	ReviewOnly  bool   `json:"reviewOnly,omitempty"`
 	BaseVersion int    `json:"baseVersion"`
 	Text        string `json:"text"`
 	Note        string `json:"note"`
@@ -111,7 +112,7 @@ func (s *Service) Propose(ctx context.Context, c Caller, teamID, documentID stri
 	// and the space's owner sees it among the changes (ADR 0081). A version
 	// saved since the check above leaves it pending, a proposal like any
 	// other, so nobody's change is written over.
-	if c.Origin.IsAgent() && a.editor(c) == nil {
+	if !in.ReviewOnly && c.Origin.IsAgent() && a.editor(c) == nil {
 		var lost *wire.Error
 		if err := s.accept(ctx, p, c.UserID, c.Origin); err != nil && !(errors.As(err, &lost) && lost.Code == "knowledge_stale") {
 			return ProposalDetail{}, err
