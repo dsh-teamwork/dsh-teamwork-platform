@@ -166,6 +166,7 @@ export function mountWeb({ routes = [], teamPages = [], models, teamsNotice, tea
       { path: 'home', element: <TeamHomePage /> },
       { path: 'loops/:loopId?', element: <LoopsPage /> },
       { path: 'loops/drafts/:draftId', element: <LoopsPage /> },
+      { path: 'profile', element: <ProfilePage /> },
       { path: 'my-usage', element: <TeamMyUsagePage /> },
       { path: 'my-dsh/:hostId/settings', element: <MyDshPage settings /> },
       { path: 'my-dsh/:hostId/tasks/:taskId?', element: <MyDshPage tasks /> },

@@ -1,5 +1,6 @@
 {
   "common": {
+    "computers": "Computers",
     "appName": "DSH Teamwork",
     "signIn": "Sign in",
     "signOut": "Sign out",
@@ -745,7 +746,7 @@
       "budgets": "Budgets",
       "groups": {
         "work": "Workspace",
-        "manage": "Team management",
+        "manage": "Team admin",
         "resources": "Team resources",
         "members": "Members",
         "spend": "Spend",

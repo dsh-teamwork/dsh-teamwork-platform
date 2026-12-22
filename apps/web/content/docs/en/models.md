@@ -8,7 +8,7 @@ provider and its key here; members get the models in their DSH, never the
 address or the key. Budgets then cap what the team, each member, a provider or
 a key may spend.
 
-Everything on this page is under **Team management** at the foot of the
+Everything on this page is under **Team admin** at the foot of the
 console's sidebar, which only the team's admin sees (**Alt+M**, or **Option+M**
 on a Mac).
 

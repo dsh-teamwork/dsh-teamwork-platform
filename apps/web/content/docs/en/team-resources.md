@@ -3,7 +3,7 @@ title: Team resources
 description: For admins. Publish plugins and skills, recommend what members share, and keep each version.
 ---
 
-**Team resources** in Team management gives each kind its own page: **DSH
+**Team resources** in Team admin gives each kind its own page: **DSH
 plugins** and **Skills**. Each lists the team's
 own items and everything a member shared. Nothing is installed by publishing or
 recommending: each member installs what they want, on the computer they want it

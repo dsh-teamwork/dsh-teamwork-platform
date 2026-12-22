@@ -21,7 +21,7 @@ its next sync. A declined applicant may apply again with a fresh link.
 
 ## Invite a colleague
 
-Any member can invite, without opening Team management:
+Any member can invite, without opening Team admin:
 
 1. Choose **Invite a colleague** in the console.
 2. Copy the link before closing the dialog; it is shown once. It works once,
@@ -32,7 +32,7 @@ Any member can invite, without opening Team management:
 
 ![Requests to join, with the applicant's name, handle, email and who invited them](/docs-media/en/join-requests.webp)
 
-1. Open **Team management → Members**.
+1. Open **Team admin → Members**.
 2. Under **Requests to join**, check the applicant's name, handle, account email
    and who invited them.
 3. Choose **Approve and admit**, or **Decline**, and confirm.
@@ -59,7 +59,7 @@ next request.
 
 ## Team settings
 
-In **Team management → Team settings**, the admin can:
+In **Team admin → Team settings**, the admin can:
 
 - **Rename the team.** Members' DSH shows the new name at its next sync.
 - **Change its icon.** Pick another background, or **Upload a picture** and

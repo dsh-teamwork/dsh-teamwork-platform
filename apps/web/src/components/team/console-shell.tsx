@@ -3,11 +3,11 @@
  * switcher, the pages in groups and the account menu, and the page beside it.
  * The console is work first (ADR 0043): everyone sees Workspace — their own
  * home page, the team's artifacts and knowledge,
- * their own usage and the DSHs they work in — and the team's admin alone sees Team management at the
+ * the computers they work on — and the team's admin alone sees Team management at the
  * sidebar's foot, opening a neutral management column; everyone enters a team on the home (ADR 0078). On a narrow screen the sidebar becomes a top bar whose menu opens the same navigation in a
  * sheet. Which pages exist is `GROUPS`; the router sends a member who opens a
  * management page home (`AdminOnly` in pages/team/layout.tsx). My DSH and an edition's Cloud DSH list their computers
- * beneath the entry, always expanded; each computer opens its sessions in the column beside the sidebar.
+ * together; each computer opens its sessions in the column beside the sidebar.
  */
 
 import { computerInTeam } from '@/lib/computer-team';
@@ -15,6 +15,7 @@ import {
   ChartColumn,
   ChartNoAxesCombined,
   Check,
+  ChevronRight,
   ChevronsUpDown,
   Cpu,
   Gauge,
@@ -33,11 +34,12 @@ import {
   Settings,
   ShieldCheck,
   type LucideIcon,
+  User,
   Users,
   X,
 } from 'lucide-react';
 import { Dialog, DropdownMenu } from 'radix-ui';
-import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'use-intl';
@@ -45,9 +47,9 @@ import { attentionLevel, sectionAttention } from '@dsh-teamwork/shared/attention
 
 import { NameDialog } from '@/pages/team/knowledge/shared';
 import { knowledgeUpdates } from '@/pages/team/knowledge/attention';
-import { PAGE_COLUMN } from '@/components/page';
+import { PAGE_COLUMN, useTitle } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
-import { AccountAvatarLink, AccountRow } from '@/components/account';
+import { Avatar } from '@/components/account';
 import { ARTIFACT_ICON } from '@/components/artifact-viewer';
 import { LoopsIcon, PluginIcon, SkillIcon } from '@/components/concept-icon';
 import { TeamIcon } from '@/components/team-icon';
@@ -303,7 +305,7 @@ function useTeamPages(team: Team): TeamPage[] {
 /** The section the path is in, so switching team keeps the person on the same kind of page. */
 function sectionOf(pathname: string, teamId: string): string {
   const rest = pathname.slice(`/teams/${teamId}`.length).replace(/^\//, '').split('/')[0] ?? '';
-  return PATHS.includes(rest) || extraPages().some((page) => navPath(page) === rest) ? rest : '';
+  return rest === 'profile' || PATHS.includes(rest) || extraPages().some((page) => navPath(page) === rest) ? rest : '';
 }
 
 const href = (teamId: string, path: string) => (path ? `/teams/${teamId}/${path}` : `/teams/${teamId}`);
@@ -326,6 +328,37 @@ const item = 'relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-s
 // The selected section: a grey fill and, beside it, the navy bar that says this is the team's (docs/design.md, "Component rules").
 const selected = 'bg-secondary font-medium before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand';
 const menuItem = 'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent';
+
+function Personal({team, active, collapsed, onNavigate}: {team: Team; active: boolean; collapsed?: boolean; onNavigate?: () => void}) {
+  const t = useTranslations('account');
+  const {session: {user}} = useSession();
+  return <Link to={href(team.id, 'profile')} onClick={onNavigate} aria-label={t('title')} title={t('title')} aria-current={active ? 'location' : undefined}
+    className={cn('flex min-w-0 flex-1 items-center gap-2.5 text-left', active && 'bg-secondary', collapsed ? 'rounded-full' : 'py-4 pl-[1.375rem] pr-14')}>
+    <Avatar id={user?.id} name={user?.name} email={user?.email} image={user?.image} />
+    {!collapsed && <span className="min-w-0 truncate text-sm font-medium">{user?.name || t('title')}</span>}
+  </Link>;
+}
+
+function PersonalNavigation({team, section, onNavigate}: {team: Team; section: string; onNavigate?: () => void}) {
+  const t = useTranslations();
+  const {signOut} = useSession();
+  const lang = useLocale() === 'zh-CN' ? 'zh-CN' : 'en';
+  const pages = useContext(VisiblePages).filter(isPersonalPage);
+  const entries = [
+    { path: 'profile', label: t('account.pages.profile'), icon: User },
+    { path: 'my-usage', label: t('team.nav.myUsage'), icon: ChartColumn },
+    ...pages.map(p => ({path: navPath(p), label: p.labels[lang], icon: p.icon})),
+  ];
+  return <nav aria-label={t('account.title')} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-4 [&_a:hover]:bg-background/60 [&_a[aria-current=page]]:bg-background">
+    {entries.map(({path,label,icon}) => <NavLink key={path} to={href(team.id,path)} onClick={onNavigate} current={section === path} icon={icon} label={label} />)}
+    <div className="mt-auto border-t pt-2">
+      <Link className={item} to="/account/preferences" onClick={onNavigate}><Settings className="size-4"/>{t('account.title')}</Link>
+      <button className={cn(item,'w-full')} onClick={() => void signOut()}><LogOut className="size-4"/>{t('common.signOut')}</button>
+    </div>
+  </nav>;
+}
+
+const isPersonalPage = (p: TeamPage) => p.group === 'work' && p.personal === true;
 
 export function ConsoleShell({
   team,
@@ -361,10 +394,35 @@ export function ConsoleShell({
   const navigation = useRef<HTMLElement>(null);
   const navigate = useNavigate();
   const pages = useTeamPages(team);
+  const account = useTranslations('account');
+  const personal = section === 'profile' || section === 'my-usage' || pages.some(p => isPersonalPage(p) && navPath(p) === section);
+  const secondary = managing || personal;
+  const common = useTranslations('common');
+  const heading = personal ? common('account') : t('nav.groups.manage');
+  const SecondaryNavigation = personal ? PersonalNavigation : Navigation;
+  const assistant = pages.find(p => p.homeAssistant);
+  const location = useLocation();
+  const previous = useRef(new Map<string,string>());
+  useEffect(() => {
+    if (!assistant) return;
+    const path = navPath(assistant);
+    const inChat = section === path;
+    const key = (chat:boolean) => `${team.id}:${chat}`;
+    previous.current.set(key(inChat), location.pathname + location.search + location.hash);
+    const toggle = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.isComposing || !e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.code !== 'KeyT' || document.querySelector('[role="dialog"],[role="menu"]')) return;
+      if (!inChat && (e.target as HTMLElement)?.closest?.('textarea,input,select,[contenteditable=true]')) return;
+      e.preventDefault();
+      navigate(previous.current.get(key(!inChat)) ?? href(team.id, inChat ? 'home' : path));
+    };
+    window.addEventListener('keydown',toggle);
+    return () => window.removeEventListener('keydown',toggle);
+  },[assistant, location, team.id, section, navigate]);
   const lang = useLocale() === 'zh-CN' ? 'zh-CN' : 'en';
   // The phone's management bar names the page it is on: an open one by its key, an edition's by its own label.
   const openSection = GROUPS.flatMap((g) => g.sections).find((s) => s.path === section);
-  const managementTitle = openSection ? t(`nav.${openSection.key}`) : pages.find((page) => navPath(page) === section)?.labels[lang] ?? t('nav.overview');
+  const managementTitle = section === 'profile' ? account('pages.profile') : openSection ? t(`nav.${openSection.key}`) : pages.find((page) => navPath(page) === section)?.labels[lang] ?? t('nav.overview');
+  useTitle(personal ? `${managementTitle} · ${heading}` : team.name);
   const managementPaths = useMemo(() => [...GROUPS.slice(1).flatMap((g) => g.sections.map((s) => s.path)), ...pages.filter((p) => p.group !== 'work').map(navPath)], [pages]);
   const memoryKey = `team-management:${team.id}`;
   let remembered = 'overview';
@@ -396,9 +454,9 @@ export function ConsoleShell({
 
   return (
     <VisiblePages.Provider value={pages}>
-    <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", managing ? "md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
+    <div className={cn("flex min-h-dvh flex-col md:grid transition-[grid-template-columns] duration-200 motion-reduce:transition-none", collapsed ? "[--primary-sidebar-width:3.75rem]" : "[--primary-sidebar-width:15rem]", secondary ? "md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[var(--primary-sidebar-width)_14rem_minmax(0,1fr)]" : "md:grid-cols-[var(--primary-sidebar-width)_minmax(0,1fr)]")}>
       {/* Its dividers run edge to edge, so the sidebar's parts pad themselves rather than the sidebar padding them. */}
-      <aside data-collapsed={collapsed} className={cn("hidden min-w-0 flex-col border-r bg-muted md:sticky md:top-0 md:h-dvh", managing ? "lg:flex" : "md:flex")}>
+      <aside data-collapsed={collapsed} className={cn("hidden min-w-0 flex-col border-r bg-muted md:sticky md:top-0 md:h-dvh", secondary ? "lg:flex" : "md:flex")}>
         <div className="group/team-header relative mb-4 flex h-[4.25rem] w-full shrink-0 items-center hover:bg-accent focus-within:bg-accent">
           {collapsed ? (
             <button type="button" onClick={toggleSidebar} aria-label={expandLabel} title={expandLabel} aria-expanded={false}
@@ -418,16 +476,14 @@ export function ConsoleShell({
         <Navigation team={team} section={section} attention={attention} managementHref={managementHref} managing={managing} collapsed={collapsed} />
         {Notice && !collapsed && createElement(Notice, { team })}
         <div className={cn('relative flex items-center border-t hover:bg-accent focus-within:bg-accent', collapsed && 'flex-col gap-1 px-2 py-3')}>
-          {collapsed ? <><AccountAvatarLink /><ThemeToggle className="transition-colors hover:bg-background hover:shadow-sm hover:ring-1 hover:ring-border" /></> : <>
-            <AccountRow detail={t(`role.${team.role}`)} className="w-full rounded-none py-4 pl-[1.375rem] pr-14 focus-visible:ring-inset" />
-            <div className="absolute right-3 top-1/2 -translate-y-1/2"><ThemeToggle className="transition-colors hover:bg-background hover:shadow-sm hover:ring-1 hover:ring-border" /></div>
-          </>}
+          <Personal active={personal} team={team} collapsed={collapsed} />
+          <div className={collapsed ? '' : 'absolute right-3 top-1/2 -translate-y-1/2'}><ThemeToggle /></div>
         </div>
       </aside>
 
       {/* Narrow screens: the team and a menu button; the menu opens the same navigation in a sheet. */}
       <Dialog.Root open={open} onOpenChange={setOpen}>
-        <div className={cn("sticky top-0 z-30 flex items-center gap-2 border-b bg-muted px-3 py-2", managing ? "md:col-span-2 lg:hidden" : "md:hidden")}>
+        <div className={cn("sticky top-0 z-30 flex items-center gap-2 border-b bg-muted px-3 py-2", secondary ? "md:col-span-2 lg:hidden" : "md:hidden")}>
           <div className="min-w-0 flex-1">
             <TeamSwitcher team={team} teams={teams} section={section} elsewhere={elsewhere} />
           </div>
@@ -453,30 +509,30 @@ export function ConsoleShell({
             <Navigation team={team} section={section} attention={attention} managementHref={managementHref} managing={managing} onNavigate={close} />
             {Notice && createElement(Notice, { team })}
             <div className="relative flex items-center border-t hover:bg-accent focus-within:bg-accent">
-              <AccountRow detail={t(`role.${team.role}`)} onNavigate={close} className="w-full rounded-none py-4 pl-[1.375rem] pr-14 focus-visible:ring-inset" />
+              <Personal active={personal} team={team} onNavigate={() => { close(); if (window.innerWidth < 768) setManagementDrawer(true); }} />
               <div className="absolute right-3 top-1/2 -translate-y-1/2"><ThemeToggle className="transition-colors hover:bg-background hover:shadow-sm hover:ring-1 hover:ring-border" /></div>
             </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
 
-      {managing && <>
-        <aside ref={navigation} aria-label={t('nav.groups.manage')} className="hidden min-h-0 flex-col border-r bg-secondary md:sticky md:top-[calc(3.25rem+1px)] md:flex md:h-[calc(100dvh-3.25rem-1px)] lg:top-0 lg:h-dvh">
-          <h2 className="px-5 pt-6 pb-4 text-sm font-semibold">{t('nav.groups.manage')}</h2>
-          <Navigation team={team} section={section} attention={attention} managementOnly />
+      {secondary && <>
+        <aside ref={navigation} aria-label={heading} className="hidden min-h-0 flex-col border-r bg-secondary md:sticky md:top-[calc(3.25rem+1px)] md:flex md:h-[calc(100dvh-3.25rem-1px)] lg:top-0 lg:h-dvh">
+          <h2 className="px-5 pt-6 pb-4 text-sm font-semibold">{heading}</h2>
+          <SecondaryNavigation team={team} section={section} attention={attention} managementOnly />
         </aside>
         <Dialog.Root open={managementDrawer} onOpenChange={setManagementDrawer}>
           <Dialog.Trigger className="flex items-center gap-2 border-b px-4 py-3 text-sm font-medium md:hidden">
-            <Menu className="size-4" aria-hidden />{t('nav.groups.manage')} / {managementTitle}
+            <Menu className="size-4" aria-hidden />{heading} / {managementTitle}
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/30 md:hidden" />
             <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r bg-secondary py-4 md:hidden">
               <div className="flex items-center justify-between px-4 pb-4">
-                <Dialog.Title className="text-sm font-semibold">{t('nav.groups.manage')}</Dialog.Title>
+                <Dialog.Title className="text-sm font-semibold">{heading}</Dialog.Title>
                 <Dialog.Close aria-label={t('nav.close')} className="grid size-8 place-items-center rounded-md hover:bg-accent"><X className="size-4" /></Dialog.Close>
               </div>
-              <Navigation team={team} section={section} attention={attention} managementOnly onNavigate={() => setManagementDrawer(false)} />
+              <SecondaryNavigation team={team} section={section} attention={attention} managementOnly onNavigate={() => setManagementDrawer(false)} />
               <Link to={href(team.id, 'home')} onClick={() => setManagementDrawer(false)} className="border-t px-5 py-3 text-sm hover:bg-accent">{t('nav.groups.work')}</Link>
             </Dialog.Content>
           </Dialog.Portal>
@@ -493,6 +549,7 @@ export function ConsoleShell({
 const HISTORY_PAGE: Record<string, string> = { plugin: 'plugins', skill: 'skills' };
 
 /** Workspace navigation and the route-driven management column share the same page registry. */
+const noSubscription = () => () => {};
 function Navigation({ team, section, attention, managementHref, managing = false, managementOnly = false, collapsed = false, onNavigate }: {
   team: Team;
   section: string;
@@ -506,11 +563,14 @@ function Navigation({ team, section, attention, managementHref, managing = false
   const t = useTranslations('team');
   const locale = useLocale();
   const lang = locale === 'zh-CN' ? 'zh-CN' : 'en';
+  const common = useTranslations('common');
   const kindParam = useSearchParams()[0].get('kind');
   // History belongs to the catalogue page of the kind it shows and has no navigation entry of its own.
   if (managementOnly && section === 'history') section = HISTORY_PAGE[kindParam ?? ''] ?? 'plugins';
   const computer = computerOf(useLocation().pathname, team.id);
   const pages = useContext(VisiblePages);
+  const names = pages.find(page => page.homeAssistant)?.navName;
+  const assistantName = useSyncExternalStore(names?.subscribe ?? noSubscription, () => names?.read(team));
   const admin = team.role === 'admin';
   const shortcut = isMac() ? '⌥M' : 'Alt+M';
 
@@ -526,7 +586,7 @@ function Navigation({ team, section, attention, managementHref, managing = false
   };
   const link = (path: string, label: string, icon: LucideIcon, key: string, Subnav?: ComponentType<SubnavProps>) =>
     Subnav && !collapsed ? (
-      <NavFold key={path} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate} dot={signal(key)}
+      <NavFold key={`${path}:${section === path}`} to={href(team.id, path)} label={label} icon={icon} here={section === path} onNavigate={onNavigate} dot={signal(key)}
         action={path === 'knowledge' ? <NewKnowledgeSpace teamId={team.id} onNavigate={onNavigate} /> : undefined}>
         <Subnav teamId={team.id} current={section === path ? computer : null} onNavigate={onNavigate} {...(path === 'knowledge' && { fresh: attention?.fresh })} />
       </NavFold>
@@ -546,19 +606,27 @@ function Navigation({ team, section, attention, managementHref, managing = false
   const group = ({ key, sections }: (typeof GROUPS)[number]) => {
     const own = pages.filter((page) => page.group === key);
     const assistant = own.find(page => page.homeAssistant);
-    const rest = own.filter(page => page !== assistant).map(editionLink);
+    if (key === 'work') {
+      const machines = own.filter(p => p.subnav);
+      return <div className="flex flex-col gap-0.5">
+        {sections.filter(s => !['myUsage','myDsh'].includes(s.key)).map(s => link(s.path,t(`nav.${s.key}`),s.icon,s.key,s.subnav))}
+        {assistant && <Link className={cn(item, section === navPath(assistant) && selected, collapsed && 'justify-center px-0 py-2.5')} title={assistantName || assistant.labels[lang]} aria-current={section === navPath(assistant) ? 'page' : undefined} aria-keyshortcuts="Alt+T" to={href(team.id,navPath(assistant))} onClick={onNavigate}>
+          <assistant.icon className="size-4 shrink-0"/><span className={collapsed ? 'sr-only' : 'min-w-0 truncate'}>{assistantName || assistant.labels[lang]}</span>
+          {signal(navPath(assistant))}{!collapsed && !onNavigate && <kbd aria-hidden className="ml-auto shrink-0 rounded border border-current/25 px-1 text-[11px] opacity-65">{isMac() ? '⌥T' : 'Alt+T'}</kbd>}
+        </Link>}
+        {own.filter(p => !p.personal && !p.homeAssistant && !p.subnav).map(editionLink)}
+        {collapsed ? <>{link('my-dsh',t('nav.myDsh'),Laptop,'myDsh')}{machines.map(editionLink)}</> :
+          <div className="relative mt-4 flex flex-col gap-0.5">
+            <Link to={href(team.id,'my-dsh')} onClick={onNavigate} title={t('nav.myDsh')} className="mr-9 flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent">{common('computers')}</Link>
+            <MyDshNav teamId={team.id} current={section === 'my-dsh' ? computer : null} onNavigate={onNavigate}/>
+            {machines.map(p => p.subnav && <p.subnav key={p.path} teamId={team.id} current={section === navPath(p) ? computer : null} onNavigate={onNavigate}/>)}
+          </div>}
+      </div>;
+    }
+    const rest = own.map(editionLink);
     const entries = [
       ...sections.flatMap((s) => {
         const entry = link(s.path, t(`nav.${s.key}`), s.icon, s.key, s.subnav);
-        if (s.key === 'home' && assistant) {
-          const path = navPath(assistant);
-          return (
-            <div key="home" className={collapsed ? 'flex flex-col gap-0.5' : 'flex items-center gap-1 [&>a:first-child]:min-w-0 [&>a:first-child]:flex-1 [&>a:last-child]:size-8'}>
-              {entry}
-              <NavLink to={href(team.id, path)} onClick={onNavigate} current={section === path} collapsed icon={assistant.icon} label={assistant.labels[lang]} trailing={signal(path)} />
-            </div>
-          );
-        }
         return s.editions ? [entry, ...rest] : entry;
       }),
       ...(sections.some((s) => s.editions) ? [] : rest),
@@ -585,9 +653,9 @@ function Navigation({ team, section, attention, managementHref, managing = false
               managing ? 'bg-secondary text-secondary-foreground font-medium hover:bg-secondary/80' : 'hover:bg-accent',
             )}>
             <ShieldCheck className="size-4 shrink-0" aria-hidden />
-            <span className={collapsed ? 'sr-only' : 'flex-1'}>{t('nav.groups.manage')}</span>
+            <span className={collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{t('nav.groups.manage')}</span>
             {!managing && !!attention?.actions.joinRequests && <span className={collapsed ? 'absolute right-2 top-3 flex' : 'flex'}>{signal('members')}</span>}
-            {!collapsed && <kbd className="rounded border border-current/25 px-1 text-[11px] opacity-65" aria-hidden>{shortcut}</kbd>}
+            {!collapsed && !onNavigate && <kbd className="rounded border border-current/25 px-1 text-[11px] opacity-65" aria-hidden>{shortcut}</kbd>}
           </Link>
       )}
     </nav>
@@ -614,11 +682,12 @@ function NavLink({ to, onClick, current, icon: Icon, label, trailing, collapsed 
   );
 }
 
-/** An entry with its spaces or computers always visible beneath it, as in the DSH plugin's sidebar. */
+/** Open spaces on entry to Knowledge and allow manual expansion elsewhere. */
 function NavFold({ to, label, icon: Icon, here, onNavigate, action, dot, children }: { to: string; label: string; icon: LucideIcon; here: boolean; onNavigate?: () => void; action?: ReactNode; dot?: ReactNode; children: ReactNode }) {
+  const [expanded, setExpanded] = useState(here);
   return (
     <div className="flex flex-col gap-0.5">
-      <div className={cn('relative flex items-center rounded-md hover:bg-accent', here && 'font-medium', dot && 'pr-6')}>
+      <div className={cn('relative flex items-center rounded-md hover:bg-accent' , here && 'font-medium', dot && 'pr-6')}>
         <Link
           to={to}
           onClick={onNavigate}
@@ -628,9 +697,10 @@ function NavFold({ to, label, icon: Icon, here, onNavigate, action, dot, childre
           <span className="min-w-0 truncate">{label}</span>
           {dot && <span className="absolute right-2.5 top-1/2 flex w-1.5 -translate-y-1/2 justify-center">{dot}</span>}
         </Link>
-        {action}
+        {expanded && action}
+        <button aria-label={label} aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-secondary"><ChevronRight className={cn('size-4',expanded && 'rotate-90')}/></button>
       </div>
-      <div className="relative ml-[1.2rem] flex flex-col gap-0.5 pl-2 before:absolute before:inset-y-0 before:-left-1 before:w-px before:bg-border">{children}</div>
+      {expanded && <div className="relative ml-[1.2rem] flex flex-col gap-0.5 pl-2 before:absolute before:inset-y-0 before:-left-1 before:w-px before:bg-border">{children}</div>}
     </div>
   );
 }
@@ -639,11 +709,11 @@ function NavFold({ to, label, icon: Icon, here, onNavigate, action, dot, childre
  * One computer under an entry: whether it is online, as a dot, and its name, with `twin` after it where another
  * computer has the same name. Selected while its sessions are open beside the sidebar.
  */
-export function SubnavLink({ to, name, twin, online, current, onNavigate }: { to: string; name: string; twin?: string | null; online: boolean; current: boolean; onNavigate?: () => void }) {
+export function SubnavLink({ icon: Icon = Laptop, to, name, twin, online, current, onNavigate }: { icon?: LucideIcon; to: string; name: string; twin?: string | null; online: boolean; current: boolean; onNavigate?: () => void }) {
   const t = useTranslations('team.dsh');
   return (
     <Link to={to} onClick={onNavigate} aria-current={current ? 'page' : undefined} title={name} className={cn(item, 'gap-2 py-1', current && selected, !online && !current && 'text-muted-foreground')}>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <Icon className="size-4 shrink-0"/><span className="min-w-0 flex-1 truncate">{name}</span>
       {twin && <span className="shrink-0 font-mono text-xs text-muted-foreground">{twin}</span>}
       <span className={cn('ml-auto size-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-muted-foreground/50')} role="img" aria-label={t(online ? 'online' : 'offline')} />
     </Link>

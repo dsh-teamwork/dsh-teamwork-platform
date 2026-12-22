@@ -1,5 +1,6 @@
 {
   "common": {
+    "computers": "计算机",
     "appName": "DSH Teamwork",
     "signIn": "登录",
     "signOut": "退出登录",

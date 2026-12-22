@@ -31,8 +31,10 @@ export interface TeamPage {
    * members' DSHs), Members, Spend and Settings (ADR 0043, 0077).
    */
   group: TeamGroup;
-  /** Share the Home row and handle its Ask assistant link when visible. */
+  /** Handle the Home page assistant link when visible. */
   homeAssistant?: boolean;
+  personal?: boolean;
+  navName?: { subscribe: (listener: () => void) => () => void; read: (team: Team) => string };
   /**
    * Whether the entry is listed in this team, for a page some teams have
    * (an edition's per-team switch); omitted, it is listed in every team. The

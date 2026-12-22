@@ -5,6 +5,14 @@ task reads the top of this file to learn what moved recently; git holds the
 detail. What counts as key, the entry format and how old entries are compacted
 are in `CLAUDE.md`, "The changelog".
 
+## 2026-12-22 — Simplify workspace navigation
+
+- **What:** The account opens a second column with Profile and My usage. Computers share a list, Knowledge folds, and an available assistant follows Knowledge with Alt+T to switch back and forth.
+- **Why:** Keep everyday work visible without mixing it with account settings.
+- **Breaking:** None
+- **Upgrade:** Nothing
+- **Refs:** `apps/web/src/components/team/console-shell.tsx`
+
 ## 2026-12-21 — Help members give the hosted assistant project context
 
 - **What:** Both help languages explain how to supply a project brief, review grouped lookups and ask for public research separately.
