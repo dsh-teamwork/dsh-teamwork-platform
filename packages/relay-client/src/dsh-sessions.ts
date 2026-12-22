@@ -17,7 +17,7 @@ import { fileReferenceCandidates, sessionReferenceCandidates } from './reference
 import { unbase64 } from './secure-channel';
 import { z } from 'zod';
 import { UploadLimitsSchema } from './uploads';
-import { configurationOf, workspaceScopeOf, defaultDirectory, ModelSelectionSchema, startableDirectories } from './session-config';
+import { configurationOf, workspaceScopeOf, directoryScopeOf, otherWorkspaceTeams, defaultDirectory, ModelSelectionSchema, startableDirectories } from './session-config';
 import { CommandCatalogSchema, CommandRequestSchema, CommandResultSchema, CrossTeamRequestSchema, CrossTeamResultSchema, SkillContextSchema, SkillReceiptSchema, SkillRequestSchema } from './slash';
 import {
   approvalResult,
@@ -775,7 +775,22 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
     },
 
     async createSession(computerId, choice = {}) {
+      const teamId = choice.teamId;
+      const readFolders = async () => {
+        const offered = await call(computerId, 'teamwork/configuration', { request: {} }).catch(error => {
+          if (teamId) throw error;
+          return null;
+        }) as { directories?: unknown } | null;
+        const scope = directoryScopeOf(offered ?? {});
+        const allowed = (path: string) => !teamId || !otherWorkspaceTeams(path, scope, teamId).length;
+        return { offered, allowed, teams: scope.teamDirectories };
+      };
       if (choice.workspaceId) {
+        if (teamId) {
+          const { allowed } = await readFolders();
+          const workspace = workspaceWatches.get(computerId)?.projection?.items.find(item => item.id === choice.workspaceId);
+          if (!workspace || !allowed(workspace.path)) throw new RelayError('invalid_directory');
+        }
         const created = (await call(computerId, 'session/create', {
           request: { workspaceId: choice.workspaceId, ...(choice.agentPreset ? { agentPreset: choice.agentPreset } : {}) },
         })) as { sessionId?: unknown } | null;
@@ -784,9 +799,8 @@ export function createDshSessions(link: DshLink, options: { locale: () => string
         return { id: created.sessionId, directory: '' };
       }
       const sessions = await call(computerId, 'session/list', { _request: {} });
-      const offered = (await call(computerId, 'teamwork/configuration', { request: {} }).catch(() => null)) as { directories?: unknown; teamDirectories?: unknown } | null;
-      const directories = startableDirectories(sessions, Array.isArray(offered?.directories) ? offered.directories.filter((path): path is string => typeof path === 'string') : []);
-      const teams = z.record(z.string(), z.string()).catch({}).parse(offered?.teamDirectories ?? {});
+      const { offered, allowed, teams } = await readFolders();
+      const directories = startableDirectories(sessions, Array.isArray(offered?.directories) ? offered.directories.filter((path): path is string => typeof path === 'string') : []).filter(item => allowed(item.path));
       const cwd = choice.cwd ?? defaultDirectory(directories, teams, choice.teamId);
       if (!cwd) throw new RelayError('no_directory');
       if (!directories.some(directory => directory.path === cwd)) throw new RelayError('invalid_directory');

@@ -48,6 +48,8 @@ import {
   type SessionContentSearch,
   type SessionSearchRow as SessionSearchRowData,
   type WorkspaceProjection,
+  type WorkspaceScope,
+  otherWorkspaceTeams,
   visibleConversationRows,
   type ModelSelection,
   type QueuedPrompt,
@@ -76,7 +78,6 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { dshNavigationStart, dshTiming } from '@/lib/dsh-timing';
 import { listPreviewRows, readPreview, recentMessages, savePreview, workspacePreview, type PreviewRow, type PreviewScope } from '@/lib/session-preview';
-import { otherWorkspaceTeams } from '@/lib/team-workspaces';
 import { usePreview } from '@/lib/use-preview';
 import { relayFor } from '@/lib/relay';
 import { cn } from '@/lib/utils';
@@ -1561,7 +1562,6 @@ function ApprovalActions({ computerId, sessionId, callId, busy, onAnswer }: {
 }
 
 /** Never apply configuration from another computer or session, including late responses. */
-type WorkspaceScope = Pick<SessionConfiguration, 'teamDirectories' | 'current'>;
 type ConfigUpdate = (update: (previous: SessionConfiguration | null) => SessionConfiguration | null) => void;
 type PageConfiguration = readonly [SessionConfiguration | null, ConfigUpdate, boolean, WorkspaceScope | null];
 export const PageConfigurationContext = createContext<{ computerId:string; sessionId:string; value:PageConfiguration } | null>(null);
@@ -1598,7 +1598,7 @@ function visibleProvider(provider: string, teamId: string) {
 function teamConfiguration(config: SessionConfiguration, teamId: string): SessionConfiguration {
   const own = config.teamDirectories[teamId];
   return { ...config, teamDirectories: own ? { [teamId]: own } : {},
-    directories: config.directories.filter(d => !otherWorkspaceTeams(d.path, config.teamDirectories, teamId).length),
+    directories: config.directories.filter(d => !otherWorkspaceTeams(d.path, config, teamId).length),
     models: config.models.filter(m => visibleProvider(m.provider, teamId)),
   };
 }

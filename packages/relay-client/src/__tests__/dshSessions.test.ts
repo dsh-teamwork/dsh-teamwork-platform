@@ -266,15 +266,16 @@ describe('a computer\'s sessions over any link', () => {
     let finish!: (result:unknown) => void;
     const slowModels = new Promise(resolve => {finish=resolve;});
     const calls = vi.spyOn(link,'call').mockImplementation(async (_id, method) => method === 'session/modelCatalog' ? slowModels :
-      method === 'session/list' ? {items:[]} : {teamDirectories:{other:'/other'},current:null,presets:[]});
+      method === 'session/list' ? {items:[]} : {teamDirectories:{other:'/other'},dedicatedDirectories:{other:'/legacy'},current:null,presets:[]});
     const client = createDshSessions(link,{locale:()=>'en',nextId:()=>'id'});
     let gotScope!: () => void;
     const scopeReady = new Promise<void>(r => {gotScope=r;});
     const early = vi.fn(() => gotScope());
     const config = client.configuration('pc',undefined,early);
     await scopeReady;
-    expect(early).toHaveBeenCalledWith({teamDirectories:{other:'/other'},current:null});
-    finish({default:null,groups:[]}); await config;
+    expect(early).toHaveBeenCalledWith({teamDirectories:{other:'/other'},dedicatedDirectories:{other:'/legacy'},current:null});
+    finish({default:null,groups:[]});
+    await expect(config).resolves.toMatchObject({dedicatedDirectories:{other:'/legacy'}});
     expect(calls.mock.calls.map(([,method]) => method).sort()).toEqual(['session/list','session/modelCatalog','teamwork/configuration']);
   });
 
@@ -694,6 +695,31 @@ describe('a computer\'s sessions over any link', () => {
     expect(() => bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/not_text' } } })).toThrow(new RelayError('not_text'));
     expect(() => bridgeValue(200, { result: { ok: false, error: { code: 'teamwork/outside_workspace' } } })).toThrow(new RelayError('outside_workspace'));
     unwatch();
+  });
+
+  it('keeps dedicated folders private without making them team defaults', async () => {
+    const { link, opened } = fakeLink();
+    const calls = vi.spyOn(link, 'call').mockImplementation(async (_pc, method) => {
+      if (method === 'teamwork/configuration') return { directories: ['/foreign', '/personal', '/own'], dedicatedDirectories: { team: '/own', other: '/foreign' } };
+      if (method === 'session/list') return { items: [{ cwd: '/foreign' }] };
+      return { sessionId: 'created' };
+    });
+    const sessions = createDshSessions(link, { locale: () => 'en', nextId: () => 'id' });
+    const stop = sessions.watchWorkspaces('pc', () => {});
+    await tick();
+    opened.find(s => s.endpoint === 'workspace/follow')!.onBody({ type: 'item', value: { type: 'baseline', value: {
+      items: ['own','foreign'].map(workspaceId => ({ workspaceId, title: 'Same', path: `/${workspaceId}`, sessionIds: [], createdAt: '', updatedAt: '' })),
+      archivedSessionIds: [], pinnedSessionIds: [],
+    } } });
+    const choice = { teamId: 'team' };
+    await expect(sessions.createSession('pc', { ...choice, cwd: '/foreign' })).rejects.toMatchObject({code:'invalid_directory'});
+    await expect(sessions.createSession('pc', { ...choice, workspaceId: 'foreign' })).rejects.toMatchObject({code:'invalid_directory'});
+    await sessions.createSession('pc', choice);
+    await sessions.createSession('pc', { ...choice, workspaceId: 'own' });
+    expect(calls.mock.calls.filter(([,method]) => method === 'session/create').map(([, , args]) => args)).toEqual([
+      {request:{cwd:'/personal'}}, {request:{workspaceId:'own'}},
+    ]);
+    stop();
   });
 
   it('creates a Session in an explicit native Workspace without guessing a directory', async () => {

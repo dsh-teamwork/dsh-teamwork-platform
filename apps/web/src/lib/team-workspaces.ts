@@ -1,16 +1,10 @@
-import type { SessionSummary, WorkspaceProjection } from '@dsh-teamwork/relay-client';
+import { otherWorkspaceTeams, type DirectoryScope, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
 
-/** Only an exact assigned workspace path establishes ownership; titles, presets and folder names do not. */
-export function otherWorkspaceTeams(path: string | undefined, directories: Readonly<Record<string, string>>, teamId: string): string[] {
-  if (!path || directories[teamId] === path) return [];
-  return Object.keys(directories).filter(id => directories[id] === path);
-}
-
-export function teamWorkspaceIndex(registry: WorkspaceProjection | null, directories: Readonly<Record<string, string>>, teamId: string) {
+export function teamWorkspaceIndex(registry: WorkspaceProjection | null, directories: DirectoryScope, teamId: string) {
   const byId = new Map(registry?.items.map(item => [item.id,item]));
   const bySession = new Map(registry?.items.flatMap(item => item.sessionIds.map(id => [id,item] as const)));
   const owners = (path: string | undefined) => otherWorkspaceTeams(path, directories, teamId);
-  const hasForeign = Object.values(directories).some(path => owners(path).length > 0);
+  const hasForeign = [...Object.values(directories.teamDirectories), ...Object.values(directories.dedicatedDirectories ?? {})].some(path => owners(path).length > 0);
   const workspaceFor = (id:string, marks?:SessionSummary['marks']) => bySession.get(id) ?? (marks?.workspace && byId.get(marks.workspace.id));
   const allowed = (row: Pick<SessionSummary, 'id'|'marks'>) => {
     const workspace = workspaceFor(row.id, row.marks);

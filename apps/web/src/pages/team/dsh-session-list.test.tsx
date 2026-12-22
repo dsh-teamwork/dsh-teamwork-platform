@@ -274,11 +274,13 @@ describe('the native-shaped Web session list', () => {
       { id: 'owned', path: '/work/shared', title: 'Shared workspace', sessionIds: ['own'] },
       { id: 'outside', path: '/work/outside', title: 'Outside workspace', sessionIds: ['secret'] },
       { id: 'ordinary', path: '/work/local', title: 'Ordinary workspace', sessionIds: ['public'] },
+      { id: 'dedicated', path: '/work/legacy', title: 'Outside workspace (dedicated)', sessionIds: ['legacy'] },
     ];
-    const titles = ['Shared session', 'Outside session', 'Ordinary session'];
+    const titles = ['Shared session', 'Outside session', 'Ordinary session', 'Outside session (dedicated)'];
     const config = (id?: string) => configurationOf({ items: [] }, { default: null, groups: [] }, {
       uploads: { maxFiles: 2, maxFileBytes: 1024, maxMessageBytes: 1024, chunkBytes: 16, extensions: ['txt'] },
       presets: [], directories: workspaces.map(w => w.path), teamDirectories: { team: '/work/shared', other: '/work/outside', third: '/work/shared' },
+      dedicatedDirectories: { team: '/work/local', other: '/work/legacy' },
       current: id ? { sessionId: id, cwd: (id === 'new-session' ? '/work/shared' : workspaces.find(w => w.sessionIds.includes(id))!.path),
         agentPreset: 'standard', model: null, started: true, running: false } : null,
     });
@@ -295,6 +297,7 @@ describe('the native-shaped Web session list', () => {
       items: [{ id: 'reply', kind: 'assistant', text: id === 'secret' ? 'Hidden message text' : 'Visible reply' }] } }); return () => {}; });
     relay.searchSessions = vi.fn(async () => ({ items: [
       { sessionId: 'secret', snippet: 'Hidden matching content' }, { sessionId: 'public', snippet: 'Visible matching content' },
+      { sessionId: 'legacy', snippet: 'Hidden matching content (dedicated)' },
     ], hasMore: false }));
     if (cachedOnly) {
       const scope = ['member','team','paired','paired'] as const;
@@ -892,7 +895,7 @@ describe('the native-shaped Web session list', () => {
     const teamDirectories: Record<string, string> = { other: foreign };
     if (shared) teamDirectories.team = foreign;
     relay.configuration = vi.fn(async () => configurationOf({ items: [] }, { default: null, groups: [] }, {
-      directories: [foreign, '/work/personal'], teamDirectories, presets: [], current: null,
+      directories: ['/work/legacy', foreign, '/work/personal'], teamDirectories, dedicatedDirectories: {other:'/work/legacy'}, presets: [], current: null,
     }));
     relay.uploadCapabilities = vi.fn(async () => null);
     relay.createSession = vi.fn(async () => ({ id: 'created', directory: expected }));
@@ -959,7 +962,7 @@ describe('the native-shaped Web session list', () => {
     const config = configurationOf(
       { items: [] },
       { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
-      { presets: [], directories: ['/work/custom', '/work/personal'], teamDirectories: isTeam ? { team: '/work/custom' } : {}, permissions: null, files: false, current: null },
+      { presets: [], directories: ['/work/custom', '/work/personal'], teamDirectories: isTeam ? { team: '/work/custom' } : {}, dedicatedDirectories: isTeam ? {} : { team: '/work/custom' }, permissions: null, files: false, current: null },
     );
     relay.configuration = vi.fn(async () => config);
     relay.watchWorkspaces = (_computer, receive) => { receive({ items: [{ id: 'w', title: 'Custom', path: '/work/custom', sessionIds: [], createdAt: '', updatedAt: '' }], pinned: [], archived: [] }); return () => {}; };

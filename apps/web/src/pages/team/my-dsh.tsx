@@ -162,12 +162,13 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
   // Team assignments belong to this computer, not to a session. This page is keyed by account/team/host;
   // also discard its in-memory evidence on disconnect, lock, or a change of browser pairing.
   const evidenceKey = active ? computerId : '';
-  const [evidence, setEvidence] = useState<{key:string; signature?:string; directories?:NonNullable<typeof inventory>['teamDirectories']; created?:{id:string;path:string}}>({key:evidenceKey});
-  const signature = inventory && JSON.stringify(inventory.teamDirectories);
+  const scope = useMemo(() => inventory && ({teamDirectories:inventory.teamDirectories, dedicatedDirectories:inventory.dedicatedDirectories}), [inventory]);
+  const [evidence, setEvidence] = useState<{key:string; signature?:string; directories?:NonNullable<typeof scope>; created?:{id:string;path:string}}>({key:evidenceKey});
+  const signature = scope && JSON.stringify(scope);
   if (evidence.key !== evidenceKey) setEvidence({key:evidenceKey});
-  else if (active && inventory && signature !== evidence.signature) setEvidence({...evidence,signature:signature!,directories:inventory.teamDirectories});
+  else if (active && scope && signature !== evidence.signature) setEvidence({...evidence,signature:signature!,directories:scope});
   const sameComputer = active && evidence.key === evidenceKey ? evidence : undefined;
-  const directories = active ? inventory?.teamDirectories ?? sameComputer?.directories : undefined;
+  const directories = active ? scope ?? sameComputer?.directories : undefined;
   const created = sameComputer?.created?.id === sessionId ? sameComputer.created : undefined;
   const liveRegistry = useWorkspaceProjection(active ? computerId : '');
   useEffect(() => {
