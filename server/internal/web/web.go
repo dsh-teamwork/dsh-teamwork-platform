@@ -211,7 +211,9 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// A chunk this build does not hold is one a page from an earlier build
 	// asked for. The console in its place would reach the browser as a module
 	// it refuses with a misleading error; a 404 tells the page to reload.
-	if strings.HasPrefix(clean, "/assets/") {
+	// Nor is the console a well-known document: an OAuth client that probes
+	// /.well-known/openid-configuration would read a page as its metadata.
+	if strings.HasPrefix(clean, "/assets/") || strings.HasPrefix(clean, "/.well-known/") {
 		http.NotFound(w, r)
 		return
 	}

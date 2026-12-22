@@ -77,6 +77,22 @@ are in `CLAUDE.md`, "The changelog".
 - **Upgrade:** Rebuild the web console. No plugin update required.
 - **Refs:** `docs/tech/composer-references.md`.
 
+## 2026-12-21 — MCP works on the twin host, and no page answers as OAuth metadata
+
+- **What:** `/mcp` and its protected-resource document are served on APP_URL's www/apex twin instead of redirected, and there name the twin's `/mcp` as the resource (either name is accepted as `resource` at `/oauth/authorize` and `/oauth/token`); an unknown `/.well-known/` path is a 404 rather than the console.
+- **Why:** ChatGPT, given `https://dshteamwork.com/mcp`, followed the 308 to www without its Bearer token, so every call after consent was a 401 and the connector reported "We couldn't confirm the connection"; served there, it still refused a document naming www's `/mcp` rather than the address it was given (RFC 9728 §3.3). It also probes `/.well-known/openid-configuration`, which answered 200 with the console's HTML.
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/web/canonical.go`, `server/internal/web/web.go`.
+
+## 2026-12-21 — ChatGPT can connect to Teamwork's MCP server
+
+- **What:** A client ID metadata document is admitted when `none` is among its `token_endpoint_auth_methods_supported`, even if it prefers another method, and may weigh 16 KB; `/oauth/token` reads the client from a `client_assertion`'s `sub` when no `client_id` is sent. A tool with no required argument (`list_teams`) no longer sends `"required": null` in its input schema, which ChatGPT refused with the whole tool list.
+- **Why:** ChatGPT's connector names itself by `https://chatgpt.com/oauth/client.json`, which prefers `private_key_jwt`, so the consent page answered "invalid_client".
+- **Breaking:** None.
+- **Upgrade:** Nothing.
+- **Refs:** `server/internal/httpapi/oauth_routes.go`, `docs/tech/harness-access.md`, ADR 0108.
+
 ## 2026-12-21 — The consent page shows who is connecting to Teamwork
 
 - **What:** `/oauth/authorize` and `teamwork login`'s `/plugin` page are one full consent page: the client's mark (a known provider's, a terminal for the CLI, else its initials) joined to Teamwork's, a centred title, "Authorize <client>" as the button, and the account and return address in the card's footer.

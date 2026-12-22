@@ -54,9 +54,9 @@ func (s *Server) mcpOther(w http.ResponseWriter, _ *http.Request) {
 }
 
 // mcpChallenge is the 401 that sends a client to sign in (RFC 9728 §5.1).
-func (s *Server) mcpChallenge(w http.ResponseWriter) {
+func (s *Server) mcpChallenge(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`,
-		s.Config.AppURL+"/.well-known/oauth-protected-resource/mcp", scopeRead+" "+scopeWrite))
+		s.mcpOrigin(r)+"/.well-known/oauth-protected-resource/mcp", scopeRead+" "+scopeWrite))
 	writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 }
 
@@ -70,7 +70,7 @@ func (s *Server) mcpHandler(mux *http.ServeMux) http.Handler {
 		// An agent's token alone: the CLI's or an MCP client's, both held to
 		// cliRoutes. The plugin's and the app's reach more than a tool may.
 		if c == nil || !c.cli {
-			s.mcpChallenge(w)
+			s.mcpChallenge(w, r)
 			return
 		}
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxMCPBody))
@@ -260,7 +260,13 @@ func (t mcpTool) schema() map[string]any {
 	for k, v := range t.props {
 		props[k] = v
 	}
-	return map[string]any{"type": "object", "properties": props, "required": t.required, "additionalProperties": false}
+	schema := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+	// JSON Schema's required is an array or absent, never null: ChatGPT
+	// refuses a tool list holding a null one.
+	if len(t.required) > 0 {
+		schema["required"] = t.required
+	}
+	return schema
 }
 
 func textProp(description string) map[string]any {

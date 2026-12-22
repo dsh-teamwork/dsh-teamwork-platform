@@ -205,6 +205,9 @@ func TestTheConsoleKeepsEveryOtherPath(t *testing.T) {
 	if res := serve(t, h, "/assets/my-dsh-old.js", nil); res.StatusCode != http.StatusNotFound || strings.Contains(body(t, res), "spa") {
 		t.Fatalf("a missing asset: %d", res.StatusCode)
 	}
+	if res := serve(t, h, "/.well-known/openid-configuration", nil); res.StatusCode != http.StatusNotFound || strings.Contains(body(t, res), "spa") {
+		t.Fatalf("an unknown well-known document: %d", res.StatusCode)
+	}
 }
 
 func TestBrowserAnalyticsKey(t *testing.T) {

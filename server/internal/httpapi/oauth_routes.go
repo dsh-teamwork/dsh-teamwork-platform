@@ -2,17 +2,21 @@ package httpapi
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/db/ent/membership"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/web"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/wire"
 )
 
@@ -27,8 +31,9 @@ const (
 	mcpPath    = "/mcp"
 	scopeRead  = "teamwork:read"
 	scopeWrite = "teamwork:write"
-	// maxClientDocument is the most a client ID metadata document may weigh.
-	maxClientDocument = 5 << 10
+	// maxClientDocument is the most a client ID metadata document may weigh;
+	// ChatGPT's carries its signing keys, so it is larger than a bare one.
+	maxClientDocument = 16 << 10
 	maxRedirectURIs   = 10
 	maxRedirectURI    = 2000
 	// maxClientID is the longest client ID metadata document address, the
@@ -36,7 +41,33 @@ const (
 	maxClientID = 255
 )
 
-func (s *Server) mcpResource() string { return s.Config.AppURL + mcpPath }
+// mcpOrigin is the origin an MCP client reached: APP_URL, or its www/apex
+// twin, which serves /mcp itself (web.CanonicalHost). A client checks that
+// the resource it is told of is the address it was given (RFC 9728 §3.3),
+// so the twin's /mcp is a resource of its own name.
+func (s *Server) mcpOrigin(r *http.Request) string {
+	if twin := web.Twin(s.Config.AppURL); twin != "" && strings.EqualFold("https://"+hostOnly(r.Host), twin) {
+		return twin
+	}
+	return s.Config.AppURL
+}
+
+// knownResource is whether a client's resource parameter names /mcp at
+// APP_URL or at its twin.
+func (s *Server) knownResource(res string) bool {
+	res = strings.TrimRight(res, "/")
+	if twin := web.Twin(s.Config.AppURL); twin != "" && strings.EqualFold(res, twin+mcpPath) {
+		return true
+	}
+	return res == s.Config.AppURL+mcpPath
+}
+
+func hostOnly(host string) string {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		return h
+	}
+	return host
+}
 
 func (s *Server) oauthRoutes(mux *http.ServeMux) {
 	// No cookie reaches any of these, so any site may call them: a
@@ -72,9 +103,9 @@ func anyOrigin(h http.Handler) http.Handler {
 }
 
 // protectedResource is RFC 9728's document for /mcp.
-func (s *Server) protectedResource(w http.ResponseWriter, _ *http.Request) error {
+func (s *Server) protectedResource(w http.ResponseWriter, r *http.Request) error {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"resource":                 s.mcpResource(),
+		"resource":                 s.mcpOrigin(r) + mcpPath,
 		"authorization_servers":    []string{s.Config.AppURL},
 		"scopes_supported":         []string{scopeRead, scopeWrite},
 		"bearer_methods_supported": []string{"header"},
@@ -262,13 +293,14 @@ func (s *Server) fetchClientDocument(ctx context.Context, id string) (*oauthClie
 		return nil, nil
 	}
 	var doc struct {
-		ClientID                string   `json:"client_id"`
-		ClientName              string   `json:"client_name"`
-		RedirectURIs            []string `json:"redirect_uris"`
-		TokenEndpointAuthMethod string   `json:"token_endpoint_auth_method"`
+		ClientID                          string   `json:"client_id"`
+		ClientName                        string   `json:"client_name"`
+		RedirectURIs                      []string `json:"redirect_uris"`
+		TokenEndpointAuthMethod           string   `json:"token_endpoint_auth_method"`
+		TokenEndpointAuthMethodsSupported []string `json:"token_endpoint_auth_methods_supported"`
 	}
 	if json.Unmarshal(body, &doc) != nil || doc.ClientID != id || len(doc.RedirectURIs) == 0 || len(doc.RedirectURIs) > maxRedirectURIs ||
-		(doc.TokenEndpointAuthMethod != "" && doc.TokenEndpointAuthMethod != "none") {
+		!publicClient(doc.TokenEndpointAuthMethod, doc.TokenEndpointAuthMethodsSupported) {
 		return nil, nil
 	}
 	for _, r := range doc.RedirectURIs {
@@ -277,6 +309,36 @@ func (s *Server) fetchClientDocument(ctx context.Context, id string) (*oauthClie
 		}
 	}
 	return &oauthClient{ID: id, Name: clientName(doc.ClientName, u.Hostname()), Redirects: doc.RedirectURIs, Document: true}, nil
+}
+
+// publicClient reports whether a metadata document's client can call the
+// token endpoint with no secret, the one way it accepts. ChatGPT's document
+// prefers private_key_jwt but lists none among the methods it supports, and
+// follows the server's metadata, which offers none alone.
+func publicClient(method string, supported []string) bool {
+	return method == "" || method == "none" || slices.Contains(supported, "none")
+}
+
+// assertionSubject is the sub of a client_assertion JWT, read without its
+// signature checked: a client that prefers private_key_jwt may send one in
+// place of client_id. The name is all it is trusted for; the code's PKCE
+// verifier, or the refresh token, is still what proves the caller.
+func assertionSubject(assertion string) string {
+	parts := strings.Split(assertion, ".")
+	if len(parts) != 3 {
+		return ""
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return ""
+	}
+	var claims struct {
+		Sub string `json:"sub"`
+	}
+	if json.Unmarshal(payload, &claims) != nil {
+		return ""
+	}
+	return claims.Sub
 }
 
 // authRequest is an authorization request, read and checked.
@@ -314,7 +376,7 @@ func (s *Server) readAuthRequest(ctx context.Context, raw string) (*authRequest,
 	if q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" || !wire.PluginChallenge.MatchString(q.Get("code_challenge")) {
 		return nil, wire.E(http.StatusBadRequest, "invalid_request")
 	}
-	if res := q.Get("resource"); res != "" && strings.TrimRight(res, "/") != s.mcpResource() {
+	if res := q.Get("resource"); res != "" && !s.knownResource(res) {
 		return nil, wire.E(http.StatusBadRequest, "invalid_target")
 	}
 	access, scopes := auth.AccessWrite, strings.Fields(q.Get("scope"))
@@ -455,10 +517,17 @@ func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) error {
 	}
 	f := r.PostForm
 	clientID := f.Get("client_id")
+	if a := f.Get("client_assertion"); a != "" {
+		sub := assertionSubject(a)
+		if sub == "" || (clientID != "" && clientID != sub) {
+			return oauthError(w, http.StatusUnauthorized, "invalid_client")
+		}
+		clientID = sub
+	}
 	if clientID == "" {
 		return oauthError(w, http.StatusUnauthorized, "invalid_client")
 	}
-	if res := f.Get("resource"); res != "" && strings.TrimRight(res, "/") != s.mcpResource() {
+	if res := f.Get("resource"); res != "" && !s.knownResource(res) {
 		return oauthError(w, http.StatusBadRequest, "invalid_target")
 	}
 	var (

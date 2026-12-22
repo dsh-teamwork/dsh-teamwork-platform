@@ -30,6 +30,20 @@ func TestCanonicalHost(t *testing.T) {
 		}
 	})
 
+	t.Run("serves /mcp and its document on the twin, since a redirect would drop its token", func(t *testing.T) {
+		for _, path := range []string{"/mcp", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource"} {
+			if w := send("https://www.dshteamwork.com", "POST", "https://dshteamwork.com"+path); w.Code != http.StatusTeapot {
+				t.Fatalf("%s: %d %s", path, w.Code, w.Header().Get("Location"))
+			}
+		}
+		if Twin("https://www.dshteamwork.com") != "https://dshteamwork.com" || Twin("https://localhost:3800") != "" {
+			t.Fatal("Twin")
+		}
+		if w := send("https://www.dshteamwork.com", "POST", "https://dshteamwork.com/mcp/x"); w.Code != http.StatusPermanentRedirect {
+			t.Fatalf("another path: %d", w.Code)
+		}
+	})
+
 	t.Run("matches only the twin, so any other host is served rather than bounced", func(t *testing.T) {
 		if w := send("https://dshteamwork.com", "GET", "https://WWW.dshteamwork.com:443/"); w.Code != http.StatusPermanentRedirect {
 			t.Fatalf("the twin with a port and capitals: %d", w.Code)

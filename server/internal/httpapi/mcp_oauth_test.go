@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -11,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/auth"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/config"
+	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/httpapi"
 	"github.com/dsh-teamwork/dsh-teamwork-platform/server/internal/testdb"
 )
 
@@ -267,7 +270,20 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		var docURL string
 		docs := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]any{"client_id": docURL, "client_name": "Code", "redirect_uris": []string{"http://127.0.0.1/callback"}, "token_endpoint_auth_method": "none"})
+			self := "https://" + r.Host + r.URL.Path
+			switch r.URL.Path {
+			case "/chatgpt.json":
+				// ChatGPT's shape: it prefers private_key_jwt, lists none as
+				// supported and carries its keys.
+				json.NewEncoder(w).Encode(map[string]any{"client_id": self, "client_name": "ChatGPT", "redirect_uris": []string{"https://chatgpt.test/redirect"},
+					"token_endpoint_auth_method": "private_key_jwt", "token_endpoint_auth_methods_supported": []string{"none", "private_key_jwt"},
+					"jwks": map[string]any{"keys": []any{map[string]any{"kty": "RSA", "n": strings.Repeat("A", 6000), "e": "AQAB"}}}})
+			case "/secret.json":
+				json.NewEncoder(w).Encode(map[string]any{"client_id": self, "redirect_uris": []string{"https://chatgpt.test/redirect"},
+					"token_endpoint_auth_method": "private_key_jwt"})
+			default:
+				json.NewEncoder(w).Encode(map[string]any{"client_id": docURL, "client_name": "Code", "redirect_uris": []string{"http://127.0.0.1/callback"}, "token_endpoint_auth_method": "none"})
+			}
 		}))
 		t.Cleanup(docs.Close)
 		docURL = docs.URL + "/client.json"
@@ -296,6 +312,23 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		if !strings.Contains(strings.Join(toolNames(t, e, access), ","), "artifact_publish") {
 			t.Fatal("a write client lacks its write tools")
 		}
+		// Every input schema is one a strict client accepts: ChatGPT refuses
+		// the whole list over a null, or a required field with no property.
+		_, list := rpc(t, e, access, "tools/list", map[string]any{})
+		for _, x := range list["result"].(map[string]any)["tools"].([]any) {
+			schema := x.(map[string]any)["inputSchema"].(map[string]any)
+			if raw, _ := json.Marshal(schema); strings.Contains(string(raw), "null") {
+				t.Fatalf("a null in %v: %s", x.(map[string]any)["name"], raw)
+			}
+			props := schema["properties"].(map[string]any)
+			if req, ok := schema["required"]; ok {
+				for _, name := range req.([]any) {
+					if props[name.(string)] == nil {
+						t.Fatalf("%v requires %v, which it does not describe", x.(map[string]any)["name"], name)
+					}
+				}
+			}
+		}
 		if out, failed := tool(t, e, access, "knowledge_propose_document", map[string]any{"teamId": teamID, "spaceId": space, "title": "Deploys", "text": "v1"}); failed || !strings.Contains(out, `"actor":"agent"`) {
 			t.Fatalf("propose: %s", out)
 		}
@@ -313,6 +346,34 @@ func TestMCPMetadataDocumentClient(t *testing.T) {
 		// A document that does not name itself is no client.
 		if r := admin.get("/api/oauth/request?query=" + url.QueryEscape(authQuery(docs.URL+"/other.json", listener, "", e).Encode())); r.status != 400 || r.code() != "invalid_client" {
 			t.Fatalf("a document naming another client: %d %s", r.status, r.body)
+		}
+		// Nor is one that can only authenticate with a key.
+		if r := admin.get("/api/oauth/request?query=" + url.QueryEscape(authQuery(docs.URL+"/secret.json", "https://chatgpt.test/redirect", "", e).Encode())); r.status != 400 || r.code() != "invalid_client" {
+			t.Fatalf("a private_key_jwt-only client: %d %s", r.status, r.body)
+		}
+
+		// ChatGPT's document is accepted, and its token request may name
+		// it only in a client_assertion.
+		gpt := docs.URL + "/chatgpt.json"
+		q = authQuery(gpt, "https://chatgpt.test/redirect", "", e)
+		if c := must(t, admin.get("/api/oauth/request?query="+url.QueryEscape(q.Encode())), 200)["client"].(map[string]any); c["name"] != "ChatGPT" {
+			t.Fatalf("chatgpt request: %v", c)
+		}
+		back = consent(t, admin, q, map[string]any{"approve": true})
+		assertion := func(sub string) string {
+			enc := base64.RawURLEncoding.EncodeToString
+			return enc([]byte(`{"alg":"RS256"}`)) + "." + enc([]byte(`{"iss":"`+sub+`","sub":"`+sub+`"}`)) + ".c2ln"
+		}
+		form := url.Values{"grant_type": {"authorization_code"}, "code": {back.Query().Get("code")}, "code_verifier": {mcpVerifier},
+			"redirect_uri": {"https://chatgpt.test/redirect"}, "client_assertion_type": {"urn:ietf:params:oauth:client-assertion-type:jwt-bearer"}}
+		form.Set("client_assertion", assertion(gpt))
+		form.Set("client_id", docURL)
+		if status, out := oauthForm(t, e, form); status != 401 || out["error"] != "invalid_client" {
+			t.Fatalf("an assertion naming another client: %d %v", status, out)
+		}
+		form.Del("client_id")
+		if status, out := oauthForm(t, e, form); status != 200 || out["access_token"] == nil {
+			t.Fatalf("chatgpt token: %d %v", status, out)
 		}
 	})
 }
@@ -349,4 +410,40 @@ func TestCLIScope(t *testing.T) {
 			t.Fatalf("a team not the person's: %d %s", r.status, r.body)
 		}
 	})
+}
+
+// A client given APP_URL's twin is told of the twin's /mcp, since it checks
+// that the resource is the address it was given (RFC 9728 §3.3), and either
+// name is a resource it may ask a token for.
+func TestMCPResourceOnTheTwin(t *testing.T) {
+	h := (&httpapi.Server{Config: config.Config{AppURL: "https://www.dshteamwork.com"}}).Handler()
+	get := func(host string) (resource, challenge string) {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "https://"+host+"/.well-known/oauth-protected-resource/mcp", nil))
+		var doc map[string]any
+		if w.Code != 200 || json.NewDecoder(w.Body).Decode(&doc) != nil {
+			t.Fatalf("%s: %d %s", host, w.Code, w.Body)
+		}
+		w = httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("POST", "https://"+host+"/mcp", strings.NewReader("{}")))
+		if w.Code != 401 {
+			t.Fatalf("%s /mcp: %d", host, w.Code)
+		}
+		return doc["resource"].(string), w.Header().Get("WWW-Authenticate")
+	}
+	if res, ch := get("dshteamwork.com"); res != "https://dshteamwork.com/mcp" || !strings.Contains(ch, `"https://dshteamwork.com/.well-known/oauth-protected-resource/mcp"`) {
+		t.Fatalf("the twin: %s %s", res, ch)
+	}
+	if res, ch := get("www.dshteamwork.com"); res != "https://www.dshteamwork.com/mcp" || !strings.Contains(ch, `"https://www.dshteamwork.com/.well-known/`) {
+		t.Fatalf("APP_URL: %s %s", res, ch)
+	}
+	for res, ok := range map[string]bool{"https://www.dshteamwork.com/mcp": true, "https://dshteamwork.com/mcp/": true, "https://evil.example/mcp": false, "https://dshteamwork.com/": false} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("POST", "https://www.dshteamwork.com/oauth/token", strings.NewReader(url.Values{"client_id": {"x"}, "resource": {res}, "grant_type": {"none"}}.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		h.ServeHTTP(w, r)
+		if got := !strings.Contains(w.Body.String(), "invalid_target"); got != ok {
+			t.Fatalf("%s: %s", res, w.Body)
+		}
+	}
 }
