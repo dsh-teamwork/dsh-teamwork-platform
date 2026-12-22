@@ -52,16 +52,17 @@ export function ArtifactActions({ teamId, id, version }: { teamId: string; id: s
 function PageLink({ subject, loop, title }: { subject: Schemas['LoopSubject']; loop?: string; title?: string }) {
   const { team } = useTeam();
   const t = useTranslations('team.loops');
+  const page = useApi<Schemas['ArtifactDetail']>(!title && subject.version ? `${teamPath(team.id)}/artifacts/${encodeURIComponent(subject.id)}` : null);
   const params = new URLSearchParams();
   if (subject.version) params.set('version', String(subject.version));
   if (loop) params.set('loop', loop);
   const path = `/teams/${encodeURIComponent(team.id)}/artifacts/${encodeURIComponent(subject.id)}`;
-  return <div className="flex min-w-0 flex-col gap-1 rounded-md border-l-2 border-brand bg-muted/40 px-3 py-2 text-sm">
-    <Link className="w-fit max-w-full truncate text-brand hover:underline" to={{ pathname: path, search: params.toString() }}>
-      {title ?? t('subject.artifact')}{subject.version && ` · ${t('pageVersion', { n: subject.version })}`}
-    </Link>
+  return <Link className="flex min-w-0 flex-col gap-1 rounded-md border-l-2 border-brand bg-muted/40 px-3 py-2 text-sm hover:bg-muted" to={{ pathname: path, search: params.toString() }}>
+    <span className="truncate font-medium text-foreground underline-offset-2 hover:underline">
+      {title ?? page.data?.title ?? t('subject.artifact')}{subject.version && ` · ${t('pageVersion', { n: subject.version })}`}
+    </span>
     {subject.quote && <blockquote className="whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">{subject.quote}</blockquote>}
-  </div>;
+  </Link>;
 }
 
 type Loop = Schemas['LoopDetail'];
