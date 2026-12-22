@@ -377,7 +377,7 @@ describe('the native-shaped Web session list', () => {
     expect(container.textContent).not.toMatch(/Outside workspace|Outside session/);
     if (grouping === 'workspaceTree') {
       expect(group('Shared workspace')).toBeTruthy();
-      expect(group('Ordinary workspace')).toBeTruthy();
+      expect(group('Ordinary workspace · Previous folder')).toBeTruthy();
     }
     await click(container.querySelector('button[aria-label="Search sessions"]')!);
     const search = container.querySelector('input[aria-label="Search sessions"]')!;
@@ -490,6 +490,23 @@ describe('the native-shaped Web session list', () => {
     loose.marks!.workspace = null;
     await renderList([loose], 's2');
     expect(container.querySelector('a[aria-label="New session in w"]')).toBeNull();
+  });
+
+  it.each([false, true])('only presents the confirmed dedicated path as a team when no separate default exists (default: %s)', async hasDefault => {
+    const projection = { items: [
+      { id: 'dedicated', path: '/teams/hash', sessionIds: ['s1'] },
+      { id: 'other', path: '/unrelated', sessionIds: ['s2'] },
+    ].map(item => ({ ...item, title: 'Team One - team', createdAt: '', updatedAt: '' })), pinned: [], archived: [] };
+    const directories: ComponentProps<typeof SessionList>['directories'] = { teamDirectories: hasDefault ? {team: '/current'} : {}, dedicatedDirectories: {team: '/teams/hash'} };
+    await act(async () => root.render(<IntlProvider locale="en" messages={messages}><MemoryRouter>
+      <SessionClientContext.Provider value={relay}>
+        <SessionList directories={directories} scopedProjection={projection} computerId="computer" base="/base" sessions={[summary('s1', 'dedicated'), summary('s2', 'other')]} completionUnread={new Set()} sessionId="s1" onPick={() => {}} />
+      </SessionClientContext.Provider>
+    </MemoryRouter></IntlProvider>));
+    const label = hasDefault ? 'Team One · Previous folder' : 'Team One';
+    expect(!!group(label).querySelector('clipPath')).toBe(!hasDefault);
+    expect(group('Team One - team').querySelector('clipPath')).toBeNull();
+    expect(container.querySelector(`a[aria-label="New session in ${label}"]`)?.getAttribute('href')).toContain('workspace=dedicated&');
   });
 
   it('renders child Workspaces before their parent’s own sessions', async () => {
@@ -958,14 +975,19 @@ describe('the native-shaped Web session list', () => {
     expect(relay.createSession).toHaveBeenCalledWith('computer', { cwd: '/work/team', workspaceId: undefined, agentPreset: undefined, teamId: 'team' });
   });
 
-  it.each([false, true])('shows the requested path once and preserves its workspace id (team default: %s)', async (isTeam) => {
+  it.each([
+    { isTeam: false, title: 'Custom', label: 'Custom' },
+    { isTeam: true, title: 'Custom', label: 'Team One' },
+    { isTeam: false, title: 'Team One - team', label: 'Team One' },
+    { isTeam: false, title: 'Team One - team (2)', label: 'Team One' },
+  ])('shows the requested $title once and preserves its workspace id (team default: $isTeam)', async ({isTeam, title, label}) => {
     const config = configurationOf(
       { items: [] },
       { default: { provider: 'p', model: 'm' }, groups: [], failures: [] },
       { presets: [], directories: ['/work/custom', '/work/personal'], teamDirectories: isTeam ? { team: '/work/custom' } : {}, dedicatedDirectories: isTeam ? {} : { team: '/work/custom' }, permissions: null, files: false, current: null },
     );
     relay.configuration = vi.fn(async () => config);
-    relay.watchWorkspaces = (_computer, receive) => { receive({ items: [{ id: 'w', title: 'Custom', path: '/work/custom', sessionIds: [], createdAt: '', updatedAt: '' }], pinned: [], archived: [] }); return () => {}; };
+    relay.watchWorkspaces = (_computer, receive) => { receive({ items: [{ id: 'w', title, path: '/work/custom', sessionIds: [], createdAt: '', updatedAt: '' }], pinned: [], archived: [] }); return () => {}; };
     relay.uploadCapabilities = vi.fn(async () => null);
     relay.createSession = vi.fn(async () => ({ id: 'created', directory: '' }));
     relay.prompt = vi.fn(async () => {});
@@ -981,8 +1003,9 @@ describe('the native-shaped Web session list', () => {
     ));
     await act(async () => {});
     const picker = container.querySelector<HTMLButtonElement>('button[aria-label="Workspace"]')!;
-    const label = isTeam ? 'Team One' : 'Custom';
     expect(picker.textContent).toContain(label);
+    expect(picker.textContent).not.toContain('Team One - team');
+    expect(picker.querySelector('clipPath')).toBeTruthy();
     const rows = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
     await click(picker);
     expect(rows()).toHaveLength(2);

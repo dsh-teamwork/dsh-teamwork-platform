@@ -209,7 +209,7 @@ function ComputerPage({settings,tasks,host,hosts,failed,base,load,sessionId,task
       contained={!showConversation}
       header={<ColumnHeader host={host} twin={twin} paired={paired !== ''} settings={settings} tasks={unavailable ? null : tasks} base={base} />}
       list={(onPick) =>
-          <SessionList preview={preview} scopedProjection={(preview ? previewIndex : listIndex).projection} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
+          <SessionList directories={directories} preview={preview} scopedProjection={(preview ? previewIndex : listIndex).projection} cacheScope={cacheScope} startedAt={visit.start} computerId={computerId} base={`${base}/${host.id}`} unavailable={unavailable} sessions={sessions} completionUnread={completionUnread} sessionId={settings || tasks ? '' : sessionId} onPick={onPick} />
       }
     >
       {!showConversation && failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}

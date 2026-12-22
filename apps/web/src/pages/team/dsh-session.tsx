@@ -49,6 +49,7 @@ import {
   type SessionSearchRow as SessionSearchRowData,
   type WorkspaceProjection,
   type WorkspaceScope,
+  type DirectoryScope,
   otherWorkspaceTeams,
   visibleConversationRows,
   type ModelSelection,
@@ -69,6 +70,7 @@ import { PAGE_COLUMN } from '@/components/page';
 import { confirmAction } from '@/components/confirm';
 import { ARTIFACT_ICON, ArtifactViewer } from '@/components/artifact-viewer';
 import { TeamIcon } from '@/components/team-icon';
+import { teamFolderLabel } from '@/lib/team-workspaces';
 import { ProviderMark } from '@/components/provider-mark';
 import { Button } from '@/components/ui/button';
 import { CodePrompt, CodeSlots } from '@/components/ui/code-entry';
@@ -347,7 +349,7 @@ export function useComputer(computerId: string, openSessionId = '', cloudId?: st
  * content hits and reveals its target after opening. A live `workspace/follow` projection includes empty Workspaces;
  * older plugins fall back to `session/list` marks and local search. `unavailable` explains why no list can be read.
  */
-type SessionListProps = { scopedProjection?: WorkspaceProjection | null; preview?: PreviewRow[] | null; cachedWorkspaces?: WorkspaceProjection | null; cacheScope?: PreviewScope | null; startedAt?: number; computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
+type SessionListProps = { directories?: DirectoryScope; scopedProjection?: WorkspaceProjection | null; preview?: PreviewRow[] | null; cachedWorkspaces?: WorkspaceProjection | null; cacheScope?: PreviewScope | null; startedAt?: number; computerId: string; base: string; unavailable?: string; sessions: SessionSummary[] | null; completionUnread: ReadonlySet<string>; sessionId: string; onPick: () => void };
 export function SessionList(props: SessionListProps) {
   const { me } = useTeam();
   const storageKey = 'dsh.session-view:' + JSON.stringify([me, props.base, props.computerId]);
@@ -382,7 +384,8 @@ function sanitizeSearchQuery(value: string): string {
   return clean.slice(0, last >= 0xD800 && last <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF ? 499 : 500);
 }
 
-function ComputerSessionList({ scopedProjection, preview, cachedWorkspaces, cacheScope, startedAt, computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
+function ComputerSessionList({ directories, scopedProjection, preview, cachedWorkspaces, cacheScope, startedAt, computerId, base, unavailable, sessions, completionUnread, sessionId, onPick, storageKey }: SessionListProps & { storageKey: string }) {
+  const { team } = useTeam();
   const t = useTranslations('team.dsh');
   const relay = useSessionClient();
   const { open, searchRequest } = useContext(SessionColumnContext);
@@ -622,7 +625,9 @@ function ComputerSessionList({ scopedProjection, preview, cachedWorkspaces, cach
                 const renderOne = (index: number): { node: ReactNode; next: number } => {
                   const group = rows[index]!;
                   const key = group.workspace?.id ?? '';
-                  const name = group.workspace?.title ?? t('ungrouped');
+                  const registered = workspaceProjection?.items.find(item => item.id === key);
+                  const label = registered && teamFolderLabel(directories, team, registered.path, registered.title, name => t('settings.historyWorkspace', { name }));
+                  const name = label?.name ?? group.workspace?.title ?? t('ungrouped');
                   const open = isOpen(group);
                   const active = key === currentKey || currentGroup?.workspace?.ancestors?.some((ancestor) => ancestor.id === key);
                   const children: ReactNode[] = [];
@@ -637,14 +642,14 @@ function ComputerSessionList({ scopedProjection, preview, cachedWorkspaces, cach
                   const watermark = Math.max(baseline, watermarks[key] ?? 0);
                   const shown = group.sessions.slice(0, watermark);
                   const hidden = group.sessions.length - shown.length;
-                  const newHere = group.workspace ? `${base}?${new URLSearchParams({ workspace: group.workspace.id, workspaceName: group.workspace.title })}` : '';
+                  const newHere = group.workspace ? `${base}?${new URLSearchParams({ workspace: group.workspace.id, workspaceName: name })}` : '';
                   const node = (
                     <div key={key} className="mt-1 flex flex-col gap-0.5 first:mt-0">
                       <div style={{ paddingInlineStart: `calc(0.625rem + ${group.depth * 12}px)` }} className={cn(row, 'group group/workspace gap-0 pr-1 text-sm')}>
                         <button type="button" onClick={() => fold(key, open)} aria-expanded={open} title={t(open ? 'collapse' : 'expand', { name })}
                           className="flex min-w-0 flex-1 items-center rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                           <span className="relative grid size-4 shrink-0 place-items-center text-muted-foreground">
-                            {open ? <FolderOpen className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} /> : <FolderClosed className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} />}
+                            {label?.primary ? <TeamIcon team={team} className="size-4 group-hover/workspace:hidden" /> : open ? <FolderOpen className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} /> : <FolderClosed className={cn('size-4 group-hover/workspace:hidden', active && 'text-brand')} />}
                             <ChevronRight className={cn('hidden size-3.5 transition-transform motion-reduce:transition-none group-hover/workspace:inline', open && 'rotate-90')} aria-hidden />
                           </span>
                           <span className="ml-1.5 min-w-0 flex-1 truncate text-left">{name}</span>
@@ -1107,7 +1112,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const chosenPreset = manualPreset ? config?.presets.find(item => item.id === manualPreset && !item.blocked)?.id : undefined;
   const defaultBlocked = !!config?.presets.some(item => item.isDefault && item.blocked);
   const options = { ...draftOptions, cwd: config?.directories.find(item => item.path === draftOptions.cwd)?.path, agentPreset: chosenPreset };
-  const registry = useWorkspaceProjection(workspaceLink && !id ? computerId : '');
+  const registry = useWorkspaceProjection((workspaceLink && !id) || config?.dedicatedDirectories?.[team.id] ? computerId : '');
   const workspace = workspaceLink && registry?.items.find(item => item.id === workspaceLink.id && config?.directories.some(d => d.path === item.path));
   const directory = config && (options.cwd ?? defaultDirectory(config.directories, config.teamDirectories, team.id));
   const defaultModelHidden = !!rawConfig?.defaultModel && !visibleProvider(rawConfig.defaultModel.provider, team.id);
@@ -1243,7 +1248,8 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
   const current = id ? config?.current : null;
   const preset = current ? config?.presets.find((item) => item.id === current.agentPreset) : undefined;
   const presetName = preset ? presetDisplayName(preset, (id) => t(`settings.agentPresets.${id}`)) : current?.agentPreset ?? t('settings.noPreset');
-  const directoryTitle = current ? directoryDisplayTitle({ path: current.cwd, name: directoryName(current.cwd) || current.cwd }, sessions, t('settings.defaultWorkspace')) : '';
+  const folder = current && teamFolderLabel(config ?? undefined, team, current.cwd, registry?.items.find(item => item.path === current.cwd)?.title, name => t('settings.historyWorkspace', { name }));
+  const directoryTitle = folder?.name ?? (current ? directoryDisplayTitle({ path: current.cwd, name: directoryName(current.cwd) || current.cwd }, sessions, t('settings.defaultWorkspace')) : '');
 
   const shownRows = visibleConversationRows(rows, isWorkOpen);
   const [picker, setPicker] = useState<'model' | 'permission' | 'rename' | null>(null);
@@ -1262,7 +1268,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           </section>
         )}
         {!id && config && (
-          <StartSettings onPreset={setManualPreset} config={config} disabled={sent !== ''} value={options} workspace={workspace} sessions={sessions} onChange={(next) => {
+          <StartSettings onPreset={setManualPreset} config={config} disabled={sent !== ''} value={options} workspace={workspace} registry={registry} sessions={sessions} onChange={(next) => {
             // Another folder or preset is another session: files sent to the old one are sent again.
             if (next.cwd !== options.cwd || next.teamId !== options.teamId || next.agentPreset !== options.agentPreset) files.retarget();
             setOptions(next);
@@ -1353,7 +1359,7 @@ function SessionView({ cacheScope, computerId, sessionId, title, name, started, 
           </div>
           {current && (
             <p className="flex h-4 min-w-0 items-center gap-1.5 text-xs text-muted-foreground" title={current.cwd}>
-              <Folder className="size-3.5 shrink-0" aria-hidden />
+              {folder?.primary ? <TeamIcon team={team} className="size-3.5 shrink-0" /> : <Folder className="size-3.5 shrink-0" aria-hidden />}
               <span className="max-w-40 truncate">{directoryTitle}</span>
               <span aria-hidden>·</span>
               <span className="max-w-40 truncate">{presetName}</span>
@@ -1613,21 +1619,27 @@ function shortWorkspacePath(path: string) {
   return parts.length > 2 ? ['…', ...parts.slice(-2)].join(separator) : path;
 }
 
-function StartSettings({ config, disabled, value, onChange, onPreset, workspace, sessions }: { onPreset: (id: string) => void; config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { path: string; title: string }; sessions?: readonly SessionSummary[] | null }) {
+function StartSettings({ config, disabled, value, onChange, onPreset, workspace, registry, sessions }: { onPreset: (id: string) => void; config: SessionConfiguration; disabled: boolean; value: SessionOptions; onChange: (value: SessionOptions) => void; workspace?: { path: string; title: string }; registry: WorkspaceProjection | null; sessions?: readonly SessionSummary[] | null }) {
   const { team } = useTeam();
   const t = useTranslations('team.dsh.settings');
   const word = useRelayError();
   const cwd = value.cwd ?? workspace?.path ?? defaultDirectory(config.directories, config.teamDirectories, team.id) ?? '';
-  const teamChoices = config.directories.some(d => d.path === config.teamDirectories[team.id]) ? [team] : [];
-  const workspaceTeam = teamChoices.find(t => config.teamDirectories[t.id] === cwd);
-  const listedPaths = new Set(teamChoices.map((item) => config.teamDirectories[item.id]));
-  const linked = workspace && !listedPaths.has(workspace.path) ? workspace : undefined;
-  if (linked) listedPaths.add(linked.path);
-  const otherDirectories = config.directories.filter(({ path }) => {
-    if (listedPaths.has(path)) return false;
-    listedPaths.add(path);
-    return true;
-  });
+  const primary = config.teamDirectories[team.id] ?? config.dedicatedDirectories?.[team.id];
+  const options = [...new Map(config.directories.map(item => [item.path, item])).values()]
+    .sort((a, b) => Number(b.path === primary) - Number(a.path === primary))
+    .map(item => {
+      const path = item.path;
+      const linked = workspace?.path === path ? workspace : undefined;
+      const title = config.dedicatedDirectories?.[team.id] === path ? registry?.items.find(w => w.path === path)?.title : undefined;
+      const folder = teamFolderLabel(config, team, path, title, name => t('historyWorkspace', { name }));
+      return {
+        value: path,
+        label: folder?.name ?? (linked ? workspaceDisplayTitle(linked.title, t('defaultWorkspace')) : directoryDisplayTitle(item, sessions, t('defaultWorkspace'))),
+        title: path,
+        detail: linked || folder ? undefined : shortWorkspacePath(path),
+        icon: folder?.primary ? <TeamIcon team={team} className="size-4" /> : <Folder className="size-4 text-muted-foreground" aria-hidden />,
+      };
+    });
   const fallback = config.presets.find((item) => item.isDefault && !item.blocked);
   const fallbackName = fallback ? presetDisplayName(fallback, (id) => t(`agentPresets.${id}`)) : undefined;
   // DSH's default first, then every preset it offers; one its computer cannot run yet is shown, with why, and cannot
@@ -1647,17 +1659,8 @@ function StartSettings({ config, disabled, value, onChange, onPreset, workspace,
     // The preset wraps under the folder when both do not fit, and a name longer than the row is cut short.
     <div className="flex flex-wrap items-center gap-0.5">
       {config.directories.length > 0 && (
-        <Select label={t('workspace')} menuClassName="max-w-[min(22rem,calc(100vw-1rem))]" value={cwd} disabled={disabled} className={cn(chip, 'max-w-full font-medium', workspaceTeam && '[&_.lucide-chevron-down]:hidden')}
-          options={[
-            ...teamChoices.map((item) => ({
-              value: config.teamDirectories[item.id],
-              label: item.name,
-              title: config.teamDirectories[item.id],
-              icon: <TeamIcon team={item} className="size-4" />,
-            })),
-            ...(linked ? [{ value: linked.path, label: workspaceDisplayTitle(linked.title, t('defaultWorkspace')), icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> }] : []),
-            ...otherDirectories.map((item) => ({ value: item.path, label: directoryDisplayTitle(item, sessions, t('defaultWorkspace')), detail: shortWorkspacePath(item.path), title: item.path, icon: <Folder className="size-4 text-muted-foreground" aria-hidden /> })),
-          ]}
+        <Select label={t('workspace')} menuClassName="max-w-[min(22rem,calc(100vw-1rem))]" value={cwd} disabled={disabled} className={cn(chip, 'max-w-full font-medium', cwd === primary && '[&_.lucide-chevron-down]:hidden')}
+          options={options}
           change={(path) => onChange({ ...value, cwd: path === workspace?.path ? undefined : path })} />
       )}
       <Select label={t('preset')} value={value.agentPreset ?? ''} options={presets} disabled={disabled} className={cn(chip, 'max-w-full font-medium')}

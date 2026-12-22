@@ -1494,6 +1494,7 @@
       "settings": {
         "workspace": "工作区",
         "defaultWorkspace": "默认工作区",
+        "historyWorkspace": "{name} · 历史目录",
         "preset": "预设",
         "model": "模型",
         "desktopDefault": "桌面默认预设",

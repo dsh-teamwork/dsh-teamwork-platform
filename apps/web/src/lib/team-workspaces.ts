@@ -1,5 +1,16 @@
 import { otherWorkspaceTeams, type DirectoryScope, type SessionSummary, type WorkspaceProjection } from '@dsh-teamwork/relay-client';
 
+/** Identity comes from the host, never a display name. Only strip the provisioner's two collision suffixes. */
+export function teamFolderLabel(scope: DirectoryScope | undefined, team: { id: string; name: string }, path: string, title: string | undefined, previous: (name: string) => string) {
+  const current = scope?.teamDirectories[team.id];
+  if (current !== path && scope?.dedicatedDirectories?.[team.id] !== path) return;
+  const numbered = `${team.name} - ${team.id} (`;
+  const generated = !title || title === `${team.name} - ${team.id.slice(0, 8)}` ||
+    (title.startsWith(numbered) && /^(?:[2-9]|[1-9]\d+)\)$/.test(title.slice(numbered.length)));
+  const name = generated ? team.name : title;
+  return current && current !== path ? { name: previous(name), primary: false } : { name, primary: true };
+}
+
 export function teamWorkspaceIndex(registry: WorkspaceProjection | null, directories: DirectoryScope, teamId: string) {
   const byId = new Map(registry?.items.map(item => [item.id,item]));
   const bySession = new Map(registry?.items.flatMap(item => item.sessionIds.map(id => [id,item] as const)));

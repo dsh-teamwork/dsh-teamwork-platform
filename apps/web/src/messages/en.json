@@ -1494,6 +1494,7 @@
       "settings": {
         "workspace": "Workspace",
         "defaultWorkspace": "Default workspace",
+        "historyWorkspace": "{name} · Previous folder",
         "preset": "Preset",
         "model": "Model",
         "desktopDefault": "Desktop default",
