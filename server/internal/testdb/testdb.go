@@ -47,7 +47,7 @@ func Each(t *testing.T, f func(t *testing.T, d *DB)) {
 // reached in this environment; extra are a closed edition's migrations.
 func New(t *testing.T, name string, extra ...db.Set) *DB {
 	t.Helper()
-	raw := fresh(t, name)
+	raw := fresh(t, name, true)
 	if raw == "" {
 		return nil
 	}
@@ -67,7 +67,7 @@ func New(t *testing.T, name string, extra ...db.Set) *DB {
 // one migration over rows written before it; nil when it cannot be reached.
 func Empty(t *testing.T, name string) (*sql.DB, db.Target) {
 	t.Helper()
-	raw := fresh(t, name)
+	raw := fresh(t, name, false)
 	if raw == "" {
 		return nil, db.Target{}
 	}
@@ -83,9 +83,8 @@ func Empty(t *testing.T, name string) (*sql.DB, db.Target) {
 	return conn, target
 }
 
-// fresh is the URL of a new, empty database of one dialect, or "" when its
-// server is not configured.
-func fresh(t *testing.T, name string) string {
+// Only New may start from a migrated snapshot. Empty must always start at zero.
+func fresh(t *testing.T, name string, migrated bool) string {
 	t.Helper()
 	var raw string
 	switch name {
@@ -97,19 +96,33 @@ func fresh(t *testing.T, name string) string {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { os.RemoveAll(dir) })
-		raw = "sqlite://" + filepath.ToSlash(filepath.Join(dir, "db.sqlite"))
+		path := filepath.Join(dir, "db.sqlite")
+		if migrated {
+			image, err := sqliteImage()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, image, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		raw = "sqlite://" + filepath.ToSlash(path)
 	case "postgres", "mysql":
 		server := os.Getenv("TEST_" + strings.ToUpper(name) + "_URL")
 		if server == "" {
 			return ""
 		}
-		raw = scratch(t, name, server)
+		template := ""
+		if migrated && name == "postgres" && server == pgServer {
+			template = pgTemplate
+		}
+		raw = scratch(t, name, server, template)
 	}
 	return raw
 }
 
 // scratch creates a database on the server and returns its URL.
-func scratch(t *testing.T, name, server string) string {
+func scratch(t *testing.T, name, server, template string) string {
 	t.Helper()
 	u, err := url.Parse(server)
 	if err != nil {
@@ -125,7 +138,12 @@ func scratch(t *testing.T, name, server string) string {
 		t.Fatal(err)
 	}
 	quote := map[string]string{"postgres": `"%s"`, "mysql": "`%s`"}[name]
-	if _, err := admin.Exec("CREATE DATABASE " + fmt.Sprintf(quote, dbName)); err != nil {
+	create := "CREATE DATABASE " + fmt.Sprintf(quote, dbName)
+	if template != "" {
+		create += fmt.Sprintf(` TEMPLATE "%s"`, template)
+	}
+	if _, err := admin.Exec(create); err != nil {
+		admin.Close()
 		t.Fatalf("%s: create database: %v", name, err)
 	}
 	t.Cleanup(func() {
