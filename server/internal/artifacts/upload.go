@@ -302,6 +302,26 @@ func (s *Service) AddVersion(ctx context.Context, c Caller, teamID, artifactID s
 // (head), the version and its files in one transaction. Objects this call
 // wrote that no row names are deleted again when it fails.
 func (s *Service) commit(ctx context.Context, teamID string, u *upload, head func(*ent.Tx, time.Time) error, artifactID string, number int, author string, from origin.Origin) error {
+	if s.ManifestGuard != nil {
+		w := edition.ArtifactWrite{Kind: edition.ArtifactAddVersion, TeamID: teamID, ArtifactID: artifactID, UserID: author}
+		if number == 1 {
+			w.Kind, w.ArtifactID = edition.ArtifactCreate, ""
+		}
+		var data []byte
+		for _, f := range u.files {
+			if f.path == "artifact.json" {
+				var err error
+				data, err = os.ReadFile(f.tmp.Name())
+				if err != nil {
+					return err
+				}
+				break
+			}
+		}
+		if err := s.ManifestGuard(ctx, w, data); err != nil {
+			return err
+		}
+	}
 	if s.Store == nil {
 		return wire.E(http.StatusServiceUnavailable, "package_storage_unavailable")
 	}

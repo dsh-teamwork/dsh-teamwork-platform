@@ -284,6 +284,9 @@ type Host struct {
 	// *FundingError for a code and status the caller sees. Mount-only, at
 	// most once; nil on a process that serves no artifact.
 	RegisterArtifactWriteGuard func(func(context.Context, ArtifactWrite) error) error
+	// RegisterArtifactManifestGuard checks the proposed artifact.json (nil if absent)
+	// before creating, replacing or restoring a version. Creation has no existing ID.
+	RegisterArtifactManifestGuard func(func(context.Context, ArtifactWrite, []byte) error) error
 	// SetArtifactRuntime gives eligible HTML artifact entries one script, served
 	// at /_rt/{digest}.js beside /a/ and loaded before anything the page wrote
 	// (ADR 0111). Mount-only, at most once; nil on a process that serves no
@@ -340,6 +343,7 @@ type ArtifactWrite struct {
 }
 
 const (
+	ArtifactCreate     = "create"
 	ArtifactAddVersion = "add_version"
 	ArtifactRestore    = "restore"
 	ArtifactShare      = "share"

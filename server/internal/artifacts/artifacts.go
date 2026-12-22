@@ -50,7 +50,8 @@ type Service struct {
 
 	// Guard is an edition's say over a write the open rules admit
 	// (Host.RegisterArtifactWriteGuard); nil admits them all.
-	Guard func(context.Context, edition.ArtifactWrite) error
+	Guard         func(context.Context, edition.ArtifactWrite) error
+	ManifestGuard func(context.Context, edition.ArtifactWrite, []byte) error
 
 	// runtime is the script an edition gave SetRuntime, nil for none.
 	runtime         []byte
