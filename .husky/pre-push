@@ -1,6 +1,6 @@
 # Pre-push: the local run of CI.
 #
-# It runs the same steps, in the same order, as `.github/workflows/ci.yaml`,
+# It runs the same checks, locally in sequence, as `.github/workflows/ci.yaml`,
 # before a branch leaves the machine. The two are meant to stay in step — a
 # step added there belongs here as well.
 #

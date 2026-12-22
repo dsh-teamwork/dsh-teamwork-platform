@@ -1,5 +1,5 @@
 // Copies the built console (apps/web/dist) into internal/web/dist, which
-// the binary embeds. The server's build runs it, and turbo keeps the copy as
+// the binary embeds. The embed task runs it, and turbo keeps the copy as
 // that build's output (turbo.json); pack.mjs runs it too. Its generated files
 // are not in git.
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';

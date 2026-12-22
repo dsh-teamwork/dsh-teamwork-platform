@@ -255,7 +255,7 @@ on each platform with `npx`, the release binary and `compose.yaml`.
 - **Where it lives:** `server/` is a workspace package, so the gate's `lint`
   (gofmt and vet), `test`, `build` and `db:drift` run the Go side with the
   rest, and the pre-push hook adds the plugin's end-to-end test when the
-  plugin is checked out beside. The server's build copies the built console
+  plugin is checked out beside. The server's embed task copies the built console
   in (`server/scripts/embed.mjs`) and turbo keeps the copy as its output, so
   a cache hit compiles too. `server/scripts/pack.mjs` builds the five
   binaries and their packages; `server/npm/launcher.js` is the launcher.
